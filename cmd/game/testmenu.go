@@ -63,12 +63,12 @@ func (a *app) toggleTests() {
 
 // testRun starts a run that's never saved, so your real one's still there afterwards.
 func (a *app) testRun() {
-	setup, err := a.choice.Full().Setup(a.seed)
+	setup, err := a.choice.Setup(a.catalog, a.seed)
 	if err != nil {
 		a.complain(err)
 		return
 	}
-	a.startRun(session.New(a.dir, setup))
+	a.startRun(session.New(a.catalog, a.dir, setup))
 }
 
 func (a *app) turnTo(page string) { a.page, a.search, a.news, a.first, a.about = page, "", "", 0, 0 }
@@ -76,7 +76,7 @@ func (a *app) turnTo(page string) { a.page, a.search, a.news, a.first, a.about =
 // everything is only worked out again if you want a different number of stars.
 func (a *app) everything() player.Catalogue {
 	if a.allStars != a.stars {
-		a.all, a.allStars = player.Everything(a.stars), a.stars
+		a.all, a.allStars = player.Everything(a.catalog, a.stars), a.stars
 	}
 	return a.all
 }

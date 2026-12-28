@@ -16,7 +16,7 @@ type Payout struct {
 func (v *delver) payDanger(p Payout) {
 	d, i := v.Delve, p.Place
 	if p.Danger > 0 {
-		k := d.Row[i].Kind()
+		k := d.Row[i].Kind(v.Catalog)
 		v.emit(Event{Kind: TreasureGathered, Name: k.Name})
 		v.gives = nil
 		k.onClaim(v, p.Danger)

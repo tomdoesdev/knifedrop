@@ -122,8 +122,8 @@ type Setup struct {
 
 // NewFight shuffles everything and starts your first turn. The same seed,
 // setup, enemies, and commands always give the same fight.
-func NewFight(seed uint64, s Setup, enemies []Enemy) (*Fight, []Event) {
-	you := newPerson(s)
+func (cat *Catalog) NewFight(seed uint64, s Setup, enemies []Enemy) (*Fight, []Event) {
+	you := newPerson(cat, s)
 	return startFight(seed, you, enemies, OpeningAuras{})
 }
 
@@ -155,7 +155,7 @@ func (f *Fight) openFight(o OpeningAuras) {
 func (f *Fight) dropRefused() {
 	var refused []grant // found first, because what they can have depends on all of it
 	for _, g := range slices.Clone(f.grants) {
-		if g.on != You && f.refuses(g.on, g.aura.Kind(), g.stacks) {
+		if g.on != You && f.refuses(g.on, g.aura.Kind(f.Catalog), g.stacks) {
 			refused = append(refused, g)
 		}
 	}
@@ -177,8 +177,8 @@ type Trial struct {
 	Trace       *[]RuleStep
 }
 
-func (t Trial) Fight(seed uint64, s Setup, enemies []Enemy) *Fight {
-	f, _ := openBattle(seed, newPerson(s), enemies, t.Opening, t.Exertion, t.Trace)
+func (t Trial) Fight(cat *Catalog, seed uint64, s Setup, enemies []Enemy) *Fight {
+	f, _ := openBattle(seed, newPerson(cat, s), enemies, t.Opening, t.Exertion, t.Trace)
 	if t.Grant != "" {
 		who := Subject(You)
 		if t.EnemyHolder && len(f.Enemies) > 0 {
@@ -203,7 +203,7 @@ func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras,
 	}
 	f.Draw = slices.DeleteFunc(slices.Concat(you.Cards, you.Added), func(c Card) bool { return slices.Contains(you.Worn, c.Num) })
 	f.Draw = append(f.Draw, you.newCards(you.auraCards())...)
-	f.Draw = append(f.Draw, you.newCards(openingCards(opening.Yours))...)
+	f.Draw = append(f.Draw, you.newCards(openingCards(you.Catalog, opening.Yours))...)
 	f.shuffle(f.Draw)
 	for _, e := range enemies {
 		f.addEnemy(e)
@@ -220,7 +220,7 @@ func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras,
 func (f *Fight) giveBack() {
 	f.happens(You, onFightEnd, moment{})
 	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard) {
-		if do := card.Kind().onFightEnd; do != nil {
+		if do := card.Kind(f.Catalog).onFightEnd; do != nil {
 			f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 		}
 	}
@@ -259,10 +259,10 @@ func (f *Fight) bringAuras() {
 // always is what's true of you in every fight, because of who you are.
 func (f *Fight) always() []AuraID {
 	var all []AuraID
-	if you := f.Adventurer.Kind(); you.helps {
+	if you := f.Adventurer.Kind(f.Catalog); you.helps {
 		all = append(all, AuraID(you.ID))
 	}
-	if you := f.Class.Kind(); you.helps {
+	if you := f.Class.Kind(f.Catalog); you.helps {
 		all = append(all, AuraID(you.ID))
 	}
 	return all
@@ -271,7 +271,7 @@ func (f *Fight) always() []AuraID {
 // bringGear is what your equipment gives you from the start. wear is for the rest of the fight.
 func (f *Fight) bringGear() {
 	for _, c := range f.Equipped {
-		for _, a := range c.Kind().Gear.auras {
+		for _, a := range c.Kind(f.Catalog).Gear.auras {
 			f.put(You, a.Aura, c.worn(), a.Stacks, Term{})
 		}
 	}
@@ -383,16 +383,16 @@ func (f *Fight) drawUp() {
 	if f.Round == 1 {
 		n = max(n, f.innateFirst())
 	} else {
-		n = max(leastDraw, n-countWhere(f.Hand, func(c Card) bool { return c.Kind().Negative() })) + f.owed
+		n = max(leastDraw, n-countWhere(f.Hand, func(c Card) bool { return c.Kind(f.Catalog).Negative() })) + f.owed
 	}
 	ordinary := n - f.owed
 	f.owed = 0
 	start := len(f.Hand)
-	f.draw(min(n, mostHeld-countWhere(f.Hand, func(c Card) bool { return !c.Bonus() })))
+	f.draw(min(n, mostHeld-countWhere(f.Hand, func(c Card) bool { return !c.Bonus(f.Catalog) })))
 	for _, change := range f.pendingDraws {
 		change.start += ordinary
 		change.end += ordinary
-		change.apply(f.Hand[start:])
+		change.apply(f.Catalog, f.Hand[start:])
 	}
 	f.pendingDraws = nil
 }
@@ -421,7 +421,7 @@ func (f *Fight) Recovery() int { return f.recovery(f.breaths()) }
 
 // recovery applies a penalty once to the whole turn, including base recovery.
 func (f *Fight) recovery(unplayed int) int {
-	return max(0, f.Adventurer.Kind().Recovery+unplayed+f.extra(You, BreathGained)-f.extra(You, BreathLost))
+	return max(0, f.Adventurer.Kind(f.Catalog).Recovery+unplayed+f.extra(You, BreathGained)-f.extra(You, BreathLost))
 }
 
 // breaths is how many cards you're about to discard that get you some breath. One that you're
@@ -436,11 +436,11 @@ func (f *Fight) unplayed(counts func(Card) bool) int {
 		return 0
 	}
 	n := countWhere(f.Hand, func(card Card) bool {
-		k := card.Kind()
-		return (k.yours() || k.Item()) && !card.Bonus() && counts(card)
+		k := card.Kind(f.Catalog)
+		return (k.yours() || k.Item()) && !card.Bonus(f.Catalog) && counts(card)
 	})
 	for _, card := range f.Hand {
-		if ask := card.Kind().beforeBreath; ask != nil {
+		if ask := card.Kind(f.Catalog).beforeBreath; ask != nil {
 			n = min(n, ask(f, You, moment{size: n}))
 		}
 	}
@@ -515,10 +515,10 @@ func (f *Fight) finish(o Outcome) {
 }
 
 // openingCards is what some auras put in your deck for the fight that's starting.
-func openingCards(auras []AuraStack) []CardID {
+func openingCards(cat *Catalog, auras []AuraStack) []CardID {
 	var added []CardID
 	for _, a := range auras {
-		if k := a.Aura.Kind(); !k.usual.Outlasts() { // or it's one of yours already
+		if k := a.Aura.Kind(cat); !k.usual.Outlasts() { // or it's one of yours already
 			added = append(added, slices.Repeat(k.shuffled(), a.Stacks)...)
 		}
 	}

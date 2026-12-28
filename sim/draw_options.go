@@ -11,13 +11,13 @@ type handChange struct {
 	expires, bonus bool
 }
 
-func (c handChange) apply(cards []Card) {
+func (c handChange) apply(cat *Catalog, cards []Card) {
 	for i := max(c.start, 0); i < min(c.end, len(cards)); i++ {
 		card := &cards[i]
 		if c.bonus {
-			card.Extra = card.Kind().spare()
+			card.Extra = card.Kind(cat).spare()
 		}
-		if c.cheaper > 0 && c.matches(card.Kind()) {
+		if c.cheaper > 0 && c.matches(card.Kind(cat)) {
 			card.Cheaper, card.expires = c.cheaper, c.expires
 		}
 	}
@@ -59,7 +59,7 @@ func (c handChange) draw(f *Fight, n int) {
 	c.start = len(f.Hand)
 	f.draw(n)
 	c.end = len(f.Hand)
-	c.apply(f.Hand)
+	c.apply(f.Catalog, f.Hand)
 }
 
 // Both draw actions share calculations and discount timing.

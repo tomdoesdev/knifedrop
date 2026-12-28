@@ -52,23 +52,23 @@ type deckFights struct {
 	Saves   trial.Difference `json:"saves"`
 }
 
-func (b *builder) decksFile() (*budget.Decks, error) {
-	return budget.ReadDecks(b.prices(), budget.DecksFile)
+func (b *builder) decksFile(cat *sim.Catalog) (*budget.Decks, error) {
+	return budget.ReadDecks(cat, b.prices(), budget.DecksFile)
 }
 
 // decks still has the game's own if there's something wrong with yours.
 func (b *builder) decks(prices *budget.Prices) decksPage {
 	p := decksPage{Mine: []scored{}, Names: map[sim.CardID]string{}}
-	for _, id := range sim.EveryCard() {
-		p.Names[id] = id.Kind().Name
+	for _, id := range prices.Catalog.EveryCard() {
+		p.Names[id] = id.Kind(prices.Catalog).Name
 	}
-	for _, c := range sim.Classes() {
+	for _, c := range prices.Catalog.Classes() {
 		p.Classes = append(p.Classes, classOption(c))
 	}
-	for _, who := range sim.Adventurers() {
+	for _, who := range prices.Catalog.Adventurers() {
 		p.Who = append(p.Who, adventurerOption(who))
 	}
-	file, err := b.decksFile()
+	file, err := b.decksFile(prices.Catalog)
 	if err != nil {
 		p.Problem, file = err.Error(), &budget.Decks{}
 	}
@@ -77,7 +77,7 @@ func (b *builder) decks(prices *budget.Prices) decksPage {
 		s := prices.ScoreDeck(d, file.Rules)
 		return scored{d, s.Percent, s.Verdict}
 	}
-	for _, d := range gameDecks() {
+	for _, d := range gameDecks(prices.Catalog) {
 		p.Game = append(p.Game, score(d))
 	}
 	for _, d := range file.Decks {
@@ -90,19 +90,19 @@ func (b *builder) decks(prices *budget.Prices) decksPage {
 }
 
 // gameDecks is what each class starts with, for whoever starts as one.
-func gameDecks() []budget.Deck {
+func gameDecks(cat *sim.Catalog) []budget.Deck {
 	var all []budget.Deck
-	for _, c := range sim.Classes() {
+	for _, c := range cat.Classes() {
 		if len(c.Deck) > 0 {
-			all = append(all, budget.Deck{Name: c.Name, Adventurer: whoIs(c.ID), Class: c.ID, Cards: c.Deck})
+			all = append(all, budget.Deck{Name: c.Name, Adventurer: whoIs(cat, c.ID), Class: c.ID, Cards: c.Deck})
 		}
 	}
 	return all
 }
 
 // whoIs is who starts as a class, or the first adventurer if nobody does.
-func whoIs(id sim.ClassID) sim.AdventurerID {
-	all := sim.Adventurers()
+func whoIs(cat *sim.Catalog, id sim.ClassID) sim.AdventurerID {
+	all := cat.Adventurers()
 	return all[max(0, slices.IndexFunc(all, func(a sim.Adventurer) bool { return a.Class == id }))].ID
 }
 
@@ -112,8 +112,8 @@ func (b *builder) ready(d budget.Deck) (*budget.Prices, *budget.Decks, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	file, err := b.decksFile()
-	return prices, file, errors.Join(err, d.Check())
+	file, err := b.decksFile(prices.Catalog)
+	return prices, file, errors.Join(err, d.Check(prices.Catalog))
 }
 
 // tryDeck scores a deck. If you've changed it, was is what it started as.
@@ -126,8 +126,8 @@ func (b *builder) tryDeck(d, was budget.Deck) (*deckTrial, error) {
 	if len(was.Cards) > 0 {
 		t.Before, t.Since = new(prices.ScoreDeck(was, file.Rules)), prices.Since(was, d)
 	}
-	for _, id := range sim.EveryCard() {
-		if budget.Counts(id.Kind()) {
+	for _, id := range prices.Catalog.EveryCard() {
+		if budget.Counts(id.Kind(prices.Catalog)) {
 			t.More[id] = prices.More(d, id)
 		}
 	}
@@ -158,29 +158,25 @@ func (b *builder) play(d budget.Deck, file *budget.Decks, prices *budget.Prices)
 	if err != nil {
 		return nil, err
 	}
-	key, err := json.Marshal([]any{sim.Current().Version(), string(text), file.Fights, d})
+	key, err := json.Marshal([]any{prices.Catalog.Version(), string(text), file.Fights, d})
 	if err != nil {
 		return nil, err
 	}
-	if r, ok := b.played[string(key)]; ok {
-		return r, nil
+	if r, ok := b.played.Load(string(key)); ok {
+		return r.(*trial.Result), nil
 	}
 	r, err := trial.Play(d, file.Fights, prices)
 	if err != nil {
 		return nil, err
 	}
-	if b.played == nil {
-		b.played = map[string]*trial.Result{}
-	}
-	b.played[string(key)] = r
-	return r, nil
+	// The simulation can run concurrently with other previews. Publish
+	// only completed results and share one result for identical requests.
+	result, _ := b.played.LoadOrStore(string(key), r)
+	return result.(*trial.Result), nil
 }
 
 // saveDeck writes one of yours. Was is what it used to be called, or nothing if it's new.
 func (b *builder) saveDeck(d budget.Deck, was string) (*page, error) {
-	if err := d.Check(); err != nil {
-		return nil, err
-	}
 	return b.changeDecks(func(text string) (string, error) {
 		if was == "" {
 			return strings.TrimRight(text, "\n") + "\n\n" + deckLua(d) + "\n", nil
@@ -216,10 +212,11 @@ func (b *builder) changeDecks(change func(string) (string, error)) (*page, error
 	if err != nil {
 		return nil, err
 	}
-	if _, err := b.load(b.files(), b.prices()); err != nil {
+	prices, err := b.load(b.files(), b.prices())
+	if err != nil {
 		return nil, err
 	}
-	if _, err := budget.ReadDecks(edited{b.prices(), budget.DecksFile, text}, budget.DecksFile); err != nil {
+	if _, err := budget.ReadDecks(prices.Catalog, edited{b.prices(), budget.DecksFile, text}, budget.DecksFile); err != nil {
 		return nil, err
 	}
 	if err := replace(filepath.Join(b.home, filepath.FromSlash(budget.DecksFile)), text); err != nil {

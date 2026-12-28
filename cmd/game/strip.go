@@ -134,7 +134,7 @@ func (a *app) abilityButton(p pen, x float64) {
 
 func (a *app) aboutAbility() *tip {
 	who := a.view.Adventurer
-	return describing(who.AbilityName, who.Ability, who.Description, sim.Notes(who.Signs), fmt.Sprintf("Uses left this fight: %d. You can also use an item this turn.", a.view.AbilityLeft))
+	return describing(who.AbilityName, who.Ability, who.Description, a.catalog.Notes(who.Signs), fmt.Sprintf("Uses left this fight: %d. You can also use an item this turn.", a.view.AbilityLeft))
 }
 
 // endButton ends your turn. What that would cost is under it, as well as over your head and on your health bar.

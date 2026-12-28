@@ -37,12 +37,13 @@ type sameFight struct {
 
 func newSameFight(t *testing.T, seed uint64) *sameFight {
 	t.Helper()
+	cat := testCatalog()
 	n := int(seed)
 	setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Deck: someCards(n), Lasting: someAuras(n),
 		Added: []CardID{"strain", "strain"}, Equipped: testGear}
 	enemies := someEnemies(n / 4)
-	a, _ := NewFight(seed, setup, enemies)
-	b, _ := NewFight(seed, setup, enemies)
+	a, _ := cat.NewFight(seed, setup, enemies)
+	b, _ := cat.NewFight(seed, setup, enemies)
 	cards := a.everyCard()
 	for i := 1; i < len(cards); i++ {
 		if cards[i].Num == cards[i-1].Num {
@@ -123,7 +124,7 @@ func (s *sameFight) checkCards(events []Event) {
 
 // Any negative card has to cost what it says, not just the ones we have now.
 func TestClearingCosts(t *testing.T) {
-	withContent(t, `card { id = "curse", name = "Curse", keywords = { "retain" }, clear = { cards = 2 }, text = "?" }
+	lib := withContent(t, `card { id = "curse", name = "Curse", keywords = { "retain" }, clear = { cards = 2 }, text = "?" }
 		card { id = "chain", name = "Chain", keywords = { "retain" }, clear = { attacks = 2 }, text = "?" }`)
 	for _, tc := range []struct {
 		card    CardID
@@ -138,7 +139,7 @@ func TestClearingCosts(t *testing.T) {
 		{"chain", []int{1, 3}, "discard 2 attacks"},
 		{"chain", []int{1, 2}, ""},
 	} {
-		f := skeletonFight(1)
+		f := lib.skeletonFight(1)
 		f.Hand = made(tc.card, "debug_hit", "debug_hit", "debug_block")
 		err := f.Check(Command{Kind: ClearCard, Discard: tc.discard})
 		check.ErrorIf(t, !says(err, tc.want), "clearing %s with %v: got %v, want %q", tc.card, tc.discard, err, tc.want)
@@ -149,9 +150,10 @@ func TestClearingCosts(t *testing.T) {
 }
 
 func TestIllegalCommandsChangeNothing(t *testing.T) {
-	f := skeletonFight(1)
+	cat := testCatalog()
+	f := cat.skeletonFight(1)
 	f.Hand = made("debug_hit", "fumble")
-	won := skeletonFight(1)
+	won := cat.skeletonFight(1)
 	won.Outcome = Won
 	for _, tc := range []struct {
 		name string
@@ -181,7 +183,8 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 
 // The game shows this before you use an item.
 func TestEquipmentIsFree(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: testDeck()}, lineUp([]EnemyID{"debug_skeleton", "debug_skeleton", "debug_archer"}))
+	cat := testCatalog()
+	f, _ := cat.NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: testDeck()}, lineUp(cat, []EnemyID{"debug_skeleton", "debug_skeleton", "debug_archer"}))
 	f.Exertion = BarSize - 1
 	shield, hit := made("debug_shield")[0], made("debug_hit")[0]
 	if got := f.Cost(shield); got != 0 || f.WouldOverexert(shield) {
@@ -251,8 +254,9 @@ func TestIfYouDodge(t *testing.T) {
 }
 
 func aStriker(seed uint64) *Fight {
+	cat := testCatalog()
 	n := int(seed)
-	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth, Lasting: []Lasting{ForTheRun("debug_striker")},
+	f, _ := cat.NewFight(seed, Setup{Adventurer: cat.Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth, Lasting: []Lasting{ForTheRun("debug_striker")},
 		Deck: slices.Repeat([]CardID{"debug_hit", "debug_chain_hit", "debug_three_hits", "debug_block", "debug_blind", "debug_weave"}, 2)}, someEnemies(n))
 	return f
 }

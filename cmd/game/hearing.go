@@ -126,7 +126,7 @@ func (a *app) camping() bool {
 
 func (a *app) keeperHere() bool {
 	for _, e := range a.view.Enemies {
-		if slices.ContainsFunc(sim.Delves(), func(d sim.DelvePlan) bool { return string(d.Keeper) == string(e.ID) }) {
+		if slices.ContainsFunc(a.catalog.Delves(), func(d sim.DelvePlan) bool { return string(d.Keeper) == string(e.ID) }) {
 			return true
 		}
 	}

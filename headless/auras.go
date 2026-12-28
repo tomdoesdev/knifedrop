@@ -65,7 +65,7 @@ func (all Auras) sorted() []sim.AuraID { return slices.Sorted(maps.Keys(all)) }
 // give starts someone off with some auras.
 func give(f *sim.Fight, who sim.Subject, auras Auras) error {
 	for _, id := range auras.sorted() {
-		if !id.Known() {
+		if !id.Known(f.Catalog) {
 			return fmt.Errorf("there's no aura called %q", id)
 		}
 		f.SetAura(who, sim.AuraStack{Aura: id, Stacks: auras[id].Stacks, Term: auras[id].Term})
@@ -74,10 +74,10 @@ func give(f *sim.Fight, who sim.Subject, auras Auras) error {
 }
 
 // lasting is auras you already have as a run starts.
-func lasting(auras Auras) ([]sim.Lasting, error) {
+func lasting(cat *sim.Catalog, auras Auras) ([]sim.Lasting, error) {
 	var all []sim.Lasting
 	for _, id := range auras.sorted() {
-		l, err := auras[id].lasting(id)
+		l, err := auras[id].lasting(cat, id)
 		if err != nil {
 			return nil, err
 		}
@@ -86,17 +86,18 @@ func lasting(auras Auras) ([]sim.Lasting, error) {
 	return all, nil
 }
 
-func (a Aura) lasting(id sim.AuraID) (sim.Lasting, error) {
-	if !id.Known() {
+func (a Aura) lasting(cat *sim.Catalog, id sim.AuraID) (sim.Lasting, error) {
+	if !id.Known(cat) {
 		return sim.Lasting{}, fmt.Errorf("there's no aura called %q", id)
 	}
+	kind := id.Kind(cat)
 	if a.Term == (sim.Term{}) {
-		a.Term = id.Kind().Usual()
+		a.Term = kind.Usual()
 	}
 	if !a.Outlasts() {
 		return sim.Lasting{}, fmt.Errorf("%s wouldn't outlast a fight, so say what it's until", id)
 	}
-	if most := id.Kind().MaxStacks; a.Stacks < 1 || a.Stacks > most {
+	if most := kind.MaxStacks; a.Stacks < 1 || a.Stacks > most {
 		return sim.Lasting{}, fmt.Errorf("%s has to be from 1 to %d, not %d", id, most, a.Stacks)
 	}
 	return sim.Lasting{Aura: id, Stacks: a.Stacks, Until: a.Until}, nil

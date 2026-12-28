@@ -286,7 +286,7 @@ func applyDeed(g *given) deed {
 		to: toThem, gives: it.aura, timed: it.timed,
 		do: some(it.n, func(f *Fight, _ Subject, m moment, n int) {
 			switch {
-			case it.timed(&loaded.content):
+			case it.timed(&f.Catalog.content):
 				f.blindFor(m.rank(f), it)
 			case m.card:
 				f.giveAuras(m.hit, it, n)
@@ -352,7 +352,7 @@ func addToHandDeed(g *given) deed {
 			}
 			c := change
 			c.start, c.end = start, len(f.Hand)
-			c.apply(f.Hand)
+			c.apply(f.Catalog, f.Hand)
 		}),
 		say:  func(c *content, _ CardKind) string { return c.cards[id].handedOver(q.fixed) },
 		show: several(SignBonusCard, q),
@@ -519,7 +519,7 @@ func damageBeside(f *Fight, _ Subject, m moment, percent int) {
 	n := m.size * percent / 100
 	for _, who := range m.near {
 		if i := f.enemyNumbered(who); i >= 0 && n > 0 {
-			f.blow(f.Enemies[i].At, Sum{{n, m.aura.Kind().Name}}, Physical)
+			f.blow(f.Enemies[i].At, Sum{{n, m.aura.Kind(f.Catalog).Name}}, Physical)
 		}
 	}
 }

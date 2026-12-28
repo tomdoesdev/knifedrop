@@ -29,26 +29,26 @@ func (r *Run) Deck() []DeckEntry {
 	}
 	auras := r.Auras()
 	for _, card := range others {
-		add(card, whatAdded(card, auras))
+		add(card, whatAdded(r.Catalog, card, auras))
 	}
 	return deck
 }
 
 // Source is what put a card of your own in your deck.
 func (p *Person) Source(c Card) string {
-	switch class := c.Kind().Class; {
-	case c.Kind().Item():
+	switch class := c.Kind(p.Catalog).Class; {
+	case c.Kind(p.Catalog).Item():
 		return "Equipment"
 	case !c.Found:
-		return p.Class.Kind().Name // you started with it
+		return p.Class.Kind(p.Catalog).Name // you started with it
 	case class != "":
-		return class.Kind().Name
+		return class.Kind(p.Catalog).Name
 	}
 	return UnknownMemory
 }
 
 // Kind is what each of them does.
-func (e DeckEntry) Kind() CardKind { return e.of(e.Card) }
+func (e DeckEntry) Kind(cat *Catalog) CardKind { return e.of(cat, e.Card) }
 
 // tally adds a card to the entry for others like it.
 func tally(deck []DeckEntry, card Card, from string, cleared bool) []DeckEntry {
@@ -78,7 +78,7 @@ func (r *Run) looseCards() (others, cleared []Card) {
 	cleared = slices.Clone(f.Graveyard)
 	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard, cleared) {
 		mine := slices.ContainsFunc(r.Cards, func(c Card) bool { return c.Num == card.Num })
-		if !mine && !card.passing() {
+		if !mine && !card.passing(r.Catalog) {
 			others = append(others, card)
 		}
 	}
@@ -86,12 +86,12 @@ func (r *Run) looseCards() (others, cleared []Card) {
 }
 
 // passing is whether a card is only here for a moment, so it was never in your deck.
-func (c Card) passing() bool { return c.Fleeting() || c.Given && c.Kind().goes() }
+func (c Card) passing(cat *Catalog) bool { return c.Fleeting(cat) || c.Given && c.Kind(cat).goes() }
 
 // whatAdded is what put a card that isn't yours in your deck, or nothing if
 // this fight did.
-func whatAdded(card Card, auras []AuraOn) string {
-	if card.Kind().Lasts {
+func whatAdded(cat *Catalog, card Card, auras []AuraOn) string {
+	if card.Kind(cat).Lasts {
 		return "How you're feeling"
 	}
 	if i := slices.IndexFunc(auras, func(a AuraOn) bool { return slices.Contains(a.shuffled(), card.ID) }); i >= 0 {

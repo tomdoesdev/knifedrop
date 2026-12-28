@@ -133,10 +133,10 @@ var signNames = map[string]string{
 }
 
 // String is how to say it to someone who can't see it.
-func (s Sign) String() string {
+func (s Sign) String(cat *Catalog) string {
 	text := cmp.Or(signNames[s.Means], strings.ReplaceAll(s.Means, "_", " "))
 	if s.Coin {
-		text = "(" + strings.ToLower(AuraID(s.Means).Kind().Name)
+		text = "(" + strings.ToLower(AuraID(s.Means).Kind(cat).Name)
 	}
 	if n := s.Number(); n != "" && s.Coin {
 		text += " " + n
@@ -166,14 +166,14 @@ func (s Sign) Number() string {
 	return strconv.Itoa(s.N)
 }
 
-func (line Signs) String() string {
+func (line Signs) String(cat *Catalog) string {
 	var words []string
 	for _, s := range line {
 		if s.Means == SignThen {
 			words = append(words, ">")
 			continue
 		}
-		words = append(words, s.String())
+		words = append(words, s.String(cat))
 	}
 	return strings.Join(words, " ")
 }
@@ -411,7 +411,7 @@ func (a Aura) signs(c *content, stacks int, on holder) []Signs {
 }
 
 // Signs is what an aura does, with every stack counted.
-func (a AuraOn) Signs() []Signs { return a.signs(&loaded.content, a.Stacks, a.on) }
+func (a AuraOn) Signs(cat *Catalog) []Signs { return a.signs(&cat.content, a.Stacks, a.on) }
 
 // ownSigns are typed into a Lua file, for something that a script does, or that only the
 // rules know about. An "n" in one is how strong it is.

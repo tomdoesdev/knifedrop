@@ -5,7 +5,7 @@ import "slices"
 // Kind is what a card is in this fight. It could be cheaper than usual, and with Bad habits, the
 // ones that only get in your way can be thrown at someone.
 func (f *Fight) Kind(card Card) CardKind {
-	k := f.reworded(card.ID, card.Kind())
+	k := f.reworded(card.ID, card.Kind(f.Catalog))
 	if card.Cheaper > 0 {
 		k.Cost = max(k.leastCost(), k.Cost-card.Cheaper)
 	}
@@ -97,9 +97,9 @@ func (f *Fight) setUp(cheaper int) {
 // cleared is what happens once a negative card is gone. Whatever the card itself does goes
 // last.
 func (f *Fight) cleared(card Card) {
-	f.emit(cardEvent(CardCleared, card))
+	f.emit(cardEvent(f.Catalog, CardCleared, card))
 	f.happens(You, onClear, moment{})
-	if do := card.Kind().onClear; do != nil {
+	if do := card.Kind(f.Catalog).onClear; do != nil {
 		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true}) })
 	}
 }
@@ -133,7 +133,7 @@ func (f *Fight) inLine() []Subject {
 // Absorbs is how much breath you'd get back for taking in a strike yourself, or 0 if
 // you can't.
 func (f *Fight) Absorbs(card Card) int {
-	if card.Kind().strikes == nil {
+	if card.Kind(f.Catalog).strikes == nil {
 		return 0
 	}
 	return min(f.Exertion, f.ask(beforeAbsorb))
@@ -141,7 +141,7 @@ func (f *Fight) Absorbs(card Card) int {
 
 func (f *Fight) absorb(c Command) {
 	card := takeOut(&f.Hand, c.Index)
-	f.emit(cardEvent(CardAbsorbed, card))
+	f.emit(cardEvent(f.Catalog, CardAbsorbed, card))
 	f.calm(f.Absorbs(card))
 	f.putAway(card)
 }
@@ -150,7 +150,7 @@ func (f *Fight) absorb(c Command) {
 func (f *Fight) standing() []CardID {
 	var all []CardID
 	for _, p := range f.Placed {
-		if p.Kind().stands != nil && !slices.Contains(all, p.Card) {
+		if p.Kind(f.Catalog).stands != nil && !slices.Contains(all, p.Card) {
 			all = append(all, p.Card)
 		}
 	}

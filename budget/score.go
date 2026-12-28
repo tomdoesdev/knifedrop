@@ -52,8 +52,8 @@ func Counts(k sim.CardKind) bool {
 // ScoreAll is every card that counts.
 func (p *Prices) ScoreAll() []Score {
 	var all []Score
-	for _, id := range sim.EveryCard() {
-		if Counts(id.Kind()) {
+	for _, id := range p.Catalog.EveryCard() {
+		if Counts(id.Kind(p.Catalog)) {
 			all = append(all, p.Score(id))
 		}
 	}
@@ -65,7 +65,7 @@ func (p *Prices) Score(id sim.CardID) Score { return p.ScoreAt(id, 1) }
 
 // ScoreAt is for a card that you've added stars to.
 func (p *Prices) ScoreAt(id sim.CardID, stars int) Score {
-	k := id.AtStars(stars)
+	k := id.AtStars(p.Catalog, stars)
 	s := Score{ID: id, Card: k, Budget: p.allows(k.Cost), Hits: hits(k), Why: p.exceptions[id]}
 	for _, line := range k.Signs {
 		p.addLine(&s, line)
@@ -76,7 +76,7 @@ func (p *Prices) ScoreAt(id sim.CardID, stars int) Score {
 	for _, word := range k.Keywords {
 		s.add(word.Name(), p, Price{Keywords, string(word)}, 1)
 	}
-	if k.HasRule() {
+	if k.HasRule(p.Catalog) {
 		s.Missing = append(s.Missing, Price{Effects, "combat-dependent effect"})
 		s.Why = ""
 	}
@@ -124,7 +124,7 @@ func condition(k sim.CardKind, when sim.Signs) string {
 func (p *Prices) addSign(s *Score, sign sim.Sign, often float64, says string) {
 	// A movement sign shows the distance, but a push or pull is priced
 	// once per action, including the original unnumbered push.
-	label, units := pricedUnits(sign)
+	label, units := p.pricedUnits(sign)
 	often *= float64(units * max(1, sign.Times) * max(1, sign.Turns))
 	if s.Card.Calls() && againstThem(sign) {
 		often *= min(s.look(p, Price{Multiply, everyone}), float64(s.Card.Reach())) // 1 rank is only ever 1 enemy
@@ -137,7 +137,7 @@ func (p *Prices) addSign(s *Score, sign sim.Sign, often float64, says string) {
 	s.add(label+says, p, price, often)
 }
 
-func pricedUnits(sign sim.Sign) (string, int) {
+func (p *Prices) pricedUnits(sign sim.Sign) (string, int) {
 	if !sign.Coin && sign.N > 0 && (sign.Means == sim.SignPushing || sign.Means == sim.SignDragging) {
 		ranks := "ranks"
 		if sign.N == 1 {
@@ -145,7 +145,7 @@ func pricedUnits(sign sim.Sign) (string, int) {
 		}
 		return fmt.Sprintf("%s %d %s", sign.Means, sign.N, ranks), 1
 	}
-	return sign.String(), max(1, sign.N, -sign.N)
+	return sign.String(p.Catalog), max(1, sign.N, -sign.N)
 }
 
 // reaches says why it counts for more than one enemy.

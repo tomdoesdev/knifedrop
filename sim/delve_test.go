@@ -11,9 +11,10 @@ import (
 // Validate the actual draw pool and all refills, including levels past
 // the opening one and monsters that only appear at higher threat.
 func TestStairDecks(t *testing.T) {
-	for _, plan := range Delves() {
+	cat := testCatalog()
+	for _, plan := range cat.Delves() {
 		for i, level := range plan.Levels {
-			if err := loaded.checkStairDeck(level.Deck); err != nil {
+			if err := cat.checkStairDeck(level.Deck); err != nil {
 				t.Errorf("%s level %d: %v", plan.ID, i+1, err)
 			}
 		}
@@ -23,14 +24,15 @@ func TestStairDecks(t *testing.T) {
 // Special encounters and loot have separate entry points.
 func TestRejectSpecialCardsInDecks(t *testing.T) {
 	for _, id := range []DelveCardID{"bone_king", "trinket", "debug_left_standing", "debug_first_elite"} {
-		if err := loaded.checkStairDeck([]DelveCardID{"rats", "quiet_corner", id}); err == nil {
+		if err := testCatalog().checkStairDeck([]DelveCardID{"rats", "quiet_corner", id}); err == nil {
 			t.Errorf("accepted %s in draw pool", id)
 		}
 	}
 }
 
 func startDelve(seed uint64, id string) *Run {
-	r, _ := NewRun(seed, RunSetup{Setup: Setup{Adventurer: Adventurers()[0].ID, Health: StartingHealth, Deck: testDeck()}, Delve: DelveStart{ID: id}})
+	cat := testCatalog()
+	r, _ := cat.NewRun(seed, RunSetup{Setup: Setup{Adventurer: cat.Adventurers()[0].ID, Health: StartingHealth, Deck: testDeck()}, Delve: DelveStart{ID: id}})
 	return r
 }
 
@@ -62,7 +64,9 @@ func TestDelvesAtRandom(t *testing.T) {
 // delveAtRandom is how a run went, and the deepest level it got to.
 func delveAtRandom(t *testing.T, seed uint64) (outcome Outcome, level int) {
 	t.Helper()
-	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
+	cat := testCatalog()
+	plans := cat.Delves()
+	r := startDelve(seed, plans[seed%uint64(len(plans))].ID)
 	r.Health = 4 // low health must not block planning
 	luck := rand.New(rand.NewPCG(seed, 9))
 	for turn := 0; r.Outcome == Ongoing; turn++ {
@@ -104,7 +108,7 @@ func moveAtRandom(t *testing.T, seed uint64, r *Run, luck *rand.Rand) {
 // a single roll, even for a mix of swaps and forced picks.
 func TestAheadIsRight(t *testing.T) {
 	for seed := range uint64(100) {
-		r := startDelve(seed, Delves()[0].ID)
+		r := startDelve(seed, testCatalog().Delves()[0].ID)
 		mustDo(t, r, Command{Kind: TakePath, Num: 1})
 		luck := rand.New(rand.NewPCG(seed, 5))
 		for range r.Delve.Stair.Shape.Floors {
@@ -145,14 +149,14 @@ func checkStep(t *testing.T, r *Run, a Ahead, fights int) int {
 
 // Beating the Keeper wins, however early it is.
 func TestBeatingTheKeeper(t *testing.T) {
-	for _, plan := range Delves() {
+	for _, plan := range testCatalog().Delves() {
 		beatTheKeeper(t, plan.ID)
 	}
 }
 
 func beatTheKeeper(t *testing.T, id string) {
 	t.Helper()
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: testDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Shape: Board{1, 1}, Row: []*DelveCard{placed("chest")}, Hand: []*DelveCard{placed("hound")}}})
+	r, _ := testCatalog().NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: testDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Shape: Board{1, 1}, Row: []*DelveCard{placed("chest")}, Hand: []*DelveCard{placed("hound")}}})
 	mustDo(t, r, Command{Kind: SelectSlot, Place: 1})
 	mustDo(t, r, Command{Kind: CommitLine})
 	check.FatalIf(t, !r.Delve.Door || len(r.Fight.Enemies) != keeperSize+1, "%s: the Keeper should be here, with one more: %+v", id, r.Fight.Enemies)
@@ -161,7 +165,7 @@ func beatTheKeeper(t *testing.T, id string) {
 }
 
 func TestEveryDelveCardHasText(t *testing.T) {
-	for id := range loaded.delveCards {
+	for id := range testCatalog().delveCards {
 		checkCardText(t, id)
 	}
 }
@@ -169,7 +173,7 @@ func TestEveryDelveCardHasText(t *testing.T) {
 func checkCardText(t *testing.T, id DelveCardID) {
 	t.Helper()
 	for level := 1; level <= TopLevel; level++ {
-		if c := (&DelveCard{ID: id, Level: level}); c.Text() == "" {
+		if c := (&DelveCard{ID: id, Level: level}); c.Text(testCatalog()) == "" {
 			t.Errorf("%s says nothing at level %d", id, level)
 		}
 	}
@@ -177,7 +181,7 @@ func checkCardText(t *testing.T, id DelveCardID) {
 
 // A stronger alert changes tactics without expanding a solo into a crowd.
 func TestStairTeams(t *testing.T) {
-	for _, k := range DelveCards() {
+	for _, k := range testCatalog().DelveCards() {
 		check.ErrorIf(t, k.Kind == Monsters && !k.debug && (len(k.Teams) < 2 || slices.Equal(k.Teams[0], k.Teams[len(k.Teams)-1])), "%s needs distinct alert teams", k.Name)
 	}
 }

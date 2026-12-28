@@ -13,36 +13,40 @@ import (
 	"knifedrop/sim"
 )
 
-func TestMain(m *testing.M) {
-	if err := sim.Load(os.DirFS("../assets/content"), os.DirFS("../scenarios/content")); err != nil {
-		panic(err)
+// Each test can share one set of definitions across its runs.
+func testCatalog(t testing.TB) *sim.Catalog {
+	t.Helper()
+	cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	m.Run()
+	return cat
 }
 
-func start(t *testing.T, setup headless.RunSetup) *sim.Run {
+func start(t *testing.T, cat *sim.Catalog, setup headless.RunSetup) *sim.Run {
 	t.Helper()
-	r, _, err := headless.StartRun(setup)
+	r, _, err := headless.StartRun(cat, setup)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return r
 }
 
-func startUsual(t *testing.T, seed uint64) *sim.Run {
+func startUsual(t *testing.T, cat *sim.Catalog, seed uint64) *sim.Run {
 	t.Helper()
-	setup, err := headless.Choice{}.Setup(seed)
+	setup, err := headless.Choice{}.Setup(cat, seed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return start(t, setup)
+	return start(t, cat, setup)
 }
 
 // Every choice you're offered works, whatever happens.
 func TestChoicesWork(t *testing.T) {
+	cat := testCatalog(t)
 	names := map[string]bool{}
 	for seed := range uint64(12) {
-		r, luck := startUsual(t, seed), rand.New(rand.NewPCG(seed, 1))
+		r, luck := startUsual(t, cat, seed), rand.New(rand.NewPCG(seed, 1))
 		for n := 0; n < 400 && r.Outcome == sim.Ongoing; n++ {
 			checkChoices(t, r, names)
 			playOn(t, r, luck)
@@ -88,7 +92,7 @@ func playOn(t *testing.T, r *sim.Run, luck *rand.Rand) {
 // lookAt is what you'd see in a fight set up by hand, after doing some things.
 func lookAt(t *testing.T, lines ...string) player.View {
 	t.Helper()
-	p, err := headless.Play("fight", strings.NewReader(strings.Join(lines, "\n")))
+	p, err := headless.Play(testCatalog(t), "fight", strings.NewReader(strings.Join(lines, "\n")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,9 +133,10 @@ func TestBlindingSaysItSteadiesYou(t *testing.T) {
 
 // A card says what it will do to each enemy, so that has to come true.
 func TestCardsKeepTheirPromises(t *testing.T) {
+	cat := testCatalog(t)
 	kept := 0
 	for seed := range uint64(60) {
-		kept += countPromises(t, seed)
+		kept += countPromises(t, cat, seed)
 	}
 	if kept < 200 {
 		t.Errorf("only checked %d promises", kept)
@@ -139,10 +144,10 @@ func TestCardsKeepTheirPromises(t *testing.T) {
 }
 
 // countPromises plays a fight with every card it can, and counts the promises kept.
-func countPromises(t *testing.T, seed uint64) (kept int) {
+func countPromises(t *testing.T, cat *sim.Catalog, seed uint64) (kept int) {
 	t.Helper()
 	class := []sim.ClassID{"debug_first", "debug_always"}[seed%2]
-	r := start(t, headless.RunSetup{Seed: seed, Adventurer: "debug_marta", Class: class, Always: []sim.AuraID{"debug_worked_up"},
+	r := start(t, cat, headless.RunSetup{Seed: seed, Adventurer: "debug_marta", Class: class, Always: []sim.AuraID{"debug_worked_up"},
 		Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre+debug_skeleton+debug_rat]"}}})
 	play(t, r, headless.Line{Select: 1})
 	play(t, r, headless.Line{Commit: true})
@@ -250,12 +255,13 @@ func checkHitTargets(t *testing.T, hit player.Card) {
 // Both the ordinary start and the preview must be free of implicit equipment.
 // An explicit scenario copy lets us inspect the exact granted card before use.
 func TestEquipmentInView(t *testing.T) {
-	r := startUsual(t, 1)
+	cat := testCatalog(t)
+	r := startUsual(t, cat, 1)
 	v := player.Look(r)
 	if v.Slots != 0 || len(v.Pack)+len(v.Equipped) != 0 {
 		t.Fatal("expected no slots")
 	}
-	r = start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_gauntlet"}, Equipped: []sim.CardID{"debug_boots", "debug_sword"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre]"}}})
+	r = start(t, cat, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_gauntlet"}, Equipped: []sim.CardID{"debug_boots", "debug_sword"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre]"}}})
 	play(t, r, headless.Line{Select: 1})
 	play(t, r, headless.Line{Commit: true})
 	v = player.Look(r)
@@ -271,7 +277,7 @@ func TestEquipmentInView(t *testing.T) {
 // Something you only wear can't be used, but the card it gives you is there to
 // play, and says so.
 func TestWornEquipmentInView(t *testing.T) {
-	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_gauntlet"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre]"}}})
+	r := start(t, testCatalog(t), headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_gauntlet"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre]"}}})
 	play(t, r, headless.Line{Select: 1})
 	play(t, r, headless.Line{Commit: true})
 	v := player.Look(r)
@@ -286,7 +292,7 @@ func TestWornEquipmentInView(t *testing.T) {
 // Both a targeted cleave and an unaimed swing must show their second victim.
 // Looking at the two previews cannot consume the sword's first-hit bonus.
 func TestGreatswordForecast(t *testing.T) {
-	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_sword"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre+debug_ogre]"}}})
+	r := start(t, testCatalog(t), headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_sword"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre+debug_ogre]"}}})
 	play(t, r, headless.Line{Select: 1})
 	play(t, r, headless.Line{Commit: true})
 	play(t, r, headless.Line{Activate: "debug_sword"})
@@ -299,13 +305,14 @@ func TestGreatswordForecast(t *testing.T) {
 // Inspect the actual card text exposed to both clients, including the
 // detailed scout view where the obsolete neighbour bonus used to appear.
 func TestStairMonsterPreview(t *testing.T) {
-	for _, k := range sim.DelveCards() {
+	cat := testCatalog(t)
+	for _, k := range cat.DelveCards() {
 		if k.Kind != sim.Monsters {
 			continue
 		}
 		c := &sim.DelveCard{ID: k.ID, Level: 1}
-		if strings.Contains(c.Text(), "treasure beside") {
-			t.Errorf("%s still advertises a placement bonus: %s", k.ID, c.Text())
+		if strings.Contains(c.Text(cat), "treasure beside") {
+			t.Errorf("%s still advertises a placement bonus: %s", k.ID, c.Text(cat))
 		}
 	}
 }

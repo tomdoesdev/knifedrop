@@ -16,7 +16,7 @@ import (
 // Put the same deterministic setup through the normal player view and commands.
 func previewFight(t testing.TB, s headless.Setup) *sim.Run {
 	t.Helper()
-	f, err := headless.StartFight(s)
+	f, err := headless.StartFight(testCatalog(t), s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,8 +56,9 @@ func TestScoutingDoesNotPlay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	cat := testCatalog(t)
 	replay := func() *sim.Run {
-		r, err := headless.Run("fork", bytes.NewReader(data))
+		r, err := headless.Run(cat, "fork", bytes.NewReader(data))
 		if err != nil {
 			t.Fatal(err)
 		}

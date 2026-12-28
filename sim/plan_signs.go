@@ -20,7 +20,7 @@ func (f *Fight) PlanSigns(e Enemy) []Signs {
 	case f.willMiss(e):
 		return []Signs{means(SignMissing)}
 	}
-	return append(lines, e.move().signs(f.damageFrom(e, e.move()))...)
+	return append(lines, e.move().signs(f.Catalog, f.damageFrom(e, e.move()))...)
 }
 
 // heading is which way it has to go before it can do anything.
@@ -30,8 +30,8 @@ func (e Enemy) heading() string {
 
 // signs is the move itself, with what comes of being hurt by it. Then anything that happens
 // either way.
-func (m Move) signs(damage int) []Signs {
-	s := signing{content: &loaded.content}
+func (m Move) signs(cat *Catalog, damage int) []Signs {
+	s := signing{content: &cat.content}
 	landing := s.linesOf(m.lands)
 	if m.Prepares != "" {
 		if landing == nil {

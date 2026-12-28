@@ -55,7 +55,7 @@ type Line struct {
 	Expect   *Expect        `json:"expect,omitempty"`
 }
 
-// Parse reads one line of a file.
+// Parse checks the syntax of one line. Resolving its IDs waits until we know the run.
 func Parse(b []byte) (Line, error) {
 	var l Line
 	d := json.NewDecoder(bytes.NewReader(b))
@@ -95,10 +95,12 @@ func (l Line) checkArguments() error {
 		return errors.New(`"swap" or "force" and "in" go together`)
 	case (l.Imbue == "") != (l.Into == ""):
 		return errors.New(`"imbue" and "into" go together`)
+	case count(l.On != "", l.Copy != "", l.Give != nil) > 0 && l.Take == "":
+		return errors.New(`"on", "copy" and "give" only go with "take"`)
 	case l.Discard != nil && l.Clear == "":
 		return errors.New(`"discard" only goes with "clear"`)
 	}
-	return l.checkTake()
+	return nil
 }
 
 func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Start != nil, l.Load != nil) }
@@ -160,7 +162,7 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 	case l.Activate != "":
 		return l.activate(r)
 	}
-	at, err := l.Play.in("hand", f.Hand)
+	at, err := l.Play.in(f.Catalog, "hand", f.Hand)
 	if err != nil {
 		return sim.Command{}, err
 	}
@@ -170,9 +172,9 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 // nameInHand adds a card's number, unless its name alone would find it. Two copies can look
 // alike now and not later, if one of them's a bonus card by then. So replaying a recording has
 // to play the same copy.
-func nameInHand(hand []sim.Card, i int, used []int) CardRef {
-	card := hand[i]
-	if another(hand, card.ID, used) == i {
+func nameInHand(f *sim.Fight, i int, used []int) CardRef {
+	card := f.Hand[i]
+	if another(f.Catalog, f.Hand, card.ID, used) == i {
 		return CardRef(card.ID)
 	}
 	return numbered(card.ID, card.Num)
@@ -182,7 +184,7 @@ func (l Line) activate(r *sim.Run) (sim.Command, error) {
 	if r.Between() {
 		return sim.Command{}, errors.New(`equipment can only be activated in combat`)
 	}
-	at, err := l.Activate.in("equipment", r.Fight.Equipped)
+	at, err := l.Activate.in(r.Catalog, "equipment", r.Fight.Equipped)
 	if err != nil {
 		return sim.Command{}, err
 	}
@@ -190,23 +192,24 @@ func (l Line) activate(r *sim.Run) (sim.Command, error) {
 }
 
 func (l Line) clear(f *sim.Fight) (sim.Command, error) {
-	at, err := l.Clear.in("hand", f.Hand)
+	at, err := l.Clear.in(f.Catalog, "hand", f.Hand)
 	if err != nil {
 		return sim.Command{}, err
 	}
-	discard, err := toGiveUp(f.Hand, []int{at}, l.Discard)
+	discard, err := toGiveUp(f, []int{at}, l.Discard)
 	return sim.Command{Kind: sim.ClearCard, Index: at, Discard: discard}, err
 }
 
 // toGiveUp finds cards to discard, leaving out some you're already using. If there are two
 // copies and only one can be discarded, it's that one.
-func toGiveUp(hand []sim.Card, used []int, cards []CardRef) ([]int, error) {
-	spoken := slices.Concat(used, notSpare(hand))
+func toGiveUp(f *sim.Fight, used []int, cards []CardRef) ([]int, error) {
+	hand := f.Hand
+	spoken := slices.Concat(used, notSpare(f))
 	var found []int
 	for _, ref := range cards {
-		at, err := ref.notIn(slices.Concat(spoken, found), hand)
+		at, err := ref.notIn(f.Catalog, slices.Concat(spoken, found), hand)
 		if at < 0 && err == nil { // the rules say why, if you're holding one
-			at, err = ref.notIn(found, hand)
+			at, err = ref.notIn(f.Catalog, found, hand)
 		}
 		switch {
 		case err != nil:
@@ -219,26 +222,26 @@ func toGiveUp(hand []sim.Card, used []int, cards []CardRef) ([]int, error) {
 	return found, nil
 }
 
-func notSpare(hand []sim.Card) []int {
+func notSpare(f *sim.Fight) []int {
 	var all []int
-	for i, card := range hand {
-		if !card.Spare() {
+	for i, card := range f.Hand {
+		if !card.Spare(f.Catalog) {
 			all = append(all, i)
 		}
 	}
 	return all
 }
 
-// notIn is where a card is in your hand, leaving out some you're already using, or -1.
-func (ref CardRef) notIn(used []int, hand []sim.Card) (int, error) {
+// notIn finds a copy in a pile, excluding cards already in use, or returns -1.
+func (ref CardRef) notIn(cat *sim.Catalog, used []int, hand []sim.Card) (int, error) {
 	name, num, exact, err := ref.parts()
 	switch {
 	case err != nil:
 		return -1, err
-	case !sim.CardID(name).Known():
+	case !sim.CardID(name).Known(cat):
 		return -1, fmt.Errorf("there's no card called %q", name)
 	case !exact:
-		return another(hand, sim.CardID(name), used), nil
+		return another(cat, hand, sim.CardID(name), used), nil
 	}
 	i := slices.IndexFunc(hand, func(c sim.Card) bool { return string(c.ID) == name && c.Num == num })
 	if slices.Contains(used, i) {
@@ -267,7 +270,7 @@ func (l Line) ability(f *sim.Fight) (sim.Command, error) {
 		c.Target = *l.At
 		return c, nil
 	}
-	if f != nil && f.Adventurer.Kind().Active.Targeted {
+	if f != nil && f.Adventurer.Kind(f.Catalog).Active.Targeted {
 		if len(f.Enemies) != 1 {
 			return c, errors.New("ability needs a target")
 		}
@@ -291,30 +294,14 @@ func (l Line) aim(f *sim.Fight, kind sim.CommandKind, at int, card sim.Card) (si
 	return c, nil
 }
 
-// find says where each card is in a pile, using a different copy each time.
-func find(where string, pile []sim.Card, cards ...sim.CardID) ([]int, error) {
-	var found []int
-	for _, id := range cards {
-		if !id.Known() {
-			return nil, fmt.Errorf("there's no card called %q", id)
-		}
-		at := another(pile, id, found)
-		if at < 0 {
-			return nil, fmt.Errorf("%s isn't in your %s: %v", id, where, pile)
-		}
-		found = append(found, at)
-	}
-	return found, nil
-}
-
 // another is where the first copy of a card is that isn't already used, or -1. It's only a bonus
 // card if you've none of your own, wherever they are in your hand.
-func another(pile []sim.Card, id sim.CardID, used []int) int {
+func another(cat *sim.Catalog, pile []sim.Card, id sim.CardID, used []int) int {
 	bonus := -1
 	for i, held := range pile {
 		switch {
 		case held.ID != id || slices.Contains(used, i):
-		case !held.Bonus():
+		case !held.Bonus(cat):
 			return i
 		case bonus < 0:
 			bonus = i
@@ -342,14 +329,14 @@ func Record(r *sim.Run, c sim.Command) Line {
 	case sim.Shift:
 		return recordShift(f, c)
 	case sim.UseAbility:
-		if f != nil && f.Adventurer.Kind().Active.Targeted {
+		if f != nil && f.Adventurer.Kind(f.Catalog).Active.Targeted {
 			return Line{Ability: true, At: &c.Target}
 		}
 		return Line{Ability: true}
 	case sim.EndTurn:
 		return Line{End: true}
 	case sim.ClearCard:
-		return Line{Clear: nameInHand(f.Hand, c.Index, nil), Discard: held(f, []int{c.Index}, c.Discard)}
+		return Line{Clear: nameInHand(f, c.Index, nil), Discard: held(f, []int{c.Index}, c.Discard)}
 	case sim.PlayCard, sim.Activate:
 		return recordUse(f, c)
 	}
@@ -358,10 +345,10 @@ func Record(r *sim.Run, c sim.Command) Line {
 
 // held names the cards you're giving up, which toGiveUp finds again.
 func held(f *sim.Fight, used, cards []int) []CardRef {
-	used = slices.Concat(used, notSpare(f.Hand))
+	used = slices.Concat(used, notSpare(f))
 	var refs []CardRef
 	for _, i := range cards {
-		refs = append(refs, nameInHand(f.Hand, i, used))
+		refs = append(refs, nameInHand(f, i, used))
 		used = append(used, i)
 	}
 	return refs
@@ -380,7 +367,7 @@ func recordUse(f *sim.Fight, c sim.Command) Line {
 		l.Activate = numbered(card.ID, card.Num)
 	} else {
 		card = f.Hand[c.Index]
-		l.Play = nameInHand(f.Hand, c.Index, nil)
+		l.Play = nameInHand(f, c.Index, nil)
 	}
 	if targeted(f, card, c.Kind) && c.Way != sim.Absorb {
 		l.At = &c.Target

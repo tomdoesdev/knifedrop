@@ -21,37 +21,31 @@ type StartSetup struct {
 	Choice
 }
 
-// Full fills in whatever was left out.
-func (c Choice) Full() Choice {
-	return Choice{
-		Delve: cmp.Or(c.Delve, sim.Delves()[0].ID), Adventurer: cmp.Or(c.Adventurer, sim.Adventurers()[0].ID),
-	}
-}
-
 // Setup writes a choice out in full, so old recordings survive changes to how you start.
-func (c Choice) Setup(seed uint64) (RunSetup, error) {
-	c = c.Full()
-	if _, ok := sim.FindDelve(c.Delve); !ok {
-		return RunSetup{}, noDelve(c.Delve)
+func (c Choice) Setup(cat *sim.Catalog, seed uint64) (RunSetup, error) {
+	c.Delve = cmp.Or(c.Delve, cat.Delves()[0].ID)
+	c.Adventurer = cmp.Or(c.Adventurer, cat.Adventurers()[0].ID)
+	if _, ok := cat.FindDelve(c.Delve); !ok {
+		return RunSetup{}, noDelve(cat, c.Delve)
 	}
-	if !c.Adventurer.Known() {
+	if !c.Adventurer.Known(cat) {
 		return RunSetup{}, fmt.Errorf("there's no adventurer called %q", c.Adventurer)
 	}
 	shape := sim.TheBoard()
 	return RunSetup{
 		Seed:    seed,
-		Content: sim.Current().Version(), Version: sim.RunVersion,
+		Content: cat.Version(), Version: sim.RunVersion,
 		Bringing: Bringing{
 			Adventurer: c.Adventurer, Health: sim.StartingHealth,
-			Classes: Classes{Class: c.Adventurer.Kind().Class},
+			Classes: Classes{Class: c.Adventurer.Kind(cat).Class},
 		},
 		Delve: DelveSetup{ID: c.Delve, Shape: &shape},
 	}, nil
 }
 
-func noDelve(id string) error {
+func noDelve(cat *sim.Catalog, id string) error {
 	var ids []string
-	for _, d := range sim.Delves() {
+	for _, d := range cat.Delves() {
 		ids = append(ids, d.ID)
 	}
 	return fmt.Errorf("there's no delve called %q, only %s", id, strings.Join(ids, ", "))

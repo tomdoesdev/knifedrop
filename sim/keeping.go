@@ -22,7 +22,7 @@ func (k kept) grant() grant {
 
 // keepUp makes everyone have as much as they should of anything that's kept up.
 func (f *Fight) keepUp() {
-	if !slices.ContainsFunc(f.grants, func(g grant) bool { return g.from.keeps || g.aura.Kind().keeps() }) {
+	if !slices.ContainsFunc(f.grants, func(g grant) bool { return g.from.keeps || g.aura.Kind(f.Catalog).keeps() }) {
 		return
 	}
 	should := f.shouldKeep()
@@ -44,7 +44,7 @@ func (f *Fight) shouldKeep() []kept {
 	var asked []heldAura
 	for _, g := range f.grants {
 		h := heldAura{g.on, g.aura}
-		if a := g.aura.Kind(); a.keeps() && !slices.Contains(asked, h) {
+		if a := g.aura.Kind(f.Catalog); a.keeps() && !slices.Contains(asked, h) {
 			asked = append(asked, h)
 			all = append(all, f.keptUpBy(h, a)...)
 		}
@@ -59,7 +59,7 @@ func (f *Fight) keptUpBy(h heldAura, a Aura) []kept {
 			continue
 		}
 		m := reaction{aura: &a, part: &p}.told(moment{stacks: f.Stacks(h.who, h.id)})
-		if n := min(p.howMuch(f, h.who, m), p.keepsUp.Kind().MaxStacks); n > 0 {
+		if n := min(p.howMuch(f, h.who, m), p.keepsUp.Kind(f.Catalog).MaxStacks); n > 0 {
 			all = append(all, kept{heldAura{h.who, p.keepsUp}, a.ID, n})
 		}
 	}

@@ -21,13 +21,13 @@ func (f *Fight) canUseItem(c Command) error {
 		return ErrNoItem
 	}
 	item := f.Equipped[c.Index]
-	active := item.Kind().Gear.Active
+	active := item.Kind(f.Catalog).Gear.Active
 	switch {
 	case active.Play == nil:
 		return ErrNoQuick
 	case f.UsedItem:
 		return ErrItemUsed
-	case item.UsesLeft() <= 0:
+	case item.UsesLeft(f.Catalog) <= 0:
 		return ErrEmpty
 	}
 	return f.checkActive(active, c.Target)
@@ -56,12 +56,12 @@ func (f *Fight) useItem(c Command) {
 	f.UsedItem = true
 	f.Equipped[c.Index].Spent++
 	card := f.Equipped[c.Index]
-	used := cardEvent(ItemUsed, card)
-	used.Amount = card.UsesLeft()
+	used := cardEvent(f.Catalog, ItemUsed, card)
+	used.Amount = card.UsesLeft(f.Catalog)
 	f.emit(used)
 	// Activations bypass attack and overexertion. Validation already
 	// established that this piece of equipment has an active effect.
-	active := card.Kind().Gear.Active
+	active := card.Kind(f.Catalog).Gear.Active
 	f.movedBefore = len(f.moved)
 	f.as(source{name: string(card.ID)}, func() { active.Play(f, c.Target) })
 	f.happens(You, onItem, moment{candidate: card, quickRole: active.actionRole()})

@@ -9,7 +9,7 @@ import (
 // A swap has no combat role of its own, whether or not the user must
 // move. Explicit roles can also change how a real hit is classified.
 func TestSwapRoles(t *testing.T) {
-	withWorkshop(t, `
+	lib := withContent(t, `
 		card{id="debug_exchange",name="Exchange",cost=1,on_use={swap(1)}}
 		card{id="debug_pass_only",name="Pass",cost=1,on_use={step_past()}}
 		card{id="debug_exchange_both",name="Both",cost=1,role="both",on_use={swap(1)}}
@@ -21,26 +21,26 @@ func TestSwapRoles(t *testing.T) {
 		"debug_exchange": Neutral, "debug_pass_only": Neutral, "debug_exchange_both": Both,
 		"debug_exchange_attack": Offensive, "debug_guard_hit": Defensive, "debug_plain_hit": Neutral,
 	} {
-		k := id.Kind()
+		k := id.Kind(lib)
 		if k.actionRole() != want || k.attack() != want.includes(Offensive) {
 			t.Errorf("%s: got %s attack=%t", id, k.actionRole(), k.attack())
 		}
-		checkFilter(t, id, Attack, want.includes(Offensive))
-		checkFilter(t, id, Defend, want.includes(Defensive))
+		checkFilter(t, lib, id, Attack, want.includes(Offensive))
+		checkFilter(t, lib, id, Defend, want.includes(Defensive))
 	}
 }
 
 // Discounts and deck counts must agree even though the card has one frame.
-func checkFilter(t *testing.T, id CardID, shape Shape, want bool) {
+func checkFilter(t *testing.T, cat *Catalog, id CardID, shape Shape, want bool) {
 	t.Helper()
-	k := id.Kind()
+	k := id.Kind(cat)
 	check.ErrorIf(t, (handChange{filter: shape}).matches(k) != want || k.CountsAs(shape) != want, "%s: wrong %s filter", id, shape)
 }
 
 // Both satisfies both checks on one event. Items and abilities carry their own
 // roles and must not cause another card-play or attack event.
 func TestRoleReactions(t *testing.T) {
-	withWorkshop(t, `
+	lib := withContent(t, `
 		card{id="debug_dual",name="Dual",role="both",cost=0,on_use={damage(1)}}
 		item{id="debug_kit",name="Kit",role="both",charges=2,auras={},on_use={damage(1)}}
 		adventurer{id="debug_dash",name="Dash",class="debug_workshop",recovery=1,slots=1,passive="None",
@@ -55,7 +55,7 @@ func TestRoleReactions(t *testing.T) {
 			conditions={{value="is_attack",op="=",number=1}}}}
 		aura{id="debug_role_watcher",name="Watch",text="Gain block",on_attack={block(1)},effects={debug_dual_check=1,debug_guard_check=1,debug_kit_check=1}}
 	`)
-	f, _ := NewFight(1, Setup{Adventurer: "debug_dash", Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_kit"}}, []Enemy{NewEnemy("debug_target", 0)})
+	f, _ := lib.NewFight(1, Setup{Adventurer: "debug_dash", Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_kit"}}, []Enemy{lib.NewEnemy("debug_target", 0)})
 	f.SetAura(You, AuraStack{Aura: "debug_role_watcher", Stacks: 1})
 	f.Hand = made("debug_dual")
 	for action, want := range map[CommandKind]int{PlayCard: 3, UseAbility: 4, Activate: 8} {
@@ -67,12 +67,12 @@ func TestRoleReactions(t *testing.T) {
 
 // Status roles are tags on the aura, independent of its holder or stack count.
 func TestAuraRoles(t *testing.T) {
-	withWorkshop(t, `
+	lib := withContent(t, `
 		aura{id="debug_ward",name="Ward",text="Gain block",role="defensive",on_turn={block(1)}}
 		aura{id="debug_mirror",name="Mirror",text="Gain block",role="both",on_turn={block(1)}}
 		card{id="debug_test_ward",name="Test",cost=1,on_use={damage(1,{check="defensive:target",op="=",threshold=1,instead=4})}}
 	`)
-	f := fightWith(NewEnemy("debug_target", 0), NewEnemy("debug_target", 1))
+	f := lib.fightWith(lib.NewEnemy("debug_target", 0), lib.NewEnemy("debug_target", 1))
 	f.SetAura(You, AuraStack{Aura: "debug_ward", Stacks: 1})
 	f.SetAura(f.whoIsAt(1), AuraStack{Aura: "debug_mirror", Stacks: 1})
 	for key, want := range map[string]int{"defensive:you": 1, "offensive:you": 0, "defensive:all": 0, "offensive:any": 1, "offensive:target": 1} {

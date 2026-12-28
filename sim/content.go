@@ -43,21 +43,10 @@ type content struct {
 	rules      map[string][]rowDeed // what every fight starts with, by when. delve_rules.go has them
 }
 
-// IDs resolve against one active catalog for the duration of play. The
-// builder serializes requests and restores the prior catalog after a trial.
-var loaded = &Catalog{}
-
-// Current returns the active Lua definitions together with their revision.
-func Current() *Catalog { return loaded }
-
-// Activate switches definitions and revision together, without rereading
-// files. Callers must finish using the previous catalog's objects first.
-func (lib *Catalog) Activate() { loaded = lib }
-
 // Version identifies the shipped Lua program used for saves and recordings.
 func (lib *Catalog) Version() string { return lib.version }
 
-// Compile validates a proposed set of definitions without publishing it.
+// Compile builds a self-contained catalog from Lua definitions.
 // Debug files participate in validation but never change the shipped version.
 func Compile(files fs.FS, debug ...fs.FS) (*Catalog, error) {
 	lib, err := loadLibrary(files, debug...)
@@ -68,15 +57,6 @@ func Compile(files fs.FS, debug ...fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	return lib, nil
-}
-
-// Load installs a complete catalog at startup. A failed load changes nothing.
-func Load(files fs.FS, debug ...fs.FS) error {
-	lib, err := Compile(files, debug...)
-	if err == nil {
-		lib.Activate()
-	}
-	return err
 }
 
 // checkRules looks for the few things that the rules can't do without.
@@ -139,7 +119,7 @@ func luaFiles(files fs.FS) ([]string, error) {
 // contentID is any kind of ID that content can define.
 type contentID interface {
 	~string
-	Known() bool
+	Known(*Catalog) bool
 }
 
 // lookup finds what an ID stands for. IDs from outside the rules are checked
@@ -152,7 +132,8 @@ func lookup[ID ~string, Kind any](kinds map[ID]Kind, id ID, what string) Kind {
 	return kind
 }
 
-// Catalog owns the definitions, compiled Lua and interpreter pool for one set of files.
+// Catalog owns one immutable set of definitions and its Lua interpreter pool.
+// Runs may share a catalog. IDs and saved data carry no process-wide bindings.
 type Catalog struct {
 	content
 	version string

@@ -16,19 +16,19 @@ func TestRankMovement(t *testing.T) {
 		card { id="debug_pair", name="Pair", cost=1, on_use={ swap(3,1) } }
 		card { id="debug_positions", name="Positions", cost=1, on_use={ push(1), swap(3), damage(4) } }
 	`)
-	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 2))
+	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0), lib.NewEnemy("debug_ogre", 2))
 	a, b := f.whoIsAt(0), f.whoIsAt(2)
 	pair := lib.cards["debug_pair"]
 	check.FatalIf(t, pair.Targeted || !lib.cards["debug_positions"].Targeted, "only swaps involving the target should need aim")
 	pair.Play(f, 4)
 	checkPair(t, f, a, b, 2, 0)
 	check.FatalIf(t, !slices.Contains(f.moved, a) || !slices.Contains(f.moved, b), "swap should record movement for both enemies")
-	checkDistances(t, lib, f, a, b)
+	checkDistances(t, f, a, b)
 	card := made("debug_positions")[0]
 	if lost := f.forecastLosses(card, 0); lost[0] != 4 || f.whoIsAt(0) != a {
 		t.Fatalf("forecast lost the target or changed the fight: %v", lost)
 	}
-	card.Kind().Play(f, 0)
+	card.Kind(lib).Play(f, 0)
 	checkPair(t, f, a, b, 2, 1)
 	check.FatalIf(t, f.Enemies[f.enemyNumbered(a)].Health != f.Enemies[f.enemyNumbered(b)].Health-4, "a target swap must follow the enemy moved by the first deed")
 }
@@ -39,7 +39,8 @@ func checkPair(t *testing.T, f *Fight, a, b Subject, first, second Rank) {
 }
 
 // Check both line boundaries, including an empty destination for a swap.
-func checkDistances(t *testing.T, lib *Catalog, f *Fight, a, b Subject) {
+func checkDistances(t *testing.T, f *Fight, a, b Subject) {
+	lib := f.Catalog
 	t.Helper()
 	far, near := lib.cards["debug_far"], lib.cards["debug_near"]
 	if far.Description.String() != "Push back 4 ranks." || near.Description.String() != "Pull forward 3 ranks." {
@@ -71,21 +72,21 @@ func TestImmobileEndpoints(t *testing.T) {
 			checkImmobile(t, lib, status, at)
 		}
 	}
-	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 2))
+	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0), lib.NewEnemy("debug_ogre", 2))
 	f.SetAura(You, AuraStack{Aura: "immobilized", Stacks: 1})
 	check.FatalIf(t, f.checkTarget(lib.cards["debug_forced_pass"], 2) != ErrPinned, "the enemy exception must not let the player move")
 }
 
 func checkImmobile(t *testing.T, lib *Catalog, status AuraID, at Rank) {
 	t.Helper()
-	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 2))
+	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0), lib.NewEnemy("debug_ogre", 2))
 	f.SetAura(f.whoIsAt(at), AuraStack{Aura: status, Stacks: 1})
 	front := f.whoIsAt(0)
 	f.push(0)
 	f.drag(2)
 	lib.cards["debug_pair"].Play(f, 0)
 	lib.cards["debug_exchange"].Play(f, 2)
-	CardID("debug_swap").Kind().Play(f, 2)
+	CardID("debug_swap").Kind(lib).Play(f, 2)
 	check.FatalIf(t, len(f.moved) != 0 || f.checkStep(0, 2) == nil, "%s in %s did not block movement", status, at)
 	for id, target := range map[CardID]Rank{"debug_force": 0, "debug_forced_pull": 2, "debug_forced_push": 0, "debug_forced_target": 2, "debug_forced_pass": 2} {
 		trial := f.Copy(0)
@@ -99,14 +100,14 @@ func checkImmobile(t *testing.T, lib *Catalog, status AuraID, at Rank) {
 // A defensive swap changes ranks before it gives the status. The selected
 // enemy must keep its identity, and targeting it must not count as a hit.
 func TestDefensiveSwapWithAura(t *testing.T) {
-	withWorkshop(t, `
+	lib := withContent(t, `
 		card{id="debug_swap_lock",name="Swap and lock",cost=1,
 		  on_use={step_past(),gain("protection",2,1),apply("immobilized",1)}}
 	`)
-	f := fightWith(NewEnemy("debug_target", 0), NewEnemy("debug_target", 2))
+	f := lib.fightWith(lib.NewEnemy("debug_target", 0), lib.NewEnemy("debug_target", 2))
 	f.Hand = made("debug_swap_lock")
 	front, target := f.whoIsAt(0), f.whoIsAt(2)
-	if k := f.Hand[0].Kind(); k.attack() || k.Shape() != Defend {
+	if k := f.Hand[0].Kind(lib); k.attack() || k.Shape() != Defend {
 		t.Fatal("giving an aura turned the defensive swap into an attack")
 	}
 	if err := f.Check(Command{Kind: PlayCard, Target: 0}); err != ErrAtFront {
@@ -122,17 +123,17 @@ func TestDefensiveSwapWithAura(t *testing.T) {
 // A movement attack must follow the same enemy in either action order,
 // including when a status follows the hit and the swap.
 func TestSwapAttack(t *testing.T) {
-	withWorkshop(t, `
+	lib := withContent(t, `
 		card{id="debug_pass_hit",name="Pass first",cost=1,
 		  on_use={step_past(),damage(4),apply("immobilized",1)}}
 		card{id="debug_hit_pass",name="Hit first",cost=1,
 		  on_use={damage(4),step_past(),apply("immobilized",1)}}
 	`)
 	for _, id := range []CardID{"debug_pass_hit", "debug_hit_pass"} {
-		f := fightWith(NewEnemy("debug_target", 0), NewEnemy("debug_target", 2))
+		f := lib.fightWith(lib.NewEnemy("debug_target", 0), lib.NewEnemy("debug_target", 2))
 		f.Hand = made(id)
 		front, target := f.whoIsAt(0), f.whoIsAt(2)
-		check.FatalIf(t, !id.Kind().attack() || id.Kind().Shape() != Attack || f.forecastLosses(f.Hand[0], 2)[2] != 4, "%s: expected an attack on the selected enemy", id)
+		check.FatalIf(t, !id.Kind(lib).attack() || id.Kind(lib).Shape() != Attack || f.forecastLosses(f.Hand[0], 2)[2] != 4, "%s: expected an attack on the selected enemy", id)
 		mustApply(t, f, Command{Kind: PlayCard, Target: 2})
 		checkPair(t, f, target, front, 0, 2)
 		if f.attacks != 1 || f.Enemies[f.enemyAt(0)].Health != 96 || f.Enemies[f.enemyAt(2)].Health != 100 || f.Stacks(target, "immobilized") != 1 {
@@ -144,14 +145,14 @@ func TestSwapAttack(t *testing.T) {
 // An action can require the user's movement with or without a target.
 // Reject the whole command before consuming a charge or a card.
 func TestMovementRequirement(t *testing.T) {
-	withWorkshop(t, `
+	lib := withContent(t, `
 		card{id="debug_step_guard",name="Step",cost=1,keywords={"movement"},on_use={block(3)}}
 		card{id="debug_plain_swap",name="Exchange",cost=1,on_use={swap(1)}}
 		item{id="debug_step_gear",name="Boots",auras={},charges=2,keywords={"movement"},on_use={damage(3)}}
 		adventurer{id="debug_stepper",name="Stepper",class="debug_workshop",recovery=1,slots=1,passive="None",
 		  ability={name="Dodge",keywords={"movement"},on_use={block(3)}}}
 	`)
-	f, _ := NewFight(1, Setup{Adventurer: "debug_stepper", Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_step_gear"}}, []Enemy{NewEnemy("debug_target", 0), NewEnemy("debug_target", 2)})
+	f, _ := lib.NewFight(1, Setup{Adventurer: "debug_stepper", Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_step_gear"}}, []Enemy{lib.NewEnemy("debug_target", 0), lib.NewEnemy("debug_target", 2)})
 	f.Hand = made("debug_step_guard", "debug_plain_swap", "debug_step_gear")
 	immobile := f.Copy(0)
 	immobile.SetAura(You, AuraStack{Aura: "immobilized", Stacks: 1})
@@ -175,7 +176,7 @@ func checkBlockedCommands(t *testing.T, f, immobile *Fight) {
 			t.Fatalf("movement %v: %v", c, err)
 		}
 	}
-	if immobile.UsedItem || immobile.UsedAbility || immobile.AbilityLeft() != 1 || immobile.Equipped[0].UsesLeft() != 2 || len(immobile.Hand) != 3 || immobile.Exertion != 0 {
+	if immobile.UsedItem || immobile.UsedAbility || immobile.AbilityLeft() != 1 || immobile.Equipped[0].UsesLeft(immobile.Catalog) != 2 || len(immobile.Hand) != 3 || immobile.Exertion != 0 {
 		t.Fatal("failed movement spent resources")
 	}
 }

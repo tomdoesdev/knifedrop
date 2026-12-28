@@ -16,7 +16,7 @@ func fighting(t *testing.T, setup string) *app {
 	t.Helper()
 	a := newTestApp(t)
 	line := fmt.Sprintf(`{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],%s}}`, setup)
-	s, err := session.Replay(a.dir, "a fight", strings.NewReader(line))
+	s, err := session.Replay(a.catalog, a.dir, "a fight", strings.NewReader(line))
 	check.NoError(t, err)
 	a.enter(s)
 	t.Cleanup(func() {

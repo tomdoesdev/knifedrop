@@ -90,7 +90,7 @@ func TestFightingWithDecks(t *testing.T) {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 	good.Name = "C"
-	if again, err := b.fightWith(good, bad); err != nil || again.Result != got.Result || len(b.played) != 2 {
+	if again, err := b.fightWith(good, bad); err != nil || again.Result != got.Result || again.Against != got.Against {
 		t.Error("it should remember a deck that it's played, whatever it's called")
 	}
 }

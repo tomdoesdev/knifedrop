@@ -9,7 +9,7 @@ import (
 
 func TestInspecting(t *testing.T) {
 	setup := `{"setup":{"seed":1,"hand":["debug_chain_hit"],"draw":["debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":2},{"id":"debug_archer","at":"r3","step":1}],"equipped":["debug_gauntlet"]}}`
-	s, err := session.Replay(t.TempDir(), "setup", strings.NewReader(setup))
+	s, err := session.Replay(testCatalog(t), t.TempDir(), "setup", strings.NewReader(setup))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,6 +21,7 @@ func TestInspecting(t *testing.T) {
 	checkOnlyWorn(t, typed(t, s, "look"))
 	typed(t, s, "play debug_fire")
 	for _, tc := range []struct{ text, has, hasnt string }{
+		{"signs", "has (", "%!"},
 		{"inspect r1", "more damage with hits", "Archer"},
 		{"inspect R1", "2 fire damage each turn", "Archer"},
 		{"inspect r3", "2 fire damage each turn", "Skeleton at"},
@@ -54,7 +55,7 @@ func typed(t *testing.T, s *session.Session, text string) string {
 
 func TestReadingTheLog(t *testing.T) {
 	setup := `{"setup":{"seed":1,"hand":["debug_chain_hit"],"draw":["debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1}]}}`
-	s, err := session.Replay(t.TempDir(), "setup", strings.NewReader(setup))
+	s, err := session.Replay(testCatalog(t), t.TempDir(), "setup", strings.NewReader(setup))
 	if err != nil {
 		t.Fatal(err)
 	}

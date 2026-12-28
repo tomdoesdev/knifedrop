@@ -11,8 +11,8 @@ import (
 
 // Whoever's first in a Keeper's fight is the Keeper.
 func TestEveryKeeperGetsAnUberFinisher(t *testing.T) {
-	l := load(t)
-	for _, card := range sim.DelveCards() {
+	l, catalog := load(t), content(t)
+	for _, card := range catalog.DelveCards() {
 		if card.Kind != sim.KeeperCard {
 			continue
 		}

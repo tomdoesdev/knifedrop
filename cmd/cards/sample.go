@@ -19,19 +19,19 @@ func (b *builder) sample(q question) (result []string, err error) {
 	if err != nil {
 		return nil, err
 	}
-	defer sim.Current().Activate()
 	defer func() {
 		if p := recover(); p != nil {
 			err = fmt.Errorf("trial failed: %v", p)
 		}
 	}()
-	if err = sim.Load(files, os.DirFS(filepath.Join(b.home, "scenarios/content"))); err != nil {
+	cat, err := sim.Compile(files, os.DirFS(filepath.Join(b.home, "scenarios/content")))
+	if err != nil {
 		return nil, err
 	}
-	if q.Star < 1 || q.Star > id.Kind().MostStars() || q.Rank < 1 || q.Rank > 3 || !sim.EnemyID("debug_target").Known() {
+	if q.Star < 1 || q.Star > id.Kind(cat).MostStars() || q.Rank < 1 || q.Rank > 3 || !sim.EnemyID("debug_target").Known(cat) {
 		return nil, errors.New("choose a valid star and test rank")
 	}
-	return samplePlay(id, q)
+	return samplePlay(cat, id, q)
 }
 
 func (b *builder) sampleFiles(q question) (sim.CardID, fs.FS, error) {
@@ -45,13 +45,13 @@ func (b *builder) sampleFiles(q question) (sim.CardID, fs.FS, error) {
 
 // Only the trial receives this status. Put it on the chosen rank, on
 // everyone in the line, or on the player before resolving the draft.
-func (q question) sampleOpening() (sim.OpeningAuras, error) {
+func (q question) sampleOpening(cat *sim.Catalog) (sim.OpeningAuras, error) {
 	var setup sim.OpeningAuras
 	if q.StartAura == "" {
 		return setup, nil
 	}
 	id := sim.AuraID(q.StartAura)
-	if !slices.Contains(sim.EveryAura(), id) {
+	if !slices.Contains(cat.EveryAura(), id) {
 		return setup, errors.New("choose a known starting aura")
 	}
 	stack := []sim.AuraStack{{Aura: id, Stacks: 1}}
@@ -69,19 +69,19 @@ func (q question) sampleOpening() (sim.OpeningAuras, error) {
 	return setup, nil
 }
 
-func samplePlay(id sim.CardID, q question) ([]string, error) {
+func samplePlay(cat *sim.Catalog, id sim.CardID, q question) ([]string, error) {
 	deck := []sim.CardID{id, "debug_tap", "debug_pause", "debug_volley", "debug_pause", "debug_tap", "debug_pause"}
 	s := sim.Setup{Deck: deck, Health: 40, MaxHealth: 50, Class: "debug_workshop", Adventurer: "debug_tester", Grown: []sim.Grown{{Card: id, Growth: sim.Growth{Upgrades: q.Star - 1}}}}
 	var enemies []sim.Enemy
 	for at := range sim.Rank(3) {
-		enemies = append(enemies, sim.NewEnemy("debug_target", at))
+		enemies = append(enemies, cat.NewEnemy("debug_target", at))
 	}
 	var trace []sim.RuleStep
-	opening, err := q.sampleOpening()
+	opening, err := q.sampleOpening(cat)
 	if err != nil {
 		return nil, err
 	}
-	f := (sim.Trial{Trace: &trace, Opening: opening}).Fight(42, s, enemies)
+	f := (sim.Trial{Trace: &trace, Opening: opening}).Fight(cat, 42, s, enemies)
 	idx, err := sampleIndex(f, id)
 	if err != nil {
 		return nil, err

@@ -9,7 +9,8 @@ import (
 
 // The game shows a break over whoever it happened to.
 func TestBreakingSaysWhere(t *testing.T) {
-	f := fightWith(NewEnemy("debug_rat", 0), NewEnemy("debug_ogre", 1))
+	cat := testCatalog()
+	f := cat.fightWith(cat.NewEnemy("debug_rat", 0), cat.NewEnemy("debug_ogre", 1))
 	f.damage(1, 30, Physical)
 	events := f.takeEvents()
 	i := slices.IndexFunc(events, func(e Event) bool { return e.Kind == EnemyBroken })
@@ -31,7 +32,8 @@ func TestBreaksAreForecast(t *testing.T) {
 // counts what it broke.
 func checkBreak(t *testing.T, id CardID, taken int) int {
 	t.Helper()
-	f := fightWith(NewEnemy("debug_ogre", 0))
+	cat := testCatalog()
+	f := cat.fightWith(cat.NewEnemy("debug_ogre", 0))
 	f.Enemies[0].taken = taken
 	f.Hand = made(id)
 	want := mustPredict(t, f, Command{Kind: PlayCard}).Breaks

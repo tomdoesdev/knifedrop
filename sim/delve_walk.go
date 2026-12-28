@@ -77,8 +77,8 @@ func (v *delver) last(id AuraID, n int, until Until, from string) {
 		i = len(v.Lasting)
 		v.Lasting = append(v.Lasting, Lasting{Aura: id, From: from, Until: until})
 	}
-	v.Lasting[i].Stacks = min(v.Lasting[i].Stacks+n, id.Kind().MaxStacks)
-	v.emit(Event{Kind: AuraGained, Aura: id, Text: id.Kind().Name})
+	v.Lasting[i].Stacks = min(v.Lasting[i].Stacks+n, id.Kind(v.Catalog).MaxStacks)
+	v.emit(Event{Kind: AuraGained, Aura: id, Text: id.Kind(v.Catalog).Name})
 }
 
 func (v *delver) wound(n int) {
@@ -119,7 +119,7 @@ func (v *delver) strain(n int) {
 
 // pass is what happens once you're past a card.
 func (v *delver) pass(c *DelveCard) {
-	v.happen(c.Kind().onPast, c.Level, passing{from: c.Kind().Name, card: c})
+	v.happen(c.Kind(v.Catalog).onPast, c.Level, passing{from: c.Kind(v.Catalog).Name, card: c})
 }
 
 // take gives you what the treasure in a place was worth.

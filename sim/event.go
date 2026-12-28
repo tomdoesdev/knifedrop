@@ -132,7 +132,9 @@ type Event struct {
 }
 
 // cardEvent is something that happened to a card or item.
-func cardEvent(kind EventKind, c Card) Event { return Event{Kind: kind, Card: c, Name: c.Kind().Name} }
+func cardEvent(cat *Catalog, kind EventKind, c Card) Event {
+	return Event{Kind: kind, Card: c, Name: c.Kind(cat).Name}
+}
 
 func (f *Fight) emit(e Event) {
 	if f.history.trace != nil {

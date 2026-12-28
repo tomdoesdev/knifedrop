@@ -22,10 +22,11 @@ func main() {
 	log.SetFlags(0)
 	from := flag.String("prices", budget.File, "the file that says what everything's worth")
 	flag.Parse()
-	if err := session.LoadContent(); err != nil {
+	cat, err := session.LoadContent()
+	if err != nil {
 		log.Fatal(err)
 	}
-	p, err := budget.Read(os.DirFS(filepath.Dir(*from)), filepath.Base(*from))
+	p, err := budget.Read(cat, os.DirFS(filepath.Dir(*from)), filepath.Base(*from))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -35,7 +36,7 @@ func main() {
 	}
 	for _, name := range flag.Args() {
 		id := sim.CardID(name)
-		if !id.Known() || !budget.Counts(id.Kind()) {
+		if !id.Known(cat) || !budget.Counts(id.Kind(cat)) {
 			log.Fatalf("there's no card of yours called %q. Use its id, such as flurry_of_blows", name)
 		}
 		explain(os.Stdout, p.Score(id), p.EachHit)

@@ -55,7 +55,7 @@ func (f *Fight) carryOutChoice(c Choices) {
 		for _, id := range f.chosen.Find {
 			card := takeOut(&f.Draw, indexOf(f.Draw, id))
 			f.Hand = append(f.Hand, card)
-			f.emit(cardEvent(CardFound, card))
+			f.emit(cardEvent(f.Catalog, CardFound, card))
 		}
 	case Heal:
 		f.heal(c.Heal)

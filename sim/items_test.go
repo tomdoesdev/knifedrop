@@ -10,7 +10,8 @@ import (
 // Each preview uses real combat logic. Repeated previews must neither spend
 // the first-hit bonus nor move the actual target or charge the boots.
 func TestEquipmentPreviews(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_hit"}, Equipped: []CardID{"debug_boots", "debug_hook"}}, lineUp([]EnemyID{"debug_ogre"}))
+	cat := testCatalog()
+	f, _ := cat.NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_hit"}, Equipped: []CardID{"debug_boots", "debug_hook"}}, lineUp(cat, []EnemyID{"debug_ogre"}))
 	checkPreview(t, f, f.Equipped[0], 0, 3)
 	check.FatalIf(t, f.Enemies[0].At != 0 || f.Equipped[0].Spent != 0 || f.UsedItem, "preview changed the fight")
 	mustApply(t, f, Command{Kind: Activate})
@@ -32,11 +33,12 @@ func checkPreview(t *testing.T, f *Fight, c Card, at Rank, want int) {
 // Playing more equipment leaves what you're wearing alone, and the card it already gave you. The
 // temporary card never joins the permanent deck.
 func TestPlayingEquipmentKeepsTheRest(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_hook", "debug_hit"}, Equipped: []CardID{"debug_sword"}}, lineUp([]EnemyID{"debug_ogre"}))
+	cat := testCatalog()
+	f, _ := cat.NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_hook", "debug_hit"}, Equipped: []CardID{"debug_sword"}}, lineUp(cat, []EnemyID{"debug_ogre"}))
 	mustApply(t, f, Command{Kind: Activate})
 	blade := slices.Index(idsOf(f.Hand), CardID("debug_hook"))
 	mustApply(t, f, Command{Kind: PlayCard, Index: blade})
-	if !f.Hand[1].Bonus() || f.Hand[1].Spare() || len(f.Equipped) != 2 || f.Equipped[0].Spent != 1 {
+	if !f.Hand[1].Bonus(cat) || f.Hand[1].Spare(cat) || len(f.Equipped) != 2 || f.Equipped[0].Spent != 1 {
 		t.Fatal("playing equipment lost the grant or restored the spent charge")
 	}
 	mustApply(t, f, Command{Kind: PlayCard, Index: 1})
@@ -46,7 +48,8 @@ func TestPlayingEquipmentKeepsTheRest(t *testing.T) {
 // Buckler block expires at the start of the next turn. Count the gains inside
 // the enemy phase so a second miss cannot inadvertently grant another three.
 func TestBucklerTriggersOnce(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Equipped: []CardID{"debug_shield"}}, lineUp([]EnemyID{"debug_skeleton", "debug_skeleton"}))
+	cat := testCatalog()
+	f, _ := cat.NewFight(1, Setup{Health: 50, MaxHealth: 50, Equipped: []CardID{"debug_shield"}}, lineUp(cat, []EnemyID{"debug_skeleton", "debug_skeleton"}))
 	for range 2 {
 		for _, e := range f.Enemies {
 			f.miss(e.num)

@@ -6,10 +6,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"knifedrop/budget"
 	"knifedrop/sim"
-	"knifedrop/trial"
 )
 
 const contentFolder = "assets/content"
@@ -17,9 +17,9 @@ const contentFolder = "assets/content"
 // builder reads the files again for every question, so it never misses a change you make in
 // your own editor.
 type builder struct {
-	folder string                   // where the cards are
-	home   string                   // the project's folder, which the prices are in
-	played map[string]*trial.Result // every deck it's tested
+	folder string   // where the cards are
+	home   string   // the project's folder, which the prices are in
+	played sync.Map // deck trial key to *trial.Result, shared by concurrent previews
 }
 
 // page is what the page needs to start.
@@ -114,10 +114,11 @@ func (b *builder) prices() fs.FS { return os.DirFS(b.home) }
 
 // load gets the rules and the prices ready.
 func (b *builder) load(files, prices fs.FS) (*budget.Prices, error) {
-	if err := sim.Load(files); err != nil {
+	cat, err := sim.Compile(files)
+	if err != nil {
 		return nil, err
 	}
-	return budget.Read(prices, budget.File)
+	return budget.Read(cat, prices, budget.File)
 }
 
 func (b *builder) everything() (*page, error) {
@@ -129,9 +130,9 @@ func (b *builder) everything() (*page, error) {
 	if wrong != nil {
 		return nil, wrong
 	}
-	p := &page{Reactions: reactionKinds, Deeds: deedKinds, Auras: auras(), From: givers(), Decks: b.decks(prices), Moments: momentKinds, Keywords: keywords(), Old: isOld(b.prices())}
+	p := &page{Reactions: reactionKinds, Deeds: deedKinds, Auras: auras(prices.Catalog), From: givers(prices.Catalog), Decks: b.decks(prices), Moments: momentKinds, Keywords: keywords(), Old: isOld(b.prices())}
 	p.Prices, err = b.everyPrice()
-	p.Classes, wrong = b.classes()
+	p.Classes, wrong = b.classes(prices.Catalog)
 	p.Effects = effects(b.files())
 	if err := errors.Join(err, wrong); err != nil {
 		return nil, err
@@ -159,7 +160,7 @@ func (b block) card(faces []face) card {
 // facesOf is how a card looks and scores with each star it can have.
 func facesOf(prices *budget.Prices, id sim.CardID) []face {
 	var all []face
-	for stars := 1; stars <= id.Kind().MostStars(); stars++ {
+	for stars := 1; stars <= id.Kind(prices.Catalog).MostStars(); stars++ {
 		all = append(all, faceOf(prices.ScoreAt(id, stars)))
 	}
 	return all
@@ -183,10 +184,10 @@ func faceOf(s budget.Score) face {
 	return f
 }
 
-func auras() []aura {
+func auras(cat *sim.Catalog) []aura {
 	var all []aura
-	for _, id := range sim.EveryAura() {
-		k := id.Kind()
+	for _, id := range cat.EveryAura() {
+		k := id.Kind(cat)
 		all = append(all, aura{string(id), k.Name, k.Text, k.Sign(1, sim.Term{}).N > 0})
 	}
 	return all
@@ -235,7 +236,6 @@ func (b *builder) judge(id, lua, file string, files fs.FS, changes []newPrice) (
 	if err != nil {
 		return nil, err
 	}
-	defer sim.Current().Activate()
 	prices, err := b.load(files, priceFile)
 	if err != nil {
 		return &attempt{Lua: lua, File: file, Problem: err.Error()}, nil

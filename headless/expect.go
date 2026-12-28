@@ -199,7 +199,7 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	m.pile("loadout", r.Loadout(), want.Loadout)
 	var charges []int
 	for _, c := range f.Equipped {
-		charges = append(charges, c.UsesLeft())
+		charges = append(charges, c.UsesLeft(f.Catalog))
 	}
 	sameList(&m, "charges", charges, want.Charges)
 	m.pile("hand", f.Hand, want.Hand)

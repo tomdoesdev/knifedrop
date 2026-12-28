@@ -67,26 +67,27 @@ func (w effectWorkspace) try(b *builder, files fstest.MapFS, req workshopRequest
 	if err != nil {
 		return nil, err
 	}
-	if err := sim.Load(base, extra); err != nil {
+	cat, err := sim.Compile(base, extra)
+	if err != nil {
 		return nil, err
 	}
-	return req.startTrial(status, testing)
+	return req.startTrial(cat, status, testing)
 }
 
 // A game workspace only acquires the test fixtures after loading extra.
-func (req workshopRequest) startTrial(status sim.AuraID, testing string) (*trialView, error) {
+func (req workshopRequest) startTrial(cat *sim.Catalog, status sim.AuraID, testing string) (*trialView, error) {
 	// A newly authored status only exists in the compiled trial catalog.
 	if status != "" {
-		testing = status.Kind().Name
+		testing = status.Kind(cat).Name
 	} else if testing == "" {
-		testing = ownerOption(req.Attach.Kind, trialOwners[req.Attach.Kind]).Name
+		testing = ownerOption(cat, req.Attach.Kind, trialOwners[req.Attach.Kind]).Name
 	}
-	if req.Trial.EnemyHolder && sandboxAura.Known() {
+	if req.Trial.EnemyHolder && sandboxAura.Known(cat) {
 		status = sandboxAura
 		testing = "test enemy"
 	}
 	fresh := slices.ContainsFunc(req.Draft.Groups, func(g reaction) bool { return g.When == "on_applied" })
-	return req.Trial.run(status, testing, req.Draft.Quick, fresh)
+	return req.Trial.run(cat, status, testing, req.Draft.Quick, fresh)
 }
 
 func copyDebug(dir fs.FS, files fstest.MapFS) error {
@@ -172,17 +173,17 @@ func trialBinding(files fstest.MapFS, req workshopRequest, status sim.AuraID) (s
 	return "test player passive", nil
 }
 
-func (s trialSetup) validate() error {
+func (s trialSetup) validate(cat *sim.Catalog) error {
 	if s.Health < 1 || s.Health > 50 || s.Exertion < 0 || s.Exertion >= sim.BarSize || s.TargetHealth < 1 || s.TargetHealth > 100 {
 		return errors.New("check starting health and exertion")
 	}
 	if len(s.Steps) > 50 || len(s.Hand) < 1 || len(s.Hand) > 5 {
 		return errors.New("use one to five test cards and up to 50 steps")
 	}
-	return s.validateContent()
+	return s.validateContent(cat)
 }
 
-func (s trialSetup) validateContent() error {
+func (s trialSetup) validateContent(cat *sim.Catalog) error {
 	if !slices.Contains(testOpponents, s.Enemy) {
 		return errors.New("select a test enemy")
 	}
@@ -191,30 +192,30 @@ func (s trialSetup) validateContent() error {
 			return errors.New("select a workshop card")
 		}
 	}
-	if s.Status != "" && (!slices.Contains(sim.EveryAura(), s.Status) || s.Stacks < 1 || s.Stacks > 99) {
+	if s.Status != "" && (!slices.Contains(cat.EveryAura(), s.Status) || s.Stacks < 1 || s.Stacks > 99) {
 		return errors.New("choose a known starting status and 1 to 99 stacks")
 	}
 	return nil
 }
 
-func (s trialSetup) run(status sim.AuraID, testing string, quick *quickAction, fresh bool) (*trialView, error) {
-	if err := s.validate(); err != nil {
+func (s trialSetup) run(cat *sim.Catalog, status sim.AuraID, testing string, quick *quickAction, fresh bool) (*trialView, error) {
+	if err := s.validate(cat); err != nil {
 		return nil, err
 	}
-	setup := s.setup(quick)
-	enemy := sim.NewEnemy(s.Enemy, 0)
+	setup := s.setup(cat, quick)
+	enemy := cat.NewEnemy(s.Enemy, 0)
 	enemy.Health = min(s.TargetHealth, enemy.Health)
 	view := &trialView{Testing: testing}
 	trial := sim.Trial{Exertion: s.Exertion, Trace: &view.Trace, EnemyHolder: s.EnemyHolder}
 	if fresh {
-		if sandboxAura.Known() {
+		if sandboxAura.Known(cat) {
 			status = sandboxAura
 			setup.Lasting = nil
 		}
 		trial.Grant, status = status, ""
 	}
 	trial.Opening = s.opening(status)
-	f := trial.Fight(42, setup, []sim.Enemy{enemy})
+	f := trial.Fight(cat, 42, setup, []sim.Enemy{enemy})
 	f.TraceRules(nil)
 	return view.replay(f, s.Steps)
 }
@@ -262,9 +263,9 @@ func trialTarget(f *sim.Fight, c sim.Command) sim.Rank {
 	case sim.PlayCard:
 		aim = f.Kind(f.Hand[c.Index]).Targeted
 	case sim.Activate:
-		aim = f.Equipped[c.Index].Kind().Gear.Active.Targeted
+		aim = f.Equipped[c.Index].Kind(f.Catalog).Gear.Active.Targeted
 	case sim.UseAbility:
-		aim = f.Adventurer.Kind().Active.Targeted
+		aim = f.Adventurer.Kind(f.Catalog).Active.Targeted
 	}
 	if aim {
 		return f.Enemies[0].At
@@ -286,11 +287,11 @@ func trialChoices(f *sim.Fight) []trialOption {
 		}
 	}
 	for i, c := range f.Hand {
-		add(sim.Command{Kind: sim.PlayCard, Index: i}, c.Kind().Name)
+		add(sim.Command{Kind: sim.PlayCard, Index: i}, c.Kind(f.Catalog).Name)
 	}
 	add(sim.Command{Kind: sim.UseAbility}, "Use ability")
 	for i, c := range f.Equipped {
-		label := "Activate " + strings.TrimPrefix(c.Kind().Name, "Test ")
+		label := "Activate " + strings.TrimPrefix(c.Kind(f.Catalog).Name, "Test ")
 		add(sim.Command{Kind: sim.Activate, Index: i}, label)
 	}
 	add(sim.Command{Kind: sim.EndTurn}, "End turn")
@@ -316,7 +317,7 @@ func (o *trialOption) preview(f *sim.Fight) {
 }
 
 // Use the actual item or ability under edit, not an extra trial passive.
-func (s trialSetup) setup(quick *quickAction) sim.Setup {
+func (s trialSetup) setup(cat *sim.Catalog, quick *quickAction) sim.Setup {
 	setup := sim.Setup{Health: s.Health, MaxHealth: 50, Class: "debug_workshop", Adventurer: "debug_tester", Deck: s.Hand, Equipped: []sim.CardID{"debug_jacket"}}
 	if quick != nil {
 		if quick.Kind == "item" {
@@ -325,7 +326,7 @@ func (s trialSetup) setup(quick *quickAction) sim.Setup {
 			setup.Adventurer = sim.AdventurerID(quick.Owner)
 		}
 	}
-	if !s.EnemyHolder && sandboxAura.Known() {
+	if !s.EnemyHolder && sandboxAura.Known(cat) {
 		setup.Lasting = []sim.Lasting{sim.ForTheRun(sandboxAura)}
 	}
 	return setup

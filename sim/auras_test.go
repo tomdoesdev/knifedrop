@@ -10,13 +10,13 @@ import (
 	"knifedrop/internal/check"
 )
 
-func ogreFight() (*Fight, Subject) {
-	f := fightWith(NewEnemy("debug_ogre", 0))
+func (cat *Catalog) ogreFight() (*Fight, Subject) {
+	f := cat.fightWith(cat.NewEnemy("debug_ogre", 0))
 	return f, f.Enemies[0].num
 }
 
 func TestSourcesAreKeptApart(t *testing.T) {
-	f, ogre := ogreFight()
+	f, ogre := testCatalog().ogreFight()
 	next := Term{Until: untilHit}
 	f.put(ogre, "vulnerability", source{name: "bash"}, 3, next)
 	f.put(ogre, "vulnerability", source{name: "debug_small_stun_hit"}, 2, next)
@@ -34,7 +34,7 @@ func TestSourcesAreKeptApart(t *testing.T) {
 }
 
 func TestTheSameSourceAgain(t *testing.T) {
-	f, ogre := ogreFight()
+	f, ogre := testCatalog().ogreFight()
 	bash := source{name: "bash"}
 	f.put(ogre, "taunting", bash, 1, Term{})
 	f.put(ogre, "taunting", bash, 1, Term{})
@@ -45,7 +45,7 @@ func TestTheSameSourceAgain(t *testing.T) {
 
 func TestTheFirstToEndIsSpentFirst(t *testing.T) {
 	for _, left := range [][2]int{{3, 1}, {1, 3}, {0, 1}, {1, 0}} {
-		f, ogre := ogreFight()
+		f, ogre := testCatalog().ogreFight()
 		f.grants = []grant{
 			{on: ogre, aura: "burning", from: source{name: "a"}, stacks: 1, left: left[0]},
 			{on: ogre, aura: "burning", from: source{name: "b"}, stacks: 1, left: left[1]},
@@ -57,7 +57,7 @@ func TestTheFirstToEndIsSpentFirst(t *testing.T) {
 }
 
 func TestCopiesHaveTheirOwnAuras(t *testing.T) {
-	f, ogre := ogreFight()
+	f, ogre := testCatalog().ogreFight()
 	f.put(ogre, "burning", source{}, 1, Term{})
 	if _, err := f.Copy(1).Apply(Command{Kind: EndTurn}); err != nil {
 		t.Fatal(err)
@@ -75,7 +75,7 @@ func TestForecasts(t *testing.T) {
 	}
 	check.ErrorIf(t, checked < 1000 || changed < 500, "only checked %d forecasts, and %d with damage", checked, changed)
 
-	f, _ := ogreFight()
+	f, _ := testCatalog().ogreFight()
 	f.Exertion = 9
 	if got := f.forecastLosses(made("debug_weaken_hit")[0], 0)[0]; got != 17 {
 		t.Errorf("overexerting with a Hammer fist forecasts %d, want 7, then 7 and 3 more for its Vulnerability", got)
@@ -87,7 +87,7 @@ func TestForecasts(t *testing.T) {
 func forecastFight(t *testing.T, seed uint64) (checked, changed int) {
 	t.Helper()
 	rng := rand.New(rand.NewPCG(seed, 5))
-	f, _ := NewFight(seed, Setup{Adventurer: "debug_marta", Health: 50, MaxHealth: 50, Equipped: testGear,
+	f, _ := testCatalog().NewFight(seed, Setup{Adventurer: "debug_marta", Health: 50, MaxHealth: 50, Equipped: testGear,
 		Deck: someCards(int(seed)), Lasting: someAuras(int(seed))}, someEnemies(int(seed)))
 	for f.Outcome == Ongoing {
 		c := pickOne(rng, f.Legal())
@@ -151,7 +151,7 @@ func (f *Fight) enemyHealth() (n int) {
 }
 
 func TestCardsGiveAurasInTheirOwnName(t *testing.T) {
-	f, ogre := ogreFight()
+	f, ogre := testCatalog().ogreFight()
 	f.Hand = made("debug_weaken_hit")
 	if _, err := f.Apply(Command{Kind: PlayCard, Target: 0}); err != nil {
 		t.Fatal(err)
@@ -161,7 +161,7 @@ func TestCardsGiveAurasInTheirOwnName(t *testing.T) {
 }
 
 func TestFierceOnYou(t *testing.T) {
-	f, _ := ogreFight()
+	f, _ := testCatalog().ogreFight()
 	f.SetAura(You, AuraStack{Aura: "fierce", Stacks: 2})
 	at := Rank(0)
 	if hit, boots := f.forecastLosses(made("debug_hit")[0], at)[at], f.forecastLosses(made("debug_boots")[0], at)[at]; hit != 8 || boots != 0 {
@@ -171,13 +171,13 @@ func TestFierceOnYou(t *testing.T) {
 
 // Each hook heals you by a different amount, so your health says which ran.
 func TestWhenHooksHappen(t *testing.T) {
-	withContent(t, `effect { id = "noted", name = "Noted", text = "?",
+	lib := withContent(t, `effect { id = "noted", name = "Noted", text = "?",
 		on_applied = function(game, who, aura) if aura.why == nil and aura.amount == 5 * aura.stacks then game:heal(1) end end,
 		on_turn = function(game) game:heal(10) end,
 		before_removed = function(game, who, aura) if game:stacks(who, "x") > 0 and aura.stacks > 0 then game:heal(100) end end,
 		after_removed = function(game, who, aura) if game:stacks(who, "x") == 0 and aura.stacks > 0 then game:heal(1000) end end }
 		aura { id = "x", name = "X", lasts = 2, max_stacks = 3, effects = { noted = 5 } }`)
-	f, ogre := ogreFight()
+	f, ogre := lib.ogreFight()
 	f.Health, f.Toughness = 1, 100000
 	healed := func(what string, want int) {
 		t.Helper()
@@ -222,10 +222,10 @@ func TestWhyItEnded(t *testing.T) {
 		if why == giverStopped {
 			ends = "guard"
 		}
-		withContent(t, `effect { id = "noted", name = "Noted", text = "?", after_removed = function(game, who, aura)
+		lib := withContent(t, `effect { id = "noted", name = "Noted", text = "?", after_removed = function(game, who, aura)
 			if aura.why == "`+string(why)+`" then game:heal(1) end end }
 			aura { id = "x", name = "X", lasts = 1, ends = "`+ends+`", effects = { noted = true } }`)
-		f, _ := NewFight(1, Setup{Deck: testDeck(), Health: 1, MaxHealth: 50}, []Enemy{NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1)})
+		f, _ := lib.NewFight(1, Setup{Deck: testDeck(), Health: 1, MaxHealth: 50}, []Enemy{lib.NewEnemy("debug_ogre", 0), lib.NewEnemy("debug_ogre", 1)})
 		f.put(f.Enemies[0].num, "x", source{enemy: f.Enemies[1].num}, 1, Term{})
 		if end(f, f.Enemies[0].num); f.Health != 2 {
 			t.Errorf("%s: the hook wasn't told why", why)
@@ -235,9 +235,9 @@ func TestWhyItEnded(t *testing.T) {
 
 // Giving itself again just before it goes is how an aura refuses to end.
 func TestAnAuraThatWillNotGo(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", lasts = 1, text = "?",
+	lib := withContent(t, `aura { id = "x", name = "X", lasts = 1, text = "?",
 		before_removed = function(game, who) game:apply(who, "x") end, after_removed = function(game) game:heal(1) end }`)
-	f, ogre := ogreFight()
+	f, ogre := lib.ogreFight()
 	f.Health = 1
 	f.giveAura(ogre, "x", 1, Term{})
 	for range 4 {
@@ -250,8 +250,8 @@ func TestAnAuraThatWillNotGo(t *testing.T) {
 }
 
 func TestAurasThatNeverStop(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", text = "?", after_removed = function(game, who) game:apply(who, "x") game:spend(who, "x") end }`)
-	f, ogre := ogreFight()
+	lib := withContent(t, `aura { id = "x", name = "X", text = "?", after_removed = function(game, who) game:apply(who, "x") game:spend(who, "x") end }`)
+	f, ogre := lib.ogreFight()
 	f.giveAura(ogre, "x", 1, Term{})
 	defer func() {
 		if err := recover(); err == nil || !strings.Contains(err.(string), "never stops") {
@@ -264,12 +264,12 @@ func TestAurasThatNeverStop(t *testing.T) {
 // A hook can kill someone halfway through the enemies' turn. Everyone else still
 // has to act exactly once, and move themselves rather than each other.
 func TestHooksInTheMiddleOfTheEnemiesTurn(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", ends = "hit", text = "?", after_removed = function(game) game:apply(game.you, "y") end }
+	lib := withContent(t, `aura { id = "x", name = "X", ends = "hit", text = "?", after_removed = function(game) game:apply(game.you, "y") end }
 		aura { id = "y", name = "Y", text = "?", on_applied = function(game) game:heal(1) end }`)
-	x := loaded.auras["x"]
+	x := lib.auras["x"]
 	x.parts[0].on[afterRemoved] = func(f *Fight, _ Subject, _ moment) { f.kill(0) } // the first enemy, who's just hit you
-	f, _ := NewFight(1, Setup{Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{
-		NewEnemy("debug_cutthroat", 0), NewEnemy("debug_skeleton", 1), NewEnemy("debug_drummer", 2)})
+	f, _ := lib.NewFight(1, Setup{Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{
+		lib.NewEnemy("debug_cutthroat", 0), lib.NewEnemy("debug_skeleton", 1), lib.NewEnemy("debug_drummer", 2)})
 	_ = f.Enemies[1].SetStep(1)
 	_ = f.Enemies[2].SetStep(2)
 	f.SetAura(You, AuraStack{Aura: "x", Stacks: 1})
@@ -284,14 +284,14 @@ func TestHooksInTheMiddleOfTheEnemiesTurn(t *testing.T) {
 
 // Auras can end the fight at any point, but only once.
 func TestAurasEndingTheFight(t *testing.T) {
-	withContent(t, `effect { id = "doomed", name = "Doom", text = "?", on_applied = { hurt(n) } }
+	lib := withContent(t, `effect { id = "doomed", name = "Doom", text = "?", on_applied = { hurt(n) } }
 		aura { id = "x", name = "X", effects = { doomed = 99 } }`)
 	for who, want := range map[Subject]Outcome{You: Lost, 1: Won} {
-		f, _ := ogreFight()
+		f, _ := lib.ogreFight()
 		f.Hand = made("debug_delay")
-		c := loaded.cards["debug_delay"]
+		c := lib.cards["debug_delay"]
 		c.Play = func(f *Fight, _ Rank) { f.giveAura(who, "x", 1, Term{}) }
-		loaded.cards["debug_delay"] = c
+		lib.cards["debug_delay"] = c
 		events, err := f.Apply(Command{Kind: PlayCard})
 		ends := countWhere(events, func(e Event) bool { return e.Kind == FightEnded })
 		check.ErrorIf(t, err != nil || f.Outcome != want || ends != 1, "%v: %v, ended %d times, want %v once", err, f.Outcome, ends, want)
@@ -300,10 +300,10 @@ func TestAurasEndingTheFight(t *testing.T) {
 
 // Losing a turn and using up the aura are separate, so a stun can last.
 func TestLosingSeveralTurns(t *testing.T) {
-	withContent(t, `effect { id = "stuck", name = "Stuck", text = "?", before_act = { stop() } }
+	lib := withContent(t, `effect { id = "stuck", name = "Stuck", text = "?", before_act = { stop() } }
 		aura { id = "x", name = "X", lasts = 2, effects = { stuck = true } }
 		enemy { id = "biter", name = "Biter", health = 9, plan = { { damage = 1 } } }`)
-	f := fightWith(NewEnemy("biter", 0))
+	f := lib.fightWith(lib.NewEnemy("biter", 0))
 	f.giveAura(f.Enemies[0].num, "x", 1, Term{})
 	for turn, hurt := range []bool{false, false, true} {
 		before := f.Health
@@ -314,9 +314,9 @@ func TestLosingSeveralTurns(t *testing.T) {
 
 // The rules look ahead to see what will be stopped, and that can't use anything up.
 func TestStoppingOnlySometimes(t *testing.T) {
-	withContent(t, `effect { id = "hides", name = "Hides", text = "?", once_a_turn = true, only_if = function(game) return game.block == 0 end, before_hurt = { stop(), use_up() } }
+	lib := withContent(t, `effect { id = "hides", name = "Hides", text = "?", once_a_turn = true, only_if = function(game) return game.block == 0 end, before_hurt = { stop(), use_up() } }
 		aura { id = "x", name = "X", max_stacks = 5, effects = { hides = true } }`)
-	f := fightWith(NewEnemy("debug_ogre", 0))
+	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0))
 	who, full := f.Enemies[0].num, f.Enemies[0].Health
 	f.SetAura(who, AuraStack{Aura: "x", Stacks: 3})
 	for _, step := range []struct {
@@ -334,10 +334,10 @@ func TestStoppingOnlySometimes(t *testing.T) {
 }
 
 func TestWhoGetsAnAura(t *testing.T) {
-	withContent(t, `effect { id = "no", name = "No", text = "?", before_applied = function() return false end }
+	lib := withContent(t, `effect { id = "no", name = "No", text = "?", before_applied = function() return false end }
 		effect { id = "yes", name = "Yes", text = "?", before_applied = function() return true end }
 		aura { id = "x", name = "X", effects = { no = true, yes = true } }`)
-	f := fightWith(NewEnemy("debug_skeleton", 0), NewEnemy("debug_ogre", 1))
+	f := lib.fightWith(lib.NewEnemy("debug_skeleton", 0), lib.NewEnemy("debug_ogre", 1))
 	skeleton, ogre := f.Enemies[0].num, f.Enemies[1].num
 	if f.giveAura(ogre, "x", 1, Term{}); f.Stacks(ogre, "x") != 0 {
 		t.Error("one effect said no, but it got the aura anyway")
@@ -354,8 +354,8 @@ func TestWhoGetsAnAura(t *testing.T) {
 }
 
 func TestComingBackStartsAgain(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", max_stacks = 5, text = "?", before_removed = function(game, who) game:apply(who, "x") end }`)
-	f, ogre := ogreFight()
+	lib := withContent(t, `aura { id = "x", name = "X", max_stacks = 5, text = "?", before_removed = function(game, who) game:apply(who, "x") end }`)
+	f, ogre := lib.ogreFight()
 	f.put(ogre, "x", source{name: "x"}, 3, Term{}) // from itself, as if it had come back before
 	if f.spend(ogre, "x", 3, true); f.Stacks(ogre, "x") != 1 {
 		t.Errorf("%d stacks, want only the new one", f.Stacks(ogre, "x"))
@@ -365,8 +365,8 @@ func TestComingBackStartsAgain(t *testing.T) {
 func TestAskingCannotChangeAnything(t *testing.T) {
 	for script, want := range map[string]string{`game:heal(1) return true`: "can only look", ``: "has to return true or false"} {
 		func() {
-			withContent(t, `aura { id = "x", name = "X", text = "?", before_applied = function(game) `+script+` end }`)
-			f, ogre := ogreFight()
+			lib := withContent(t, `aura { id = "x", name = "X", text = "?", before_applied = function(game) `+script+` end }`)
+			f, ogre := lib.ogreFight()
 			defer func() {
 				if err := recover(); err == nil || !strings.Contains(err.(string), want) {
 					t.Errorf("%q: got %v, want it to mention %s", script, err, want)
@@ -379,8 +379,8 @@ func TestAskingCannotChangeAnything(t *testing.T) {
 
 // Whatever an aura causes is in its name, but what comes next isn't.
 func TestSourcesAfterAHook(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", text = "?", on_applied = function(game, who) game:apply(who, "burning") end }`)
-	f, ogre := ogreFight()
+	lib := withContent(t, `aura { id = "x", name = "X", text = "?", on_applied = function(game, who) game:apply(who, "burning") end }`)
+	f, ogre := lib.ogreFight()
 	f.source = source{name: "card"}
 	f.giveAura(ogre, "x", 1, Term{})
 	f.giveAura(ogre, "bleeding", 1, Term{})
@@ -392,9 +392,9 @@ func TestSourcesAfterAHook(t *testing.T) {
 }
 
 func TestAnAbilityCanEndTheFight(t *testing.T) {
-	withContent(t, "") // so changing Marta doesn't outlast the test
-	Adventurers()[0].Active.Play = func(f *Fight, _ Rank) { f.kill(0) }
-	f, _ := NewFight(1, Setup{Adventurer: Adventurers()[0].ID, Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("debug_ogre", 0)})
+	lib := withContent(t, "") // so changing Marta doesn't outlast the test
+	lib.adventurers[0].Active.Play = func(f *Fight, _ Rank) { f.kill(0) }
+	f, _ := lib.NewFight(1, Setup{Adventurer: lib.adventurers[0].ID, Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{lib.NewEnemy("debug_ogre", 0)})
 	if _, err := f.Apply(Command{Kind: UseAbility}); err != nil || f.Outcome != Won {
 		t.Errorf("%v: %v, want a win", err, f.Outcome)
 	}
@@ -403,6 +403,7 @@ func TestAnAbilityCanEndTheFight(t *testing.T) {
 // The number after a condition's name is its stacks, so the text has to say what they all come
 // to. One that also does something else is worded for a single stack throughout.
 func TestConditionsShowTheirTotal(t *testing.T) {
+	cat := testCatalog()
 	for _, tc := range []struct {
 		aura   AuraID
 		stacks int
@@ -412,11 +413,11 @@ func TestConditionsShowTheirTotal(t *testing.T) {
 		{"fierce", 3, "hits do 3 more damage"},
 		{"mending", 3, "heals 3 health each turn"},
 	} {
-		if got := (AuraOn{Aura: tc.aura.Kind(), Stacks: tc.stacks}).Explain(); got != tc.want {
+		if got := (AuraOn{Aura: tc.aura.Kind(cat), Stacks: tc.stacks}).Explain(); got != tc.want {
 			t.Errorf("%d %s: got %q, want %q", tc.stacks, tc.aura, got, tc.want)
 		}
 	}
-	tired := Exhausted.Kind()
+	tired := Exhausted.Kind(cat)
 	if got := (AuraOn{Aura: tired, Stacks: 2}).Explain(); got != tired.Text {
 		t.Errorf("exhausted: got %q, want %q", got, tired.Text)
 	}
@@ -424,7 +425,7 @@ func TestConditionsShowTheirTotal(t *testing.T) {
 
 // You need to know how much of an aura ends when, and not what gave it to you.
 func TestHowLongAnAuraLasts(t *testing.T) {
-	withContent(t, `
+	lib := withContent(t, `
 effect { id = "debug_strong", name = "Strong", text = "hits do {n} more damage", adds = "damage_dealt" }
 aura { id = "debug_adding", name = "Adding", max_stacks = 99, effects = { debug_strong = 1 } }
 aura { id = "debug_longer", name = "Longer", max_stacks = 99, more = "lasts_longer", effects = { debug_strong = 1 } }
@@ -444,7 +445,7 @@ aura { id = "debug_single", name = "Single", effects = { debug_strong = 1 } }`)
 		{"debug_longer", []AuraStack{{Stacks: 2, Term: turns(2)}, {Stacks: 5, Term: turns(1)}}, "5 for 1 turn, then 2 for 2 turns"},
 		{"debug_single", []AuraStack{{Stacks: 1, Term: turns(3)}, {Stacks: 1, Term: turns(1)}}, "for 3 turns"},
 	} {
-		f, ogre := ogreFight()
+		f, ogre := lib.ogreFight()
 		for i, a := range tc.gives {
 			f.put(ogre, tc.aura, source{name: string(rune('a' + i))}, a.Stacks, a.Term)
 		}

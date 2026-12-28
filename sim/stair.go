@@ -79,11 +79,11 @@ func (p Selection) index(num int) int {
 
 // Cost is paid once, before retained monsters grow. Alert-granted levels
 // already have their discount in HoldCost.
-func (p Selection) Cost() int {
+func (p Selection) Cost(cat *Catalog) int {
 	cost := 1
 	for _, c := range p.Hand {
-		if c.Kind().Kind == Monsters {
-			cost += HoldCost(c)
+		if c.Kind(cat).Kind == Monsters {
+			cost += cat.HoldCost(c)
 		}
 	}
 	return cost
@@ -132,7 +132,7 @@ func (d *Delve) checkSpend(c Command) error {
 	if j < 0 || c.Kind == SelectSlot {
 		return ErrNoSuchCard
 	}
-	return invalidIf(c.Kind == ForceSlot && p.Hand[j].Kind().Kind != Monsters, "you can only force a locked card with a monster")
+	return invalidIf(c.Kind == ForceSlot && p.Hand[j].Kind(d.Catalog).Kind != Monsters, "you can only force a locked card with a monster")
 }
 
 // Run.Legal filters these candidates through exactly the same checks as
@@ -169,7 +169,7 @@ func (d *Delve) checkStairSave(fighting bool) error {
 	if s.Shape.Validate() != nil || len(d.Hand) > StairHand {
 		return errStairSave
 	}
-	if fighting && (d.Phase != Walking || d.At < 0 || d.At >= len(d.Row) || d.Row[d.At] == nil || !d.Row[d.At].Kind().fights()) {
+	if fighting && (d.Phase != Walking || d.At < 0 || d.At >= len(d.Row) || d.Row[d.At] == nil || !d.Row[d.At].Kind(d.Catalog).fights()) {
 		return errStairSave
 	}
 	if err := d.checkStairCards(); err != nil {
@@ -204,7 +204,7 @@ func (d *Delve) checkStairCards() error {
 	for _, step := range s.Steps {
 		all = append(all, step.Extra...)
 	}
-	if err := checkCards("on stair", all); err != nil {
+	if err := checkCards(d.Catalog, "on stair", all); err != nil {
 		return err
 	}
 	seen := map[int]bool{}
@@ -219,10 +219,10 @@ func (d *Delve) checkStairCards() error {
 
 func (d *Delve) checkDraft() error {
 	s := d.Stair
-	if d.At != -1 || len(s.Steps) > 0 || !ValidStairCards(d.Hand) {
+	if d.At != -1 || len(s.Steps) > 0 || !d.Catalog.ValidStairCards(d.Hand) {
 		return errStairSave
 	}
-	if err := s.Shape.CheckDeal(d.Row, s.Links); err != nil {
+	if err := s.Shape.CheckDeal(d.Catalog, d.Row, s.Links); err != nil {
 		return err
 	}
 	test := d.clone()

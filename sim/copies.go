@@ -34,7 +34,7 @@ func (p *Person) SparesOf(id CardID) int {
 
 // piece is where the copy of some equipment in your deck is, or -1.
 func (p *Person) piece(id CardID) int {
-	return slices.IndexFunc(p.Cards, func(c Card) bool { return c.ID == id && c.Kind().Item() })
+	return slices.IndexFunc(p.Cards, func(c Card) bool { return c.ID == id && c.Kind(p.Catalog).Item() })
 }
 
 // stow moves every extra copy of a piece out of your deck. It keeps the one you're wearing.
@@ -44,7 +44,7 @@ func (p *Person) stow() {
 		seen[c.ID] = true
 	}
 	p.Cards = slices.DeleteFunc(p.Cards, func(c Card) bool {
-		if !c.Kind().Item() || slices.Contains(p.Worn, c.Num) {
+		if !c.Kind(p.Catalog).Item() || slices.Contains(p.Worn, c.Num) {
 			return false
 		}
 		if seen[c.ID] {
@@ -107,11 +107,11 @@ func (r *Run) merge(c Command) {
 	r.drop(slices.Repeat([]CardID{card.ID}, r.Delve.Plan().Loot.ToMerge(card)))
 	r.Cards = slices.Clone(r.Cards) // the last fight's copies share it
 	r.Cards[i].Upgrades++
-	r.emit(starred(r.Cards[i]))
+	r.emit(starred(r.Catalog, r.Cards[i]))
 }
 
-func starred(c Card) Event {
-	e := cardEvent(CardStarred, c)
+func starred(cat *Catalog, c Card) Event {
+	e := cardEvent(cat, CardStarred, c)
 	e.Amount = c.Stars()
 	return e
 }
@@ -171,13 +171,13 @@ func (v *delver) keepPiece(id CardID) {
 		v.recallSome(loot.Salvage)
 	default:
 		v.Spares = append(slices.Clone(v.Spares), id)
-		v.emit(Event{Kind: SpareKept, Name: id.Kind().Name})
+		v.emit(Event{Kind: SpareKept, Name: id.Kind(v.Catalog).Name})
 	}
 }
 
 // canSwap is whether you could give up these spares for something on sale.
 func (d *Delve) canSwap(p *Person, c Command) error {
-	ware, o := d.Visit.Wares[c.Index], d.Visit.Kind(c.Index)
+	ware, o := d.Visit.Wares[c.Index], d.Visit.Kind(d.Catalog, c.Index)
 	if o.Swap == 0 || len(c.Give) != o.Swap {
 		return ErrNoSwap
 	}
@@ -203,7 +203,7 @@ func (p *Person) waysToSwap(offer int, o Offer) []Command {
 
 // checkSpares makes sure that a save has 1 copy of each piece, and no spares of a piece it doesn't have.
 func (p *Person) checkSpares() error {
-	if err := needs("a card", p.Spares); err != nil {
+	if err := needs(p.Catalog, "a card", p.Spares); err != nil {
 		return err
 	}
 	if slices.ContainsFunc(p.Cards, p.doubled) {
@@ -214,5 +214,5 @@ func (p *Person) checkSpares() error {
 }
 
 func (p *Person) doubled(c Card) bool {
-	return c.Kind().Item() && countWhere(p.Cards, func(other Card) bool { return other.ID == c.ID }) > 1
+	return c.Kind(p.Catalog).Item() && countWhere(p.Cards, func(other Card) bool { return other.ID == c.ID }) > 1
 }

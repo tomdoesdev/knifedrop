@@ -113,8 +113,8 @@ func cardContext(t Trigger, w When) Trigger {
 
 // RuleFor returns an independent copy for the editor. Scripted effects remain
 // read-only unless the editor understands their exact source form.
-func RuleFor(id EffectID) (Rule, bool) {
-	for _, e := range loaded.effects {
+func (cat *Catalog) RuleFor(id EffectID) (Rule, bool) {
+	for _, e := range cat.effects {
 		if e.ID == id && e.rule != nil {
 			r := *e.rule
 			r.Conditions = slices.Clone(r.Conditions)

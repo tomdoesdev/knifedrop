@@ -21,10 +21,11 @@ var places = regexp.MustCompile(`ranks? \d( (to|and|or) \d)?|by 1 turn`)
 
 // numbers is each one a line of signs has, and any that its coins stand for.
 func numbers(lines []Signs) map[string]bool {
+	cat := testCatalog()
 	seen := map[string]bool{}
 	for _, s := range slices.Concat(lines...) {
 		if s.Coin {
-			maps.Copy(seen, numbers(AuraID(s.Means).Kind().signs(&loaded.content, 1, theyHave)))
+			maps.Copy(seen, numbers(AuraID(s.Means).Kind(cat).signs(&cat.content, 1, theyHave)))
 		}
 		for _, n := range []int{s.N, -s.N, s.Times, s.Turns} {
 			seen[strconv.Itoa(n)] = true
@@ -35,14 +36,14 @@ func numbers(lines []Signs) map[string]bool {
 
 // Every card fits its signs on its face.
 func TestCardsHaveSigns(t *testing.T) {
-	for id, c := range loaded.cards {
+	for id, c := range testCatalog().cards {
 		check.ErrorIf(t, len(c.Signs) == 0 || len(c.Signs) > mostLines, "%s has %d lines of signs, and it should be from 1 to %d", id, len(c.Signs), mostLines)
 	}
 }
 
 // A card says the same thing twice, so its two faces have to agree.
 func TestSignsSayWhatTheWordsDo(t *testing.T) {
-	for id, c := range loaded.cards {
+	for id, c := range testCatalog().cards {
 		if n, ok := unsigned(c); ok {
 			t.Errorf("%s says %q, but its signs are %v, with no %s", id, c.Text, c.Signs, n)
 		}
@@ -81,23 +82,25 @@ func TestOneCardNeedsNoNumber(t *testing.T) {
 
 // Nothing can be added to the game without a way to show it.
 func TestEverythingHasSigns(t *testing.T) {
+	cat := testCatalog()
 	silent := map[string]bool{}
-	for id, a := range loaded.auras {
-		silent["the aura "+string(id)] = len(a.signs(&loaded.content, 1, theyHave)) == 0
+	for id, a := range cat.auras {
+		silent["the aura "+string(id)] = len(a.signs(&cat.content, 1, theyHave)) == 0
 	}
-	for _, k := range DelveCards() {
-		silent["the board's "+string(k.ID)] = len((&DelveCard{ID: k.ID, Level: 1}).Signs()) == 0
+	for _, k := range cat.DelveCards() {
+		silent["the board's "+string(k.ID)] = len((&DelveCard{ID: k.ID, Level: 1}).Signs(cat)) == 0
 	}
 	nobodySilent(t, silent)
 }
 
 func TestEveryoneHasSigns(t *testing.T) {
+	cat := testCatalog()
 	silent := map[string]bool{}
-	for id, k := range loaded.enemies {
-		silent["the enemy "+string(id)] = slices.ContainsFunc(k.plan, func(m Move) bool { return len(m.signs(m.Damage)) == 0 })
+	for id, k := range cat.enemies {
+		silent["the enemy "+string(id)] = slices.ContainsFunc(k.plan, func(m Move) bool { return len(m.signs(cat, m.Damage)) == 0 })
 	}
-	for id, k := range loaded.stops {
-		silent["the stop "+string(id)] = len(k.Signs(1)) == 0
+	for id, k := range cat.stops {
+		silent["the stop "+string(id)] = len(k.Signs(cat, 1)) == 0
 	}
 	nobodySilent(t, silent)
 }
@@ -111,12 +114,13 @@ func nobodySilent(t *testing.T, silent map[string]bool) {
 
 // Everything that's a sign is a word we know, an aura, or a card, so a client can draw it.
 func TestSignsAreKnown(t *testing.T) {
+	cat := testCatalog()
 	var all []Signs
-	for _, c := range loaded.cards {
+	for _, c := range cat.cards {
 		all = append(all, c.Signs...)
 	}
-	for _, id := range slices.Collect(maps.Keys(loaded.auras)) {
-		all = append(all, id.Kind().signs(&loaded.content, 1, theyHave)...)
+	for _, id := range slices.Collect(maps.Keys(cat.auras)) {
+		all = append(all, id.Kind(cat).signs(&cat.content, 1, theyHave)...)
 	}
 	for _, s := range slices.Concat(all...) {
 		check.ErrorIf(t, !s.known(), "nobody knows what %q means", s.Means)
@@ -125,20 +129,21 @@ func TestSignsAreKnown(t *testing.T) {
 
 func (s Sign) known() bool {
 	if s.Coin {
-		return AuraID(s.Means).Known()
+		return AuraID(s.Means).Known(testCatalog())
 	}
 	return slices.Contains(meanings, s.Means)
 }
 
 func TestReadSigns(t *testing.T) {
+	cat := testCatalog()
 	for text, want := range map[string]string{
 		"5 danger > +1 items":   "5 danger > +1 items",
 		"overexert > no lock":   "overexert > no lock",
 		"n breath":              "7 exertion back",
 		"-n exertion or damage": "-7 exertion or damage",
 	} {
-		if line, err := readSigns(text, 7); err != nil || line.String() != want {
-			t.Errorf("%q became %q, and not %q: %v", text, line, want, err)
+		if line, err := readSigns(text, 7); err != nil || line.String(cat) != want {
+			t.Errorf("%q became %q, and not %q: %v", text, line.String(cat), want, err)
 		}
 	}
 	for _, wrong := range []string{"", "3", "damage 3", "3 bananas"} {
@@ -150,13 +155,14 @@ func TestReadSigns(t *testing.T) {
 
 // An enemy's plan says how hard it'll really hit, and not only what's in the file.
 func TestPlanSigns(t *testing.T) {
-	f := fightWith(NewEnemy("debug_rat", 0))
+	cat := testCatalog()
+	f := cat.fightWith(cat.NewEnemy("debug_rat", 0))
 	f.giveAura(f.Enemies[0].num, "fierce", 2, Term{})
-	if lines := f.PlanSigns(f.Enemies[0]); len(lines) != 1 || lines[0].String() != "5 damage" {
+	if lines := f.PlanSigns(f.Enemies[0]); len(lines) != 1 || lines[0].String(cat) != "5 damage" {
 		t.Errorf("a Fierce rat's signs are %v", lines)
 	}
 	f.giveAura(f.Enemies[0].num, "stunned", 1, Term{})
-	if lines := f.PlanSigns(f.Enemies[0]); len(lines) != 2 || lines[0].String() != "(stunned)" {
+	if lines := f.PlanSigns(f.Enemies[0]); len(lines) != 2 || lines[0].String(cat) != "(stunned)" {
 		t.Errorf("a stunned rat's signs are %v", lines)
 	}
 }

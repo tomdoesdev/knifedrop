@@ -19,6 +19,7 @@ import (
 
 // app is the game. The rules live in the session, and everything here is about showing them.
 type app struct {
+	catalog *sim.Catalog // shared by the menus, runs and animation planner in this game
 	kit     *kit
 	dir     string
 	seed    uint64
@@ -57,8 +58,8 @@ type app struct {
 	testMenu
 }
 
-func newApp(k *kit, dir string, seed uint64) *app {
-	return &app{kit: k, dir: dir, seed: seed, prefs: readPrefs(dir), scene: "title", saved: session.CanContinue(dir)}
+func newApp(catalog *sim.Catalog, k *kit, dir string, seed uint64) *app {
+	return &app{catalog: catalog, kit: k, dir: dir, seed: seed, prefs: readPrefs(dir), scene: "title", saved: session.CanContinue(dir)}
 }
 
 func (a *app) replay(name string) error {
@@ -72,7 +73,7 @@ func (a *app) replay(name string) error {
 	if err != nil {
 		return err
 	}
-	s, wrong := session.Replay(a.dir, name, file)
+	s, wrong := session.Replay(a.catalog, a.dir, name, file)
 	if err := file.Close(); err != nil {
 		return err
 	}
@@ -121,7 +122,7 @@ func (a *app) wakeAt(scene string) {
 
 // begin starts a new run.
 func (a *app) begin() {
-	a.startRun(session.Start(a.dir, a.seed, a.choice))
+	a.startRun(session.Start(a.catalog, a.dir, a.seed, a.choice))
 }
 
 // Only a successful start consumes a seed, including in the test menu.
@@ -135,7 +136,7 @@ func (a *app) startRun(s *session.Session, err error) {
 }
 
 func (a *app) carryOn() {
-	s, err := session.Continue(a.dir)
+	s, err := session.Continue(a.catalog, a.dir)
 	if err == nil {
 		a.enter(s)
 		return

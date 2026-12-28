@@ -251,9 +251,10 @@ func TestTextComesFromTheNumbers(t *testing.T) {
 // two ranks behind it, and gives back anything it panicked with.
 func useScript(t *testing.T, script string) (f *Fight, failed any) {
 	t.Helper()
+	cat := testCatalog()
 	lib, err := loadDebug(`local three = 3 card { cost=1,id = "x", name = "X", text = "?", on_use = function(game, target) ` + script + ` end }`)
 	check.NoError(t, err)
-	f = fightWith(NewEnemy("debug_skeleton", 0), NewEnemy("debug_archer", 2))
+	f = cat.fightWith(cat.NewEnemy("debug_skeleton", 0), cat.NewEnemy("debug_archer", 2))
 	f.Health = 20
 	f.Exertion = 6
 	defer func() { failed = recover() }()
@@ -321,9 +322,10 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 
 // The limit is for one script, not for all of them together.
 func TestLongScripts(t *testing.T) {
+	cat := testCatalog()
 	lib, err := loadDebug(`card { cost=1,id = "x", name = "X", text = "?", on_use = function(game) for i = 1, 20000 do game:heal(0) end game:heal(1) end }`)
 	check.NoError(t, err)
-	f := fightWith(NewEnemy("debug_ogre", 0))
+	f := cat.fightWith(cat.NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	for range 5 {
 		lib.cards["x"].Play(f, 0)
@@ -336,7 +338,7 @@ func TestLongScripts(t *testing.T) {
 func TestScriptsInsideScripts(t *testing.T) {
 	lib := withContent(t, `aura { id = "z", name = "Z", text = "?", on_applied = function(game) game:heal(1) end }
 		card { cost=1,id = "x", name = "X", text = "?", on_use = function(game) game:gain_block(5) game:apply(game.you, "z") game:draw(1) end }`)
-	f := fightWith(NewEnemy("debug_ogre", 0))
+	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	lib.cards["x"].Play(f, 0)
 	check.ErrorIf(t, f.Block != 5 || f.Health != 21 || len(f.Hand) != 6, "block %d, health %d, %d cards; want 5, 21, and 6", f.Block, f.Health, len(f.Hand))
@@ -363,11 +365,12 @@ func TestQuestionsCannotChangeAnything(t *testing.T) {
 // askForBonus uses a script as an adventurer's attack bonus.
 func askForBonus(t *testing.T, script string) (answer int, failed any) {
 	t.Helper()
+	cat := testCatalog()
 	lib, err := loadText(aClass + `adventurer { id = "x", name = "X", class = "t", recovery = 1, slots = 1,
 		ability = { name = "A", on_use = { recover(1) } }, effects = { e = 1 } }
 		effect { id = "e", name = "E", text = "?", before_attack = function(game) ` + script + ` end }`)
 	check.NoError(t, err)
-	f := fightWith(NewEnemy("debug_ogre", 0))
+	f := cat.fightWith(cat.NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	defer func() { failed = recover() }()
 	return lib.auras["x"].parts[0].asks[beforeAttack](f, You, moment{}), nil
@@ -375,7 +378,7 @@ func askForBonus(t *testing.T, script string) (answer int, failed any) {
 
 func TestEnemiesThatThink(t *testing.T) {
 
-	hurt := NewEnemy("debug_stalker", 3)
+	hurt := testCatalog().NewEnemy("debug_stalker", 3)
 	hurt.Health = 5
 	second := hurt
 	second.At, second.step, second.acted = 1, 0, true
@@ -412,10 +415,11 @@ func TestEnemiesThatThink(t *testing.T) {
 // chooseStep uses a script to pick an enemy's next step.
 func chooseStep(t *testing.T, script string, e Enemy) (step int, failed any) {
 	t.Helper()
+	cat := testCatalog()
 	lib, err := loadText(`enemy { id = "x", name = "X", health = 9, plan = { { name = "a", damage = 1 }, { name = "b", damage = 2 } },
 		choose = function(game, me) ` + script + ` end }`)
 	check.NoError(t, err)
-	f := fightWith(NewEnemy("debug_ogre", 0))
+	f := cat.fightWith(cat.NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	f.Block, f.Exertion, f.Winded = 1, 2, true
 	f.Draw = append(f.Draw, made(Strain, Strain, Strain)...)
@@ -433,14 +437,14 @@ func TestNoNameMeansTwoThings(t *testing.T) {
 // A fixed plan can't tell us whether a script saw both sides of the fight
 // before committing to its first attack.
 func TestEnemyChoosesAfterOpeningAuras(t *testing.T) {
-	withContent(t, `enemy { id = "observer", name = "Observer", health = 9,
+	lib := withContent(t, `enemy { id = "observer", name = "Observer", health = 9,
 		plan = { { name = "wait", damage = 1 }, { name = "strike", damage = 9 } },
 		choose = function(game, me)
 			if game.exertion == 3 and game:stacks(me, "slow") == 1 then return "strike" end
 			return "wait"
 		end }`)
-	you := newPerson(Setup{Health: 50, MaxHealth: 50})
-	f, _ := startFight(1, you, []Enemy{NewEnemy("observer", 0)}, OpeningAuras{
+	you := newPerson(lib, Setup{Health: 50, MaxHealth: 50})
+	f, _ := startFight(1, you, []Enemy{lib.NewEnemy("observer", 0)}, OpeningAuras{
 		Yours:      []AuraStack{{Aura: "arriving_tired", Stacks: 1}},
 		AllEnemies: []AuraStack{{Aura: "slow", Stacks: 1}},
 	})
@@ -450,9 +454,9 @@ func TestEnemyChoosesAfterOpeningAuras(t *testing.T) {
 }
 
 func TestEnemiesRememberWhatTheyDid(t *testing.T) {
-	withContent(t, `enemy { id = "swinger", name = "Swinger", health = 9, plan = { { name = "low", damage = 1 }, { name = "high", damage = 2 } },
+	lib := withContent(t, `enemy { id = "swinger", name = "Swinger", health = 9, plan = { { name = "low", damage = 1 }, { name = "high", damage = 2 } },
 		choose = function(game, me) if me.last == "high" then return "low" end return "high" end }`)
-	f := fightWith(NewEnemy("swinger", 0))
+	f := lib.fightWith(lib.NewEnemy("swinger", 0))
 	for turn, want := range []int{2, 1, 2, 1} {
 		if got := f.PlannedDamage(f.Enemies[0]); got != want {
 			t.Errorf("turn %d: it plans %d damage, want %d", turn+1, got, want)
@@ -493,11 +497,11 @@ func TestAuraText(t *testing.T) {
 
 // Each step's script has to be its own, and know how much damage got through.
 func TestMovesWithScripts(t *testing.T) {
-	withContent(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
+	lib := withContent(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
 		{ damage = 10, text = "one", on_land = function(game, me, move) game:mend(me, move.size) end },
 		{ prepare = "waits", text = "two", on_land = function(game, me, move) game:mend(me, 20 + move.size) end },
 		{ damage = 1, text = "three", on_hurting = function(game, me) if me.in_front then game:mend(me, 1) end end, on_land = { retreat() } } } }`)
-	f := fightWith(NewEnemy("x", 0))
+	f := lib.fightWith(lib.NewEnemy("x", 0))
 	f.Enemies[0].Health = 1
 	for turn, want := range []struct {
 		plan   string
@@ -518,11 +522,11 @@ func TestMovesWithScripts(t *testing.T) {
 
 // When a fight is set up by hand, its enemies have to judge what you set up.
 func TestRethinking(t *testing.T) {
-	withContent(t, `enemy { id = "x", name = "X", health = 9, plan = { { name = "calm", damage = 1 }, { name = "cruel", damage = 2 } },
+	lib := withContent(t, `enemy { id = "x", name = "X", health = 9, plan = { { name = "calm", damage = 1 }, { name = "cruel", damage = 2 } },
 		choose = function(game) if game.strains > 0 then return "cruel" end return "calm" end }`)
-	first, fixed := NewEnemy("x", 0), NewEnemy("x", 1)
+	first, fixed := lib.NewEnemy("x", 0), lib.NewEnemy("x", 1)
 	check.NoError(t, fixed.SetStep(1))
-	f := fightWith(first, fixed)
+	f := lib.fightWith(first, fixed)
 	f.Draw = append(f.Draw, made(Strain)...)
 	if f.Rethink(); f.Enemies[0].step != 1 || f.Enemies[1].step != 0 {
 		t.Errorf("they chose steps %d and %d, want the first to think again and the other to do as it was told", f.Enemies[0].step+1, f.Enemies[1].step+1)
@@ -530,9 +534,9 @@ func TestRethinking(t *testing.T) {
 }
 
 func TestMovesWithStacks(t *testing.T) {
-	withContent(t, `aura { id = "sore", name = "Sore", max_stacks = 5, text = "?", on_applied = function() end }
+	lib := withContent(t, `aura { id = "sore", name = "Sore", max_stacks = 5, text = "?", on_applied = function() end }
 		enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = { { damage = 1, on_hurting = { gain("sore", 3) } }, { prepare = "yells", on_land = { apply_others("sore", 2) } } } }`)
-	f := fightWith(NewEnemy("x", 0), NewEnemy("debug_ogre", 1))
+	f := lib.fightWith(lib.NewEnemy("x", 0), lib.NewEnemy("debug_ogre", 1))
 	for _, want := range []string{"hits for 1, gives you Sore 3", "yells: other enemies get Sore 2"} {
 		if got := f.Plan(f.Enemies[0]); got != want {
 			t.Errorf("the plan is %q, want %q", got, want)
@@ -546,7 +550,8 @@ func TestMovesWithStacks(t *testing.T) {
 
 // Numbers are never used twice, even once someone has died.
 func TestNewcomersGetNewNumbers(t *testing.T) {
-	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1))
+	cat := testCatalog()
+	f := cat.fightWith(cat.NewEnemy("debug_ogre", 0), cat.NewEnemy("debug_ogre", 1))
 	f.kill(0)
 	if f.summon("debug_skeleton"); f.Enemies[0].num != 2 || f.Enemies[1].num != 3 {
 		t.Errorf("they're numbers %d and %d, want 2 and 3", f.Enemies[0].num, f.Enemies[1].num)
@@ -557,9 +562,9 @@ func TestNewcomersGetNewNumbers(t *testing.T) {
 // there's no room for one.
 func summonerFight(t *testing.T) *Fight {
 	t.Helper()
-	withContent(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
+	lib := withContent(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
 		{ prepare = "calls", text = "?", on_land = function(game, me) if not game:summon("debug_stalker") then game:mend(me, 5) end end } } }`)
-	f := fightWith(NewEnemy("x", 0))
+	f := lib.fightWith(lib.NewEnemy("x", 0))
 	f.Enemies[0].Health = 1
 	return f
 }
@@ -614,14 +619,11 @@ func TestEveryFileIsNeeded(t *testing.T) {
 	content := os.DirFS("../assets/content")
 	paths, err := luaFiles(content)
 	check.FatalIf(t, err != nil || len(paths) == 0, "no content found: %v", err)
-	was := loaded
-	defer func() { loaded = was }() // or every test after this one fails too
 	for _, missing := range paths {
-		if err := Load(allBut(t, content, paths, missing)); err == nil {
+		if _, err := Compile(allBut(t, content, paths, missing)); err == nil {
 			t.Errorf("it loaded without %s", missing)
 		}
 	}
-	check.ErrorIf(t, loaded != was, "content that didn't load replaced what was there")
 }
 
 // A file can use what's in a later one, however deep they are.

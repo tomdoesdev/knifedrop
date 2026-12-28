@@ -39,16 +39,18 @@ card { id = "test_push", name = "Push", cost = 1, on_use = { damage(9), push() }
 `
 
 // loadCards adds the ones above to the real ones, because the rules need some of those.
-func loadCards(t *testing.T) {
+func loadCards(t *testing.T) *sim.Catalog {
 	t.Helper()
 	files := fstest.MapFS{"test.lua": {Data: []byte(testCards)}}
-	if err := sim.Load(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), files); err != nil {
+	cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), files)
+	if err != nil {
 		t.Fatal(err)
 	}
+	return cat
 }
 
-func read(text string) (*Prices, error) {
-	return Read(fstest.MapFS{"prices.lua": {Data: []byte(text)}}, "prices.lua")
+func read(cat *sim.Catalog, text string) (*Prices, error) {
+	return Read(cat, fstest.MapFS{"prices.lua": {Data: []byte(text)}}, "prices.lua")
 }
 
 // result is what a test card should get.
@@ -60,8 +62,8 @@ type result struct {
 
 // More ranks describe the landing, not several independent moves.
 func TestPricePerMovement(t *testing.T) {
-	loadCards(t)
-	p, err := read(strings.Replace(testPrices, "effects {", "effects { push = 2, drag = 3, step_past = 4,", 1))
+	cat := loadCards(t)
+	p, err := read(cat, strings.Replace(testPrices, "effects {", "effects { push = 2, drag = 3, step_past = 4,", 1))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,8 +73,8 @@ func TestPricePerMovement(t *testing.T) {
 }
 
 func TestScores(t *testing.T) {
-	loadCards(t)
-	p, err := read(testPrices)
+	cat := loadCards(t)
+	p, err := read(cat, testPrices)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +106,7 @@ func TestScores(t *testing.T) {
 
 // A mistake in the file has to say what's wrong, or a price would be quietly left out.
 func TestMistakesInPrices(t *testing.T) {
-	loadCards(t)
+	cat := loadCards(t)
 	for text, want := range map[string]string{
 		`effects { damge = 1 }`:                    `nothing called "damge"`,
 		`auras { bleding = 1 }`:                    `nothing called "bleding"`,
@@ -115,7 +117,7 @@ func TestMistakesInPrices(t *testing.T) {
 		`budget { each_exertion = 0 }`:             `more than 0`,
 		testPrices + `budget { weak_below = 130 }`: `weak_below`,
 	} {
-		if _, err := read(text); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := read(cat, text); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: got %v, want something about %q", strings.TrimSpace(text), err, want)
 		}
 	}
@@ -124,12 +126,12 @@ func TestMistakesInPrices(t *testing.T) {
 // The real prices only have to be readable. A card that's over or under its budget is something
 // to look at, and not a mistake.
 func TestRealPrices(t *testing.T) {
-	loadCards(t)
-	p, err := Read(os.DirFS(".."), File)
+	cat := loadCards(t)
+	p, err := Read(cat, os.DirFS(".."), File)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := len(p.ScoreAll()), len(sim.EveryCard()); got < want/2 {
+	if got, want := len(p.ScoreAll()), len(cat.EveryCard()); got < want/2 {
 		t.Errorf("only %d cards were scored", got)
 	}
 }

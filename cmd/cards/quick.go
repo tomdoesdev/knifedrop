@@ -20,12 +20,12 @@ type quickAction struct {
 	Does                           []deed
 }
 
-func quickEntry(kind, id string, b block) effectEntry {
+func quickEntry(cat *sim.Catalog, kind, id string, b block) effectEntry {
 	entry := effectEntry{File: b.file, Lua: b.text}
 	q := &quickAction{Kind: kind, Owner: id, Does: []deed{}}
 	entry.Quick = q
 	entry.ID = kind + ":" + id
-	owner := ownerOption(kind, id)
+	owner := ownerOption(cat, kind, id)
 	entry.Name, entry.Text = owner.Name, owner.Says
 	inner := b
 	if kind == "adventurer" {
@@ -86,7 +86,7 @@ func (w effectWorkspace) planQuick(req workshopRequest) (fstest.MapFS, string, e
 	if !ok || b.text != req.Original {
 		return nil, "", errMoved
 	}
-	old := quickEntry(q.Kind, q.Owner, b)
+	old := quickEntry(w.catalog, q.Kind, q.Owner, b)
 	if old.Locked != "" || req.Draft.ID != old.ID {
 		return nil, "", errCode
 	}

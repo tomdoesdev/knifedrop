@@ -52,8 +52,8 @@ func visitOf(r *sim.Run) *Visit {
 	if d.Visit == nil {
 		return nil
 	}
-	k := d.Visit.Stop.Kind()
-	v := &Visit{ID: k.ID, Name: k.Name, Text: k.Text(d.Level), Left: -1, Offers: []Offer{}}
+	k := d.Visit.Stop.Kind(d.Catalog)
+	v := &Visit{ID: k.ID, Name: k.Name, Text: k.Text(d.Catalog, d.Level), Left: -1, Offers: []Offer{}}
 	if k.Picks > 0 {
 		v.Left = k.Picks - d.Visit.Taken
 	}
@@ -64,8 +64,8 @@ func visitOf(r *sim.Run) *Visit {
 }
 
 func offerOf(r *sim.Run, i int) Offer {
-	kind := r.Delve.Visit.Kind(i)
-	o := Offer{Index: i, Name: kind.Name, Text: kind.Says(r.Delve.Level), Signs: linesOf(kind.Signs(r.Delve.Level)),
+	kind := r.Delve.Visit.Kind(r.Catalog, i)
+	o := Offer{Index: i, Name: kind.Name, Text: kind.Says(r.Catalog, r.Delve.Level), Signs: linesOf(kind.Signs(r.Catalog, r.Delve.Level)),
 		Price: r.Price(i, 0), Needs: kind.Needs(), Cards: []ForCard{}, Fragments: []ForFragment{}, Spares: []DeckCard{}}
 	if id := r.Delve.Visit.Wares[i].Card; id != "" {
 		card := foundCard(r, id)
@@ -95,7 +95,7 @@ func (o *Offer) forCards(r *sim.Run, c sim.Command) {
 			continue
 		}
 		each := ForCard{Num: card.Num, Price: r.Price(c.Index, card.Num), Can: err == nil, Now: aCard(r, card)}
-		if r.Delve.Visit.Kind(c.Index).Stars() {
+		if r.Delve.Visit.Kind(r.Catalog, c.Index).Stars() {
 			card.Upgrades++
 			after := aCard(r, card)
 			each.After = &after
@@ -121,11 +121,11 @@ func (o *Offer) forFragments(r *sim.Run, c sim.Command) {
 	for _, id := range r.OwnFragments() {
 		c.Fragment = id
 		err := r.Check(c)
-		o.Fragments = append(o.Fragments, ForFragment{Fragment: fragmentOf(id), Can: err == nil})
+		o.Fragments = append(o.Fragments, ForFragment{Fragment: display{r.Catalog}.fragmentOf(id), Can: err == nil})
 		o.note(err, c, r)
 	}
 }
 
 func aCard(r *sim.Run, c sim.Card) DeckCard {
-	return viewDeck(sim.DeckEntry{Card: c.ID, Growth: c.Growth, From: r.Source(c), Count: 1})
+	return display{r.Catalog}.viewDeck(sim.DeckEntry{Card: c.ID, Growth: c.Growth, From: r.Source(c), Count: 1})
 }

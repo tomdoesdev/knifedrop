@@ -23,7 +23,7 @@ func (k *kit) leaveEntrance() {
 func (a *app) soonAt(scene string) {
 	a.kit.prepare("halls/title", "halls/cell", "halls/passage", "cell/gate", "stops/lamp", "cell/ring", "cell/link")
 	a.kit.prepare(a.kit.parts("stranger")...)
-	for _, one := range sim.Adventurers() {
+	for _, one := range a.catalog.Adventurers() {
 		a.kit.prepare(a.kit.parts(string(one.ID))...)
 	}
 	if scene == "doors" {
@@ -35,11 +35,11 @@ func (a *app) soonAt(scene string) {
 // Don't reserve that memory while choosing a prisoner.
 func (a *app) soonDoors() {
 	a.kit.prepare("halls/stone", "doors/lit", "map/cave")
-	for _, d := range sim.Delves() {
+	for _, d := range a.catalog.Delves() {
 		a.kit.prepare("doors/" + d.ID)
 		a.kit.prepare(a.kit.parts(string(d.Keeper))...)
-		for _, room := range findsIn(d) {
-			a.kit.prepare("rooms/"+string(room.Kind().Kind), "board/"+string(room))
+		for _, room := range a.findsIn(d) {
+			a.kit.prepare("rooms/"+string(room.Kind(a.catalog).Kind), "board/"+string(room))
 		}
 	}
 }

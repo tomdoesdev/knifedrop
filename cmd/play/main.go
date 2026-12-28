@@ -33,12 +33,13 @@ func main() {
 	if flag.NArg() > 0 {
 		log.Fatalf("%q isn't an option. Commands are typed once it's running, or piped in", flag.Arg(0))
 	}
-	if err := session.LoadContentFor(*from); err != nil {
+	catalog, err := session.LoadContentFor(*from)
+	if err != nil {
 		log.Fatal(err)
 	}
-	s, err := start(*dir, want, *from, *again)
+	s, err := start(catalog, *dir, want, *from, *again)
 	if s != nil && err != nil {
-		screen{os.Stdout, s.View()}.draw() // how things stood when it went wrong
+		look(s, os.Stdout).draw() // how things stood when it went wrong
 	}
 	if err != nil {
 		log.Fatal(err)
@@ -51,18 +52,18 @@ func main() {
 	}
 }
 
-func start(dir string, want headless.StartSetup, from string, again bool) (*session.Session, error) {
+func start(catalog *sim.Catalog, dir string, want headless.StartSetup, from string, again bool) (*session.Session, error) {
 	switch {
 	case again:
-		return session.Continue(dir)
+		return session.Continue(catalog, dir)
 	case from != "":
 		b, err := os.ReadFile(from)
 		if err != nil {
 			return nil, err
 		}
-		return session.Replay(dir, from, bytes.NewReader(b))
+		return session.Replay(catalog, dir, from, bytes.NewReader(b))
 	}
-	return session.Start(dir, want.Seed, want.Choice)
+	return session.Start(catalog, dir, want.Seed, want.Choice)
 }
 
 // play reads commands until you quit or the run ends. With echo, it shows each one,
@@ -84,7 +85,7 @@ func play(s *session.Session, in io.Reader, out io.Writer, echo bool) error {
 	return nil
 }
 
-func look(s *session.Session, out io.Writer) screen { return screen{out, s.View()} }
+func look(s *session.Session, out io.Writer) screen { return screen{out, s.View(), s.Catalog()} }
 
 // ask waits for a command. It returns false if there aren't any more, or you quit.
 func ask(input *bufio.Scanner, out io.Writer, echo bool) (string, bool) {

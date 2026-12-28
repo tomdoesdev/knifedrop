@@ -98,7 +98,7 @@ func (a *app) whoYouAre() string {
 	if id := a.view.Adventurer.ID; id != "" {
 		return string(id)
 	}
-	return string(sim.Adventurers()[0].ID)
+	return string(a.catalog.Adventurers()[0].ID)
 }
 
 // setTheStage makes everyone who should be here be here, and nobody else.

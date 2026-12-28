@@ -23,7 +23,7 @@ func copiesOf(r *sim.Run, id sim.CardID) *Copies {
 	}
 	held := r.Cards[i]
 	return &Copies{Own: true, Spares: r.SparesOf(id), Needs: r.Delve.Plan().Loot.ToMerge(held),
-		Can: r.Check(sim.Command{Kind: sim.Merge, Num: held.Num}) == nil, Alters: held.Kind().Changes(held.Stars() + 1)}
+		Can: r.Check(sim.Command{Kind: sim.Merge, Num: held.Num}) == nil, Alters: held.Kind(r.Catalog).Changes(held.Stars() + 1)}
 }
 
 // Describe is what you have already, and what more it would take.
@@ -47,7 +47,7 @@ func (v *View) showLoadout(r *sim.Run) {
 		v.Equipped = append(v.Equipped, ownGear(r, held))
 	}
 	for _, held := range r.Cards {
-		if !held.Kind().Item() || slices.Contains(r.Worn, held.Num) {
+		if !held.Kind(r.Catalog).Item() || slices.Contains(r.Worn, held.Num) {
 			continue
 		}
 		c := ownGear(r, held)
@@ -57,9 +57,13 @@ func (v *View) showLoadout(r *sim.Run) {
 	v.CanMerge = slices.ContainsFunc(slices.Concat(v.Equipped, v.Pack), func(c Card) bool { return c.Copies.Can })
 }
 
+// ownGear displays a single piece with its current stars and available spares.
 func ownGear(r *sim.Run, held sim.Card) Card {
-	c := gearCard(held)
-	c.Copies = copiesOf(r, held.ID)
+	d := display{r.Catalog}
+	k := held.Kind(r.Catalog)
+	c := Card{ID: held.ID, Num: held.Num, Name: k.Name, Face: d.grownFace(k, held.Growth), Cost: k.Cost,
+		Text: k.Description.String(), Item: true, Uses: held.UsesLeft(r.Catalog), Copies: copiesOf(r, held.ID)}
+	c.previewGrant(d, k.Gear)
 	return c
 }
 
@@ -74,33 +78,24 @@ func (o *Offer) swapping(r *sim.Run, n int) {
 		if count == 0 || held.ID == o.Card.ID {
 			continue
 		}
-		spare := viewDeck(sim.DeckEntry{Card: held.ID, From: "spare", Count: count})
+		spare := display{r.Catalog}.viewDeck(sim.DeckEntry{Card: held.ID, From: "spare", Count: count})
 		o.Spares = append(o.Spares, spare)
 		all = append(all, slices.Repeat([]sim.CardID{held.ID}, count)...)
 	}
 	o.CanSwap = len(all) >= n && r.Check(sim.Command{Kind: sim.TakeOffer, Index: o.Index, Give: all[:n]}) == nil
 }
 
-// gearCard is the physical version of the grouped deck entry.
-func gearCard(held sim.Card) Card {
-	k := held.Kind()
-	c := Card{ID: held.ID, Num: held.Num, Name: k.Name, Face: grownFace(k, held.Growth), Cost: k.Cost, Text: k.Description.String(), Item: true, Uses: held.UsesLeft()}
-	c.previewGrant(k.Gear)
-	return c
-}
-
 // previewGrant exposes the printed bonus card without drawing anything.
-func (c *Card) previewGrant(g *sim.Equipment) {
+func (c *Card) previewGrant(d display, g *sim.Equipment) {
 	if g.Grants != "" {
-		preview := viewDeck(sim.DeckEntry{Card: g.Grants, Count: 1, From: c.Name})
+		preview := d.viewDeck(sim.DeckEntry{Card: g.Grants, Count: 1, From: c.Name})
 		c.Grant = &preview
 	}
 }
 
 // equipment distinguishes equipping a drawn card from using it.
-func (c *Card) equipment(held sim.Card, use sim.Command) {
-	g := held.Kind().Gear
-	c.previewGrant(g)
+func (c *Card) equipment(d display, g *sim.Equipment, use sim.Command) {
+	c.previewGrant(d, g)
 	if use.Kind == sim.Activate {
 		c.Quick, c.Cost, c.Overexerts, c.Targeted = g.Active.Play != nil, 0, false, g.Active.Targeted
 	}

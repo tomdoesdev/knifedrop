@@ -28,17 +28,17 @@ type playHistory struct {
 	same, copyCount, attacks, aimed int
 }
 
-func (h playHistory) prior(card Card, target Subject) playHistory {
+func (h playHistory) prior(cat *Catalog, card Card, target Subject) playHistory {
 	return playHistory{
 		same:      countIf(card.ID == h.last.ID, h.same),
 		copyCount: countIf(card.Num == h.last.Num && card.ID == h.last.ID, h.copyCount),
-		attacks:   countIf(card.ID != "" && card.Kind().attack(), h.attacks),
+		attacks:   countIf(card.ID != "" && card.Kind(cat).attack(), h.attacks),
 		aimed:     countIf(target != You && target == h.target, h.aimed),
 	}
 }
 
-func (h playHistory) after(c Card, target Subject, attack bool) playHistory {
-	p := h.prior(c, target)
+func (h playHistory) after(cat *Catalog, c Card, target Subject, attack bool) playHistory {
+	p := h.prior(cat, c, target)
 	p.last, p.target = c, target
 	p.same++
 	p.copyCount++
@@ -82,8 +82,8 @@ func (f *Fight) beginHistory() {
 func (f *Fight) recordPlay(c Card, target Subject, cost int) {
 	h := &f.history
 	attack := f.Kind(c).attack()
-	if !c.Kind().Item() { // which never breaks a streak
-		h.plays = h.plays.after(c, target, attack)
+	if !c.Kind(f.Catalog).Item() { // which never breaks a streak
+		h.plays = h.plays.after(f.Catalog, c, target, attack)
 		h.interrupted = false
 	}
 	h.record(func(t *TurnFacts) {
@@ -128,7 +128,7 @@ func (f *Fight) lostHealth(who Subject, before, amount int, kind DamageType, fro
 	if who == You {
 		when = onHealthLoss
 	}
-	if len(loaded.listeners[when]) == 0 {
+	if len(f.Catalog.listeners[when]) == 0 {
 		return func() {}
 	}
 	m := f.about(who, n)

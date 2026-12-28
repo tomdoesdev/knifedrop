@@ -217,22 +217,26 @@ type Face struct {
 	Fragment  *Fragment `json:"fragment,omitempty"` // the memory it's imbued with, if it is
 }
 
+// display resolves IDs using the current game's content. Its methods can
+// render whole lists without keeping a live catalog in the view.
+type display struct{ *sim.Catalog }
+
 // grownFace is the face of one copy, with its stars and its memory fragment.
-func grownFace(k sim.CardKind, g sim.Growth) Face {
-	c := faceOf(k)
+func (d display) grownFace(k sim.CardKind, g sim.Growth) Face {
+	c := d.faceOf(k)
 	c.Stars = min(g.Stars(), k.MostStars())
 	if g.Fragment != "" {
-		f := fragmentOf(g.Fragment)
+		f := d.fragmentOf(g.Fragment)
 		c.Fragment = &f
 		c.Notes = append(c.Notes, sim.Note{Name: f.Name, Sign: sim.Sign{Means: sim.SignStarting}, Text: f.Text})
 	}
 	return c
 }
 
-func faceOf(k sim.CardKind) Face {
-	notes := append(k.KeywordNotes(), sim.Notes(k.Signs)...)
+func (d display) faceOf(k sim.CardKind) Face {
+	notes := append(k.KeywordNotes(), d.Notes(k.Signs)...)
 	if k.Item() && k.Gear.Grants != "" {
-		grant := k.Gear.Grants.Kind()
+		grant := k.Gear.Grants.Kind(d.Catalog)
 		notes = append(notes, sim.Note{Name: grant.Name, Sign: sim.Sign{Means: sim.SignBonusCard}, Text: grant.Description.String()})
 	}
 	if k.ChainText != "" && len(k.Description) > 0 {
@@ -281,9 +285,9 @@ func Look(r *sim.Run) View {
 		Over:   f.Outcome != sim.Ongoing || r.Outcome != sim.Ongoing,
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
-		Adventurer: viewAdventurer(r.Adventurer.Kind()), Health: r.Health, MaxHealth: r.MaxHealth(),
+		Adventurer: viewAdventurer(r.Adventurer.Kind(r.Catalog)), Health: r.Health, MaxHealth: r.MaxHealth(),
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
-		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), viewDeck),
+		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), display{r.Catalog}.viewDeck),
 
 		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: sim.BarSize, UsedItem: f.UsedItem, UsedAbility: f.UsedAbility, Slots: r.Slots,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
@@ -301,8 +305,9 @@ func Look(r *sim.Run) View {
 }
 
 func (v *View) showFight(f *sim.Fight) {
+	d := display{f.Catalog}
 	v.AbilityLeft = f.AbilityLeft()
-	if f.Adventurer.Kind().Active.Targeted {
+	if f.Adventurer.Kind(f.Catalog).Active.Targeted {
 		v.AbilityTargets = targetsOf(f, sim.Command{Kind: sim.UseAbility})
 		v.CanAbility = len(v.AbilityTargets) > 0
 	}
@@ -313,7 +318,7 @@ func (v *View) showFight(f *sim.Fight) {
 	v.Loses, v.Dies, v.Dodges, v.Coming = turn.Loses, turn.Dies, turn.Dodges, turn.Coming
 	v.Footing = f.Footing()
 	v.Log = logOf(f.Log())
-	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
+	v.Draw, v.Discard, v.Graveyard = d.names(f.Draw), d.names(f.Discard), d.names(f.Graveyard)
 	for _, e := range fromTheFront(f) {
 		if e.At.Waiting() {
 			v.Waiting = append(v.Waiting, e.Name())
@@ -323,13 +328,13 @@ func (v *View) showFight(f *sim.Fight) {
 			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
 			Num: e.Subject(), Plan: f.Plan(e), Signs: linesOf(f.PlanSigns(e)), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), FromBack: e.FromBack(), Delays: e.Delays(), Leaves: e.Leaves(), Shelter: shelterOf(f.Shelter(e)), Guards: f.WillGuard(e), Auras: aurasOf(f.Auras(e.Subject())),
 		}
-		seen.About, seen.Notes = about(seen), sim.Notes(seen.Signs)
+		seen.About, seen.Notes = about(seen), d.Notes(seen.Signs)
 		v.Enemies = append(v.Enemies, seen)
 	}
-	v.GettingUp = list(f.GettingUp(), func(id sim.EnemyID) string { return sim.NewEnemy(id, 0).Name() })
-	v.Chains = list(f.Chains(), viewChain)
+	v.GettingUp = list(f.GettingUp(), func(id sim.EnemyID) string { return id.Name(f.Catalog) })
+	v.Chains = list(f.Chains(), d.viewChain)
 	v.Placed = placedIn(f)
-	v.Search = list(sim.Together(f.Draw), viewDeck)
+	v.Search = list(sim.Together(f.Draw), d.viewDeck)
 	for i, card := range f.Hand {
 		v.Hand = append(v.Hand, cardOf(f, card, sim.Command{Kind: sim.PlayCard, Index: i}))
 	}
@@ -340,8 +345,8 @@ func (v *View) showFight(f *sim.Fight) {
 
 func shelterOf(p sim.Part) Shelter { return Shelter{Percent: p.N, From: p.What} }
 
-func viewChain(c sim.ChainOn) Chain {
-	name := func(id sim.CardID) string { return id.Kind().Name }
+func (d display) viewChain(c sim.ChainOn) Chain {
+	name := func(id sim.CardID) string { return id.Kind(d.Catalog).Name }
 	return Chain{Done: list(c.Cards[:c.Done], name), Left: list(c.Cards[c.Done:], name), Earns: name(c.Earns)}
 }
 
@@ -396,10 +401,11 @@ func ending(r *sim.Run) string {
 
 // cardOf describes a card, and works out what you could do with it right now.
 func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
+	d := display{f.Catalog}
 	card := f.Kind(held)
 	c := Card{
-		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held),
-		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
+		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: d.grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held),
+		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(f.Catalog), BonusCard: held.Bonus(f.Catalog), Cheaper: held.Cheaper, Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(),
 		RepeatSource: f.RepeatSource(held), Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:   f.AttackBonus(held),
 		Targets: []Target{}, Absorbs: f.Absorbs(held), Strikes: f.DelayedStrike(card), Ways: []Way{},
@@ -408,10 +414,11 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 		c.Words, c.Text = words, card.Aloud(words)
 	}
 	if card.Item() {
-		c.equipment(held, use)
+		c.Uses = held.UsesLeft(f.Catalog)
+		c.equipment(d, card.Gear, use)
 	}
 	c.previewPlay(f, held, use)
-	c.Timely = c.timely(held.Fleeting())
+	c.Timely = c.timely(held.Fleeting(f.Catalog))
 	return c
 }
 
@@ -491,22 +498,14 @@ func aurasOf(auras []sim.AuraOn) []Aura {
 	})
 }
 
-func viewDeck(e sim.DeckEntry) DeckCard {
-	card, from := e.Kind(), cmp.Or(e.From, "added this fight")
-	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: grownFace(card, e.Growth), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+func (d display) viewDeck(e sim.DeckEntry) DeckCard {
+	card, from := e.Kind(d.Catalog), cmp.Or(e.From, "added this fight")
+	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: d.grownFace(card, e.Growth), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 
-// usesOf leaves ordinary cards unmarked.
-func usesOf(item sim.Card) int {
-	if item.Kind().Charges == 0 {
-		return 0
-	}
-	return item.UsesLeft()
-}
-
-func names(pile []sim.Card) []string {
-	ns := list(pile, func(card sim.Card) string { return card.Kind().Name })
+func (d display) names(pile []sim.Card) []string {
+	ns := list(pile, func(card sim.Card) string { return card.Kind(d.Catalog).Name })
 	slices.Sort(ns)
 	return ns
 }

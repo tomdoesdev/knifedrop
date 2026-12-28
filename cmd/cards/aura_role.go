@@ -11,8 +11,8 @@ import (
 // designers don't need to rewrite its hooks or attach a second effect.
 type auraRole struct{ ID, Role string }
 
-func auraEntry(id string, b block) effectEntry {
-	a := sim.AuraID(id).Kind()
+func auraEntry(cat *sim.Catalog, id string, b block) effectEntry {
+	a := sim.AuraID(id).Kind(cat)
 	status := &auraRole{ID: id, Role: string(a.Role)}
 	e := effectEntry{File: b.file, Lua: b.text, effectDraft: effectDraft{ID: "aura:" + id, Name: a.Name, Text: a.Text, Status: status}}
 	if _, err := roleIn(b.value("role")); err != nil {
@@ -32,7 +32,7 @@ func (w effectWorkspace) planAuraRole(req workshopRequest) (fstest.MapFS, string
 	if !ok || b.text != req.Original {
 		return nil, "", errMoved
 	}
-	old := auraEntry(s.ID, b)
+	old := auraEntry(w.catalog, s.ID, b)
 	if req.Draft.ID != old.ID || old.Locked != "" {
 		return nil, "", errCode
 	}

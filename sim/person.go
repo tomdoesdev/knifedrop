@@ -10,6 +10,7 @@ import (
 // A fight borrows what's in Lasting, Added, and Carried, and gives back what's left if you
 // win. Until then, they're empty.
 type Person struct {
+	Catalog    *Catalog     `json:"-"` // bound at creation or resume
 	Adventurer AdventurerID `json:"adventurer,omitempty"`
 	Toughness  int          `json:"toughness"` // your maximum health, before any auras lower it
 	Health     int          `json:"health"`
@@ -48,18 +49,18 @@ func ForTheRun(id AuraID) Lasting {
 }
 
 // newPerson turns names into real things.
-func newPerson(s Setup) *Person {
-	p := &Person{Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Threat: s.Threat, Lasting: slices.Clone(s.Lasting)}
+func newPerson(cat *Catalog, s Setup) *Person {
+	p := &Person{Catalog: cat, Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Threat: s.Threat, Lasting: slices.Clone(s.Lasting)}
 	p.Class, p.Fragments, p.ImbueSlots = s.Class, slices.Clone(s.Fragments), s.ImbueSlots
 	p.Memories = s.Memories
 	deck := s.Deck
 	if deck == nil {
-		deck = p.Class.Kind().Deck
+		deck = p.Class.Kind(cat).Deck
 	}
 	p.Cards = p.newCards(deck)
 	gear := p.newCards(s.Equipped)
 	p.Worn = project(gear, func(c Card) int { return c.Num })
-	p.Slots = max(p.Adventurer.startingSlots(), len(gear))
+	p.Slots = max(p.Adventurer.startingSlots(cat), len(gear))
 	p.Cards = append(p.Cards, gear...)
 	p.stow()
 	p.Added = p.newCards(s.Added)
@@ -78,7 +79,7 @@ func (p *Person) grow(g Grown) {
 }
 
 // Dealt is the deck you'd start with.
-func (s Setup) Dealt() []CardID { return idsOf(newPerson(s).Cards) }
+func (s Setup) Dealt(cat *Catalog) []CardID { return idsOf(newPerson(cat, s).Cards) }
 
 func (p *Person) newCard(id CardID) Card {
 	p.Made++
@@ -109,8 +110,8 @@ func (f *Fight) MaxHealth() int { return f.maxHealth(f.Auras(You)) }
 func (r *Run) MaxHealth() int   { return r.maxHealth(r.Auras()) }
 
 // FullHealth is the most health you'd start with.
-func (s Setup) FullHealth() int {
-	p := newPerson(s)
+func (s Setup) FullHealth(cat *Catalog) int {
+	p := newPerson(cat, s)
 	return p.maxHealth(p.outsideAuras())
 }
 
@@ -153,7 +154,7 @@ func (p *Person) exhaust() {
 	i := slices.IndexFunc(p.Lasting, func(l Lasting) bool { return l.Aura == Exhausted })
 	if i < 0 {
 		i = len(p.Lasting)
-		p.Lasting = append(p.Lasting, Lasting{Aura: Exhausted, Until: Exhausted.Kind().usual.Until})
+		p.Lasting = append(p.Lasting, Lasting{Aura: Exhausted, Until: Exhausted.Kind(p.Catalog).usual.Until})
 	}
 	p.Lasting[i].Stacks++
 	p.Health = min(p.Health, p.mostHealth())

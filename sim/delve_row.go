@@ -32,9 +32,9 @@ func (m *muster) arrive() {
 }
 
 func (m *muster) start(rule, why string) {
-	if auras := ruled(rule, 1, ""); auras != nil {
+	if auras := ruled(m.d.Catalog, rule, 1, ""); auras != nil {
 		m.Yours = append(m.Yours, auras...)
-		m.because("%s. You %s", why, does(auras, youHave))
+		m.because("%s. You %s", why, does(m.d.Catalog, auras, youHave))
 	}
 }
 
@@ -61,16 +61,16 @@ func (m *muster) join(ids []EnemyID, auras []AuraStack) {
 	}
 }
 
-func (s *side) bringTeam(team []EnemyID) {
+func (s *side) bringTeam(cat *Catalog, team []EnemyID) {
 	first, led := len(s.who), []AuraStack(nil)
 	for _, r := range s.k.gained(s.card.Level) {
 		n := r.n.At(s.card.Level)
 		if r.leader {
 			led = append(led, r.gives(n, theirLevel))
-			s.because("%s: one enemy is %s, because of its level", s.card.Name(), strings.ToLower(r.aura.Kind().Name))
+			s.because("%s: one enemy is %s, because of its level", s.card.Name(cat), strings.ToLower(r.aura.Kind(cat).Name))
 			continue
 		}
-		s.give(r.gives(n, theirLevel), "their level")
+		s.give(cat, r.gives(n, theirLevel), "their level")
 	}
 	s.join(team, s.auras)
 	if first < len(s.who) {
@@ -82,7 +82,7 @@ func (s *side) bringTeam(team []EnemyID) {
 func (m *muster) addLate() {
 	late := m.d.waiting()
 	for _, c := range late {
-		m.join(c.Who()[:1], nil)
+		m.join(c.Who(m.d.Catalog)[:1], nil)
 	}
 	if len(late) > 0 {
 		m.because("Monsters you skipped that now fight beside the Keeper: %d", len(late))
@@ -100,32 +100,32 @@ type side struct {
 	auras []AuraStack
 }
 
-func (s *side) give(a AuraStack, why string) {
+func (s *side) give(cat *Catalog, a AuraStack, why string) {
 	if a.Aura != "" && a.Stacks > 0 {
 		s.auras = append(s.auras, a)
-		s.because("%s: %s, because of %s", s.card.Name(), a.Aura.stacked(a.Stacks), why)
+		s.because("%s: %s, because of %s", s.card.Name(cat), a.Aura.stacked(cat, a.Stacks), why)
 	}
 }
 
 // keepCompany is what they get from any other kind of monster that's there.
-func (s *side) keepCompany() {
-	for _, p := range loaded.pairs {
+func (s *side) keepCompany(cat *Catalog) {
+	for _, p := range cat.pairs {
 		if p.On == s.card.ID && s.kinds[p.Cards[0]] && s.kinds[p.Cards[1]] {
-			s.give(p.Gives, "the company it keeps")
+			s.give(cat, p.Gives, "the company it keeps")
 		}
 	}
 }
 
 // waiting is the monsters you're still holding when you reach the Keeper.
 func (d *Delve) waiting() []*DelveCard {
-	return collect(d.Hand, func(c *DelveCard) (*DelveCard, bool) { return c, c.Kind().Kind == Monsters })
+	return collect(d.Hand, func(c *DelveCard) (*DelveCard, bool) { return c, c.Kind(d.Catalog).Kind == Monsters })
 }
 
 // Worth is what a treasure on the board gives you when the round ends.
 type Worth struct{ Items, Collars int }
 
-func (c *DelveCard) worth() Worth {
-	k := c.Kind()
+func (c *DelveCard) worth(cat *Catalog) Worth {
+	k := c.Kind(cat)
 	return Worth{Items: k.Items.At(c.Level), Collars: k.Collars.At(c.Level)}
 }
 

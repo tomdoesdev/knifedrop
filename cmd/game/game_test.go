@@ -63,12 +63,30 @@ enemy { id = "debug_skeleton_mage", prepare = { moves = { "cast" }, self = "none
 func newTestApp(t *testing.T) *app {
 	t.Helper()
 	t.Chdir("../..") // where assets is
-	check.NoError(t, session.LoadDebugContent())
+	catalog, err := session.LoadDebugContent()
+	check.NoError(t, err)
 	files, err := session.Assets("look")
 	check.NoError(t, err)
 	k, err := newKit(debugMoves{files})
 	check.NoError(t, err)
-	return newApp(k, t.TempDir(), 1)
+	return newApp(catalog, k, t.TempDir(), 1)
+}
+
+// Two drafts can reuse a card ID. The fallback animation must follow the
+// card in this game even after another game has loaded a different draft.
+func TestAnimationsUseOwnCatalog(t *testing.T) {
+	k, err := newKit(os.DirFS("../../assets/look"))
+	check.NoError(t, err)
+	game := func(action string) *app {
+		lua := fmt.Sprintf(`card { id = "debug_draft", name = "Draft", cost = 1, on_use = { %s } }`, action)
+		catalog, err := sim.Compile(os.DirFS("../../assets/content"), fstest.MapFS{"draft.lua": {Data: []byte(lua)}})
+		check.NoError(t, err)
+		return &app{kit: k, catalog: catalog}
+	}
+	attack, guard := game("damage(3)"), game("block(3)")
+	usual := k.look.Usual()
+	check.ErrorIf(t, attack.playing("debug_draft").Move(0) != usual.Attack, "lost the attack animation")
+	check.ErrorIf(t, guard.playing("debug_draft").Move(0) != usual.Defend, "lost the defense animation")
 }
 
 // steps is everything in a recorded run, after the line that starts it.
@@ -110,10 +128,10 @@ func (a *app) finish(t *testing.T) {
 func TestTheScreenCatchesUp(t *testing.T) {
 	a := newTestApp(t)
 	first, rest := steps(t)
-	s, err := session.New(a.dir, *first.Run)
+	s, err := session.New(a.catalog, a.dir, *first.Run)
 	check.NoError(t, err)
 	a.enter(s)
-	recorded, err := session.New(t.TempDir(), *first.Run)
+	recorded, err := session.New(a.catalog, t.TempDir(), *first.Run)
 	check.NoError(t, err)
 	for i, line := range rest {
 		a.catchUpWith(t, recorded, i, line)
@@ -269,7 +287,7 @@ func TestYourHandMovesWithoutBeingDrawn(t *testing.T) {
 
 func TestSkippingShowsTheSame(t *testing.T) {
 	a := newTestApp(t)
-	s, err := session.Start(a.dir, 3, headless.Choice{})
+	s, err := session.Start(a.catalog, a.dir, 3, headless.Choice{})
 	check.NoError(t, err)
 	a.enter(s)
 	for range 400 {

@@ -84,6 +84,12 @@ Run `go doc ./headless Line` or `go doc ./headless Expect` to see the JSON keys.
 
 Find the first move where the result changed. If the rule changed on purpose, play a fresh run to the same outcome. Copy the new recording from `runs/terminal` or `runs/game`. Add a note and keep the final checks. Editing individual moves can hide a change in the random sequence.
 
+## Who owns the rules
+
+[`sim.Compile`](../sim/content.go) returns a catalog with its own Lua definitions and interpreter pool. A run uses the same catalog for its board, fights, predictions and UI. Pass it to the session when starting, replaying or resuming a run. Independent runs can share read-only definitions.
+
+The [builder](../cmd/cards/builder.go) compiles each draft separately and uses that catalog for previews, pricing and trials. Two drafts can give the same card or Aura different effects without changing a game in progress. Saves keep IDs and the program revision. [Resuming](../sim/save.go) resolves those IDs against the supplied catalog before replaying any commands.
+
 ## What the player knows
 
 [Session](../session/session.go) handles recording and saving. The terminal and graphics share the same [view](../player/view.go) and [route preview](../player/stair.go). [Privacy tests](../player/knowledge_test.go) check that the draw order stays hidden and scouting leaves play unchanged.

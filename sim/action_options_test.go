@@ -2,30 +2,16 @@ package sim
 
 import (
 	"errors"
-	"os"
 	"slices"
 	"testing"
-	"testing/fstest"
 
 	"knifedrop/internal/check"
 )
 
-// Compile the fixtures together so references to the game's status and
-// class definitions undergo the same validation as a real editor save.
-func withWorkshop(t *testing.T, text string) *Catalog {
-	t.Helper()
-	lib, err := loadLibrary(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), fstest.MapFS{"options.lua": {Data: []byte(text)}})
-	check.NoError(t, err)
-	real := loaded
-	t.Cleanup(func() { loaded = real })
-	lib.Activate()
-	return lib
-}
-
 // Use the real card loader throughout so authoring, forecasts and combat
 // all agree about the type and the identity of each recipient.
 func TestSeparateActionTargets(t *testing.T) {
-	lib := withWorkshop(t, `
+	lib := withContent(t, `
  card{id="debug_centre",name="Centre",cost=1,on_use={sweep(1,2,"fire"),apply("bleeding",1,{target="selected"}),apply("poison",1,{target="hit"})}}
  card{id="debug_original",name="Original",cost=1,on_use={damage(1,"fire"),swap(3),apply("bleeding",1,{target="original"}),apply("poison",1,{target="hit"})}}
  card{id="debug_legacy",name="Old sweep",cost=1,on_use={sweep(1),apply("bleeding",1)}}
@@ -40,7 +26,7 @@ func TestSeparateActionTargets(t *testing.T) {
 		{"debug_original", []int{0, 0, 1}, []int{0, 1, 0}, 1, Fire},
 		{"debug_legacy", []int{1, 1, 1}, []int{0, 0, 0}, 3, Physical},
 	} {
-		f := fightWith(NewEnemy("debug_target", 0), NewEnemy("debug_target", 1), NewEnemy("debug_target", 2))
+		f := lib.fightWith(lib.NewEnemy("debug_target", 0), lib.NewEnemy("debug_target", 1), lib.NewEnemy("debug_target", 2))
 		ids := f.inLine()
 		lib.cards[tc.id].Play(f, 1)
 		checkMarks(t, f, ids, "bleeding", tc.bleed)
@@ -60,12 +46,12 @@ func checkMarks(t *testing.T, f *Fight, ids []Subject, status AuraID, want []int
 }
 
 func TestRelativeActionValues(t *testing.T) {
-	lib := withWorkshop(t, `
+	lib := withContent(t, `
  card{id="debug_half",name="Half",cost=1,on_use={
  apply("bleeding",1,{target="selected",value="stacks:target:bleeding",divide=2,round_up=true}),
  damage(1,{target="next",value="stacks:all:bleeding"}),delay({target="ranks",first=1,last=2,turns=3,move="attack"})}}
  `)
-	f := fightWith(NewEnemy("debug_target", 0), NewEnemy("debug_target", 2))
+	f := lib.fightWith(lib.NewEnemy("debug_target", 0), lib.NewEnemy("debug_target", 2))
 	a := f.whoIsAt(0)
 	f.giveAura(a, "bleeding", 5, Term{Turns: 1})
 	before := f.Lands(f.Enemies[0])
@@ -78,14 +64,14 @@ func TestRelativeActionValues(t *testing.T) {
 }
 
 func TestSelectiveDraw(t *testing.T) {
-	lib := withWorkshop(t, `
+	lib := withContent(t, `
  card{id="debug_offer",name="Offer",cost=1,on_use={draw_bonus(2,{discount=1,filter="attack",this_turn=true}),add_to_hand("debug_pause",2,{discount=1})}}
  `)
-	f := fightWith(NewEnemy("debug_target", 0))
+	f := lib.fightWith(lib.NewEnemy("debug_target", 0))
 	f.Hand = nil
 	f.Draw = made("debug_pause", "debug_tap")
 	lib.cards["debug_offer"].Play(f, 0)
-	if len(f.Hand) != 4 || f.Hand[0].Cheaper != 1 || f.Hand[1].Cheaper != 0 || !f.Hand[1].Bonus() {
+	if len(f.Hand) != 4 || f.Hand[0].Cheaper != 1 || f.Hand[1].Cheaper != 0 || !f.Hand[1].Bonus(lib) {
 		t.Fatal(f.Hand)
 	}
 	f.expireDiscounts()
@@ -95,10 +81,10 @@ func TestSelectiveDraw(t *testing.T) {
 }
 
 func TestAimedAbilityCharges(t *testing.T) {
-	withWorkshop(t, `
+	lib := withContent(t, `
  adventurer{id="debug_tug",name="Tug",class="debug_workshop",recovery=1,slots=1,passive="None",ability={name="Aim",charges=2,on_use={damage(3,"poison")}}}
  `)
-	f, _ := NewFight(1, Setup{Adventurer: "debug_tug", Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_jacket"}}, []Enemy{NewEnemy("debug_target", 1), NewEnemy("debug_target", 2)})
+	f, _ := lib.NewFight(1, Setup{Adventurer: "debug_tug", Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_jacket"}}, []Enemy{lib.NewEnemy("debug_target", 1), lib.NewEnemy("debug_target", 2)})
 	if n := countWhere(f.Legal(), func(c Command) bool { return c.Kind == UseAbility }); n != 2 {
 		t.Fatalf("%d targets", n)
 	}
@@ -117,12 +103,12 @@ func TestAimedAbilityCharges(t *testing.T) {
 // A status can observe its first application, the enemy's actual hit and
 // its own removal. A guarded step must see changes from the preceding one.
 func TestWorkshopLifecycle(t *testing.T) {
-	withWorkshop(t, `
+	lib := withContent(t, `
 effect{id="debug_echo",name="Echo",text="Gain protection",only="them",
  on_applied={gain("protection",2),block(3,{check="stacks:you:protection",op=">=",threshold=2}),block(50,{check="block",op="=",threshold=0})},
  on_hurting={gain("bleeding",1,{value="size"})},after_removed={block(2)}}
 aura{id="debug_echo_status",name="Echo",effects={debug_echo=1}}`)
-	f := workshopFight()
+	f := lib.workshopFight()
 	enemy := f.whoIsAt(0)
 	f.giveAura(enemy, "debug_echo_status", 1, Term{})
 	check.FatalIf(t, f.Block != 3, "guarded block: %d", f.Block)
@@ -137,11 +123,11 @@ aura{id="debug_echo_status",name="Echo",effects={debug_echo=1}}`)
 // A repeat runs the entire attack again. The player pays and records one
 // play, regardless of how many hits the repeated attack contains.
 func TestWorkshopRepeat(t *testing.T) {
-	withWorkshop(t, `
+	lib := withContent(t, `
 effect{id="debug_again",name="Again",text="Repeat at full health",
  rule={when="before_repeat",action="repeat_attack",value="one",times=1,divide=1,cap=1,conditions={{value="health",op="=",number=50}}}}
 aura{id="debug_again_status",name="Again",effects={debug_again=1}}`)
-	f := workshopFight("debug_again_status")
+	f := lib.workshopFight("debug_again_status")
 	f.Hand = made("debug_volley", "debug_tap")
 	mustApply(t, f, Command{Kind: PlayCard})
 	if f.Enemies[0].Health != 94 || f.Exertion != 2 || f.Facts().Plays != 1 {
@@ -152,7 +138,8 @@ aura{id="debug_again_status",name="Again",effects={debug_again=1}}`)
 }
 
 func TestDeferredBonusDraw(t *testing.T) {
-	f := workshopFight()
+	cat := testCatalog()
+	f := cat.workshopFight()
 	f.Hand = nil
 	f.Draw = made(slices.Repeat([]CardID{"debug_tap"}, drawSize+2)...)
 	f.away = true
@@ -166,14 +153,15 @@ func TestDeferredBonusDraw(t *testing.T) {
 	}
 	for i, c := range f.Hand {
 		last := i == len(f.Hand)-1
-		check.FatalIf(t, c.Bonus() != last || (c.Cheaper == 2) != last, "wrong draw at %d: %+v", i, c)
+		check.FatalIf(t, c.Bonus(cat) != last || (c.Cheaper == 2) != last, "wrong draw at %d: %+v", i, c)
 	}
 }
 
 // Two stacks on one enemy meet "any", never "every". An empty line
 // should not grant an all-enemies reward after the last kill.
 func TestAuraPresenceScopes(t *testing.T) {
-	f := fightWith(NewEnemy("debug_target", 0), NewEnemy("debug_target", 2))
+	cat := testCatalog()
+	f := cat.fightWith(cat.NewEnemy("debug_target", 0), cat.NewEnemy("debug_target", 2))
 	f.SetAura(f.whoIsAt(0), AuraStack{Aura: "burning", Stacks: 2})
 	target := moment{them: f.whoIsAt(2)}
 	for key, want := range map[string]int{"has:you:burning": 0, "has:target:burning": 0, "has:any:burning": 1, "has:all:burning": 0, "stacks:all:burning": 2} {
@@ -195,7 +183,7 @@ func TestAuraPresenceScopes(t *testing.T) {
 // The alternative amount is one hit. It never changes the amount on
 // another step in the list, even during a forecast.
 func TestReplaceDamageWhenBurning(t *testing.T) {
-	lib := withWorkshop(t, `
+	lib := withContent(t, `
 	card{id="debug_ember",name="Ember",cost=1,on_use={
 	  damage(3,{check="has:target:burning",op="=",threshold=1,instead=8}),block(2)}}
 	effect{id="debug_when_burning",name="When burning",text="Gain block",rule={
@@ -203,7 +191,7 @@ func TestReplaceDamageWhenBurning(t *testing.T) {
 	  conditions={{value="has:all:burning",op="=",number=1}}}}
 	aura{id="debug_burning_reward",name="Burning reward",effects={debug_when_burning=1}}
 	`)
-	f := fightWith(NewEnemy("debug_target", 0), NewEnemy("debug_target", 1))
+	f := lib.fightWith(lib.NewEnemy("debug_target", 0), lib.NewEnemy("debug_target", 1))
 	f.SetAura(f.whoIsAt(1), AuraStack{Aura: "burning", Stacks: 1})
 	card := made("debug_ember")[0]
 	check.FatalIf(t, f.forecastLosses(card, 0)[0] != 3 || f.forecastLosses(card, 1)[1] != 8 || f.Block != 0, "wrong forecast")

@@ -63,7 +63,7 @@ func (d *Delve) resumeClash() Clash {
 	f := d.Stair.Pending
 	c := Clash{OpeningAuras: f.Opening, Why: f.Why, Keeper: d.Door}
 	for _, e := range f.Team {
-		c.Enemies = append(c.Enemies, NewEnemy(e.ID, e.At))
+		c.Enemies = append(c.Enemies, d.Catalog.NewEnemy(e.ID, e.At))
 	}
 	return c
 }

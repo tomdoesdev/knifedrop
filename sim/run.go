@@ -43,11 +43,11 @@ type RunSetup struct {
 
 // NewRun starts a dungeon. The same seed, setup, and commands always give the
 // same run.
-func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
+func (cat *Catalog) NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	s.MaxHealth = cmp.Or(s.MaxHealth, StartingHealth)
-	r := &Run{Person: newPerson(s.Setup), Outcome: Ongoing, seed: seed}
+	r := &Run{Person: newPerson(cat, s.Setup), Outcome: Ongoing, seed: seed}
 	r.Fight = noFight(r.Person)
-	r.Delve = &Delve{ID: s.Delve.ID, At: -1, Seen: min(mostSeen, s.Threat/ThreatLevel)}
+	r.Delve = &Delve{Catalog: cat, ID: s.Delve.ID, At: -1, Seen: min(mostSeen, s.Threat/ThreatLevel)}
 	r.delve(func(v *delver) { v.enterStair(s.Delve) })
 	return r, r.takeEvents()
 }
@@ -230,7 +230,7 @@ func (r *Run) Exhaustion() int {
 // enough to exhaust you, and whether that would kill you.
 func (r *Run) WouldExhaust(more int) (exhausts, kills bool) {
 	stacks := (r.Fight.Strains() + more) / ExhaustedAt
-	return stacks > 0, stacks > 0 && r.maxHealth(append(r.Auras(), AuraOn{Aura: Exhausted.Kind(), Stacks: stacks})) <= 0
+	return stacks > 0, stacks > 0 && r.maxHealth(append(r.Auras(), AuraOn{Aura: Exhausted.Kind(r.Catalog), Stacks: stacks})) <= 0
 }
 
 func (r *Run) finish(o Outcome) {

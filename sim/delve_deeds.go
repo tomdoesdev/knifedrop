@@ -100,9 +100,9 @@ func plural(one string) func(int) string {
 
 // show uses the same holder as the effect so enemy gifts keep the
 // right description even when they also work on the player.
-func (r rowDeed) show(n int) Signs {
+func (r rowDeed) show(cat *Catalog, n int) Signs {
 	if r.on != "" {
-		coin := r.aura.Kind().Sign(n, r.term)
+		coin := r.aura.Kind(cat).Sign(n, r.term)
 		coin.On = r.on
 		return Signs{coin}
 	}
@@ -118,7 +118,7 @@ func (r rowDeed) gives(n int, from string) AuraStack {
 func (r rowDeed) do(v *delver, n int, m passing) {
 	switch {
 	case r.on == youHave:
-		v.last(r.aura, n, r.term.or(r.aura.Kind().usual).Until, m.from)
+		v.last(r.aura, n, r.term.or(r.aura.Kind(v.Catalog).usual).Until, m.from)
 	case r.apply != nil:
 		r.apply(v, n)
 	case r.choose != nil:
@@ -136,8 +136,8 @@ func (v *delver) happen(all []rowDeed, level int, m passing) {
 }
 
 // meaning uses the Aura’s own wording for the recipient and duration.
-func (r rowDeed) meaning(n int) string {
-	a := r.aura.Kind()
+func (r rowDeed) meaning(cat *Catalog, n int) string {
+	a := r.aura.Kind(cat)
 	return fmt.Sprintf("%s: %s", a.named(n, r.term), a.explained(n, r.on, Term{Until: r.term.or(a.usual).Until}))
 }
 

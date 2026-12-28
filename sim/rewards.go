@@ -44,7 +44,7 @@ func someOf[ID comparable](v *delver, from, shown []ID, n int) []ID {
 
 // findClassCards offers cards from your first class, or memories instead.
 func (v *delver) findClassCards(n, decline int) {
-	cards := someOf(v, v.Class.Cards(), nil, n)
+	cards := someOf(v, v.Class.Cards(v.Catalog), nil, n)
 	if len(cards) == 0 {
 		return
 	}
@@ -60,18 +60,18 @@ func (v *delver) findFragments(n int) {
 	d := v.Delve
 	of := v.Classes()
 	if led := d.Stops[d.From].Guard; led != "" {
-		of = led.Kind().Classes
+		of = led.Kind(v.Catalog).Classes
 	}
 	found := Found{Picks: 1, Again: rerolls, Of: of}
-	if found.Fragments = someOf(v, fragmentsFrom(of), v.OwnFragments(), n); len(found.Fragments) > 0 {
+	if found.Fragments = someOf(v, fragmentsFrom(v.Catalog, of), v.OwnFragments(), n); len(found.Fragments) > 0 {
 		d.Found = append(d.Found, found)
 	}
 }
 
-func fragmentsFrom(classes []ClassID) []FragmentID {
+func fragmentsFrom(cat *Catalog, classes []ClassID) []FragmentID {
 	var all []FragmentID
 	for _, id := range classes {
-		all = append(all, id.Fragments()...)
+		all = append(all, id.Fragments(cat)...)
 	}
 	return all
 }
@@ -112,7 +112,7 @@ func (v *delver) reroll() {
 	found := &v.Delve.Found[0]
 	found.Again--
 	seen := slices.Concat(v.OwnFragments(), found.Fragments)
-	found.Fragments = someOf(v, fragmentsFrom(found.Of), seen, len(found.Fragments))
+	found.Fragments = someOf(v, fragmentsFrom(v.Catalog, found.Of), seen, len(found.Fragments))
 	v.emit(Event{Kind: RolledAgain})
 }
 
@@ -140,7 +140,7 @@ func (v *delver) pick(num int) {
 
 // keep is for a card you've chosen, or bought.
 func (v *delver) keep(id CardID) {
-	if id.Kind().Item() {
+	if id.Kind(v.Catalog).Item() {
 		v.keepPiece(id)
 		return
 	}
@@ -152,18 +152,18 @@ func (v *delver) keepCard(id CardID) {
 	card := v.newCard(id)
 	card.Found = true
 	v.Cards = append(slices.Clone(v.Cards), card)
-	v.emit(Event{Kind: CardChosen, Name: id.Kind().Name})
+	v.emit(Event{Kind: CardChosen, Name: id.Kind(v.Catalog).Name})
 }
 
 // learn gives you a fragment to carry. The first one from each class is how you find out who else you
 // were.
 func (v *delver) learn(id FragmentID) {
-	k := id.Kind()
+	k := id.Kind(v.Catalog)
 	known := v.Has(k.Class)
 	v.Fragments = append(slices.Clone(v.Fragments), id)
-	v.emit(Event{Kind: FragmentFound, Name: k.Name, Text: k.Class.Kind().Name})
+	v.emit(Event{Kind: FragmentFound, Name: k.Name, Text: k.Class.Kind(v.Catalog).Name})
 	if !known {
-		v.emit(Event{Kind: NewClass, Name: k.Class.Kind().Name})
+		v.emit(Event{Kind: NewClass, Name: k.Class.Kind(v.Catalog).Name})
 	}
 }
 
@@ -198,12 +198,12 @@ func (v *delver) lookInside() {
 // undealt is for equipment you haven't got to yet, because of what's before it.
 func (f Found) undealt() bool { return f.Items && f.Picks == 1 && f.size() == 0 }
 
-func (f Found) check() error {
+func (f Found) check(cat *Catalog) error {
 	if f.undealt() {
 		return nil
 	}
 	if f.Picks < 1 || f.Picks > f.size() || len(f.Cards) > 0 && len(f.Fragments) > 0 || f.Decline < 0 || f.Again < 0 || f.Again > rerolls {
 		return errors.New("this save has an invalid reward")
 	}
-	return cmp.Or(needs("a card", f.Cards), needs("a memory fragment", f.Fragments), needs("a class", f.Of))
+	return cmp.Or(needs(cat, "a card", f.Cards), needs(cat, "a memory fragment", f.Fragments), needs(cat, "a class", f.Of))
 }

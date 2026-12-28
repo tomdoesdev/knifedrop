@@ -44,14 +44,14 @@ type played struct {
 
 // Play tests a deck. The same deck always gets the same result.
 func Play(d budget.Deck, fights []budget.Fight, p *budget.Prices) (*Result, error) {
-	if err := d.Check(); err != nil {
+	if err := d.Check(p.Catalog); err != nil {
 		return nil, err
 	}
 	r := &Result{Fight: Fight{Name: "All of them"}}
 	for _, group := range fights {
 		f := Fight{Name: group.Name}
 		for seed := range uint64(each) {
-			one := player{p, rand.New(rand.NewPCG(seed, 1))}.play(start(seed, d, group))
+			one := player{p, rand.New(rand.NewPCG(seed, 1))}.play(start(p.Catalog, seed, d, group))
 			f.add(one, each)
 			r.add(one, each*len(fights))
 			r.lost = append(r.lost, float64(one.lost))
@@ -69,12 +69,12 @@ func (f *Fight) add(one played, of int) {
 	}
 }
 
-func start(seed uint64, d budget.Deck, group budget.Fight) *sim.Fight {
+func start(cat *sim.Catalog, seed uint64, d budget.Deck, group budget.Fight) *sim.Fight {
 	var enemies []sim.Enemy
 	for _, foe := range group.Enemies {
-		enemies = append(enemies, sim.NewEnemy(foe.ID, sim.Rank(foe.Rank-1)))
+		enemies = append(enemies, cat.NewEnemy(foe.ID, sim.Rank(foe.Rank-1)))
 	}
-	f, _ := sim.NewFight(seed, sim.Setup{
+	f, _ := cat.NewFight(seed, sim.Setup{
 		Adventurer: d.Adventurer, Class: d.Class, Deck: d.Cards, Health: tough, MaxHealth: tough,
 	}, enemies)
 	return f
@@ -159,7 +159,7 @@ func (p player) auras(f *sim.Fight, who sim.Subject) float64 {
 			points = notPriced
 		}
 		points *= theirHealth * float64(max(1, a.Stacks)*max(1, min(a.Left, mostTurns)))
-		if a.ID.Kind().Sign(1, sim.Term{}).Good {
+		if a.ID.Kind(f.Catalog).Sign(1, sim.Term{}).Good {
 			total += points
 		} else {
 			total -= points

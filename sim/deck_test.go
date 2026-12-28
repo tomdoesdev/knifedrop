@@ -6,7 +6,7 @@ import (
 )
 
 func deckRun(seed uint64) *Run {
-	return twoFights(seed, Setup{Health: 1, Class: "debug_first", Lasting: []Lasting{{Aura: Exhausted, Stacks: 2}}})
+	return testCatalog().twoFights(seed, Setup{Health: 1, Class: "debug_first", Lasting: []Lasting{{Aura: Exhausted, Stacks: 2}}})
 }
 
 func (r *Run) deckEntry(id CardID, from string) DeckEntry {

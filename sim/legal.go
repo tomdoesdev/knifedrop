@@ -6,7 +6,7 @@ import "slices"
 // Clearing a card only offers giving up one or two others, which is enough for
 // every negative card so far.
 func (f *Fight) Legal() []Command {
-	all := append([]Command{{Kind: EndTurn}}, f.waysToUse(f.Adventurer.Kind().Active, Command{Kind: UseAbility})...)
+	all := append([]Command{{Kind: EndTurn}}, f.waysToUse(f.Adventurer.Kind(f.Catalog).Active, Command{Kind: UseAbility})...)
 	for i, card := range f.Hand {
 		all = append(all, f.waysToUse(f.Kind(card), Command{Kind: PlayCard, Index: i})...)
 		all = append(all, f.waysToClear(i)...)

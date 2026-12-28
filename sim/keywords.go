@@ -193,7 +193,7 @@ func (f *Fight) rewordings() []rewording {
 		if g.on != You {
 			continue
 		}
-		for _, p := range g.aura.Kind().parts {
+		for _, p := range g.aura.Kind(f.Catalog).parts {
 			all = append(all, p.rewords...)
 		}
 	}

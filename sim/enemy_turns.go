@@ -2,6 +2,7 @@ package sim
 
 // addEnemy assigns a stable subject before any starting auras are given out.
 func (f *Fight) addEnemy(e Enemy) *Enemy {
+	e.catalog = f.Catalog
 	f.joined++
 	e.num = f.joined
 	f.cast = append(f.cast, e.ID)
@@ -139,7 +140,7 @@ func (f *Fight) makeMove(e Enemy, move Move) {
 }
 
 func (f *Fight) moveResolved(who Subject, move Move, through int) {
-	if len(loaded.listeners[onEnemyMove]) > 0 {
+	if len(f.Catalog.listeners[onEnemyMove]) > 0 {
 		m := f.about(who, through)
 		m.preparation = move.Prepares != ""
 		f.happens(You, onEnemyMove, m)

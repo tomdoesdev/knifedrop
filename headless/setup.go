@@ -50,24 +50,24 @@ type Bringing struct {
 }
 
 // setup checks that everything exists, and passes it on to the rules.
-func (b Bringing) setup() (sim.Setup, error) {
-	if b.Adventurer != "" && !b.Adventurer.Known() {
+func (b Bringing) setup(cat *sim.Catalog) (sim.Setup, error) {
+	if b.Adventurer != "" && !b.Adventurer.Known(cat) {
 		return sim.Setup{}, fmt.Errorf("there's no adventurer called %q", b.Adventurer)
 	}
 	return sim.Setup{
 		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
 		Memories: b.Memories, Deck: b.Deck, Equipped: b.Equipped, Lasting: b.lasting(),
 		Class: b.Class, Fragments: b.Fragments, ImbueSlots: b.ImbueSlots, Grown: b.Grown,
-	}, cmp.Or(b.check(), known(b.Deck, b.Equipped), sim.CheckEquipment(b.Equipped))
+	}, cmp.Or(b.check(cat), known(cat, b.Deck, b.Equipped), cat.CheckEquipment(b.Equipped))
 }
 
 // real checks that content has all of these.
 func real[ID interface {
 	~string
-	Known() bool
-}](what string, ids []ID) error {
+	Known(*sim.Catalog) bool
+}](cat *sim.Catalog, what string, ids []ID) error {
 	for _, id := range ids {
-		if !id.Known() {
+		if !id.Known(cat) {
 			return fmt.Errorf("there's no %s called %q", what, id)
 		}
 	}
@@ -93,22 +93,22 @@ type EnemySetup struct {
 }
 
 // StartFight sets up a fight.
-func StartFight(s Setup) (*sim.Fight, error) {
+func StartFight(cat *sim.Catalog, s Setup) (*sim.Fight, error) {
 	if s.Hand == nil && s.Draw != nil {
 		return nil, errors.New(`"draw" only works with "hand"; use "deck" for a shuffled deck`)
 	}
 	if s.Hand != nil && s.Deck != nil {
 		return nil, errors.New(`use either "deck" or "hand", not both`)
 	}
-	setup, err := s.you()
+	setup, err := s.you(cat)
 	if err != nil {
 		return nil, err
 	}
-	enemies, err := place(s.Enemies)
+	enemies, err := place(cat, s.Enemies)
 	if err != nil {
 		return nil, err
 	}
-	f, _ := sim.NewFight(s.Seed, setup, enemies)
+	f, _ := cat.NewFight(s.Seed, setup, enemies)
 	if err := s.adjust(f); err != nil {
 		return nil, err
 	}
@@ -117,16 +117,16 @@ func StartFight(s Setup) (*sim.Fight, error) {
 }
 
 // you is who's fighting, and their deck.
-func (s Setup) you() (sim.Setup, error) {
-	you, err := s.setup()
-	if err := cmp.Or(err, known(s.Hand, s.Draw)); err != nil {
+func (s Setup) you(cat *sim.Catalog) (sim.Setup, error) {
+	you, err := s.setup(cat)
+	if err := cmp.Or(err, known(cat, s.Hand, s.Draw)); err != nil {
 		return you, err
 	}
 	you.MaxHealth = cmp.Or(s.MaxHealth, sim.StartingHealth)
 	if err := setHealth(&you, you.MaxHealth); err != nil {
 		return you, err
 	}
-	if err := oneOfEach(slices.Concat(s.Hand, s.Draw, s.Equipped)); err != nil {
+	if err := oneOfEach(cat, slices.Concat(s.Hand, s.Draw, s.Equipped)); err != nil {
 		return you, err
 	}
 	if s.Hand != nil {
@@ -174,70 +174,70 @@ func (s Setup) exert(f *sim.Fight) error {
 }
 
 // StartRun starts a run, and says what happened as it began.
-func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
+func StartRun(cat *sim.Catalog, s RunSetup) (*sim.Run, []sim.Event, error) {
 	// Handwritten scenarios can omit both stamps. Older recordings have
 	// a content hash but no version and must fail before dealing any cards.
 	if (s.Content != "" || s.Version != 0) && s.Version != sim.RunVersion {
 		return nil, nil, fmt.Errorf("recording version %d is incompatible with game version %d", s.Version, sim.RunVersion)
 	}
-	you, err := s.you()
+	you, err := s.you(cat)
 	if err != nil {
 		return nil, nil, err
 	}
 	if s.Threat < 0 || s.Threat >= sim.FullThreat {
 		return nil, nil, fmt.Errorf("threat has to be from 0 to %d, not %d", sim.FullThreat-1, s.Threat)
 	}
-	delve, err := s.Delve.build()
+	delve, err := s.Delve.build(cat)
 	if err != nil {
 		return nil, nil, err
 	}
-	r, events := sim.NewRun(s.Seed, sim.RunSetup{Setup: you, Delve: delve})
+	r, events := cat.NewRun(s.Seed, sim.RunSetup{Setup: you, Delve: delve})
 	return r, events, nil
 }
 
 // you is who's on the run, and what they start it with.
-func (s RunSetup) you() (sim.Setup, error) {
-	you, err := s.setup()
+func (s RunSetup) you(cat *sim.Catalog) (sim.Setup, error) {
+	you, err := s.setup(cat)
 	if err != nil {
 		return you, err
 	}
-	if err := checkAdded(s.Added); err != nil {
+	if err := checkAdded(cat, s.Added); err != nil {
 		return you, err
 	}
 	you.Added = s.Added
-	auras, err := lasting(s.Auras)
+	auras, err := lasting(cat, s.Auras)
 	if err != nil {
 		return you, err
 	}
 	you.Lasting = append(you.Lasting, auras...)
 	you.MaxHealth = sim.StartingHealth
-	err = setHealth(&you, you.FullHealth())
+	err = setHealth(&you, you.FullHealth(cat))
 	return you, err
 }
 
-func checkAdded(cards []sim.CardID) error {
+func checkAdded(cat *sim.Catalog, cards []sim.CardID) error {
 	for _, id := range cards {
-		if !id.Known() || !id.Kind().Lasts {
+		if !id.Known(cat) || !id.Kind(cat).Lasts {
 			return fmt.Errorf("there's no card called %q that lasts from fight to fight", id)
 		}
 	}
 	return nil
 }
 
-func known(piles ...[]sim.CardID) error {
-	return real("card", slices.Concat(piles...))
+func known(cat *sim.Catalog, piles ...[]sim.CardID) error {
+	return real(cat, "card", slices.Concat(piles...))
 }
 
-func place(setup []EnemySetup) ([]sim.Enemy, error) {
+func place(cat *sim.Catalog, setup []EnemySetup) ([]sim.Enemy, error) {
 	if len(setup) == 0 {
 		return nil, errors.New("the setup needs at least one enemy")
 	}
 	var enemies []sim.Enemy
 	for _, e := range setup {
-		if err := e.check(enemies); err != nil {
+		if err := e.check(cat, enemies); err != nil {
 			return nil, err
 		}
-		enemy, err := e.enemy()
+		enemy, err := e.enemy(cat)
 		if err != nil {
 			return nil, err
 		}
@@ -247,9 +247,9 @@ func place(setup []EnemySetup) ([]sim.Enemy, error) {
 }
 
 // check makes sure an enemy can join the ones before it.
-func (e EnemySetup) check(others []sim.Enemy) error {
+func (e EnemySetup) check(cat *sim.Catalog, others []sim.Enemy) error {
 	switch {
-	case !e.ID.Known():
+	case !e.ID.Known(cat):
 		return fmt.Errorf("there's no enemy called %q", e.ID)
 	case slices.ContainsFunc(others, func(o sim.Enemy) bool { return o.At == e.At }):
 		return fmt.Errorf("there are two enemies at %s", e.At)
@@ -259,8 +259,8 @@ func (e EnemySetup) check(others []sim.Enemy) error {
 	return nil
 }
 
-func (e EnemySetup) enemy() (sim.Enemy, error) {
-	enemy := sim.NewEnemy(e.ID, e.At)
+func (e EnemySetup) enemy(cat *sim.Catalog) (sim.Enemy, error) {
+	enemy := cat.NewEnemy(e.ID, e.At)
 	if e.Health != 0 {
 		enemy.Health = e.Health // which can be more than usual
 	}

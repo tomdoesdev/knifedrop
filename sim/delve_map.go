@@ -52,20 +52,20 @@ type Travel struct {
 	Visit *Visit `json:"visit,omitempty"` // what it has for you
 }
 
-func (id StopID) Kind() StopKind { return lookup(loaded.stops, id, "delve stop") }
+func (id StopID) Kind(cat *Catalog) StopKind { return lookup(cat.stops, id, "delve stop") }
 
-func (id StopID) Known() bool { _, ok := loaded.stops[id]; return ok }
+func (id StopID) Known(cat *Catalog) bool { _, ok := cat.stops[id]; return ok }
 
 // Stops is everything there could be on a map.
-func Stops() []StopKind {
-	return slices.SortedFunc(maps.Values(loaded.stops), func(a, b StopKind) int { return cmp.Compare(a.ID, b.ID) })
+func (cat *Catalog) Stops() []StopKind {
+	return slices.SortedFunc(maps.Values(cat.stops), func(a, b StopKind) int { return cmp.Compare(a.ID, b.ID) })
 }
 
-func (s Stop) Kind() StopKind {
+func (s Stop) Kind(cat *Catalog) StopKind {
 	if s.ID == "" {
 		return StopKind{Name: "Way in"}
 	}
-	k := s.ID.Kind()
+	k := s.ID.Kind(cat)
 	k.Guard = cmp.Or(s.Guard, k.Guard)
 	return k
 }
@@ -74,15 +74,15 @@ func (s Stop) Kind() StopKind {
 func (k StopKind) opens() bool { return k.onOpen != nil }
 
 // Here is the last stop you reached, and Heading is the one you're on your way to.
-func (t Travel) Here() StopKind { return t.Stops[t.From].Kind() }
+func (d *Delve) Here() StopKind { return d.Stops[d.From].Kind(d.Catalog) }
 
-func (t Travel) Heading() StopKind { return t.Stops[t.To].Kind() }
+func (d *Delve) Heading() StopKind { return d.Stops[d.To].Kind(d.Catalog) }
 
 // line is a map with only one way to go, for setting one up. It always ends at the
 // stairs, and you're already on the first path.
 func (d *Delve) line(along []Stop) {
 	d.Travel = Travel{Stops: []Stop{{}}, To: 1}
-	if len(along) == 0 || !along[len(along)-1].Kind().Down {
+	if len(along) == 0 || !along[len(along)-1].Kind(d.Catalog).Down {
 		along = append(slices.Clone(along), Stop{ID: d.Plan().Levels[0].Map.Down})
 	}
 	for _, s := range along {
@@ -129,7 +129,7 @@ func (v *delver) arrive() {
 	d.Phase = Routing
 	v.happen(k.onArrive, d.Level, passing{from: k.Name})
 	if len(k.OneOf) > 0 {
-		k = pickOne(v.luck(), k.OneOf).Kind()
+		k = pickOne(v.luck(), k.OneOf).Kind(v.Catalog)
 		v.emit(Event{Kind: StopReached, Name: k.Name})
 		v.happen(k.onArrive, d.Level, passing{from: k.Name})
 	}

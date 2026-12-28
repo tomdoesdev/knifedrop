@@ -46,6 +46,27 @@ func trialOf(t *testing.T, b *builder, r workshopRequest) *workshopResult {
 	return result.(*workshopResult)
 }
 
+// Both designers start with the same workspace and reuse the same effect
+// and sandbox aura IDs. Each preview and replay must use its own Lua.
+func TestConcurrentEffectTrials(t *testing.T) {
+	b := workshopCopy(t)
+	shelf := shelfOf(t, b, "debug")
+	for name, block := range map[string]int{"small": 2, "large": 7} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := experiment(shelf)
+			r.Draft.Rule.Times = block
+			preview := trialOf(t, b, r).Trial
+			tap := preview.Options[optionIndex(t, preview, "Test tap")]
+			if tap.Block != block {
+				t.Fatalf("preview gave %d block, want %d", tap.Block, block)
+			}
+			r.Trial.Steps = []string{tap.Key}
+			checkTrialBlock(t, trialOf(t, b, r).Trial, block)
+		})
+	}
+}
+
 func TestEffectOwners(t *testing.T) {
 	b := workshopCopy(t)
 	for _, c := range []struct {
@@ -131,6 +152,13 @@ func TestWorkshopSaveAndReload(t *testing.T) {
 		t.Fatal("stale save succeeded")
 	}
 	checkReopened(t, shelfOf(t, b, "debug"), r.Draft)
+	game, err := sim.Compile(b.files())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sim.EffectID(r.Draft.ID).Known(game) {
+		t.Fatal("debug effect leaked into game")
+	}
 }
 
 func checkReopened(t *testing.T, s *effectShelf, d effectDraft) {
@@ -142,9 +170,6 @@ func checkReopened(t *testing.T, s *effectShelf, d effectDraft) {
 	e := s.Entries[i]
 	if e.Locked != "" || !sameRule(e.Rule, d.Rule) || len(e.Uses) != 1 {
 		t.Fatal(e)
-	}
-	if sim.EffectID(e.ID).Known() {
-		t.Fatal("debug effect leaked into game")
 	}
 }
 
@@ -232,16 +257,12 @@ func TestTrialOpeningAndThreshold(t *testing.T) {
 // Both definitions are reloaded from the debug overlay before replay.
 func TestReusableStatus(t *testing.T) {
 	b := workshopCopy(t)
-	before := sim.Current()
 	r := experiment(shelfOf(t, b, "debug"))
 	r.Attach = attachment{"new_status", "", 2}
 	r.Status = statusDraft{Max: 3, Turns: 2, More: "starts_again", Role: "both"}
 	r.Draft.Rule.Value = "strength"
 	r.Draft.Rule.Times = 1
 	v := trialOf(t, b, r).Trial
-	if sim.Current() != before {
-		t.Fatal("the trial replaced the active catalog")
-	}
 	if v.Options[optionIndex(t, v, "Test tap")].Block != 2 {
 		t.Fatal("missing starting status")
 	}

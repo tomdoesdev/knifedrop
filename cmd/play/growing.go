@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"knifedrop/player"
-	"knifedrop/sim"
 )
 
 // growing is what you have to spend, and what you could do to your cards with it.
@@ -34,7 +33,7 @@ func (s screen) owned(nums []int) []string {
 
 // classes is every class there is, and its fragments.
 func (s screen) classes() {
-	for _, c := range player.Classes() {
+	for _, c := range player.Classes(s.catalog) {
 		s.say("\n%s. %s", c.Name, c.Text)
 		if c.Always != "" {
 			s.say("  Always: %s", c.Always)
@@ -46,10 +45,11 @@ func (s screen) classes() {
 }
 
 func (s screen) classSigns() {
-	for _, c := range sim.Classes() {
-		s.signed(c.Name, c.Signs())
-		for _, id := range c.ID.Fragments() {
-			s.signed(id.Kind().Name, id.Kind().Signs())
+	for _, c := range s.catalog.Classes() {
+		s.signed(c.Name, c.Signs(s.catalog))
+		for _, id := range c.ID.Fragments(s.catalog) {
+			f := id.Kind(s.catalog)
+			s.signed(f.Name, f.Signs(s.catalog))
 		}
 	}
 }

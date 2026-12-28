@@ -12,7 +12,7 @@ import (
 
 // playing is how a card or an item is used.
 func (a *app) playing(id sim.CardID) look.Acting {
-	usual, kind := a.kit.look.Usual(), id.Kind()
+	usual, kind := a.kit.look.Usual(), id.Kind(a.catalog)
 	switch {
 	case kind.Item():
 		return a.kit.look.Acting(look.Items, string(id), usual.Other)

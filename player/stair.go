@@ -32,11 +32,12 @@ func (s *Stair) Action(place, num int) (sim.Command, bool) {
 // While walking, Places is already the ordered timeline.
 func (v *Row) showStair(r *sim.Run) {
 	d, s := r.Delve, r.Delve.Stair
+	show := display{r.Catalog}
 	v.Wide, v.Floors = s.Shape.Wide, s.Shape.Floors
-	v.Stair = &Stair{Guard: maybe(s.Guard)}
+	v.Stair = &Stair{Guard: show.maybe(s.Guard)}
 	v.Advice = "Pick 1 card from each row. Enemy cards that come one after another fight you in pairs. If a pair matches, it gains a level."
 	for _, c := range d.Row {
-		v.Places = append(v.Places, Spot{Card: maybe(c)})
+		v.Places = append(v.Places, Spot{Card: show.maybe(c)})
 	}
 	if d.Phase != sim.Placing {
 		v.Stair.Journey = d.Journey()
@@ -47,12 +48,12 @@ func (v *Row) showStair(r *sim.Run) {
 		v.NoWalk = why(r, sim.Command{Kind: sim.CommitLine})
 	}
 	p := d.Selection()
-	v.Hand = list(p.Hand, rowCard)
-	v.Holding = p.Cost() - 1
+	v.Hand = list(p.Hand, show.rowCard)
+	v.Holding = p.Cost(r.Catalog) - 1
 	v.Stair.Picks = append([]sim.Command{}, s.Picks...)
 	for i, c := range s.Picks {
-		v.Places[c.Place-1].Card = maybe(p.Line[i])
-		v.Stair.Extras = append(v.Stair.Extras, maybe(p.Extras[i]))
+		v.Places[c.Place-1].Card = show.maybe(p.Line[i])
+		v.Stair.Extras = append(v.Stair.Extras, show.maybe(p.Extras[i]))
 	}
 	v.showForks(r)
 }

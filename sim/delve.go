@@ -25,13 +25,14 @@ const (
 // Delve is where you are in a dungeon made of cards. It's all plain data. Threat
 // belongs to you, so noise in a fight counts too.
 type Delve struct {
-	Stair *Stair `json:"stair,omitempty"`
-	ID    string `json:"id"`
-	Level int    `json:"level"` // from 1
-	Round int    `json:"round"`
-	Phase Phase  `json:"phase"`
-	At    int    `json:"at"`             // which place you've reached, or -1
-	Door  bool   `json:"door,omitempty"` // the Keeper's in the board, so this is the last round
+	Catalog *Catalog `json:"-"` // bound at creation or resume
+	Stair   *Stair   `json:"stair,omitempty"`
+	ID      string   `json:"id"`
+	Level   int      `json:"level"` // from 1
+	Round   int      `json:"round"`
+	Phase   Phase    `json:"phase"`
+	At      int      `json:"at"`             // which place you've reached, or -1
+	Door    bool     `json:"door,omitempty"` // the Keeper's in the board, so this is the last round
 
 	Row    []*DelveCard `json:"row"` // all slots while drafting, then only the committed route
 	Hand   []*DelveCard `json:"hand"`
@@ -98,7 +99,7 @@ func (d *Delve) clone() *Delve {
 
 // Plan is what this dungeon is made of.
 func (d *Delve) Plan() DelvePlan {
-	p, _ := FindDelve(d.ID)
+	p, _ := d.Catalog.FindDelve(d.ID)
 	return p
 }
 
@@ -115,10 +116,10 @@ func (v *delver) descend() {
 	d.Row = nil
 	v.emit(Event{Kind: WentDown, Amount: d.Level})
 	for _, id := range v.forget(atLevelEnd) {
-		v.emit(Event{Kind: AuraEnded, Aura: id, Text: id.Kind().Name})
+		v.emit(Event{Kind: AuraEnded, Aura: id, Text: id.Kind(v.Catalog).Name})
 	}
 	for _, c := range d.Hand {
-		v.happen(c.Kind().onDescend, c.Level, passing{from: c.Kind().Name, card: c})
+		v.happen(c.Kind(v.Catalog).onDescend, c.Level, passing{from: c.Kind(v.Catalog).Name, card: c})
 	}
 	d.Deck = nil
 	d.addDungeonCards()
@@ -132,17 +133,17 @@ func (v *delver) descend() {
 func (v *delver) grow(c *DelveCard) {
 	if c.Level < TopLevel {
 		c.Level++
-		v.emit(Event{Kind: CardGrew, Name: c.Kind().Name, Amount: c.Level})
+		v.emit(Event{Kind: CardGrew, Name: c.Kind(v.Catalog).Name, Amount: c.Level})
 	}
 }
 
 // HoldCost is paid on commitment. Levels gained from threat are free.
-func HoldCost(c *DelveCard) int {
-	return countIf(c.Kind().Kind == Monsters, 2*(c.Level-c.Free))
+func (cat *Catalog) HoldCost(c *DelveCard) int {
+	return countIf(c.Kind(cat).Kind == Monsters, 2*(c.Level-c.Free))
 }
 
 func (d *Delve) Holding() int {
-	return sumOf(d.Hand, HoldCost)
+	return sumOf(d.Hand, d.Catalog.HoldCost)
 }
 
 // addThreat is the only thing that changes your threat, and it only ever goes up.
@@ -163,7 +164,7 @@ func (v *delver) heedThreat() {
 		d.Seen++
 		d.Plan().onNotice(v)
 		shuffled(v.luck(), d.Deck)
-		v.emit(Event{Kind: ThreatRose, Amount: d.Seen, Text: Rouses(d.Seen)})
+		v.emit(Event{Kind: ThreatRose, Amount: d.Seen, Text: v.Catalog.Rouses(d.Seen)})
 	}
 }
 

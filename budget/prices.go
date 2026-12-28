@@ -19,6 +19,7 @@ const File = "cmd/budget/prices.lua"
 
 // Prices is everything in prices.lua, which explains each one.
 type Prices struct {
+	Catalog *sim.Catalog `json:"-"` // definitions these prices were checked against
 	Allowance
 	EachHit    float64
 	each       map[Price]float64
@@ -78,10 +79,10 @@ const (
 	everyone = "everyone"
 )
 
-// Read needs the cards to have been loaded, because it checks every name.
-func Read(files fs.FS, name string) (*Prices, error) {
-	p := &Prices{each: map[Price]float64{}, exceptions: map[sim.CardID]string{}}
-	aura := func(id string) bool { return sim.AuraID(id).Known() }
+// Read binds scoring to the same definitions used to validate the prices.
+func Read(cat *sim.Catalog, files fs.FS, name string) (*Prices, error) {
+	p := &Prices{Catalog: cat, each: map[Price]float64{}, exceptions: map[sim.CardID]string{}}
+	aura := func(id string) bool { return sim.AuraID(id).Known(cat) }
 	keyword := func(name string) bool { return slices.Contains(sim.EveryKeyword(), sim.Keyword(name)) }
 	err := luafile.Run(files, name, luafile.Words{
 		"budget":    func(b []byte) error { return luafile.Strictly(b, &p.Allowance) },
@@ -89,7 +90,7 @@ func Read(files fs.FS, name string) (*Prices, error) {
 		Auras:       p.group(Auras, aura),
 		Multiply:    p.group(Multiply, oneOf(append(sim.Meanings(), inFront, further, everyone))),
 		Keywords:    p.group(Keywords, keyword),
-		Fragments:   p.group(Fragments, func(id string) bool { return sim.FragmentID(id).Known() }),
+		Fragments:   p.group(Fragments, func(id string) bool { return sim.FragmentID(id).Known(cat) }),
 		"gear":      p.readGear,
 		"exception": p.readException,
 	})
@@ -156,7 +157,7 @@ func (p *Prices) readException(b []byte) error {
 	if err := luafile.Strictly(b, &e); err != nil {
 		return err
 	}
-	if !e.Card.Known() {
+	if !e.Card.Known(p.Catalog) {
 		return fmt.Errorf("there's no card called %q", e.Card)
 	}
 	if e.Why == "" {

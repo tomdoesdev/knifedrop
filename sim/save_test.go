@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -36,10 +37,36 @@ func stateOf(r *Run) string {
 	return s
 }
 
+// A save has no active Lua state. Replaying the same command against two
+// debug drafts must run each draft's own hook, even if their IDs match.
+func TestSaveRebindsContent(t *testing.T) {
+	draft := func(heal int) *Catalog {
+		return withContent(t, fmt.Sprintf(`aura { id = "debug_local", name = "Local", text = "Heal", ends = "run",
+			on_play = function(game) game:heal(%d) end }`, heal))
+	}
+	first := draft(2)
+	r := first.twoFights(1, Setup{
+		Health: 20, MaxHealth: 50, Deck: slices.Repeat([]CardID{"debug_tap"}, 5),
+		Lasting: []Lasting{ForTheRun("debug_local")},
+	})
+	mustDo(t, r, Command{Kind: PlayCard})
+	s := mustSave(t, r)
+	check.FatalIf(t, s.You.Catalog != nil || s.Delve.Catalog != nil, "save retained its source catalog")
+	for heal, cat := range map[int]*Catalog{2: first, 7: draft(7)} {
+		t.Run(fmt.Sprint(heal), func(t *testing.T) {
+			t.Parallel()
+			again, _, err := s.Continue(cat)
+			check.NoError(t, err)
+			check.FatalIf(t, again.Catalog != cat || again.Delve.Catalog != cat || again.Fight.Catalog != cat, "inconsistent catalog after resume")
+			check.FatalIf(t, again.Health != 20+heal, "resumed with %d health, want %d", again.Health, 20+heal)
+		})
+	}
+}
+
 // Both sides of the save boundary own their commands, including edits
 // entered through the builder's playtest controls.
 func TestCombatReplayOwnsCommands(t *testing.T) {
-	r := twoFights(1, Setup{Health: 50, MaxHealth: 50, Deck: testDeck()})
+	r := testCatalog().twoFights(1, Setup{Health: 50, MaxHealth: 50, Deck: testDeck()})
 	change := &Cheat{Do: CheatHealth, To: 20}
 	mustDo(t, r, Command{Kind: Cheating, Cheat: change})
 	change.To = 9
@@ -72,7 +99,7 @@ func saveAtEveryStep(t *testing.T, first, runs uint64) {
 func saveThroughout(t *testing.T, seed uint64, saved map[bool]int) {
 	t.Helper()
 	choose, n := rand.New(rand.NewPCG(seed, 3)), int(seed)
-	r, _ := NewRun(seed, anyRun(n))
+	r, _ := testCatalog().NewRun(seed, anyRun(n))
 	for r.Outcome == Ongoing {
 		s := mustSave(t, r)
 		saved[s.Fighting]++
@@ -97,7 +124,7 @@ func mustSave(t *testing.T, r *Run) Save {
 // comeBack uses only the saved data, including any combat moves.
 func comeBack(t *testing.T, s Save) *Run {
 	t.Helper()
-	again, _, err := throughJSON(t, s).Continue()
+	again, _, err := throughJSON(t, s).Continue(testCatalog())
 	check.NoError(t, err)
 	return again
 }
@@ -124,10 +151,11 @@ func changeEverything(t *testing.T, r *Run) {
 
 // Whatever happens next can't change a save you've already made.
 func TestSavesShareNothing(t *testing.T) {
-	r, _ := NewRun(1, anyRun(1))
+	cat := testCatalog()
+	r, _ := cat.NewRun(1, anyRun(1))
 	s, _ := r.Save()
 	was, _ := json.Marshal(s)
-	again, _, err := s.Continue()
+	again, _, err := s.Continue(cat)
 	check.NoError(t, err)
 	for _, run := range []*Run{r, again} {
 		changeEverything(t, run)
@@ -138,6 +166,7 @@ func TestSavesShareNothing(t *testing.T) {
 }
 
 func TestSavesThatCannotWork(t *testing.T) {
+	cat := testCatalog()
 	for want, spoil := range map[string]func(*Save){
 		"no card in your hand":             func(s *Save) { s.Delve.Hand[0] = nil },
 		"no card in your deck":             func(s *Save) { s.Delve.Deck[0] = nil },
@@ -173,16 +202,16 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"an invalid reward":           func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"debug_hit"}, Picks: 2}} },
 		"invalid saved stair":         func(s *Save) { s.Fighting = true },
 	} {
-		r, _ := NewRun(1, anyRun(0))
+		r, _ := cat.NewRun(1, anyRun(0))
 		mustDo(t, r, Command{Kind: TakePath, Num: 1})
 		saved, _ := r.Save()
 		s := throughJSON(t, saved)
 		spoil(&s)
-		if _, _, err := s.Continue(); err == nil || !strings.Contains(err.Error(), want) {
+		if _, _, err := s.Continue(cat); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("got %v, want it to mention %s", err, want)
 		}
 	}
-	if _, err := SingleFight(skeletonFight(1)).Save(); !errors.Is(err, ErrSingleFight) {
+	if _, err := SingleFight(cat.skeletonFight(1)).Save(); !errors.Is(err, ErrSingleFight) {
 		t.Errorf("saving a fight set up by hand: %v", err)
 	}
 }
@@ -190,7 +219,8 @@ func TestSavesThatCannotWork(t *testing.T) {
 // A permanent and a temporary copy may share a name. Only the temporary
 // copy belongs in the carryover pile, even if keep runs twice.
 func TestKeepPreservesDistinctCopies(t *testing.T) {
-	f, _ := NewFight(12, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_well_rested"}, Added: []CardID{"debug_well_rested"}}, []Enemy{NewEnemy("debug_target", 0)})
+	cat := testCatalog()
+	f, _ := cat.NewFight(12, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_well_rested"}, Added: []CardID{"debug_well_rested"}}, []Enemy{cat.NewEnemy("debug_target", 0)})
 	f.giveBack()
 	if len(f.Added) != 1 || f.Added[0].Num == f.Cards[0].Num {
 		t.Fatal(f.Added)

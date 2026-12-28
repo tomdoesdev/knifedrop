@@ -66,7 +66,7 @@ func (a *app) goBack(p pen, scene string) {
 // doors is choosing a dungeon.
 func (a *app) doors(p pen) {
 	a.backdrop(p, "halls/stone", 8)
-	all := sim.Delves()
+	all := a.catalog.Delves()
 	step := min(580, (wide-100)/float64(len(all)))
 	for i, d := range all {
 		a.door(p, d, wide/2+(float64(i)-float64(len(all)-1)/2)*step)
@@ -86,10 +86,10 @@ func (a *app) door(p pen, d sim.DelvePlan, x float64) {
 	a.posed(p, keeper, x, 638, 250)
 	p.notched(x-250, 682, 500, 290, 18, pick(lit, lamp, shadow))
 	p.notched(x-244, 688, 488, 278, 15, ink)
-	p.fitted(bold, 36, x, 728, 450, bone, middle, d.Keeper.Kind().Name)
+	p.fitted(bold, 36, x, 728, 450, bone, middle, d.Keeper.Kind(a.catalog).Name)
 	p.paragraph(plain, 23, x, 762, 440, faint(bone, .8), middle, d.Text)
-	for i, room := range findsIn(d) {
-		p.to(x+(float64(i)-1)*146-66, 868).room(room, .33)
+	for i, room := range a.findsIn(d) {
+		a.room(p.to(x+(float64(i)-1)*146-66, 868), room, .33)
 	}
 	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.chooseDungeon(d) }, tip: saying(d.Name, d.Text)})
 }
@@ -103,7 +103,7 @@ func (a *app) chooseDungeon(d sim.DelvePlan) {
 		return
 	}
 	for _, id := range d.Levels[0].Map.LedBy {
-		a.kit.prepare(a.kit.parts(string(player.LeaderOf(id.Kind())))...)
+		a.kit.prepare(a.kit.parts(string(player.LeaderOf(id.Kind(a.catalog))))...)
 	}
 	for _, name := range stopSigns {
 		a.kit.prepare("symbols/" + name)
@@ -112,20 +112,20 @@ func (a *app) chooseDungeon(d sim.DelvePlan) {
 }
 
 // room is a small picture of a place.
-func (p pen) room(id sim.DelveCardID, k float64) {
+func (a *app) room(p pen, id sim.DelveCardID, k float64) {
 	q := p.sized(k)
-	q.picture(p.kit.picture("rooms/"+string(id.Kind().Kind)), 0, 0, roomWide, roomHigh)
+	q.picture(p.kit.picture("rooms/"+string(id.Kind(a.catalog).Kind)), 0, 0, roomWide, roomHigh)
 	q.picture(p.kit.picture("board/"+string(id)), 0, 0, roomWide, roomHigh)
 }
 
 // findsIn previews the visible prizes and rests in this dungeon.
-func findsIn(d sim.DelvePlan) []sim.DelveCardID {
+func (a *app) findsIn(d sim.DelvePlan) []sim.DelveCardID {
 	const most = 3
 	var all []sim.DelveCardID
 	seen := map[sim.DelveCardID]bool{}
 	for _, level := range d.Levels {
 		for _, id := range level.Deck {
-			if isFind(id) && !seen[id] && len(all) < most {
+			if a.isFind(id) && !seen[id] && len(all) < most {
 				seen[id] = true
 				all = append(all, id)
 			}
@@ -134,8 +134,8 @@ func findsIn(d sim.DelvePlan) []sim.DelveCardID {
 	return all
 }
 
-func isFind(id sim.DelveCardID) bool {
-	k := id.Kind()
+func (a *app) isFind(id sim.DelveCardID) bool {
+	k := id.Kind(a.catalog)
 	return k.Kind == sim.Prize || k.Kind == sim.Happening
 }
 

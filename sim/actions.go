@@ -210,7 +210,7 @@ func (f *Fight) hold(id CardID) {
 	card := f.newCard(id)
 	card.Given, card.fresh = true, f.ending()
 	f.Hand = append(f.Hand, card)
-	f.emit(cardEvent(CardGiven, card))
+	f.emit(cardEvent(f.Catalog, CardGiven, card))
 }
 
 // Guard is all of your block.
@@ -309,7 +309,7 @@ func (f *Fight) shuffle(pile []Card) {
 func (f *Fight) slip(id CardID) {
 	card := f.newCard(id)
 	f.Discard = append(f.Discard, card)
-	f.emit(cardEvent(CardAdded, card))
+	f.emit(cardEvent(f.Catalog, CardAdded, card))
 }
 
 // summon brings someone new into the fight, if there's room. It's only for
@@ -320,7 +320,7 @@ func (f *Fight) summon(id EnemyID) bool {
 	if !free {
 		return false
 	}
-	e := NewEnemy(id, at)
+	e := f.Catalog.NewEnemy(id, at)
 	f.tell(f.join(e), Event{Kind: EnemyJoined, Target: at})
 	return true
 }
@@ -334,7 +334,7 @@ func (p part) revives() bool {
 // the rest of them first.
 func (f *Fight) GettingUp() []EnemyID {
 	if !slices.ContainsFunc(f.grants, func(g grant) bool {
-		return g.on != You && slices.ContainsFunc(g.aura.Kind().parts, part.revives)
+		return g.on != You && slices.ContainsFunc(g.aura.Kind(f.Catalog).parts, part.revives)
 	}) {
 		return nil
 	}
@@ -351,7 +351,7 @@ func (f *Fight) getUp() {
 		if !free {
 			return
 		}
-		e := NewEnemy(id, at)
+		e := f.Catalog.NewEnemy(id, at)
 		e.Health = (e.Health + 1) / 2
 		f.tell(f.join(e), Event{Kind: EnemyRose, Target: at, Amount: e.Health})
 	}

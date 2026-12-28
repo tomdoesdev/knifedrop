@@ -21,8 +21,8 @@ type weighted = weightedID[CardID]
 // suited is every card you could find, by how well each suits you.
 func (p *Person) suited() []weighted {
 	var all []weighted
-	for _, id := range every(loaded.cards) {
-		suits := loaded.cards[id].suits
+	for _, id := range every(p.Catalog.cards) {
+		suits := p.Catalog.cards[id].suits
 		if suits == nil {
 			continue
 		}

@@ -1,7 +1,6 @@
 package headless
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -24,7 +23,7 @@ func offerNames(d *sim.Delve) []string {
 			names = append(names, string(w.Card))
 			continue
 		}
-		names = append(names, asOneWord(d.Visit.Kind(i).Name))
+		names = append(names, asOneWord(d.Visit.Kind(d.Catalog, i).Name))
 	}
 	return names
 }
@@ -38,6 +37,9 @@ func (l Line) take(r *sim.Run) (sim.Command, error) {
 	}
 	if !r.Between() {
 		return c, sim.ErrInFight
+	}
+	if l.Copy != "" && !l.Copy.Known(r.Catalog) {
+		return c, fmt.Errorf("there's no memory fragment called %q", l.Copy)
 	}
 	names := offerNames(r.Delve)
 	if c.Index = slices.Index(names, l.Take); c.Index < 0 {
@@ -57,16 +59,6 @@ func recordTake(r *sim.Run, c sim.Command) Line {
 		l.On = yourCard(r, c.Num)
 	}
 	return l
-}
-
-func (l Line) checkTake() error {
-	switch {
-	case (l.On != "" || l.Copy != "" || l.Give != nil) && l.Take == "":
-		return errors.New(`"on", "copy" and "give" only go with "take"`)
-	case l.Copy != "" && !l.Copy.Known():
-		return fmt.Errorf("there's no memory fragment called %q", l.Copy)
-	}
-	return nil
 }
 
 // ExpectVisit checks what the stop you've reached has for you.

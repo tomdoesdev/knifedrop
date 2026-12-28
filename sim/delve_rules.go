@@ -28,25 +28,25 @@ func (in *interpreter) readRule(d *definition) {
 }
 
 // ruled is the auras that something gives, that many times over.
-func ruled(field string, times int, from string) []AuraStack {
-	return collect(loaded.rules[field], func(r rowDeed) (AuraStack, bool) {
+func ruled(cat *Catalog, field string, times int, from string) []AuraStack {
+	return collect(cat.rules[field], func(r rowDeed) (AuraStack, bool) {
 		n := times * r.n.At(1)
 		return r.gives(n, from), n > 0
 	})
 }
 
 // does is what some auras do, in words.
-func does(auras []AuraStack, on holder) string {
-	return together(project(auras, func(a AuraStack) string { return a.Aura.Kind().words(a.Stacks, on) }))
+func does(cat *Catalog, auras []AuraStack, on holder) string {
+	return together(project(auras, func(a AuraStack) string { return a.Aura.Kind(cat).words(a.Stacks, on) }))
 }
 
 // stackedUp is what they're called, and how much of each there is.
-func stackedUp(auras []AuraStack) string {
-	return together(project(auras, func(a AuraStack) string { return a.Aura.stacked(a.Stacks) }))
+func stackedUp(cat *Catalog, auras []AuraStack) string {
+	return together(project(auras, func(a AuraStack) string { return a.Aura.stacked(cat, a.Stacks) }))
 }
 
 // Collared is what some collars do to the Keeper.
-func Collared(n int) string {
-	auras := ruled(onCollar, n, "")
-	return "the Keeper has " + stackedUp(auras) + ": " + does(auras, theyHave)
+func (cat *Catalog) Collared(n int) string {
+	auras := ruled(cat, onCollar, n, "")
+	return "the Keeper has " + stackedUp(cat, auras) + ": " + does(cat, auras, theyHave)
 }

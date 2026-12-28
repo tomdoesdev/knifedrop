@@ -54,12 +54,11 @@ func fill(v reflect.Value) {
 // markers. The overflow fallback is only for unusually long custom text.
 func TestReadableCards(t *testing.T) {
 	k := newTestApp(t).kit
-	if err := session.LoadContent(); err != nil { // without the debug cards
-		t.Fatal(err)
-	}
-	for _, id := range sim.EveryCard() {
-		for stars := 1; stars <= id.Kind().MostStars(); stars++ {
-			checkFace(t, k, id, id.AtStars(stars))
+	catalog, err := session.LoadContent() // without the debug cards
+	check.NoError(t, err)
+	for _, id := range catalog.EveryCard() {
+		for stars := 1; stars <= id.Kind(catalog).MostStars(); stars++ {
+			checkFace(t, k, id, id.AtStars(catalog, stars))
 		}
 	}
 }
@@ -67,8 +66,9 @@ func TestReadableCards(t *testing.T) {
 // The sword is the unit in the game. Text-only clients still need the
 // word, and the card should never put a period on a separate line.
 func TestSwordEndsDamageLine(t *testing.T) {
-	k := newTestApp(t).kit
-	words := sim.CardID("debug_three_hits").Kind().Description
+	a := newTestApp(t)
+	k := a.kit
+	words := sim.CardID("debug_three_hits").Kind(a.catalog).Description
 	body := k.descriptionLayout(words, 20, 185)
 	check.FatalIf(t, len(body.lines) != 1 || len(body.lines[0].words) != 2, "expected one verb and one illustrated value, got %+v", body.lines)
 	hit := body.lines[0].words[1]
@@ -80,7 +80,8 @@ func TestSwordEndsDamageLine(t *testing.T) {
 // Cards and tooltips use the same icon next to a number. Plain text must
 // still spell out the unit and distinguish a bonus draw from a normal one.
 func TestCompactCardUnits(t *testing.T) {
-	k := newTestApp(t).kit
+	a := newTestApp(t)
+	k := a.kit
 	for _, test := range []struct {
 		card        sim.CardID
 		face, plain string
@@ -92,7 +93,7 @@ func TestCompactCardUnits(t *testing.T) {
 		{"debug_blind", "Blind an enemy that attacks this turn.", "Blind an enemy that attacks this turn."},
 		{"debug_weave", "This turn, each attack you dodge costs at most 1[exertion]", "This turn, each attack you dodge costs at most 1 exertion."},
 	} {
-		words := test.card.Kind().Description
+		words := test.card.Kind(a.catalog).Description
 		body := k.descriptionLayout(words, 20, 185)
 		if face := captionText(body); face != test.face || words.String() != test.plain {
 			t.Errorf("%s: %q, plain %q", test.card, face, words.String())
@@ -140,8 +141,9 @@ func checkReadable(t *testing.T, id sim.CardID, body descriptionLines) {
 // Each target needs its own cached picture, including the two different
 // positions that are both super effective. Aiming must not change the resting card.
 func TestCriticalPreview(t *testing.T) {
-	k := newTestApp(t).kit
-	hit := sim.CardID("debug_chain_hit").Kind()
+	a := newTestApp(t)
+	k := a.kit
+	hit := sim.CardID("debug_chain_hit").Kind(a.catalog)
 	f := face{Words: hit.Description, Critical: hit.Critical, Range: hit.Range}
 	rest := f.preview(nil, false)
 	check.FatalIf(t, len(rest.Range) != 2 || captionText(k.criticalLayout(rest).extra) != "Draw 1[bonus]", "missing critical effect in hand")

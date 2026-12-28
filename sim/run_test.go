@@ -32,9 +32,10 @@ type sameRun struct {
 }
 
 func newSameRun(t *testing.T, seed uint64, saw map[EventKind]int) *sameRun {
+	cat := testCatalog()
 	setup := anyRun(int(seed))
-	a, _ := NewRun(seed, setup)
-	b, _ := NewRun(seed, setup)
+	a, _ := cat.NewRun(seed, setup)
+	b, _ := cat.NewRun(seed, setup)
 	return &sameRun{t: t, seed: seed, a: a, b: b, saw: saw, threat: a.Threat}
 }
 
@@ -86,7 +87,7 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 	var hands [][]Card
 	var first []Card
 	for wait := range 3 {
-		r := twoFights(7, Setup{Health: StartingHealth, Deck: testDeck()})
+		r := testCatalog().twoFights(7, Setup{Health: StartingHealth, Deck: testDeck()})
 		first = slices.Clone(r.Fight.Hand)
 		for range wait {
 			r.Fight.pass(t)
@@ -114,7 +115,7 @@ func TestExhaustionWarnings(t *testing.T) {
 		{4, 0, 4, false, false},
 		{4, 1, 4, true, true},
 	} {
-		f, _ := NewFight(1, Setup{Health: 1, MaxHealth: 50, Deck: testDeck(), Lasting: []Lasting{{Aura: Exhausted, Stacks: tc.exhaustion}}}, someEnemies(0))
+		f, _ := testCatalog().NewFight(1, Setup{Health: 1, MaxHealth: 50, Deck: testDeck(), Lasting: []Lasting{{Aura: Exhausted, Stacks: tc.exhaustion}}}, someEnemies(0))
 		f.Discard = made(slices.Repeat([]CardID{Strain}, tc.strains)...)
 		if exhausts, kills := SingleFight(f).WouldExhaust(tc.more); exhausts != tc.exhausts || kills != tc.kills {
 			t.Errorf("%+v: warned %t and %t", tc, exhausts, kills)

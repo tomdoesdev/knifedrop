@@ -15,14 +15,14 @@ func TestUnknownMemoriesSuitYou(t *testing.T) {
 			offered[id]++
 		}
 	}
-	if all := len(startDelve(1, Delves()[0].ID).suited()); len(offered) != all {
+	if all := len(startDelve(1, testCatalog().Delves()[0].ID).suited()); len(offered) != all {
 		t.Errorf("only %d of the %d cards ever came up: %v", len(offered), all, offered)
 	}
 }
 
 func offeredTo(t *testing.T, seed uint64) []CardID {
 	t.Helper()
-	r := startDelve(seed, Delves()[0].ID)
+	r := startDelve(seed, testCatalog().Delves()[0].ID)
 	good := best(r.suited())
 	v := newDelver(r.Person, r.Delve, seed)
 	v.findMemories(3, 1)
@@ -34,11 +34,9 @@ func offeredTo(t *testing.T, seed uint64) []CardID {
 
 // Without anything to choose from, there's nothing to stop for.
 func TestNoUnknownMemories(t *testing.T) {
-	withContent(t, "")
-	cards := loaded.cards
-	loaded.cards = map[CardID]CardKind{}
-	defer func() { loaded.cards = cards }()
-	v := newDelver(&Person{}, &Delve{}, 1)
+	lib := withContent(t, "")
+	lib.cards = map[CardID]CardKind{}
+	v := newDelver(&Person{Catalog: lib}, &Delve{Catalog: lib}, 1)
 	if v.findMemories(3, 1); len(v.Delve.Found) != 0 {
 		t.Errorf("found %+v", v.Delve.Found)
 	}
@@ -46,11 +44,12 @@ func TestNoUnknownMemories(t *testing.T) {
 
 // Nothing you could find is only for testing.
 func TestDebugCardsAreNeverFound(t *testing.T) {
-	for id, c := range loaded.cards {
+	cat := testCatalog()
+	for id, c := range cat.cards {
 		check.ErrorIf(t, c.debug && c.suits != nil, "you could be offered %s", id)
 	}
-	for _, c := range Classes() {
-		if id, found := find(slices.Concat(c.Deck, c.ID.Cards()), func(id CardID) bool { return loaded.cards[id].debug }); found {
+	for _, c := range cat.Classes() {
+		if id, found := find(slices.Concat(c.Deck, c.ID.Cards(cat)), func(id CardID) bool { return cat.cards[id].debug }); found {
 			t.Errorf("%s gives you %s", c.ID, id)
 		}
 	}

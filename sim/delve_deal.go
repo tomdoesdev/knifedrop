@@ -10,7 +10,7 @@ func (d *Delve) addDungeonCards() {
 // refill is the same again, apart from any that are still waiting to turn up.
 func (d *Delve) refill() {
 	for _, id := range d.Plan().Levels[d.Level-1].Deck {
-		if id.Kind().Appears(d.Seen) {
+		if id.Kind(d.Catalog).Appears(d.Seen) {
 			d.Deck = append(d.Deck, d.newCard(id, 1))
 		}
 	}

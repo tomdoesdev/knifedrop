@@ -52,13 +52,13 @@ func simpleRule(w sim.When, text string) (sim.Rule, bool) {
 	return r, r.Validate() == nil
 }
 
-func readEntry(id string, b block) effectEntry {
+func readEntry(cat *sim.Catalog, id string, b block) effectEntry {
 	e := effectEntry{File: b.file, Lua: b.text, effectDraft: effectDraft{ID: id, Name: unquoted(b.value("name")), Text: unquoted(b.value("text")), Once: b.value("once_a_turn") == "true"}}
 	for _, f := range b.fields {
 		if slices.Contains([]string{"id", "name", "text", "once_a_turn", "after"}, f.key) {
 			continue
 		}
-		r, ok := ruleFrom(id, b, f.key)
+		r, ok := ruleFrom(cat, id, b, f.key)
 		if !ok || e.Rule.When != "" || strings.Contains(b.value(f.key), "--") {
 			return e.readNative(b)
 		}
@@ -78,13 +78,13 @@ func (e effectEntry) readNative(b block) effectEntry {
 	return e
 }
 
-func ruleFrom(id string, b block, key string) (sim.Rule, bool) {
+func ruleFrom(cat *sim.Catalog, id string, b block, key string) (sim.Rule, bool) {
 	if key == "rule" {
 		node, err := expression(b.value(key))
 		if err != nil || !dataOnly(node) {
 			return sim.Rule{}, false
 		}
-		return sim.RuleFor(sim.EffectID(id))
+		return cat.RuleFor(sim.EffectID(id))
 	}
 	return simpleRule(sim.When(key), b.value(key))
 }

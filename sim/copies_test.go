@@ -10,7 +10,7 @@ import (
 // looting is someone who's just found some equipment, with a few pieces of their own.
 func looting(t *testing.T, seed uint64, deck ...CardID) *delver {
 	t.Helper()
-	r, _ := NewRun(seed, RunSetup{Setup: Setup{Deck: append([]CardID{"debug_hit"}, deck...), Health: StartingHealth}, Delve: DelveStart{ID: "debug_dungeon"}})
+	r, _ := testCatalog().NewRun(seed, RunSetup{Setup: Setup{Deck: append([]CardID{"debug_hit"}, deck...), Health: StartingHealth}, Delve: DelveStart{ID: "debug_dungeon"}})
 	return newDelver(r.Person, r.Delve, seed)
 }
 
@@ -51,6 +51,7 @@ func TestBrokenSpares(t *testing.T) {
 		"a spare without its piece": {Spares: []CardID{"debug_shield"}},
 		"a spare that isn't real":   {Spares: []CardID{"patio"}},
 	} {
+		you.Catalog = testCatalog()
 		check.ErrorIf(t, you.checkSpares() == nil, "a save with %s should be refused", name)
 	}
 }

@@ -22,10 +22,11 @@ func TestEventsAreEnoughToFollowAFight(t *testing.T) {
 // followFight counts the chances there were to mix up two of the same enemy.
 func followFight(t *testing.T, seed uint64) (alike int) {
 	t.Helper()
+	cat := testCatalog()
 	choose := rand.New(rand.NewPCG(seed, 4))
 	n := int(seed)
-	enemies := lineUp(append(slices.Clone(lineUps[n%len(lineUps)]), "debug_skeleton", "debug_drummer")) // so some have to wait
-	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Deck: someCards(n), Lasting: someAuras(n),
+	enemies := lineUp(cat, append(slices.Clone(lineUps[n%len(lineUps)]), "debug_skeleton", "debug_drummer")) // so some have to wait
+	f, _ := cat.NewFight(seed, Setup{Adventurer: cat.Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Deck: someCards(n), Lasting: someAuras(n),
 		Equipped: testGear}, enemies)
 	c := newClient(f)
 	for f.Outcome == Ongoing {
@@ -111,7 +112,7 @@ func (c client) see(e Event) error {
 
 // healthOf is how healthy someone is when they arrive, going by what they're called.
 func healthOf(name string) int {
-	for _, k := range loaded.enemies {
+	for _, k := range testCatalog().enemies {
 		if k.name == name {
 			return k.health
 		}
@@ -163,7 +164,7 @@ func (c client) compare(f *Fight) error {
 }
 
 func TestLastingAuras(t *testing.T) {
-	r := twoFights(1, Setup{Health: 50, Deck: testDeck()})
+	r := testCatalog().twoFights(1, Setup{Health: 50, Deck: testDeck()})
 	f := r.Fight
 	for _, from := range []string{"a", "b"} { // two sources, and both of them last
 		f.source = source{name: from, enemy: 1}
@@ -191,8 +192,8 @@ func TestLastingAuras(t *testing.T) {
 }
 
 func TestSomeAurasOutlastARest(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", ends = "run", text = "?", on_turn = { hurt(n) } }`)
-	r := twoFights(1, Setup{Health: 50, Deck: testDeck()})
+	lib := withContent(t, `aura { id = "x", name = "X", ends = "run", text = "?", on_turn = { hurt(n) } }`)
+	r := lib.twoFights(1, Setup{Health: 50, Deck: testDeck()})
 	r.Fight.giveAura(You, "x", 1, Term{})
 	r.Fight.giveAura(You, "vulnerability", 1, Term{Until: atRest})
 	r.winFight()
@@ -207,15 +208,16 @@ func TestSomeAurasOutlastARest(t *testing.T) {
 
 // You're dealt your class's deck, unless you say which cards you have. Its rule is yours either way.
 func TestWhatYouStartWith(t *testing.T) {
+	cat := testCatalog()
 	s := Setup{Adventurer: "debug_marta", Health: 50, MaxHealth: 50, Class: "debug_always"}
-	if got, want := s.Dealt(), s.Class.Kind().Deck; !slices.Equal(got, want) {
+	if got, want := s.Dealt(cat), s.Class.Kind(cat).Deck; !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 	s.Deck = []CardID{"debug_hit", "debug_hit", "debug_big_block"}
-	if got := s.Dealt(); !slices.Equal(got, s.Deck) {
+	if got := s.Dealt(cat); !slices.Equal(got, s.Deck) {
 		t.Errorf("got %v, want only %v", got, s.Deck)
 	}
-	f, _ := NewFight(1, s, []Enemy{NewEnemy("debug_rat", 0)})
+	f, _ := cat.NewFight(1, s, []Enemy{cat.NewEnemy("debug_rat", 0)})
 	if f.Block = 0; f.always()[1] != "debug_always" {
 		t.Errorf("your class should still help you: %v", f.always())
 	}

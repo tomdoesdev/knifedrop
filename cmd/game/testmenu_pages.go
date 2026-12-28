@@ -261,7 +261,7 @@ func (a *app) testWho(p pen) {
 	for i, c := range a.everything().Classes {
 		y := 430 + float64(i)*64
 		a.testButton(p, "class "+string(c.ID), x, y, c.Name, a.view.Class.ID == c.ID, a.changeRun(sim.Cheat{Do: sim.CheatClass, ID: string(c.ID)}, "You're a "+c.Name))
-		if len(c.ID.Kind().Deck) > 0 {
+		if len(c.ID.Kind(a.catalog).Deck) > 0 {
 			a.testButton(p, "deck "+string(c.ID), x+320, y, "Swap your cards for its starting deck", false, a.changeRun(sim.Cheat{Do: sim.CheatDeck, ID: string(c.ID)}, "You have the "+c.Name+"'s cards"))
 		}
 	}

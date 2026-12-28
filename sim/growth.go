@@ -26,21 +26,21 @@ type Grown struct {
 func (g Growth) Stars() int { return 1 + g.Upgrades }
 
 // of is what a card is, once you've done this to it.
-func (g Growth) of(id CardID) CardKind {
-	k := id.Kind().atStars(g.Stars())
+func (g Growth) of(cat *Catalog, id CardID) CardKind {
+	k := id.Kind(cat).atStars(g.Stars())
 	if g.Fragment != "" {
-		k.Keywords = inOrder(slices.Concat(k.Keywords, g.Fragment.Kind().Keywords))
+		k.Keywords = inOrder(slices.Concat(k.Keywords, g.Fragment.Kind(cat).Keywords))
 	}
 	return k
 }
 
 // whileUsed is every aura you have only while you're using this copy.
-func (g Growth) whileUsed(id CardID) []AuraID {
+func (g Growth) whileUsed(cat *Catalog, id CardID) []AuraID {
 	var all []AuraID
-	if own := g.of(id).own; own != "" {
+	if own := g.of(cat, id).own; own != "" {
 		all = append(all, own)
 	}
-	if g.Fragment != "" && g.Fragment.Kind().helps {
+	if g.Fragment != "" && g.Fragment.Kind(cat).helps {
 		all = append(all, AuraID(g.Fragment))
 	}
 	return all
@@ -48,9 +48,9 @@ func (g Growth) whileUsed(id CardID) []AuraID {
 
 // HasRule reports effects whose price depends on combat state. A static
 // budget must not treat their display icons as fixed, unconditional gains.
-func (c CardKind) HasRule() bool {
-	return c.dynamic || c.own != "" && c.own.Kind().hasRule() ||
-		c.Gear != nil && slices.ContainsFunc(c.Gear.auras, func(stack AuraStack) bool { return stack.Aura.Kind().hasRule() })
+func (c CardKind) HasRule(cat *Catalog) bool {
+	return c.dynamic || c.own != "" && c.own.Kind(cat).hasRule() ||
+		c.Gear != nil && slices.ContainsFunc(c.Gear.auras, func(stack AuraStack) bool { return stack.Aura.Kind(cat).hasRule() })
 }
 
 func (a Aura) hasRule() bool {
@@ -83,7 +83,7 @@ func (c CardKind) Changes(stars int) bool { return stars > 1 && stars <= c.writt
 func (c CardKind) written() int { return 1 + len(c.better) }
 
 // AtStars is this card with some stars, as you'd see it before you pay for them.
-func (id CardID) AtStars(stars int) CardKind { return id.Kind().atStars(stars) }
+func (id CardID) AtStars(cat *Catalog, stars int) CardKind { return id.Kind(cat).atStars(stars) }
 
 // atStars never changes where a card comes from, only what it does.
 func (c CardKind) atStars(stars int) CardKind {
@@ -197,7 +197,7 @@ func (f *Fight) imbuing(card Card, do func()) {
 		do()
 		return
 	}
-	auras := card.whileUsed(card.ID)
+	auras := card.whileUsed(f.Catalog, card.ID)
 	mine := func(g grant) bool { return g.from.using == card.Num+1 }
 	if len(auras) == 0 || slices.ContainsFunc(f.grants, mine) {
 		do()

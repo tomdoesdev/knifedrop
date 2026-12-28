@@ -23,25 +23,27 @@ type exported struct {
 
 // planExport works out everything, and makes sure the game takes it, but doesn't save it.
 func (b *builder) planExport(d budget.Deck) (*exported, error) {
-	if _, _, err := b.ready(d); err != nil {
+	prices, _, err := b.ready(d)
+	if err != nil {
 		return nil, err
 	}
-	if !d.Class.Known() {
+	cat := prices.Catalog
+	if !d.Class.Known(cat) {
 		return nil, errors.New("choose which class starts with it first")
 	}
-	if i := slices.IndexFunc(d.Cards, func(card sim.CardID) bool { return slices.Contains(earned(), card) }); i >= 0 {
-		return nil, fmt.Errorf("you earn %s with a chain, so a deck can't start with it", d.Cards[i].Kind().Name)
+	rewards := earned(cat)
+	if i := slices.IndexFunc(d.Cards, func(card sim.CardID) bool { return slices.Contains(rewards, card) }); i >= 0 {
+		return nil, fmt.Errorf("you earn %s with a chain, so a deck can't start with it", d.Cards[i].Kind(cat).Name)
 	}
-	c := d.Class.Kind()
+	c := d.Class.Kind(cat)
 	plan := &exported{Name: c.Name, layers: b.unchanged()}
-	var err error
 	plan.Was, err = plan.rewrite("class", string(c.ID), func(was block) (string, error) {
 		return was.dealing(plain(inOrderOf(c.Deck, d.Cards))), nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	if err := plan.offer(b.hidden(dropped(c, d.Cards))); err != nil {
+	if err := plan.offer(cat, b.hidden(dropped(cat, c, d.Cards))); err != nil {
 		return nil, err
 	}
 	return plan, b.deals(plan.files, d)
@@ -55,24 +57,24 @@ func (b *builder) hidden(ids []sim.CardID) []sim.CardID {
 
 // dropped is every card that only this deck gave you, and won't any more. A card with a class is
 // always one you could be offered.
-func dropped(c sim.Class, want []sim.CardID) []sim.CardID {
-	others := earned()
-	for _, each := range sim.Classes() {
+func dropped(cat *sim.Catalog, c sim.Class, want []sim.CardID) []sim.CardID {
+	others := earned(cat)
+	for _, each := range cat.Classes() {
 		if each.ID != c.ID {
 			others = append(others, each.Deck...)
 		}
 	}
 	gone := slices.DeleteFunc(slices.Clone(c.Deck), func(id sim.CardID) bool {
-		return id.Kind().Class != "" || slices.Contains(want, id) || slices.Contains(others, id)
+		return id.Kind(cat).Class != "" || slices.Contains(want, id) || slices.Contains(others, id)
 	})
 	slices.Sort(gone)
 	return slices.Compact(gone)
 }
 
 // earned is every card that you get from a chain.
-func earned() []sim.CardID {
+func earned(cat *sim.Catalog) []sim.CardID {
 	var all []sim.CardID
-	for _, chain := range sim.EveryChain() {
+	for _, chain := range cat.EveryChain() {
 		all = append(all, chain.Earns)
 	}
 	return all
@@ -92,10 +94,11 @@ func (b *builder) export(d budget.Deck, was string) (*page, error) {
 
 // deals makes sure that the game would really give you this deck.
 func (b *builder) deals(files fs.FS, d budget.Deck) error {
-	if _, err := b.load(files, b.prices()); err != nil {
+	prices, err := b.load(files, b.prices())
+	if err != nil {
 		return err
 	}
-	if got := d.Class.Kind().Deck; !sameCards(got, d.Cards) {
+	if got := d.Class.Kind(prices.Catalog).Deck; !sameCards(got, d.Cards) {
 		return fmt.Errorf("the game would deal %v, and that isn't your deck. This is a mistake in the builder", got)
 	}
 	return nil

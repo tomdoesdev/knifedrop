@@ -24,7 +24,7 @@ func (s screen) fightSigns() {
 	for _, e := range s.v.Enemies {
 		s.signed(fmt.Sprintf("%s %s", e.At, e.Name), e.Signs)
 		for _, a := range e.Auras {
-			s.say("  %-26s has %s", a.Sign)
+			s.say("  %-26s has %s", "", a.Sign.String(s.catalog))
 		}
 	}
 	s.say("Hand:")
@@ -62,7 +62,7 @@ func (s screen) stopSigns(all []player.Stop) {
 func (s screen) signed(name string, lines []sim.Signs) {
 	var all []string
 	for _, line := range lines {
-		all = append(all, line.String())
+		all = append(all, line.String(s.catalog))
 	}
 	s.say("  %-26s %s", name, strings.Join(all, " / "))
 }

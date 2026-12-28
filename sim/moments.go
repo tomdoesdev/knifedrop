@@ -259,7 +259,7 @@ func (f *Fight) stacksFor(who Subject, r reaction) int {
 // reactions snapshots the active sources in grant order. An earlier
 // event may remove an aura, so only its identity is frozen here.
 func (f *Fight) reactions(who Subject, when When) []reaction {
-	listeners := loaded.listeners[when]
+	listeners := f.Catalog.listeners[when]
 	if len(listeners) == 0 {
 		return nil
 	}
@@ -287,7 +287,7 @@ func (f *Fight) happens(who Subject, when When, m moment) {
 func (f *Fight) react(who Subject, id AuraID, when When, m moment) {
 	m.them = who
 	m.at = m.rank(f)
-	for _, handler := range loaded.listeners[when][id] {
+	for _, handler := range f.Catalog.listeners[when][id] {
 		// Resolve equipment after any earlier part has reacted.
 		for _, r := range f.appendSources(nil, who, handler) {
 			f.reactSource(who, r, when, m)
@@ -361,7 +361,7 @@ func (f *Fight) ask(when When) int { return f.asks(You, when, moment{}).total() 
 
 // answered is whether anything of yours has an answer, even if it's 0.
 func (f *Fight) answered(when When) bool {
-	listeners := loaded.listeners[when]
+	listeners := f.Catalog.listeners[when]
 	return slices.ContainsFunc(f.grants, func(g grant) bool {
 		return g.on == You && len(listeners[g.aura]) > 0 && !f.paused(g)
 	})

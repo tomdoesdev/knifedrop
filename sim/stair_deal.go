@@ -13,28 +13,28 @@ func (b Board) Validate() error {
 
 // CheckDeal also validates incoming coverage: every card can be reached
 // by at least one ordinary route, even without spending a monster.
-func (b Board) CheckDeal(row []*DelveCard, links [][]int) error {
+func (b Board) CheckDeal(cat *Catalog, row []*DelveCard, links [][]int) error {
 	if err := b.Validate(); err != nil {
 		return err
 	}
 	if len(row) != b.Places() || len(links) != b.Places()-b.Wide {
 		return errors.New("wrong number of stair cards or forks")
 	}
-	if !ValidStairCards(row) {
+	if !cat.ValidStairCards(row) {
 		return errors.New("invalid stair card")
 	}
 	for r := 0; r < b.Floors-1; r++ {
-		if err := b.checkForks(row, links, r); err != nil {
+		if err := b.checkForks(cat, row, links, r); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (b Board) checkForks(row []*DelveCard, links [][]int, r int) error {
+func (b Board) checkForks(cat *Catalog, row []*DelveCard, links [][]int, r int) error {
 	reached := make([]bool, b.Wide)
 	for _, i := range b.onFloor(r) {
-		if !b.validFork(row, links[i], i) {
+		if !b.validFork(cat, row, links[i], i) {
 			return errors.New("invalid or empty stair fork")
 		}
 		for _, j := range links[i] {
@@ -44,15 +44,15 @@ func (b Board) checkForks(row []*DelveCard, links [][]int, r int) error {
 	return invalidIf(slices.Contains(reached, false), "unreachable stair slot")
 }
 
-func (b Board) validFork(row []*DelveCard, link []int, i int) bool {
+func (b Board) validFork(cat *Catalog, row []*DelveCard, link []int, i int) bool {
 	next := b.Wide * (b.floorOf(i) + 1)
-	kind := row[i].Kind().Opens
+	kind := row[i].Kind(cat).Opens
 	seen := make([]bool, b.Wide)
 	for _, j := range link {
 		if j < 0 || j >= b.Wide || seen[j] {
 			return false
 		}
-		if kind != "" && row[next+j].Kind().Kind != kind {
+		if kind != "" && row[next+j].Kind(cat).Kind != kind {
 			return false
 		}
 		seen[j] = true
@@ -62,20 +62,20 @@ func (b Board) validFork(row []*DelveCard, link []int, i int) bool {
 
 // ValidStairDeck also applies to scripted draws and saved decks, which
 // bypass the Lua level checks.
-func ValidStairDeck(deck []*DelveCard) bool {
-	return !slices.ContainsFunc(deck, func(c *DelveCard) bool { return c == nil || c.Fixed || !c.Kind().dealable() })
+func (cat *Catalog) ValidStairDeck(deck []*DelveCard) bool {
+	return !slices.ContainsFunc(deck, func(c *DelveCard) bool { return c == nil || c.Fixed || !c.Kind(cat).dealable() })
 }
 
 // ValidStairCards checks loose cards in exact hands and rows.
-func ValidStairCards(cards []*DelveCard) bool {
-	return !slices.ContainsFunc(cards, func(c *DelveCard) bool { return !stairCard(c) })
+func (cat *Catalog) ValidStairCards(cards []*DelveCard) bool {
+	return !slices.ContainsFunc(cards, func(c *DelveCard) bool { return !stairCard(cat, c) })
 }
 
-func stairCard(c *DelveCard) bool {
+func stairCard(cat *Catalog, c *DelveCard) bool {
 	if c == nil || c.Fixed {
 		return false
 	}
-	k := c.Kind()
+	k := c.Kind(cat)
 	return k.Kind == Treasure || k.dealable()
 }
 
@@ -125,7 +125,7 @@ func (v *delver) stairCopy(c *DelveCard) *DelveCard {
 // Freeze visible teams for the whole deal. More alert changes the roles in
 // the next deal rather than silently enlarging an already previewed fight.
 func (v *delver) stairTeam(c *DelveCard) {
-	if c.Kind().Kind != Monsters {
+	if c.Kind(v.Catalog).Kind != Monsters {
 		return
 	}
 	// Retained monsters only pay for levels gained outside alert upgrades.
@@ -133,7 +133,7 @@ func (v *delver) stairTeam(c *DelveCard) {
 		c.Level += more
 		c.Free += more
 	}
-	teams := c.Kind().Teams
+	teams := c.Kind(v.Catalog).Teams
 	c.Band = teams[min(v.Delve.Alert/2, len(teams)-1)]
 }
 
@@ -158,7 +158,7 @@ func (v *delver) dealStair() {
 	d := v.Delve
 	v.startStair()
 	for len(d.Hand) < StairHand {
-		monster := len(d.Hand) > 0 && d.Hand[0].Kind().Kind != Monsters
+		monster := len(d.Hand) > 0 && d.Hand[0].Kind(v.Catalog).Kind != Monsters
 		c := v.drawSlot(func(k DelveCardKind) bool { return (k.Kind == Monsters) == monster })
 		d.Hand = append(d.Hand, c)
 	}
@@ -176,7 +176,7 @@ func (v *delver) dealStair() {
 // stay available for later threat tiers. Never reroll until a match appears.
 func (v *delver) drawSlot(want func(DelveCardKind) bool) *DelveCard {
 	d := v.Delve
-	eligible := func(c *DelveCard) bool { return c.Kind().Appears(d.Seen) && want(c.Kind()) }
+	eligible := func(c *DelveCard) bool { return c.Kind(v.Catalog).Appears(d.Seen) && want(c.Kind(v.Catalog)) }
 	i := slices.IndexFunc(d.Deck, eligible)
 	if i < 0 {
 		d.refill()
@@ -208,8 +208,8 @@ func (v *delver) dealRow(need DelveKind) DelveKind {
 			panic("dungeon deck cannot satisfy stair links")
 		}
 		row = append(row, c)
-		if c.Kind().Opens != "" {
-			next = c.Kind().Opens
+		if c.Kind(v.Catalog).Opens != "" {
+			next = c.Kind(v.Catalog).Opens
 		}
 	}
 	shuffled(v.luck(), row)
@@ -224,11 +224,13 @@ func (d *Delve) forks(r int, luck *rand.Rand) [][]int {
 	row := b.onFloor(r)
 	used := make([]bool, b.Wide)
 	out := make([][]int, b.Wide)
-	slices.SortStableFunc(row, func(i, j int) int { return oneIf(d.Row[j].Kind().Opens != "") - oneIf(d.Row[i].Kind().Opens != "") })
+	slices.SortStableFunc(row, func(i, j int) int {
+		return oneIf(d.Row[j].Kind(d.Catalog).Opens != "") - oneIf(d.Row[i].Kind(d.Catalog).Opens != "")
+	})
 	for _, i := range row {
 		candidates := luck.Perm(b.Wide)
-		kind := d.Row[i].Kind().Opens
-		candidates = slices.DeleteFunc(candidates, func(j int) bool { return kind != "" && d.Row[(r+1)*b.Wide+j].Kind().Kind != kind })
+		kind := d.Row[i].Kind(d.Catalog).Opens
+		candidates = slices.DeleteFunc(candidates, func(j int) bool { return kind != "" && d.Row[(r+1)*b.Wide+j].Kind(d.Catalog).Kind != kind })
 		k := slices.IndexFunc(candidates, func(j int) bool { return !used[j] })
 		candidates[0], candidates[k] = candidates[k], candidates[0]
 		used[candidates[0]] = true

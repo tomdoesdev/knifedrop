@@ -45,16 +45,18 @@ var youFields = map[string]func(*Person) lua.LValue{
 
 var youQuestions = map[string]lua.LGFunction{
 	"count": func(L *lua.LState) int {
-		return answer(L, lua.LNumber(countOf(known[CardID](L, 2, "card"), viewed[*Person](L, "you").Cards)))
+		you := viewed[*Person](L, "you")
+		return answer(L, lua.LNumber(countOf(known[CardID](you.Catalog, L, 2, "card"), you.Cards)))
 	},
 	"is": func(L *lua.LState) int {
-		return answer(L, lua.LBool(viewed[*Person](L, "you").Has(known[ClassID](L, 2, "class"))))
+		you := viewed[*Person](L, "you")
+		return answer(L, lua.LBool(you.Has(known[ClassID](you.Catalog, L, 2, "class"))))
 	},
 }
 
 // attacks is how many cards in your deck hit someone.
 func (p *Person) attacks() int {
-	return countWhere(p.Cards, func(c Card) bool { return c.Kind().attack() })
+	return countWhere(p.Cards, func(c Card) bool { return c.Kind(p.Catalog).attack() })
 }
 
 // victoryFields is how a fight went.
@@ -87,8 +89,9 @@ func offerCards(L *lua.LState) int {
 
 // shuffleIn puts some cards in the deck.
 func shuffleIn(L *lua.LState) int {
-	v, id := viewed[*delver](L, "row"), known[DelveCardID](L, 2, "delve card")
-	if !id.Kind().dealable() {
+	v := viewed[*delver](L, "row")
+	id := known[DelveCardID](v.Catalog, L, 2, "delve card")
+	if !id.Kind(v.Catalog).dealable() {
 		L.RaiseError("cannot shuffle %q into a stair deck", id)
 	}
 	for range amount(L, 3) {

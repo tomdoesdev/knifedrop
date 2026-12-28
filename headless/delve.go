@@ -38,23 +38,12 @@ func (ref CardRef) parts() (name string, num int, exact bool, err error) {
 
 // in is where it is in your hand or equipped. Without a number, it's the first with that
 // name that's your own.
-func (ref CardRef) in(where string, pile []sim.Card) (int, error) {
-	name, num, exact, err := ref.parts()
-	if err != nil {
-		return 0, err
-	}
-	if !exact {
-		found, err := find(where, pile, sim.CardID(name))
-		if err != nil {
-			return 0, err
-		}
-		return found[0], nil
-	}
-	i := slices.IndexFunc(pile, func(c sim.Card) bool { return string(c.ID) == name && c.Num == num })
-	if i < 0 {
+func (ref CardRef) in(cat *sim.Catalog, where string, pile []sim.Card) (int, error) {
+	i, err := ref.notIn(cat, nil, pile)
+	if err == nil && i < 0 {
 		return 0, fmt.Errorf("%s isn't in your %s: %v", ref, where, pile)
 	}
-	return i, nil
+	return i, err
 }
 
 // delve finds the command a line means. If a name could mean several cards, it's
@@ -164,30 +153,30 @@ type DelveSetup struct {
 	Path  []string   `json:"path,omitempty"`
 }
 
-func (s DelveSetup) build() (sim.DelveStart, error) {
-	plan, ok := sim.FindDelve(s.ID)
+func (s DelveSetup) build(cat *sim.Catalog) (sim.DelveStart, error) {
+	plan, ok := cat.FindDelve(s.ID)
 	if !ok {
-		return sim.DelveStart{}, noDelve(s.ID)
+		return sim.DelveStart{}, noDelve(cat, s.ID)
 	}
 	start := sim.DelveStart{ID: s.ID, Level: s.Level}
 	start.Exact = s.Level != 0 || s.Row != nil || s.Hand != nil || s.Deck != nil || s.Path != nil
 	if start.Exact && s.Shape == nil && s.Links == nil {
 		return start, errors.New("this recording uses the retired placement board; an exact stair needs a shape or links")
 	}
-	return s.stairStart(start, plan)
+	return s.stairStart(cat, start, plan)
 }
 
 // fill reads everything that's written as text.
-func (s DelveSetup) fill(start *sim.DelveStart) error {
+func (s DelveSetup) fill(cat *sim.Catalog, start *sim.DelveStart) error {
 	var err error
-	if start.Path, err = readPath(s.Path); err != nil {
+	if start.Path, err = readPath(cat, s.Path); err != nil {
 		return err
 	}
 	for _, pile := range []struct {
 		from []string
 		to   *[]*sim.DelveCard
 	}{{s.Row, &start.Row}, {s.Hand, &start.Hand}, {s.Deck, &start.Deck}} {
-		if *pile.to, err = readDelveCards(pile.from); err != nil {
+		if *pile.to, err = readDelveCards(cat, pile.from); err != nil {
 			return err
 		}
 	}
@@ -195,15 +184,15 @@ func (s DelveSetup) fill(start *sim.DelveStart) error {
 }
 
 // readPath reads stops such as "camp", or "elite:ogre" if it says who's waiting there.
-func readPath(texts []string) ([]sim.Stop, error) {
+func readPath(cat *sim.Catalog, texts []string) ([]sim.Stop, error) {
 	var path []sim.Stop
 	for _, text := range texts {
 		id, guard, guarded := strings.Cut(text, ":")
 		stop := sim.Stop{ID: sim.StopID(id), Guard: sim.DelveCardID(guard)}
-		if !stop.ID.Known() {
+		if !stop.ID.Known(cat) {
 			return nil, fmt.Errorf("there's nothing on a map called %q", id)
 		}
-		if guarded && !stop.Guard.Known() {
+		if guarded && !stop.Guard.Known(cat) {
 			return nil, fmt.Errorf("there's no card for the board called %q", guard)
 		}
 		path = append(path, stop)
@@ -211,10 +200,10 @@ func readPath(texts []string) ([]sim.Stop, error) {
 	return path, nil
 }
 
-func readDelveCards(texts []string) ([]*sim.DelveCard, error) {
+func readDelveCards(cat *sim.Catalog, texts []string) ([]*sim.DelveCard, error) {
 	var cards []*sim.DelveCard
 	for _, text := range texts {
-		c, err := readDelveCard(text)
+		c, err := readDelveCard(cat, text)
 		if err != nil {
 			return nil, err
 		}
@@ -223,8 +212,8 @@ func readDelveCards(texts []string) ([]*sim.DelveCard, error) {
 	return cards, nil
 }
 
-func readDelveCard(text string) (*sim.DelveCard, error) {
-	rest, band, err := cutBand(text)
+func readDelveCard(cat *sim.Catalog, text string) (*sim.DelveCard, error) {
+	rest, band, err := cutBand(cat, text)
 	if err != nil {
 		return nil, err
 	}
@@ -237,22 +226,22 @@ func readDelveCard(text string) (*sim.DelveCard, error) {
 		}
 		c.Level = n
 	}
-	if !c.ID.Known() {
+	if !c.ID.Known(cat) {
 		return nil, fmt.Errorf("there's no card for the board called %q", name)
 	}
-	return c, checkTeam(c)
+	return c, checkTeam(cat, c)
 }
 
 // A fixed lineup overrides one slot. A pair must still fit in the active ranks.
-func checkTeam(c *sim.DelveCard) error {
-	if len(c.Band) > 0 && (c.Kind().Kind != sim.Monsters || len(c.Band) > 3) {
+func checkTeam(cat *sim.Catalog, c *sim.DelveCard) error {
+	if len(c.Band) > 0 && (c.Kind(cat).Kind != sim.Monsters || len(c.Band) > 3) {
 		return fmt.Errorf("%s: only monsters can specify a team of up to three", c.ID)
 	}
 	return nil
 }
 
 // cutBand takes out exactly who's in a group, such as "[rat+rat]", or nil if it doesn't say.
-func cutBand(text string) (rest string, band []sim.EnemyID, err error) {
+func cutBand(cat *sim.Catalog, text string) (rest string, band []sim.EnemyID, err error) {
 	before, inside, given := strings.Cut(text, "[")
 	if !given {
 		return text, nil, nil
@@ -263,7 +252,7 @@ func cutBand(text string) (rest string, band []sim.EnemyID, err error) {
 	}
 	for _, name := range strings.Split(inside, "+") {
 		id := sim.EnemyID(name)
-		if !id.Known() {
+		if !id.Known(cat) {
 			return "", nil, fmt.Errorf("%s: there's no enemy called %q", text, name)
 		}
 		band = append(band, id)

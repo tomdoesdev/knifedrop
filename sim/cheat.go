@@ -111,17 +111,17 @@ func checkCount(_ *Run, c Cheat) error {
 
 // exists makes sure there's something with that ID.
 func exists[ID contentID](what string) func(*Run, Cheat) error {
-	return func(_ *Run, c Cheat) error {
-		return invalidIf(!ID(c.ID).Known(), "there's no %s called %q", what, c.ID)
+	return func(r *Run, c Cheat) error {
+		return invalidIf(!ID(c.ID).Known(r.Catalog), "there's no %s called %q", what, c.ID)
 	}
 }
 
-func checkCheatCard(_ *Run, c Cheat) error {
-	return checkStarsOf(CardID(c.ID), max(1, c.To))
+func checkCheatCard(r *Run, c Cheat) error {
+	return checkStarsOf(r.Catalog, CardID(c.ID), max(1, c.To))
 }
 
-func checkStarsOf(id CardID, stars int) error {
-	return errorIf(stars < 1 || stars > id.Kind().MostStars(), errTooStarry)
+func checkStarsOf(cat *Catalog, id CardID, stars int) error {
+	return errorIf(stars < 1 || stars > id.Kind(cat).MostStars(), errTooStarry)
 }
 
 func checkOwnCard(r *Run, c Cheat) error {
@@ -137,7 +137,7 @@ func checkCheatStars(r *Run, c Cheat) error {
 	if i < 0 {
 		return ErrNotYours
 	}
-	return checkStarsOf(r.Cards[i].ID, c.To)
+	return checkStarsOf(r.Catalog, r.Cards[i].ID, c.To)
 }
 
 func checkCheatImbue(r *Run, c Cheat) error {
@@ -147,9 +147,9 @@ func checkCheatImbue(r *Run, c Cheat) error {
 		return ErrNotYours
 	case id == "":
 		return nil
-	case !id.Known():
+	case !id.Known(r.Catalog):
 		return ErrNoFragment
-	case !id.Kind().fitsOn(r.Cards[i]):
+	case !id.Kind(r.Catalog).fitsOn(r.Catalog, r.Cards[i]):
 		return ErrWontFit
 	}
 	return nil
@@ -170,14 +170,14 @@ func checkCheatStop(r *Run, c Cheat) error {
 // never be in your own deck, such as Strain, is only there until you deal with it.
 func (r *Run) cheatCard(c Cheat) {
 	id := CardID(c.ID)
-	if id.Kind().Item() && r.piece(id) >= 0 {
+	if id.Kind(r.Catalog).Item() && r.piece(id) >= 0 {
 		r.Spares = append(slices.Clone(r.Spares), id)
 		return
 	}
 	card := r.newCard(id)
 	card.Found, card.Upgrades = true, max(1, c.To)-1
 	switch {
-	case id.Kind().Item() || id.Kind().yours():
+	case id.Kind(r.Catalog).Item() || id.Kind(r.Catalog).yours():
 		r.Cards = append(slices.Clone(r.Cards), card)
 	case r.Between():
 		r.Added = append(slices.Clone(r.Added), card)
@@ -233,14 +233,14 @@ func (r *Run) cheatAura(c Cheat) {
 
 // cheatDeck leaves your equipment alone.
 func (r *Run) cheatDeck(c Cheat) {
-	r.Cards = slices.DeleteFunc(slices.Clone(r.Cards), func(card Card) bool { return !card.Kind().Item() })
-	r.Cards = append(r.Cards, r.newCards(ClassID(c.ID).Kind().Deck)...)
+	r.Cards = slices.DeleteFunc(slices.Clone(r.Cards), func(card Card) bool { return !card.Kind(r.Catalog).Item() })
+	r.Cards = append(r.Cards, r.newCards(ClassID(c.ID).Kind(r.Catalog).Deck)...)
 	r.stow()
 }
 
 func (r *Run) cheatAdventurer(c Cheat) {
 	r.Adventurer = AdventurerID(c.ID)
-	r.Slots = max(r.Slots, r.Adventurer.startingSlots())
+	r.Slots = max(r.Slots, r.Adventurer.startingSlots(r.Catalog))
 	r.keepHealth()
 }
 

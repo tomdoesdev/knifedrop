@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"math/rand/v2"
 	"os"
@@ -13,17 +14,21 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"knifedrop/headless"
 	"knifedrop/player"
 	"knifedrop/sim"
 )
 
-func TestMain(m *testing.M) {
-	if err := sim.Load(os.DirFS("../assets/content"), os.DirFS("../scenarios/content")); err != nil {
-		panic(err)
+// Each test can share one set of definitions across its runs.
+func testCatalog(t testing.TB) *sim.Catalog {
+	t.Helper()
+	cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	m.Run()
+	return cat
 }
 
 var marta = headless.Choice{Delve: "debug_dungeon", Adventurer: "debug_marta"}
@@ -46,7 +51,7 @@ func TestRecordingsAreNeverOverwritten(t *testing.T) {
 
 func start(t *testing.T, dir string, seed uint64, c headless.Choice) *Session {
 	t.Helper()
-	s, err := Start(dir, seed, c)
+	s, err := Start(testCatalog(t), dir, seed, c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +88,7 @@ func fight(t *testing.T, s *Session) {
 func fightMove(s *Session) sim.Command {
 	legal := s.Run.Legal()
 	i := slices.IndexFunc(legal, func(c sim.Command) bool {
-		return c.Kind == sim.SelectSlot && s.Run.Delve.Row[c.Place-1].Kind().Kind == sim.Monsters
+		return c.Kind == sim.SelectSlot && s.Run.Delve.Row[c.Place-1].Kind(s.Catalog()).Kind == sim.Monsters
 	})
 	if i < 0 {
 		i = slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind >= sim.WalkOn && c.Kind != sim.UndoPick })
@@ -104,7 +109,7 @@ func win(t *testing.T, s *Session) {
 		legal := s.Run.Legal()
 		best := legal[0] // ends your turn
 		for _, c := range legal {
-			if c.Kind == sim.PlayCard && s.Run.Fight.Hand[c.Index].Kind().Targeted {
+			if c.Kind == sim.PlayCard && s.Run.Fight.Hand[c.Index].Kind(s.Catalog()).Targeted {
 				best = c
 			}
 		}
@@ -122,7 +127,7 @@ func TestCarryingOn(t *testing.T) {
 	do(t, s, sim.Command{Kind: sim.EndTurn})
 	before := s.Run.Health
 	mustClose(t, s)
-	s, err := Continue(dir)
+	s, err := Continue(s.Catalog(), dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +138,7 @@ func TestCarryingOn(t *testing.T) {
 	win(t, s)
 	health := s.Run.Health
 	mustClose(t, s)
-	if s, err = Continue(dir); err != nil || !s.Run.Between() || s.Run.Number != 1 || s.Run.Health != health {
+	if s, err = Continue(s.Catalog(), dir); err != nil || !s.Run.Between() || s.Run.Number != 1 || s.Run.Health != health {
 		t.Fatalf("want to be in the board after the first fight: %v", err)
 	}
 	fight(t, s)
@@ -162,12 +167,12 @@ func checkRecording(t *testing.T, s *Session) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := headless.Run("recording", bytes.NewReader(file))
+	again, err := headless.Run(s.Catalog(), "recording", bytes.NewReader(file))
 	if err != nil || again.Outcome != sim.Lost || again.Number != s.Run.Number {
 		t.Errorf("the recording went differently: %v", err)
 	}
 	wrong := strings.Replace(string(file), `"outcome":"lost"`, `"outcome":"won"`, 1)
-	if _, err := headless.Run("recording", strings.NewReader(wrong)); err == nil {
+	if _, err := headless.Run(s.Catalog(), "recording", strings.NewReader(wrong)); err == nil {
 		t.Error("a recording that ends differently should say so")
 	}
 }
@@ -180,7 +185,7 @@ func TestCarryingOnInTheRow(t *testing.T) {
 	for step := 0; step < 60 && s.Run.Between(); step++ {
 		legal := s.Run.Legal()
 		do(t, s, legal[luck.IntN(len(legal))])
-		again, err := Continue(dir)
+		again, err := Continue(s.Catalog(), dir)
 		if err != nil {
 			t.Fatalf("step %d: %v", step, err)
 		}
@@ -214,7 +219,7 @@ func TestSavesThatCannotBeRead(t *testing.T) {
 // checkUnreadable is for a save that says what's wrong with it, and that's kept.
 func checkUnreadable(t *testing.T, dir, text, want string) {
 	t.Helper()
-	if _, err := Continue(dir); err == nil || !strings.Contains(err.Error(), want) {
+	if _, err := Continue(testCatalog(t), dir); err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("got %v, want it to mention %s", err, want)
 	}
 	if now, _ := os.ReadFile(filepath.Join(dir, saveFile)); string(now) != text {
@@ -266,7 +271,7 @@ func TestACrashStopsTheSession(t *testing.T) {
 	if now, _ := os.ReadFile(filepath.Join(dir, saveFile)); !bytes.Equal(now, save) {
 		t.Error("the crash changed the save")
 	}
-	if back, err := Continue(dir); err != nil || back.Run.Fight.Round != 1 {
+	if back, err := Continue(s.Catalog(), dir); err != nil || back.Run.Fight.Round != 1 {
 		t.Errorf("want to be able to go back: %v", err)
 	}
 }
@@ -278,13 +283,14 @@ func TestCarryingOnFromAFile(t *testing.T) {
 	text := `{"note":"walking"}
 {"start":{"seed":7,"adventurer":"debug_marta"}}
 {"go":1}`
-	first, err := Replay(dir, "file", strings.NewReader(text))
+	cat := testCatalog(t)
+	first, err := Replay(cat, dir, "file", strings.NewReader(text))
 	if err != nil {
 		t.Fatal(err)
 	}
 	do(t, first, first.Run.Legal()[0])
 	b, _ := os.ReadFile(first.File)
-	second, err := Replay(dir, "recording", bytes.NewReader(b))
+	second, err := Replay(cat, dir, "recording", bytes.NewReader(b))
 	if err != nil {
 		t.Fatalf("%v in\n%s", err, b)
 	}
@@ -292,7 +298,7 @@ func TestCarryingOnFromAFile(t *testing.T) {
 	if now, _ := json.Marshal(second.Run.Delve); second.Seed != 7 || !bytes.Equal(was, now) {
 		t.Errorf("seed %d, got %s, want %s", second.Seed, now, was)
 	}
-	broken, err := Replay(dir, "file", strings.NewReader(text+"\n"+`{"rest":true}`))
+	broken, err := Replay(cat, dir, "file", strings.NewReader(text+"\n"+`{"rest":true}`))
 	if err == nil || broken == nil || broken.Run.Delve.Round == 0 {
 		t.Errorf("want to see where it went wrong, got %v, %v", broken, err)
 	}
@@ -301,25 +307,64 @@ func TestCarryingOnFromAFile(t *testing.T) {
 	}
 }
 
+// Both sessions are open before either one plays. A builder draft can reuse
+// the live game's IDs and still have its own printed names and Lua effects.
+func TestSessionsOwnTheirContent(t *testing.T) {
+	const setup = `{"setup":{"seed":5,"always":["debug_local"],"hand":["debug_local_hit"],"enemies":[{"id":"debug_ogre","at":"r1","health":40}]}}`
+	const draft = `
+card { id = "debug_local_hit", name = %q, cost = 1, description = "Deal {damage}.", on_use = { damage(3) } }
+aura { id = "debug_local", name = "Local", max_stacks = 1, effects = { debug_local = true } }
+effect { id = "debug_local", name = "Local", text = "Your attacks do %d more damage.",
+  before_attack = function() return %d end, signs = { "+n damage" } }
+`
+	for name, bonus := range map[string]int{"Jab": 1, "Swing": 7} {
+		t.Run(name, func(t *testing.T) {
+			files := fstest.MapFS{"draft.lua": {Data: []byte(fmt.Sprintf(draft, name, bonus, bonus))}}
+			cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), files)
+			mustLoad(t, err)
+			s, err := Replay(cat, t.TempDir(), "test", strings.NewReader(setup))
+			mustLoad(t, err)
+			defer mustClose(t, s)
+			t.Parallel()
+
+			checkLocalHit(t, s, name, 3+bonus)
+		})
+	}
+}
+
+// The forecast and the actual hit must use this session's copy of the aura.
+func checkLocalHit(t *testing.T, s *Session, name string, want int) {
+	t.Helper()
+	if card := s.View().Hand[0]; card.Name != name || card.Targets[0].Loses != want {
+		t.Fatalf("expected %s to deal %d, saw %s dealing %d", name, want, card.Name, card.Targets[0].Loses)
+	}
+	if _, err := s.Play(headless.Line{Play: "debug_local_hit"}); err != nil {
+		t.Fatal(err)
+	}
+	if lost := 40 - s.Run.Fight.Enemies[0].Health; lost != want {
+		t.Errorf("%s dealt %d, want %d", name, lost, want)
+	}
+}
+
 // Players never get the cards that are for testing, unless they open a file that needs them.
 func TestDebugCardsStayOutOfTheGame(t *testing.T) {
 	t.Chdir("..")
-	t.Cleanup(func() { mustLoad(t, LoadDebugContent()) })
 	real, debug := filepath.Join(t.TempDir(), "real"), filepath.Join(t.TempDir(), "debug")
 	mustLoad(t, os.WriteFile(real, []byte(`{"play":"a"}`), 0o644))
 	mustLoad(t, os.WriteFile(debug, []byte(`{"play":"debug_hit"}`), 0o644))
-	mustLoad(t, LoadContent())
-	version := sim.Current().Version()
+	base, err := LoadContent()
+	mustLoad(t, err)
 	for file, want := range map[string]bool{"": false, real: false, debug: true} {
-		mustLoad(t, LoadContentFor(file))
-		if got := slices.ContainsFunc(sim.EveryCard(), isDebug); got != want {
+		cat, err := LoadContentFor(file)
+		mustLoad(t, err)
+		if got := slices.ContainsFunc(cat.EveryCard(), isDebug); got != want {
 			t.Errorf("%q: there are debug cards: %v", file, got)
 		}
-		if sim.Current().Version() != version {
+		if cat.Version() != base.Version() {
 			t.Errorf("%q: debug cards shouldn't stop anyone's save from loading", file)
 		}
 	}
-	if err := LoadContentFor("nobody"); err == nil {
+	if _, err := LoadContentFor("nobody"); err == nil {
 		t.Error("there's no such file")
 	}
 }
@@ -350,11 +395,11 @@ func TestCheatsAreSavedAndRecorded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	replayed, err := headless.Run("recording", bytes.NewReader(file))
+	replayed, err := headless.Run(s.Catalog(), "recording", bytes.NewReader(file))
 	if err != nil {
 		t.Fatal(err)
 	}
-	saved, err := Continue(dir)
+	saved, err := Continue(s.Catalog(), dir)
 	if err != nil {
 		t.Fatal(err)
 	}

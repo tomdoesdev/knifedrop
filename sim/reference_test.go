@@ -97,7 +97,7 @@ func TestReferenceConditionsExist(t *testing.T) {
 	fight, _ := reference(t)
 	_, others := keywordsIn(t, fight)
 	for _, name := range quotedRows(others) {
-		if id := AuraID(name); !id.Known() && !Until(name).Known() {
+		if id := AuraID(name); !id.Known(testCatalog()) && !Until(name).Known() {
 			t.Errorf("assets/content/README.md has the condition %s, which doesn't exist", id)
 		}
 	}

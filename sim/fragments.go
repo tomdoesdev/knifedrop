@@ -33,13 +33,13 @@ var (
 	ErrNotYours    = errors.New("that isn't a card in your deck")
 )
 
-func (id FragmentID) Kind() Fragment { return lookup(loaded.fragments, id, "fragment") }
+func (id FragmentID) Kind(cat *Catalog) Fragment { return lookup(cat.fragments, id, "fragment") }
 
-func (id FragmentID) Known() bool { _, ok := loaded.fragments[id]; return ok }
+func (id FragmentID) Known(cat *Catalog) bool { _, ok := cat.fragments[id]; return ok }
 
 // Fragments is every one that a class has, in order. The ones that are only for tests come up only for
 // classes that are too.
-func (id ClassID) Fragments() []FragmentID { return loaded.fragmentsOf(id) }
+func (id ClassID) Fragments(cat *Catalog) []FragmentID { return cat.fragmentsOf(id) }
 
 func (c content) fragmentsOf(id ClassID) []FragmentID {
 	return slices.DeleteFunc(every(c.fragments), func(f FragmentID) bool { return c.fragments[f].Class != id })
@@ -73,10 +73,10 @@ func (f Fragment) describe(a Aura) string {
 }
 
 // Signs is what it does, without words.
-func (f Fragment) Signs() []Signs {
+func (f Fragment) Signs(cat *Catalog) []Signs {
 	var all []Signs
 	if f.helps {
-		all = AuraID(f.ID).Kind().signs(&loaded.content, 1, youHave)
+		all = AuraID(f.ID).Kind(cat).signs(&cat.content, 1, youHave)
 	}
 	for _, w := range f.Keywords {
 		all = append(all, keywordSigns[w])
@@ -85,8 +85,8 @@ func (f Fragment) Signs() []Signs {
 }
 
 // fitsOn is whether it would do anything for a card.
-func (f Fragment) fitsOn(card Card) bool {
-	k := card.Kind()
+func (f Fragment) fitsOn(cat *Catalog, card Card) bool {
+	k := card.Kind(cat)
 	return k.yours() && (f.Fits == nil || (rewording{who: f.Fits}).covers(card.ID, k))
 }
 
@@ -112,7 +112,7 @@ func (p *Person) CanImbue(id FragmentID, num int) error {
 		return ErrImbued
 	case p.FreeImbueSlots() <= 0:
 		return ErrNoImbueSlot
-	case !id.Kind().fitsOn(p.Cards[i]):
+	case !id.Kind(p.Catalog).fitsOn(p.Catalog, p.Cards[i]):
 		return ErrWontFit
 	}
 	return nil
@@ -132,8 +132,8 @@ func (r *Run) imbue(c Command) {
 	i := r.ownCard(c.Num)
 	r.Cards = slices.Clone(r.Cards) // the last fight's copies share it
 	r.Cards[i].Fragment = c.Fragment
-	e := cardEvent(CardImbued, r.Cards[i])
-	e.Text = c.Fragment.Kind().Name
+	e := cardEvent(r.Catalog, CardImbued, r.Cards[i])
+	e.Text = c.Fragment.Kind(r.Catalog).Name
 	r.emit(e)
 }
 
@@ -149,9 +149,9 @@ func (p *Person) waysToImbue() []Command {
 }
 
 // EveryFragment is all of them, in order of class. That leaves out the ones that are only for tests.
-func EveryFragment() []Fragment {
+func (cat *Catalog) EveryFragment() []Fragment {
 	var all []Fragment
-	for _, f := range loaded.fragments {
+	for _, f := range cat.fragments {
 		if !f.debug {
 			all = append(all, f)
 		}

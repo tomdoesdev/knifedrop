@@ -10,12 +10,12 @@ import (
 
 // Reactions go in the order their effects are written in, whichever aura you had first.
 func TestReactionsHappenInOrder(t *testing.T) {
-	withContent(t, `effect { id = "first", name = "First", text = "?", on_clear = { block(1) } }
+	lib := withContent(t, `effect { id = "first", name = "First", text = "?", on_clear = { block(1) } }
 		effect { id = "second", name = "Second", text = "?", on_clear = { heal(n) } }
 		aura { id = "x", name = "X", effects = { first = true } }
 		aura { id = "y", name = "Y", effects = { second = 2 } }`)
 	for _, had := range [][]AuraID{{"x", "y"}, {"y", "x"}} {
-		f := fightWith(NewEnemy("debug_ogre", 0))
+		f := lib.fightWith(lib.NewEnemy("debug_ogre", 0))
 		f.Health = 20
 		for _, id := range had {
 			f.SetAura(You, AuraStack{Aura: id, Stacks: 1})
@@ -33,9 +33,9 @@ func TestReactionsHappenInOrder(t *testing.T) {
 
 // Once a turn is for the whole effect, and not for each moment it reacts to.
 func TestOnceATurn(t *testing.T) {
-	withContent(t, `effect { id = "one", name = "One", text = "?", on_clear = { block(1) }, on_chain = { block(1) }, once_a_turn = true }
+	lib := withContent(t, `effect { id = "one", name = "One", text = "?", on_clear = { block(1) }, on_chain = { block(1) }, once_a_turn = true }
 		aura { id = "x", name = "X", effects = { one = true } }`)
-	f := fightWith(NewEnemy("debug_ogre", 0))
+	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0))
 	f.SetAura(You, AuraStack{Aura: "x", Stacks: 1})
 	for turn := range 2 {
 		f.happens(You, onClear, moment{})
@@ -57,7 +57,7 @@ func TestDeedsFollowWhoTheyMove(t *testing.T) {
 	lib := withContent(t, `aura { id = "z", name = "Z", text = "?", on_turn = { mend(1) } }
 		card { cost=1,id = "x", name = "X", on_use = { push(), damage(5), delay() } }
 		card { cost=1,id = "y", name = "Y", on_use = { damage(99), sweep(1), gain("z") } }`)
-	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1), NewEnemy("debug_ogre", 2))
+	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0), lib.NewEnemy("debug_ogre", 1), lib.NewEnemy("debug_ogre", 2))
 	pushed := f.Enemies[0].num
 	lib.cards["x"].Play(f, 0)
 	if e := f.Enemies[f.enemyNumbered(pushed)]; e.At != 2 || e.Health != e.MaxHealth()-5 || e.delays != 1 {
@@ -71,7 +71,7 @@ func TestDeedsFollowWhoTheyMove(t *testing.T) {
 
 // An aura can tell running out of time from its giver dying, and both from being cured.
 func TestWhyAnAuraWent(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", lasts = 1, ends = "death", text = "?", on_time_up = { gain("late") }, on_giver_died = { gain("alone") } }
+	lib := withContent(t, `aura { id = "x", name = "X", lasts = 1, ends = "death", text = "?", on_time_up = { gain("late") }, on_giver_died = { gain("alone") } }
 		aura { id = "late", name = "Late", text = "?", on_turn = { mend(1) } }
 		aura { id = "alone", name = "Alone", text = "?", on_turn = { mend(1) } }`)
 	for name, test := range map[string]struct {
@@ -82,7 +82,7 @@ func TestWhyAnAuraWent(t *testing.T) {
 		"giver": {func(f *Fight, _ Subject) { f.kill(1) }, 0, 1},
 		"spent": {func(f *Fight, who Subject) { f.spend(who, "x", 1, true) }, 0, 0},
 	} {
-		f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1))
+		f := lib.fightWith(lib.NewEnemy("debug_ogre", 0), lib.NewEnemy("debug_ogre", 1))
 		who, giver := f.Enemies[0].num, f.Enemies[1].num
 		f.as(source{enemy: giver}, func() { f.giveAura(who, "x", 1, Term{}) })
 		if test.ends(f, who); f.Stacks(You, "late") != test.late || f.Stacks(You, "alone") != test.alone {
@@ -93,9 +93,9 @@ func TestWhyAnAuraWent(t *testing.T) {
 
 // A number can be made from the strength and the size together.
 func TestMultiplyingNumbers(t *testing.T) {
-	withContent(t, `effect { id = "e", name = "E", text = "?", on_wait = { block(n * size), heal(2 * n) } }
+	lib := withContent(t, `effect { id = "e", name = "E", text = "?", on_wait = { block(n * size), heal(2 * n) } }
 		aura { id = "x", name = "X", effects = { e = 3 } }`)
-	f := fightWith(NewEnemy("debug_ogre", 0))
+	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	f.SetAura(You, AuraStack{Aura: "x", Stacks: 1})
 	f.happens(You, onWait, moment{size: 2})
@@ -105,10 +105,10 @@ func TestMultiplyingNumbers(t *testing.T) {
 
 // A move does what comes of getting past your block, and then whatever it always does.
 func TestAMoveCanDoSeveralThings(t *testing.T) {
-	withContent(t, `card { id = "mud", name = "Mud", text = "?", clear = { cards = 1 } }
+	lib := withContent(t, `card { id = "mud", name = "Mud", text = "?", clear = { cards = 1 } }
 		enemy { id = "x", name = "Imp", health = 50, fixed_start = true, plan = {
 			{ damage = 5, on_hurting = { add_card("mud"), mend(size) }, on_land = { summon("x"), retreat() } } } }`)
-	f := fightWith(NewEnemy("x", 0))
+	f := lib.fightWith(lib.NewEnemy("x", 0))
 	f.Enemies[0].Health = 10
 	if got, want := f.Plan(f.Enemies[0]), "hits for 5, adds a Mud to your deck, heals for the damage you take, an Imp joins, then moves back"; got != want {
 		t.Errorf("the plan is %q, want %q", got, want)
@@ -121,9 +121,9 @@ func TestAMoveCanDoSeveralThings(t *testing.T) {
 
 // How far you can move something is up to the aura, and not only whether you can.
 func TestShiftingOnlySoFar(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", max_stacks = 3, text = "?", before_shift = function(game, me, shift) return shift.stacks end }`)
+	lib := withContent(t, `aura { id = "x", name = "X", max_stacks = 3, text = "?", before_shift = function(game, me, shift) return shift.stacks end }`)
 	for reach, want := range []error{ErrNoShift, ErrNoRoom, nil} {
-		f := fightWith(NewEnemy("debug_ogre", 0))
+		f := lib.fightWith(lib.NewEnemy("debug_ogre", 0))
 		f.SetAura(You, AuraStack{Aura: "x", Stacks: reach})
 		f.Placed = []Placed{{Num: 1, Card: "debug_stand", At: 2}}
 		if err := f.canShift(Command{Kind: Shift, Index: 1, Target: 4}); !errors.Is(err, want) {
@@ -135,9 +135,9 @@ func TestShiftingOnlySoFar(t *testing.T) {
 // Hovering must leave the repeat available. The first sweep can lose a
 // target and still share one swing with the hit that reaches the other.
 func TestRepeatSourceAndSwingIdentity(t *testing.T) {
-	withContent(t, `effect { id = "echo", name = "Echo", text = "?", before_repeat = function() return 1 end }
+	lib := withContent(t, `effect { id = "echo", name = "Echo", text = "?", before_repeat = function() return 1 end }
 		aura { id = "double", name = "Double", ends = "attack", effects = { echo = true } }`)
-	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1))
+	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0), lib.NewEnemy("debug_ogre", 1))
 	f.Enemies[0].Health = 7
 	f.Hand = []Card{{ID: "debug_sweep", Num: 22}}
 	f.SetAura(You, AuraStack{Aura: "double", Stacks: 1})
@@ -158,8 +158,8 @@ func TestRepeatSourceAndSwingIdentity(t *testing.T) {
 
 // A blocked contact still uses the first animation of a multi-hit attack.
 func TestBlockedSwing(t *testing.T) {
-	withContent(t, `aura { id = "shield", name = "Shield", text = "?", before_hurt = { stop(), use_up() } }`)
-	f, who := ogreFight()
+	lib := withContent(t, `aura { id = "shield", name = "Shield", text = "?", before_hurt = { stop(), use_up() } }`)
+	f, who := lib.ogreFight()
 	f.SetAura(who, AuraStack{Aura: "shield", Stacks: 1})
 	f.Hand = []Card{{ID: "debug_volley", Num: 18}}
 	events := mustApply(t, f, Command{Kind: PlayCard})

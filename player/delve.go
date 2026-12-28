@@ -136,8 +136,8 @@ func rowOf(r *sim.Run) *Row {
 
 	v := &Row{
 		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1,
-		Hand: list(d.Hand, rowCard), Found: []DeckCard{}, FoundFragments: []Fragment{}, Of: []string{}, Visit: visitOf(r),
-		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(r), Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
+		Hand: list(d.Hand, display{d.Catalog}.rowCard), Found: []DeckCard{}, FoundFragments: []Fragment{}, Of: []string{}, Visit: visitOf(r),
+		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(r), Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: d.Catalog.Rouses(d.Seen + 1),
 		Holding: d.Holding(), Collars: d.Collars,
 		Ahead: aheadOf(d, a),
 	}
@@ -146,7 +146,7 @@ func rowOf(r *sim.Run) *Row {
 		v.choose(r, d.Found[0])
 	}
 	if d.Door {
-		v.Waiting = len(slices.DeleteFunc(slices.Clone(d.Hand), func(c *sim.DelveCard) bool { return c.Kind().Kind != sim.Monsters }))
+		v.Waiting = len(slices.DeleteFunc(slices.Clone(d.Hand), func(c *sim.DelveCard) bool { return c.Kind(d.Catalog).Kind != sim.Monsters }))
 	}
 	v.showStair(r)
 	return v
@@ -154,13 +154,13 @@ func rowOf(r *sim.Run) *Row {
 
 func (v *Row) choose(r *sim.Run, f sim.Found) {
 	v.Choosing, v.Picks, v.Decline, v.Rerolls = true, f.Picks, f.Decline, f.Again
-	v.Found, v.FoundFragments = list(f.Cards, func(id sim.CardID) DeckCard { return foundCard(r, id) }), list(f.Fragments, fragmentOf)
-	v.Of = list(f.Of, func(id sim.ClassID) string { return id.Kind().Name })
+	v.Found, v.FoundFragments = list(f.Cards, func(id sim.CardID) DeckCard { return foundCard(r, id) }), list(f.Fragments, display{r.Catalog}.fragmentOf)
+	v.Of = list(f.Of, func(id sim.ClassID) string { return id.Kind(r.Catalog).Name })
 }
 
 // foundCard is a preview of a card reward.
 func foundCard(r *sim.Run, id sim.CardID) DeckCard {
-	c := viewDeck(sim.DeckEntry{Card: id, From: (&sim.Person{}).Source(sim.Card{ID: id, Found: true}), Count: 1})
+	c := display{r.Catalog}.cardWith(id, 1)
 	if c.Item {
 		c.Copies = copiesOf(r, id)
 	}
@@ -172,7 +172,7 @@ func aheadOf(d *sim.Delve, a sim.Ahead) Ahead {
 		Route: a.Route, Health: a.Health, Threat: a.Threat, Strain: a.Strain, Items: a.Items, Keeper: a.Keeper, Dies: a.Dies,
 		Memories: a.Memories, Fights: list(a.Clashes, showClash),
 		Prizes: list(a.Prizes, func(p sim.Payout) Prize {
-			name := d.Row[p.Place].Name()
+			name := d.Row[p.Place].Name(d.Catalog)
 			for _, step := range a.Route {
 				if step.Place == p.Place+1 {
 					name = step.Name
@@ -199,14 +199,14 @@ func mapOf(r *sim.Run) Map {
 }
 
 func stopOf(r *sim.Run, s sim.Stop) Stop {
-	d, k := r.Delve, s.Kind()
-	v := Stop{ID: s.ID, Name: k.Name, Column: s.Column, Lane: s.Lane, Quiet: k.Quiet, Text: k.Text(d.Level), Signs: linesOf(k.Signs(d.Level)), Paths: append([]int{}, s.Paths...)}
+	d, k := r.Delve, s.Kind(r.Catalog)
+	v := Stop{ID: s.ID, Name: k.Name, Column: s.Column, Lane: s.Lane, Quiet: k.Quiet, Text: k.Text(d.Catalog, d.Level), Signs: linesOf(k.Signs(d.Catalog, d.Level)), Paths: append([]int{}, s.Paths...)}
 	if k.Down && d.LastLevel() {
 		v.Text = "The Keeper is waiting"
 	}
 	if s.Guard != "" {
-		led := s.Guard.Kind()
-		v.Elite = &Elite{ID: led.ID, Leader: LeaderOf(led), Name: led.Name, Classes: list(led.Classes, func(id sim.ClassID) string { return id.Kind().Name })}
+		led := s.Guard.Kind(r.Catalog)
+		v.Elite = &Elite{ID: led.ID, Leader: LeaderOf(led), Name: led.Name, Classes: list(led.Classes, func(id sim.ClassID) string { return id.Kind(r.Catalog).Name })}
 	}
 	return v
 }
@@ -220,19 +220,19 @@ func LeaderOf(k sim.DelveCardKind) sim.EnemyID {
 	return who[0]
 }
 
-func maybe(c *sim.DelveCard) *RowCard {
+func (d display) maybe(c *sim.DelveCard) *RowCard {
 	if c == nil {
 		return nil
 	}
-	v := rowCard(c)
+	v := d.rowCard(c)
 	return &v
 }
 
-func rowCard(c *sim.DelveCard) RowCard {
-	k := c.Kind()
+func (d display) rowCard(c *sim.DelveCard) RowCard {
+	k := c.Kind(d.Catalog)
 	return RowCard{
-		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Summary: c.Summary(), Signs: linesOf(c.Signs()), Who: append([]sim.EnemyID{}, c.Who()...), Fixed: c.Fixed, Grows: growsEach(k),
-		Holding: sim.HoldCost(c)}
+		ID: c.ID, Num: c.Num, Name: c.Name(d.Catalog), Kind: k.Kind, Level: c.Level, Text: c.Text(d.Catalog), Summary: c.Summary(d.Catalog), Signs: linesOf(c.Signs(d.Catalog)), Who: append([]sim.EnemyID{}, c.Who(d.Catalog)...), Fixed: c.Fixed, Grows: growsEach(k),
+		Holding: d.HoldCost(c)}
 }
 
 // growsEach is how often a card gets better or worse while you hold it.

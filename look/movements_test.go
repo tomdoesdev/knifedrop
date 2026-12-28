@@ -12,14 +12,12 @@ import (
 
 // Whatever has its own look is still in the game. If something's renamed, its look needs to follow.
 func TestLooksAreForThingsThatExist(t *testing.T) {
-	l := load(t)
-	gone(t, "card", l.Acts(look.Cards), func(id string) bool { return sim.CardID(id).Known() && !sim.CardID(id).Kind().Item() })
-	gone(t, "item", l.Acts(look.Items), func(id string) bool { return sim.CardID(id).Known() && sim.CardID(id).Kind().Item() })
-	gone(t, "fragment or aura", l.Worn(), func(id string) bool { return sim.AuraID(id).Known() })
-	gone(t, "enemy", l.Foes(), func(id string) bool { return slices.Contains(sim.EveryEnemy(), sim.EnemyID(id)) })
-	gone(t, "adventurer", l.Acts(look.Abilities), func(id string) bool {
-		return slices.ContainsFunc(sim.Adventurers(), func(a sim.Adventurer) bool { return string(a.ID) == id })
-	})
+	l, catalog := load(t), content(t)
+	gone(t, "card", l.Acts(look.Cards), func(id string) bool { return sim.CardID(id).Known(catalog) && !sim.CardID(id).Kind(catalog).Item() })
+	gone(t, "item", l.Acts(look.Items), func(id string) bool { return sim.CardID(id).Known(catalog) && sim.CardID(id).Kind(catalog).Item() })
+	gone(t, "fragment or aura", l.Worn(), func(id string) bool { return sim.AuraID(id).Known(catalog) })
+	gone(t, "enemy", l.Foes(), func(id string) bool { return sim.EnemyID(id).Known(catalog) })
+	gone(t, "adventurer", l.Acts(look.Abilities), func(id string) bool { return sim.AdventurerID(id).Known(catalog) })
 }
 
 func gone[V any](t *testing.T, kind string, all map[string]V, known func(id string) bool) {
@@ -33,12 +31,12 @@ func gone[V any](t *testing.T, kind string, all map[string]V, known func(id stri
 
 // Everyone can do everything, whoever they are.
 func TestEveryoneHasEveryMovement(t *testing.T) {
-	l := load(t)
+	l, catalog := load(t), content(t)
 	who := []string{}
-	for _, a := range sim.Adventurers() {
+	for _, a := range catalog.Adventurers() {
 		who = append(who, string(a.ID))
 	}
-	for _, id := range sim.EveryEnemy() {
+	for _, id := range catalog.EveryEnemy() {
 		who = append(who, string(id))
 	}
 	for _, id := range who {

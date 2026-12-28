@@ -8,6 +8,7 @@ import (
 type EnemyID string
 
 type Enemy struct {
+	catalog *Catalog // resolves the plan even outside a fight
 	ID      EnemyID
 	At      Rank
 	Health  int
@@ -58,17 +59,21 @@ type enemyKind struct {
 	worth      int                     // how much the others want to guard it. Nobody guards it at 0
 }
 
-func NewEnemy(id EnemyID, at Rank) Enemy {
-	e := Enemy{ID: id, At: at}
+// NewEnemy starts the enemy's clock from this catalog's plan, even
+// when a preview needs the enemy before there is a fight.
+func (cat *Catalog) NewEnemy(id EnemyID, at Rank) Enemy {
+	e := Enemy{catalog: cat, ID: id, At: at}
 	e.Health = e.kind().health
 	e.begin()
 	return e
 }
 
-func (e Enemy) kind() enemyKind { return lookup(loaded.enemies, e.ID, "enemy") }
+func (id EnemyID) kind(cat *Catalog) enemyKind { return lookup(cat.enemies, id, "enemy") }
+
+func (e Enemy) kind() enemyKind { return e.ID.kind(e.catalog) }
 
 // Known says whether there's an enemy with this ID.
-func (id EnemyID) Known() bool { _, ok := loaded.enemies[id]; return ok }
+func (id EnemyID) Known(cat *Catalog) bool { _, ok := cat.enemies[id]; return ok }
 
 // SetStep picks what the enemy does next, counting its plan from 1.
 func (e *Enemy) SetStep(n int) error {
@@ -89,7 +94,7 @@ func (e Enemy) MaxHealth() int { return e.kind().health }
 
 // Leaves is what comes of it dying, or nothing.
 func (e Enemy) Leaves() string {
-	return strings.Join(project(e.kind().leaves, func(do deed) string { return do.lands(&loaded.content) }), ", ")
+	return strings.Join(project(e.kind().leaves, func(do deed) string { return do.lands(&e.catalog.content) }), ", ")
 }
 
 // move is what's on its clock.
@@ -125,4 +130,4 @@ func (e *Enemy) useStep() {
 }
 
 // Name is the display name before the enemy enters a rank.
-func (id EnemyID) Name() string { return NewEnemy(id, 0).Name() }
+func (id EnemyID) Name(cat *Catalog) string { return id.kind(cat).name }

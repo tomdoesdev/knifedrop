@@ -62,9 +62,6 @@ type options struct {
 func (o options) silent() bool { return o.mute || o.script != "" || o.probe != "" }
 
 func run(o options) error {
-	if err := session.LoadContentFor(o.replay); err != nil {
-		return err
-	}
 	a, err := opened(o)
 	if err != nil {
 		return err
@@ -81,6 +78,10 @@ func run(o options) error {
 
 // opened is the game with everything it draws and plays, wherever it was asked to start.
 func opened(o options) (*app, error) {
+	catalog, err := session.LoadContentFor(o.replay)
+	if err != nil {
+		return nil, err
+	}
 	files, err := session.Assets("look")
 	if err != nil {
 		return nil, err
@@ -89,7 +90,7 @@ func opened(o options) (*app, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := newApp(k, o.dir, o.seed)
+	a := newApp(catalog, k, o.dir, o.seed)
 	a.maxWidth = o.maxWidth
 	if !o.silent() {
 		err = a.plugIn()

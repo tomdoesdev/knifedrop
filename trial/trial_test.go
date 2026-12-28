@@ -14,14 +14,15 @@ import (
 // ready is the real prices and fights.
 func ready(t *testing.T) (*budget.Prices, []budget.Fight) {
 	t.Helper()
-	if err := sim.Load(os.DirFS("../assets/content"), os.DirFS("../scenarios/content")); err != nil {
-		t.Fatal(err)
-	}
-	p, err := budget.Read(os.DirFS(".."), budget.File)
+	cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := budget.ReadDecks(os.DirFS(".."), budget.DecksFile)
+	p, err := budget.Read(cat, os.DirFS(".."), budget.File)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := budget.ReadDecks(cat, os.DirFS(".."), budget.DecksFile)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,7 @@ func TestSameDeckSameResult(t *testing.T) {
 func TestItPlaysCardsThatHelpLater(t *testing.T) {
 	p, _ := ready(t)
 	ogre := []budget.Fight{{Name: "Ogre", Enemies: []budget.Foe{{ID: "debug_ogre", Rank: 1}}}}
-	f := start(1, deckOf("debug_strike", "debug_strike", 3, 3), ogre[0])
+	f := start(p.Catalog, 1, deckOf("debug_strike", "debug_strike", 3, 3), ogre[0])
 	if c := (player{p, rand.New(rand.NewPCG(1, 1))}).choose(f); c.Kind != sim.PlayCard {
 		t.Errorf("it lands next turn, but it chose to %v", c.Kind)
 	}
@@ -81,8 +82,8 @@ func TestItPlaysCardsThatHelpLater(t *testing.T) {
 // Every deck you could start with has to be playable from start to finish.
 func TestEveryStartingDeck(t *testing.T) {
 	p, fights := ready(t)
-	for _, who := range sim.Adventurers() {
-		d := budget.Deck{Name: who.Name, Adventurer: who.ID, Class: who.Class, Cards: who.Class.Kind().Deck}
+	for _, who := range p.Catalog.Adventurers() {
+		d := budget.Deck{Name: who.Name, Adventurer: who.ID, Class: who.Class, Cards: who.Class.Kind(p.Catalog).Deck}
 		r := play(t, d, fights, p)
 		t.Logf("%-12s lost %5.1f, won %3.0f%%, %4.1f turns", who.Name, r.Lost, r.Wins, r.Turns)
 	}

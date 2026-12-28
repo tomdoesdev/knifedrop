@@ -10,7 +10,7 @@ import (
 // targeted uses the action's aim only for already equipped gear.
 func targeted(f *sim.Fight, card sim.Card, kind sim.CommandKind) bool {
 	if kind == sim.Activate {
-		return card.Kind().Gear.Active.Targeted
+		return card.Kind(f.Catalog).Gear.Active.Targeted
 	}
 	return f.Kind(card).Targeted
 }
@@ -23,14 +23,14 @@ func (l Line) loadout(r *sim.Run) (sim.Command, error) {
 	}
 	gear := r.Loadout()
 	if l.Unequip != "" {
-		i, err := l.Unequip.in("loadout", gear)
+		i, err := l.Unequip.in(r.Catalog, "loadout", gear)
 		if err != nil {
 			return sim.Command{}, err
 		}
 		return sim.Command{Kind: sim.Unequip, Num: gear[i].Num}, nil
 	}
 	available := slices.DeleteFunc(slices.Clone(r.Cards), func(c sim.Card) bool { return slices.Contains(r.Worn, c.Num) })
-	i, err := l.Equip.in("deck", available)
+	i, err := l.Equip.in(r.Catalog, "deck", available)
 	if err != nil {
 		return sim.Command{}, err
 	}
@@ -52,10 +52,10 @@ func recordGear(r *sim.Run, c sim.Command) Line {
 
 // oneOfEach refuses 2 copies of a piece, for a fight where you choose exactly what you hold. A deck puts
 // the others in your inventory instead.
-func oneOfEach(cards []sim.CardID) error {
+func oneOfEach(cat *sim.Catalog, cards []sim.CardID) error {
 	seen := map[sim.CardID]bool{}
 	for _, id := range cards {
-		if id.Kind().Item() && seen[id] {
+		if id.Kind(cat).Item() && seen[id] {
 			return fmt.Errorf("you can only have 1 %s in a fight", id)
 		}
 		seen[id] = true
@@ -85,7 +85,7 @@ func copiesFound(r *sim.Run) []sim.CardID {
 			all = append(all, w.Card)
 		}
 	}
-	return slices.DeleteFunc(all, func(id sim.CardID) bool { return id == "" || !id.Kind().Item() || !owns(r, id) })
+	return slices.DeleteFunc(all, func(id sim.CardID) bool { return id == "" || !id.Kind(r.Catalog).Item() || !owns(r, id) })
 }
 
 func owns(r *sim.Run, id sim.CardID) bool {

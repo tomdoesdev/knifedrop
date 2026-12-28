@@ -21,16 +21,16 @@ const (
 )
 
 // startingSlots is how many slots someone begins a run with. It can be none.
-func (id AdventurerID) startingSlots() int {
+func (id AdventurerID) startingSlots(cat *Catalog) int {
 	if id == "" {
 		return nobodysSlots
 	}
-	return id.Kind().Slots
+	return id.Kind(cat).Slots
 }
 
 // CheckEquipment makes sure all of these are equipment. Scenarios and saves share it.
-func CheckEquipment(gear []CardID) error {
-	return errorIf(slices.ContainsFunc(gear, func(id CardID) bool { return !id.Known() || !id.Kind().Item() }), ErrNoItem)
+func (cat *Catalog) CheckEquipment(gear []CardID) error {
+	return errorIf(slices.ContainsFunc(gear, func(id CardID) bool { return !id.Known(cat) || !id.Kind(cat).Item() }), ErrNoItem)
 }
 
 // Loadout resolves permanent card numbers in slot order. Combat gets its own
@@ -45,7 +45,7 @@ func (p *Person) Loadout() []Card {
 func (p *Person) gearCommands() []Command {
 	var all []Command
 	for _, c := range p.Cards {
-		if !c.Kind().Item() {
+		if !c.Kind(p.Catalog).Item() {
 			continue
 		}
 		action := Equip
@@ -67,7 +67,7 @@ func (r *Run) checkLoadout(c Command) error {
 	item, ok := find(r.Cards, func(t Card) bool { return t.Num == c.Num })
 	worn := slices.Contains(r.Worn, c.Num)
 	switch {
-	case !ok || !item.Kind().Item():
+	case !ok || !item.Kind(r.Catalog).Item():
 		return ErrNoItem
 	case c.Kind == Merge:
 		return r.canMerge(item)
@@ -92,7 +92,7 @@ func (p *Person) dress(c Command) {
 func (f *Fight) wear(card Card) {
 	f.Equipped = append(f.Equipped, card.afterHolding())
 	f.as(card.worn(), func() {
-		for _, a := range card.Kind().Gear.auras {
+		for _, a := range card.Kind(f.Catalog).Gear.auras {
 			f.giveAura(You, a.Aura, a.Stacks, Term{})
 		}
 	})

@@ -14,29 +14,33 @@ import (
 	"knifedrop/sim"
 )
 
-func TestMain(m *testing.M) {
-	if err := sim.Load(os.DirFS("../assets/content"), os.DirFS("../scenarios/content")); err != nil {
-		panic(err)
+// Each test can share one set of definitions across its runs.
+func testCatalog(t testing.TB) *sim.Catalog {
+	t.Helper()
+	cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	m.Run()
+	return cat
 }
 
 func TestScenarios(t *testing.T) {
+	cat := testCatalog(t)
 	files, err := filepath.Glob("../scenarios/*.jsonl")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no scenarios found: %v", err)
 	}
 	for _, name := range files {
-		t.Run(filepath.Base(name), func(t *testing.T) { runScenario(t, name) })
+		t.Run(filepath.Base(name), func(t *testing.T) { runScenario(t, cat, name) })
 	}
 }
 
-func runScenario(t *testing.T, name string) {
+func runScenario(t *testing.T, cat *sim.Catalog, name string) {
 	b, err := os.ReadFile(name)
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := Run(name, bytes.NewReader(b))
+	r, err := Run(cat, name, bytes.NewReader(b))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +58,7 @@ func TestTakingAnUnknownMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = file.Close() }()
-	p, err := Play(name, file)
+	p, err := Play(testCatalog(t), name, file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,6 +106,7 @@ func asserts(t *testing.T, n int, raw []byte) bool {
 
 // A runner that lets mistakes through is worse than none, so check it complains.
 func TestMistakesAreCaught(t *testing.T) {
+	cat := testCatalog(t)
 	const setup = `{"setup":{"seed":1,"hand":["debug_hit","fumble"],"enemies":[{"id":"debug_skeleton","at":"r1"}]}}` + "\n"
 	const run = `{"run":{"seed":1,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["quiet_corner"],"hand":["rats"]}}}` + "\n"
 	const fighting = `{"run":{"seed":1,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["skeletons"]}}}` + "\n" + `{"select":1}` + "\n" + `{"commit":true}` + "\n"
@@ -176,7 +181,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{run + `{"expect":{"run":{"auras":{"vulnerability":1}}}}`, "your auras in the run: got map[]"},
 		{with(`"adventurer":"bob"`), `no adventurer called "bob"`},
 	} {
-		if _, err := Run("x", strings.NewReader(tc.file)); err == nil || !strings.Contains(err.Error(), tc.want) {
+		if _, err := Run(cat, "x", strings.NewReader(tc.file)); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s\n got: %v\nwant: %s", tc.file, err, tc.want)
 		}
 	}
@@ -185,9 +190,10 @@ func TestMistakesAreCaught(t *testing.T) {
 // Recordings name cards, not their place in your hand, so replaying one can
 // play a different copy of the same card. That mustn't change the run.
 func TestRecordedRunsReplayExactly(t *testing.T) {
+	cat := testCatalog(t)
 	tried := map[sim.CommandKind]int{}
 	for seed := range uint64(240) { // enough to clear a card, which is rare when you play at random
-		r, file := recordRun(t, seed, tried)
+		r, file := recordRun(t, cat, seed, tried)
 		checkReplay(t, seed, r, file)
 	}
 	for kind := sim.PlayCard; kind < sim.CommandKinds; kind++ {
@@ -199,7 +205,7 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 
 func checkReplay(t *testing.T, seed uint64, r *sim.Run, file *bytes.Buffer) {
 	t.Helper()
-	again, err := Run("recording", file)
+	again, err := Run(r.Catalog, "recording", file)
 	if err != nil {
 		t.Fatalf("seed %d: %v", seed, err)
 	}
@@ -213,10 +219,10 @@ func howItWent(r *sim.Run) []any {
 }
 
 // anyRun is a different run for every seed.
-func anyRun(t *testing.T, seed uint64) (RunSetup, *sim.Run) {
+func anyRun(t *testing.T, cat *sim.Catalog, seed uint64) (RunSetup, *sim.Run) {
 	t.Helper()
 	n := int(seed)
-	setup, err := Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip"}[n/4%2]}.Setup(seed)
+	setup, err := Choice{Delve: cat.Delves()[n%len(cat.Delves())].ID, Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip"}[n/4%2]}.Setup(cat, seed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +233,7 @@ func anyRun(t *testing.T, seed uint64) (RunSetup, *sim.Run) {
 		setup.Delve = DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_passage"}, Path: []string{"debug_shrine", "debug_shrine"}} // or fragments are rare
 	}
 	setup.Class, setup.Fragments, setup.ImbueSlots = "debug_first", []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
-	r, _, err := StartRun(setup)
+	r, _, err := StartRun(cat, setup)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,9 +241,9 @@ func anyRun(t *testing.T, seed uint64) (RunSetup, *sim.Run) {
 }
 
 // recordRun plays at random, and counts each kind of command it tried.
-func recordRun(t *testing.T, seed uint64, tried map[sim.CommandKind]int) (*sim.Run, *bytes.Buffer) {
+func recordRun(t *testing.T, cat *sim.Catalog, seed uint64, tried map[sim.CommandKind]int) (*sim.Run, *bytes.Buffer) {
 	t.Helper()
-	setup, r := anyRun(t, seed)
+	setup, r := anyRun(t, cat, seed)
 	var file bytes.Buffer
 	save := json.NewEncoder(&file)
 	if err := save.Encode(Line{Run: &setup}); err != nil {
@@ -258,7 +264,7 @@ func recordRun(t *testing.T, seed uint64, tried map[sim.CommandKind]int) (*sim.R
 }
 
 func attackIfYouCan(f *sim.Fight, legal []sim.Command, otherwise sim.Command) sim.Command {
-	i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.PlayCard && f.Hand[c.Index].Kind().Targeted })
+	i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.PlayCard && f.Hand[c.Index].Kind(f.Catalog).Targeted })
 	if i < 0 {
 		return otherwise
 	}
@@ -280,24 +286,26 @@ func likely(r *sim.Run, choose *rand.Rand) sim.Command {
 
 // A stale deal can accept every command and still describe a different run.
 func TestRecordingVersionCheckedBeforeDealing(t *testing.T) {
+	cat := testCatalog(t)
 	for _, version := range []int{0, sim.RunVersion - 1, sim.RunVersion + 1} {
-		b, err := json.Marshal(Line{Run: &RunSetup{Version: version, Content: sim.Current().Version(), Delve: DelveSetup{ID: "debug_dungeon"}}})
+		b, err := json.Marshal(Line{Run: &RunSetup{Version: version, Content: cat.Version(), Delve: DelveSetup{ID: "debug_dungeon"}}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if r, err := Run("old", strings.NewReader(string(b))); r != nil || err == nil || !strings.Contains(err.Error(), "recording version") {
+		if r, err := Run(cat, "old", strings.NewReader(string(b))); r != nil || err == nil || !strings.Contains(err.Error(), "recording version") {
 			t.Errorf("version %d started a run or returned the wrong error: %v", version, err)
 		}
 	}
 }
 
 func TestOldRecordingsSayWhyTheyMightFail(t *testing.T) {
+	cat := testCatalog(t)
 	line := func(content string) string {
 		b, _ := json.Marshal(Line{Run: &RunSetup{Seed: 1, Version: sim.RunVersion, Content: content, Delve: DelveSetup{ID: "debug_dungeon"}}})
 		return string(b) + "\n" + `{"play":"daze"}`
 	}
-	for content, want := range map[string]bool{"": false, sim.Current().Version(): false, "older": true} {
-		_, err := Run("x", strings.NewReader(line(content)))
+	for content, want := range map[string]bool{"": false, cat.Version(): false, "older": true} {
+		_, err := Run(cat, "x", strings.NewReader(line(content)))
 		if err == nil || strings.Contains(err.Error(), "have changed since") != want {
 			t.Errorf("%q: got %v", content, err)
 		}

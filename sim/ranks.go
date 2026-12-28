@@ -188,22 +188,22 @@ func (f *Fight) moveTo(e *Enemy, at Rank) {
 
 // lineUp puts enemies in ranks, so they start in place. Anyone who has to be at the front goes
 // first, and anyone who has to be at the back starts there, even if that leaves a gap.
-func lineUp(ids []EnemyID) []Enemy {
+func lineUp(cat *Catalog, ids []EnemyID) []Enemy {
 	enemies := make([]Enemy, len(ids))
 	next := Rank(0)
 	put := func(which func(EnemyID) bool) {
 		for i, id := range ids {
 			if which(id) {
-				enemies[i] = NewEnemy(id, next)
+				enemies[i] = cat.NewEnemy(id, next)
 				next++
 			}
 		}
 	}
-	put(EnemyID.needsFront)
-	put(func(id EnemyID) bool { return !id.needsFront() && !id.needsBack() })
-	backers := slices.DeleteFunc(slices.Clone(ids), func(id EnemyID) bool { return !id.needsBack() })
+	put(func(id EnemyID) bool { return id.needsFront(cat) })
+	put(func(id EnemyID) bool { return !id.needsFront(cat) && !id.needsBack(cat) })
+	backers := slices.DeleteFunc(slices.Clone(ids), func(id EnemyID) bool { return !id.needsBack(cat) })
 	next = max(next, Ranks-Rank(len(backers)))
-	put(EnemyID.needsBack)
+	put(func(id EnemyID) bool { return id.needsBack(cat) })
 	return enemies
 }
 
@@ -217,13 +217,13 @@ func neverWaits(enemies []Enemy, id EnemyID) {
 }
 
 // needsFront is whether any of its attacks only work from the front.
-func (id EnemyID) needsFront() bool {
-	return slices.ContainsFunc(id.plan(), func(m Move) bool { return m.Front })
+func (id EnemyID) needsFront(cat *Catalog) bool {
+	return slices.ContainsFunc(id.plan(cat), func(m Move) bool { return m.Front })
 }
 
 // needsBack is whether anything it does only works from the back. Nobody needs both.
-func (id EnemyID) needsBack() bool {
-	return slices.ContainsFunc(id.plan(), func(m Move) bool { return m.Back })
+func (id EnemyID) needsBack(cat *Catalog) bool {
+	return slices.ContainsFunc(id.plan(cat), func(m Move) bool { return m.Back })
 }
 
-func (id EnemyID) plan() []Move { return lookup(loaded.enemies, id, "enemy").plan }
+func (id EnemyID) plan(cat *Catalog) []Move { return lookup(cat.enemies, id, "enemy").plan }

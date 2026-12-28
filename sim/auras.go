@@ -253,9 +253,9 @@ func (a Aura) shuffled() []CardID {
 	return all
 }
 
-func (id EffectID) Known() bool { return loaded.hasEffect(id) }
+func (id EffectID) Known(cat *Catalog) bool { return cat.hasEffect(id) }
 
-func (id AuraID) Known() bool { _, ok := loaded.auras[id]; return ok }
+func (id AuraID) Known(cat *Catalog) bool { _, ok := cat.auras[id]; return ok }
 
 // Kind looks up an aura's definition.
-func (id AuraID) Kind() Aura { return lookup(loaded.auras, id, "aura") }
+func (id AuraID) Kind(cat *Catalog) Aura { return lookup(cat.auras, id, "aura") }

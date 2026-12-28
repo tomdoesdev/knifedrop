@@ -23,8 +23,8 @@ type Placed struct {
 func placedIn(f *sim.Fight) []Placed {
 	set := slices.SortedStableFunc(slices.Values(f.Placed), func(a, b sim.Placed) int { return cmp.Compare(a.At, b.At) })
 	return list(set, func(p sim.Placed) Placed {
-		k := p.Kind()
-		return Placed{Num: p.Num, At: p.At, ID: p.Card, Name: k.Name, Text: p.Does(), Face: grownFace(k, p.Growth), Strikes: k.Strikes(), Left: p.Left, Moves: movesOf(f, p)}
+		k := p.Kind(f.Catalog)
+		return Placed{Num: p.Num, At: p.At, ID: p.Card, Name: k.Name, Text: p.Does(f.Catalog), Face: display{f.Catalog}.grownFace(k, p.Growth), Strikes: k.Strikes(), Left: p.Left, Moves: movesOf(f, p)}
 	})
 }
 

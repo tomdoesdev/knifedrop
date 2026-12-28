@@ -19,7 +19,7 @@ type Classes struct {
 }
 
 // check makes sure that everything exists.
-func (c Classes) check() error {
+func (c Classes) check(cat *sim.Catalog) error {
 	var classes []sim.ClassID
 	if c.Class != "" {
 		classes = append(classes, c.Class)
@@ -30,16 +30,16 @@ func (c Classes) check() error {
 			fragments = append(fragments, g.Fragment)
 		}
 	}
-	return cmp.Or(real("class", classes), real("memory fragment", fragments), real("aura", c.Always), c.checkGrown())
+	return cmp.Or(real(cat, "class", classes), real(cat, "memory fragment", fragments), real(cat, "aura", c.Always), c.checkGrown(cat))
 }
 
-func (c Classes) checkGrown() error {
+func (c Classes) checkGrown(cat *sim.Catalog) error {
 	for _, g := range c.Grown {
 		switch {
-		case !g.Card.Known():
+		case !g.Card.Known(cat):
 			return fmt.Errorf("there's no card called %q", g.Card)
-		case g.Upgrades < 0 || g.Stars() > g.Card.Kind().MostStars():
-			return fmt.Errorf("%s can have up to %d stars", g.Card, g.Card.Kind().MostStars())
+		case g.Upgrades < 0 || g.Stars() > g.Card.Kind(cat).MostStars():
+			return fmt.Errorf("%s can have up to %d stars", g.Card, g.Card.Kind(cat).MostStars())
 		}
 	}
 	return nil
@@ -56,7 +56,7 @@ func (c Classes) lasting() []sim.Lasting {
 
 // imbue finds which of your cards a fragment goes in.
 func (l Line) imbue(r *sim.Run) (sim.Command, error) {
-	if !l.Imbue.Known() {
+	if !l.Imbue.Known(r.Catalog) {
 		return sim.Command{}, fmt.Errorf("there's no memory fragment called %q", l.Imbue)
 	}
 	num, err := l.Into.yours(r)
@@ -65,7 +65,7 @@ func (l Line) imbue(r *sim.Run) (sim.Command, error) {
 
 // yours is the number of one of your own cards.
 func (ref CardRef) yours(r *sim.Run) (int, error) {
-	i, err := ref.in("deck", r.Cards)
+	i, err := ref.in(r.Catalog, "deck", r.Cards)
 	if err != nil {
 		return 0, err
 	}
@@ -141,7 +141,7 @@ func (want Expect) checkCards(m *mismatches, f *sim.Fight) {
 
 func checkHand[T comparable](m *mismatches, f *sim.Fight, what string, want map[CardRef]T, about func(sim.Card) T) {
 	for _, ref := range slices.Sorted(maps.Keys(want)) {
-		i, err := ref.in("hand", f.Hand)
+		i, err := ref.in(f.Catalog, "hand", f.Hand)
 		if err != nil {
 			*m = append(*m, err)
 			continue

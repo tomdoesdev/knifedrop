@@ -16,7 +16,8 @@ import (
 
 func main() {
 	log.SetFlags(0)
-	if err := session.LoadDebugContent(); err != nil {
+	cat, err := session.LoadDebugContent()
+	if err != nil {
 		log.Fatal(err)
 	}
 	files := os.Args[1:]
@@ -28,7 +29,7 @@ func main() {
 	}
 	failed := 0
 	for _, name := range files {
-		r, err := runFile(name)
+		r, err := runFile(cat, name)
 		if err != nil {
 			failed++
 			fmt.Printf("FAIL  %v\n", err)
@@ -41,10 +42,10 @@ func main() {
 	}
 }
 
-func runFile(name string) (*sim.Run, error) {
+func runFile(cat *sim.Catalog, name string) (*sim.Run, error) {
 	b, err := os.ReadFile(name)
 	if err != nil {
 		return nil, err
 	}
-	return headless.Run(name, bytes.NewReader(b))
+	return headless.Run(cat, name, bytes.NewReader(b))
 }

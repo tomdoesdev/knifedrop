@@ -82,14 +82,20 @@ type lookChange struct {
 func (b *builder) lookFiles() fs.FS { return os.DirFS(filepath.Join(b.home, pictures)) }
 
 func (b *builder) looks() (*looksPage, error) {
-	if err := sim.Load(b.files()); err != nil {
+	cat, err := sim.Compile(b.files())
+	if err != nil {
 		return nil, err
 	}
 	l, err := look.Load(b.lookFiles())
 	if err != nil {
 		return nil, err
 	}
-	return &looksPage{Movements: moveOptions(l), Effects: effectOptions(l), Usual: l.Usual(), People: people(l), Styles: styles(l)}, nil
+	return showLooks(cat, l), nil
+}
+
+// showLooks builds the page from the same definitions that passed validation.
+func showLooks(cat *sim.Catalog, l *look.Look) *looksPage {
+	return &looksPage{Movements: moveOptions(l), Effects: effectOptions(l), Usual: l.Usual(), People: people(cat, l), Styles: styles(l)}
 }
 
 func moveOptions(l *look.Look) []moveOption {
@@ -111,18 +117,18 @@ func effectOptions(l *look.Look) []effectOption {
 	return all
 }
 
-func people(l *look.Look) []grouped {
+func people(cat *sim.Catalog, l *look.Look) []grouped {
 	var all []grouped
 	add := func(id, name, group string) {
 		if _, err := l.Puppet(id); err == nil {
 			all = append(all, grouped{pickerOption{ID: id, Name: name}, group})
 		}
 	}
-	for _, a := range sim.Adventurers() {
+	for _, a := range cat.Adventurers() {
 		add(string(a.ID), a.Name, "Adventurers")
 	}
-	for _, id := range sim.EveryEnemy() {
-		add(string(id), id.Name(), "Enemies")
+	for _, id := range cat.EveryEnemy() {
+		add(string(id), id.Name(cat), "Enemies")
 	}
 	return all
 }
@@ -142,31 +148,36 @@ var errLookMoved = errors.New("how this looks has changed in its file since you 
 
 // saveLook only writes something that the game can load.
 func (b *builder) saveLook(c lookChange) (*looksPage, error) {
-	now, err := b.looks()
+	cat, err := sim.Compile(b.files())
 	if err != nil {
 		return nil, err
 	}
-	if !canLook(c) {
+	if !canLook(cat, c) {
 		return nil, fmt.Errorf("there's no %s called %q", c.Kind, c.ID)
 	}
-	if !now.Styles[c.Kind][c.ID].same(c.Was) {
+	now, err := look.Load(b.lookFiles())
+	if err != nil {
+		return nil, err
+	}
+	if !styles(now)[c.Kind][c.ID].same(c.Was) {
 		return nil, errLookMoved
 	}
 	file, err := b.restyle(c)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := look.Load(file); err != nil {
+	next, err := look.Load(file)
+	if err != nil {
 		return nil, err
 	}
 	if err := replace(filepath.Join(b.home, pictures, filepath.FromSlash(file.name)), file.text); err != nil {
 		return nil, err
 	}
-	return b.looks()
+	return showLooks(cat, next), nil
 }
 
-func canLook(c lookChange) bool {
-	return c.Kind == look.Cards && sim.CardID(c.ID).Known() || c.Kind == worn && sim.AuraID(c.ID).Known()
+func canLook(cat *sim.Catalog, c lookChange) bool {
+	return c.Kind == look.Cards && sim.CardID(c.ID).Known(cat) || c.Kind == worn && sim.AuraID(c.ID).Known(cat)
 }
 
 // restyle is the whole file that something's look is in, with that look changed.

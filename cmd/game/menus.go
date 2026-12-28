@@ -136,7 +136,7 @@ func (a *app) symbols(p pen) {
 		x := 60 + 1800/across*(float64(i%across)+.5)
 		y := 150 + (high-190)/float64(rows)*(float64(i/across)+.4)
 		p.symbol(means, x, y, 54, a.kit.colour(means, onDark))
-		p.fitted(label, 21, x, y+48, 190, faint(bone, .85), middle, sim.Sign{Means: means}.String())
+		p.fitted(label, 21, x, y+48, 190, faint(bone, .85), middle, sim.Sign{Means: means}.String(a.catalog))
 	}
 }
 

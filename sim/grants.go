@@ -64,7 +64,7 @@ func (f *Fight) Stacks(who Subject, id AuraID) int {
 
 // stacksWhere only counts some of the grants of an aura.
 func (f *Fight) stacksWhere(id AuraID, counts func(grant) bool) int {
-	n, a := 0, id.Kind()
+	n, a := 0, id.Kind(f.Catalog)
 	for _, g := range f.grants {
 		switch {
 		case !counts(g) || f.paused(g):
@@ -118,16 +118,16 @@ func (a *AuraOn) include(g grant) {
 }
 
 // called is how to say what a source is, or nothing if that says nothing new.
-func (s source) called(gave AuraID) string {
+func (s source) called(cat *Catalog, gave AuraID) string {
 	switch {
 	case s.name == string(gave):
 		return ""
-	case CardID(s.name).Known():
-		return CardID(s.name).Kind().Name
-	case AuraID(s.name).Known():
-		return AuraID(s.name).Kind().Name
-	case AdventurerID(s.name).Known():
-		return AdventurerID(s.name).Kind().AbilityName
+	case CardID(s.name).Known(cat):
+		return CardID(s.name).Kind(cat).Name
+	case AuraID(s.name).Known(cat):
+		return AuraID(s.name).Kind(cat).Name
+	case AdventurerID(s.name).Known(cat):
+		return AdventurerID(s.name).Kind(cat).AbilityName
 	}
 	return s.name
 }
@@ -147,7 +147,7 @@ func (f *Fight) activeAuras(who Subject) []AuraID {
 // Auras lists what someone has, oldest first, including how long each share lasts.
 func (f *Fight) Auras(who Subject) []AuraOn {
 	return project(f.activeAuras(who), func(id AuraID) AuraOn {
-		a := AuraOn{Aura: id.Kind(), on: pick(who == You, youHave, theyHave), Stacks: f.Stacks(who, id)}
+		a := AuraOn{Aura: id.Kind(f.Catalog), on: pick(who == You, youHave, theyHave), Stacks: f.Stacks(who, id)}
 		for _, g := range f.grants {
 			if g.on == who && g.aura == id && !f.paused(g) {
 				a.include(g)
@@ -160,12 +160,12 @@ func (f *Fight) Auras(who Subject) []AuraOn {
 // Has says whether any of someone's auras has an effect. The rest of the game
 // should ask this, and not where the effect came from.
 func (f *Fight) Has(who Subject, id EffectID) bool {
-	return slices.ContainsFunc(f.grants, func(g grant) bool { return g.on == who && g.aura.Kind().has(id) && !f.paused(g) })
+	return slices.ContainsFunc(f.grants, func(g grant) bool { return g.on == who && g.aura.Kind(f.Catalog).has(id) && !f.paused(g) })
 }
 
 // extra is what someone's auras add to a number.
 func (f *Fight) extra(who Subject, s Stat) int {
-	return sumOf(f.activeAuras(who), func(id AuraID) int { return id.Kind().adds(s) * f.Stacks(who, id) })
+	return sumOf(f.activeAuras(who), func(id AuraID) int { return id.Kind(f.Catalog).adds(s) * f.Stacks(who, id) })
 }
 
 // as does something in someone's name, so any auras it gives out know where they
@@ -197,7 +197,7 @@ func (f *Fight) put(who Subject, id AuraID, from source, stacks int, t Term) {
 	if stacks <= 0 {
 		return
 	}
-	a := id.Kind()
+	a := id.Kind(f.Catalog)
 	t = t.or(a.usual)
 	if a.more == startsAgain {
 		f.startAgainFrom(heldAura{who, id}, t.Turns)
@@ -250,7 +250,7 @@ func (f *Fight) waiting() []bool {
 	waits := make([]bool, len(f.grants))
 	first := map[heldAura]int{}
 	for i, g := range f.grants {
-		if g.aura.Kind().more != lastsLonger {
+		if g.aura.Kind(f.Catalog).more != lastsLonger {
 			continue
 		}
 		h := heldAura{g.on, g.aura}
@@ -275,10 +275,10 @@ func (g grant) goesBefore(o grant) bool {
 func (f *Fight) giveAura(who Subject, id AuraID, stacks int, t Term) {
 	f.gain(who, id, stacks, t, func() {
 		amount := f.Stacks(who, id)
-		if id.Kind().MaxStacks == 1 {
+		if id.Kind(f.Catalog).MaxStacks == 1 {
 			amount = 0 // there's only ever one, so it isn't worth saying
 		}
-		f.tell(who, Event{Kind: AuraGained, Aura: id, Text: id.Kind().Name, Amount: amount})
+		f.tell(who, Event{Kind: AuraGained, Aura: id, Text: id.Kind(f.Catalog).Name, Amount: amount})
 	})
 }
 
@@ -288,7 +288,7 @@ func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 	if stacks <= 0 || !f.here(who) {
 		return
 	}
-	a := id.Kind()
+	a := id.Kind(f.Catalog)
 	if f.refuses(who, a, stacks) {
 		f.tell(who, Event{Kind: AuraRefused, Aura: id, Text: a.Name})
 		return
@@ -357,7 +357,7 @@ func (f *Fight) endsWith(who Subject, happened Until) {
 
 // cure ends every aura with an effect, whichever auras they are.
 func (f *Fight) cure(who Subject, id EffectID) {
-	f.endAuras(cured, true, func(g grant) bool { return g.on == who && g.aura.Kind().has(id) })
+	f.endAuras(cured, true, func(g grant) bool { return g.on == who && g.aura.Kind(f.Catalog).has(id) })
 }
 
 // endAuras takes away every grant that matches. An aura only ends once nothing
@@ -369,7 +369,7 @@ func (f *Fight) endAuras(why ending, aloud bool, gone func(grant) bool) {
 			continue
 		}
 		if aloud && f.here(h.who) {
-			f.tell(h.who, Event{Kind: AuraEnded, Aura: h.id, Text: h.id.Kind().Name})
+			f.tell(h.who, Event{Kind: AuraEnded, Aura: h.id, Text: h.id.Kind(f.Catalog).Name})
 		}
 		f.hasGone(h, last[h])
 	}

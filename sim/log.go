@@ -40,7 +40,7 @@ type Cause struct {
 
 // side is the half of the combat log where this event belongs. A helpful
 // aura on an enemy goes with their actions, and your own noise is omitted.
-func (e Event) side() Side {
+func (e Event) side(cat *Catalog) Side {
 	switch e.Kind {
 	case PlayerAttacked, AttackDodged, EnemyMissed, BlockGained, BlockKept, Healed,
 		ExertionRaised, Overexerted, PipsLocked, CardAdded, ChainBroken, EnemyWaited,
@@ -50,7 +50,7 @@ func (e Event) side() Side {
 		EnemyLostTurn, EnemyStood, EnemyStuck, PlayedAgain, CardPlaced, StrikeLanded:
 		return ByYou
 	case AuraBrought, AuraGained, AuraEnded, AuraRefused:
-		return byPlayer(e.Who != You && e.Aura.Kind().bad())
+		return byPlayer(e.Who != You && e.Aura.Kind(cat).bad())
 	case AuraHurt, HitStopped:
 		return byPlayer(e.Who != You)
 	case EnemyMoved:
@@ -77,7 +77,7 @@ func (f *Fight) Log() []LogLine {
 		if e.Kind == TurnStarted {
 			round = e.Amount
 		}
-		if side := e.side(); side != "" {
+		if side := e.side(f.Catalog); side != "" {
 			all = append(all, LogLine{Round: round, Side: side, Text: e.logged()})
 		}
 	}
@@ -164,7 +164,7 @@ func (c Cause) words(to Subject) string {
 
 // causeNow is whatever's making things happen at the moment.
 func (f *Fight) causeNow() Cause {
-	return Cause{What: f.source.called(""), By: f.source.enemy, Who: f.which(f.source.enemy), ID: f.source.name, About: f.reactsTo}
+	return Cause{What: f.source.called(f.Catalog, ""), By: f.source.enemy, Who: f.which(f.source.enemy), ID: f.source.name, About: f.reactsTo}
 }
 
 // which is an enemy's name, and where they are if there's another like them. It still knows
@@ -175,7 +175,7 @@ func (f *Fight) which(who Subject) string {
 	}
 	i := f.enemyNumbered(who)
 	if i < 0 {
-		return NewEnemy(f.cast[who-1], 0).Name()
+		return f.Catalog.NewEnemy(f.cast[who-1], 0).Name()
 	}
 	e := f.Enemies[i]
 	alike := countWhere(f.Enemies, func(o Enemy) bool { return o.ID == e.ID })
@@ -192,7 +192,7 @@ func (f *Fight) giversOf(who Subject, id AuraID) string {
 		if !(heldAura{who, id}).keptBy(g) {
 			continue
 		}
-		from := Cause{What: g.from.called(id), By: g.from.enemy, Who: f.which(g.from.enemy)}.words(who)
+		from := Cause{What: g.from.called(f.Catalog, id), By: g.from.enemy, Who: f.which(g.from.enemy)}.words(who)
 		if from != "" && !slices.Contains(all, from) {
 			all = append(all, from)
 		}
@@ -204,13 +204,13 @@ func (f *Fight) giversOf(who Subject, id AuraID) string {
 // them. Nobody's told about it any other way, so it only goes in the log.
 func (f *Fight) logOpening() {
 	for _, g := range f.grants {
-		from := g.from.called(g.aura)
+		from := g.from.called(f.Catalog, g.aura)
 		if from == "" {
 			continue
 		}
 		f.log = append(f.log, Event{
 			Kind: AuraBrought, Who: g.on, Name: f.nameOf(g.on), Which: f.which(g.on),
-			Aura: g.aura, Text: g.aura.stacked(g.stacks), Cause: Cause{What: from},
+			Aura: g.aura, Text: g.aura.stacked(f.Catalog, g.stacks), Cause: Cause{What: from},
 		})
 	}
 }

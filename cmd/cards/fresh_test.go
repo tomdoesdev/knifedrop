@@ -79,14 +79,15 @@ func giveTwo(b *builder, g giver) error {
 	if err != nil {
 		return err
 	}
-	if _, err := b.load(files.files, b.prices()); err != nil {
+	prices, err := b.load(files.files, b.prices())
+	if err != nil {
 		return err
 	}
 	id := sim.ClassID(g.ID)
-	if !slices.Contains(id.Cards(), "test_new") {
+	if !slices.Contains(id.Cards(prices.Catalog), "test_new") {
 		return errors.New("it should be one of the class's cards")
 	}
-	if got := len(slices.DeleteFunc(slices.Clone(id.Kind().Deck), func(card sim.CardID) bool { return card != "test_new" })); got != from.Copies {
+	if got := len(slices.DeleteFunc(slices.Clone(id.Kind(prices.Catalog).Deck), func(card sim.CardID) bool { return card != "test_new" })); got != from.Copies {
 		return fmt.Errorf("it starts with %d of them, not %d", got, from.Copies)
 	}
 	return nil

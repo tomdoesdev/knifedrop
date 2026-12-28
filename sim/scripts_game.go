@@ -87,9 +87,9 @@ var actions = withQuestions(map[string]lua.LGFunction{
 
 	"mend": onSomeone(func(L *lua.LState, f *Fight, who Subject) { f.mend(who, amount(L, 3)) }),
 	"hurt": onSomeone(hurt),
-	"cure": onSomeone(func(L *lua.LState, f *Fight, who Subject) { f.cure(who, known[EffectID](L, 3, "effect")) }),
+	"cure": onSomeone(func(L *lua.LState, f *Fight, who Subject) { f.cure(who, known[EffectID](f.Catalog, L, 3, "effect")) }),
 	"apply": onSomeone(func(L *lua.LState, f *Fight, who Subject) {
-		f.giveAura(who, known[AuraID](L, 3, "aura"), optionalAmount(L, 4, 1), Term{})
+		f.giveAura(who, known[AuraID](f.Catalog, L, 3, "aura"), optionalAmount(L, 4, 1), Term{})
 	}),
 	"spend": auraAmount(func(L *lua.LState, f *Fight, who Subject, id AuraID) int {
 		return f.spend(who, id, optionalAmount(L, 4, 1), true)
@@ -112,9 +112,11 @@ func withQuestions(acts map[string]lua.LGFunction) map[string]lua.LGFunction {
 
 // Read-only scripts see only these queries.
 var questions = map[string]lua.LGFunction{
-	"stacks":       auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.Stacks(who, id) }),
-	"turns_left":   auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.turnsLeft(who, id) }),
-	"has":          asksAbout(func(L *lua.LState, f *Fight, who Subject) bool { return f.Has(who, known[EffectID](L, 3, "effect")) }),
+	"stacks":     auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.Stacks(who, id) }),
+	"turns_left": auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.turnsLeft(who, id) }),
+	"has": asksAbout(func(L *lua.LState, f *Fight, who Subject) bool {
+		return f.Has(who, known[EffectID](f.Catalog, L, 3, "effect"))
+	}),
 	"can_guard":    asksAbout(func(_ *lua.LState, f *Fight, who Subject) bool { return f.ward(who, f.guards()) != You }),
 	"is_guarding":  asksAbout(func(_ *lua.LState, f *Fight, who Subject) bool { return f.isGuarding(who) }),
 	"enemy_stacks": countOnEnemies,
@@ -133,7 +135,8 @@ func auraAmount(read func(*lua.LState, *Fight, Subject, AuraID) int) lua.LGFunct
 	return func(L *lua.LState) int {
 		n := 0
 		if who, ok := subject(L, 2); ok {
-			n = read(L, self(L), who, known[AuraID](L, 3, "aura"))
+			f := self(L)
+			n = read(L, f, who, known[AuraID](f.Catalog, L, 3, "aura"))
 		}
 		return answer(L, lua.LNumber(n))
 	}
@@ -141,7 +144,8 @@ func auraAmount(read func(*lua.LState, *Fight, Subject, AuraID) int) lua.LGFunct
 
 // countOnEnemies adds up how much of an aura every enemy has.
 func countOnEnemies(L *lua.LState) int {
-	return answer(L, lua.LNumber(self(L).onEnemies(known[AuraID](L, 2, "aura"))))
+	f := self(L)
+	return answer(L, lua.LNumber(f.onEnemies(known[AuraID](f.Catalog, L, 2, "aura"))))
 }
 
 // hurt is only for auras, because it isn't a hit.
@@ -153,21 +157,23 @@ func hurt(L *lua.LState, f *Fight, who Subject) {
 }
 
 func addCard(L *lua.LState) int {
+	f := self(L)
 	id := CardID(L.CheckString(2))
-	if !id.Known() || !id.Kind().Negative() {
+	if !id.Known(f.Catalog) || !id.Kind(f.Catalog).Negative() {
 		L.ArgError(2, fmt.Sprintf("there's no negative card called %q", id))
 	}
-	self(L).slip(id)
+	f.slip(id)
 	return 0
 }
 
 // summon answers with whether there was room.
 func summon(L *lua.LState) int {
-	id := known[EnemyID](L, 2, "enemy")
-	if self(L).source.enemy == You {
+	f := self(L)
+	id := known[EnemyID](f.Catalog, L, 2, "enemy")
+	if f.source.enemy == You {
 		L.RaiseError("only an enemy's move can summon anyone")
 	}
-	return answer(L, lua.LBool(self(L).summon(id)))
+	return answer(L, lua.LBool(f.summon(id)))
 }
 
 // The rest read what a script passed in.
@@ -213,9 +219,9 @@ func subject(L *lua.LState, arg int) (Subject, bool) {
 }
 
 // known reads an ID, and checks that it means something.
-func known[ID contentID](L *lua.LState, arg int, what string) ID {
+func known[ID contentID](cat *Catalog, L *lua.LState, arg int, what string) ID {
 	id := ID(L.CheckString(arg))
-	if !id.Known() {
+	if !id.Known(cat) {
 		L.ArgError(arg, fmt.Sprintf("there's no %s called %q", what, id))
 	}
 	return id

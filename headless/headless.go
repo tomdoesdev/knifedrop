@@ -16,8 +16,8 @@ import (
 
 // Run plays a file from start to finish, stopping at the first line that goes
 // wrong. The run is returned as it stood, if it got as far as starting.
-func Run(name string, file io.Reader) (*sim.Run, error) {
-	p, err := Play(name, file)
+func Run(cat *sim.Catalog, name string, file io.Reader) (*sim.Run, error) {
+	p, err := Play(cat, name, file)
 	return p.Run, err
 }
 
@@ -27,12 +27,13 @@ type Playing struct {
 	Seed uint64
 	Said []sim.Event // what the last command did
 
-	content string // what it was recorded with, if it says
+	catalog *sim.Catalog // owns the definitions used to resolve every line, including reloads
+	content string       // what it was recorded with, if it says
 }
 
 // Play is Run, for carrying on from where the file ends.
-func Play(name string, file io.Reader) (Playing, error) {
-	var p Playing
+func Play(cat *sim.Catalog, name string, file io.Reader) (Playing, error) {
+	p := Playing{catalog: cat}
 	input := bufio.NewScanner(file)
 	input.Buffer(nil, 1<<20) // a save is all on one line
 	for n := 1; input.Scan(); n++ {
@@ -65,7 +66,7 @@ func (p *Playing) line(text []byte) error {
 		}
 		err = p.step(l)
 	}
-	if err != nil && p.content != "" && p.content != sim.Current().Version() {
+	if err != nil && p.content != "" && p.content != p.catalog.Version() {
 		return fmt.Errorf("%w\n(the cards or enemies have changed since this was recorded, which could be why)", err)
 	}
 	return err
@@ -121,30 +122,30 @@ func (p *Playing) command(l Line) error {
 func (p *Playing) start(l Line) (err error) {
 	switch {
 	case l.Setup != nil:
-		f, err := StartFight(*l.Setup)
+		f, err := StartFight(p.catalog, *l.Setup)
 		if err != nil {
 			return err
 		}
 		p.Run, p.Seed = sim.SingleFight(f), l.Setup.Seed
 	case l.Load != nil:
 		p.Seed = l.Load.Seed
-		p.Run, p.Said, err = l.Load.Continue()
+		p.Run, p.Said, err = l.Load.Continue(p.catalog)
 	default:
-		setup, err := l.runSetup()
+		setup, err := l.runSetup(p.catalog)
 		if err != nil {
 			return err
 		}
 		p.Seed = setup.Seed
-		p.Run, p.Said, err = StartRun(setup)
+		p.Run, p.Said, err = StartRun(p.catalog, setup)
 		return err
 	}
 	return err
 }
 
 // runSetup is for a run that's set up exactly, or by name.
-func (l Line) runSetup() (RunSetup, error) {
+func (l Line) runSetup(cat *sim.Catalog) (RunSetup, error) {
 	if l.Start != nil {
-		return l.Start.Setup(l.Start.Seed)
+		return l.Start.Setup(cat, l.Start.Seed)
 	}
 	return *l.Run, nil
 }
@@ -163,7 +164,7 @@ func reload(r *sim.Run) (*sim.Run, []sim.Event, error) {
 	if err := json.Unmarshal(b, &again); err != nil {
 		return nil, nil, err
 	}
-	return again.Continue()
+	return again.Continue(r.Catalog)
 }
 
 // refused checks that what went wrong is what was supposed to.

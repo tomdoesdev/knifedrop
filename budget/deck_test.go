@@ -25,8 +25,8 @@ func near(got, want float64) bool { return math.Abs(got-want) < .05 }
 
 func realPrices(t *testing.T) *Prices {
 	t.Helper()
-	loadCards(t)
-	p, err := read(testPrices)
+	cat := loadCards(t)
+	p, err := read(cat, testPrices)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,8 +153,8 @@ func TestCombos(t *testing.T) {
 }
 
 func TestReadingDecks(t *testing.T) {
-	loadCards(t)
-	if d, err := ReadDecks(os.DirFS(".."), DecksFile); err != nil || len(d.Fights) == 0 || d.Rules.Lopsided <= 1 {
+	cat := loadCards(t)
+	if d, err := ReadDecks(cat, os.DirFS(".."), DecksFile); err != nil || len(d.Fights) == 0 || d.Rules.Lopsided <= 1 {
 		t.Errorf("the real file: %v, %+v", err, d)
 	}
 	const fight = `fight { name = "Rat", enemies = { { id = "debug_rat", rank = 1 } } } `
@@ -169,7 +169,7 @@ func TestReadingDecks(t *testing.T) {
 		fight + `deck { adventurer = "debug_marta", cards = { "debug_hit" } }`:                                 "needs a name",
 		fight + strings.Repeat(`deck { name = "A", adventurer = "debug_marta", cards = { "debug_hit" } } `, 2): "2 decks",
 	} {
-		if _, err := ReadDecks(fstest.MapFS{"d.lua": {Data: []byte(text)}}, "d.lua"); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := ReadDecks(cat, fstest.MapFS{"d.lua": {Data: []byte(text)}}, "d.lua"); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: got %v, want something about %q", text, err, want)
 		}
 	}

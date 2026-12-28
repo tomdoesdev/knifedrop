@@ -201,9 +201,10 @@ func TestHearingALamp(t *testing.T) {
 // This is about the words that ship with the game, so it uses the real ones.
 func TestWhatEveryoneDoesFits(t *testing.T) {
 	a := newTestApp(t)
-	check.NoError(t, session.LoadContent())
-	for _, one := range sim.Adventurers() {
-		for i, each := range abilities(one) {
+	catalog, err := session.LoadContent()
+	check.NoError(t, err)
+	for _, one := range catalog.Adventurers() {
+		for i, each := range abilities(one, one.Class.Kind(catalog)) {
 			a.kit.hasRoom(t, each, aboutRoom[i])
 		}
 	}

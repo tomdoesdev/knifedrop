@@ -15,7 +15,7 @@ func (f *Fight) canHelp(e Enemy) bool {
 // themselves, because which of them count depends on this.
 func (f *Fight) helpless(e Enemy) int {
 	n := sumOf(f.grants, func(g grant) int {
-		return countIf(g.on == e.num && g.aura.Kind().listens(beforeAct), max(g.stacks, g.left))
+		return countIf(g.on == e.num && g.aura.Kind(f.Catalog).listens(beforeAct), max(g.stacks, g.left))
 	})
 	return pick(e.reeling || e.idle, max(1, n), n)
 }

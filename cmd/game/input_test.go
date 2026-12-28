@@ -30,7 +30,7 @@ func newControls(t *testing.T, bringing headless.Bringing) controls {
 func newBoard(t *testing.T, bringing headless.Bringing, delve headless.DelveSetup) controls {
 	t.Helper()
 	a := newTestApp(t)
-	s, err := session.New(a.dir, headless.RunSetup{Seed: 1, Bringing: bringing, Delve: delve})
+	s, err := session.New(a.catalog, a.dir, headless.RunSetup{Seed: 1, Bringing: bringing, Delve: delve})
 	check.NoError(t, err)
 	a.enter(s)
 	t.Cleanup(func() {
@@ -329,7 +329,7 @@ func TestABrokenReplayIsNotOpened(t *testing.T) {
 // If a save fails, the screen still shows what you did, and says so.
 func TestAFailedSaveStillShows(t *testing.T) {
 	a := newTestApp(t)
-	s, err := session.Start(a.dir, 7, headless.Choice{Adventurer: "debug_marta"})
+	s, err := session.Start(a.catalog, a.dir, 7, headless.Choice{Adventurer: "debug_marta"})
 	check.NoError(t, err)
 	a.enter(s)
 	if err := os.Mkdir(a.path("save.json.new"), 0o755); err != nil { // so it can't be written

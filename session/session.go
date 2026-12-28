@@ -50,8 +50,8 @@ var ErrUnsaved = errors.New("that might not be saved")
 var errNoRecording = errors.New("this run went wrong as it was played back, so you can't carry on with it")
 
 // New starts a run, and records it in dir.
-func New(dir string, setup headless.RunSetup) (*Session, error) {
-	r, opening, err := headless.StartRun(setup)
+func New(cat *sim.Catalog, dir string, setup headless.RunSetup) (*Session, error) {
+	r, opening, err := headless.StartRun(cat, setup)
 	if err != nil {
 		return nil, err
 	}
@@ -66,9 +66,9 @@ func New(dir string, setup headless.RunSetup) (*Session, error) {
 // Replay carries on from wherever a file ends, such as a recording or a scenario.
 // The new recording starts with everything in that file. If the file goes wrong,
 // the session is still returned, as things stood just before that. You can only look at it.
-func Replay(dir, name string, file io.Reader) (*Session, error) {
+func Replay(cat *sim.Catalog, dir, name string, file io.Reader) (*Session, error) {
 	var text bytes.Buffer
-	p, wrong := headless.Play(name, io.TeeReader(file, &text))
+	p, wrong := headless.Play(cat, name, io.TeeReader(file, &text))
 	if p.Run == nil {
 		return nil, wrong
 	}
@@ -84,17 +84,17 @@ func Replay(dir, name string, file io.Reader) (*Session, error) {
 
 // Start begins what was chosen. It's also saved, so you can carry on with it
 // later. That replaces the last one.
-func Start(dir string, seed uint64, choice headless.Choice) (*Session, error) {
-	choice = choice.Full()
-	setup, err := choice.Setup(seed)
+func Start(cat *sim.Catalog, dir string, seed uint64, choice headless.Choice) (*Session, error) {
+	setup, err := choice.Setup(cat, seed)
 	if err != nil {
 		return nil, err
 	}
-	s, err := New(dir, setup)
+	s, err := New(cat, dir, setup)
 	if err != nil {
 		return nil, err
 	}
-	s.Choice, s.saves = choice, filepath.Join(dir, saveFile)
+	s.Choice = headless.Choice{Delve: setup.Delve.ID, Adventurer: setup.Adventurer}
+	s.saves = filepath.Join(dir, saveFile)
 	return s, s.save()
 }
 
@@ -112,7 +112,7 @@ func SetAside(dir string) (string, error) {
 }
 
 // Continue carries on with the run that was saved.
-func Continue(dir string) (*Session, error) {
+func Continue(cat *sim.Catalog, dir string) (*Session, error) {
 	path := filepath.Join(dir, saveFile)
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -122,7 +122,7 @@ func Continue(dir string) (*Session, error) {
 	if err := json.Unmarshal(b, &saved); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	r, opening, err := saved.Run.Continue()
+	r, opening, err := saved.Run.Continue(cat)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
@@ -147,6 +147,9 @@ func (s *Session) open(dir string, write func(io.Writer) error) error {
 	}
 	return nil
 }
+
+// Catalog lets clients resolve the names and effects referenced by this session.
+func (s *Session) Catalog() *sim.Catalog { return s.Run.Catalog }
 
 // View and Scout keep both clients on the same projection of the live run.
 // Scouting must never record a move or advance the save.

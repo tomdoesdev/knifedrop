@@ -53,18 +53,18 @@ func effects(files fs.FS) []pickerOption {
 	return all
 }
 
-func (b *builder) classes() ([]class, error) {
+func (b *builder) classes(cat *sim.Catalog) ([]class, error) {
 	written, wrong := findBlocks(b.files(), "class")
 	fragments, worse := findBlocks(b.files(), "fragment")
 	if err := errors.Join(wrong, worse); err != nil {
 		return nil, err
 	}
 	var all []class
-	for _, c := range sim.Classes() {
-		one := written[string(c.ID)].class(c)
-		for _, id := range c.ID.Fragments() {
+	for _, c := range cat.Classes() {
+		one := written[string(c.ID)].class(cat, c)
+		for _, id := range c.ID.Fragments(cat) {
 			f := fragments[string(id)].fragment()
-			f.Says = id.Kind().Text
+			f.Says = id.Kind(cat).Text
 			one.Fragments = append(one.Fragments, f)
 			one.Was += "\n" + f.Lua
 		}
@@ -73,10 +73,10 @@ func (b *builder) classes() ([]class, error) {
 	return all, nil
 }
 
-func (b block) class(c sim.Class) class {
+func (b block) class(cat *sim.Catalog, c sim.Class) class {
 	one := class{
 		Draft:     classDraft{ID: string(c.ID), Name: c.Name, Text: c.Text, Always: []strength{}, Fragments: []fragmentDraft{}, Gone: []string{}},
-		Fragments: []fragment{}, File: b.file, Always: c.Always, Cards: append([]sim.CardID{}, c.ID.Cards()...), Elites: elitesOf(c.ID), Was: b.text,
+		Fragments: []fragment{}, File: b.file, Always: c.Always, Cards: append([]sim.CardID{}, c.ID.Cards(cat)...), Elites: elitesOf(cat, c.ID), Was: b.text,
 	}
 	always, err := b.always()
 	if err != nil {
@@ -87,10 +87,10 @@ func (b block) class(c sim.Class) class {
 	return one
 }
 
-func elitesOf(id sim.ClassID) []string {
+func elitesOf(cat *sim.Catalog, id sim.ClassID) []string {
 	all := []string{}
-	for _, card := range sim.EveryDelveCard() {
-		if k := card.Kind(); slices.Contains(k.Classes, id) {
+	for _, card := range cat.EveryDelveCard() {
+		if k := card.Kind(cat); slices.Contains(k.Classes, id) {
 			all = append(all, k.Name)
 		}
 	}
@@ -173,14 +173,14 @@ func (b *builder) tryClass(d classDraft, was string) (*classTrial, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer sim.Current().Activate()
-	if _, err := b.load(t.files, b.prices()); err != nil {
+	prices, err := b.load(t.files, b.prices())
+	if err != nil {
 		t.Problem = err.Error()
 		return t, nil
 	}
-	t.Always = sim.ClassID(d.ID).Kind().Always
+	t.Always = sim.ClassID(d.ID).Kind(prices.Catalog).Always
 	for _, f := range d.Fragments {
-		t.Says[f.ID] = sim.FragmentID(t.real[f.ID]).Kind().Text
+		t.Says[f.ID] = sim.FragmentID(t.real[f.ID]).Kind(prices.Catalog).Text
 	}
 	return t, nil
 }
@@ -201,10 +201,11 @@ var errClassMoved = errors.New("this class has changed in its files since you op
 
 // changeClass works out every line that would change.
 func (b *builder) changeClass(d classDraft, was string) (*classTrial, error) {
-	if _, err := b.load(b.files(), b.prices()); err != nil {
+	prices, err := b.load(b.files(), b.prices())
+	if err != nil {
 		return nil, err
 	}
-	all, err := b.classes()
+	all, err := b.classes(prices.Catalog)
 	if err != nil {
 		return nil, err
 	}

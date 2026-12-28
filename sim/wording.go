@@ -248,9 +248,9 @@ func (f *Fight) doing(e Enemy) string {
 		looks = m.WindsUp + ": "
 	}
 	if m.Prepares != "" {
-		return looks + m.preparing()
+		return looks + m.preparing(f.Catalog)
 	}
-	return looks + m.hitting(f.damageFrom(e, m))
+	return looks + m.hitting(f.Catalog, f.damageFrom(e, m))
 }
 
 // when is how long is left, unless it lands as soon as it can.
@@ -261,25 +261,25 @@ func (e Enemy) when() string {
 	return fmt.Sprintf(" in %d turns", e.left)
 }
 
-func (m Move) preparing() string {
-	return strings.TrimSuffix(m.Prepares+": "+strings.Join(m.landing(), ", "), ": ")
+func (m Move) preparing(cat *Catalog) string {
+	return strings.TrimSuffix(m.Prepares+": "+strings.Join(m.landing(cat), ", "), ": ")
 }
 
 // landing is what else it does, whether or not it gets past your block.
-func (m Move) landing() []string {
-	does := project(m.lands, func(do deed) string { return do.lands(&loaded.content) })
+func (m Move) landing(cat *Catalog) []string {
+	does := project(m.lands, func(do deed) string { return do.lands(&cat.content) })
 	if m.text != "" {
 		does = append(does, m.text)
 	}
 	return does
 }
 
-func (m Move) hitting(damage int) string {
+func (m Move) hitting(cat *Catalog, damage int) string {
 	plan := fmt.Sprintf("hits for %d", damage)
 	for _, do := range m.hits {
-		plan += do.hits(&loaded.content)
+		plan += do.hits(&cat.content)
 	}
-	for _, does := range m.landing() {
+	for _, does := range m.landing(cat) {
 		plan += ", " + does
 	}
 	return plan

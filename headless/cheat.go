@@ -14,7 +14,7 @@ func (l Line) cheat(r *sim.Run) (sim.Command, error) {
 	c := sim.Cheat{Do: l.Cheat.Do, ID: l.Cheat.ID, To: l.Cheat.To}
 	if l.Cheat.On != "" {
 		cards := append(append([]sim.Card{}, r.Cards...), r.Added...)
-		i, err := l.Cheat.On.in("deck", cards)
+		i, err := l.Cheat.On.in(r.Catalog, "deck", cards)
 		if err != nil {
 			return sim.Command{}, err
 		}

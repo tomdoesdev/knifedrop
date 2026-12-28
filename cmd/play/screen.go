@@ -16,7 +16,8 @@ import (
 // way you'd type it.
 type screen struct {
 	io.Writer
-	v player.View
+	v       player.View
+	catalog *sim.Catalog // the same definitions used by the run
 }
 
 func (s screen) say(format string, args ...any) { fmt.Fprintf(s, format+"\n", args...) }

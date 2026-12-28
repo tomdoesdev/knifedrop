@@ -14,11 +14,18 @@ import (
 	"knifedrop/sim"
 )
 
-func load(t *testing.T) *look.Look {
+// Only tests comparing artwork against shipped definitions need game content.
+func content(t *testing.T) *sim.Catalog {
 	t.Helper()
-	if err := sim.Load(os.DirFS("../assets/content")); err != nil {
+	catalog, err := sim.Compile(os.DirFS("../assets/content"))
+	if err != nil {
 		t.Fatal(err)
 	}
+	return catalog
+}
+
+func load(t *testing.T) *look.Look {
+	t.Helper()
 	l, err := look.Load(os.DirFS("../assets/look"))
 	if err != nil {
 		t.Fatal(err)
@@ -28,15 +35,15 @@ func load(t *testing.T) *look.Look {
 
 // Pictures can be missing, and the game still works. This is so we find out.
 func TestEverythingIsDrawn(t *testing.T) {
-	l := load(t)
+	l, catalog := load(t), content(t)
 	var want []string
 	for _, means := range sim.Meanings() {
 		want = append(want, "symbols/"+means+".png")
 	}
-	for _, id := range sim.EveryAura() {
+	for _, id := range catalog.EveryAura() {
 		want = append(want, "coins/"+string(id)+".png")
 	}
-	for _, id := range placeable() {
+	for _, id := range placeable(catalog) {
 		want = append(want, "placed/"+string(id)+".png")
 	}
 	for _, name := range l.EffectPictures() {
@@ -52,11 +59,11 @@ func TestEverythingIsDrawn(t *testing.T) {
 // A card can be played before it's drawn, because it gets a picture that's obviously not its own.
 // To see which cards those are, run: go test ./look -run Undrawn -v
 func TestUndrawnCardsHaveAPlaceholder(t *testing.T) {
-	l := load(t)
+	l, catalog := load(t), content(t)
 	if !l.Has(look.NoPicture + ".png") {
 		t.Errorf("there's no picture called %s.png", look.NoPicture)
 	}
-	for _, id := range sim.EveryCard() {
+	for _, id := range catalog.EveryCard() {
 		if !l.Has("cards/" + string(id) + ".png") {
 			t.Logf("%s hasn't been drawn yet", id)
 		}
@@ -64,17 +71,17 @@ func TestUndrawnCardsHaveAPlaceholder(t *testing.T) {
 }
 
 // placeable is every card you can put in the line.
-func placeable() []sim.CardID {
-	return slices.DeleteFunc(sim.EveryCard(), func(id sim.CardID) bool { return !id.Kind().Sets() })
+func placeable(catalog *sim.Catalog) []sim.CardID {
+	return slices.DeleteFunc(catalog.EveryCard(), func(id sim.CardID) bool { return !id.Kind(catalog).Sets() })
 }
 
 func TestEveryoneIsAPuppet(t *testing.T) {
-	l := load(t)
+	l, catalog := load(t), content(t)
 	who := []string{}
-	for _, a := range sim.Adventurers() {
+	for _, a := range catalog.Adventurers() {
 		who = append(who, string(a.ID))
 	}
-	for _, id := range sim.EveryEnemy() {
+	for _, id := range catalog.EveryEnemy() {
 		who = append(who, string(id))
 	}
 	for _, id := range who {
@@ -85,9 +92,9 @@ func TestEveryoneIsAPuppet(t *testing.T) {
 }
 
 func TestClipsUsePosesThatExist(t *testing.T) {
-	l := load(t)
+	l, catalog := load(t), content(t)
 	who := []string{"skeleton"}
-	for _, a := range sim.Adventurers() {
+	for _, a := range catalog.Adventurers() {
 		who = append(who, string(a.ID))
 	}
 	for _, id := range who {
@@ -112,18 +119,18 @@ func checkClip(t *testing.T, p *look.Puppet, name string, clip look.Clip) {
 
 // Nothing in the folder is left over from something that's gone.
 func TestPicturesBelongToSomething(t *testing.T) {
-	l := load(t)
+	l, catalog := load(t), content(t)
 	known := map[string]bool{}
-	for _, id := range sim.EveryAura() {
+	for _, id := range catalog.EveryAura() {
 		known["coins/"+string(id)] = true
 	}
-	for _, id := range sim.EveryCard() {
+	for _, id := range catalog.EveryCard() {
 		known["cards/"+string(id)] = true
 	}
-	for _, id := range placeable() {
+	for _, id := range placeable(catalog) {
 		known["placed/"+string(id)] = true
 	}
-	for _, card := range sim.DelveCards() {
+	for _, card := range catalog.DelveCards() {
 		known["board/"+string(card.ID)] = true
 	}
 	for _, name := range slices.Concat(

@@ -37,7 +37,8 @@ func TestInvalidDescriptions(t *testing.T) {
 // Only the first hit gets what lasts until your next attack. Vulnerability belongs to one particular
 // target and should disappear from the description as soon as we aim away.
 func TestFlurryDescription(t *testing.T) {
-	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1))
+	cat := testCatalog()
+	f := cat.fightWith(cat.NewEnemy("debug_ogre", 0), cat.NewEnemy("debug_ogre", 1))
 	f.giveAura(You, "fierce", 3, Term{Until: untilAttack})
 	f.giveAura(You, "fierce", 2, Term{})
 	f.giveAura(f.Enemies[0].num, "vulnerability", 3, Term{Until: untilHit})
@@ -53,7 +54,7 @@ func TestFlurryDescription(t *testing.T) {
 			t.Errorf("at %d: %s, lost %v", at, words.String(), lost)
 		}
 	}
-	if got := card.Kind().Description.String(); got != "Deal 3×1 damage." {
+	if got := card.Kind(cat).Description.String(); got != "Deal 3×1 damage." {
 		t.Fatal("preview changed the deck: " + got)
 	}
 }
@@ -75,7 +76,7 @@ func TestBonusQuantities(t *testing.T) {
 		{"debug_draw", SignDrawing, false},
 		{"debug_recover_and_end", SignExerting, false},
 	} {
-		k := test.card.Kind()
+		k := test.card.Kind(testCatalog())
 		span, ok := find(slices.Concat(k.Description, k.Critical), func(s Span) bool { return s.Icon == test.icon })
 		check.ErrorIf(t, !ok || span.Boosted != test.bonus, "%s: expected %s with bonus=%t, got %+v", test.card, test.icon, test.bonus, span)
 	}

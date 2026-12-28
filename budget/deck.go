@@ -128,19 +128,19 @@ func (p *Prices) scorable(ids []sim.CardID) []Score {
 
 // ScoreDeck works out everything about a deck that you can without playing it.
 func (p *Prices) ScoreDeck(d Deck, r Rules) DeckScore {
-	recovery := d.Adventurer.Kind().Recovery
+	recovery := d.Adventurer.Kind(p.Catalog).Recovery
 	cards := p.scorable(d.Cards)
 	turn := paceOf(cards, recovery)
 	s := DeckScore{
 		Size: len(d.Cards), Cost: turn.cost, Draw: turn.draw, Plays: turn.plays,
-		Points: turn.points(), Budget: p.turnBudget(recovery), Combos: combos(d.Cards),
+		Points: turn.points(), Budget: p.turnBudget(recovery), Combos: p.combos(d.Cards),
 	}
 	if s.Verdict = Unknown; len(cards) > 0 {
 		s.Percent = new(100 * s.Points / s.Budget)
 		s.Verdict = p.band(*s.Percent)
 		s.Short = short(turn.cost, recovery)
 	}
-	s.balance(d.Cards, r)
+	s.balance(p.Catalog, d.Cards, r)
 	s.Cards = p.links(d, r)
 	return s
 }
@@ -158,9 +158,9 @@ func short(cost float64, recovery int) string {
 }
 
 // balance is how many cards attack and defend, and how likely you are to start without one.
-func (s *DeckScore) balance(cards []sim.CardID, r Rules) {
+func (s *DeckScore) balance(cat *sim.Catalog, cards []sim.CardID, r Rules) {
 	for _, id := range cards {
-		k := id.Kind()
+		k := id.Kind(cat)
 		if k.CountsAs(sim.Attack) {
 			s.Attack++
 		}
@@ -222,7 +222,7 @@ func (p *Prices) Since(was, is Deck) *Shift {
 	if len(before) == 0 || len(after) == 0 || was.Adventurer != is.Adventurer {
 		return nil
 	}
-	recovery := is.Adventurer.Kind().Recovery
+	recovery := is.Adventurer.Kind(p.Catalog).Recovery
 	return new(shift(paceOf(before, recovery), paceOf(after, recovery), p.turnBudget(recovery)))
 }
 
@@ -247,9 +247,9 @@ func shift(was, is pace, budget float64) Shift {
 }
 
 // combos is every chain a deck can finish.
-func combos(cards []sim.CardID) []Combo {
+func (p *Prices) combos(cards []sim.CardID) []Combo {
 	all := []Combo{}
-	for _, chain := range sim.EveryChain() {
+	for _, chain := range p.Catalog.EveryChain() {
 		if chance := chanceOfAll(cards, chain.Cards); chance > 0 {
 			all = append(all, Combo{chain.Cards, chain.Earns, chance})
 		}

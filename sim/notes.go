@@ -30,10 +30,10 @@ var explained = map[string]Note{
 }
 
 // Notes explains everything in some signs that needs it, once each.
-func Notes(lines []Signs) []Note {
+func (cat *Catalog) Notes(lines []Signs) []Note {
 	notes := []Note{}
 	for _, s := range slices.Concat(lines...) {
-		n, ok := s.note()
+		n, ok := s.note(cat)
 		if ok && !slices.ContainsFunc(notes, func(o Note) bool { return o.Name == n.Name }) {
 			notes = append(notes, n)
 		}
@@ -41,9 +41,9 @@ func Notes(lines []Signs) []Note {
 	return notes
 }
 
-func (s Sign) note() (Note, bool) {
+func (s Sign) note(cat *Catalog) (Note, bool) {
 	if s.Coin {
-		a := AuraID(s.Means).Kind()
+		a := AuraID(s.Means).Kind(cat)
 		return Note{Sign: s, Name: a.Name, Text: a.words(a.stacksIn(s), s.On), Lasts: strings.TrimSpace(Term{Turns: s.Turns, Until: s.Until}.words())}, true
 	}
 	n, ok := explained[s.Means]
@@ -53,9 +53,9 @@ func (s Sign) note() (Note, bool) {
 
 // Explained is what a card does, and what that means, for anywhere there's only room for a
 // sentence.
-func (c CardKind) Explained() string {
+func (c CardKind) Explained(cat *Catalog) string {
 	text := c.Text
-	for _, n := range slices.Concat(c.KeywordNotes(), Notes(c.Signs)) {
+	for _, n := range slices.Concat(c.KeywordNotes(), cat.Notes(c.Signs)) {
 		text += ". " + n.Name + ": " + n.Whole()
 	}
 	return text

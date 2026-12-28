@@ -47,10 +47,10 @@ func TestEverythingMakesASound(t *testing.T) {
 	}
 	a.hearAura(sim.Event{Who: sim.You, Aura: "a new one"}, sim.Sign{Good: true})
 	a.hearAura(sim.Event{Who: sim.You, Aura: "a new one"}, sim.Sign{})
-	for _, id := range sim.EveryCard() {
+	for _, id := range a.catalog.EveryCard() {
 		a.hearCard(id)
 	}
-	for _, id := range sim.EveryEnemy() {
+	for _, id := range a.catalog.EveryEnemy() {
 		a.hear("people/" + string(id))
 	}
 	for name := range hushes {
@@ -89,12 +89,13 @@ func TestEveryMovementMakesASound(t *testing.T) {
 // Nothing in the folder is left over from something that's gone.
 func TestSoundsBelongToSomething(t *testing.T) {
 	known := map[string]bool{}
-	for _, e := range newTestApp(t).kit.look.Effects() {
+	a := newTestApp(t)
+	for _, e := range a.kit.look.Effects() {
 		known[e.Sound] = true
 	}
-	namedAfter(known, "cards/", sim.EveryCard())
-	namedAfter(known, "auras/", sim.EveryAura())
-	namedAfter(known, "people/", sim.EveryEnemy())
+	namedAfter(known, "cards/", a.catalog.EveryCard())
+	namedAfter(known, "auras/", a.catalog.EveryAura())
+	namedAfter(known, "people/", a.catalog.EveryEnemy())
 	namedAfter(known, "types/", []sim.DamageType{sim.Physical, sim.Fire, sim.Poison, sim.TrueDamage})
 	code := gameCode(t)
 	for name := range newLibrary(t).effects {
@@ -127,7 +128,7 @@ func TestAWholeRunHasSound(t *testing.T) {
 	t.Cleanup(func() { delete(stopSigns, "debug_camp") })
 	lib := newLibrary(t)
 	first, rest := steps(t)
-	s, err := session.New(a.dir, *first.Run)
+	s, err := session.New(a.catalog, a.dir, *first.Run)
 	check.NoError(t, err)
 	a.enter(s)
 	var heard []string

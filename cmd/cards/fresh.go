@@ -36,9 +36,9 @@ type giver struct {
 	Plays bool   `json:"plays"` // you can start as one, so it has a deck
 }
 
-func givers() []giver {
+func givers(cat *sim.Catalog) []giver {
 	all := []giver{}
-	for _, c := range sim.Classes() {
+	for _, c := range cat.Classes() {
 		all = append(all, giver{string(c.ID), c.Name, classOption(c).Says, len(c.Deck) > 0})
 	}
 	return all

@@ -7,43 +7,43 @@ import (
 
 // Text is what a card does at its level, for the player. It's worked out from the
 // card's numbers, so it can't be wrong about them.
-func (c *DelveCard) Text() string {
+func (c *DelveCard) Text(cat *Catalog) string {
 	var s sentences
-	k := c.Kind()
+	k := c.Kind(cat)
 	s.say(k.Says != "", "the reward depends on the danger of the last fight before it, or the first fight after it if there was none: %s", k.Says)
-	s.monsters(c)
-	s.reaching(c)
+	s.monsters(cat, c)
+	s.reaching(cat, c)
 	if k.Becomes != "" {
-		s.say(true, "afterwards, this becomes %s", article(k.Becomes.Kind().Name))
+		s.say(true, "afterwards, this becomes %s", article(k.Becomes.Kind(cat).Name))
 	}
 	return s.text()
 }
 
 // Summary is the short text on a dungeon card. Keep the main outcome
 // prominent and leave conditional rewards for the full tip.
-func (c *DelveCard) Summary() string {
-	k := c.Kind()
+func (c *DelveCard) Summary(cat *Catalog) string {
+	k := c.Kind(cat)
 	switch {
 	case k.Says != "":
 		main, _, _ := strings.Cut(k.Says, ". ")
 		return capital(main) + ". Dangerous fights give more."
 	case k.fights():
 		var line sentences
-		line.monsters(c)
+		line.monsters(cat, c)
 		return line.text()
 	}
 	var line sentences
-	line.reaching(c)
+	line.reaching(cat, c)
 	if len(line) == 0 {
-		return c.Text()
+		return c.Text(cat)
 	}
 	return line.text()
 }
 
 // said is a whole list, in one sentence.
-func said(all []rowDeed, level int) string {
+func said(cat *Catalog, all []rowDeed, level int) string {
 	var s sentences
-	s.tell(all, level, happening)
+	s.tell(all, level, cat.happening)
 	return strings.Join(s, ", ")
 }
 
@@ -73,52 +73,54 @@ func (s *sentences) tell(all []rowDeed, level int, say func(r rowDeed, n int) st
 
 // These are the ways to say it. There's one for each kind of list.
 
-func happening(r rowDeed, n int) string {
+func (cat *Catalog) happening(r rowDeed, n int) string {
 	if r.on == youHave {
-		return "you get " + r.meaning(n)
+		return "you get " + r.meaning(cat, n)
 	}
 	return r.say(n)
 }
-func levelled(r rowDeed, n int) string { return pick(r.leader, "one has ", "each has ") + r.meaning(n) }
+func (cat *Catalog) levelled(r rowDeed, n int) string {
+	return pick(r.leader, "one has ", "each has ") + r.meaning(cat, n)
+}
 
 // number is for anything that only matters if it's more than nothing.
 func (s *sentences) number(format string, n int) { s.say(n > 0, format, n) }
 
 // stacked is an aura's name in the middle of a sentence, and how many there are.
-func (id AuraID) stacked(n int) string {
-	return counted(id.Kind().Name, n)
+func (id AuraID) stacked(cat *Catalog, n int) string {
+	return counted(id.Kind(cat).Name, n)
 }
 
 // monsters is who you'd fight.
-func (s *sentences) monsters(c *DelveCard) {
-	k := c.Kind()
+func (s *sentences) monsters(cat *Catalog, c *DelveCard) {
+	k := c.Kind(cat)
 	if k.fights() {
-		names := project(c.Who(), func(id EnemyID) string { return NewEnemy(id, 0).Name() })
+		names := project(c.Who(cat), func(id EnemyID) string { return cat.NewEnemy(id, 0).Name() })
 		s.say(true, "fight: %s", together(names))
 	}
-	s.tell(k.gained(c.Level), c.Level, levelled)
+	s.tell(k.gained(c.Level), c.Level, cat.levelled)
 }
 
 // reaching is what happens when you get to it, and what it's worth.
-func (s *sentences) reaching(c *DelveCard) {
-	k := c.Kind()
+func (s *sentences) reaching(cat *Catalog, c *DelveCard) {
+	k := c.Kind(cat)
 	at := func(l Levels) int { return l.At(c.Level) }
-	s.tell(k.onReach, c.Level, happening)
-	s.tell(k.onPast, c.Level, happening)
+	s.tell(k.onReach, c.Level, cat.happening)
+	s.tell(k.onPast, c.Level, cat.happening)
 	s.number("items to find: %d", at(k.Items))
 	if n := at(k.Collars); n > 0 {
-		s.say(true, "%s", Collared(n))
+		s.say(true, "%s", cat.Collared(n))
 	}
-	s.tell(k.onNextFight, c.Level, func(r rowDeed, n int) string { return "in the next fight, " + levelled(r, n) })
+	s.tell(k.onNextFight, c.Level, func(r rowDeed, n int) string { return "in the next fight, " + cat.levelled(r, n) })
 }
 
 // Rouses is what reaching a level of threat does to every monster, for the player.
-func Rouses(seen int) string {
+func (cat *Catalog) Rouses(seen int) string {
 	if seen > mostSeen {
 		return "the Keeper comes"
 	}
 	var newMonsters []string
-	for _, k := range DelveCards() {
+	for _, k := range cat.DelveCards() {
 		if k.Appears(seen) && !k.Appears(seen-1) {
 			newMonsters = append(newMonsters, article(k.Name))
 		}
@@ -155,14 +157,14 @@ func (c Clash) Names() string {
 }
 
 // Text is what a stop on the map is for, on a level of the dungeon.
-func (k StopKind) Text(level int) string {
+func (k StopKind) Text(cat *Catalog, level int) string {
 	var s sentences
 	s.say(k.Says != "", "%s", strings.TrimSuffix(k.Says, "."))
 	for _, r := range k.onArrive {
 		s.say(r.here != "", "%s", r.here)
 	}
 	if k.Guard != "" {
-		s.say(true, "a level %d %s guards it. Higher threat can make it a higher level", guardLevel(level), k.Guard.Kind().Name)
+		s.say(true, "a level %d %s guards it. Higher threat can make it a higher level", guardLevel(level), k.Guard.Kind(cat).Name)
 	}
 	found, costs := gives(k.onArrive, level, false), gives(k.onArrive, level, true)
 	s.say(found != "", "you find %s", found)

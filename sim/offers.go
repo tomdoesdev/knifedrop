@@ -66,17 +66,17 @@ func (v *Visit) clone() *Visit {
 }
 
 // Kind is the offer a ware is for.
-func (v *Visit) Kind(i int) Offer { return v.Stop.Kind().Offers[v.Wares[i].Offer] }
+func (v *Visit) Kind(cat *Catalog, i int) Offer { return v.Stop.Kind(cat).Offers[v.Wares[i].Offer] }
 
 // Says is what an offer does, in words.
-func (o Offer) Says(level int) string { return said(o.does, level) }
+func (o Offer) Says(cat *Catalog, level int) string { return said(cat, o.does, level) }
 
 // Signs is the same, without them.
-func (o Offer) Signs(level int) []Signs {
+func (o Offer) Signs(cat *Catalog, level int) []Signs {
 	if o.stock != "" {
 		return []Signs{means(stockSigns[o.stock])}
 	}
-	return showsOf(o.does, level)
+	return showsOf(cat, o.does, level)
 }
 
 var stockSigns = map[string]string{"cards": SignAnyCard, "items": SignItems}
@@ -117,7 +117,7 @@ var stocks = map[string]func(*delver, Offer) []CardID{
 	"cards": func(v *delver, o Offer) []CardID {
 		var all []CardID
 		for _, id := range v.Classes() {
-			all = append(all, id.Cards()...)
+			all = append(all, id.Cards(v.Catalog)...)
 		}
 		return someOf(v, all, nil, o.count)
 	},
@@ -139,7 +139,7 @@ func (r *Run) Price(ware, num int) int {
 }
 
 func (d *Delve) price(p *Person, c Command) int {
-	o := d.Visit.Kind(c.Index)
+	o := d.Visit.Kind(d.Catalog, c.Index)
 	if o.price == nil {
 		return o.cost
 	}
@@ -169,7 +169,7 @@ func (d *Delve) canTake(p *Person, c Command) error {
 	if len(c.Give) > 0 {
 		return d.canSwap(p, c)
 	}
-	if err := d.Visit.Kind(c.Index).suits(d, p, c); err != nil {
+	if err := d.Visit.Kind(d.Catalog, c.Index).suits(d, p, c); err != nil {
 		return err
 	}
 	return errorIf(d.price(p, c) > p.Memories, ErrMemories)
@@ -177,7 +177,7 @@ func (d *Delve) canTake(p *Person, c Command) error {
 
 // sells is whether there's any left, for you.
 func (d *Delve) sells(i int) error {
-	picks, o := d.Visit.Stop.Kind().Picks, d.Visit.Kind(i)
+	picks, o := d.Visit.Stop.Kind(d.Catalog).Picks, d.Visit.Kind(d.Catalog, i)
 	switch {
 	case picks > 0 && d.Visit.Taken >= picks:
 		return ErrTakenHere
@@ -202,7 +202,7 @@ func (o Offer) suits(d *Delve, p *Person, c Command) error {
 // takeOffer pays for something, and then gives it to you.
 func (v *delver) takeOffer(c Command) {
 	d := v.Delve
-	o, price := d.Visit.Kind(c.Index), d.price(v.Person, c)
+	o, price := d.Visit.Kind(v.Catalog, c.Index), d.price(v.Person, c)
 	if len(c.Give) > 0 {
 		v.drop(c.Give)
 		price = 0
@@ -234,8 +234,8 @@ func (d *Delve) visitCommands(p *Person) []Command {
 	}
 	var all []Command
 	for i := range d.Visit.Wares {
-		all = append(all, p.waysToTake(i, d.Visit.Kind(i).Needs())...)
-		all = append(all, p.waysToSwap(i, d.Visit.Kind(i))...)
+		all = append(all, p.waysToTake(i, d.Visit.Kind(d.Catalog, i).Needs())...)
+		all = append(all, p.waysToSwap(i, d.Visit.Kind(d.Catalog, i))...)
 	}
 	return all
 }
@@ -268,9 +268,9 @@ func canStar(_ *Delve, p *Person, c Command) error {
 	switch {
 	case i < 0:
 		return ErrWhichCard
-	case p.Cards[i].Kind().Item():
+	case p.Cards[i].Kind(p.Catalog).Item():
 		return ErrOnlyCopies
-	case p.Cards[i].Stars() >= p.Cards[i].ID.Kind().MostStars():
+	case p.Cards[i].Stars() >= p.Cards[i].ID.Kind(p.Catalog).MostStars():
 		return ErrNoStar
 	}
 	return nil
@@ -280,7 +280,7 @@ func (v *delver) addStar(m passing) {
 	i := v.ownCard(m.chose.Num)
 	v.Cards = slices.Clone(v.Cards) // the last fight's copies share it
 	v.Cards[i].Upgrades++
-	v.emit(starred(v.Cards[i]))
+	v.emit(starred(v.Catalog, v.Cards[i]))
 }
 
 func canForget(_ *Delve, p *Person, c Command) error {
@@ -290,7 +290,7 @@ func canForget(_ *Delve, p *Person, c Command) error {
 		return ErrWhichCard
 	case slices.Contains(p.Worn, c.Num):
 		return ErrWearing
-	case p.Cards[i].Kind().attack() && p.attacks() == 1:
+	case p.Cards[i].Kind(p.Catalog).attack() && p.attacks() == 1:
 		return ErrLastAttack
 	}
 	return nil
@@ -306,7 +306,7 @@ func (v *delver) forgetCard(m passing) {
 	if card.Fragment != "" {
 		v.Fragments = append(slices.Clone(v.Fragments), card.Fragment)
 	}
-	v.emit(cardEvent(CardForgotten, card))
+	v.emit(cardEvent(v.Catalog, CardForgotten, card))
 }
 
 func canCopy(_ *Delve, p *Person, c Command) error {
@@ -333,7 +333,7 @@ func (v *delver) gainImbueSlots(n int) {
 func (v *delver) sleep() {
 	v.emit(Event{Kind: Rested})
 	for _, id := range v.forget(atRest) {
-		v.emit(Event{Kind: AuraEnded, Aura: id, Text: id.Kind().Name})
+		v.emit(Event{Kind: AuraEnded, Aura: id, Text: id.Kind(v.Catalog).Name})
 	}
 }
 
@@ -390,24 +390,24 @@ func (o *Offer) readStock(d *definition) {
 }
 
 // check makes sure that a saved visit still matches what the stop offers.
-func (v *Visit) check() error {
+func (v *Visit) check(cat *Catalog) error {
 	if v == nil {
 		return nil
 	}
 	broken := errors.New("this save has a broken stop")
-	if !v.Stop.Known() {
+	if !v.Stop.Known(cat) {
 		return broken
 	}
-	if offers := v.Stop.Kind().Offers; slices.ContainsFunc(v.Wares, func(w Ware) bool { return !w.fits(offers) }) {
+	if offers := v.Stop.Kind(cat).Offers; slices.ContainsFunc(v.Wares, func(w Ware) bool { return !w.fits(cat, offers) }) {
 		return broken
 	}
 	return nil
 }
 
 // fits is whether it's really one of these offers, with something to sell if it needs that.
-func (w Ware) fits(offers []Offer) bool {
+func (w Ware) fits(cat *Catalog, offers []Offer) bool {
 	if w.Offer < 0 || w.Offer >= len(offers) || w.Taken < 0 {
 		return false
 	}
-	return (w.Card == "") == (offers[w.Offer].stock == "") && (w.Card == "" || w.Card.Known())
+	return (w.Card == "") == (offers[w.Offer].stock == "") && (w.Card == "" || w.Card.Known(cat))
 }

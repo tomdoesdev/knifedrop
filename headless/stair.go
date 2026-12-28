@@ -10,7 +10,7 @@ import (
 
 // Slot references are one-based like the other client commands. An exact
 // deal lists forks in bottom-up slot order, with one-based target columns.
-func (s DelveSetup) stairStart(start sim.DelveStart, plan sim.DelvePlan) (sim.DelveStart, error) {
+func (s DelveSetup) stairStart(cat *sim.Catalog, start sim.DelveStart, plan sim.DelvePlan) (sim.DelveStart, error) {
 	start.Shape = sim.TheBoard()
 	if s.Shape != nil {
 		start.Shape = *s.Shape
@@ -24,23 +24,23 @@ func (s DelveSetup) stairStart(start sim.DelveStart, plan sim.DelvePlan) (sim.De
 		}
 		return start, nil
 	}
-	return s.exactStair(start, plan)
+	return s.exactStair(cat, start, plan)
 }
 
-func (s DelveSetup) exactStair(start sim.DelveStart, plan sim.DelvePlan) (sim.DelveStart, error) {
+func (s DelveSetup) exactStair(cat *sim.Catalog, start sim.DelveStart, plan sim.DelvePlan) (sim.DelveStart, error) {
 	if s.Level < 0 || s.Level > len(plan.Levels) || len(s.Hand) > sim.StairHand {
 		return start, errors.New("invalid stair setup")
 	}
-	if err := s.fill(&start); err != nil {
+	if err := s.fill(cat, &start); err != nil {
 		return start, err
 	}
-	if !sim.ValidStairCards(start.Hand) || !sim.ValidStairDeck(start.Deck) {
+	if !cat.ValidStairCards(start.Hand) || !cat.ValidStairDeck(start.Deck) {
 		return start, errors.New("invalid stair hand or deck")
 	}
-	return s.readForks(start)
+	return s.readForks(cat, start)
 }
 
-func (s DelveSetup) readForks(start sim.DelveStart) (sim.DelveStart, error) {
+func (s DelveSetup) readForks(cat *sim.Catalog, start sim.DelveStart) (sim.DelveStart, error) {
 	for _, fork := range s.Links {
 		var targets []int
 		for _, j := range fork {
@@ -48,7 +48,7 @@ func (s DelveSetup) readForks(start sim.DelveStart) (sim.DelveStart, error) {
 		}
 		start.Links = append(start.Links, targets)
 	}
-	return start, start.Shape.CheckDeal(start.Row, start.Links)
+	return start, start.Shape.CheckDeal(cat, start.Row, start.Links)
 }
 
 // A replacement can move a board copy into the hand before it is forced.

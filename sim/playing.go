@@ -13,7 +13,7 @@ func (f *Fight) canPlay(c Command) error {
 	switch {
 	case c.Way == Absorb && f.Absorbs(held) == 0:
 		return ErrNotTaken
-	case c.Way == Absorb || held.Kind().Item():
+	case c.Way == Absorb || held.Kind(f.Catalog).Item():
 		return nil // worn from the hand, equipment needs no slot
 	}
 	return f.canPlayCard(f.Kind(held), c)
@@ -38,7 +38,7 @@ func (f *Fight) play(c Command) {
 		return
 	}
 	card := takeOut(&f.Hand, c.Index)
-	played := cardEvent(CardPlayed, card)
+	played := cardEvent(f.Catalog, CardPlayed, card)
 	played.Target = c.Target
 	f.emit(played)
 	target := f.playedTarget(card, c.Target)
@@ -77,7 +77,7 @@ func (f *Fight) useUp(card Card, c Command, target Subject) {
 	if f.Kind(card).attack() {
 		f.attacked() // charge footwork only once, even for a repeated sweep
 	}
-	if do := card.Kind().onPlay; do != nil {
+	if do := card.Kind(f.Catalog).onPlay; do != nil {
 		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 	}
 	f.happens(You, onPlay, moment{candidate: card, them: target, isAttack: f.Kind(card).attack()})
@@ -87,13 +87,13 @@ func (f *Fight) useUp(card Card, c Command, target Subject) {
 func (f *Fight) pushTooFar() {
 	strain := f.newCard(Strain)
 	f.Discard = append(f.Discard, strain)
-	f.emit(cardEvent(Overexerted, strain))
+	f.emit(cardEvent(f.Catalog, Overexerted, strain))
 	f.happens(You, onOverexert, moment{})
 }
 
 // putAway is where a card goes once you've played it.
 func (f *Fight) putAway(card Card) {
-	if card.Kind().Item() {
+	if card.Kind(f.Catalog).Item() {
 		return
 	}
 	k := f.Kind(card)
@@ -101,7 +101,7 @@ func (f *Fight) putAway(card Card) {
 	if k.Has(Purge) {
 		f.Cards = slices.DeleteFunc(slices.Clone(f.Cards), func(c Card) bool { return c.Num == card.Num })
 	}
-	if k.Has(Expend) || k.Has(Purge) || card.Fleeting() {
+	if k.Has(Expend) || k.Has(Purge) || card.Fleeting(f.Catalog) {
 		f.Graveyard = append(f.Graveyard, card)
 		return
 	}
@@ -193,7 +193,7 @@ func (f *Fight) playTwice(card Card, target Rank, why string, again func(Card, R
 	f.repeated = true
 	again(card, target)
 	if len(f.events) > said { // otherwise there was nobody left to hit
-		e := cardEvent(PlayedAgain, card)
+		e := cardEvent(f.Catalog, PlayedAgain, card)
 		e.Text = why
 		f.events = slices.Insert(f.events, said, e)
 	}
@@ -206,7 +206,7 @@ func (f *Fight) canClear(c Command) error {
 	if !within(f.Hand, c.Index) {
 		return ErrNoCard
 	}
-	card := f.Hand[c.Index].Kind()
+	card := f.Hand[c.Index].Kind(f.Catalog)
 	if !card.Negative() {
 		return ErrNotClear
 	}
@@ -224,7 +224,7 @@ func (f *Fight) canPayToClear(card CardKind, c Command) error {
 	if err := f.canGiveUp(c.Discard); err != nil {
 		return err
 	}
-	notAttack := func(i int) bool { return !f.Hand[i].Kind().attack() }
+	notAttack := func(i int) bool { return !f.Hand[i].Kind(f.Catalog).attack() }
 	if len(c.Discard) != card.clearCards+card.clearAttacks || card.clearAttacks > 0 && slices.ContainsFunc(c.Discard, notAttack) {
 		return card.clearCost()
 	}
@@ -237,7 +237,7 @@ func (f *Fight) canGiveUp(cards []int) error {
 		if !within(f.Hand, i) {
 			return ErrNoCard
 		}
-		if slices.Contains(cards[:n], i) || !f.Hand[i].Spare() {
+		if slices.Contains(cards[:n], i) || !f.Hand[i].Spare(f.Catalog) {
 			return ErrBadDiscard
 		}
 	}
@@ -247,7 +247,7 @@ func (f *Fight) canGiveUp(cards []int) error {
 // stillHolding is what cards that get in your way do as your turn ends.
 func (f *Fight) stillHolding() {
 	for _, card := range slices.Clone(f.Hand) {
-		if do := card.Kind().onWait; do != nil {
+		if do := card.Kind(f.Catalog).onWait; do != nil {
 			f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 		}
 	}
@@ -265,7 +265,7 @@ func (f *Fight) discardHand() {
 			kept = append(kept, card)
 		case k.Has(Ethereal):
 			f.Graveyard = append(f.Graveyard, card.afterHolding())
-			f.emit(cardEvent(CardFaded, card))
+			f.emit(cardEvent(f.Catalog, CardFaded, card))
 		case k.Has(Retain):
 			kept = append(kept, card)
 		default:
@@ -363,5 +363,5 @@ func (f *Fight) fleetingBonus() Sum {
 // fleeting is how much of an aura's damage is only for one attack.
 func (f *Fight) fleeting(id AuraID) int {
 	stacks := sumOf(f.grants, func(g grant) int { return countIf(g.on == You && g.aura == id && g.until == untilAttack, g.stacks) })
-	return stacks * id.Kind().adds(DamageDealt)
+	return stacks * id.Kind(f.Catalog).adds(DamageDealt)
 }

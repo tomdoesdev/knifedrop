@@ -18,10 +18,11 @@ type Catalogue struct {
 }
 
 // Everything is the whole game, with each card at some number of stars, or the most it can have.
-func Everything(stars int) Catalogue {
+func Everything(cat *sim.Catalog, stars int) Catalogue {
+	d := display{cat}
 	var all Catalogue
-	for _, id := range sim.EveryCard() {
-		if card := cardWith(id, stars); card.Item {
+	for _, id := range cat.EveryCard() {
+		if card := d.cardWith(id, stars); card.Item {
 			all.Gear = append(all.Gear, card)
 		} else {
 			all.Cards = append(all.Cards, card)
@@ -30,16 +31,17 @@ func Everything(stars int) Catalogue {
 	slices.SortStableFunc(all.Cards, func(a, b DeckCard) int {
 		return cmp.Or(cmp.Compare(a.From, b.From), cmp.Compare(a.Cost, b.Cost), cmp.Compare(a.Name, b.Name))
 	})
-	all.Fragments = list(sim.EveryFragment(), func(f sim.Fragment) Fragment { return fragmentOf(f.ID) })
-	all.Auras = aurasOf(list(sim.EveryAura(), func(id sim.AuraID) sim.AuraOn { return sim.AuraOn{Aura: id.Kind(), Stacks: 1} }))
+	all.Fragments = list(cat.EveryFragment(), func(f sim.Fragment) Fragment { return d.fragmentOf(f.ID) })
+	all.Auras = aurasOf(list(cat.EveryAura(), func(id sim.AuraID) sim.AuraOn { return sim.AuraOn{Aura: id.Kind(cat), Stacks: 1} }))
 	slices.SortStableFunc(all.Auras, func(a, b Aura) int { return cmp.Compare(a.Name, b.Name) })
-	all.Adventurers = list(sim.Adventurers(), viewAdventurer)
-	all.Classes = Classes()
+	all.Adventurers = list(cat.Adventurers(), viewAdventurer)
+	all.Classes = Classes(cat)
 	return all
 }
 
-func cardWith(id sim.CardID, stars int) DeckCard {
-	stars = max(1, min(stars, id.Kind().MostStars()))
-	from := (&sim.Person{}).Source(sim.Card{ID: id, Found: true})
-	return viewDeck(sim.DeckEntry{Card: id, Growth: sim.Growth{Upgrades: stars - 1}, From: from, Count: 1})
+// cardWith shows a reward before it belongs to anyone, both in the menu and in a delve.
+func (d display) cardWith(id sim.CardID, stars int) DeckCard {
+	stars = max(1, min(stars, id.Kind(d.Catalog).MostStars()))
+	from := (&sim.Person{Catalog: d.Catalog}).Source(sim.Card{ID: id, Found: true})
+	return d.viewDeck(sim.DeckEntry{Card: id, Growth: sim.Growth{Upgrades: stars - 1}, From: from, Count: 1})
 }

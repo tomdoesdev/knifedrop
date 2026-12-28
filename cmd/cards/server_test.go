@@ -76,7 +76,7 @@ func TestAskingBadly(t *testing.T) {
 	}
 }
 
-// Trying a card puts it in the rules for a moment. Nobody else should see it there.
+// A preview and the saved project must resolve the same ID independently.
 func TestAskingSideBySide(t *testing.T) {
 	s := serve(t)
 	hit := cardsOf(t, s.builder.Load())["test_hit"]

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -22,7 +23,7 @@ const pictures = "assets/look"
 
 // server answers the page, in the app's window or in a browser.
 type server struct {
-	asking  sync.Mutex              // sim.Load changes the rules for the whole program, so it's 1 question at a time
+	project sync.RWMutex            // a multi-file save must finish before another request reads it
 	builder atomic.Pointer[builder] // nothing until it knows where the project is
 	notes   string                  // the folder for what it remembers, such as your unsaved work
 	choose  func() (string, error)  // asks you for a folder
@@ -68,8 +69,15 @@ func (s *server) answer(q question) answer {
 	if b == nil {
 		return answer{Lost: true, Error: "it doesn't know where your Knifedrop folder is"}
 	}
-	s.asking.Lock()
-	defer s.asking.Unlock()
+	// Each preview compiles its own catalog. Only project edits need
+	// exclusive access, from reading the revision through the final write.
+	if strings.HasPrefix(q.Do, "save") || q.Do == "remove deck" || q.Do == "export" {
+		s.project.Lock()
+		defer s.project.Unlock()
+	} else {
+		s.project.RLock()
+		defer s.project.RUnlock()
+	}
 	return b.answer(q)
 }
 

@@ -50,6 +50,7 @@ type effectShelf struct {
 }
 
 type effectWorkspace struct {
+	catalog  *sim.Catalog // original definitions for decoding the editable snapshot
 	root     *os.Root
 	debug    bool
 	files    fstest.MapFS
@@ -101,20 +102,16 @@ func (b *builder) workshop(q question) (result any, err error) {
 	if err != nil {
 		return nil, err
 	}
-	// Restore the exact catalog the request started with, even if the
-	// draft panics or the project files change while a trial is running.
-	defer sim.Current().Activate()
 	defer func() {
 		if p := recover(); p != nil {
 			err = fmt.Errorf("could not run the effect: %v", p)
 			result = nil
 		}
 	}()
-	catalog, err := w.compile(w.files)
+	w.catalog, err = w.compile(w.files)
 	if err != nil {
 		return nil, err
 	}
-	catalog.Activate()
 	if q.Do == "effects" {
 		return w.shelf(b)
 	}
@@ -131,42 +128,43 @@ func (w effectWorkspace) compile(files fs.FS) (*sim.Catalog, error) {
 var effectSlots = map[string]string{"class": "always", "card": "while_used", "item": "while_worn", "adventurer": "", "aura": "", "fragment": ""}
 
 func (w effectWorkspace) shelf(b *builder) (*effectShelf, error) {
-	p := &effectShelf{Revision: w.revision, Triggers: sim.RuleTriggers(), HolderTriggers: holderTriggers, Auras: auras()}
+	p := &effectShelf{Revision: w.revision, Triggers: sim.RuleTriggers(), HolderTriggers: holderTriggers, Auras: auras(w.catalog)}
 	uses := map[string][]string{}
 	for _, kind := range slices.Sorted(maps.Keys(effectSlots)) {
 		blocks, err := findBlocks(w.files, kind)
 		if err != nil {
 			return nil, err
 		}
-		p.collectOwners(kind, blocks, uses)
+		p.collectOwners(w.catalog, kind, blocks, uses)
 	}
 	all, err := findBlocks(w.files, "effect")
 	if err != nil {
 		return nil, err
 	}
 	for _, id := range slices.Sorted(maps.Keys(all)) {
-		entry := readEntry(id, all[id])
+		entry := readEntry(w.catalog, id, all[id])
 		entry.Uses = uses[id]
 		p.Entries = append(p.Entries, entry)
 	}
-	// Read trial wording only after capturing the editable library. A missing
-	// test project must not prevent inspecting shipped effects.
-	if w.debug || sim.Load(w.files, os.DirFS(filepath.Join(b.home, "scenarios/content"))) == nil {
-		p.trialOptions()
+	// A missing test project must not prevent inspecting shipped effects.
+	if w.debug {
+		p.trialOptions(w.catalog)
+	} else if fixtures, err := sim.Compile(w.files, os.DirFS(filepath.Join(b.home, "scenarios/content"))); err == nil {
+		p.trialOptions(fixtures)
 	}
 	return p, nil
 }
 
-func (p *effectShelf) collectOwners(kind string, blocks map[string]block, uses map[string][]string) {
+func (p *effectShelf) collectOwners(cat *sim.Catalog, kind string, blocks map[string]block, uses map[string][]string) {
 	for _, id := range slices.Sorted(maps.Keys(blocks)) {
 		b := blocks[id]
 		switch kind {
 		case "aura":
-			p.Statuses = append(p.Statuses, auraEntry(id, b))
+			p.Statuses = append(p.Statuses, auraEntry(cat, id, b))
 		case "item", "adventurer":
-			p.Quick = append(p.Quick, quickEntry(kind, id, b))
+			p.Quick = append(p.Quick, quickEntry(cat, kind, id, b))
 		}
-		p.Owners = append(p.Owners, effectOwner{kind, ownerOption(kind, id)})
+		p.Owners = append(p.Owners, effectOwner{kind, ownerOption(cat, kind, id)})
 		list, _ := attached(b, kind)
 		for _, s := range list {
 			uses[s.ID] = append(uses[s.ID], kind+" · "+id)
@@ -274,7 +272,7 @@ func (w effectWorkspace) planEffect(req workshopRequest) (fstest.MapFS, string, 
 	old, exists := all[d.ID]
 	var entry effectEntry
 	if exists {
-		entry = readEntry(d.ID, old)
+		entry = readEntry(w.catalog, d.ID, old)
 	}
 	if entry.Lua != req.Original {
 		return nil, "", errMoved
@@ -353,7 +351,7 @@ func (w effectWorkspace) edit(b *builder, op string, req workshopRequest) (*work
 	if err = w.commit(result.Changes); err != nil {
 		return nil, err
 	}
-	b.played = nil
+	b.played.Clear()
 	return result, nil
 }
 

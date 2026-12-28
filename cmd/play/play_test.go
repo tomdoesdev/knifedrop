@@ -14,20 +14,24 @@ import (
 	"knifedrop/sim"
 )
 
-func TestMain(m *testing.M) {
-	if err := sim.Load(os.DirFS("../../assets/content"), os.DirFS("../../scenarios/content")); err != nil {
-		panic(err)
+// Each test owns its fixtures. A batch of runs can share the same immutable definitions.
+func testCatalog(t *testing.T) *sim.Catalog {
+	t.Helper()
+	catalog, err := sim.Compile(os.DirFS("../../assets/content"), os.DirFS("../../scenarios/content"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	m.Run()
+	return catalog
 }
 
 // Anything you can do can be typed, and whole runs can be played that way. If this
 // fails after adding a command, teach words.go about it before the real game.
 func TestEverythingCanBeTyped(t *testing.T) {
+	catalog := testCatalog(t)
 	tried := map[sim.CommandKind]int{}
 	ended := 0
 	for seed := range uint64(60) {
-		if typeARun(t, seed, tried) {
+		if typeARun(t, catalog, seed, tried) {
 			ended++
 		}
 	}
@@ -48,9 +52,9 @@ func checkTypedKinds(t *testing.T, tried map[sim.CommandKind]int) {
 
 // typeARun plays at random, by typing, and says whether the run ended. It counts
 // each kind of command it tried.
-func typeARun(t *testing.T, seed uint64, tried map[sim.CommandKind]int) bool {
+func typeARun(t *testing.T, catalog *sim.Catalog, seed uint64, tried map[sim.CommandKind]int) bool {
 	t.Helper()
-	s := aRunToType(t, seed)
+	s := aRunToType(t, catalog, seed)
 	luck := rand.New(rand.NewPCG(seed, 3))
 	for range 500 {
 		if s.Run.Outcome != sim.Ongoing {
@@ -65,10 +69,10 @@ func typeARun(t *testing.T, seed uint64, tried map[sim.CommandKind]int) bool {
 }
 
 // aRunToType is a different sort of run for each seed.
-func aRunToType(t *testing.T, seed uint64) *session.Session {
+func aRunToType(t *testing.T, catalog *sim.Catalog, seed uint64) *session.Session {
 	t.Helper()
 	n := int(seed)
-	setup, err := headless.Choice{Delve: []string{"debug_dungeon", "debug_rewards"}[n%2], Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip"}[n/3%2]}.Setup(seed)
+	setup, err := headless.Choice{Delve: []string{"debug_dungeon", "debug_rewards"}[n%2], Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip"}[n/3%2]}.Setup(catalog, seed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +81,7 @@ func aRunToType(t *testing.T, seed uint64) *session.Session {
 	}
 	setup.Class, setup.Fragments, setup.ImbueSlots = "debug_first", []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
 	setup.Memories = 20 // so that there's something to spend at each stop
-	s, err := session.New(t.TempDir(), setup)
+	s, err := session.New(catalog, t.TempDir(), setup)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,8 +183,9 @@ func TestReading(t *testing.T) {
 
 // The screen shows everything you know, and how to do everything you can.
 func TestTheScreenShowsYourChoices(t *testing.T) {
+	catalog := testCatalog(t)
 	for seed := range uint64(12) {
-		s, err := session.Start(t.TempDir(), seed, headless.Choice{Adventurer: "debug_pip"})
+		s, err := session.Start(catalog, t.TempDir(), seed, headless.Choice{Adventurer: "debug_pip"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -195,8 +200,9 @@ func TestTheScreenShowsYourChoices(t *testing.T) {
 func checkScreen(t *testing.T, seed uint64, s *session.Session) {
 	t.Helper()
 	var out strings.Builder
-	v := player.Look(s.Run)
-	screen{&out, v}.draw()
+	view := look(s, &out)
+	view.draw()
+	v := view.v
 	want := []string{fmt.Sprintf("Health %d of %d", v.Health, v.MaxHealth), fmt.Sprintf("Threat %d", v.Threat)}
 	for _, text := range slices.Concat(want, choicesShown(v), fightShown(v), rowShown(v)) {
 		if !strings.Contains(out.String(), text) {
@@ -261,7 +267,7 @@ func wander(t *testing.T, s *session.Session, luck *rand.Rand) {
 // Scouting changes neither the selected prefix nor its physical copies.
 func TestBoardPreview(t *testing.T) {
 	setup := `{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","shape":{"columns":2,"rows":2},"row":["rats","ghouls","skeletons","unknown_memory"],"links":[[1],[2]],"hand":["quiet_corner","rats"]}}}`
-	s, err := session.Replay(t.TempDir(), "fork", strings.NewReader(setup))
+	s, err := session.Replay(testCatalog(t), t.TempDir(), "fork", strings.NewReader(setup))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +287,7 @@ func TestBoardPreview(t *testing.T) {
 // A leading Memory and the rats' own loot both pause for a choice.
 func TestChoosingAnUnknownMemory(t *testing.T) {
 	setup := `{"run":{"seed":1,"deck":["debug_hit"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":2},"links":[[1]],"row":["unknown_memory","rats[debug_rat]"]}}}`
-	s, err := session.Replay(t.TempDir(), "unknown", strings.NewReader(setup))
+	s, err := session.Replay(testCatalog(t), t.TempDir(), "unknown", strings.NewReader(setup))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -311,7 +317,7 @@ func shows(t *testing.T, got string, wants ...string) {
 // typing is what the terminal says, once you've done each of these.
 func typing(t *testing.T, you headless.Bringing, stop string, lines ...headless.Line) string {
 	t.Helper()
-	r, _, err := headless.StartRun(headless.RunSetup{Seed: 1, Bringing: you, Delve: headless.DelveSetup{ID: "debug_dungeon", Path: []string{stop}, Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_passage"}}})
+	r, _, err := headless.StartRun(testCatalog(t), headless.RunSetup{Seed: 1, Bringing: you, Delve: headless.DelveSetup{ID: "debug_dungeon", Path: []string{stop}, Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_passage"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -325,7 +331,7 @@ func typing(t *testing.T, you headless.Bringing, stop string, lines ...headless.
 		}
 	}
 	var out strings.Builder
-	screen{&out, player.Look(r)}.draw()
+	screen{&out, player.Look(r), r.Catalog}.draw()
 	return out.String()
 }
 

@@ -97,18 +97,18 @@ type DelveLevel struct {
 }
 
 // Delves is every dungeon you can explore. That leaves out the ones that are only for tests.
-func Delves() []DelvePlan {
-	return slices.DeleteFunc(slices.Clone(loaded.delves), func(p DelvePlan) bool { return p.debug })
+func (cat *Catalog) Delves() []DelvePlan {
+	return slices.DeleteFunc(slices.Clone(cat.delves), func(p DelvePlan) bool { return p.debug })
 }
 
 // FindDelve looks up a dungeon by its ID.
-func FindDelve(id string) (DelvePlan, bool) {
-	return find(loaded.delves, func(p DelvePlan) bool { return p.ID == id })
+func (cat *Catalog) FindDelve(id string) (DelvePlan, bool) {
+	return find(cat.delves, func(p DelvePlan) bool { return p.ID == id })
 }
 
 // DelveCards is every card there is, in order of its ID.
-func DelveCards() []DelveCardKind {
-	return slices.SortedFunc(maps.Values(loaded.delveCards), func(a, b DelveCardKind) int { return cmp.Compare(a.ID, b.ID) })
+func (cat *Catalog) DelveCards() []DelveCardKind {
+	return slices.SortedFunc(maps.Values(cat.delveCards), func(a, b DelveCardKind) int { return cmp.Compare(a.ID, b.ID) })
 }
 
 // standing is what something you left in the line becomes in the board.
@@ -121,9 +121,11 @@ func (c content) standing(id CardID) (DelveCardID, bool) {
 	return "", false
 }
 
-func (id DelveCardID) Kind() DelveCardKind { return lookup(loaded.delveCards, id, "delve card") }
+func (id DelveCardID) Kind(cat *Catalog) DelveCardKind {
+	return lookup(cat.delveCards, id, "delve card")
+}
 
-func (id DelveCardID) Known() bool { _, ok := loaded.delveCards[id]; return ok }
+func (id DelveCardID) Known(cat *Catalog) bool { _, ok := cat.delveCards[id]; return ok }
 
 // Appears is whether you could meet it, at a level of threat.
 func (k DelveCardKind) Appears(seen int) bool {
@@ -155,21 +157,21 @@ type DelveCard struct {
 	Fixed bool `json:"fixed,omitempty"` // the dungeon's, so you can't move it
 }
 
-func (c *DelveCard) Kind() DelveCardKind { return c.ID.Kind() }
+func (c *DelveCard) Kind(cat *Catalog) DelveCardKind { return c.ID.Kind(cat) }
 
-func (c *DelveCard) Name() string {
-	return c.Kind().Name
+func (c *DelveCard) Name(cat *Catalog) string {
+	return c.Kind(cat).Name
 }
 
 // Who returns the team fixed at deal time, including exact scenario overrides.
-func (c *DelveCard) Who() []EnemyID {
-	if !c.Kind().fights() {
+func (c *DelveCard) Who(cat *Catalog) []EnemyID {
+	if !c.Kind(cat).fights() {
 		return nil
 	}
 	if len(c.Band) > 0 {
 		return c.Band
 	}
-	k := c.Kind()
+	k := c.Kind(cat)
 	if k.Kind == KeeperCard {
 		return k.KeeperTeam
 	}

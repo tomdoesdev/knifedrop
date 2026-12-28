@@ -32,16 +32,16 @@ func (c Card) afterHolding() Card {
 
 // Bonus says whether a card is on top of what you'd usually hold. It doesn't count towards how
 // many cards you can hold, but it can't pay for anything, or get you any breath, either.
-func (c Card) Bonus() bool { return c.Given || c.Extra || c.Fleeting() }
+func (c Card) Bonus(cat *Catalog) bool { return c.Given || c.Extra || c.Fleeting(cat) }
 
 // Spare says whether you can discard it when you choose to.
-func (c Card) Spare() bool { return !c.Bonus() && c.Kind().spare() }
+func (c Card) Spare(cat *Catalog) bool { return !c.Bonus(cat) && c.Kind(cat).spare() }
 
 // UsesLeft is how many more times you could use an item this fight.
-func (c Card) UsesLeft() int { return c.Kind().Charges - c.Spent }
+func (c Card) UsesLeft(cat *Catalog) int { return c.Kind(cat).Charges - c.Spent }
 
 // Kind is what this copy does, with its stars, and what its memory fragment gives it.
-func (c Card) Kind() CardKind { return c.of(c.ID) }
+func (c Card) Kind(cat *Catalog) CardKind { return c.of(cat, c.ID) }
 
 func (c Card) String() string { return string(c.ID) }
 
@@ -229,10 +229,10 @@ func (c CardKind) attack() bool {
 }
 
 // Kind looks up a card's definition.
-func (id CardID) Kind() CardKind { return lookup(loaded.cards, id, "card") }
+func (id CardID) Kind(cat *Catalog) CardKind { return lookup(cat.cards, id, "card") }
 
 // Known says whether there's a card with this ID.
-func (id CardID) Known() bool { _, ok := loaded.cards[id]; return ok }
+func (id CardID) Known(cat *Catalog) bool { _, ok := cat.cards[id]; return ok }
 
 // cardNames is a list of cards, for the player.
 func cardNames(ids []CardID, cards map[CardID]CardKind) string {

@@ -10,10 +10,11 @@ import (
 // Every map can be crossed, whichever way you go. Whatever numbers a dungeon has in Lua, every way
 // through passes as many elites and camps as they say.
 func TestEveryMapWorks(t *testing.T) {
-	for _, plan := range loaded.delves {
+	cat := testCatalog()
+	for _, plan := range cat.delves {
 		for level := range plan.Levels {
 			for seed := range uint64(300) {
-				checkMap(t, seed, mapOfLevel(plan.ID, level+1, seed))
+				checkMap(t, seed, mapOfLevel(cat, plan.ID, level+1, seed))
 			}
 		}
 	}
@@ -21,22 +22,22 @@ func TestEveryMapWorks(t *testing.T) {
 
 // The number of elites is there to be played with, so any number that fits has to work.
 func TestAnyNumberOfElites(t *testing.T) {
-	plan, _ := FindDelve("debug_dungeon")
-	i := slices.IndexFunc(loaded.delves, func(p DelvePlan) bool { return p.ID == plan.ID })
-	was := loaded.delves[i].Levels
-	defer func() { loaded.delves[i].Levels = was }()
+	lib := withContent(t, "")
+	plan, _ := lib.FindDelve("debug_dungeon")
+	i := slices.IndexFunc(lib.delves, func(p DelvePlan) bool { return p.ID == plan.ID })
+	was := lib.delves[i].Levels
 	for elites := range was[0].Map.Steps - was[0].Map.Fights - was[0].Map.Camps + 1 {
-		loaded.delves[i].Levels = slices.Clone(was)
-		loaded.delves[i].Levels[0].Map.Elites = elites
+		lib.delves[i].Levels = slices.Clone(was)
+		lib.delves[i].Levels[0].Map.Elites = elites
 		for seed := range uint64(50) {
-			checkMap(t, seed, mapOfLevel(plan.ID, 1, seed))
+			checkMap(t, seed, mapOfLevel(lib, plan.ID, 1, seed))
 		}
 	}
 }
 
-func mapOfLevel(id string, level int, seed uint64) *Delve {
-	d := &Delve{ID: id, Level: level}
-	newDelver(&Person{Class: "debug_first"}, d, seed).drawMap()
+func mapOfLevel(cat *Catalog, id string, level int, seed uint64) *Delve {
+	d := &Delve{Catalog: cat, ID: id, Level: level}
+	newDelver(&Person{Catalog: cat, Class: "debug_first"}, d, seed).drawMap()
 	return d
 }
 
@@ -45,7 +46,7 @@ func checkMap(t *testing.T, seed uint64, d *Delve) {
 	plan := d.Plan().Levels[d.Level-1].Map
 	reached := map[int]bool{wayIn: true}
 	for i, s := range d.Stops {
-		check.FatalIf(t, !reached[i] || (len(s.Paths) == 0) != s.Kind().Down, "seed %d: stop %d is a dead end, or can't be reached: %+v", seed, i, d.Stops)
+		check.FatalIf(t, !reached[i] || (len(s.Paths) == 0) != s.Kind(d.Catalog).Down, "seed %d: stop %d is a dead end, or can't be reached: %+v", seed, i, d.Stops)
 		checkPaths(t, seed, d, s, reached)
 	}
 	check.FatalIf(t, d.checkMap() != nil || len(d.Stops[wayIn].Paths) < 2, "seed %d: a broken map, or no choice of where to start: %+v", seed, d.Stops)

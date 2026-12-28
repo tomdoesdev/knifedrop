@@ -2,32 +2,35 @@ package sim
 
 import (
 	"fmt"
-	"maps"
 	"math/rand/v2"
 	"os"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 
 	"knifedrop/internal/check"
 )
 
-func TestMain(m *testing.M) {
-	if err := Load(os.DirFS("../assets/content"), os.DirFS("../scenarios/content")); err != nil {
+// Large seeded test suites share read-only fixtures. Tests that add or edit
+// definitions compile their own copy with withContent.
+var testCatalog = sync.OnceValue(func() *Catalog {
+	cat, err := Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"))
+	if err != nil {
 		panic(err)
 	}
-	m.Run()
-}
+	return cat
+})
 
 // fightWith is an ordinary fight, with 50 health and the starting deck.
-func fightWith(enemies ...Enemy) *Fight {
-	f, _ := NewFight(1, Setup{Deck: testDeck(), Health: 50, MaxHealth: 50}, enemies)
+func (cat *Catalog) fightWith(enemies ...Enemy) *Fight {
+	f, _ := cat.NewFight(1, Setup{Deck: testDeck(), Health: 50, MaxHealth: 50}, enemies)
 	return f
 }
 
-func skeletonFight(seed uint64) *Fight {
-	f, _ := NewFight(seed, Setup{Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("debug_skeleton", 0)})
+func (cat *Catalog) skeletonFight(seed uint64) *Fight {
+	f, _ := cat.NewFight(seed, Setup{Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{cat.NewEnemy("debug_skeleton", 0)})
 	return f
 }
 
@@ -44,13 +47,13 @@ var lineUps = [][]EnemyID{
 	{"debug_ogre", "debug_ghoul", "debug_drummer", "debug_archer"},
 }
 
-func someEnemies(n int) []Enemy { return lineUp(lineUps[n%len(lineUps)]) }
+func someEnemies(n int) []Enemy { return lineUp(testCatalog(), lineUps[n%len(lineUps)]) }
 
 // made is some cards that aren't part of a fight yet.
 func made(ids ...CardID) []Card { return (&Person{Made: 1000}).newCards(ids) }
 
 // testDeck is a deck that nothing in the game can change.
-func testDeck() []CardID { return ClassID("debug_first").Kind().Deck }
+func testDeck() []CardID { return ClassID("debug_first").Kind(testCatalog()).Deck }
 
 // always is the auras for testing with, each of which could be true of you for a whole run.
 var always = []AuraID{
@@ -114,8 +117,9 @@ var testGear = []CardID{"debug_hook", "debug_shield", "debug_boots"}
 
 // anyFight is a different fight for every seed.
 func anyFight(seed uint64) *Fight {
+	cat := testCatalog()
 	n := int(seed)
-	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
+	f, _ := cat.NewFight(seed, Setup{Adventurer: cat.Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
 		Deck: someCards(n), Lasting: someAuras(n), Equipped: testGear}, someEnemies(n))
 	return f
 }
@@ -123,7 +127,8 @@ func anyFight(seed uint64) *Fight {
 // anyRun is a different run for every number. Play it weakly, and it can be won at
 // random, so every part of a run gets reached.
 func anyRun(n int) RunSetup {
-	who := Adventurers()[n%len(Adventurers())]
+	cat := testCatalog()
+	who := cat.adventurers[n%len(cat.adventurers)]
 	health := StartingHealth
 	if n%3 == 0 { // enough to get to the end
 		health *= 6
@@ -131,7 +136,7 @@ func anyRun(n int) RunSetup {
 	return RunSetup{
 		Setup: Setup{Adventurer: who.ID, Class: who.Class, Deck: someCards(n), Lasting: someAuras(n * 7)[:n%5], Memories: n % 10,
 			Health: health, MaxHealth: health, Threat: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt)},
-		Delve: DelveStart{ID: loaded.delves[n%len(loaded.delves)].ID},
+		Delve: DelveStart{ID: cat.delves[n%len(cat.delves)].ID},
 	}
 }
 
@@ -161,9 +166,9 @@ func (r *Run) anything(luck *rand.Rand) Command {
 
 // twoFights is a run at the start of the first of two fights with Skeletons, with
 // a rest between them.
-func twoFights(seed uint64, you Setup) *Run {
+func (cat *Catalog) twoFights(seed uint64, you Setup) *Run {
 	skeletons := &DelveCard{ID: "debug_pack", Level: 1, Band: []EnemyID{"debug_skeleton", "debug_skeleton"}}
-	r, _ := NewRun(seed, RunSetup{Setup: you, Delve: DelveStart{ID: "debug_dungeon", Exact: true, Shape: Board{1, 3}, Row: []*DelveCard{skeletons, placed("debug_passage"), skeletons}, Links: [][]int{{0}, {0}}}})
+	r, _ := cat.NewRun(seed, RunSetup{Setup: you, Delve: DelveStart{ID: "debug_dungeon", Exact: true, Shape: Board{1, 3}, Row: []*DelveCard{skeletons, placed("debug_passage"), skeletons}, Links: [][]int{{0}, {0}}}})
 	for _, cmd := range []Command{{Kind: SelectSlot, Place: 1}, {Kind: SelectSlot, Place: 2}, {Kind: SelectSlot, Place: 3}, {Kind: CommitLine}} {
 		if _, err := r.Apply(cmd); err != nil {
 			panic(err)
@@ -189,32 +194,20 @@ func loadDebug(text string) (*Catalog, error) {
 	return loadLibrary(fstest.MapFS{}, fstest.MapFS{"test.lua": {Data: []byte(text)}})
 }
 
-// withContent adds some made-up content to the real thing, until the test ends.
-func withContent(t *testing.T, text string) *Catalog {
+// Compile fixtures with the actual project so cross-references and Lua
+// callbacks see exactly the same definitions as the fight.
+func withContent(t testing.TB, text string) *Catalog {
 	t.Helper()
-	lib, err := loadDebug(text)
+	cat, err := Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), fstest.MapFS{"test.lua": {Data: []byte(text)}})
 	check.NoError(t, err)
-	real := loaded
-	t.Cleanup(func() { loaded = real })
-	both := Catalog{content: real.content, version: real.version}
-	both.cards, both.enemies, both.auras = maps.Clone(real.cards), maps.Clone(real.enemies), maps.Clone(real.auras)
-	both.chains, both.classes = slices.Concat(real.chains, lib.chains), slices.Concat(real.classes, lib.classes)
-	both.effects, both.adventurers = slices.Concat(real.effects, lib.effects), slices.Concat(real.adventurers, lib.adventurers)
-	maps.Copy(both.cards, lib.cards)
-	maps.Copy(both.enemies, lib.enemies)
-	maps.Copy(both.auras, lib.auras)
-	both.delveCards = maps.Clone(real.delveCards)
-	maps.Copy(both.delveCards, lib.delveCards)
-	both.observeHooks()
-	loaded = &both
-	return lib
+	return cat
 }
 
 // atCamp puts you at a camp on the map, with nowhere to go but down.
 func (d *Delve) atCamp() {
 	d.line([]Stop{{ID: "debug_camp"}})
 	d.From, d.To, d.Phase = 1, 0, Routing
-	newDelver(&Person{}, d, 1).openVisit(d.Here())
+	newDelver(&Person{Catalog: d.Catalog}, d, 1).openVisit(d.Here())
 }
 
 // sleepHere is what to do there. It's the first offer at a debug_camp.

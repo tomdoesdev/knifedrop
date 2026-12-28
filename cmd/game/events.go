@@ -158,7 +158,7 @@ func (p *planner) gesture(clip, self string) {
 func (p *planner) planCard(e sim.Event) {
 	a, num := p.app, e.Card.Num
 	p.then(func() { a.throwCard(num, 1180, 300, .62) })
-	if e.Card.ID.Kind().Shape() == sim.Attack {
+	if e.Card.ID.Kind(a.catalog).Shape() == sim.Attack {
 		p.startAttack(e)
 		return
 	}

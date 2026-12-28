@@ -15,7 +15,7 @@ func (s screen) summary(v *player.Row) {
 	s.say("Cards in your deck: %d", v.Deck)
 	s.say("%s", v.Advice)
 	if v.Collars > 0 {
-		s.say("Because of the collars you found, %s", sim.Collared(v.Collars))
+		s.say("Because of the collars you found, %s", s.catalog.Collared(v.Collars))
 	}
 }
 

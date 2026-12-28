@@ -5,17 +5,17 @@ import "slices"
 // This is how the board says itself in signs. delve_text.go does the same in words.
 
 // Signs summarizes the card at its current level.
-func (c *DelveCard) Signs() []Signs {
-	k := c.Kind()
+func (c *DelveCard) Signs(cat *Catalog) []Signs {
+	k := c.Kind(cat)
 	lines := k.own.at(0)
 	if k.fights() {
 		lines = append(lines, Signs{{Means: SignDanger, N: c.Level}})
-		lines = append(lines, oneLine(showsOf(k.gained(c.Level), c.Level))...)
+		lines = append(lines, oneLine(showsOf(cat, k.gained(c.Level), c.Level))...)
 	}
-	lines = append(lines, showsOf(k.onReach, c.Level)...)
-	lines = append(lines, showsOf(k.onPast, c.Level)...)
+	lines = append(lines, showsOf(cat, k.onReach, c.Level)...)
+	lines = append(lines, showsOf(cat, k.onPast, c.Level)...)
 	lines = append(lines, k.holds(c.Level)...)
-	lines = append(lines, showsOf(k.onNextFight, c.Level)...)
+	lines = append(lines, showsOf(cat, k.onNextFight, c.Level)...)
 	if k.Becomes != "" {
 		lines = append(lines, means(SignDying, SignThen, SignItems))
 	}
@@ -23,10 +23,10 @@ func (c *DelveCard) Signs() []Signs {
 }
 
 // showsOf is a line for each thing that happens at a level.
-func showsOf(all []rowDeed, level int) []Signs {
+func showsOf(cat *Catalog, all []rowDeed, level int) []Signs {
 	var lines []Signs
 	for r, n := range atLevel(all, level) {
-		lines = append(lines, r.show(n))
+		lines = append(lines, r.show(cat, n))
 	}
 	return lines
 }
@@ -51,10 +51,10 @@ func (k DelveCardKind) holds(level int) []Signs {
 }
 
 // Signs is what a stop on the map has for you, on a level of the dungeon.
-func (k StopKind) Signs(level int) []Signs {
-	lines := slices.Concat(k.own.at(0), showsOf(k.onArrive, level), showsOf(k.onOpen, level))
+func (k StopKind) Signs(cat *Catalog, level int) []Signs {
+	lines := slices.Concat(k.own.at(0), showsOf(cat, k.onArrive, level), showsOf(cat, k.onOpen, level))
 	for _, o := range k.Offers {
-		lines = append(lines, o.Signs(level)...)
+		lines = append(lines, o.Signs(cat, level)...)
 	}
 	return lines
 }

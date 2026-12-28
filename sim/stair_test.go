@@ -9,7 +9,7 @@ import (
 
 // A single file takes choice out of encounter tests. It still uses the real
 // selection commands, so a solo at the end of a partial route can become a pair.
-func singleFile(t *testing.T, ids ...DelveCardID) *Run {
+func (cat *Catalog) singleFile(t *testing.T, ids ...DelveCardID) *Run {
 	t.Helper()
 	start := DelveStart{ID: "debug_dungeon", Exact: true, Shape: Board{1, len(ids)}, Path: []Stop{{ID: "debug_camp"}}}
 	for i, id := range ids {
@@ -18,7 +18,7 @@ func singleFile(t *testing.T, ids ...DelveCardID) *Run {
 			start.Links = append(start.Links, []int{0})
 		}
 	}
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: StartingHealth, Deck: testDeck()}, Delve: start})
+	r, _ := cat.NewRun(1, RunSetup{Setup: Setup{Health: StartingHealth, Deck: testDeck()}, Delve: start})
 	for i := range ids {
 		mustDo(t, r, Command{Kind: SelectSlot, Place: i + 1})
 	}
@@ -34,7 +34,7 @@ func TestStairPairing(t *testing.T) {
 		{[]DelveCardID{"ghouls", "ghouls", "rats"}, []int{2, 1}, []int{3, 1}},
 		{[]DelveCardID{"rats", "chest", "ghouls", "ghouls"}, []int{1, 2}, []int{1, 3}},
 	} {
-		r := singleFile(t, tc.line...)
+		r := testCatalog().singleFile(t, tc.line...)
 		a := r.Ahead()
 		var spans, danger []int
 		for _, c := range a.Clashes {
@@ -56,10 +56,11 @@ func TestStairDeals(t *testing.T) {
 }
 
 func dealSize(t *testing.T, b Board, seed uint64) *Run {
-	r := startDelve(seed, Delves()[seed%3].ID)
+	cat := testCatalog()
+	r := startDelve(seed, cat.Delves()[seed%3].ID)
 	r.Delve.Stair.Shape = b
 	mustDo(t, r, Command{Kind: TakePath, Num: 1})
-	if err := b.CheckDeal(r.Delve.Row, r.Delve.Stair.Links); err != nil {
+	if err := b.CheckDeal(cat, r.Delve.Row, r.Delve.Stair.Links); err != nil {
 		t.Fatalf("%v / %d: %v", b, seed, err)
 	}
 	r = comeBack(t, mustSave(t, r))
@@ -105,7 +106,7 @@ func TestStairUndo(t *testing.T) {
 }
 
 func TestStairPayment(t *testing.T) {
-	r := singleFile(t, "chest", "rats", "quiet_corner", "rats")
+	r := testCatalog().singleFile(t, "chest", "rats", "quiet_corner", "rats")
 	if a := r.Ahead(); len(a.Prizes) != 1 || a.Prizes[0].Danger != 1 {
 		t.Fatal("leading prize missed first encounter")
 	}
@@ -125,7 +126,7 @@ func TestStairPayment(t *testing.T) {
 }
 
 func TestStairKeeper(t *testing.T) {
-	r := singleFile(t, "rats", "chest")
+	r := testCatalog().singleFile(t, "rats", "chest")
 	d := r.Delve
 	r.Threat = FullThreat - 1
 	check.FatalIf(t, !r.Ahead().Keeper, "no warning")
@@ -139,7 +140,7 @@ func TestStairKeeper(t *testing.T) {
 // A deferred group stays the same physical card across the map. Spending
 // it on the next journey must open a locked choice and leave a refill.
 func TestStairCarry(t *testing.T) {
-	r := singleFile(t, "quiet_corner")
+	r := testCatalog().singleFile(t, "quiet_corner")
 	d := r.Delve
 	d.Hand = []*DelveCard{d.newCard("ogre", 1), d.newCard("quiet_corner", 1)}
 	held := d.Hand[0].Num
@@ -158,7 +159,7 @@ func spendCarried(t *testing.T, r *Run, held int) {
 	check.FatalIf(t, d.Hand[0].Num != held || d.Hand[0].Level != 2, "lost the deferred copy")
 	mustDo(t, r, firstSlot(t, r, SelectSlot))
 	mustDo(t, r, firstSlot(t, r, ForceSlot))
-	if p := d.Selection(); p.Cost() != 1 || p.Extras[1].Num != held {
+	if p := d.Selection(); p.Cost(testCatalog()) != 1 || p.Extras[1].Num != held {
 		t.Fatal("spending still charged the hand")
 	}
 	finishJourney(t, r)
@@ -184,7 +185,7 @@ func finishJourney(t *testing.T, r *Run) {
 // Noise cannot cancel a reward already earned, or pay one the player
 // never reached. The next encounter after the choice is the Keeper.
 func TestStairThresholdDuringFight(t *testing.T) {
-	r := singleFile(t, "rats", "unknown_memory", "skeletons")
+	r := testCatalog().singleFile(t, "rats", "unknown_memory", "skeletons")
 	mustDo(t, r, Command{Kind: CommitLine})
 	r.Threat = FullThreat
 	r.winFight()
@@ -199,7 +200,7 @@ func TestStairThresholdDuringFight(t *testing.T) {
 }
 
 func TestStairMatchCap(t *testing.T) {
-	r := singleFile(t, "ghouls", "ghouls")
+	r := testCatalog().singleFile(t, "ghouls", "ghouls")
 	if a := r.Ahead(); a.Route[0].Match != 2 || len(a.Clashes[0].Enemies) != 3 {
 		t.Fatal("wrong promoted team")
 	}
@@ -209,16 +210,17 @@ func TestStairMatchCap(t *testing.T) {
 }
 
 func TestStairBadSave(t *testing.T) {
-	r := singleFile(t, "skeletons", "ghouls")
+	cat := testCatalog()
+	r := cat.singleFile(t, "skeletons", "ghouls")
 	s := mustSave(t, r)
 	s.Delve.Stair.Links[0] = []int{1}
-	if _, _, err := s.Continue(); err == nil {
+	if _, _, err := s.Continue(cat); err == nil {
 		t.Fatal("accepted invalid link")
 	}
 	mustDo(t, r, Command{Kind: CommitLine})
 	s = mustSave(t, r)
 	s.Delve.Stair.Pending.Team[0].ID = "rat"
-	if _, _, err := s.Continue(); err == nil {
+	if _, _, err := s.Continue(cat); err == nil {
 		t.Fatal("accepted changed attacker")
 	}
 	check.FatalIf(t, r.Delve.Stair.Pending.Team[0].ID == "rat", "the snapshot aliases live state")

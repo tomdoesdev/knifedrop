@@ -25,26 +25,26 @@ func adventurerOption(a sim.Adventurer) pickerOption {
 	return pickerOption{string(a.ID), a.Name, text}
 }
 
-func cardOption(id sim.CardID) pickerOption {
-	c := id.Kind()
+func cardOption(cat *sim.Catalog, id sim.CardID) pickerOption {
+	c := id.Kind(cat)
 	return pickerOption{string(id), c.Name, fmt.Sprintf("Costs %d. %s", c.Cost, c.Plainly())}
 }
 
 // Owners come from editable files, but their wording can depend on effects
 // defined elsewhere in the active workspace.
-func ownerOption(kind, id string) pickerOption {
+func ownerOption(cat *sim.Catalog, kind, id string) pickerOption {
 	switch kind {
 	case "card", "item":
-		return cardOption(sim.CardID(id))
+		return cardOption(cat, sim.CardID(id))
 	case "class":
-		return classOption(sim.ClassID(id).Kind())
+		return classOption(sim.ClassID(id).Kind(cat))
 	case "adventurer":
-		return adventurerOption(sim.AdventurerID(id).Kind())
+		return adventurerOption(sim.AdventurerID(id).Kind(cat))
 	case "fragment":
-		f := sim.FragmentID(id).Kind()
+		f := sim.FragmentID(id).Kind(cat)
 		return pickerOption{id, f.Name, f.Text}
 	case "aura":
-		a := sim.AuraID(id).Kind()
+		a := sim.AuraID(id).Kind(cat)
 		return pickerOption{id, a.Name, a.Text}
 	default:
 		panic("unknown effect owner " + kind)
@@ -53,15 +53,15 @@ func ownerOption(kind, id string) pickerOption {
 
 // Use the same allowlists as trial validation. These choices are separate
 // from the cards and statuses a designer can actually attach an effect to.
-func (p *effectShelf) trialOptions() {
+func (p *effectShelf) trialOptions(cat *sim.Catalog) {
 	for _, id := range testHand {
-		if id.Known() {
-			p.TrialCards = append(p.TrialCards, cardOption(id))
+		if id.Known(cat) {
+			p.TrialCards = append(p.TrialCards, cardOption(cat, id))
 		}
 	}
 	for _, id := range testOpponents {
-		if id.Known() {
-			e := sim.NewEnemy(id, 0)
+		if id.Known(cat) {
+			e := cat.NewEnemy(id, 0)
 			p.Opponents = append(p.Opponents, pickerOption{string(id), e.Name(), fmt.Sprintf("%d health. %s", e.Health, opponentStyle(id))})
 		}
 	}

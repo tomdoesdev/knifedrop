@@ -152,16 +152,16 @@ func (f *Fight) ruleValue(key string, m moment) int {
 	}
 	switch key {
 	case "same":
-		return f.history.plays.prior(c, m.them).same
+		return f.history.plays.prior(f.Catalog, c, m.them).same
 	case "same_copy":
-		return f.history.plays.prior(c, m.them).copyCount
+		return f.history.plays.prior(f.Catalog, c, m.them).copyCount
 	case "attack_streak":
-		return f.history.plays.prior(c, m.them).attacks
+		return f.history.plays.prior(f.Catalog, c, m.them).attacks
 	case "same_target":
-		return f.history.plays.prior(c, m.them).aimed
+		return f.history.plays.prior(f.Catalog, c, m.them).aimed
 	case "printed_cost":
 		if c.ID != "" {
-			return c.Kind().Cost
+			return c.Kind(f.Catalog).Cost
 		}
 		return 0
 	case "is_attack", "is_defensive":
@@ -192,15 +192,15 @@ func (c RuleCondition) matches(f *Fight, m moment, r Rule) bool {
 	compare := comparisons[c.Op]
 	ok := compare != nil && compare(n, c.Number)
 	if f.history.trace != nil {
-		f.explain(m, r, "condition", "%s", c.explanation(n, ok))
+		f.explain(m, r, "condition", "%s", c.explanation(f.Catalog, n, ok))
 	}
 	return ok
 }
 
 // The trial presents presence checks as yes or no, just like the picker.
 // Keep the actual comparison for numeric conditions.
-func (c RuleCondition) explanation(n int, passed bool) string {
-	if label := conditionLabel(c.Value); label != "" && c.Op == "=" && c.Number <= 1 {
+func (c RuleCondition) explanation(cat *Catalog, n int, passed bool) string {
+	if label := conditionLabel(cat, c.Value); label != "" && c.Op == "=" && c.Number <= 1 {
 		answer := []string{"no", "yes"}
 		return fmt.Sprintf("%s · expected %s, found %s", label, answer[c.Number], answer[n])
 	}
@@ -208,7 +208,7 @@ func (c RuleCondition) explanation(n int, passed bool) string {
 }
 
 // Use the same question as the editor for named auras and combat roles.
-func conditionLabel(value string) string {
+func conditionLabel(cat *Catalog, value string) string {
 	switch value {
 	case "is_attack":
 		return "Offensive action"
@@ -222,7 +222,7 @@ func conditionLabel(value string) string {
 	holder := map[string]string{"you": "you", "target": "the target", "any": "any enemy", "all": "every enemy"}
 	switch key.kind {
 	case "has":
-		return key.status.Kind().Name + " on " + holder[key.subject]
+		return key.status.Kind(cat).Name + " on " + holder[key.subject]
 	case "offensive", "defensive":
 		return capital(key.kind) + " aura on " + holder[key.subject]
 	}

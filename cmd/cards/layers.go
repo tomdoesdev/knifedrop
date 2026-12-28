@@ -89,7 +89,7 @@ func (e *layers) addCard(file, lua string) error {
 // offer lets you find some cards, because the game won't load one that you could never have. It
 // moves them in with the others you can find. So if that file's ever missing, there's nothing
 // for an unknown memory to offer, and the game says so.
-func (e *layers) offer(ids []sim.CardID) error {
+func (e *layers) offer(cat *sim.Catalog, ids []sim.CardID) error {
 	for _, id := range ids {
 		var card string
 		if _, err := e.rewrite("card", string(id), func(was block) (string, error) { card = was.text; return "", nil }); err != nil {
@@ -99,7 +99,7 @@ func (e *layers) offer(ids []sim.CardID) error {
 		if err := e.addCard(memories, card); err != nil {
 			return err
 		}
-		e.Offered = append(e.Offered, id.Kind().Name)
+		e.Offered = append(e.Offered, id.Kind(cat).Name)
 	}
 	return nil
 }
