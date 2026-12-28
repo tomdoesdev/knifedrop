@@ -49,7 +49,7 @@ var eventWords = map[EventKind]eventPhrase{
 	EnemyPushed:   withRank("The %s is pushed to %s."),
 	EnemyDragged:  withRank("The %s is dragged to %s."),
 
-	AuraGained:  Event.gained,
+	AuraGained:  func(e Event) string { return e.who("gets") + " " + counted(e.Text, e.Amount) + "." },
 	AuraEnded:   func(e Event) string { return fmt.Sprintf("%s %s ends.", e.whose(), e.Text) },
 	AuraBrought: func(e Event) string { return fmt.Sprintf("%s with %s (%s).", e.who("starts"), e.Text, e.Cause.What) },
 	AuraRefused: func(e Event) string { return fmt.Sprintf("%s get %s right now.", e.who("can't"), e.Text) },
@@ -90,10 +90,7 @@ var eventWords = map[EventKind]eventPhrase{
 	MemoriesGained:  withAmount("You remember something from your old life. Memories: +%d."),
 	Rested:          fixedText("You sleep."),
 	RunEnded: func(e Event) string {
-		if e.Name == string(Won) {
-			return "You made it out."
-		}
-		return "Your run ends here."
+		return pick(e.Name == string(Won), "You made it out.", "Your run ends here.")
 	},
 
 	PlayedAgain: func(e Event) string { return fmt.Sprintf("%s, and %s happens again.", e.Text, e.Name) },
@@ -155,32 +152,18 @@ var eventWords = map[EventKind]eventPhrase{
 	RowMatters:       func(e Event) string { return e.Text + "." },
 	Reshuffled:       fixedText("You shuffle your discard pile into your draw pile."),
 	FightEnded: func(e Event) string {
-		if e.Name == string(Won) {
-			return fmt.Sprintf("You won in round %d.", e.Amount)
-		}
-		return fmt.Sprintf("You died in round %d.", e.Amount)
+		return fmt.Sprintf(pick(e.Name == string(Won), "You won in round %d.", "You died in round %d."), e.Amount)
 	},
 }
 
 func (e Event) placed() string {
-	if e.Amount > 0 {
-		return fmt.Sprintf("You aim %s at %s. It lands next turn.", e.Name, e.Target.Place())
-	}
-	return fmt.Sprintf("You place the %s in %s.", e.Name, e.Target.Place())
+	format := pick(e.Amount > 0, "You aim %s at %s. It lands next turn.", "You place the %s in %s.")
+	return fmt.Sprintf(format, e.Name, e.Target.Place())
 }
 
 func (e Event) struck() string {
-	if e.Who == You {
-		return fmt.Sprintf("%s hits %s, but nobody is there.", e.Name, e.Target.Place())
-	}
-	return fmt.Sprintf("%s hits %s.", e.Name, e.Target.Place())
-}
-
-func (e Event) gained() string {
-	if e.Amount > 1 {
-		return fmt.Sprintf("%s %s %d.", e.who("gets"), e.Text, e.Amount)
-	}
-	return fmt.Sprintf("%s %s.", e.who("gets"), e.Text)
+	format := pick(e.Who == You, "%s hits %s, but nobody is there.", "%s hits %s.")
+	return fmt.Sprintf(format, e.Name, e.Target.Place())
 }
 
 func (e Event) delayed() string {
@@ -214,10 +197,7 @@ func (e Event) whose() string {
 }
 
 func (e Event) them() string {
-	if e.Name != "" {
-		return "the " + e.Name
-	}
-	return "you"
+	return pick(e.Name != "", "the "+e.Name, "you")
 }
 
 // Plan describes what an enemy is doing, and when it lands if that isn't this turn.
@@ -306,21 +286,18 @@ func (m Move) hitting(damage int) string {
 }
 
 // counted is its name, and how much of it there is.
-func (a Aura) counted(stacks int) string {
+func counted(name string, stacks int) string {
 	if stacks > 1 {
-		return fmt.Sprintf("%s %d", a.Name, stacks)
+		return fmt.Sprintf("%s %d", name, stacks)
 	}
-	return a.Name
+	return name
 }
 
 // named is for whatever gives it out. Once someone has it, the time left
 // matters more. What it does is in the notes, which notes.go writes.
 func (a Aura) named(stacks int, t Term) string {
-	return a.counted(stacks) + turnsOnly(t.or(a.usual)).words()
+	return counted(a.Name, stacks) + Term{Turns: t.or(a.usual).Turns}.words()
 }
-
-// turnsOnly leaves out anything else that ends it, because the note says that.
-func turnsOnly(t Term) Term { return Term{Turns: t.Turns} }
 
 // named is how a card says that it gives someone an aura.
 func (it gift) named(c *content) string { return c.auras[it.aura].named(it.n.fixed, it.term) }
@@ -344,10 +321,7 @@ func (c CardKind) clearCost() error {
 func capital(text string) string { return strings.ToUpper(text[:1]) + text[1:] }
 
 func article(name string) string {
-	if strings.ContainsRune("AEIOU", rune(name[0])) {
-		return "an " + name
-	}
-	return "a " + name
+	return pick(strings.ContainsRune("AEIOU", rune(name[0])), "an ", "a ") + name
 }
 
 func (e Event) locked() string {

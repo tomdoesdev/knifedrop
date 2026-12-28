@@ -32,10 +32,7 @@ func (f *Fight) softened(who Subject, n Sum, t DamageType) Sum {
 
 // theirs is whose something is, for whoever's being hit.
 func theirs(who Subject) string {
-	if who == You {
-		return "your"
-	}
-	return "their"
+	return pick(who == You, "your", "their")
 }
 
 // exposure is what makes someone easier to hurt.
@@ -80,7 +77,7 @@ func (f *Fight) staysPut(e Enemy) bool {
 func (f *Fight) stuckFor(e Enemy) int {
 	n := 0
 	for _, a := range f.Auras(e.num) {
-		if a.stops(beforeStep) {
+		if a.listens(beforeStep) {
 			n = max(n, a.Left)
 		}
 	}

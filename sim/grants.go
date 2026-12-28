@@ -132,21 +132,29 @@ func (s source) called(gave AuraID) string {
 	return s.name
 }
 
-// Auras lists what someone has, oldest first. It leaves out anything that's paused.
-func (f *Fight) Auras(who Subject) []AuraOn {
-	var on []AuraOn
+// activeAuras keeps the first unpaused grant of each aura in grant order.
+// Combat can snapshot the IDs without building the UI's source descriptions.
+func (f *Fight) activeAuras(who Subject) []AuraID {
+	var ids []AuraID
 	for _, g := range f.grants {
-		if g.on != who || f.paused(g) {
-			continue
+		if g.on == who && !slices.Contains(ids, g.aura) && !f.paused(g) {
+			ids = append(ids, g.aura)
 		}
-		i := slices.IndexFunc(on, func(a AuraOn) bool { return a.ID == g.aura })
-		if i < 0 {
-			i = len(on)
-			on = append(on, AuraOn{Aura: g.aura.Kind(), on: holderOf(who), Stacks: f.Stacks(who, g.aura)})
-		}
-		on[i].include(g)
 	}
-	return on
+	return ids
+}
+
+// Auras lists what someone has, oldest first, including how long each share lasts.
+func (f *Fight) Auras(who Subject) []AuraOn {
+	return project(f.activeAuras(who), func(id AuraID) AuraOn {
+		a := AuraOn{Aura: id.Kind(), on: pick(who == You, youHave, theyHave), Stacks: f.Stacks(who, id)}
+		for _, g := range f.grants {
+			if g.on == who && g.aura == id && !f.paused(g) {
+				a.include(g)
+			}
+		}
+		return a
+	})
 }
 
 // Has says whether any of someone's auras has an effect. The rest of the game
@@ -157,11 +165,7 @@ func (f *Fight) Has(who Subject, id EffectID) bool {
 
 // extra is what someone's auras add to a number.
 func (f *Fight) extra(who Subject, s Stat) int {
-	n := 0
-	for _, a := range f.Auras(who) {
-		n += a.Adds(s)
-	}
-	return n
+	return sumOf(f.activeAuras(who), func(id AuraID) int { return id.Kind().adds(s) * f.Stacks(who, id) })
 }
 
 // as does something in someone's name, so any auras it gives out know where they
@@ -296,7 +300,7 @@ func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 		f.react(who, a, onApplied, moment{stacks: f.Stacks(who, id)})
 	}
 	f.dropGuard(who)
-	if a.stops(beforeHurting) && who != You {
+	if a.listens(beforeHurting) && who != You {
 		f.happens(You, onBlind, f.about(who, 0))
 	}
 }
@@ -305,12 +309,7 @@ func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 // returns how many there were.
 func (f *Fight) spend(who Subject, id AuraID, stacks int, aloud bool) int {
 	mine := heldAura{who, id}.keptBy
-	total := 0
-	for _, g := range f.grants {
-		if mine(g) {
-			total += g.stacks
-		}
-	}
+	total := sumOf(f.grants, func(g grant) int { return countIf(mine(g), g.stacks) })
 	if stacks >= total {
 		f.spendAll(mine, aloud)
 		return total
@@ -431,10 +430,8 @@ func (f *Fight) takeGrants(gone func(grant) bool) []heldAura {
 // aurasPass happens as your turn starts. Everything that acts each turn does so,
 // and then everything has one less turn to go. It can end the fight.
 func (f *Fight) aurasPass() {
-	var who []Subject // gathered first, because enemies that die leave the list
-	for _, e := range f.Enemies {
-		who = append(who, e.num)
-	}
+	// Snapshot the subjects before turn effects can kill anyone.
+	who := project(f.Enemies, Enemy.Subject)
 	for _, w := range append(who, You) {
 		if f.aurasAct(w) {
 			return
@@ -488,11 +485,6 @@ func (f *Fight) loseToAura(who Subject, i, n int, t DamageType) {
 			f.kill(i)
 		}
 	}
-}
-
-func (f *Fight) cryOut(who Subject, n int) {
-	f.Threat += n
-	f.tell(who, Event{Kind: NoiseMade, Text: f.cause, Amount: n})
 }
 
 // here is false for enemies that have died.

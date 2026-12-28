@@ -27,22 +27,26 @@ func (d *definition) fail(format string, args ...any) {
 	}
 }
 
+// reject keeps independent constraints together, using the same diagnostic
+// and source location as errors encountered while reading a value.
+func (d *definition) reject(invalid bool, format string, args ...any) {
+	if invalid {
+		d.fail(format, args...)
+	}
+}
+
 func (d *definition) has(field string) bool { return d.fields.RawGetString(field) != lua.LNil }
 
 func (d *definition) need(fields ...string) {
 	for _, field := range fields {
-		if !d.has(field) {
-			d.fail("needs %s", field)
-		}
+		d.reject(!d.has(field), "needs %s", field)
 	}
 }
 
 func (d *definition) get(field string, want lua.LValueType) lua.LValue {
 	d.read[field] = want
 	v := d.fields.RawGetString(field)
-	if v != lua.LNil && v.Type() != want {
-		d.fail("%s should be a %s, not a %s", field, want, v.Type())
-	}
+	d.reject(v != lua.LNil && v.Type() != want, "%s should be a %s, not a %s", field, want, v.Type())
 	return v
 }
 
@@ -68,9 +72,7 @@ func (d *definition) number(field string, least int) int {
 		return 0
 	}
 	n, ok := whole(v)
-	if !ok || n < least {
-		d.fail("%s should be a whole number, %d or more", field, least)
-	}
+	d.reject(!ok || n < least, "%s should be a whole number, %d or more", field, least)
 	return n
 }
 
@@ -105,14 +107,10 @@ func (d *definition) namesIn(t *lua.LTable, field string, nested bool) []string 
 	var names []string
 	t.ForEach(func(_, v lua.LValue) {
 		name, ok := v.(lua.LString)
-		if !ok {
-			d.fail(invalid, field)
-		}
+		d.reject(!ok, invalid, field)
 		names = append(names, string(name))
 	})
-	if len(names) == 0 {
-		d.fail(empty, field)
-	}
+	d.reject(len(names) == 0, empty, field)
 	return names
 }
 

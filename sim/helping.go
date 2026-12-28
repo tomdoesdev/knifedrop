@@ -14,16 +14,10 @@ func (f *Fight) canHelp(e Enemy) bool {
 // helpless is how many turns an enemy can't help for, counting this one. It looks at the grants
 // themselves, because which of them count depends on this.
 func (f *Fight) helpless(e Enemy) int {
-	n := 0
-	for _, g := range f.grants {
-		if g.on == e.num && g.aura.Kind().stops(beforeAct) {
-			n += max(g.stacks, g.left)
-		}
-	}
-	if e.reeling || e.idle {
-		return max(1, n)
-	}
-	return n
+	n := sumOf(f.grants, func(g grant) int {
+		return countIf(g.on == e.num && g.aura.Kind().listens(beforeAct), max(g.stacks, g.left))
+	})
+	return pick(e.reeling || e.idle, max(1, n), n)
 }
 
 // paused is whether an aura does nothing for now, because the enemy who's giving it can't help.

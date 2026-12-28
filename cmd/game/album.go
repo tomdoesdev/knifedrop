@@ -30,19 +30,16 @@ type page struct {
 
 func newAlbum[on comparable](most int) album[on] { return album[on]{pages: map[on]*page{}, most: most} }
 
-// find is a page, or nothing if it has to be put together.
-func (b *album[on]) find(key on) *page {
-	found := b.pages[key]
-	if found != nil {
-		found.used = b.drawn
+// get draws a page on first use and marks it visible for this frame.
+// Offscreen pages can be evicted only after every draw has been counted.
+func (b *album[on]) get(key on, draw func() *ebiten.Image) *page {
+	p := b.pages[key]
+	if p == nil {
+		p = &page{sizes: []*ebiten.Image{draw()}}
+		b.pages[key] = p
 	}
-	return found
-}
-
-func (b *album[on]) keep(key on, img *ebiten.Image) *page {
-	made := &page{[]*ebiten.Image{img}, b.drawn}
-	b.pages[key] = made
-	return made
+	p.used = b.drawn
+	return p
 }
 
 // tidy lets go of the pages that have been off the screen for longest, if there are too many.

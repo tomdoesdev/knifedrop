@@ -106,13 +106,11 @@ func (p pen) silhouette(f face, by float64, c color.RGBA) {
 // moment to the next.
 func (k *kit) whole(f face) *page {
 	k.key = f.key(k.key[:0])
-	key := string(k.key)
-	if made := k.cards.find(key); made != nil {
-		return made
-	}
-	img := ownTexture((cardWide+2*cardRim)*cardFine, (cardHigh+2*cardRim)*cardFine)
-	pen{on: img, alpha: 1, kit: k}.sized(cardFine).to(cardRim, cardRim).layers(f)
-	return k.cards.keep(key, img)
+	return k.cards.get(string(k.key), func() *ebiten.Image {
+		img := ownTexture((cardWide+2*cardRim)*cardFine, (cardHigh+2*cardRim)*cardFine)
+		pen{on: img, alpha: 1, kit: k}.sized(cardFine).to(cardRim, cardRim).layers(f)
+		return img
+	})
 }
 
 // ownTexture is a picture that the engine doesn't put in with others. When it did, each one that

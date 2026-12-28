@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"image/color"
 	"math"
@@ -212,8 +213,8 @@ func aboutStop(s player.Stop) *tip {
 	}
 	classes := strings.Join(s.Elite.Classes, " and ")
 	t := says(s.Elite.Name, "This elite leads the fight at the end of the stair")
-	t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignImbuing, N: 1, Plus: true}}, text: "You get an imbue slot"})
-	t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignFragment}}, text: "Choose a memory fragment. Class: " + classes})
+	t.line(true, "You get an imbue slot", sim.Sign{Means: sim.SignImbuing, N: 1, Plus: true})
+	t.line(true, "Choose a memory fragment. Class: "+classes, sim.Sign{Means: sim.SignFragment})
 	return t
 }
 
@@ -224,10 +225,7 @@ var stopSigns = map[sim.StopID]string{
 }
 
 func stopSign(id sim.StopID) string {
-	if means := stopSigns[id]; means != "" {
-		return means
-	}
-	return "door"
+	return cmp.Or(stopSigns[id], "door")
 }
 
 // dawdle is how much something bobs about, for whatever's asking you to look at it.

@@ -301,7 +301,8 @@ func (p pen) chunk(c chunk, blood color.RGBA, now float64) {
 		q.shape(blood, c.gore...)
 	}
 	q = q.to(-c.from[0], -c.from[1])
-	q.m = concat(c.where, q.m)
+	c.where.Concat(q.m)
+	q.m = c.where
 	q.torn(c.img, c.across, c.corners)
 }
 
@@ -325,11 +326,6 @@ func (p pen) torn(img *ebiten.Image, across look.Point, corners []look.Point) {
 		}
 	}
 	p.on.DrawTriangles32(points, order, img, &ebiten.DrawTrianglesOptions{ColorScaleMode: ebiten.ColorScaleModePremultipliedAlpha, Filter: ebiten.FilterLinear})
-}
-
-func concat(first, then ebiten.GeoM) ebiten.GeoM {
-	first.Concat(then)
-	return first
 }
 
 func darker(c color.RGBA) color.RGBA { return color.RGBA{c.R / 3 * 2, c.G / 3 * 2, c.B / 3 * 2, c.A} }

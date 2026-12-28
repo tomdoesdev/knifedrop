@@ -28,13 +28,7 @@ func newDelver(you *Person, d *Delve, seed uint64) *delver {
 func (v *delver) emit(e Event) { v.events = append(v.events, e) }
 
 func (v *delver) count(kind EventKind) int {
-	n := 0
-	for _, e := range v.events {
-		if e.Kind == kind {
-			n++
-		}
-	}
-	return n
+	return countWhere(v.events, func(e Event) bool { return e.Kind == kind })
 }
 
 // luck is random, but the same every time for the same run. It's counted instead
@@ -54,11 +48,7 @@ type weightedID[ID ~string] struct {
 }
 
 func totalWeight[ID ~string](from []weightedID[ID]) int {
-	total := 0
-	for _, w := range from {
-		total += w.weight
-	}
-	return total
+	return sumOf(from, func(w weightedID[ID]) int { return w.weight })
 }
 
 func pickWeighted[ID ~string](v *delver, from []weightedID[ID]) ID {

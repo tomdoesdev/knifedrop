@@ -103,7 +103,7 @@ func (f *Fight) putAway(card Card) {
 	k := f.Kind(card)
 	card = card.afterHolding()
 	if k.Has(Purge) {
-		f.forgo(card.Num)
+		f.Cards = slices.DeleteFunc(slices.Clone(f.Cards), func(c Card) bool { return c.Num == card.Num })
 	}
 	if k.Has(Expend) || k.Has(Purge) || card.Fleeting() {
 		f.Graveyard = append(f.Graveyard, card)
@@ -232,11 +232,6 @@ func (f *Fight) canGiveUp(cards []int) error {
 	return nil
 }
 
-// forgo takes a card out of your own deck, for the rest of the run.
-func (f *Fight) forgo(num int) {
-	f.Cards = slices.DeleteFunc(slices.Clone(f.Cards), func(c Card) bool { return c.Num == num })
-}
-
 // stillHolding is what cards that get in your way do as your turn ends.
 func (f *Fight) stillHolding() {
 	for _, card := range slices.Clone(f.Hand) {
@@ -336,9 +331,6 @@ func (f *Fight) cardBonus(card Card) (bonus Sum) {
 	return bonus
 }
 
-// lastingBonus applies to every blow, unlike effects consumed on the first hit.
-func (f *Fight) lastingBonus() Sum { return f.lastingBonusFor(Card{}) }
-
 func (f *Fight) lastingBonusFor(card Card) Sum {
 	var n Sum
 	for _, a := range f.Auras(You) {
@@ -358,11 +350,6 @@ func (f *Fight) fleetingBonus() Sum {
 
 // fleeting is how much of an aura's damage is only for one attack.
 func (f *Fight) fleeting(id AuraID) int {
-	n := 0
-	for _, g := range f.grants {
-		if g.on == You && g.aura == id && g.until == untilAttack {
-			n += g.stacks * id.Kind().adds(DamageDealt)
-		}
-	}
-	return n
+	stacks := sumOf(f.grants, func(g grant) int { return countIf(g.on == You && g.aura == id && g.until == untilAttack, g.stacks) })
+	return stacks * id.Kind().adds(DamageDealt)
 }

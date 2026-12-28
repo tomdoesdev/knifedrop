@@ -94,7 +94,8 @@ func (s *Stair) open(i int) bool {
 	return n == 0 || slices.Contains(s.Links[s.Picks[n-1].Place-1], i%s.Shape.Wide)
 }
 
-func (d *Delve) checkStair(c Command) error {
+func (r *Run) checkStair(c Command) error {
+	d := r.Delve
 	s := d.Stair
 	switch {
 	case c.Kind == WalkOn && d.Phase == Walking:
@@ -131,10 +132,7 @@ func (d *Delve) checkSpend(c Command) error {
 	if j < 0 || c.Kind == SelectSlot {
 		return ErrNoSuchCard
 	}
-	if c.Kind == ForceSlot && p.Hand[j].Kind().Kind != Monsters {
-		return errors.New("you can only force a locked card with a monster")
-	}
-	return nil
+	return invalidIf(c.Kind == ForceSlot && p.Hand[j].Kind().Kind != Monsters, "you can only force a locked card with a monster")
 }
 
 // Run.Legal filters these candidates through exactly the same checks as
@@ -248,10 +246,7 @@ func (d *Delve) checkTimeline(fighting bool) error {
 			return errStairSave
 		}
 	}
-	if fighting && steps[d.At].Span == 0 {
-		return errStairSave
-	}
-	return nil
+	return errorIf(fighting && steps[d.At].Span == 0, errStairSave)
 }
 
 // Only the tail of a pair can have zero width. A malformed timeline could
@@ -265,10 +260,7 @@ func (d *Delve) validStep(i int) bool {
 	if step.Span == 0 {
 		return i > 0 && s.Steps[i-1].Span == 2
 	}
-	if step.Span == 2 {
-		return d.validPair(i)
-	}
-	return step.Span == 1
+	return step.Span == 1 || step.Span == 2 && d.validPair(i)
 }
 func (d *Delve) validPair(i int) bool {
 	steps := d.Stair.Steps

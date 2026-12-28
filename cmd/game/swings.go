@@ -21,10 +21,7 @@ type swing struct {
 
 // blow is whether something that happened is this card reaching an enemy, even if it did nothing.
 func (s swing) blow(e sim.Event) bool {
-	if s.card.ID == "" || e.Who == sim.You {
-		return false
-	}
-	return e.Kind == sim.HitStopped || e.Kind == sim.EnemyHurt && e.Card.ID == s.card.ID && e.Card.Num == s.card.Num
+	return s.card.ID != "" && e.Who != sim.You && (e.Kind == sim.HitStopped || e.Kind == sim.EnemyHurt && e.Card.ID == s.card.ID && e.Card.Num == s.card.Num)
 }
 
 // kills is everyone that a swing kills. Hitting anyone for a second time is the next swing.

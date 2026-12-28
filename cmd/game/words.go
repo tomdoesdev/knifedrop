@@ -51,7 +51,7 @@ func (p pen) write(h hand, size, x, y float64, c color.RGBA, a align, s string) 
 	op := &text.DrawOptions{}
 	op.ColorScale = p.scale(c)
 	op.Filter = ebiten.FilterLinear // the same as everything else, so the engine can draw them all at once
-	for _, by := range strokes(h, c.A == 255 && p.alpha >= 1) {
+	for _, by := range pick(h == bold && c.A == 255 && p.alpha >= 1, heavy, light) {
 		op.GeoM.Reset()
 		op.GeoM.Translate(start+by*real, down)
 		op.GeoM.Scale(size/real, size/real)
@@ -63,15 +63,6 @@ func (p pen) write(h hand, size, x, y float64, c color.RGBA, a align, s string) 
 
 var light, heavy = []float64{0}, []float64{0, -.028, .028}
 
-// strokes is how far sideways to write each letter, next to its size. Bold is a heavy hand, so
-// it's thickened, unless you'd see through it.
-func strokes(h hand, solid bool) []float64 {
-	if h == bold && solid {
-		return heavy
-	}
-	return light
-}
-
 // engraving is words with a thick edge. They're slow to write, so they're kept.
 type engraving struct {
 	size, edge, grain float64
@@ -82,11 +73,7 @@ type engraving struct {
 // carved is bold words with a thick edge, for on top of something busy. Their middle is at x, y.
 func (p pen) carved(size, x, y, edge float64, c, around color.RGBA, s string) {
 	e := engraving{size, edge, p.grain(), c, around, s}
-	made := p.kit.edged.find(e)
-	if made == nil {
-		made = p.kit.edged.keep(e, p.kit.engrave(e))
-	}
-	img := made.sizes[0]
+	img := p.kit.edged.get(e, func() *ebiten.Image { return p.kit.engrave(e) }).sizes[0]
 	at := img.Bounds().Size()
 	u, v := p.m.Apply(x, y)
 	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear, ColorScale: p.scale(white), DisableMipmaps: true}

@@ -157,10 +157,7 @@ func (a *app) grid(p pen, box gridBox, cards []player.ForCard, browsing bool) {
 	at := box.fit(len(cards))
 	for i, c := range cards {
 		x, y, k := at(p, i, !browsing && c.Num == a.into)
-		var do func()
-		if c.Can && !browsing {
-			do = func() { a.into = c.Num }
-		}
+		do := pick(c.Can && !browsing, func() { a.into = c.Num }, nil)
 		a.gridCard(p.faded(pick(c.Can, 1, .32)), fmt.Sprintf("own%d", c.Num), deckFace(c.Now), x, y, k, 1, about(c.Now), do)
 	}
 }

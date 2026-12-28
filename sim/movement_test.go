@@ -3,6 +3,8 @@ package sim
 import (
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // Exercise the Lua path, including later deeds following their original
@@ -17,14 +19,10 @@ func TestRankMovement(t *testing.T) {
 	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 2))
 	a, b := f.whoIsAt(0), f.whoIsAt(2)
 	pair := lib.cards["debug_pair"]
-	if pair.Targeted || !lib.cards["debug_positions"].Targeted {
-		t.Fatal("only swaps involving the target should need aim")
-	}
+	check.FatalIf(t, pair.Targeted || !lib.cards["debug_positions"].Targeted, "only swaps involving the target should need aim")
 	pair.Play(f, 4)
 	checkPair(t, f, a, b, 2, 0)
-	if !slices.Contains(f.moved, a) || !slices.Contains(f.moved, b) {
-		t.Fatal("swap should record movement for both enemies")
-	}
+	check.FatalIf(t, !slices.Contains(f.moved, a) || !slices.Contains(f.moved, b), "swap should record movement for both enemies")
 	checkDistances(t, lib, f, a, b)
 	card := made("debug_positions")[0]
 	if lost := f.Forecast(card, 0); lost[0] != 4 || f.whoIsAt(0) != a {
@@ -32,16 +30,12 @@ func TestRankMovement(t *testing.T) {
 	}
 	card.Kind().Play(f, 0)
 	checkPair(t, f, a, b, 2, 1)
-	if f.Enemies[f.enemyNumbered(a)].Health != f.Enemies[f.enemyNumbered(b)].Health-4 {
-		t.Fatal("a target swap must follow the enemy moved by the first deed")
-	}
+	check.FatalIf(t, f.Enemies[f.enemyNumbered(a)].Health != f.Enemies[f.enemyNumbered(b)].Health-4, "a target swap must follow the enemy moved by the first deed")
 }
 
 func checkPair(t *testing.T, f *Fight, a, b Subject, first, second Rank) {
 	t.Helper()
-	if f.whoIsAt(first) != a || f.whoIsAt(second) != b {
-		t.Fatalf("want enemies in %s and %s, got %+v", first, second, f.Enemies)
-	}
+	check.FatalIf(t, f.whoIsAt(first) != a || f.whoIsAt(second) != b, "want enemies in %s and %s, got %+v", first, second, f.Enemies)
 }
 
 // Check both line boundaries, including an empty destination for a swap.
@@ -79,9 +73,7 @@ func TestImmobileEndpoints(t *testing.T) {
 	}
 	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 2))
 	f.SetAura(You, AuraStack{Aura: "immobilized", Stacks: 1})
-	if f.checkTarget(lib.cards["debug_forced_pass"], 2) != ErrPinned {
-		t.Fatal("the enemy exception must not let the player move")
-	}
+	check.FatalIf(t, f.checkTarget(lib.cards["debug_forced_pass"], 2) != ErrPinned, "the enemy exception must not let the player move")
 }
 
 func checkImmobile(t *testing.T, lib *library, status AuraID, at Rank) {
@@ -94,9 +86,7 @@ func checkImmobile(t *testing.T, lib *library, status AuraID, at Rank) {
 	lib.cards["debug_pair"].Play(f, 0)
 	lib.cards["debug_exchange"].Play(f, 2)
 	CardID("debug_swap").Kind().Play(f, 2)
-	if len(f.moved) != 0 || f.checkStep(0, 2) == nil {
-		t.Fatalf("%s in %s did not block movement", status, at)
-	}
+	check.FatalIf(t, len(f.moved) != 0 || f.checkStep(0, 2) == nil, "%s in %s did not block movement", status, at)
 	for id, target := range map[CardID]Rank{"debug_force": 0, "debug_forced_pull": 2, "debug_forced_push": 0, "debug_forced_target": 2, "debug_forced_pass": 2} {
 		trial := f.Copy(0)
 		lib.cards[id].Play(trial, target)
@@ -142,9 +132,7 @@ func TestSwapAttack(t *testing.T) {
 		f := fightWith(NewEnemy("debug_target", 0), NewEnemy("debug_target", 2))
 		f.Hand = made(id)
 		front, target := f.whoIsAt(0), f.whoIsAt(2)
-		if !id.Kind().attack() || id.Kind().Shape() != Attack || f.Forecast(f.Hand[0], 2)[2] != 4 {
-			t.Fatalf("%s: expected an attack on the selected enemy", id)
-		}
+		check.FatalIf(t, !id.Kind().attack() || id.Kind().Shape() != Attack || f.Forecast(f.Hand[0], 2)[2] != 4, "%s: expected an attack on the selected enemy", id)
 		mustApply(t, f, Command{Kind: PlayCard, Target: 2})
 		checkPair(t, f, target, front, 0, 2)
 		if f.attacks != 1 || f.Enemies[f.enemyAt(0)].Health != 96 || f.Enemies[f.enemyAt(2)].Health != 100 || f.Stacks(target, "immobilized") != 1 {
@@ -168,17 +156,13 @@ func TestMovementRequirement(t *testing.T) {
 	immobile := f.Copy(0)
 	immobile.SetAura(You, AuraStack{Aura: "immobilized", Stacks: 1})
 	checkBlockedCommands(t, f, immobile)
-	if immobile.Forecast(immobile.Equipped[0], 2)[2] != 0 {
-		t.Fatal("preview predicted damage from a blocked activation")
-	}
+	check.FatalIf(t, immobile.Forecast(immobile.Equipped[0], 2)[2] != 0, "preview predicted damage from a blocked activation")
 	if err := immobile.Check(Command{Kind: PlayCard, Index: 2}); err != nil {
 		t.Fatal("equipping should still work", err)
 	}
 	target := immobile.whoIsAt(2)
 	mustApply(t, immobile, Command{Kind: PlayCard, Index: 1, Target: 2})
-	if immobile.whoIsAt(0) != target {
-		t.Fatal("ordinary swaps do not require the player to move")
-	}
+	check.FatalIf(t, immobile.whoIsAt(0) != target, "ordinary swaps do not require the player to move")
 }
 
 func checkBlockedCommands(t *testing.T, f, immobile *Fight) {

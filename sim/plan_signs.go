@@ -25,10 +25,7 @@ func (f *Fight) PlanSigns(e Enemy) []Signs {
 
 // heading is which way it has to go before it can do anything.
 func (e Enemy) heading() string {
-	if e.FromBack() && !e.At.Waiting() {
-		return SignRetreats
-	}
-	return SignStepping
+	return pick(e.FromBack() && !e.At.Waiting(), SignRetreats, SignStepping)
 }
 
 // signs is the move itself, with what comes of being hurt by it. Then anything that happens

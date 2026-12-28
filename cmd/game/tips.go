@@ -21,13 +21,22 @@ type tipRow struct {
 	name, lasts, text string
 }
 
+// line adds one optional fact and keeps its icons with the explanation.
+func (t *tip) line(show bool, text string, signs ...sim.Sign) {
+	if show {
+		t.rows = append(t.rows, tipRow{text: text, signs: signs})
+	}
+}
+
+func (t *tip) prose(lines ...string) {
+	for _, line := range lines {
+		t.line(line != "", line)
+	}
+}
+
 func says(title string, lines ...string) *tip {
 	t := &tip{title: title}
-	for _, line := range lines {
-		if line != "" {
-			t.rows = append(t.rows, tipRow{text: line})
-		}
-	}
+	t.prose(lines...)
 	return t
 }
 
@@ -41,7 +50,7 @@ func noting(name, words string, notes []sim.Note, more ...string) *tip {
 		}
 		t.rows = append(t.rows, row)
 	}
-	t.rows = append(t.rows, says("", more...).rows...)
+	t.prose(more...)
 	return t
 }
 

@@ -49,10 +49,7 @@ func (a *app) shot(f look.Finisher, dead []sim.Subject) (sim.Subject, look.Shot)
 	if i := slices.IndexFunc(dead, a.worthy); i >= 0 {
 		return dead[i], f.Uber
 	}
-	if a.next != nil && len(a.next.Enemies) == 0 && len(a.next.Waiting) == 0 {
-		return dead[0], f.Last
-	}
-	return dead[0], f.Each
+	return dead[0], pick(a.next != nil && len(a.next.Enemies) == 0 && len(a.next.Waiting) == 0, f.Last, f.Each)
 }
 
 // throws knocks back someone you've finished, once you hit them.

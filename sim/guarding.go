@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-
-	lua "github.com/yuin/gopher-lua"
 )
 
 // An enemy can guard another. It picks whoever's worth the most, which each enemy says for itself.
@@ -18,13 +16,9 @@ type guarding struct{ by, who Subject }
 
 // guards is everyone who's being guarded now.
 func (f *Fight) guards() []guarding {
-	var all []guarding
-	for _, g := range f.grants {
-		if g.until == untilGuard && g.from.enemy != You && g.left != expired {
-			all = append(all, guarding{g.from.enemy, g.on})
-		}
-	}
-	return all
+	return collect(f.grants, func(g grant) (guarding, bool) {
+		return guarding{g.from.enemy, g.on}, g.until == untilGuard && g.from.enemy != You && g.left != expired
+	})
 }
 
 // ward is who an enemy would guard, or You if there's nobody. It never picks someone who already has
@@ -106,17 +100,7 @@ func endsWithGuard(it gift) func(*content) error {
 	}
 }
 
-func canGuard(L *lua.LState) int {
-	f, can := self(L), false
-	if who, ok := subject(L, 2); ok {
-		can = f.ward(who, f.guards()) != You
-	}
-	L.Push(lua.LBool(can))
-	return 1
-}
-
-func isGuarding(L *lua.LState) int {
-	who, ok := subject(L, 2)
-	L.Push(lua.LBool(ok && slices.ContainsFunc(self(L).guards(), func(g guarding) bool { return g.by == who })))
-	return 1
+// isGuarding looks at the guard links still active after any interruptions.
+func (f *Fight) isGuarding(who Subject) bool {
+	return slices.ContainsFunc(f.guards(), func(g guarding) bool { return g.by == who })
 }

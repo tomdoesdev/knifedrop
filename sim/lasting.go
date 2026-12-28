@@ -15,14 +15,10 @@ func (a AuraOn) Lasts() string {
 	if len(ends) == 1 {
 		return strings.TrimSpace(ends[0].words())
 	}
-	var all []string
-	for _, e := range ends {
-		all = append(all, fmt.Sprintf("%d%s", e.Stacks, cmp.Or(e.words(), " for the rest of the fight")))
-	}
-	if a.more == lastsLonger {
-		return strings.Join(all, ", then ")
-	}
-	return strings.Join(all, ", ")
+	all := project(ends, func(e Share) string {
+		return fmt.Sprintf("%d%s", e.Stacks, cmp.Or(e.words(), " for the rest of the fight"))
+	})
+	return strings.Join(all, pick(a.more == lastsLonger, ", then ", ", "))
 }
 
 // endings is every part of it, first to last, with any that end together added up.

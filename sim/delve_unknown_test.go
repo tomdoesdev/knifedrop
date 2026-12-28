@@ -3,6 +3,8 @@ package sim
 import (
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // However unlucky you are, there's something in there for you, and nothing twice.
@@ -25,12 +27,8 @@ func offeredTo(t *testing.T, seed uint64) []CardID {
 	v := newDelver(r.Person, r.Delve, seed)
 	v.findMemories(3, 1)
 	cards := v.Delve.Found[0].Cards
-	if len(cards) != 3 || len(union(nil, cards)) != 3 {
-		t.Fatalf("seed %d: want 3 different cards, not %v", seed, cards)
-	}
-	if !slices.ContainsFunc(good, func(w weighted) bool { return slices.Contains(cards, w.id) }) {
-		t.Fatalf("seed %d: none of %v suits you, out of %v", seed, cards, good)
-	}
+	check.FatalIf(t, len(cards) != 3 || len(union(nil, cards)) != 3, "seed %d: want 3 different cards, not %v", seed, cards)
+	check.FatalIf(t, !slices.ContainsFunc(good, func(w weighted) bool { return slices.Contains(cards, w.id) }), "seed %d: none of %v suits you, out of %v", seed, cards, good)
 	return cards
 }
 
@@ -49,9 +47,7 @@ func TestNoUnknownMemories(t *testing.T) {
 // Nothing you could find is only for testing.
 func TestDebugCardsAreNeverFound(t *testing.T) {
 	for id, c := range loaded.cards {
-		if c.debug && c.suits != nil {
-			t.Errorf("you could be offered %s", id)
-		}
+		check.ErrorIf(t, c.debug && c.suits != nil, "you could be offered %s", id)
 	}
 	for _, c := range Classes() {
 		if id, found := find(slices.Concat(c.Deck, c.ID.Cards()), func(id CardID) bool { return loaded.cards[id].debug }); found {

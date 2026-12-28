@@ -56,11 +56,11 @@ func (a *app) stairSteps(p pen, v player.Ahead) {
 	for i, step := range v.Route {
 		y := 288 + gap*float64(i)
 		title := player.StepLabel(step)
-		detail, sign := stepDetail(v, step)
+		detail, sign, tip := stepDetail(v, step, title)
 		p.symbol(sign, 1510, y+gap*.35, min(31., gap*.6), pale)
 		p.fitted(label, min(25., gap*.52), 1538, y+gap*.24, 335, bone, left, title)
 		p.fitted(plain, min(21., gap*.41), 1538, y+gap*.69, 334, fog, left, detail)
-		a.zone(zone{id: fmt.Sprintf("step%d", i), x: 1490, y: y, w: 390, h: gap, tip: stepTip(v, step, title, detail)})
+		a.zone(zone{id: fmt.Sprintf("step%d", i), x: 1490, y: y, w: 390, h: gap, tip: tip})
 	}
 }
 
@@ -68,38 +68,22 @@ func arrival(f player.Clash) string {
 	if f.Tired {
 		return "tired"
 	}
-	if f.Rested {
-		return "rested"
-	}
-	return "fresh"
+	return pick(f.Rested, "rested", "fresh")
 }
 
 // Resolve labels by the timeline place. A forced fight can share a row with
 // its reward, so the row number alone is ambiguous.
-func stepDetail(v player.Ahead, step sim.Passage) (string, string) {
-	for _, f := range v.Fights {
-		if f.From == step.Place {
-			status := arrival(f)
-			return fmt.Sprintf("Danger %d, %s", f.Danger, status), "fang"
-		}
+func stepDetail(v player.Ahead, step sim.Passage, title string) (string, string, func() *tip) {
+	if f := first(v.Fights, func(f player.Clash) bool { return f.From == step.Place }); f != nil {
+		detail := fmt.Sprintf("Danger %d, %s", f.Danger, arrival(*f))
+		return detail, "fang", saying(title, append([]string{detail, f.Who}, f.Why...)...)
 	}
-	for _, z := range v.Prizes {
-		if z.Place == step.Place {
-			return strings.Join(z.Gives, ", "), "chest"
-		}
+	detail, _, _ := strings.Cut(step.Effect, ". You catch")
+	sign := kindSign(step.Kind)
+	if z := first(v.Prizes, func(z player.Prize) bool { return z.Place == step.Place }); z != nil {
+		detail, sign = strings.Join(z.Gives, ", "), "chest"
 	}
-	main, _, _ := strings.Cut(step.Effect, ". You catch")
-	return main, kindSign(step.Kind)
-}
-
-// Keep the detailed ranks and opening effects available without shrinking text.
-func stepTip(v player.Ahead, step sim.Passage, title, detail string) func() *tip {
-	for _, fight := range v.Fights {
-		if fight.From == step.Place {
-			return saying(title, append([]string{detail, fight.Who}, fight.Why...)...)
-		}
-	}
-	return saying(title, detail)
+	return detail, sign, saying(title, detail)
 }
 
 func (a *app) stairButton(p pen, id, title string, x, w float64, kind sim.CommandKind) {

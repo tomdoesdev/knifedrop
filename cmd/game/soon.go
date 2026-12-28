@@ -32,9 +32,7 @@ func (a *app) soonAt(scene string) {
 func (a *app) soon(v player.View) {
 	k := a.kit
 	k.prepare("halls/stone", "halls/rays", "stops/lamp")
-	for _, c := range v.Deck {
-		k.prepare(k.drawnOn(deckFace(c))...)
-	}
+	a.soonDealt(v.Deck)
 	for _, c := range v.Hand {
 		k.prepare(k.drawnOn(handFace(c))...)
 		k.prepare(placedArt(c.ID))

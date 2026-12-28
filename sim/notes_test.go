@@ -3,6 +3,8 @@ package sim
 import (
 	"strings"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // longest is how many letters a card's words can take, if it doesn't have a description. The game's
@@ -11,23 +13,17 @@ const longest = 90
 
 func TestCardsAreShort(t *testing.T) {
 	for id, c := range loaded.cards {
-		if len(c.Text) > longest && len(c.Description) == 0 && !c.debug {
-			t.Errorf("%s takes %d letters to say what it does: %q", id, len(c.Text), c.Text)
-		}
+		check.ErrorIf(t, len(c.Text) > longest && len(c.Description) == 0 && !c.debug, "%s takes %d letters to say what it does: %q", id, len(c.Text), c.Text)
 	}
 }
 
 // An aura a card gives out is only named on the card, so its note has to say what it does.
 func TestNotesExplainAuras(t *testing.T) {
 	c := CardID("debug_weaken").Kind()
-	if strings.Contains(c.Text, "3 more") {
-		t.Errorf("Debug Weaken explains itself in %q", c.Text)
-	}
+	check.ErrorIf(t, strings.Contains(c.Text, "3 more"), "Debug Weaken explains itself in %q", c.Text)
 	names := []string{}
 	for _, n := range Notes(c.Signs) {
-		if n.Text == "" {
-			t.Errorf("nothing says what %s means", n.Name)
-		}
+		check.ErrorIf(t, n.Text == "", "nothing says what %s means", n.Name)
 		names = append(names, n.Name)
 	}
 	if got := strings.Join(names, ", "); got != "Vulnerability" {

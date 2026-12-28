@@ -88,10 +88,7 @@ func aurasIn(v player.View, who sim.Subject) []player.Aura {
 	if foe := enemyIn(v, who); foe != nil {
 		return foe.Auras
 	}
-	if who == sim.You {
-		return v.Auras
-	}
-	return nil
+	return pick(who == sim.You, v.Auras, nil)
 }
 
 // links joins everyone to whoever's giving them something, behind them all.
@@ -198,10 +195,7 @@ func (a *app) dripping(p pen, who *actor, tall float64, each ailment, seed float
 // they aren't made like that.
 func bleeds(who *look.Puppet) []look.Part {
 	from := slices.DeleteFunc(slices.Clone(who.Parts), func(part look.Part) bool { return part.Bone != "chest" && part.Bone != "head" })
-	if len(from) == 0 {
-		return who.Parts
-	}
-	return from
+	return pick(len(from) == 0, who.Parts, from)
 }
 
 // chance is a number from 0 to 1 that's always the same for the same two.

@@ -100,11 +100,17 @@ func first[T any](all []T, matches func(T) bool) *T {
 	return nil
 }
 
-// shortcut consumes at most one action per frame.
-func (a *app) shortcut(actions map[ebiten.Key]func()) bool {
-	for key, do := range actions {
-		if a.pressed(key) {
-			do()
+// Keys are tried in declaration order so two simultaneous presses still
+// produce just one command, with the same priority on every replay.
+type shortcut struct {
+	key ebiten.Key
+	do  func()
+}
+
+func (a *app) shortcut(actions []shortcut) bool {
+	for _, action := range actions {
+		if a.pressed(action.key) {
+			action.do()
 			return true
 		}
 	}
@@ -196,15 +202,11 @@ func (a *app) pressed(k ebiten.Key) bool {
 // read is the real mouse and keyboard.
 func (a *app) read() input {
 	x, y := ebiten.CursorPosition()
+	_, scroll := ebiten.Wheel()
 	k, left, top := a.fit()
 	return input{
 		x: (float64(x) - left) / k, y: (float64(y) - top) / k,
 		pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft), released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft),
-		cancel: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight), keys: inpututil.AppendJustPressedKeys(nil), typed: ebiten.AppendInputChars(nil), scroll: scrolled(),
+		cancel: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight), keys: inpututil.AppendJustPressedKeys(nil), typed: ebiten.AppendInputChars(nil), scroll: scroll,
 	}
-}
-
-func scrolled() float64 {
-	_, y := ebiten.Wheel()
-	return y
 }

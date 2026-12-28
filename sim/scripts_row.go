@@ -22,10 +22,14 @@ var rowFields = map[string]func(*delver) lua.LValue{
 var rowActions = map[string]lua.LGFunction{
 	"shuffle_in": shuffleIn,
 
-	"gain_memories":  onBoard((*delver).recallSome),
-	"add_threat":     onBoard((*delver).addThreat),
-	"heal":           onBoard((*delver).recover),
-	"find_items":     giving("items to find: %d", (*delver).findItems),
+	"gain_memories": numberAction("row", (*delver).recallSome),
+	"add_threat":    numberAction("row", (*delver).addThreat),
+	"heal":          numberAction("row", (*delver).recover),
+	"find_items": numberAction("row", func(v *delver, n int) {
+		// Record the payout for the prize preview as well as granting it.
+		v.gives = append(v.gives, fmt.Sprintf("items to find: %d", n))
+		v.findItems(n)
+	}),
 	"offer_memories": offerMemories,
 	"offer_cards":    offerCards,
 }
@@ -41,12 +45,10 @@ var youFields = map[string]func(*Person) lua.LValue{
 
 var youQuestions = map[string]lua.LGFunction{
 	"count": func(L *lua.LState) int {
-		L.Push(lua.LNumber(countOf(known[CardID](L, 2, "card"), viewed[*Person](L, "you").Cards)))
-		return 1
+		return answer(L, lua.LNumber(countOf(known[CardID](L, 2, "card"), viewed[*Person](L, "you").Cards)))
 	},
 	"is": func(L *lua.LState) int {
-		L.Push(lua.LBool(viewed[*Person](L, "you").Has(known[ClassID](L, 2, "class"))))
-		return 1
+		return answer(L, lua.LBool(viewed[*Person](L, "you").Has(known[ClassID](L, 2, "class"))))
 	},
 }
 
@@ -68,23 +70,6 @@ func viewed[T any](L *lua.LState, name string) T {
 	return v
 }
 
-func onBoard(do func(*delver, int)) lua.LGFunction {
-	return func(L *lua.LState) int {
-		do(viewed[*delver](L, "row"), amount(L, 2))
-		return 0
-	}
-}
-
-// giving is for something you find, so the preview can say what a prize would pay.
-func giving(text string, do func(*delver, int)) lua.LGFunction {
-	return func(L *lua.LState) int {
-		v, n := viewed[*delver](L, "row"), amount(L, 2)
-		v.gives = append(v.gives, fmt.Sprintf(text, n))
-		do(v, n)
-		return 0
-	}
-}
-
 // offerMemories says how many cards there'll be, and never which.
 func offerMemories(L *lua.LState) int {
 	v, choices, picks := viewed[*delver](L, "row"), amount(L, 2), amount(L, 3)
@@ -96,11 +81,7 @@ func offerMemories(L *lua.LState) int {
 // offerCards is some from your class, and how many memories you get for taking none.
 func offerCards(L *lua.LState) int {
 	v, choices := viewed[*delver](L, "row"), amount(L, 2)
-	decline := 0
-	if L.GetTop() > 2 {
-		decline = amount(L, 3)
-	}
-	v.findClassCards(choices, decline)
+	v.findClassCards(choices, optionalAmount(L, 3, 0))
 	return 0
 }
 

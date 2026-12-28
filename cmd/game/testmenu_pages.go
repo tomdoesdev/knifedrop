@@ -10,6 +10,11 @@ import (
 
 var testBox = gridBox{40, 160, 1826, 860}
 
+// changeRun binds the displayed choice to the click that will record it.
+func (a *app) changeRun(c sim.Cheat, message string) func() {
+	return func() { a.cheat(c, message) }
+}
+
 // testStars chooses how many stars a card you add has.
 func (a *app) testStars(p pen) {
 	x := 960.0
@@ -26,9 +31,7 @@ func (a *app) testCards(p pen) {
 	where := pick(a.view.Between, "your deck", "your hand and your deck")
 	a.testLine(p, "Click a card to add it to "+where+".")
 	a.testStars(p)
-	a.testGrid(p, a.everything().Cards, func(c player.DeckCard) {
-		a.cheat(sim.Cheat{Do: sim.CheatCard, ID: string(c.ID), To: c.Stars}, "Added "+c.Name)
-	})
+	a.testGrid(p, a.everything().Cards, a.addCard)
 }
 
 func (a *app) testGear(p pen) {
@@ -39,9 +42,13 @@ func (a *app) testGear(p pen) {
 	p.write(label, 26, x, 986, bone, left, gearCount(a.view)+" used")
 }
 
+func (a *app) addCard(c player.DeckCard) {
+	a.cheat(sim.Cheat{Do: sim.CheatCard, ID: string(c.ID), To: c.Stars}, "Added "+c.Name)
+}
+
 // addGear puts it on too, if you can.
 func (a *app) addGear(c player.DeckCard) {
-	a.cheat(sim.Cheat{Do: sim.CheatCard, ID: string(c.ID), To: c.Stars}, "Added "+c.Name)
+	a.addCard(c)
 	if gear := first(a.view.Pack, func(piece player.Card) bool { return piece.ID == c.ID && piece.Playable }); gear != nil {
 		a.do(sim.Command{Kind: sim.Equip, Num: gear.Num})
 		a.hurry()
@@ -88,9 +95,9 @@ func (a *app) testFragments(p pen) {
 	var rows []testRow
 	for _, f := range a.everything().Fragments {
 		if n := a.carries(f.ID); a.matches(f.Name, f.Text, f.Class) {
-			rows = append(rows, testRow{id: "test " + string(f.ID), sign: sim.Sign{Means: sim.SignFragment}, name: f.Name, side: f.Class + pick(n > 0, " "+times(n), ""), text: f.Text, on: n > 0, do: func() {
-				a.cheat(sim.Cheat{Do: sim.CheatFragment, ID: string(f.ID)}, "Added "+f.Name)
-			}})
+			side := f.Class + pick(n > 0, " "+times(n), "")
+			add := a.changeRun(sim.Cheat{Do: sim.CheatFragment, ID: string(f.ID)}, "Added "+f.Name)
+			rows = append(rows, testRow{id: "test " + string(f.ID), sign: sim.Sign{Means: sim.SignFragment}, name: f.Name, side: side, text: f.Text, on: n > 0, do: add})
 		}
 	}
 	a.testList(p, testBox, 3, rows)
@@ -152,9 +159,9 @@ func (a *app) changing(p pen, c player.Own) {
 	p.fitted(bold, 36, left0, 184, 590, lamp, left, c.Name)
 	x := left0
 	for n := 1; n <= c.MostStars; n++ {
-		x += a.testButton(p, fmt.Sprintf("set %d", n), x, 214, howMany(n, "star"), c.Stars == n, func() {
-			a.cheat(sim.Cheat{Do: sim.CheatStars, Num: c.Num, To: n}, c.Name+" has "+howMany(n, "star"))
-		}) + 8
+		stars := howMany(n, "star")
+		set := a.changeRun(sim.Cheat{Do: sim.CheatStars, Num: c.Num, To: n}, c.Name+" has "+stars)
+		x += a.testButton(p, fmt.Sprintf("set %d", n), x, 214, stars, c.Stars == n, set) + 8
 	}
 	x = left0
 	for kind, words := range []string{sim.Equip: "Put on", sim.Unequip: "Take off"} {
@@ -162,9 +169,7 @@ func (a *app) changing(p pen, c player.Own) {
 			x += a.testButton(p, words, x, 276, words, false, func() { a.do(do); a.hurry() }) + 8
 		}
 	}
-	a.testButton(p, "remove", x, 276, "Remove it", false, func() {
-		a.cheat(sim.Cheat{Do: sim.CheatRemove, Num: c.Num}, "Removed "+c.Name)
-	})
+	a.testButton(p, "remove", x, 276, "Remove it", false, a.changeRun(sim.Cheat{Do: sim.CheatRemove, Num: c.Num}, "Removed "+c.Name))
 	a.imbuings(p, c, gridBox{left0, 344, 594, 676})
 }
 
@@ -183,9 +188,10 @@ func (a *app) imbuings(p pen, c player.Own, box gridBox) {
 	for i, f := range can {
 		in := c.Fragment != nil && c.Fragment.ID == f.ID
 		y := box.y + tall*float64(i/2)
-		a.smallRow(p, testRow{id: "imbue " + string(f.ID), name: f.Name, side: f.Class, text: f.Text, on: in, do: func() {
-			a.cheat(sim.Cheat{Do: sim.CheatImbue, ID: pick(in, "", string(f.ID)), Num: c.Num}, pick(in, "Took "+f.Name+" out of ", "Put "+f.Name+" in ")+c.Name)
-		}}, box.x+box.w/2*float64(i%2), y, box.w/2-8, tall-8)
+		change := sim.Cheat{Do: sim.CheatImbue, ID: pick(in, "", string(f.ID)), Num: c.Num}
+		message := pick(in, "Took "+f.Name+" out of ", "Put "+f.Name+" in ") + c.Name
+		row := testRow{id: "imbue " + string(f.ID), name: f.Name, side: f.Class, text: f.Text, on: in, do: a.changeRun(change, message)}
+		a.smallRow(p, row, box.x+box.w/2*float64(i%2), y, box.w/2-8, tall-8)
 	}
 }
 
@@ -221,9 +227,7 @@ func (a *app) testNumber(p pen, name string, do sim.CheatKind, now int, y float6
 		by int
 		x  float64
 	}{{-10, 350}, {-1, 440}, {1, 620}, {10, 700}} {
-		a.testButton(p, fmt.Sprintf("%s %+d", do, b.by), b.x, y, fmt.Sprintf("%+d", b.by), false, func() {
-			a.cheat(sim.Cheat{Do: do, To: max(0, now+b.by)}, "")
-		})
+		a.testButton(p, fmt.Sprintf("%s %+d", do, b.by), b.x, y, fmt.Sprintf("%+d", b.by), false, a.changeRun(sim.Cheat{Do: do, To: max(0, now+b.by)}, ""))
 	}
 }
 
@@ -233,7 +237,7 @@ func (a *app) testFight(p pen, y float64) {
 		return
 	}
 	p.write(bold, 32, 40, y, lamp, left, "This fight")
-	x := 40 + a.testButton(p, "refresh", 40, y+30, "Get back exertion, ability and charges", false, func() { a.cheat(sim.Cheat{Do: sim.CheatRefresh}, "You're fresh again") }) + 12
+	x := 40 + a.testButton(p, "refresh", 40, y+30, "Get back exertion, ability and charges", false, a.changeRun(sim.Cheat{Do: sim.CheatRefresh}, "You're fresh again")) + 12
 	a.testButton(p, "win", x, y+30, "Win it", false, a.winNow)
 }
 
@@ -256,18 +260,12 @@ func (a *app) testWho(p pen) {
 	p.write(plain, 23, x+110, 400, pale, left, "This changes what you're offered, and what's always true of you.")
 	for i, c := range a.everything().Classes {
 		y := 430 + float64(i)*64
-		a.testButton(p, "class "+string(c.ID), x, y, c.Name, a.view.Class.ID == c.ID, func() {
-			a.cheat(sim.Cheat{Do: sim.CheatClass, ID: string(c.ID)}, "You're a "+c.Name)
-		})
+		a.testButton(p, "class "+string(c.ID), x, y, c.Name, a.view.Class.ID == c.ID, a.changeRun(sim.Cheat{Do: sim.CheatClass, ID: string(c.ID)}, "You're a "+c.Name))
 		if len(c.ID.Kind().Deck) > 0 {
-			a.testButton(p, "deck "+string(c.ID), x+320, y, "Swap your cards for its starting deck", false, func() {
-				a.cheat(sim.Cheat{Do: sim.CheatDeck, ID: string(c.ID)}, "You have the "+c.Name+"'s cards")
-			})
+			a.testButton(p, "deck "+string(c.ID), x+320, y, "Swap your cards for its starting deck", false, a.changeRun(sim.Cheat{Do: sim.CheatDeck, ID: string(c.ID)}, "You have the "+c.Name+"'s cards"))
 		}
 	}
-	a.testButton(p, "empty", x, 450+float64(len(a.everything().Classes))*64, "Remove all your cards, but not your equipment", false, func() {
-		a.cheat(sim.Cheat{Do: sim.CheatDeck}, "Your deck is empty")
-	})
+	a.testButton(p, "empty", x, 450+float64(len(a.everything().Classes))*64, "Remove all your cards, but not your equipment", false, a.changeRun(sim.Cheat{Do: sim.CheatDeck}, "Your deck is empty"))
 }
 
 // become swaps who's on the screen too.

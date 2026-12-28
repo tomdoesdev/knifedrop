@@ -170,7 +170,7 @@ var deeds = map[string]func(*given) deed{
 
 	// These are for an aura. stopping.go explains stop, which does nothing by itself.
 	"stop":           fixedDeed(deed{only: []owner{aStop}, stops: true, do: func(*Fight, Subject, moment) {}}),
-	"get_up":         fixedDeed(deed{to: toHolder, only: []owner{anAura}, rises: true, do: func(f *Fight, who Subject, _ moment) { f.fall(who) }, show: showing(SignStarting)}),
+	"get_up":         fixedDeed(deed{to: toHolder, only: []owner{anAura}, rises: true, do: func(f *Fight, who Subject, _ moment) { f.fallen = append(f.fallen, f.cast[who-1]) }, show: showing(SignStarting)}),
 	"shuffle_in":     shuffleInDeed,
 	"at_everyone":    fixedDeed(deed{only: []owner{aStop}, do: func(f *Fight, _ Subject, _ moment) { f.performOnAll() }}),
 	"others_act":     fixedDeed(deed{do: func(f *Fight, _ Subject, m moment) { f.othersAct(m.placed) }}),
@@ -270,7 +270,7 @@ func (f *Fight) blows(m moment, n, times int, t DamageType) {
 		return
 	}
 	if m.card {
-		f.rain(at, n, times, t)
+		f.multiHit(times, true, func() { f.hitAs(at, n, t) })
 		return
 	}
 	for range times {
@@ -310,14 +310,11 @@ func gainDeed(g *given) deed {
 	return deed{
 		gives: it.aura,
 		check: func(c *content) error {
-			if c.auras[it.aura].stops(beforeAct) {
-				return fmt.Errorf("%s only works on enemies", it.aura)
-			}
-			return nil
+			return invalidIf(c.auras[it.aura].listens(beforeAct), "%s only works on enemies", it.aura)
 		},
 		do:   some(it.n, func(f *Fight, _ Subject, _ moment, n int) { f.giveAura(You, it.aura, n, it.term) }),
 		say:  func(c *content, _ CardKind) string { return "you get " + it.named(c) },
-		hits: planned(it.n, func(c *content) string { return ", gives you " + c.auras[it.aura].counted(it.n.fixed) }),
+		hits: planned(it.n, func(c *content) string { return ", gives you " + counted(c.auras[it.aura].Name, it.n.fixed) }),
 		show: it.coins(youHave),
 	}
 }
@@ -327,10 +324,7 @@ func addCardDeed(g *given) deed {
 	id := CardID(g.id("a negative card"))
 	return deed{
 		check: func(c *content) error {
-			if !c.cards[id].Negative() {
-				return fmt.Errorf("there's no negative card called %q", id)
-			}
-			return nil
+			return invalidIf(!c.cards[id].Negative(), "there's no negative card called %q", id)
 		},
 		do:    func(f *Fight, _ Subject, _ moment) { f.slip(id) },
 		hits:  func(c *content) string { return ", adds " + article(c.cards[id].Name) + " to your deck" },
@@ -400,19 +394,14 @@ func (c CardKind) handedOver(n int) string {
 
 func hasEnemyCalled(id EnemyID) func(*content) error {
 	return func(c *content) error {
-		if _, ok := c.enemies[id]; !ok {
-			return fmt.Errorf("there's no enemy called %q", id)
-		}
-		return nil
+		_, ok := c.enemies[id]
+		return invalidIf(!ok, "there's no enemy called %q", id)
 	}
 }
 
 func hasEffectCalled(id EffectID) func(*content) error {
 	return func(c *content) error {
-		if !c.hasEffect(id) {
-			return fmt.Errorf("there's no effect called %q", id)
-		}
-		return nil
+		return invalidIf(!c.hasEffect(id), "there's no effect called %q", id)
 	}
 }
 
@@ -421,14 +410,8 @@ func (d deed) checkNames(c *content) error {
 	if _, ok := c.auras[d.gives]; !ok && d.gives != "" {
 		return fmt.Errorf("there's no aura called %q", d.gives)
 	}
-	if err := c.checkBasis(d.basis); err != nil {
+	if err := checkEach([]string{d.basis, d.condition}, c.checkBasis); err != nil || d.check == nil {
 		return err
-	}
-	if err := c.checkBasis(d.condition); err != nil {
-		return err
-	}
-	if d.check == nil {
-		return nil
 	}
 	return d.check(c)
 }
@@ -513,13 +496,14 @@ func screams(f *Fight, who Subject, m moment, n int) {
 	if m.card {
 		f.makeNoise(n)
 	} else {
-		f.cryOut(who, n)
+		f.Threat += n
+		f.tell(who, Event{Kind: NoiseMade, Text: f.cause, Amount: n})
 	}
 }
 
 // counter is you hitting someone without playing a card.
 func counter(f *Fight, _ Subject, m moment, n int) {
-	f.withBonus(f.lastingBonus(), func() {
+	f.withBonus(f.lastingBonusFor(Card{}), func() {
 		f.swinging = true
 		f.hit(m.rank(f), n)
 	})
@@ -576,13 +560,7 @@ func retreats(f *Fight, who Subject, _ moment) {
 
 // othersThan is every other enemy, even if they're waiting.
 func (f *Fight) othersThan(who Subject) []Subject {
-	var all []Subject
-	for _, e := range f.Enemies {
-		if e.num != who {
-			all = append(all, e.num)
-		}
-	}
-	return all
+	return collect(f.Enemies, func(e Enemy) (Subject, bool) { return e.num, e.num != who })
 }
 
 func (f *Fight) giveAuras(to []Subject, it gift, stacks int) {

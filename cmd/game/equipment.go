@@ -83,10 +83,7 @@ func (a *app) packPage(p pen) {
 		p.write(label, 31, 960, 732, bone, middle, "You can find more equipment in chests and vaults, and from monsters.")
 	}
 	for i, c := range cards[first:min(first+size, len(cards))] {
-		var equip func()
-		if c.Playable {
-			equip = func() { a.do(sim.Command{Kind: sim.Equip, Num: c.Num}) }
-		}
+		equip := pick(c.Playable, func() { a.do(sim.Command{Kind: sim.Equip, Num: c.Num}) }, nil)
 		a.gearCard(p.faded(pick(c.Playable, 1, .6)), fmt.Sprintf("equip%d", i), c, 210+float64(i)*248, 610, .8, equip)
 	}
 	if a.gearPage > 0 {

@@ -27,44 +27,23 @@ const (
 
 var stoppable = []When{beforeHurting, beforeHurt, beforeAct, beforeStep, beforeMoved, beforeReeling, beforeLock, beforeAgain, beforeWaiting, beforeFade, beforeTrampled}
 
-// lists is whether a list of deeds has a kind of deed in it.
-func (h hooks) lists(when When, kind func(deed) bool) bool {
-	return slices.ContainsFunc(h.does[when], kind)
+// The loader requires stop() in every interception, so the same hook
+// lookup works for both planning and execution.
+func (a Aura) listens(when When) bool {
+	return slices.ContainsFunc(a.parts, func(p part) bool { return p.on[when] != nil })
 }
 
-func (h hooks) stops(when When) bool { return h.lists(when, func(d deed) bool { return d.stops }) }
-
-func (a Aura) lists(when When, kind func(deed) bool) bool {
-	return slices.ContainsFunc(a.parts, func(p part) bool { return p.lists(when, kind) })
-}
-
-// stops is whether it can stop something.
-func (a Aura) stops(when When) bool {
-	return slices.ContainsFunc(a.parts, func(p part) bool { return p.stops(when) })
-}
-
-// stopper is the first thing of someone's that would stop something, if anything would.
+// Only the first eligible source intercepts an action. Looking ahead must
+// leave its once-per-turn allowance intact.
 func (f *Fight) stopper(who Subject, when When) (reaction, bool) {
 	m := f.about(who, 0)
-	for _, a := range f.Auras(who) {
-		for _, p := range a.parts {
-			if r, found := f.readyToStop(who, reaction{aura: a.Aura, part: p}, when, m); found {
-				return r, true
-			}
+	for _, r := range f.reactions(who, when) {
+		m.stacks = f.stacksFor(who, r)
+		if f.wouldReact(who, r, m) {
+			return r, true
 		}
 	}
 	return reaction{}, false
-}
-
-// readyToStop is the first source of an aura that can still react this turn.
-func (f *Fight) readyToStop(who Subject, r reaction, when When, m moment) (reaction, bool) {
-	if !r.part.stops(when) {
-		return reaction{}, false
-	}
-	return find(f.goes(who, r), func(each reaction) bool {
-		m.stacks = f.stacksFor(who, each)
-		return f.wouldReact(who, each, m)
-	})
 }
 
 // wouldStop is whether anything of someone's would stop something. Nothing happens.
@@ -78,12 +57,7 @@ func (f *Fight) wouldStop(who Subject, when When) bool {
 func (f *Fight) stopped(who Subject, when When) bool {
 	r, found := f.stopper(who, when)
 	if found {
-		f.stopIt(who, r, when, f.about(who, 0))
+		f.reactSource(who, r, when, f.about(who, 0))
 	}
 	return found
-}
-
-func (f *Fight) stopIt(who Subject, r reaction, when When, m moment) {
-	m.stacks = f.stacksFor(who, r)
-	f.reacts(who, r, when, m)
 }

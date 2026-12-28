@@ -47,9 +47,7 @@ func (g *given) requireMeasure(key string) {
 	case "size":
 		g.uses = append(g.uses, bySize)
 	default:
-		if !triggerFor(onHit, nil).supports(key) {
-			g.fail("unknown measure %q", key)
-		}
+		g.reject(!triggerFor(onHit, nil).supports(key), "unknown measure %q", key)
 	}
 }
 
@@ -70,7 +68,9 @@ func (g *given) configure(d *deed) {
 	}
 	// A plain single-target status is still priceable from its signs.
 	d.custom = !g.simpleStatus(o)
-	g.configureAmount(d, o)
+	g.reject(g.calc != nil, "supply the amount to multiply")
+	d.basis = o.text("value")
+	g.reject(d.basis != "" && !calculable(g.name), "this action requires a fixed amount")
 	if slices.Contains([]string{"damage", "apply", "delay"}, g.name) && o.has("target") {
 		d.aim(o)
 	}
@@ -93,15 +93,11 @@ func (g *given) guard(d *deed, o *definition) {
 	}
 	o.need("op", "threshold")
 	c := RuleCondition{Value: o.text("check"), Op: o.text("op"), Number: o.number("threshold", 0)}
-	if comparisons[c.Op] == nil || c.Number > 1000000 {
-		g.fail("invalid comparison on %s", c.Value)
-	}
+	g.reject(comparisons[c.Op] == nil || c.Number > 1000000, "invalid comparison on %s", c.Value)
 	g.requireMeasure(c.Value)
 	d.condition = c.Value
 	instead := o.number("instead", 1)
-	if instead > 10000 || instead > 0 && !calculable(g.name) {
-		g.fail("choose an alternative amount between 1 and 10000 for an action with an amount")
-	}
+	g.reject(instead > 10000 || instead > 0 && !calculable(g.name), "choose an alternative amount between 1 and 10000 for an action with an amount")
 	d.do = conditional(d.do, c, instead)
 }
 
@@ -116,17 +112,6 @@ func conditional(run hook, c RuleCondition, instead int) hook {
 		if matches || instead > 0 {
 			run(f, who, m)
 		}
-	}
-}
-
-// Validate numeric options independently of where the action lands.
-func (g *given) configureAmount(d *deed, o *definition) {
-	if g.calc != nil {
-		g.fail("supply the amount to multiply")
-	}
-	d.basis = o.text("value")
-	if d.basis != "" && !calculable(g.name) {
-		g.fail("this action requires a fixed amount")
 	}
 }
 
@@ -148,9 +133,7 @@ func delayDeed(g *given) deed {
 	turns, filter := 1, ""
 	if o := g.options; o != nil {
 		turns, filter = cmp.Or(o.number("turns", 1), 1), o.text("move")
-		if turns > 99 || !slices.Contains([]string{"", "attack", "preparation"}, filter) {
-			g.fail("delay needs 1 to 99 turns and a valid move type")
-		}
+		g.reject(turns > 99 || !slices.Contains([]string{"", "attack", "preparation"}, filter), "delay needs 1 to 99 turns and a valid move type")
 	}
 	text := fmt.Sprintf("delay %s by %d turns", cmp.Or(filter, "it"), turns)
 	if turns == 1 {

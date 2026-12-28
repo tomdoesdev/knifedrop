@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 	"testing/fstest"
+
+	"knifedrop/internal/check"
 )
 
 // Compile the fixtures together so references to the game's status and
@@ -13,9 +15,7 @@ import (
 func withWorkshop(t *testing.T, text string) *library {
 	t.Helper()
 	lib, err := loadLibrary(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), fstest.MapFS{"options.lua": {Data: []byte(text)}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	real := loaded
 	t.Cleanup(func() { loaded = real })
 	loaded = &lib.content
@@ -46,9 +46,7 @@ func TestSeparateActionTargets(t *testing.T) {
 		checkMarks(t, f, ids, "bleeding", tc.bleed)
 		checkMarks(t, f, ids, "poison", tc.poison)
 		hits := countWhere(f.events, func(e Event) bool { return e.Kind == EnemyHurt && e.Type == tc.kind })
-		if hits != tc.hits {
-			t.Errorf("%s: %d hits of %s", tc.id, hits, tc.kind)
-		}
+		check.ErrorIf(t, hits != tc.hits, "%s: %d hits of %s", tc.id, hits, tc.kind)
 	}
 }
 
@@ -58,9 +56,7 @@ func checkMarks(t *testing.T, f *Fight, ids []Subject, status AuraID, want []int
 	for _, id := range ids {
 		got = append(got, f.Stacks(id, status))
 	}
-	if !slices.Equal(got, want) {
-		t.Errorf("%s: %v, want %v", status, got, want)
-	}
+	check.ErrorIf(t, !slices.Equal(got, want), "%s: %v, want %v", status, got, want)
 }
 
 func TestRelativeActionValues(t *testing.T) {
@@ -74,17 +70,11 @@ func TestRelativeActionValues(t *testing.T) {
 	f.giveAura(a, "bleeding", 5, Term{Turns: 1})
 	before := f.Lands(f.Enemies[0])
 	preview := f.Forecast(made("debug_half")[0], 0)
-	if preview[2] != 8 || f.Stacks(a, "bleeding") != 5 || f.Lands(f.Enemies[0]) != before {
-		t.Fatalf("preview %v", preview)
-	}
+	check.FatalIf(t, preview[2] != 8 || f.Stacks(a, "bleeding") != 5 || f.Lands(f.Enemies[0]) != before, "preview %v", preview)
 	lib.cards["debug_half"].Play(f, 0)
-	if f.Stacks(a, "bleeding") != 8 || f.Lands(f.Enemies[0]) != before+3 || f.Enemies[1].Delays() != 0 {
-		t.Fatal("rounding or delay")
-	}
+	check.FatalIf(t, f.Stacks(a, "bleeding") != 8 || f.Lands(f.Enemies[0]) != before+3 || f.Enemies[1].Delays() != 0, "rounding or delay")
 	f.delayMove(0, 1, "preparation")
-	if f.Enemies[0].Delays() != 3 {
-		t.Fatal("a preparation filter delayed an attack")
-	}
+	check.FatalIf(t, f.Enemies[0].Delays() != 3, "a preparation filter delayed an attack")
 }
 
 func TestSelectiveDraw(t *testing.T) {
@@ -121,9 +111,7 @@ func TestAimedAbilityCharges(t *testing.T) {
 	}
 	f.pass(t)
 	mustApply(t, f, Command{Kind: UseAbility, Target: f.Enemies[0].At})
-	if f.AbilityLeft() != 0 || !errors.Is(f.Check(Command{Kind: UseAbility}), ErrAbilityUsed) {
-		t.Fatal("ability was not exhausted")
-	}
+	check.FatalIf(t, f.AbilityLeft() != 0 || !errors.Is(f.Check(Command{Kind: UseAbility}), ErrAbilityUsed), "ability was not exhausted")
 }
 
 // A status can observe its first application, the enemy's actual hit and
@@ -137,17 +125,13 @@ aura{id="debug_echo_status",name="Echo",effects={debug_echo=1}}`)
 	f := workshopFight()
 	enemy := f.whoIsAt(0)
 	f.giveAura(enemy, "debug_echo_status", 1, Term{})
-	if f.Block != 3 {
-		t.Fatalf("guarded block: %d", f.Block)
-	}
+	check.FatalIf(t, f.Block != 3, "guarded block: %d", f.Block)
 	f.happens(enemy, onHurting, f.about(enemy, 4))
 	if n := f.Stacks(You, "bleeding"); n != 4 {
 		t.Fatalf("after penetration: %d", n)
 	}
 	f.spend(enemy, "debug_echo_status", 1, false)
-	if f.Block != 5 {
-		t.Fatalf("after removal: %d", f.Block)
-	}
+	check.FatalIf(t, f.Block != 5, "after removal: %d", f.Block)
 }
 
 // A repeat runs the entire attack again. The player pays and records one
@@ -164,9 +148,7 @@ aura{id="debug_again_status",name="Again",effects={debug_again=1}}`)
 		t.Fatalf("after repeat: %+v", f.Facts())
 	}
 	f.Health--
-	if f.Repeats(f.Hand[0]) {
-		t.Fatal("failed comparison allowed a repeat")
-	}
+	check.FatalIf(t, f.Repeats(f.Hand[0]), "failed comparison allowed a repeat")
 }
 
 func TestDeferredBonusDraw(t *testing.T) {
@@ -184,9 +166,7 @@ func TestDeferredBonusDraw(t *testing.T) {
 	}
 	for i, c := range f.Hand {
 		last := i == len(f.Hand)-1
-		if c.Bonus() != last || (c.Cheaper == 2) != last {
-			t.Fatalf("wrong draw at %d: %+v", i, c)
-		}
+		check.FatalIf(t, c.Bonus() != last || (c.Cheaper == 2) != last, "wrong draw at %d: %+v", i, c)
 	}
 }
 
@@ -209,9 +189,7 @@ func TestAuraPresenceScopes(t *testing.T) {
 		}
 	}
 	f.Enemies = nil
-	if f.ruleValue("has:all:burning", target) != 0 {
-		t.Error("empty line matched every enemy")
-	}
+	check.ErrorIf(t, f.ruleValue("has:all:burning", target) != 0, "empty line matched every enemy")
 }
 
 // The alternative amount is one hit. It never changes the amount on
@@ -228,21 +206,15 @@ func TestReplaceDamageWhenBurning(t *testing.T) {
 	f := fightWith(NewEnemy("debug_target", 0), NewEnemy("debug_target", 1))
 	f.SetAura(f.whoIsAt(1), AuraStack{Aura: "burning", Stacks: 1})
 	card := made("debug_ember")[0]
-	if f.Forecast(card, 0)[0] != 3 || f.Forecast(card, 1)[1] != 8 || f.Block != 0 {
-		t.Fatal("wrong forecast")
-	}
+	check.FatalIf(t, f.Forecast(card, 0)[0] != 3 || f.Forecast(card, 1)[1] != 8 || f.Block != 0, "wrong forecast")
 	lib.cards[card.ID].Play(f, 1)
 	if f.Enemies[1].Health != 92 || f.Block != 2 || countWhere(f.events, func(e Event) bool { return e.Kind == EnemyHurt }) != 1 {
 		t.Fatal("incorrect hit count or replacement")
 	}
 	f.SetAura(You, AuraStack{Aura: "debug_burning_reward", Stacks: 1})
 	f.happens(You, onAttack, f.about(f.whoIsAt(1), 0))
-	if f.Block != 2 {
-		t.Fatal("one burning enemy triggered the group condition")
-	}
+	check.FatalIf(t, f.Block != 2, "one burning enemy triggered the group condition")
 	f.SetAura(f.whoIsAt(0), AuraStack{Aura: "burning", Stacks: 1})
 	f.happens(You, onAttack, f.about(f.whoIsAt(1), 0))
-	if f.Block != 6 {
-		t.Fatal("missing all-enemies reward")
-	}
+	check.FatalIf(t, f.Block != 6, "missing all-enemies reward")
 }

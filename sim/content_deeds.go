@@ -32,11 +32,17 @@ func (g *given) fail(format string, args ...any) {
 	g.L.Error(lua.LString(g.where+" "+fmt.Sprintf(format, args...)), 0)
 }
 
+// reject keeps independent constraints together, using the same diagnostic
+// and source location as errors encountered while reading a value.
+func (g *given) reject(invalid bool, format string, args ...any) {
+	if invalid {
+		g.fail(format, args...)
+	}
+}
+
 // finish makes sure it used everything it was given.
 func (g *given) finish() {
-	if g.more() {
-		g.fail("%s was given too much", g.name)
-	}
+	g.reject(g.more(), "%s was given too much", g.name)
 }
 
 // deedWords is what each deed is called, and the numbers they can use. They only mean
@@ -54,8 +60,7 @@ func (in *interpreter) deedWords() map[string]lua.LValue {
 			for i := range L.GetTop() {
 				w.args = append(w.args, L.Get(i+1))
 			}
-			L.Push(&lua.LUserData{Value: w, Metatable: lua.LNil})
-			return 1
+			return answer(L, &lua.LUserData{Value: w, Metatable: lua.LNil})
 		})
 	}
 	return means
@@ -68,8 +73,7 @@ func multiply(number *lua.LTable) lua.LGFunction {
 		if a.fixed < 1 || b.fixed < 1 {
 			L.RaiseError("n and size can only be multiplied by a whole number, 1 or more, or by each other")
 		}
-		L.Push(&lua.LUserData{Value: quantity{fixed: a.fixed * b.fixed, by: slices.Concat(a.by, b.by)}, Metatable: number})
-		return 1
+		return answer(L, &lua.LUserData{Value: quantity{fixed: a.fixed * b.fixed, by: slices.Concat(a.by, b.by)}, Metatable: number})
 	}
 }
 
@@ -101,13 +105,9 @@ func (g *given) more() bool { return len(g.args) > g.read }
 // amount is how much of something, which has to be more than none.
 func (g *given) amount(what string) quantity {
 	q := quantityIn(g.next())
-	if q.fixed < 1 {
-		g.fail("%s needs %s: a whole number, 1 or more", g.name, what)
-	}
+	g.reject(q.fixed < 1, "%s needs %s: a whole number, 1 or more", g.name, what)
 	if g.calc != nil {
-		if len(q.by) > 0 || q.fixed > 1000 {
-			g.fail("use a multiplier from 1 to 1000")
-		}
+		g.reject(len(q.by) > 0 || q.fixed > 1000, "use a multiplier from 1 to 1000")
 		g.calc.Times = q.fixed
 		q.calc = g.calc
 		g.calc = nil
@@ -125,17 +125,13 @@ func (g *given) times() int {
 	if len(q.by) > 0 {
 		g.fail("%s can't happen %s times. It has to be a number", g.name, q.by[0])
 	}
-	if q.fixed > 100 {
-		g.fail("use at most 100 hits")
-	}
+	g.reject(q.fixed > 100, "use at most 100 hits")
 	return q.fixed
 }
 
 func (g *given) id(what string) string {
 	s, ok := g.next().(lua.LString)
-	if !ok {
-		g.fail("%s needs the name of %s", g.name, what)
-	}
+	g.reject(!ok, "%s needs the name of %s", g.name, what)
 	return string(s)
 }
 
@@ -182,9 +178,7 @@ func (g *given) ofType() DamageType {
 	}
 	s, _ := g.next().(lua.LString)
 	t := DamageType(s)
-	if !t.Known() {
-		g.fail("%s: there's no damage called %q", g.name, t)
-	}
+	g.reject(!t.Known(), "%s: there's no damage called %q", g.name, t)
 	return t
 }
 
@@ -223,9 +217,7 @@ func (d *definition) writtenIn(list lua.LValue, field string) []written {
 		}
 		all = append(all, w)
 	})
-	if len(all) == 0 {
-		d.fail("%s is empty", field)
-	}
+	d.reject(len(all) == 0, "%s is empty", field)
 	return all
 }
 
@@ -336,9 +328,7 @@ func tell(d *definition, all []deed, say func(deed) (string, bool)) string {
 	var text []string
 	for _, do := range all {
 		words, ok := say(do)
-		if !ok {
-			d.fail("%s can't be used here", do.name)
-		}
+		d.reject(!ok, "%s can't be used here", do.name)
 		text = append(text, words)
 	}
 	return strings.Join(text, ", ")

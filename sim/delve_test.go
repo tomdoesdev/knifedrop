@@ -4,6 +4,8 @@ import (
 	"math/rand/v2"
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // Validate the actual draw pool and all refills, including levels past
@@ -54,9 +56,7 @@ func TestDelvesAtRandom(t *testing.T) {
 		outcomes[outcome]++
 		levels = max(levels, level)
 	}
-	if outcomes[Won] == 0 || outcomes[Lost] != 0 || levels < 2 {
-		t.Errorf("guaranteed combat victories should reach the Keeper: %v, reaching level %d", outcomes, levels)
-	}
+	check.ErrorIf(t, outcomes[Won] == 0 || outcomes[Lost] != 0 || levels < 2, "guaranteed combat victories should reach the Keeper: %v, reaching level %d", outcomes, levels)
 }
 
 // delveAtRandom is how a run went, and the deepest level it got to.
@@ -66,9 +66,7 @@ func delveAtRandom(t *testing.T, seed uint64) (outcome Outcome, level int) {
 	r.Health = 4 // low health must not block planning
 	luck := rand.New(rand.NewPCG(seed, 9))
 	for turn := 0; r.Outcome == Ongoing; turn++ {
-		if turn > 3000 {
-			t.Fatalf("seed %d never ends: %+v", seed, r.Delve)
-		}
+		check.FatalIf(t, turn > 3000, "seed %d never ends: %+v", seed, r.Delve)
 		if r.Between() {
 			moveAtRandom(t, seed, r, luck)
 			level = max(level, r.Delve.Level)
@@ -90,9 +88,7 @@ func checkCrowd(t *testing.T, seed uint64, f *Fight) {
 func moveAtRandom(t *testing.T, seed uint64, r *Run, luck *rand.Rand) {
 	t.Helper()
 	legal := slices.DeleteFunc(r.Delve.commands(), func(c Command) bool { return r.Check(c) != nil })
-	if len(legal) == 0 {
-		t.Fatalf("seed %d is stuck in %s", seed, r.Delve.Phase)
-	}
+	check.FatalIf(t, len(legal) == 0, "seed %d is stuck in %s", seed, r.Delve.Phase)
 	c := pickOne(luck, legal)
 	if luck.IntN(12) == 0 && r.Check(Command{Kind: WalkOn}) == nil {
 		c = Command{Kind: WalkOn}
@@ -123,17 +119,13 @@ func checkJourney(t *testing.T, r *Run) {
 	t.Helper()
 	before := stateOf(r)
 	a := r.Ahead()
-	if stateOf(r) != before {
-		t.Fatal("preview changed the run")
-	}
+	check.FatalIf(t, stateOf(r) != before, "preview changed the run")
 	mustDo(t, r, Command{Kind: CommitLine})
 	fights := 0
 	for r.Delve.At+1 < len(r.Delve.Row) || !r.Between() {
 		fights += checkStep(t, r, a, fights)
 	}
-	if fights != len(a.Clashes) || r.Threat != a.Threat {
-		t.Fatalf("predicted %d fights, %d threat, got %d and %d", len(a.Clashes), a.Threat, fights, r.Threat)
-	}
+	check.FatalIf(t, fights != len(a.Clashes) || r.Threat != a.Threat, "predicted %d fights, %d threat, got %d and %d", len(a.Clashes), a.Threat, fights, r.Threat)
 }
 
 func checkStep(t *testing.T, r *Run, a Ahead, fights int) int {
@@ -163,13 +155,9 @@ func beatTheKeeper(t *testing.T, id string) {
 	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: testDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Shape: Board{1, 1}, Row: []*DelveCard{placed("chest")}, Hand: []*DelveCard{placed("hound")}}})
 	mustDo(t, r, Command{Kind: SelectSlot, Place: 1})
 	mustDo(t, r, Command{Kind: CommitLine})
-	if !r.Delve.Door || len(r.Fight.Enemies) != keeperSize+1 {
-		t.Fatalf("%s: the Keeper should be here, with one more: %+v", id, r.Fight.Enemies)
-	}
+	check.FatalIf(t, !r.Delve.Door || len(r.Fight.Enemies) != keeperSize+1, "%s: the Keeper should be here, with one more: %+v", id, r.Fight.Enemies)
 	r.winFight()
-	if r.Outcome != Won {
-		t.Errorf("%s: beating the Keeper gives %s", id, r.Outcome)
-	}
+	check.ErrorIf(t, r.Outcome != Won, "%s: beating the Keeper gives %s", id, r.Outcome)
 }
 
 func TestEveryDelveCardHasText(t *testing.T) {
@@ -190,8 +178,6 @@ func checkCardText(t *testing.T, id DelveCardID) {
 // A stronger alert changes tactics without expanding a solo into a crowd.
 func TestStairTeams(t *testing.T) {
 	for _, k := range DelveCards() {
-		if k.Kind == Monsters && !k.debug && (len(k.Teams) < 2 || slices.Equal(k.Teams[0], k.Teams[len(k.Teams)-1])) {
-			t.Errorf("%s needs distinct alert teams", k.Name)
-		}
+		check.ErrorIf(t, k.Kind == Monsters && !k.debug && (len(k.Teams) < 2 || slices.Equal(k.Teams[0], k.Teams[len(k.Teams)-1])), "%s needs distinct alert teams", k.Name)
 	}
 }

@@ -112,7 +112,11 @@ func (a *app) wakeAt(scene string) {
 
 // begin starts a new run.
 func (a *app) begin() {
-	s, err := session.Start(a.dir, a.seed, a.choice)
+	a.startRun(session.Start(a.dir, a.seed, a.choice))
+}
+
+// Only a successful start consumes a seed, including in the test menu.
+func (a *app) startRun(s *session.Session, err error) {
 	if err != nil {
 		a.complain(err)
 		return
@@ -386,6 +390,33 @@ func (a *app) snap(screen *ebiten.Image) {
 	a.script.shot = ""
 }
 
+// A screen owns its drawing, per-tick movement and local shortcuts.
+// Keep drawing separate from movement so redraws never advance playback.
+type screen struct {
+	draw       func(*app, pen)
+	move, keys func(*app)
+}
+
+// Most screens advance through the same button as a mouse click.
+func advance(a *app) { a.onEnter("go") }
+
+var runScreens = map[string]screen{
+	"end":                {(*app).ending, nil, advance},
+	"fight":              {(*app).fight, (*app).moveFight, (*app).fightKeys},
+	"stop":               {(*app).stop, func(a *app) { a.walkIn(pick(a.view.Row.Visit != nil, visitorAt, stopAt)) }, advance},
+	string(sim.Routing):  {(*app).chart, nil, advance},
+	string(sim.Placing):  {(*app).drawStair, (*app).moveStair, (*app).stairKeys},
+	string(sim.Choosing): {(*app).reward, nil, advance},
+}
+
+// Each step has a different transition name, but they share a screen.
+func (a *app) runScreen() screen {
+	if s, ok := runScreens[a.where()]; ok {
+		return s
+	}
+	return screen{(*app).walk, func(a *app) { a.walkIn(walkAt) }, advance}
+}
+
 func (a *app) paint(p pen) {
 	switch a.scene {
 	case "title":
@@ -395,34 +426,13 @@ func (a *app) paint(p pen) {
 	case "doors":
 		a.doors(p)
 	default:
-		a.run(p)
+		a.runScreen().draw(a, p)
+		a.rising(p)
 	}
 	a.overlay(p)
 	a.complaint(p)
 	a.explain(p)
 	a.dark(p)
-}
-
-// run is whichever part of a run you're in.
-func (a *app) run(p pen) {
-	shaken := p.to(a.jolt())
-	switch a.where() {
-	case "end":
-		a.ending(p)
-	case "fight":
-		a.fight(shaken)
-	case "stop":
-		a.stop(p)
-	case string(sim.Routing):
-		a.chart(p)
-	case string(sim.Placing):
-		a.drawStair(p)
-	case string(sim.Choosing):
-		a.reward(p)
-	default:
-		a.walk(p)
-	}
-	a.rising(p)
 }
 
 func (a *app) dark(p pen) {

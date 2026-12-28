@@ -312,13 +312,10 @@ func (a *app) showMoved(e sim.Event) {
 }
 
 func (a *app) showJoined(e sim.Event) {
-	if a.next != nil && a.foe(e.Who) == nil {
-		a.join(e.Who)
+	if a.next == nil || a.foe(e.Who) != nil {
+		return
 	}
-}
-
-func (a *app) join(who sim.Subject) {
-	if foe := enemyIn(*a.next, who); foe != nil {
+	if foe := enemyIn(*a.next, e.Who); foe != nil {
 		a.view.Enemies = append(slices.Clone(a.view.Enemies), *foe)
 		a.stand(*foe)
 	}
@@ -377,10 +374,18 @@ func (a *app) showBreath(e sim.Event) {
 }
 
 func (a *app) showAura(e sim.Event) {
-	sign, ok := a.auraNamed(e.Who, e.Text)
-	if !ok {
-		return // it's gone again already
+	if a.next == nil {
+		return
 	}
+	auras := a.next.Auras
+	if foe := enemyIn(*a.next, e.Who); foe != nil {
+		auras = foe.Auras
+	}
+	found := first(auras, func(each player.Aura) bool { return each.Name == e.Text })
+	if found == nil {
+		return
+	} // it's gone again already
+	sign := found.Sign
 	effect, _ := a.kit.look.Gains(string(e.Aura))
 	a.then(func() {
 		a.hearAura(e, sign)
@@ -389,21 +394,6 @@ func (a *app) showAura(e sim.Event) {
 		a.riseOver(e.Who, 44, sign)
 	})
 	a.wait(180)
-}
-
-// auraNamed finds what an aura looks like on someone, once everything's finished.
-func (a *app) auraNamed(who sim.Subject, name string) (sim.Sign, bool) {
-	if a.next == nil {
-		return sim.Sign{}, false
-	}
-	auras := a.next.Auras
-	if foe := enemyIn(*a.next, who); foe != nil {
-		auras = foe.Auras
-	}
-	if aura := first(auras, func(each player.Aura) bool { return each.Name == name }); aura != nil {
-		return aura.Sign, true
-	}
-	return sim.Sign{}, false
 }
 
 func (a *app) showNoise(e sim.Event) {

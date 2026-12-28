@@ -79,10 +79,7 @@ func (o outline) way() float64 {
 		next := o.around(i + 1)
 		area += at[0]*next[1] - next[0]*at[1]
 	}
-	if math.Abs(area) < straight {
-		return 0
-	}
-	return math.Copysign(1, area)
+	return pick(math.Abs(area) < straight, 0, math.Copysign(1, area))
 }
 
 // convex is whether it never bends inwards.

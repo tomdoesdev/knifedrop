@@ -112,7 +112,7 @@ func (f *Fight) loseTurn(who Subject, why reaction) {
 	f.tell(who, Event{Kind: EnemyLostTurn, Text: why.aura.Name})
 	m := f.about(who, 0)
 	m.quiet = true
-	f.stopIt(who, why, beforeAct, m)
+	f.reactSource(who, why, beforeAct, m)
 }
 
 // makeMove does one step of an enemy's plan. It's looked up again each time,
@@ -185,13 +185,7 @@ func (f *Fight) rawHit(e Enemy, m Move) Sum {
 // turnsLost is how many turns an enemy's clock will stop for. An aura that's used up by losing
 // one has a stack for each, and any other lasts for some time.
 func (f *Fight) turnsLost(e Enemy) int {
-	n := 0
-	for _, a := range f.Auras(e.num) {
-		if a.stops(beforeAct) {
-			n += max(a.Stacks, a.Left)
-		}
-	}
-	return n
+	return sumOf(f.Auras(e.num), func(a AuraOn) int { return countIf(a.listens(beforeAct), max(a.Stacks, a.Left)) })
 }
 
 // losesTurn finds what will stop an enemy's clock for a turn, if anything will.

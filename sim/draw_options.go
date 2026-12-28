@@ -40,12 +40,8 @@ func (g *given) handChange() handChange {
 		return c
 	}
 	c.filter, c.cheaper, c.expires = Shape(o.text("filter")), o.number("discount", 1), o.flag("this_turn")
-	if !slices.Contains([]Shape{"", Attack, Defend, Trick, Storm}, c.filter) || c.cheaper > 99 {
-		o.fail("choose a card type and a discount of 1 to 99")
-	}
-	if c.cheaper == 0 && (c.filter != "" || c.expires) {
-		o.fail("choose a discount before setting its duration or filter")
-	}
+	o.reject(!slices.Contains([]Shape{"", Attack, Defend, Trick, Storm}, c.filter) || c.cheaper > 99, "choose a card type and a discount of 1 to 99")
+	o.reject(c.cheaper == 0 && (c.filter != "" || c.expires), "choose a discount before setting its duration or filter")
 	return c
 }
 

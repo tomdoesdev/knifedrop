@@ -15,7 +15,6 @@ type sprite struct {
 	id            string
 	face          face
 	x, y, turn, k float64
-	seen          bool
 }
 
 func (s *sprite) toward(x, y, turn, k, dt float64) {
@@ -32,8 +31,7 @@ func (s *sprite) send(a *app, x, y, k float64) {
 		face: s.face, x: s.x, y: s.y - cardHigh*s.k/2, turn: s.turn, k: s.k, toX: x, toY: y, tk: k,
 		since: a.now, takes: 430,
 	})
-	s.seen = true // so it isn't sent again
-	s.id = ""
+	s.id = "" // an outgoing sprite must not be matched or sent again
 }
 
 func spriteID(c player.Card) string { return fmt.Sprintf("%s#%d", c.ID, c.Num) }
@@ -44,9 +42,10 @@ func (a *app) follow() {
 	old := a.sprites
 	a.sprites = make([]*sprite, len(a.view.Hand))
 	for i, c := range a.view.Hand {
-		at := slices.IndexFunc(old, func(s *sprite) bool { return s.id == spriteID(c) })
+		id := spriteID(c)
+		at := slices.IndexFunc(old, func(s *sprite) bool { return s.id == id })
 		if at < 0 {
-			a.sprites[i] = &sprite{id: spriteID(c), x: drawX, y: pilesY + 40, turn: 24, k: .15}
+			a.sprites[i] = &sprite{id: id, x: drawX, y: pilesY + 40, turn: 24, k: .15}
 		} else {
 			a.sprites[i] = old[at]
 			old = slices.Delete(old, at, at+1)
@@ -62,21 +61,20 @@ func (a *app) follow() {
 
 // hand is your cards, in a fan.
 func (a *app) hand(p pen) {
-	order, up := []int{}, -1
+	// Hit zones stay in hand order. Paint the single raised card last
+	// so it covers its neighbours without sorting or allocating a draw list.
+	up := -1
 	for i := range a.view.Hand {
 		a.handZone(i)
 		if a.raised(i) {
 			up = i
 			continue
 		}
-		order = append(order, i)
+		a.handCard(p, i)
 	}
 	if up >= 0 {
-		order = append(order, up)
 		a.handTags(up)
-	}
-	for _, i := range order {
-		a.handCard(p, i)
+		a.handCard(p, up)
 	}
 }
 
@@ -98,16 +96,13 @@ func (a *app) raised(i int) bool {
 
 func cardZone(i int) string { return fmt.Sprintf("card%d", i) }
 
-// spread is how far apart cards are in your hand.
-func spread(n int) float64 { return min(196, 1056/float64(max(1, n))) }
-
 // inFan is where a card goes when nothing's happening to it, and how far it is to the next.
 func (a *app) inFan(i int) (x, y, turn, k, gap float64) {
 	n := len(a.view.Hand)
 	o := float64(i) - float64(n-1)/2
 	mid := min(1075, 1010+50*max(0, float64(n)-5)) // a big hand keeps clear of your pips
 	// Keep the leftmost card (even when raised) clear of a full row of equipment.
-	gap = spread(n)
+	gap = min(196, 1056/float64(max(1, n)))
 	if n := len(a.view.Equipped); n > 3 {
 		left, right := gearX(n-1, n)+gearStep(n)+126, 1510.
 		mid = (left + right) / 2
@@ -154,9 +149,8 @@ func (a *app) dragged(i int) bool {
 
 func (a *app) handCard(p pen, i int) {
 	c, s := a.view.Hand[i], a.sprites[i]
-	shown := s.face
 	t := a.handTarget(i, c)
-	shown = shown.preview(t, a.raised(i))
+	shown := s.face.preview(t, a.raised(i))
 	q := p.to(s.x, s.y).turned(s.turn).sized(s.k).to(0, -cardHigh)
 	q.faded(.4).to(0, 10).silhouette(s.face, 0, ink)
 	switch {
@@ -242,41 +236,20 @@ func (a *app) dull(i int) bool {
 
 func (a *app) aboutCard(c player.Card) *tip {
 	t := describing(c.Name, c.Text, c.Words, c.Notes, c.Super)
-	t.rows = append(t.rows, whyNow(c)...)
-	if c.Overexerts {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignOverexerts}}, text: pick(c.Item, "This overexerts you. You equip it, get a Strain, and your turn ends", "This overexerts you. The card happens twice, you get a Strain, and your turn ends")})
-	}
-	if c.Repeats {
-		t.rows = append(t.rows, tipRow{text: "An attack missed you, so this attack happens twice"})
-	}
-	if c.Bonus > 0 && len(c.Words) == 0 {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDamaging, N: c.Bonus, Plus: true}}, text: "Extra damage it would do now"})
-	}
-	if c.Then.Loses > 0 {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignHurting, N: c.Then.Loses}}, text: "Health you would lose, because this ends your turn"})
-	}
-	if c.Loud {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: "loud"}}, text: "This is loud, so it adds threat"})
-	}
+	// Explain the shimmer before listing the costs of playing the card.
+	t.line(c.Timely && c.Continues, "It's next in your chain", sim.Sign{Means: sim.SignChaining})
+	t.line(c.Timely && !c.Continues && c.Steadies(), "You could dodge again", sim.Sign{Means: sim.SignDodged})
+	t.line(c.Overexerts, pick(c.Item, "This overexerts you. You equip it, get a Strain, and your turn ends", "This overexerts you. The card happens twice, you get a Strain, and your turn ends"), sim.Sign{Means: sim.SignOverexerts})
+	t.line(c.Repeats, "An attack missed you, so this attack happens twice")
+	t.line(c.Bonus > 0 && len(c.Words) == 0, "Extra damage it would do now", sim.Sign{Means: sim.SignDamaging, N: c.Bonus, Plus: true})
+	t.line(c.Then.Loses > 0, "Health you would lose, because this ends your turn", sim.Sign{Means: sim.SignHurting, N: c.Then.Loses})
+	t.line(c.Loud, "This is loud, so it adds threat", sim.Sign{Means: "loud"})
 	return t
 }
 
 // shimmers is whether a card stands out because now's the moment for it. None do while you're
 // choosing what to give up.
 func (a *app) shimmers(i int) bool { return a.view.Hand[i].Timely && !a.dull(i) && len(a.giving) == 0 }
-
-// whyNow is what makes a card shimmer, unless its own words say so already.
-func whyNow(c player.Card) []tipRow {
-	switch {
-	case !c.Timely:
-		return nil
-	case c.Continues:
-		return []tipRow{{signs: sim.Signs{{Means: sim.SignChaining}}, text: "It's next in your chain"}}
-	case c.Steadies():
-		return []tipRow{{signs: sim.Signs{{Means: sim.SignDodged}}, text: "You could dodge again"}}
-	}
-	return nil
-}
 
 // pips is your breath. Filled ones are spent, and striped ones come back next turn.
 func (a *app) pips(p pen, y float64) {
@@ -308,12 +281,8 @@ func (a *app) aboutPips(usable int) *tip {
 	t.rows = append(t.rows,
 		tipRow{signs: sim.Signs{{Means: sim.SignExerting, N: v.Exertion}}, text: fmt.Sprintf("Exertion you have used, out of %d", usable)},
 		tipRow{signs: sim.Signs{{Means: sim.SignBreathing, N: max(0, v.Exertion-v.NextBar)}}, text: "Exertion you would recover if you ended your turn now"})
-	if v.Footing.Fleet {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDodged}}, text: v.Footing.Describe()})
-	}
-	if v.Locks > 0 {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignOverexerts}, {Means: sim.SignThen}, {Means: sim.SignLocking, N: v.Locks}}, text: "Exertion that locks if you overexert and don't defeat an enemy"})
-	}
+	t.line(v.Footing.Fleet, v.Footing.Describe(), sim.Sign{Means: sim.SignDodged})
+	t.line(v.Locks > 0, "Exertion that locks if you overexert and don't defeat an enemy", sim.Sign{Means: sim.SignOverexerts}, sim.Sign{Means: sim.SignThen}, sim.Sign{Means: sim.SignLocking, N: v.Locks})
 	return t
 }
 
@@ -423,12 +392,10 @@ func (a *app) item(p pen, i int) {
 // worn is dimmed while you can't use it. If it's never something you use, it's always working.
 func (p pen) worn(it player.Card, x, size float64) {
 	x, k := x+size/2, size/88
-	if !it.Quick {
-		p.itemPicture(string(it.ID), x, 1008, 60*k)
-		return
+	p.faded(pick(!it.Quick || it.Playable, 1, .45)).itemPicture(string(it.ID), x, 1008, 60*k)
+	if it.Quick {
+		p.tag(x+26*k, 1008+32*k, 19*k, bone, fmt.Sprint(it.Uses))
 	}
-	p.faded(pick(it.Playable, 1, .45)).itemPicture(string(it.ID), x, 1008, 60*k)
-	p.tag(x+26*k, 1008+32*k, 19*k, bone, fmt.Sprint(it.Uses))
 }
 
 func (p pen) itemPicture(id string, x, y, size float64) {
@@ -442,10 +409,7 @@ func (p pen) itemPicture(id string, x, y, size float64) {
 }
 
 func (a *app) abilityButton(p pen, x float64) {
-	who, q := a.view.Adventurer, p
-	if !a.view.CanAbility {
-		q = p.faded(.35)
-	}
+	who, q := a.view.Adventurer, p.faded(pick(a.view.CanAbility, 1, .35))
 	q.slot(x, 964, 88, pick(a.hot("ability") || a.from == "ability", pale, lamp))
 	means := sim.SignResting
 	if len(who.Signs) > 0 && len(who.Signs[0]) > 0 {
@@ -497,24 +461,12 @@ func (a *app) endButton(p pen) {
 	if v.Over {
 		return
 	}
-	q := a.goButton(p, "end", lit, a.endTurn, saying("End your turn", pick(v.Loses > 0, fmt.Sprintf("You'd lose %d health", v.Loses), "You wouldn't lose any health"), "You discard the rest of your hand", "Or press E"))
-	q.symbol(sim.SignEnding, 1770, 994, 48, ink)
-}
-
-// goButton is the big one in the corner that moves things along.
-func (a *app) goButton(p pen, id string, lit bool, do func(), t func() *tip) pen {
+	loss := pick(v.Loses > 0, fmt.Sprintf("You'd lose %d health", v.Loses), "You wouldn't lose any health")
+	t := saying("End your turn", loss, "You discard the rest of your hand", "Or press E")
 	p.arrowed(1654, 942, 232, 104, 18, ink)
-	c := slate
-	if lit {
-		c = pick(a.hot(id), pale, lamp)
-	}
-	p.arrowed(1660, 948, 220, 92, 17, c)
-	z := zone{id: id, x: 1654, y: 942, w: 232, h: 104, tip: t}
-	if lit {
-		z.do = do
-	}
-	a.zone(z)
-	return p
+	p.arrowed(1660, 948, 220, 92, 17, pick(lit, pick(a.hot("end"), pale, lamp), slate))
+	p.symbol(sim.SignEnding, 1770, 994, 48, ink)
+	a.zone(zone{id: "end", x: 1654, y: 942, w: 232, h: 104, tip: t, do: pick(lit, a.endTurn, nil)})
 }
 
 // waysToPlay is what you can choose to do with the card you're holding.
@@ -546,11 +498,7 @@ func (a *app) option(p pen, x float64, id, words string, works bool, do func(), 
 	p.arrowed(x-5, y-5, w+10, tall+10, 21, ink)
 	p.arrowed(x, y, w, tall, 20, c)
 	p.write(label, 28, x+w/2, y+tall/2, on, middle, words)
-	z := zone{id: id, x: x, y: y, w: w, h: tall, tip: t}
-	if works {
-		z.do = do
-	}
-	a.zone(z)
+	a.zone(zone{id: id, x: x, y: y, w: w, h: tall, tip: t, do: pick(works, do, nil)})
 	return w
 }
 

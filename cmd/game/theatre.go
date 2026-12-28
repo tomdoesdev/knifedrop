@@ -111,10 +111,7 @@ func (a *app) setTheStage() {
 // mood is how you stand when nothing's happening.
 func (a *app) mood() string {
 	v := a.view
-	if v.BarSize > 0 && v.Exertion*10 >= v.BarSize*8 || v.Winded {
-		return "tired"
-	}
-	return "idle"
+	return pick(v.BarSize > 0 && v.Exertion*10 >= v.BarSize*8 || v.Winded, "tired", "idle")
 }
 
 func (a *app) newActor(id string, x float64, n int) *actor {
@@ -261,19 +258,16 @@ func (a *app) moveScreen() {
 		a.moveEscape()
 		return
 	}
-	switch where := a.where(); {
-	case where == "fight":
-		a.camera.move(a.you(), a.dt)
-		a.follow()
-		for i := range a.sprites {
-			a.place(i)
-		}
-	case where == string(sim.Placing):
-		a.moveStair()
-	case where == "stop":
-		a.walkIn(pick(a.view.Row.Visit != nil, visitorAt, stopAt))
-	case a.walking():
-		a.walkIn(walkAt)
+	if move := a.runScreen().move; move != nil {
+		move(a)
+	}
+}
+
+func (a *app) moveFight() {
+	a.camera.move(a.you(), a.dt)
+	a.follow()
+	for i := range a.sprites {
+		a.place(i)
 	}
 }
 

@@ -134,8 +134,5 @@ func (p pen) standing(a *actor, floor, tall, now float64) pen {
 
 // away is which way they fall.
 func (a *actor) away() float64 {
-	if a.puppet.Faces == "right" {
-		return -1
-	}
-	return 1
+	return pick(a.puppet.Faces == "right", -1.0, 1)
 }

@@ -34,223 +34,160 @@ func (d Description) String() string {
 	return strings.ReplaceAll(s.String(), "\n", " ")
 }
 
-// descriptionReader can resolve the effects of an aura while loading Lua.
-// The finished card only keeps the resulting spans.
-type descriptionReader struct {
-	*CardKind
-	auras map[AuraID]Aura
-}
-
-// readDescription binds placeholders once, after the deeds and range
-// effects have supplied their numbers. Older content keeps generated prose.
-func (in *interpreter) readDescription(d *definition, card *CardKind) {
-	if d.has("critical") && len(card.Range) == 0 {
-		d.fail("critical needs range and in_range")
-	}
+// readDescription binds the authored sentence once, after the deeds and
+// range effects have supplied their numbers. Older cards use generated prose.
+func (in *interpreter) readDescription(d *definition, c *CardKind) {
+	d.reject(d.has("critical") && len(c.Range) == 0, "critical needs range and in_range")
 	if d.has("description") {
-		c := descriptionReader{card, in.auras}
-		c.readTemplate(d, "description")
+		c.Description = in.caption(d, "description", c)
 	}
 }
 
-// readTemplate shares placeholder validation between the two sections.
-func (c descriptionReader) readTemplate(d *definition, field string) {
+// caption shares the same placeholder vocabulary between the main sentence
+// and the critical caption. Each section sees only its own effects.
+func (in *interpreter) caption(d *definition, field string, c *CardKind) Description {
 	text := strings.TrimSpace(d.text(field))
-	if text == "" {
-		d.fail("%s cannot be empty", field)
-	}
+	d.reject(text == "", "%s cannot be empty", field)
+	values := in.quantities(c)
+	var words Description
 	for text != "" {
-		text = c.readPhrase(d, text)
+		before, rest, open := strings.Cut(text, "{")
+		d.reject(strings.Contains(before, "}"), "unmatched } in description")
+		if before != "" {
+			words = append(words, Span{Text: before})
+		}
+		if !open {
+			break
+		}
+		key, after, closed := strings.Cut(rest, "}")
+		if !closed {
+			d.fail("unclosed placeholder in description")
+			break
+		}
+		words = append(words, c.placeholder(d, values, key))
+		text = after
 	}
+	return words
 }
 
-// readPhrase consumes literal prose and the next placeholder, if any.
-func (c descriptionReader) readPhrase(d *definition, text string) string {
-	before, rest, open := strings.Cut(text, "{")
-	if strings.Contains(before, "}") {
-		d.fail("unmatched } in description")
-	}
-	if before != "" {
-		c.Description = append(c.Description, Span{Text: before})
-	}
-	if !open {
-		return ""
-	}
-	key, after, closed := strings.Cut(rest, "}")
-	if !closed {
-		d.fail("unclosed placeholder in description")
-		return ""
-	}
-	c.Description = append(c.Description, c.placeholder(d, key)...)
-	if key == "range" && d.has("critical") {
-		d.fail("critical already shows the range")
-	}
+func (c *CardKind) placeholder(d *definition, values map[string]Span, key string) Span {
+	value, ok := values[key]
+	d.reject(!ok, "description has no value for {%s}", key)
 	if key == "range" {
+		d.reject(d.has("critical"), "critical already shows the range")
 		c.Super = "" // the authored sentence already covers the extra effect
 	}
-	return after
+	return value
 }
 
-// placeholder takes values from the same effects that the card executes.
-func (c descriptionReader) placeholder(d *definition, key string) Description {
-	if key == "timing" && c.strikes != nil {
-		return Description{{Text: "next turn", timing: true}}
+// quantities indexes the first matching sign, as duplicate effects can have
+// different amounts. Dodge cost belongs to the granted aura, even if that
+// grant appears in the separate critical caption.
+func (in *interpreter) quantities(c *CardKind) map[string]Span {
+	values := map[string]Span{}
+	if c.strikes != nil {
+		values["timing"] = Span{Text: "next turn", timing: true}
 	}
-	if key == "range" && len(c.Range) > 0 {
-		return Description{{Text: zone{ranks: c.Range}.name()}}
+	if len(c.Range) > 0 {
+		values["range"] = Span{Text: zone{ranks: c.Range}.name()}
 	}
-	if value := c.effectWords(key); value != nil {
-		return value
-	}
-	d.fail("description has no value for {%s}", key)
-	return nil
-}
-
-// effectWords looks up a quantity, either on the card or on an aura it grants.
-func (c descriptionReader) effectWords(key string) Description {
-	if key == "dodge_cost" {
-		if cost := c.dodgeCap(); cost > 0 {
-			return quantityWords(cost, SignExerting, "exertion")
+	for _, line := range c.Signs {
+		critical := len(c.Critical) > 0 && len(line) > 0 && line[0].Means == SignSuper
+		if !critical {
+			indexLine(values, line)
 		}
 	}
-	return c.valueNamed(key)
+	if cost := in.dodgeCost(c); cost > 0 {
+		values["dodge_cost"] = captionNumber(cost, SignExerting, "exertion")
+	}
+	return values
 }
 
-// dodgeCap follows the aura's effect so changing Weave in Lua also
-// changes the cost on the card.
-func (c descriptionReader) dodgeCap() int {
+func (in *interpreter) dodgeCost(c *CardKind) int {
 	for _, s := range slices.Concat(c.Signs...) {
 		if !s.Coin {
 			continue
 		}
-		if cost := c.auras[AuraID(s.Means)].strengthOf(beforeDodgeCost); cost > 0 {
+		if cost := in.auras[AuraID(s.Means)].strengthOf(beforeDodgeCost); cost > 0 {
 			return cost
 		}
 	}
 	return 0
 }
 
-// valueNamed matches the effect that supplies the number. A range bonus
-// is introduced by SignSuper and applies only to the rest of its line.
-func (c CardKind) valueNamed(key string) Description {
-	if key == "" {
-		return nil
-	}
-	for _, line := range c.Signs {
-		if len(c.Critical) > 0 && len(line) > 0 && line[0].Means == SignSuper {
-			continue // the lower section supplies its own quantities
-		}
-		if words := line.quantity(key); words != nil {
-			return words
-		}
-	}
-	return nil
-}
-
-// quantity keeps conditional bonuses distinct from ordinary effects of
-// the same type, such as the extra block on Punch versus a plain Brace.
-func (line Signs) quantity(key string) Description {
-	var extra bool
+func indexLine(values map[string]Span, line Signs) {
+	extra := false
 	for _, s := range line {
 		extra = extra || s.Means == SignSuper
-		if words := s.describe(key, extra); words != nil {
-			return words
+		key, value := s.quantity(extra)
+		if _, found := values[key]; !found && key != "" {
+			values[key] = value
 		}
 	}
-	return nil
 }
 
-// describe fills in a key, if it's what this sign says. An aura's is how much of it someone gets.
-func (s Sign) describe(key string, extra bool) Description {
-	switch {
-	case s.Coin && s.Means == key:
-		return Description{{Text: strconv.Itoa(s.N)}}
-	case s.Coin || descriptionKey(s) != key:
-		return nil
+// Exertion retains its own colour even when earned by hitting a particular rank.
+func (s Sign) quantity(extra bool) (string, Span) {
+	if s.Coin {
+		return s.Means, Span{Text: strconv.Itoa(s.N)}
 	}
-	words := describeValue(key, s)
-	words[0].markBonus(extra)
-	return words
+	key, value := s.amountWords()
+	value.Boosted = value.Icon == SignBonusCard || (extra && value.Icon != SignExerting)
+	return key, value
 }
 
-// Exertion keeps its pip colour even for discounts and recovery earned
-// by hitting a particular position. The bonus draw stays distinct.
-func (s *Span) markBonus(inRange bool) {
-	s.Boosted = s.Icon == SignBonusCard || (inRange && s.Icon != SignExerting)
-}
-
-func descriptionKey(s Sign) string {
+// Keep the placeholder and its representation together so that adding a
+// sign never requires synchronizing two switches.
+func (s Sign) amountWords() (string, Span) {
+	n := s.N
 	switch s.Means {
 	case SignSweeping, SignDamaging:
-		return "damage"
+		return "damage", damageWords(n, max(1, s.Times))
+	case SignHurting:
+		return s.Means, captionNumber(n, SignDamaging, "damage")
 	case SignBreathing:
-		if s.N > 0 {
-			return "recover"
+		if n > 0 {
+			return "recover", captionNumber(n, SignExerting, "exertion")
 		}
 	case SignExerting:
-		if s.N < 0 {
-			return "discount"
+		if n < 0 {
+			return "discount", captionNumber(-n, SignExerting, "exertion")
 		}
-	case SignBonusCard:
-		return "bonus"
 	case SignDragging:
-		if s.N > 0 {
-			return "pull"
+		if n > 0 {
+			return "pull", Span{Text: plural("rank")(n)}
 		}
-	case SignBlocking, SignHealing, SignDrawing, SignFinding, SignHurting, SignPushing, SignThreat:
-		return s.Means
+	case SignPushing:
+		return s.Means, Span{Text: plural("rank")(cmp.Or(n, pushRanks))}
+	case SignDrawing, SignFinding:
+		return s.Means, drawWords(n, SignDrawing, "card")
+	case SignBonusCard:
+		return "bonus", drawWords(n, SignBonusCard, "bonus card")
+	case SignBlocking:
+		return s.Means, captionNumber(n, s.Means, "block")
+	case SignHealing:
+		return s.Means, captionNumber(n, s.Means, "health")
+	case SignThreat:
+		return s.Means, Span{Text: fmt.Sprintf("%d %s", n, s.Means)}
 	}
-	return ""
+	return "", Span{}
 }
 
-// describeValue uses the same small set of symbols across cards and abilities.
-// Less familiar quantities keep their labels on the card.
-func describeValue(key string, s Sign) Description {
-	switch key {
-	case "damage":
-		return damageWords(s.N, max(1, s.Times))
-	case "hurt":
-		return quantityWords(s.N, SignDamaging, "damage")
-	case "push", "pull":
-		n := s.N
-		if n == 0 {
-			n = pushRanks
-		}
-		return Description{{Text: plural("rank")(n)}}
-	case "discount":
-		return quantityWords(-s.N, SignExerting, "exertion")
-	case "recover":
-		return quantityWords(s.N, SignExerting, "exertion")
-	case "draw", "bonus", "find":
-		return drawWords(key, max(1, s.N))
-	case "block":
-		return quantityWords(s.N, SignBlocking, "block")
-	case "heal":
-		return quantityWords(s.N, SignHealing, "health")
-	}
-	return Description{{Text: fmt.Sprintf("%d %s", s.N, key)}}
+func captionNumber(n int, icon, unit string) Span {
+	return Span{Text: strconv.Itoa(n), Icon: icon, Unit: unit}
 }
 
-// quantityWords stores the unit alongside the icon so each view uses one.
-func quantityWords(n int, icon, unit string) Description {
-	return Description{{Text: strconv.Itoa(n), Icon: icon, Unit: unit}}
-}
-
-func drawWords(key string, n int) Description {
-	icon, unit := SignDrawing, "card"
-	if key == "bonus" {
-		icon, unit = SignBonusCard, "bonus card"
-	}
+func drawWords(n int, icon, unit string) Span {
 	if n > 1 {
 		unit += "s"
 	}
-	return quantityWords(n, icon, unit)
+	return captionNumber(max(1, n), icon, unit)
 }
 
-func damageWords(base, hits int) Description {
+func damageWords(base, hits int) Span {
 	value := Span{Icon: SignDamaging, Unit: "damage", base: base, hits: hits}
 	value.damage(0, 0)
-	return Description{value}
+	return value
 }
 
 // damage distinguishes a bonus consumed by the first hit from one that
@@ -280,7 +217,7 @@ func (f *Fight) describe(card Card) Description {
 	k := f.Kind(card)
 	words := k.Words()
 	if k.Negative() && k.attack() {
-		words = append(Description{{Text: "Deal "}}, damageWords(f.ask(beforeStuck), 1)...)
+		words = Description{{Text: "Deal "}, damageWords(f.ask(beforeStuck), 1)}
 		words = append(words, Span{Text: ". " + cmp.Or(k.Words().String(), k.Text)})
 	}
 	first, later := f.descriptionBonuses(card, k)
@@ -329,12 +266,7 @@ func (c CardKind) against(events []Event, who Subject, card Card) Description {
 		return nil
 	}
 	value := words[i]
-	var hits []int
-	for _, e := range events {
-		if e.Kind == EnemyHurt && e.Who == who && e.Card == card {
-			hits = append(hits, e.Amount)
-		}
-	}
+	hits := collect(events, func(e Event) (int, bool) { return e.Amount, e.Kind == EnemyHurt && e.Who == who && e.Card == card })
 	if len(hits) == 0 {
 		return nil
 	}

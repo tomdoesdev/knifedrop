@@ -159,7 +159,7 @@ func (a *app) stairSlot(p pen, g stairLayout, n int) {
 	if ok {
 		p.glow(z.x+z.w/2, z.y+z.h/2, z.w*.72, z.h*.86, lamp, .5*light)
 	}
-	q := p.to(z.x+z.w/2, z.y+z.h/2).sized(1+a.stair.raisedAt(n)*.06).to(-z.w/2, -z.h/2)
+	q := p.to(z.x+z.w/2, z.y+z.h/2).sized(1+a.stair.roomAt(n).raised*.06).to(-z.w/2, -z.h/2)
 	at := zone{w: z.w, h: z.h}
 	a.stairFace(q, at, c, pick(a.pointed() == n, cream, slate), light)
 	if ok && a.carrying != 0 {

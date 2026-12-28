@@ -7,6 +7,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"knifedrop/internal/check"
 	"knifedrop/look"
 	"knifedrop/session"
 	"knifedrop/sim"
@@ -53,18 +54,14 @@ func TestPointingLightsSomeone(t *testing.T) {
 
 func (c controls) nobodyIsChosen(t *testing.T) {
 	t.Helper()
-	if c.choice.Adventurer != "" || c.ptr.named("go") != nil {
-		t.Errorf("nobody should be chosen yet, and it's %q", c.choice.Adventurer)
-	}
+	check.ErrorIf(t, c.choice.Adventurer != "" || c.ptr.named("go") != nil, "nobody should be chosen yet, and it's %q", c.choice.Adventurer)
 }
 
 // is checks that someone's standing or sitting, and how bright their lamp is. They're still
 // breathing, so they're only near the pose.
 func (w *prisoner) is(t *testing.T, pose string, light float64) {
 	t.Helper()
-	if math.Abs(w.light-light) > .1 {
-		t.Errorf("their lamp is at %v, and should be at %v", w.light, light)
-	}
+	check.ErrorIf(t, math.Abs(w.light-light) > .1, "their lamp is at %v, and should be at %v", w.light, light)
 	if far := apart(w.pose, w.puppet.Pose(pose)); far > 20 {
 		t.Errorf("they should be in the pose %q, and they're %v away", pose, far)
 	}
@@ -131,9 +128,7 @@ func TestLessMovementInTheCell(t *testing.T) {
 	who := c.prisoners[0]
 	straightAway := func(pose string, light float64) {
 		t.Helper()
-		if who.light != light || apart(who.pose, who.puppet.Pose(pose)) > 0 {
-			t.Errorf("they should be in the pose %q straight away, with their lamp at %v", pose, light)
-		}
+		check.ErrorIf(t, who.light != light || apart(who.pose, who.puppet.Pose(pose)) > 0, "they should be in the pose %q straight away, with their lamp at %v", pose, light)
 	}
 	c.stay(t, c.at(t, who.zone()), 2)
 	straightAway("sit", 1)
@@ -166,9 +161,7 @@ func TestEveryoneHasRoomToSit(t *testing.T) {
 		last := 0.0
 		for i := range n {
 			x := cellAt(i, n)
-			if x-last < 150 || math.Abs(x-gateX) < gate+90 || x > wide-150 {
-				t.Errorf("%d of %d is at %v, just after %v", i+1, n, x, last)
-			}
+			check.ErrorIf(t, x-last < 150 || math.Abs(x-gateX) < gate+90 || x > wide-150, "%d of %d is at %v, just after %v", i+1, n, x, last)
 			last = x
 		}
 	}
@@ -188,9 +181,7 @@ func TestHearingSomeoneWake(t *testing.T) {
 	} {
 		a.cues, a.choice.Adventurer = nil, step.choice
 		a.moveCell()
-		if !slices.EqualFunc(a.cues, step.want, slices.Equal[cue]) {
-			t.Errorf("choosing %q, you heard %q, and not %q", step.choice, a.cues, step.want)
-		}
+		check.ErrorIf(t, !slices.EqualFunc(a.cues, step.want, slices.Equal[cue]), "choosing %q, you heard %q, and not %q", step.choice, a.cues, step.want)
 		a.checkCues(t, lib)
 	}
 }
@@ -204,17 +195,13 @@ func TestHearingALamp(t *testing.T) {
 		a.ptr.hot = on
 		a.moveCell()
 	}
-	if !slices.EqualFunc(a.cues, []cue{{"lantern"}}, slices.Equal[cue]) {
-		t.Errorf("you heard %q", a.cues)
-	}
+	check.ErrorIf(t, !slices.EqualFunc(a.cues, []cue{{"lantern"}}, slices.Equal[cue]), "you heard %q", a.cues)
 }
 
 // This is about the words that ship with the game, so it uses the real ones.
 func TestWhatEveryoneDoesFits(t *testing.T) {
 	a := newTestApp(t)
-	if err := session.LoadContent(); err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, session.LoadContent())
 	for _, one := range sim.Adventurers() {
 		for i, each := range abilities(one) {
 			a.kit.hasRoom(t, each, aboutRoom[i])
@@ -224,7 +211,5 @@ func TestWhatEveryoneDoesFits(t *testing.T) {
 
 func (k *kit) hasRoom(t *testing.T, each ability, room float64) {
 	t.Helper()
-	if k.fits(aboutSize, room, aboutTall, each.text) < aboutSize || k.width(label, 24, each.title) > room {
-		t.Errorf("there isn't room for %q: %s", each.title, each.text)
-	}
+	check.ErrorIf(t, k.fits(aboutSize, room, aboutTall, each.text) < aboutSize || k.width(label, 24, each.title) > room, "there isn't room for %q: %s", each.title, each.text)
 }

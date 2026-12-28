@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"knifedrop/internal/check"
 	"knifedrop/sim"
 )
 
@@ -18,9 +19,7 @@ func TestTipsFitOnTheScreen(t *testing.T) {
 		for _, column := range l.columns {
 			shown += len(column)
 		}
-		if shown != n {
-			t.Errorf("%d rows: %d are shown", n, shown)
-		}
+		check.ErrorIf(t, shown != n, "%d rows: %d are shown", n, shown)
 		l.checkRoom(t, n)
 	}
 }
@@ -68,9 +67,7 @@ func (k *kit) checkCoins(t *testing.T, n int, gap float64) {
 		shown = append(shown, g.line...)
 		g.checkPlace(t, k.signsWidth(g.line, size), room, gap)
 	}
-	if size < smallest || !slices.Equal(shown, line) {
-		t.Errorf("%d coins are %.0f big, and %d are shown", n, size, len(shown))
-	}
+	check.ErrorIf(t, size < smallest || !slices.Equal(shown, line), "%d coins are %.0f big, and %d are shown", n, size, len(shown))
 }
 
 func (g coinGroup) checkPlace(t *testing.T, w, room, gap float64) {
@@ -78,7 +75,5 @@ func (g coinGroup) checkPlace(t *testing.T, w, room, gap float64) {
 	from := g.x - w*float64(g.from)/2
 	to := from + w
 	covers := gap > 0 && g.y < coinsAt && from < gap/2-.01 && to > .01-gap/2
-	if max(-from, to) > room/2+.01 || covers {
-		t.Errorf("%d coins, with a gap of %.0f, go from %.0f to %.0f", len(g.line), gap, from, to)
-	}
+	check.ErrorIf(t, max(-from, to) > room/2+.01 || covers, "%d coins, with a gap of %.0f, go from %.0f to %.0f", len(g.line), gap, from, to)
 }

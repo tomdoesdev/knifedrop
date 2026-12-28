@@ -42,13 +42,7 @@ func (u use) reach() int {
 // aimedAt is everyone it hits when you aim it at a rank.
 func (u use) aimedAt(f *Fight, target Rank) []Subject {
 	sweeps := u.any(func(d deed) bool { return d.sweeps })
-	var who []Subject
-	for _, e := range f.Enemies {
-		if e.At == target || sweeps && target.swept(e.At) {
-			who = append(who, e.num)
-		}
-	}
-	return who
+	return collect(f.Enemies, func(e Enemy) (Subject, bool) { return e.num, e.At == target || sweeps && target.swept(e.At) })
 }
 
 // describe says what it does.
@@ -63,12 +57,6 @@ func (u use) describe(d *definition, in *content, c CardKind) string {
 		text += fmt.Sprintf(". You can use it %d times each fight", c.Charges)
 	}
 	return text
-}
-
-// rain is one blow, or several in the same place. Only the first gets any bonus that an
-// attack uses up.
-func (f *Fight) rain(target Rank, n, times int, t DamageType) {
-	f.multiHit(times, true, func() { f.hitAs(target, n, t) })
 }
 
 // One-use bonuses are spent on the first hit, even in a repeated sweep.

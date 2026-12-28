@@ -17,11 +17,7 @@ type Part struct {
 }
 
 func (s Sum) total() int {
-	n := 0
-	for _, p := range s {
-		n += p.N
-	}
-	return n
+	return sumOf(s, func(p Part) int { return p.N })
 }
 
 // with is a new sum, because several blows can start from the same one. Anything that makes no

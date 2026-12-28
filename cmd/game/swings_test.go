@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"knifedrop/internal/check"
 	"knifedrop/session"
 )
 
@@ -15,9 +16,7 @@ func fighting(t *testing.T, setup string) *app {
 	a := newTestApp(t)
 	line := fmt.Sprintf(`{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],%s}}`, setup)
 	s, err := session.Replay(a.dir, "a fight", strings.NewReader(line))
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	a.enter(s)
 	t.Cleanup(func() {
 		if err := a.close(); err != nil {
@@ -110,18 +109,10 @@ func quick(t *testing.T, setup string, near, longer float64) {
 	t.Helper()
 	kill, after := punching(t, "filmed", setup, false)
 	plain, _ := punching(t, "less movement", setup, true)
-	if kill.near < near || kill.took > plain.took+longer {
-		t.Errorf("it got %.2f closer, and took %.0f instead of %.0f", kill.near, kill.took, plain.took)
-	}
-	if kill.took > mostTime {
-		t.Errorf("it took %.0f, and it can't be more than %d", kill.took, mostTime)
-	}
-	if after.on != nil || after.near > .05 {
-		t.Errorf("it's over, and the camera's still %.2f closer", after.near)
-	}
-	if plain.near != 0 || !slices.Contains(plain.clips, "haymaker") {
-		t.Errorf("with less movement, it got %.2f closer, and you did %q", plain.near, plain.clips)
-	}
+	check.ErrorIf(t, kill.near < near || kill.took > plain.took+longer, "it got %.2f closer, and took %.0f instead of %.0f", kill.near, kill.took, plain.took)
+	check.ErrorIf(t, kill.took > mostTime, "it took %.0f, and it can't be more than %d", kill.took, mostTime)
+	check.ErrorIf(t, after.on != nil || after.near > .05, "it's over, and the camera's still %.2f closer", after.near)
+	check.ErrorIf(t, plain.near != 0 || !slices.Contains(plain.clips, "haymaker"), "with less movement, it got %.2f closer, and you did %q", plain.near, plain.clips)
 }
 
 func TestFinishersAreQuick(t *testing.T) {
@@ -148,10 +139,6 @@ func TestNobodyDyingIsNotAFinisher(t *testing.T) {
 
 func TestSkippingPutsTheCameraBack(t *testing.T) {
 	a := fighting(t, fmt.Sprintf(twoLeft, 1))
-	if err := a.line(`{"play":"debug_hit","at":"r1"}`, true); err != nil {
-		t.Fatal(err)
-	}
-	if a.camera != (camera{}) {
-		t.Errorf("it's still %+v", a.camera)
-	}
+	check.NoError(t, a.line(`{"play":"debug_hit","at":"r1"}`, true))
+	check.ErrorIf(t, a.camera != (camera{}), "it's still %+v", a.camera)
 }

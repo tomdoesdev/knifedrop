@@ -64,7 +64,9 @@ var ruleFacts, factReaders = func() ([]string, map[string]factReader) {
 		{"room", func(f *Fight, m moment) int { return max(0, f.Limit()-f.Exertion) }},
 		{"locked", func(f *Fight, m moment) int { return f.Locked }},
 		{"strains", func(f *Fight, m moment) int { return f.Strains() }},
-		{"hand", func(f *Fight, m moment) int { return f.otherCards(m.candidate) }},
+		{"hand", func(f *Fight, m moment) int {
+			return len(f.Hand) - oneIf(m.candidate.ID != "" && slices.Contains(f.Hand, m.candidate))
+		}},
 		{"enemies", func(f *Fight, m moment) int { return len(f.Enemies) }},
 		{"front_loss", func(f *Fight, m moment) int { return f.history.now.targets[f.whoIsAt(0)] }},
 		{"previous_spent", func(f *Fight, m moment) int { return f.history.last.spent() }},
@@ -105,6 +107,22 @@ var ruleFacts, factReaders = func() ([]string, map[string]factReader) {
 	for i, fact := range facts {
 		keys[i], readers[fact.key] = fact.key, fact.read
 	}
+	// These facts only exist for particular triggers. Keep them out of
+	// the editor's common list and expose them through triggerFor.
+	readers["size"] = func(_ *Fight, m moment) int { return m.size }
+	readers["from_aura"] = func(_ *Fight, m moment) int { return oneIf(m.fromAura) }
+	readers["preparation"] = func(_ *Fight, m moment) int { return oneIf(m.preparation) }
+	readers["interrupted"] = func(f *Fight, _ moment) int { return oneIf(f.history.interrupted) }
+	readers["true_damage"] = func(_ *Fight, m moment) int { return oneIf(m.damage == TrueDamage) }
+	for _, kind := range []DamageType{Physical, Fire, Poison} {
+		readers[string(kind)] = func(_ *Fight, m moment) int { return oneIf(m.damage == kind) }
+	}
+	readers["repeat"] = func(f *Fight, _ moment) int { return oneIf(f.history.repeated) }
+	readers["blow_number"] = func(f *Fight, _ moment) int { return f.history.blows + 1 }
+	readers["health_before"] = func(_ *Fight, m moment) int { return m.before }
+	readers["health_after"] = func(_ *Fight, m moment) int { return max(0, m.before-m.size) }
+	readers["target_loss"] = func(f *Fight, m moment) int { return f.history.now.targets[m.them] }
+	readers["target_health"] = func(f *Fight, m moment) int { return f.targetHealth(m.them) }
 	return keys, readers
 }()
 
@@ -127,44 +145,20 @@ func (f *Fight) ruleValue(key string, m moment) int {
 	if metric, ok := parseMetric(key); ok {
 		return metric.read(f, m)
 	}
-	h := &f.history
+	// Card-specific facts also work during pricing, before f.using changes.
 	c := m.candidate
 	if c.ID == "" {
 		c = f.using
 	}
 	switch key {
-	case "size":
-		return m.size
-	case "from_aura":
-		return oneIf(m.fromAura)
-	case "preparation":
-		return oneIf(m.preparation)
-	case "interrupted":
-		return oneIf(h.interrupted)
-	case "true_damage":
-		return oneIf(m.damage == TrueDamage)
-	case "physical", "fire", "poison":
-		return oneIf(string(m.damage) == key)
-	case "repeat":
-		return oneIf(h.repeated)
-	case "blow_number":
-		return h.blows + 1
-	case "health_before":
-		return m.before
-	case "health_after":
-		return max(0, m.before-m.size)
-	case "target_loss":
-		return h.now.targets[m.them]
-	case "target_health":
-		return f.targetHealth(m.them)
 	case "same":
-		return h.plays.prior(c, m.them).same
+		return f.history.plays.prior(c, m.them).same
 	case "same_copy":
-		return h.plays.prior(c, m.them).copyCount
+		return f.history.plays.prior(c, m.them).copyCount
 	case "attack_streak":
-		return h.plays.prior(c, m.them).attacks
+		return f.history.plays.prior(c, m.them).attacks
 	case "same_target":
-		return h.plays.prior(c, m.them).aimed
+		return f.history.plays.prior(c, m.them).aimed
 	case "printed_cost":
 		if c.ID != "" {
 			return c.Kind().Cost
@@ -175,11 +169,6 @@ func (f *Fight) ruleValue(key string, m moment) int {
 	default:
 		panic("unregistered rule value " + key)
 	}
-}
-
-// Price previews still have the candidate in hand, resolution does not.
-func (f *Fight) otherCards(c Card) int {
-	return len(f.Hand) - oneIf(c.ID != "" && slices.Contains(f.Hand, c))
 }
 
 func (f *Fight) targetHealth(who Subject) int {
@@ -194,10 +183,7 @@ func (f *Fight) roleValue(c Card, role CombatRole, key string) int {
 	if role == "" && c.ID != "" {
 		role = f.Kind(c).actionRole()
 	}
-	if key == "is_defensive" {
-		return oneIf(role.includes(Defensive))
-	}
-	return oneIf(role.includes(Offensive))
+	return pick(key == "is_defensive", oneIf(role.includes(Defensive)), oneIf(role.includes(Offensive)))
 }
 
 // Show the actual comparison for action lists and whole-effect checks alike.
@@ -273,10 +259,7 @@ func (r Rule) amount(f *Fight, m moment) int {
 
 func (r Rule) modify(f *Fight, _ Subject, m moment) int {
 	n := r.amount(f, m)
-	if r.Do == "surcharge" {
-		return -n
-	}
-	return n
+	return pick(r.Do == "surcharge", -n, n)
 }
 
 // delivery captures the value at trigger time. A transient card aura can

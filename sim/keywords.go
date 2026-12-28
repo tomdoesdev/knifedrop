@@ -80,13 +80,7 @@ func readKeywords(d *definition) []Keyword {
 
 // inOrder puts keywords in the order a card lists them, once each.
 func inOrder(words []Keyword) []Keyword {
-	var sorted []Keyword
-	for _, k := range keywords {
-		if slices.Contains(words, k.word) {
-			sorted = append(sorted, k.word)
-		}
-	}
-	return sorted
+	return collect(keywords, func(k meaning) (Keyword, bool) { return k.word, slices.Contains(words, k.word) })
 }
 
 // everyKind is every card of yours that isn't only there to get in your way.
@@ -135,9 +129,7 @@ func (d *definition) rewordings(field string, takes bool) []rewording {
 	d.each(field, func(k, v lua.LValue) { who[k.String()] = d.oneOrMore(field, v) })
 	var all []rewording
 	for _, name := range every(who) { // because Lua has no order
-		if !isKeyword(name) {
-			d.fail("there's no keyword called %q", name)
-		}
+		d.reject(!isKeyword(name), "there's no keyword called %q", name)
 		all = append(all, rewording{Keyword(name), takes, who[name]})
 	}
 	return all

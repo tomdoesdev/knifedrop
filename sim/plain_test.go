@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	lua "github.com/yuin/gopher-lua"
+
+	"knifedrop/internal/check"
 )
 
 // docs/writing.md has the rules for what a player reads. These are the ones a test can check.
@@ -26,9 +28,7 @@ func TestContentIsInPlainLanguage(t *testing.T) {
 	for _, d := range shippedDefinitions(t) {
 		read += checkWords(t, d.where, d.fields, seen)
 	}
-	if read < 100 {
-		t.Errorf("it only found %d things to read", read)
-	}
+	check.ErrorIf(t, read < 100, "it only found %d things to read", read)
 }
 
 // Lua permits shared and cyclic tables. Visit each table only once.

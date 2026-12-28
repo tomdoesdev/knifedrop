@@ -287,10 +287,7 @@ func (f *Fight) bringGear() {
 
 // Keep validation and execution together. Previews, replays and player
 // commands must all agree on what can happen in a fight.
-var fightCommands = map[CommandKind]struct {
-	check func(*Fight, Command) error
-	do    func(*Fight, Command)
-}{
+var fightCommands = map[CommandKind]operation[Fight, Command]{
 	PlayCard:   {(*Fight).canPlay, (*Fight).play},
 	ClearCard:  {(*Fight).canClear, (*Fight).clear},
 	Activate:   {(*Fight).canUseItem, (*Fight).useItem},

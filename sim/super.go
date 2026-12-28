@@ -63,10 +63,7 @@ func (d *definition) ranks(field string) []Rank {
 // rankIn is one number in a list, or 0 if it isn't a rank.
 func rankIn(t *lua.LTable, i int) int {
 	n, ok := whole(t.RawGetInt(i))
-	if !ok || n > Ranks {
-		return 0
-	}
-	return n
+	return countIf(ok && n <= Ranks, n)
 }
 
 // sayZone adds a card's range to what it says about itself.
@@ -74,9 +71,7 @@ func (in *interpreter) sayZone(d *definition, z zone, c *CardKind) {
 	if z.ranks == nil {
 		return
 	}
-	if !c.Targeted {
-		d.fail("range needs something to aim at")
-	}
+	d.reject(!c.Targeted, "range needs something to aim at")
 	c.Range = z.ranks
 	c.Super = fmt.Sprintf("In %s: %s", z.name(), use{deeds: z.deeds}.describe(d, &in.content, CardKind{}))
 	extra := in.signing().when(means(SignSuper), z.deeds)
@@ -84,9 +79,7 @@ func (in *interpreter) sayZone(d *definition, z zone, c *CardKind) {
 	if d.has("critical") {
 		// Bind the lower caption to in_range alone. The same effect can
 		// appear in both halves with different values.
-		reader := descriptionReader{&CardKind{Signs: extra}, in.auras}
-		reader.readTemplate(d, "critical")
-		c.Critical = reader.Description
+		c.Critical = in.caption(d, "critical", &CardKind{Signs: extra})
 		c.Super = fmt.Sprintf("In %s: %s", z.name(), c.Critical.String())
 	}
 }

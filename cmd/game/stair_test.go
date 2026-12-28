@@ -7,6 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/headless"
+	"knifedrop/internal/check"
 	"knifedrop/sim"
 )
 
@@ -34,29 +35,21 @@ func TestStairInput(t *testing.T) {
 	c.click(t, rowZone(c.view.Row.Hand[1].Num))
 	c.click(t, "slot4")
 	c.settle(t)
-	if c.view.Row.Stair.Extras[1].ID != "rats" || len(c.view.Row.Hand) != 1 {
-		t.Fatal("missing forced attacker")
-	}
+	check.FatalIf(t, c.view.Row.Stair.Extras[1].ID != "rats" || len(c.view.Row.Hand) != 1, "missing forced attacker")
 	c.key(t, ebiten.KeyZ)
 	c.settle(t)
 	c.click(t, rowZone(c.view.Row.Hand[0].Num))
 	c.click(t, "slot3")
 	c.settle(t)
-	if c.view.Row.Hand[0].ID != "skeletons" || c.view.Row.Places[2].Card.ID != "quiet_corner" {
-		t.Fatal("replacement lost its copy")
-	}
+	check.FatalIf(t, c.view.Row.Hand[0].ID != "skeletons" || c.view.Row.Places[2].Card.ID != "quiet_corner", "replacement lost its copy")
 	c.click(t, "undo")
 	c.settle(t)
 	c.click(t, "slot3")
 	c.settle(t)
-	if !c.session.Run.Between() {
-		t.Fatal("final pick started combat")
-	}
+	check.FatalIf(t, !c.session.Run.Between(), "final pick started combat")
 	c.click(t, "go")
 	c.settle(t)
-	if c.where() != "fight" || len(c.view.Enemies) != 4 {
-		t.Fatal("expected mixed fight")
-	}
+	check.FatalIf(t, c.where() != "fight" || len(c.view.Enemies) != 4, "expected mixed fight")
 }
 
 func TestStairMotion(t *testing.T) {
@@ -64,27 +57,21 @@ func TestStairMotion(t *testing.T) {
 	c.prefs.Still = false
 	c.click(t, "slot2")
 	c.settle(t)
-	if c.stair.slide == nil {
-		t.Fatal("no slide")
-	}
+	check.FatalIf(t, c.stair.slide == nil, "no slide")
 	c.button(t, "slot4", false)
 	c.now += 300
 	c.frame(t, input{})
 	c.button(t, "slot4", true)
 	c.click(t, "undo")
 	c.settle(t)
-	if c.stair.slide == nil || !c.stair.slide.reverse {
-		t.Fatal("no reverse slide")
-	}
+	check.FatalIf(t, c.stair.slide == nil || !c.stair.slide.reverse, "no reverse slide")
 }
 
 func TestStairLayout(t *testing.T) {
 	for _, shape := range []sim.Board{{Wide: 5, Floors: 5}, {Wide: 7, Floors: 7}, {Wide: 5, Floors: 7}, {Wide: 6, Floors: 4}} {
 		g := layoutStair(shape.Wide, shape.Floors)
 		first, last := g.slot(1), g.slot(shape.Places())
-		if first.x < 264 || last.x+last.w > 1466 || first.y+first.h > 946 || last.y < 155 {
-			t.Fatalf("overlap in %v", shape)
-		}
+		check.FatalIf(t, first.x < 264 || last.x+last.w > 1466 || first.y+first.h > 946 || last.y < 155, "overlap in %v", shape)
 		for n := 1; n <= shape.Places(); n++ {
 			checkStairBounds(t, g, n)
 		}
@@ -94,9 +81,7 @@ func TestStairLayout(t *testing.T) {
 func checkStairBounds(t *testing.T, g stairLayout, n int) {
 	t.Helper()
 	z := g.slot(n)
-	if !z.has(z.x, z.y) || !z.has(z.x+z.w-1, z.y+z.h-1) || z.has(z.x+z.w, z.y) {
-		t.Fatalf("slot %d edges disagree", n)
-	}
+	check.FatalIf(t, !z.has(z.x, z.y) || !z.has(z.x+z.w-1, z.y+z.h-1) || z.has(z.x+z.w, z.y), "slot %d edges disagree", n)
 }
 
 // You can tell where you can go by which rooms are lit.

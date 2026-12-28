@@ -13,7 +13,9 @@ func (c *DelveCard) Text() string {
 	s.say(k.Says != "", "the reward depends on the danger of the last fight before it, or the first fight after it if there was none: %s", k.Says)
 	s.monsters(c)
 	s.reaching(c)
-	s.leaving(c.Kind())
+	if k.Becomes != "" {
+		s.say(true, "afterwards, this becomes %s", article(k.Becomes.Kind().Name))
+	}
 	return s.text()
 }
 
@@ -64,24 +66,27 @@ func (s *sentences) say(applies bool, format string, args ...any) {
 
 // tell is what a list does at a level, said in the way that fits that kind of list.
 func (s *sentences) tell(all []rowDeed, level int, say func(r rowDeed, n int) string) {
-	for _, r := range all {
-		if n := r.n.At(level); n > 0 {
-			*s = append(*s, say(r, n))
-		}
+	for r, n := range atLevel(all, level) {
+		*s = append(*s, say(r, n))
 	}
 }
 
 // These are the ways to say it. There's one for each kind of list.
 
-func happening(r rowDeed, n int) string { return r.say(n) }
-func levelled(r rowDeed, n int) string  { return r.can(n) }
+func happening(r rowDeed, n int) string {
+	if r.on == youHave {
+		return "you get " + r.meaning(n)
+	}
+	return r.say(n)
+}
+func levelled(r rowDeed, n int) string { return pick(r.leader, "one has ", "each has ") + r.meaning(n) }
 
 // number is for anything that only matters if it's more than nothing.
 func (s *sentences) number(format string, n int) { s.say(n > 0, format, n) }
 
 // stacked is an aura's name in the middle of a sentence, and how many there are.
 func (id AuraID) stacked(n int) string {
-	return id.Kind().counted(n)
+	return counted(id.Kind().Name, n)
 }
 
 // monsters is who you'd fight.
@@ -104,38 +109,27 @@ func (s *sentences) reaching(c *DelveCard) {
 	if n := at(k.Collars); n > 0 {
 		s.say(true, "%s", Collared(n))
 	}
-	s.tell(k.onNextFight, c.Level, func(r rowDeed, n int) string { return "in the next fight, " + r.can(n) })
-}
-
-// leaving is what happens to it afterwards.
-func (s *sentences) leaving(k DelveCardKind) {
-	if k.Becomes != "" {
-		s.say(true, "afterwards, this becomes %s", article(k.Becomes.Kind().Name))
-	}
+	s.tell(k.onNextFight, c.Level, func(r rowDeed, n int) string { return "in the next fight, " + levelled(r, n) })
 }
 
 // Rouses is what reaching a level of threat does to every monster, for the player.
 func Rouses(seen int) string {
-	switch {
-	case seen > mostSeen:
+	if seen > mostSeen {
 		return "the Keeper comes"
-	case len(newcomers(seen)) > 0:
-		return "you can meet " + strings.Join(newcomers(seen), " and ")
-	case leastLevel(seen) > leastLevel(seen-1):
+	}
+	var newMonsters []string
+	for _, k := range DelveCards() {
+		if k.Appears(seen) && !k.Appears(seen-1) {
+			newMonsters = append(newMonsters, article(k.Name))
+		}
+	}
+	if len(newMonsters) > 0 {
+		return "you can meet " + strings.Join(newMonsters, " and ")
+	}
+	if leastLevel(seen) > leastLevel(seen-1) {
 		return fmt.Sprintf("every monster is at least level %d", leastLevel(seen))
 	}
 	return "the dungeon adds monsters to later deals"
-}
-
-// newcomers is the monsters that only start turning up at a level of threat.
-func newcomers(seen int) []string {
-	var all []string
-	for _, k := range DelveCards() {
-		if k.Appears(seen) && !k.Appears(seen-1) {
-			all = append(all, article(k.Name))
-		}
-	}
-	return all
 }
 
 // together turns "Rat, Rat, Ogre" into "2 Rats, Ogre".
@@ -189,8 +183,8 @@ func (k StopKind) finds(all []rowDeed, level int) string {
 // gives is only the ones that cost you something, or only the others.
 func gives(all []rowDeed, level int, costly bool) string {
 	var s sentences
-	for _, r := range all {
-		if n := r.n.At(level); n > 0 && r.found != nil && r.costly == costly {
+	for r, n := range atLevel(all, level) {
+		if r.found != nil && r.costly == costly {
 			s = append(s, r.found(n))
 		}
 	}

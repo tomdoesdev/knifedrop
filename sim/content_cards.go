@@ -2,7 +2,6 @@ package sim
 
 import (
 	"cmp"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -33,7 +32,9 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 	c.Loud = slices.ContainsFunc(deeds, func(do deed) bool { return do.noisy })
 	c.onWait, _ = in.readHook(d, momentKind{when: onWait, nobody: true}, aHeld)
 	if c.Has(Unplayable) && !d.has(onUse) {
-		in.readIdle(d, &c)
+		d.reject(c.onWait == nil, "can't be played, so it needs %s", onWait)
+		d.need("text")
+		c.Text, c.Signs = d.text("text"), d.signsIn("signs").at(1)
 		return c
 	}
 	d.need("cost")
@@ -46,15 +47,6 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 		in.readUse(d, &c)
 	}
 	return c
-}
-
-// readIdle reads a card of yours that you can't play, so all it does is what comes of holding it.
-func (in *interpreter) readIdle(d *definition, c *CardKind) {
-	if c.onWait == nil {
-		d.fail("can't be played, so it needs %s", onWait)
-	}
-	d.need("text")
-	c.Text, c.Signs = d.text("text"), d.signsIn("signs").at(1)
 }
 
 // readNegative reads how a card gets in your way, and what clears it, if anything does.
@@ -93,9 +85,7 @@ func readChoices(d *definition, c *CardKind) {
 		c.Choose = Choices{Find: choose.number("find", 1), Heal: choose.number("heal", 1)}
 		choose.finish()
 	}
-	if len(c.Choose.Ways()) < 2 {
-		d.fail("choose needs both find and heal")
-	}
+	d.reject(len(c.Choose.Ways()) < 2, "choose needs both find and heal")
 	text := project(c.Choose.Ways(), c.Choose.Describe)
 	c.Text = "choose one: " + strings.Join(text, ", or ")
 	c.Signs = []Signs{slices.Concat(c.Choose.Signs(Find), means(SignOr), c.Choose.Signs(Heal))}
@@ -108,9 +98,7 @@ func (in *interpreter) readQuickUse(d *definition, c *CardKind) {
 	c.Keywords = readKeywords(d)
 	c.Role = readRole(d)
 	for _, word := range c.Keywords {
-		if word != Movement {
-			d.fail("something you use can't have the keyword %s", word)
-		}
+		d.reject(word != Movement, "something you use can't have the keyword %s", word)
 	}
 	in.readUse(d, c)
 }
@@ -127,12 +115,8 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 		c.hits = shows(c.Signs, SignDamaging) // a script can't be looked into, but its signs can
 		return
 	}
-	if !d.has(onUse) {
-		d.fail("does nothing")
-	}
-	if d.text("text") != "" {
-		d.fail("doesn't need text, because it's written from what it does")
-	}
+	d.reject(!d.has(onUse), "does nothing")
+	d.reject(d.text("text") != "", "doesn't need text, because it's written from what it does")
 	u := use{deeds: in.onCard(d, in.readDeeds(d, onUse)), near: near}
 	in.sortOut(u, c)
 	c.Text = u.describe(d, &in.content, *c)
@@ -180,10 +164,6 @@ func (in *interpreter) checkCards() error {
 }
 
 func (c content) haveItems(ids []CardID) error {
-	for _, id := range ids {
-		if !c.cards[id].Item() {
-			return fmt.Errorf("there's no item called %q", id)
-		}
-	}
-	return nil
+	id, missing := lacking(ids, func(id CardID) bool { return c.cards[id].Item() })
+	return invalidIf(missing, "there's no item called %q", id)
 }

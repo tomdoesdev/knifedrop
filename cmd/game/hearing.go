@@ -136,9 +136,7 @@ var ordered = map[sim.CommandKind]string{
 
 // A defeat already has its own sound.
 func (a *app) hearVictory(e sim.Event) {
-	if e.Name == string(sim.Won) {
-		a.hear("won")
-	}
+	a.hearIf(e.Name == string(sim.Won), "won")
 }
 
 func sounds(name string) eventAction {
@@ -147,25 +145,13 @@ func sounds(name string) eventAction {
 
 // louder is only for when there's more of something, and not for being told there's none.
 func louder(name string) eventAction {
-	return func(a *app, e sim.Event) {
-		if e.Amount > 0 {
-			a.hear(name)
-		}
-	}
+	return func(a *app, e sim.Event) { a.hearIf(e.Amount > 0, name) }
 }
 
-// hearChain is someone in the cell getting up. Sitting back down is quiet, because someone else gets
-// up at the same time.
-func (a *app) hearChain(up bool) {
-	if up {
-		a.hear("chain")
-	}
-}
-
-// hearLamp is a lamp in the cell coming on. It goes out without a sound.
-func (a *app) hearLamp(lit bool) {
-	if lit {
-		a.hear("lantern")
+// hearIf keeps one-way transitions quiet on the way back, like a lamp going out.
+func (a *app) hearIf(yes bool, name string) {
+	if yes {
+		a.hear(name)
 	}
 }
 

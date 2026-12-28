@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // Every experiment uses isolated cards and effects. Neither the contents
@@ -40,14 +42,10 @@ func checkNextPlay(t *testing.T, f *Fight, damage, cost int) {
 			t.Fatalf("%s preview got cost %d damage %d", c, f.Cost(c), f.Forecast(c, 0)[0])
 		}
 	}
-	if !reflect.DeepEqual(f.history, before) {
-		t.Fatal("preview or rejected command changed history")
-	}
+	check.FatalIf(t, !reflect.DeepEqual(f.history, before), "preview or rejected command changed history")
 	hp := f.Enemies[0].Health
 	mustApply(t, f, Command{Kind: PlayCard})
-	if hp-f.Enemies[0].Health != damage {
-		t.Fatal("different result when played")
-	}
+	check.FatalIf(t, hp-f.Enemies[0].Health != damage, "different result when played")
 }
 
 // Compare attack resolution against the existing hook rather than assuming
@@ -57,9 +55,7 @@ func TestGuardParity(t *testing.T) {
 		for _, id := range []CardID{"debug_pause", "debug_volley", "debug_tap"} {
 			old := guardResult(t, "debug_guard_control", id, start)
 			now := guardResult(t, "debug_guard", id, start)
-			if old != now {
-				t.Errorf("%s at %d got %v want %v", id, start, now, old)
-			}
+			check.ErrorIf(t, old != now, "%s at %d got %v want %v", id, start, now, old)
 		}
 	}
 }
@@ -75,9 +71,7 @@ func guardResult(t *testing.T, a AuraID, id CardID, start int) [7]int {
 		mustApply(t, f, Command{Kind: EndTurn})
 		got[6] = f.Health
 	}
-	if f.Stacks(You, "protection") != 0 || f.history.total.Plays != 1 {
-		t.Fatal("expired protection or repeat counted as a play")
-	}
+	check.FatalIf(t, f.Stacks(You, "protection") != 0 || f.history.total.Plays != 1, "expired protection or repeat counted as a play")
 	return got
 }
 
@@ -125,17 +119,11 @@ func TestRuleMemorySurvivesSave(t *testing.T) {
 	if _, err := r.Apply(Command{Kind: PlayCard}); err != nil {
 		t.Fatal(err)
 	}
-	if len(r.Fight.history.pending) != 1 {
-		t.Fatal("no queued reaction")
-	}
+	check.FatalIf(t, len(r.Fight.history.pending) != 1, "no queued reaction")
 	restored := comeBack(t, mustSave(t, r))
-	if !reflect.DeepEqual(r.Fight.history, restored.Fight.history) {
-		t.Fatal("save lost a pending reward")
-	}
+	check.FatalIf(t, !reflect.DeepEqual(r.Fight.history, restored.Fight.history), "save lost a pending reward")
 	doBoth(t, 9, r, restored, Command{Kind: EndTurn})
-	if r.Fight.Block != 1 || r.Fight.Stacks(You, "protection") != 2 || len(r.Fight.history.pending) != 0 {
-		t.Fatal("wrong delayed payment")
-	}
+	check.FatalIf(t, r.Fight.Block != 1 || r.Fight.Stacks(You, "protection") != 2 || len(r.Fight.history.pending) != 0, "wrong delayed payment")
 }
 
 func TestInvalidRules(t *testing.T) {
@@ -146,9 +134,7 @@ func TestInvalidRules(t *testing.T) {
 	} {
 		r := base
 		change(&r)
-		if r.Validate() == nil {
-			t.Errorf("accepted %+v", r)
-		}
+		check.ErrorIf(t, r.Validate() == nil, "accepted %+v", r)
 	}
 }
 
@@ -169,9 +155,7 @@ func TestRuleCatalog(t *testing.T) {
 		all = append(all, m.when)
 	}
 	for _, w := range all {
-		if seen[w] == (scriptOnly(w) != "") {
-			t.Errorf("missing or ambiguous support for %s", w)
-		}
+		check.ErrorIf(t, seen[w] == (scriptOnly(w) != ""), "missing or ambiguous support for %s", w)
 	}
 }
 
@@ -196,18 +180,14 @@ func TestDelayedSourceAndTarget(t *testing.T) {
 	f := workshopFight("debug_bank")
 	mustApply(t, f, Command{Kind: PlayCard})
 	f.spend(You, "debug_bank", 1, false)
-	if len(f.history.pending) != 0 {
-		t.Fatal("removed source still paying")
-	}
+	check.FatalIf(t, len(f.history.pending) != 0, "removed source still paying")
 	r := Rule{Do: "apply", Aura: "protection", Turns: 1, Value: "one", Times: 1, Divide: 1, Cap: 1, Delay: "next"}
 	r.react(f, You, f.about(f.Enemies[0].num, 0))
 	second := f.addEnemy(NewEnemy("debug_target", 1)).num
 	f.swapInto(0, 1)
 	f.damage(1, 200, Physical)
 	mustApply(t, f, Command{Kind: EndTurn})
-	if f.Stacks(second, "protection") != 0 {
-		t.Fatal("reward moved to a replacement")
-	}
+	check.FatalIf(t, f.Stacks(second, "protection") != 0, "reward moved to a replacement")
 }
 
 // Losing a target must not reset the count of manual plays, even if the

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"knifedrop/internal/check"
 	"knifedrop/look"
 	"knifedrop/sim"
 )
@@ -42,9 +43,7 @@ const cleaving = `"auras":{"debug_cleaving":3},"hand":["debug_hit"],"enemies":[{
 func TestAJumpGoesFromWhoeverYouHit(t *testing.T) {
 	a := fighting(t, cleaving)
 	all := a.flared(t, `{"play":"debug_hit","at":"r1"}`)
-	if len(all) != 1 || all[0].ID != "debug_jump" {
-		t.Fatalf("it should jump once, and not %+v", all)
-	}
+	check.FatalIf(t, len(all) != 1 || all[0].ID != "debug_jump", "it should jump once, and not %+v", all)
 	if from, to := all[0].from[0], all[0].to[0]; math.Abs(from-rankX(0)) > 10 || math.Abs(to-rankX(1)) > 10 { // they're still walking in
 		t.Errorf("it went from %v to %v", from, to)
 	}
@@ -113,12 +112,8 @@ func TestEffectsFaceTheRightWay(t *testing.T) {
 		return a.flares[len(a.flares)-1].flip
 	}
 	them := a.view.Enemies[0].Num
-	if turned("debug_blade", them) == turned("debug_blade", sim.You) {
-		t.Error("it looks the same from both sides")
-	}
-	if turned("debug_blade", them) == turned("debug_pull", them) {
-		t.Error("a pull goes the same way as a push")
-	}
+	check.ErrorIf(t, turned("debug_blade", them) == turned("debug_blade", sim.You), "it looks the same from both sides")
+	check.ErrorIf(t, turned("debug_blade", them) == turned("debug_pull", them), "a pull goes the same way as a push")
 }
 
 func TestLessMovementHasNoSparks(t *testing.T) {
@@ -127,9 +122,7 @@ func TestLessMovementHasNoSparks(t *testing.T) {
 			a := fighting(t, cleaving)
 			a.prefs.Still = still
 			all := a.flared(t, `{"play":"debug_hit","at":"r1"}`)
-			if len(all) != 1 || (len(all[0].sparks) == 0) != still {
-				t.Errorf("it showed %+v", all)
-			}
+			check.ErrorIf(t, len(all) != 1 || (len(all[0].sparks) == 0) != still, "it showed %+v", all)
 		})
 	}
 }
@@ -137,9 +130,7 @@ func TestLessMovementHasNoSparks(t *testing.T) {
 func TestEffectsEnd(t *testing.T) {
 	f := flare{Effect: look.Effect{Takes: 100, Sparks: look.Sparks{Takes: 300}}, since: 1000}
 	for now, want := range map[float64]bool{900: false, 1050: false, 1200: false, 1301: true} {
-		if f.over(now) != want {
-			t.Errorf("at %v, over should be %v", now, want)
-		}
+		check.ErrorIf(t, f.over(now) != want, "at %v, over should be %v", now, want)
 	}
 }
 
@@ -161,8 +152,6 @@ func TestAPreparingEnemyUsesItsOwnSound(t *testing.T) {
 		e := sim.Event{Kind: sim.EnemyPrepared, Who: who}
 		a.hearPrepared(e)
 		a.flareOn(a.kit.look.Shown(a.kit.look.Prepares(string(a.foe(who).ID)), 0).Self, who)
-		if len(a.cues) != 1 || a.cues[0][0] != want {
-			t.Errorf("%d should sound like %s, and not %q", who, want, a.cues)
-		}
+		check.ErrorIf(t, len(a.cues) != 1 || a.cues[0][0] != want, "%d should sound like %s, and not %q", who, want, a.cues)
 	}
 }

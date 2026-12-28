@@ -1,6 +1,10 @@
 package sim
 
-import "testing"
+import (
+	"testing"
+
+	"knifedrop/internal/check"
+)
 
 // A swap has no combat role of its own, whether or not the user must
 // move. Explicit roles can also change how a real hit is classified.
@@ -30,9 +34,7 @@ func TestSwapRoles(t *testing.T) {
 func checkFilter(t *testing.T, id CardID, shape Shape, want bool) {
 	t.Helper()
 	k := id.Kind()
-	if (handChange{filter: shape}).matches(k) != want || k.CountsAs(shape) != want {
-		t.Errorf("%s: wrong %s filter", id, shape)
-	}
+	check.ErrorIf(t, (handChange{filter: shape}).matches(k) != want || k.CountsAs(shape) != want, "%s: wrong %s filter", id, shape)
 }
 
 // Both satisfies both checks on one event. Items and abilities carry their own
@@ -59,9 +61,7 @@ func TestRoleReactions(t *testing.T) {
 	for action, want := range map[CommandKind]int{PlayCard: 3, UseAbility: 4, Activate: 8} {
 		g := f.Copy(0)
 		mustApply(t, g, Command{Kind: action})
-		if g.Block != want {
-			t.Errorf("%v: got %d block, want %d", action, g.Block, want)
-		}
+		check.ErrorIf(t, g.Block != want, "%v: got %d block, want %d", action, g.Block, want)
 	}
 }
 
@@ -80,7 +80,5 @@ func TestAuraRoles(t *testing.T) {
 			t.Errorf("%s: got %d, want %d", key, got, want)
 		}
 	}
-	if f.Forecast(made("debug_test_ward")[0], 1)[1] != 4 {
-		t.Fatal("missing aura role in the damage calculation")
-	}
+	check.FatalIf(t, f.Forecast(made("debug_test_ward")[0], 1)[1] != 4, "missing aura role in the damage calculation")
 }

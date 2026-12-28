@@ -5,17 +5,18 @@ import (
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/internal/check"
 )
 
 // show is drawing a screen with these cards on it. It says how many had to be put together.
 func show(b *album[string], from, to int) int {
 	fresh := 0
 	for i := from; i < to; i++ {
-		key := fmt.Sprint(i)
-		if b.find(key) == nil {
-			b.keep(key, ebiten.NewImage(1, 1))
+		b.get(fmt.Sprint(i), func() *ebiten.Image {
 			fresh++
-		}
+			return ebiten.NewImage(1, 1)
+		})
 	}
 	b.tidy()
 	return fresh
@@ -26,9 +27,7 @@ func TestOldCardsAreLetGo(t *testing.T) {
 	for i := range 10 * mostCards {
 		show(&b, i, i+5)
 	}
-	if len(b.pages) != mostCards {
-		t.Errorf("it kept %d cards, and not %d", len(b.pages), mostCards)
-	}
+	check.ErrorIf(t, len(b.pages) != mostCards, "it kept %d cards, and not %d", len(b.pages), mostCards)
 	if n := show(&b, 10*mostCards-1, 10*mostCards+4); n != 0 {
 		t.Errorf("%d of the last cards it showed were gone", n)
 	}
@@ -45,7 +44,5 @@ func TestABigScreenKeepsItsCards(t *testing.T) {
 		}
 	}
 	show(&b, 0, 5)
-	if len(b.pages) != mostCards {
-		t.Errorf("it kept %d cards after the big screen closed, and not %d", len(b.pages), mostCards)
-	}
+	check.ErrorIf(t, len(b.pages) != mostCards, "it kept %d cards after the big screen closed, and not %d", len(b.pages), mostCards)
 }

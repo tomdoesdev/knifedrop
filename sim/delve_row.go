@@ -118,13 +118,7 @@ func (s *side) keepCompany() {
 
 // waiting is the monsters you're still holding when you reach the Keeper.
 func (d *Delve) waiting() []*DelveCard {
-	var late []*DelveCard
-	for _, c := range d.Hand {
-		if c.Kind().Kind == Monsters {
-			late = append(late, c)
-		}
-	}
-	return late
+	return collect(d.Hand, func(c *DelveCard) (*DelveCard, bool) { return c, c.Kind().Kind == Monsters })
 }
 
 // Worth is what a treasure on the board gives you when the round ends.

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -100,10 +101,7 @@ func (a *app) wares(p pen, cards []player.Offer) float64 {
 
 func (a *app) ware(p pen, o player.Offer, x, y, k float64) {
 	c := *o.Card
-	var do func()
-	if o.Can {
-		do = func() { a.do(sim.Command{Kind: sim.TakeOffer, Index: o.Index}) }
-	}
+	do := pick(o.Can, func() { a.do(sim.Command{Kind: sim.TakeOffer, Index: o.Index}) }, nil)
 	why := pick(o.Can, "Click to buy it", o.Why)
 	a.gridCard(p.faded(pick(o.Can, 1, .5)), fmt.Sprintf("offer%d", o.Index), deckFace(c), x, y, k, 1, deckTip(c, c.Copies.Describe(), why), do)
 	beside := pick(o.CanSwap, 48., 0.)
@@ -134,19 +132,12 @@ func (a *app) deal(p pen, o player.Offer, x, y, w, h float64) {
 	}
 	middleY := max(y+h/2-20, y+46) // so the name stays inside a short one
 	q.fitted(bold, 35, x+178, middleY-22, pick(o.Price > 0, room-110, room), bone, left, o.Name)
-	text := sentence(o.Text)
-	if o.Why != "" {
-		text = sentence(o.Why)
-	}
+	text := sentence(cmp.Or(o.Why, o.Text))
 	q.fittedParagraphLeft(23, x+178, middleY+2, room, y+h-middleY-14, pick(o.Can, pale, rose), text)
 	if o.Price > 0 {
 		p.plaque(priced(o), x+w-72, y+34, 32, ink, pick(o.Can, onDark, onlyIn(fog)))
 	}
-	z := zone{id: id, x: x, y: y, w: w, h: h, tip: saying(o.Name, sentence(o.Text), o.Why)}
-	if o.Can {
-		z.do = func() { a.accept(o) }
-	}
-	a.zone(z)
+	a.zone(zone{id: id, x: x, y: y, w: w, h: h, tip: saying(o.Name, sentence(o.Text), o.Why), do: pick(o.Can, func() { a.accept(o) }, nil)})
 }
 
 // accept takes an offer, or asks what it's for first.
@@ -261,10 +252,7 @@ func (a *app) sparesToGive(p pen, o player.Offer) (give []sim.CardID) {
 		if chosen {
 			give = append(give, c.ID)
 		}
-		var do func()
-		if chosen || len(a.giving) < o.Swap {
-			do = func() { a.giving = toggled(a.giving, i) }
-		}
+		do := pick(chosen || len(a.giving) < o.Swap, func() { a.giving = toggled(a.giving, i) }, nil)
 		a.gridCard(p.faded(pick(do != nil, 1, .4)), fmt.Sprintf("spare%d", i), deckFace(c), x, y, k, 1, deckTip(c), do)
 	}
 	return give

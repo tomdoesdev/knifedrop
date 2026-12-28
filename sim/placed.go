@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"slices"
 )
@@ -53,10 +54,7 @@ func (p Placed) Does() string {
 }
 
 func (c CardKind) blow() *blow {
-	if c.strikes != nil {
-		return c.strikes
-	}
-	return c.stands
+	return cmp.Or(c.strikes, c.stands)
 }
 
 // land does it to whoever's in a rank, if anyone is.

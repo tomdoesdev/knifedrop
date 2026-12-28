@@ -49,10 +49,8 @@ func (g Growth) whileUsed(id CardID) []AuraID {
 // HasRule reports effects whose price depends on combat state. A static
 // budget must not treat their display icons as fixed, unconditional gains.
 func (c CardKind) HasRule() bool {
-	if c.dynamic || c.own != "" && c.own.Kind().hasRule() {
-		return true
-	}
-	return c.Gear != nil && slices.ContainsFunc(c.Gear.auras, func(stack AuraStack) bool { return stack.Aura.Kind().hasRule() })
+	return c.dynamic || c.own != "" && c.own.Kind().hasRule() ||
+		c.Gear != nil && slices.ContainsFunc(c.Gear.auras, func(stack AuraStack) bool { return stack.Aura.Kind().hasRule() })
 }
 
 func (a Aura) hasRule() bool {
@@ -187,9 +185,7 @@ var usable = []When{onEnemyLoss, onHealthLoss, onAttack, onBlow, onBreak, onBlin
 func checkUsable(d *definition, a Aura) {
 	for _, p := range a.parts {
 		for when := range p.on {
-			if !slices.Contains(usable, when) && !slices.Contains(stoppable, when) {
-				d.fail("%s can't happen while you use a card", when)
-			}
+			d.reject(!slices.Contains(usable, when) && !slices.Contains(stoppable, when), "%s can't happen while you use a card", when)
 		}
 	}
 }

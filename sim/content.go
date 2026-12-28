@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -105,10 +104,12 @@ func (c content) checkChoices() error {
 	if class, ok := find(c.classes, func(each Class) bool { return !each.debug && len(c.fragmentsOf(each.ID)) < offered }); ok {
 		return fmt.Errorf("class %q needs at least %d fragments, so that there's always something to choose", class.ID, offered)
 	}
-	if !slices.ContainsFunc(slices.Collect(maps.Values(c.cards)), func(k CardKind) bool { return k.suits != nil }) {
-		return errors.New("there has to be a card that suits someone, or there'd be nothing in an unknown memory")
+	for _, card := range c.cards {
+		if card.suits != nil {
+			return nil
+		}
 	}
-	return nil
+	return errors.New("there has to be a card that suits someone, or there'd be nothing in an unknown memory")
 }
 
 // luaFiles is the path of every Lua file, however deep, in the same order on every computer.
@@ -375,25 +376,17 @@ func (in *interpreter) readEach(all []*definition, taken map[string]bool) error 
 func (in *interpreter) readOne(d *definition, taken map[string]bool, read func(*definition)) {
 	d.id = d.text("id")
 	d.what = called(d.kind, d.id)
-	if !d.debug && strings.HasPrefix(d.id, "debug_") {
-		d.fail("debug definitions belong in the scenario overlay")
-	}
+	d.reject(!d.debug && strings.HasPrefix(d.id, "debug_"), "debug definitions belong in the scenario overlay")
 	d.need("id", "name")
-	if taken[d.shares()] {
-		d.fail("there are two of these")
+	// Equipment also appears in hands, so cards and items share one namespace.
+	key := d.what
+	if d.kind == "item" {
+		key = called("card", d.id)
 	}
-	taken[d.shares()], in.where[d.what] = true, d.where
+	d.reject(taken[key], "there are two of these")
+	taken[key], in.where[d.what] = true, d.where
 	read(d)
 	d.finish()
-}
-
-// shares is what no other definition can have. Items share theirs with cards, because both
-// can be in your hand.
-func (d *definition) shares() string {
-	if d.kind == "item" {
-		return called("card", d.id)
-	}
-	return d.what
 }
 
 // addGlobals adds the little else that a file or script can use.
@@ -413,8 +406,7 @@ func (in *interpreter) addGlobals() {
 		"__index": func(L *lua.LState) int {
 			name := L.CheckString(2)
 			if word, ok := means[name]; ok && !in.done {
-				L.Push(word)
-				return 1
+				return answer(L, word)
 			}
 			L.RaiseError("there's nothing called %q", name)
 			return 0
@@ -434,8 +426,9 @@ func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 // card in your deck, or lets you earn it.
 func (in *interpreter) check() error {
 	in.observeHooks()
-	for _, check := range []func() error{
-		in.checkRulesForEffects, in.checkClasses, in.checkFragments,
+	return checkEach([]func() error{
+		checkList(in, "effect", in.effects, func(e Effect) string { return string(e.ID) }, in.checkEffectRule),
+		in.checkClasses, checkByID(in, "fragment", in.fragments, in.checkFragment),
 		checkList(in, "chain", in.chains, func(c Chain) string { return string(c.ID) }, in.link),
 		in.checkPromises, in.checkCards, in.checkRewordings,
 		checkByID(in, "aura", in.auras, in.checkAura),
@@ -445,13 +438,8 @@ func (in *interpreter) check() error {
 		checkByID(in, "delve_card", in.delveCards, in.checkDelveCard),
 		checkList(in, "delve_pair", in.pairs, func(p Pair) string { return p.id }, func(p Pair) error { return in.haveDelveCards(p.Cards...) }),
 		checkList(in, "delve", in.delves, func(p DelvePlan) string { return p.ID }, in.checkDelve),
-		in.checkStops,
-	} {
-		if err := check(); err != nil {
-			return err
-		}
-	}
-	return nil
+		checkByID(in, "delve_stop", in.stops, in.checkStop),
+	}, func(check func() error) error { return check() })
 }
 
 // Validate in declaration order for lists and sorted ID order for maps.

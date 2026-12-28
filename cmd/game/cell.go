@@ -65,11 +65,11 @@ func (a *app) moveCell() {
 		chosen := who.id == a.choice.Adventurer
 		if chosen != who.awake {
 			who.wake(chosen, a.now, a.prefs.Still)
-			a.hearChain(chosen)
+			a.hearIf(chosen, "chain")
 		}
 		if lit := chosen || !a.escaping() && a.hot(who.zone()); lit != who.lit {
 			who.lit = lit
-			a.hearLamp(lit)
+			a.hearIf(lit, "lantern")
 		}
 		who.move(a.now, a.dt, a.prefs.Still)
 		who.shine(a.dt, a.prefs.Still)

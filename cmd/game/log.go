@@ -6,7 +6,6 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
-	"knifedrop/player"
 	"knifedrop/sim"
 )
 
@@ -29,12 +28,6 @@ const (
 	logWheel = 3 // lines for each notch
 )
 
-// logButton takes the place of your memories, which you can't spend in a fight.
-func (a *app) logButton(p pen) {
-	p.symbol("scroll", 1690, 31, 34, faint(bone, pick(a.hot("log"), 1, .75)))
-	a.zone(zone{id: "log", x: 1660, y: 6, w: 60, h: 54, do: a.openLog, tip: saying("Combat log", "See what has happened in this fight", "Or press L")})
-}
-
 func (a *app) openLog() {
 	a.turned = 0
 	a.opens("log")()
@@ -52,14 +45,10 @@ type logRow struct {
 	more  bool // it carries on from the one above
 }
 
-func (a *app) logRounds() []player.LogRound {
-	return pick(a.did, a.view.Log.ByYou, a.view.Log.ToYou)
-}
-
 // logRows is all of the tab you're on, cut to fit.
 func (a *app) logRows() []logRow {
 	var rows []logRow
-	for _, r := range a.logRounds() {
+	for _, r := range pick(a.did, a.view.Log.ByYou, a.view.Log.ToYou) {
 		rows = append(rows, logRow{text: fmt.Sprintf("Round %d", r.Round), round: true})
 		for _, line := range r.Lines {
 			for i, part := range a.kit.wrap(plain, logSize, logWide-110, line) {
@@ -83,10 +72,10 @@ func (a *app) lookBack(by int) {
 }
 
 func (a *app) logKeys() {
-	a.shortcut(map[ebiten.Key]func(){
-		ebiten.KeyL: a.openLog, ebiten.KeyTab: a.showTab(!a.did),
-		ebiten.KeyArrowUp: func() { a.lookBack(1) }, ebiten.KeyArrowDown: func() { a.lookBack(-1) },
-		ebiten.KeyPageUp: func() { a.lookBack(logPage) }, ebiten.KeyPageDown: func() { a.lookBack(-logPage) },
+	a.shortcut([]shortcut{
+		{ebiten.KeyL, a.openLog}, {ebiten.KeyTab, a.showTab(!a.did)},
+		{ebiten.KeyArrowUp, func() { a.lookBack(1) }}, {ebiten.KeyArrowDown, func() { a.lookBack(-1) }},
+		{ebiten.KeyPageUp, func() { a.lookBack(logPage) }}, {ebiten.KeyPageDown, func() { a.lookBack(-logPage) }},
 	})
 }
 

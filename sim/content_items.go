@@ -24,9 +24,7 @@ func (in *interpreter) itemRules(d *definition) CardKind {
 	}
 	in.readCardAura(d, &c, "while_worn")
 	full := c.Text
-	if d.has(onUse) != d.has("charges") {
-		d.fail("needs both charges and on_use if you can use it, or neither")
-	}
+	d.reject(d.has(onUse) != d.has("charges"), "needs both charges and on_use if you can use it, or neither")
 	if d.has(onUse) {
 		in.readQuickUse(d, &g.Active)
 		g.Grants = g.Active.deals

@@ -2,7 +2,6 @@ package sim
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -26,9 +25,7 @@ func (in *interpreter) readPassive(d *definition, a *Adventurer) {
 		d.need("passive")
 		return
 	}
-	if a.Passive != "" {
-		d.fail("doesn't need passive, because it's written from the effects")
-	}
+	d.reject(a.Passive != "", "doesn't need passive, because it's written from the effects")
 	a.Passive = capital(always.Text)
 }
 
@@ -38,9 +35,7 @@ func (in *interpreter) readAbility(d *definition, a *Adventurer) {
 	var c CardKind // it works just like a card
 	in.readQuickUse(d, &c)
 	a.Charges = cmp.Or(d.number("charges", 1), 1)
-	if a.Charges > 99 {
-		d.fail("an ability can have at most 99 charges")
-	}
+	d.reject(a.Charges > 99, "an ability can have at most 99 charges")
 	if c.Text != "" {
 		a.Ability = capital(c.Text)
 	}
@@ -61,21 +56,15 @@ func (in *interpreter) readEnemy(d *definition) enemyKind {
 	choose := in.script(d, "choose", looks)
 	for _, step := range d.tables("plan", "step") {
 		m := in.readMove(step)
-		switch {
-		case choose != nil && m.name == "":
-			step.fail("needs a name, so choose can pick it")
-		case m.name != "" && k.stepCalled(lua.LString(m.name)) >= 0:
-			step.fail("there are two steps called %q", m.name)
-		}
+		step.reject(choose != nil && m.name == "", "needs a name, so choose can pick it")
+		step.reject(m.name != "" && k.stepCalled(lua.LString(m.name)) >= 0, "there are two steps called %q", m.name)
 		step.finish()
 		k.plan = append(k.plan, m)
 	}
 	if choose == nil {
 		return k
 	}
-	if k.fixedStart {
-		d.fail("has choose, so it doesn't need fixed_start")
-	}
+	d.reject(k.fixedStart, "has choose, so it doesn't need fixed_start")
 	k.choose = func(f *Fight, e Enemy) int { return k.chosen(e.ID, choose(f, e)) }
 	return k
 }
@@ -92,9 +81,7 @@ func (d *definition) worth() int {
 func (in *interpreter) readDeath(d *definition) (hook, []deed) {
 	h, all := in.readHook(d, momentKind{when: onDeath}, aMove)
 	d.refuse(onDeath, all, func(do deed) bool { return do.lands == nil })
-	if h != nil && all == nil {
-		d.fail("on_death has to be a list, so the player can be told what it does")
-	}
+	d.reject(h != nil && all == nil, "on_death has to be a list, so the player can be told what it does")
 	return h, all
 }
 
@@ -107,9 +94,7 @@ func (d *definition) auras(field string) []AuraStack {
 			return
 		}
 		stacks, ok := whole(v)
-		if !ok || stacks < 1 {
-			d.fail("%s should be names, or names and how much of each, such as { leech = 2 }", field)
-		}
+		d.reject(!ok || stacks < 1, "%s should be names, or names and how much of each, such as { leech = 2 }", field)
 		all = append(all, AuraStack{Aura: AuraID(k.String()), Stacks: stacks})
 	})
 	slices.SortFunc(all, func(a, b AuraStack) int { return cmp.Compare(a.Aura, b.Aura) }) // because Lua has no order
@@ -135,14 +120,9 @@ func (in *interpreter) readMove(step *definition) Move {
 	m := Move{name: step.text("name"), Damage: step.number("damage", 1), Type: step.damageType("type"), Prepares: step.text("prepare"), Front: step.flag("front"), Back: step.flag("back"),
 		Turns: step.number("turns", 2), Breaks: step.number("breaks", 1), WindsUp: step.text("winds_up"), text: step.text("text")}
 	in.readOutcome(step, &m)
-	switch {
-	case (m.Damage > 0) == (m.Prepares != ""):
-		step.fail("needs either damage or prepare")
-	case m.Damage == 0 && m.onHurting != nil:
-		step.fail("on_hurting needs damage")
-	case m.Front && m.Back:
-		step.fail("can't need both front and back")
-	}
+	step.reject((m.Damage > 0) == (m.Prepares != ""), "needs either damage or prepare")
+	step.reject(m.Damage == 0 && m.onHurting != nil, "on_hurting needs damage")
+	step.reject(m.Front && m.Back, "can't need both front and back")
 	checkClock(step, m)
 	return m
 }
@@ -191,10 +171,8 @@ func checkClock(step *definition, m Move) {
 }
 
 func (c content) checkAdventurer(a Adventurer) error {
-	if who, ok := c.class(a.Class); !ok || len(who.Deck) == 0 {
-		return fmt.Errorf("there's no class called %q with a deck to start with", a.Class)
-	}
-	return nil
+	who, ok := c.class(a.Class)
+	return invalidIf(!ok || len(who.Deck) == 0, "there's no class called %q with a deck to start with", a.Class)
 }
 
 // Keep the step number in errors for moves with several possible outcomes.
@@ -221,21 +199,12 @@ func (in *interpreter) checkPlan(k enemyKind) error {
 
 // Enemy plans can refer to definitions in later files.
 func (in *interpreter) checkNamesOf(all []deed) error {
-	for _, do := range all {
-		if err := do.checkNames(&in.content); err != nil {
-			return err
-		}
-	}
-	return nil
+	return checkEach(all, func(do deed) error { return do.checkNames(&in.content) })
 }
 
 func (in *interpreter) checkAlways(k enemyKind) error {
-	for _, a := range k.auras {
-		if _, ok := in.auras[a.Aura]; !ok {
-			return fmt.Errorf("there's no aura called %q", a.Aura)
-		}
-	}
-	return nil
+	a, missing := find(k.auras, func(a AuraStack) bool { _, ok := in.auras[a.Aura]; return !ok })
+	return invalidIf(missing, "there's no aura called %q", a.Aura)
 }
 
 // damageType is physical, if it's left out.
@@ -244,9 +213,7 @@ func (d *definition) damageType(field string) DamageType {
 		return Physical
 	}
 	t := DamageType(d.text(field))
-	if !t.Known() {
-		d.fail("%s: there's no damage called %q", field, t)
-	}
+	d.reject(!t.Known(), "%s: there's no damage called %q", field, t)
 	return t
 }
 
@@ -255,8 +222,5 @@ func (in *interpreter) checkMove(m Move, health int) error {
 	if err := in.checkNamesOf(slices.Concat(m.hits, m.lands)); err != nil {
 		return err
 	}
-	if m.Breaks >= health {
-		return errors.New("it would be dead before you broke it")
-	}
-	return nil
+	return invalidIf(m.Breaks >= health, "it would be dead before you broke it")
 }

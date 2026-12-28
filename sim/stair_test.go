@@ -3,6 +3,8 @@ package sim
 import (
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // A single file takes choice out of encounter tests. It still uses the real
@@ -39,9 +41,7 @@ func TestStairPairing(t *testing.T) {
 			spans = append(spans, c.Last-c.From+1)
 			danger = append(danger, c.Danger)
 		}
-		if !slices.Equal(spans, tc.spans) || !slices.Equal(danger, tc.danger) || a.Threat != 1 {
-			t.Fatalf("%v: spans %v, danger %v, threat %d", tc.line, spans, danger, a.Threat)
-		}
+		check.FatalIf(t, !slices.Equal(spans, tc.spans) || !slices.Equal(danger, tc.danger) || a.Threat != 1, "%v: spans %v, danger %v, threat %d", tc.line, spans, danger, a.Threat)
 		checkJourney(t, r)
 	}
 }
@@ -90,19 +90,13 @@ func TestStairUndo(t *testing.T) {
 	swap := Command{Kind: ReplaceSlot, Place: 1, Num: d.Hand[0].Num}
 	before := stateOf(r)
 	r.PreviewSlot(swap)
-	if stateOf(r) != before {
-		t.Fatal("scouting mutated state")
-	}
+	check.FatalIf(t, stateOf(r) != before, "scouting mutated state")
 	mustDo(t, r, swap)
 	extra := firstSlot(t, r, ForceSlot)
-	if extra.Num != d.Row[0].Num {
-		t.Fatal("lost displaced monster")
-	}
+	check.FatalIf(t, extra.Num != d.Row[0].Num, "lost displaced monster")
 	mustDo(t, r, extra)
 	r = comeBack(t, mustSave(t, r))
-	if r.Check(extra) == nil || r.Check(Command{Kind: CommitLine}) == nil {
-		t.Fatal("accepted stale action or early commit")
-	}
+	check.FatalIf(t, r.Check(extra) == nil || r.Check(Command{Kind: CommitLine}) == nil, "accepted stale action or early commit")
 	mustDo(t, r, Command{Kind: UndoPick})
 	mustDo(t, r, Command{Kind: UndoPick})
 	if p := r.Delve.Selection(); len(p.Line) != 0 || p.Hand[0].Num != swap.Num || r.Delve.Rolled != d.Rolled {
@@ -118,40 +112,28 @@ func TestStairPayment(t *testing.T) {
 	mustDo(t, r, Command{Kind: CommitLine})
 	mustDo(t, r, Command{Kind: WalkOn})
 	r.winFight()
-	if r.Delve.Phase != Choosing {
-		t.Fatal("no item after winning")
-	}
+	check.FatalIf(t, r.Delve.Phase != Choosing, "no item after winning")
 	r = comeBack(t, mustSave(t, r))
-	if len(r.Delve.Found) != 2 {
-		t.Fatal("expected one Chest and one trinket")
-	}
+	check.FatalIf(t, len(r.Delve.Found) != 2, "expected one Chest and one trinket")
 	for range 2 {
 		mustDo(t, r, Command{Kind: PickCard})
 	}
 	mustDo(t, r, Command{Kind: WalkOn})
 	mustDo(t, r, Command{Kind: WalkOn})
 	r = comeBack(t, mustSave(t, r))
-	if r.Between() || r.Number != 2 || len(r.Delve.Found) != 0 {
-		t.Fatal("wrong fight or repeated payment")
-	}
+	check.FatalIf(t, r.Between() || r.Number != 2 || len(r.Delve.Found) != 0, "wrong fight or repeated payment")
 }
 
 func TestStairKeeper(t *testing.T) {
 	r := singleFile(t, "rats", "chest")
 	d := r.Delve
 	r.Threat = FullThreat - 1
-	if !r.Ahead().Keeper {
-		t.Fatal("no warning")
-	}
+	check.FatalIf(t, !r.Ahead().Keeper, "no warning")
 	mustDo(t, r, Command{Kind: CommitLine})
-	if !d.Door || len(d.Row) != 1 || r.Between() {
-		t.Fatal("expected immediate Keeper")
-	}
+	check.FatalIf(t, !d.Door || len(d.Row) != 1 || r.Between(), "expected immediate Keeper")
 	r = comeBack(t, mustSave(t, r))
 	r.winFight()
-	if r.Outcome != Won {
-		t.Fatal("did not finish")
-	}
+	check.FatalIf(t, r.Outcome != Won, "did not finish")
 }
 
 // A deferred group stays the same physical card across the map. Spending
@@ -162,13 +144,9 @@ func TestStairCarry(t *testing.T) {
 	d.Hand = []*DelveCard{d.newCard("ogre", 1), d.newCard("quiet_corner", 1)}
 	held := d.Hand[0].Num
 	mustDo(t, r, Command{Kind: CommitLine})
-	if r.Threat != 3 || d.Hand[0].Level != 1 {
-		t.Fatal("charge before growth")
-	}
+	check.FatalIf(t, r.Threat != 3 || d.Hand[0].Level != 1, "charge before growth")
 	mustDo(t, r, Command{Kind: WalkOn})
-	if d.From != 1 || d.Hand[0].Level != 2 {
-		t.Fatal("did not arrive and grow once")
-	}
+	check.FatalIf(t, d.From != 1 || d.Hand[0].Level != 2, "did not arrive and grow once")
 	spendCarried(t, r, held)
 }
 
@@ -177,9 +155,7 @@ func spendCarried(t *testing.T, r *Run, held int) {
 	d := r.Delve
 	d.Stair.Shape = Board{Wide: 5, Floors: 2}
 	mustDo(t, r, Command{Kind: TakePath, Num: 2})
-	if d.Hand[0].Num != held || d.Hand[0].Level != 2 {
-		t.Fatal("lost the deferred copy")
-	}
+	check.FatalIf(t, d.Hand[0].Num != held || d.Hand[0].Level != 2, "lost the deferred copy")
 	mustDo(t, r, firstSlot(t, r, SelectSlot))
 	mustDo(t, r, firstSlot(t, r, ForceSlot))
 	if p := d.Selection(); p.Cost() != 1 || p.Extras[1].Num != held {
@@ -187,9 +163,7 @@ func spendCarried(t *testing.T, r *Run, held int) {
 	}
 	finishJourney(t, r)
 	mustDo(t, r, firstSlot(t, r, TakePath))
-	if len(d.Hand) != StairHand || d.Find(held) != nil {
-		t.Fatal("spent slot did not refill")
-	}
+	check.FatalIf(t, len(d.Hand) != StairHand || d.Find(held) != nil, "spent slot did not refill")
 }
 
 func finishJourney(t *testing.T, r *Run) {
@@ -219,13 +193,9 @@ func TestStairThresholdDuringFight(t *testing.T) {
 	}
 	mustDo(t, r, Command{Kind: PickCard})
 	r = comeBack(t, mustSave(t, r))
-	if !r.Delve.Door || len(r.Delve.Found) > 0 || r.Delve.From != 0 {
-		t.Fatal("interrupted too late")
-	}
+	check.FatalIf(t, !r.Delve.Door || len(r.Delve.Found) > 0 || r.Delve.From != 0, "interrupted too late")
 	mustDo(t, r, Command{Kind: WalkOn})
-	if r.Between() || r.Number != 2 {
-		t.Fatal("missing Keeper fight")
-	}
+	check.FatalIf(t, r.Between() || r.Number != 2, "missing Keeper fight")
 }
 
 func TestStairMatchCap(t *testing.T) {
@@ -235,9 +205,7 @@ func TestStairMatchCap(t *testing.T) {
 	}
 	r.Delve.Row[1].Level = TopLevel
 	a := r.Ahead()
-	if a.Route[0].Match != TopLevel || a.Threat != 1 || a.Clashes[0].Danger != TopLevel+2 {
-		t.Fatal("promotion altered global threat or danger")
-	}
+	check.FatalIf(t, a.Route[0].Match != TopLevel || a.Threat != 1 || a.Clashes[0].Danger != TopLevel+2, "promotion altered global threat or danger")
 }
 
 func TestStairBadSave(t *testing.T) {
@@ -253,7 +221,5 @@ func TestStairBadSave(t *testing.T) {
 	if _, _, err := s.Continue(); err == nil {
 		t.Fatal("accepted changed attacker")
 	}
-	if r.Delve.Stair.Pending.Team[0].ID == "rat" {
-		t.Fatal("the snapshot aliases live state")
-	}
+	check.FatalIf(t, r.Delve.Stair.Pending.Team[0].ID == "rat", "the snapshot aliases live state")
 }

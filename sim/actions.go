@@ -66,12 +66,8 @@ func (f *Fight) afterBlow(who Subject, n int) func() {
 
 // sweep hits whoever's in a rank, and in the ones on either side.
 func (f *Fight) sweep(target Rank, n int, t DamageType) {
-	var hit []Rank // gathered first, because enemies that die leave the list
-	for _, e := range f.Enemies {
-		if target.swept(e.At) {
-			hit = append(hit, e.At)
-		}
-	}
+	// A hit can kill an enemy, so freeze the affected ranks first.
+	hit := collect(f.Enemies, func(e Enemy) (Rank, bool) { return e.At, target.swept(e.At) })
 	for _, at := range hit {
 		f.damage(at, n, t)
 	}
@@ -333,14 +329,16 @@ func (f *Fight) summon(id EnemyID) bool {
 	return true
 }
 
-// fall is dying, but not for good.
-func (f *Fight) fall(who Subject) { f.fallen = append(f.fallen, f.cast[who-1]) }
+// Only a get_up in the death reaction can return an enemy next turn.
+func (p part) revives() bool {
+	return slices.ContainsFunc(p.does[onDeath], func(d deed) bool { return d.rises })
+}
 
 // GettingUp is everyone who'll get back up as your next turn starts, unless you beat
 // the rest of them first.
 func (f *Fight) GettingUp() []EnemyID {
 	if !slices.ContainsFunc(f.grants, func(g grant) bool {
-		return g.on != You && g.aura.Kind().lists(onDeath, func(d deed) bool { return d.rises })
+		return g.on != You && slices.ContainsFunc(g.aura.Kind().parts, part.revives)
 	}) {
 		return nil
 	}

@@ -2,44 +2,37 @@ package sim
 
 import "slices"
 
-// check says why a command isn't allowed in the board, or returns nil if it is.
-func (d *Delve) check(c Command) error {
-	switch c.Kind {
-	case PickCard:
-		return d.canPick(c.Num)
-	case Reroll:
-		return d.canReroll()
-	case TakePath, OpenUp:
-		return d.canTravel(c)
-	}
-	return d.checkStair(c)
+// Board operations also settle any encounters or outcomes they trigger.
+// Gear changes only touch the player and need no board pass.
+func onBoard(check func(*Run, Command) error, do func(*delver, Command)) operation[Run, Command] {
+	return operation[Run, Command]{check, func(r *Run, c Command) { r.delve(func(v *delver) { do(v, c) }) }}
 }
 
-// do is for a command that the board allows.
-func (v *delver) do(c Command) {
-	switch c.Kind {
-	case PickCard:
-		v.pick(c.Num)
-	case Reroll:
-		v.reroll()
-	case TakeOffer:
-		v.takeOffer(c)
-	case TakePath:
-		v.takePath(c.Num)
-	case OpenUp:
-		v.openUp()
-	case UndoPick:
+var selectSlot = onBoard((*Run).checkStair, func(v *delver, c Command) {
+	s := v.Delve.Stair
+	s.Picks = append(s.Picks, c)
+})
+
+var betweenCommands = map[CommandKind]operation[Run, Command]{
+	Equip:      {(*Run).checkLoadout, (*Run).dress},
+	Unequip:    {(*Run).checkLoadout, (*Run).dress},
+	Merge:      {(*Run).checkLoadout, (*Run).merge},
+	Imbue:      {func(r *Run, c Command) error { return r.CanImbue(c.Fragment, c.Num) }, (*Run).imbue},
+	PickCard:   onBoard(func(r *Run, c Command) error { return r.Delve.canPick(c.Num) }, func(v *delver, c Command) { v.pick(c.Num) }),
+	Reroll:     onBoard(func(r *Run, _ Command) error { return r.Delve.canReroll() }, func(v *delver, _ Command) { v.reroll() }),
+	TakeOffer:  onBoard(func(r *Run, c Command) error { return r.Delve.canTake(r.Person, c) }, (*delver).takeOffer),
+	TakePath:   onBoard((*Run).checkTravel, func(v *delver, c Command) { v.takePath(c.Num) }),
+	OpenUp:     onBoard((*Run).checkTravel, func(v *delver, _ Command) { v.openUp() }),
+	SelectSlot: selectSlot, ReplaceSlot: selectSlot, ForceSlot: selectSlot,
+	UndoPick: onBoard((*Run).checkStair, func(v *delver, _ Command) {
 		s := v.Delve.Stair
 		s.Picks = s.Picks[:len(s.Picks)-1]
-	case CommitLine:
+	}),
+	CommitLine: onBoard((*Run).checkStair, func(v *delver, _ Command) {
 		v.lockStair()
 		v.walkStair()
-	case WalkOn:
-		v.walkStair()
-	case SelectSlot, ReplaceSlot, ForceSlot:
-		s := v.Delve.Stair
-		s.Picks = append(s.Picks, c)
-	}
+	}),
+	WalkOn: onBoard((*Run).checkStair, func(v *delver, _ Command) { v.walkStair() }),
 }
 
 // commands lists what the board might allow.

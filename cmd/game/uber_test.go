@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"knifedrop/internal/check"
+)
 
 // mostUber is 4 seconds, without the pause that a run has at the end of a fight.
 const mostUber = 4000 - 620
@@ -36,9 +40,7 @@ func TestOnlyKeepersAreTornApart(t *testing.T) {
 func TestEverythingComesDown(t *testing.T) {
 	a := fighting(t, `"hand":["debug_hit"],"enemies":[{"id":"furnace","at":"r1","health":1}]`)
 	a.watch(t, `{"play":"debug_hit"}`)
-	if len(a.remains) != 1 || len(a.remains[0].chunks) < 10 {
-		t.Fatal("it should be in lots of pieces")
-	}
+	check.FatalIf(t, len(a.remains) != 1 || len(a.remains[0].chunks) < 10, "it should be in lots of pieces")
 	for _, c := range a.remains[0].chunks {
 		at, _ := c.at(a.now + 5000)
 		if at[1] < floor-10 || at[1] > high {

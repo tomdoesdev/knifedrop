@@ -7,19 +7,17 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // reference is what assets/content/README.md says about a fight, and about the board.
 func reference(t *testing.T) (fight, board string) {
 	t.Helper()
 	text, err := os.ReadFile("../assets/content/README.md")
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	fight, board, found := strings.Cut(string(text), "\n## The board\n")
-	if !found {
-		t.Fatal("it says nothing about the board")
-	}
+	check.FatalIf(t, !found, "it says nothing about the board")
 	return fight, board
 }
 
@@ -35,9 +33,7 @@ func named[V any](before string, all map[string]V, after string) []string {
 func wantAll(t *testing.T, text string, names []string) {
 	t.Helper()
 	for _, name := range names {
-		if !strings.Contains(text, "`"+name) && !strings.Contains(text, name+"`") {
-			t.Errorf("assets/content/README.md doesn't have %s", name)
-		}
+		check.ErrorIf(t, !strings.Contains(text, "`"+name) && !strings.Contains(text, name+"`"), "assets/content/README.md doesn't have %s", name)
 	}
 }
 
@@ -75,9 +71,7 @@ func TestReferenceMakesNothingUp(t *testing.T) {
 	fight, board := reference(t)
 	for _, call := range regexp.MustCompile("`([a-z_]+)\\(").FindAllStringSubmatch(fight+board, -1) {
 		name := call[1]
-		if deeds[name] == nil && rowDeeds[name] == nil && name != "function" {
-			t.Errorf("assets/content/README.md has %s, which doesn't exist", name)
-		}
+		check.ErrorIf(t, deeds[name] == nil && rowDeeds[name] == nil && name != "function", "assets/content/README.md has %s, which doesn't exist", name)
 	}
 }
 
@@ -95,9 +89,7 @@ func keywordsIn(t *testing.T, fight string) (section, others string) {
 	t.Helper()
 	before, after, found := strings.Cut(fight, "\n## Keywords\n")
 	section, after, ends := strings.Cut(after, "\n## ")
-	if !found || !ends {
-		t.Fatal("assets/content/README.md has no section on keywords")
-	}
+	check.FatalIf(t, !found || !ends, "assets/content/README.md has no section on keywords")
 	return section, before + after
 }
 

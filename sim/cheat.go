@@ -53,72 +53,54 @@ var (
 	errNoStop      = errors.New("there's no stop with that number on the map")
 )
 
-// cheating is how one kind of cheat works.
-type cheating struct {
-	when  func(*Run) error        // you can use it, or any time if there isn't one
-	check func(*Run, Cheat) error // what it was given
-	do    func(*Run, Cheat)
-}
+type cheating = operation[Run, Cheat]
 
-// cheats is every kind. Each comes with everything there is to know about it.
-func cheats() map[CheatKind]cheating {
-	number := func(set func(*Run, int)) cheating {
-		return cheating{nil, checkCount, func(r *Run, c Cheat) { set(r, c.To) }}
-	}
-	return map[CheatKind]cheating{
-		CheatCard:       {nil, checkCheatCard, (*Run).cheatCard},
-		CheatRemove:     {notFighting, checkOwnCard, (*Run).cheatRemove},
-		CheatStars:      {notFighting, checkCheatStars, func(r *Run, c Cheat) { r.change(c.Num, func(card *Card) { card.Upgrades = c.To - 1 }) }},
-		CheatImbue:      {notFighting, checkCheatImbue, (*Run).cheatImbue},
-		CheatFragment:   {nil, exists[FragmentID]("memory fragment"), func(r *Run, c Cheat) { r.Fragments = append(slices.Clone(r.Fragments), FragmentID(c.ID)) }},
-		CheatAura:       {nil, checkCheatAura, (*Run).cheatAura},
-		CheatDeck:       {notFighting, checkCheatDeck, (*Run).cheatDeck},
-		CheatClass:      {notFighting, exists[ClassID]("class"), func(r *Run, c Cheat) { r.Class = ClassID(c.ID); r.keepHealth() }},
-		CheatAdventurer: {notFighting, exists[AdventurerID]("adventurer"), (*Run).cheatAdventurer},
-
-		CheatHealth:     number(func(r *Run, n int) { r.Health = n; r.keepHealth() }),
-		CheatMaxHealth:  number(func(r *Run, n int) { r.Toughness = max(1, n); r.keepHealth() }),
-		CheatMemories:   number(func(r *Run, n int) { r.Memories = n }),
-		CheatThreat:     number((*Run).cheatThreat),
-		CheatSlots:      number(func(r *Run, n int) { r.Slots = n; r.Worn = slices.Clone(r.Worn[:min(n, len(r.Worn))]) }),
-		CheatImbueSlots: number(func(r *Run, n int) { r.ImbueSlots = n }),
-
-		CheatTeleport: {notFighting, checkCheatStop, func(r *Run, c Cheat) { r.delve(func(v *delver) { v.leaveStair(); v.Delve.To = c.To; v.arrive() }) }},
-		CheatSetOff:   {notFighting, checkCheatStop, func(r *Run, c Cheat) { r.delve(func(v *delver) { v.leaveStair(); v.takePath(c.To) }) }},
-		CheatRefresh:  {fighting, nil, func(r *Run, _ Cheat) { r.Fight.refresh() }},
-		CheatWin:      {fighting, nil, func(r *Run, _ Cheat) { r.Fight.Enemies, r.Fight.fallen = nil, nil }},
+// Each cheat validates arguments in order. Later checks can safely
+// look up the IDs accepted by earlier ones.
+func checks(all ...func(*Run, Cheat) error) func(*Run, Cheat) error {
+	return func(r *Run, c Cheat) error {
+		return checkEach(all, func(check func(*Run, Cheat) error) error { return check(r, c) })
 	}
 }
 
-func fighting(r *Run) error {
-	if r.Between() {
-		return errOnlyInFight
-	}
-	return nil
+func numberCheat(set func(*Run, int)) cheating {
+	return cheating{checkCount, func(r *Run, c Cheat) { set(r, c.To) }}
 }
 
-func notFighting(r *Run) error {
-	if !r.Between() {
-		return errNotInFight
-	}
-	return nil
+var cheats = map[CheatKind]cheating{
+	CheatCard:       {checks(exists[CardID]("card"), checkCheatCard), (*Run).cheatCard},
+	CheatRemove:     {checks(notFighting, checkOwnCard), (*Run).cheatRemove},
+	CheatStars:      {checks(notFighting, checkCheatStars), func(r *Run, c Cheat) { r.change(c.Num, func(card *Card) { card.Upgrades = c.To - 1 }) }},
+	CheatImbue:      {checks(notFighting, checkCheatImbue), (*Run).cheatImbue},
+	CheatFragment:   {exists[FragmentID]("memory fragment"), func(r *Run, c Cheat) { r.Fragments = append(slices.Clone(r.Fragments), FragmentID(c.ID)) }},
+	CheatAura:       {checks(exists[AuraID]("aura"), checkCount), (*Run).cheatAura},
+	CheatDeck:       {checks(notFighting, checkCheatDeck), (*Run).cheatDeck},
+	CheatClass:      {checks(notFighting, exists[ClassID]("class")), func(r *Run, c Cheat) { r.Class = ClassID(c.ID); r.keepHealth() }},
+	CheatAdventurer: {checks(notFighting, exists[AdventurerID]("adventurer")), (*Run).cheatAdventurer},
+
+	CheatHealth:     numberCheat(func(r *Run, n int) { r.Health = n; r.keepHealth() }),
+	CheatMaxHealth:  numberCheat(func(r *Run, n int) { r.Toughness = max(1, n); r.keepHealth() }),
+	CheatMemories:   numberCheat(func(r *Run, n int) { r.Memories = n }),
+	CheatThreat:     numberCheat((*Run).cheatThreat),
+	CheatSlots:      numberCheat(func(r *Run, n int) { r.Slots = n; r.Worn = slices.Clone(r.Worn[:min(n, len(r.Worn))]) }),
+	CheatImbueSlots: numberCheat(func(r *Run, n int) { r.ImbueSlots = n }),
+
+	CheatTeleport: {checks(notFighting, checkCheatStop), func(r *Run, c Cheat) { r.delve(func(v *delver) { v.leaveStair(); v.Delve.To = c.To; v.arrive() }) }},
+	CheatSetOff:   {checks(notFighting, checkCheatStop), func(r *Run, c Cheat) { r.delve(func(v *delver) { v.leaveStair(); v.takePath(c.To) }) }},
+	CheatRefresh:  {fighting, func(r *Run, _ Cheat) { r.Fight.refresh() }},
+	CheatWin:      {fighting, func(r *Run, _ Cheat) { r.Fight.Enemies, r.Fight.fallen = nil, nil }},
 }
+
+func fighting(r *Run, _ Cheat) error    { return errorIf(r.Between(), errOnlyInFight) }
+func notFighting(r *Run, _ Cheat) error { return errorIf(!r.Between(), errNotInFight) }
 
 func (r *Run) canCheat(c *Cheat) error {
 	if c == nil {
 		return errors.New("that cheat doesn't do anything")
 	}
-	how, ok := cheats()[c.Do]
+	how, ok := cheats[c.Do]
 	if !ok {
 		return fmt.Errorf("there's no cheat called %q", c.Do)
-	}
-	if how.when != nil {
-		if err := how.when(r); err != nil {
-			return err
-		}
-	}
-	if how.check == nil {
-		return nil
 	}
 	return how.check(r, *c)
 }
@@ -127,7 +109,7 @@ func (r *Run) canCheat(c *Cheat) error {
 // again.
 func (r *Run) cheat(c Command) {
 	between := r.Between()
-	cheats()[c.Cheat.Do].do(r, *c.Cheat)
+	cheats[c.Cheat.Do].do(r, *c.Cheat)
 	if between {
 		return
 	}
@@ -138,41 +120,26 @@ func (r *Run) cheat(c Command) {
 }
 
 func checkCount(_ *Run, c Cheat) error {
-	if c.To < 0 || c.To > mostCheated {
-		return fmt.Errorf("use a number from 0 to %d", mostCheated)
-	}
-	return nil
+	return invalidIf(c.To < 0 || c.To > mostCheated, "use a number from 0 to %d", mostCheated)
 }
 
 // exists makes sure there's something with that ID.
 func exists[ID contentID](what string) func(*Run, Cheat) error {
 	return func(_ *Run, c Cheat) error {
-		if !ID(c.ID).Known() {
-			return fmt.Errorf("there's no %s called %q", what, c.ID)
-		}
-		return nil
+		return invalidIf(!ID(c.ID).Known(), "there's no %s called %q", what, c.ID)
 	}
 }
 
-func checkCheatCard(r *Run, c Cheat) error {
-	if err := exists[CardID]("card")(r, c); err != nil {
-		return err
-	}
+func checkCheatCard(_ *Run, c Cheat) error {
 	return checkStarsOf(CardID(c.ID), max(1, c.To))
 }
 
 func checkStarsOf(id CardID, stars int) error {
-	if stars < 1 || stars > id.Kind().MostStars() {
-		return errTooStarry
-	}
-	return nil
+	return errorIf(stars < 1 || stars > id.Kind().MostStars(), errTooStarry)
 }
 
 func checkOwnCard(r *Run, c Cheat) error {
-	if r.ownCard(c.Num) < 0 && indexOfNum(r.Added, c.Num) < 0 {
-		return ErrNotYours
-	}
-	return nil
+	return errorIf(r.ownCard(c.Num) < 0 && indexOfNum(r.Added, c.Num) < 0, ErrNotYours)
 }
 
 func indexOfNum(cards []Card, num int) int {
@@ -202,13 +169,6 @@ func checkCheatImbue(r *Run, c Cheat) error {
 	return nil
 }
 
-func checkCheatAura(r *Run, c Cheat) error {
-	if err := exists[AuraID]("aura")(r, c); err != nil {
-		return err
-	}
-	return checkCount(r, c)
-}
-
 func checkCheatDeck(r *Run, c Cheat) error {
 	if c.ID == "" {
 		return nil
@@ -217,10 +177,7 @@ func checkCheatDeck(r *Run, c Cheat) error {
 }
 
 func checkCheatStop(r *Run, c Cheat) error {
-	if c.To == wayIn || !r.Delve.has(c.To) {
-		return errNoStop
-	}
-	return nil
+	return errorIf(c.To == wayIn || !r.Delve.has(c.To), errNoStop)
 }
 
 // cheatCard gives you a card. A second copy of some equipment is a spare, as usual. A card that could

@@ -119,8 +119,5 @@ func (a *app) goOn() {
 
 // onlyPassing is whether there's nothing here for you to do but walk on.
 func (a *app) onlyPassing(v player.View) bool {
-	if a.script != nil && a.script.manual || !v.Between || v.Row == nil || v.Row.Phase != sim.Walking {
-		return false
-	}
-	return offered(v, sim.WalkOn) != nil
+	return (a.script == nil || !a.script.manual) && v.Between && v.Row != nil && v.Row.Phase == sim.Walking && offered(v, sim.WalkOn) != nil
 }

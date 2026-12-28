@@ -140,13 +140,7 @@ const plenty = 1_000_000
 
 // hurtIn adds up what got through to you when you were attacked.
 func hurtIn(events []Event) int {
-	n := 0
-	for _, e := range events {
-		if e.Kind == PlayerAttacked {
-			n += e.Amount
-		}
-	}
-	return n
+	return sumOf(events, func(e Event) int { return countIf(e.Kind == PlayerAttacked, e.Amount) })
 }
 
 // Aftermath is what doing something would mean for you, and not for whoever you do it to.

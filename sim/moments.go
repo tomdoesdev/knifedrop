@@ -233,16 +233,16 @@ type reaction struct {
 // auras still combine their stacks unless they already had a per-turn limit.
 func (r reaction) perCopy() bool { return r.part.onceATurn || r.aura.worn }
 
-// goes is one reaction for everything that gets its own go at something that only happens once
-// a turn. That's each piece of equipment you're wearing, and then everything else together.
-func (f *Fight) goes(who Subject, r reaction) []reaction {
+// Each worn item gets one reaction. All other sources share one, even
+// when they supplied separate grants of the aura.
+func (f *Fight) appendSources(all []reaction, who Subject, r reaction) []reaction {
 	if !r.perCopy() {
-		return []reaction{r}
+		return append(all, r)
 	}
-	var all []reaction
+	start := len(all)
 	for _, g := range f.grants {
 		mine := func(o reaction) bool { return o.worn == g.from.worn }
-		if (heldAura{who, r.aura.ID}).keptBy(g) && !slices.ContainsFunc(all, mine) {
+		if (heldAura{who, r.aura.ID}).keptBy(g) && !slices.ContainsFunc(all[start:], mine) {
 			all = append(all, reaction{r.aura, r.part, g.from.worn})
 		}
 	}
@@ -256,48 +256,54 @@ func (f *Fight) stacksFor(who Subject, r reaction) int {
 	})
 }
 
-func (a Aura) reactions(when When) []reaction {
+// reactions snapshots the active sources in grant order. An earlier
+// event may remove an aura, so only its identity is frozen here.
+func (f *Fight) reactions(who Subject, when When) []reaction {
 	var all []reaction
-	for _, p := range a.parts {
-		if p.on[when] != nil {
-			all = append(all, reaction{aura: a, part: p})
+	for _, id := range f.activeAuras(who) {
+		a := id.Kind()
+		for _, p := range a.parts {
+			if p.on[when] != nil || p.asks[when] != nil {
+				all = f.appendSources(all, who, reaction{aura: a, part: p})
+			}
 		}
 	}
 	return all
 }
 
-// happens lets everything someone has react to a moment. It goes in the order the effects
-// are written in, however they came by them.
 func (f *Fight) happens(who Subject, when When, m moment) {
-	var all []reaction
-	for _, a := range f.Auras(who) {
-		for _, r := range a.reactions(when) {
-			all = append(all, f.goes(who, r)...)
-		}
-	}
+	all := f.reactions(who, when)
 	slices.SortStableFunc(all, func(a, b reaction) int { return cmp.Compare(a.part.order, b.part.order) })
 	for _, r := range all {
-		if m.stacks = f.stacksFor(who, r); m.stacks > 0 { // or something else has ended it
+		if m.stacks = f.stacksFor(who, r); m.stacks > 0 {
 			f.reacts(who, r, when, m)
 		}
 	}
 }
 
-// react is one aura reacting to something that's happened to it.
+// Removed auras keep their final stack count. Equipment and once-per-turn
+// effects instead count each source separately while it is still present.
 func (f *Fight) react(who Subject, a Aura, when When, m moment) {
 	m.them = who
 	m.at = m.rank(f)
-	for _, r := range a.reactions(when) {
-		for _, each := range f.goes(who, r) {
-			// A removed aura keeps its last stack count. Equipment and
-			// once-per-turn reactions count each source separately.
-			at := m
-			if each.perCopy() {
-				at.stacks = f.stacksFor(who, each)
-			}
-			f.reacts(who, each, when, at)
+	for _, p := range a.parts {
+		if p.on[when] == nil {
+			continue
+		}
+		// Resolve equipment after any earlier part has reacted.
+		for _, r := range f.appendSources(nil, who, reaction{aura: a, part: p}) {
+			f.reactSource(who, r, when, m)
 		}
 	}
+}
+
+// Interceptions have no saved stack count. Equipment checks its own
+// remaining stacks even when the aura was removed.
+func (f *Fight) reactSource(who Subject, r reaction, when When, m moment) {
+	if m.stacks == 0 || r.perCopy() {
+		m.stacks = f.stacksFor(who, r)
+	}
+	f.reacts(who, r, when, m)
 }
 
 func (f *Fight) reacts(who Subject, r reaction, when When, m moment) {
@@ -339,27 +345,17 @@ func (r reaction) told(m moment) moment {
 	return m
 }
 
-// asks adds up what someone's auras answer to a question.
+// asks combines the answers by aura name, including separate equipment
+// copies. Only an accepted question consumes a once-per-turn modifier.
 func (f *Fight) asks(who Subject, when When, m moment) Sum {
 	var all Sum
-	for _, a := range f.Auras(who) {
-		for _, p := range a.parts {
-			if p.asks[when] != nil {
-				all = all.with(Part{f.answers(who, reaction{aura: a.Aura, part: p}, when, m), a.Name})
-			}
+	for _, r := range f.reactions(who, when) {
+		m.stacks = f.stacksFor(who, r)
+		if f.mayReact(who, r, m) {
+			all = all.with(Part{r.part.asks[when](f, who, r.told(m)), r.aura.Name})
 		}
 	}
 	return all
-}
-
-// answers adds up what every source of an aura answers.
-func (f *Fight) answers(who Subject, r reaction, when When, m moment) int {
-	n := 0
-	for _, each := range f.goes(who, r) {
-		m.stacks = f.stacksFor(who, each)
-		n += f.answer(who, each, when, m)
-	}
-	return n
 }
 
 // ask is a question that's only about you.
@@ -368,13 +364,6 @@ func (f *Fight) ask(when When) int { return f.asks(You, when, moment{}).total() 
 // answered is whether anything of yours has an answer, even if it's 0.
 func (f *Fight) answered(when When) bool {
 	return slices.ContainsFunc(f.grants, func(g grant) bool { return g.on == You && g.aura.Kind().answers(when) })
-}
-
-func (f *Fight) answer(who Subject, r reaction, when When, m moment) int {
-	if !f.mayReact(who, r, m) {
-		return 0
-	}
-	return r.part.asks[when](f, who, r.told(m))
 }
 
 // reacted is something that only happens once a turn, and has.

@@ -49,3 +49,10 @@ type Command struct {
 	Give     []CardID   // spares to swap for what a stop is selling, instead of paying
 	Cheat    *Cheat     `json:",omitempty"` // for testing
 }
+
+// An operation pairs permission with execution. A preview runs only the
+// check, while a live command or replay follows it with the matching change.
+type operation[T, C any] struct {
+	check func(*T, C) error
+	do    func(*T, C)
+}

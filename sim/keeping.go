@@ -72,11 +72,7 @@ func (a Aura) keeps() bool {
 
 // onEnemies is how much of an aura every enemy in the fight has between them.
 func (f *Fight) onEnemies(id AuraID) int {
-	n := 0
-	for _, e := range f.Enemies {
-		n += f.Stacks(e.num, id)
-	}
-	return n
+	return sumOf(f.Enemies, func(e Enemy) int { return f.Stacks(e.num, id) })
 }
 
 // turnsLeft is how many more turns someone has an aura for, or 0 if time doesn't end it.

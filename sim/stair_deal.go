@@ -8,10 +8,7 @@ import (
 
 // Validate dimensions before arithmetic on a user-supplied recording.
 func (b Board) Validate() error {
-	if b.Wide < 1 || b.Floors < 1 || b.Wide > 64 || b.Floors > 64 {
-		return errors.New("board columns and rows must each be 1 to 64")
-	}
-	return nil
+	return invalidIf(b.Wide < 1 || b.Floors < 1 || b.Wide > 64 || b.Floors > 64, "board columns and rows must each be 1 to 64")
 }
 
 // CheckDeal also validates incoming coverage: every card can be reached
@@ -44,10 +41,7 @@ func (b Board) checkForks(row []*DelveCard, links [][]int, r int) error {
 			reached[j] = true
 		}
 	}
-	if slices.Contains(reached, false) {
-		return errors.New("unreachable stair slot")
-	}
-	return nil
+	return invalidIf(slices.Contains(reached, false), "unreachable stair slot")
 }
 
 func (b Board) validFork(row []*DelveCard, link []int, i int) bool {

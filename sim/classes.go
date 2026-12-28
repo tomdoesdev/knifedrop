@@ -60,9 +60,7 @@ func (in *interpreter) readClass(d *definition) Class {
 	for _, always := range d.tables("always", "always") {
 		a := in.passive(d, always, c.Name)
 		always.finish()
-		if a.parts == nil {
-			d.fail("always does nothing")
-		}
+		d.reject(a.parts == nil, "always does nothing")
 		c.Always, c.helps = a.Text, true
 	}
 	return c

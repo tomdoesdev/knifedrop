@@ -66,10 +66,7 @@ func (e Event) side() Side {
 }
 
 func byPlayer(yes bool) Side {
-	if yes {
-		return ByYou
-	}
-	return ToYou
+	return pick(yes, ByYou, ToYou)
 }
 
 // Log is everything worth saying that's happened so far, oldest first.
@@ -213,7 +210,7 @@ func (f *Fight) logOpening() {
 		}
 		f.log = append(f.log, Event{
 			Kind: AuraBrought, Who: g.on, Name: f.nameOf(g.on), Which: f.which(g.on),
-			Aura: g.aura, Text: g.aura.Kind().counted(g.stacks), Cause: Cause{What: from},
+			Aura: g.aura, Text: g.aura.stacked(g.stacks), Cause: Cause{What: from},
 		})
 	}
 }

@@ -107,10 +107,6 @@ func (d *Delve) newCard(id DelveCardID, level int) *DelveCard {
 	return &DelveCard{ID: id, Num: d.Made, Level: max(1, level)}
 }
 
-func newDelve(id string, threat int) *Delve {
-	return &Delve{ID: id, At: -1, Seen: min(mostSeen, threat/ThreatLevel)}
-}
-
 // descend goes down a level. The cards in your hand come too.
 func (v *delver) descend() {
 	d := v.Delve
@@ -142,18 +138,11 @@ func (v *delver) grow(c *DelveCard) {
 
 // HoldCost is paid on commitment. Levels gained from threat are free.
 func HoldCost(c *DelveCard) int {
-	if c.Kind().Kind != Monsters {
-		return 0
-	}
-	return 2 * (c.Level - c.Free)
+	return countIf(c.Kind().Kind == Monsters, 2*(c.Level-c.Free))
 }
 
 func (d *Delve) Holding() int {
-	n := 0
-	for _, c := range d.Hand {
-		n += HoldCost(c)
-	}
-	return n
+	return sumOf(d.Hand, HoldCost)
 }
 
 // addThreat is the only thing that changes your threat, and it only ever goes up.
@@ -195,12 +184,8 @@ func (v *delver) settle() bool {
 
 // Find looks up a visible copy by identity, even after a swap.
 func (d *Delve) Find(num int) *DelveCard {
-	for _, c := range d.Shown() {
-		if c.Num == num {
-			return c
-		}
-	}
-	return nil
+	card, _ := find(d.Shown(), func(c *DelveCard) bool { return c.Num == num })
+	return card
 }
 
 // Shown lists the hand and all slots in display order.

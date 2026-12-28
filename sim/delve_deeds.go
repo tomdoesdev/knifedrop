@@ -2,7 +2,7 @@ package sim
 
 import (
 	"fmt"
-	"slices"
+	"iter"
 )
 
 // A rowDeed is one thing that can happen on the board, such as hurt(4). Like the deeds in a
@@ -14,29 +14,28 @@ import (
 //
 // To add one, put it in the list called rowDeeds.
 
+// rowAction describes a Lua operation once. Each use stores just its
+// arguments, so game text, signs and execution all see the same levels.
+type rowAction struct {
+	then       Signs            // additional icons after the amount
+	unit, sign string           // a unit means the operation accepts a number per level
+	say, found func(int) string // what happens to you and what a map stop offers
+	here       string
+	costly     bool
+	on         holder // a grant uses the Aura's own words, duration and icon
+	leader     bool
+	needs      string
+	allowed    func(*Delve, *Person, Command) error
+	apply      func(*delver, int)
+	choose     func(*delver, passing)
+}
+
 type rowDeed struct {
+	*rowAction
 	name string
-	n    Levels // how much, for each level. Nothing happens if it's none
-	term Term   // for how long, if it gives someone an aura
-
-	// What it does. Each kind of list looks for the ones that mean something there.
-	do     func(v *delver, n int, m passing) // to you, or to the card itself, when it happens
-	aura   AuraID                            // which one it gives someone
-	yours  bool                              // that's you, and not the monsters
-	leader bool                              // only one of the monsters gets it
-
-	show func(n int) Signs // how it says it in signs
-
-	// How a card says it, or nil if it can't be in that kind of list.
-	say    func(n int) string // when it happens to you
-	itself func(n int) string // when it happens to the card
-	found  func(n int) string // at a stop on the map
-	here   string             // what else a stop is for
-	costly bool               // it's what you'd pay to go there, or open it
-	needs  string             // what you have to choose for it, if it's an offer: a card, or a fragment
-
-	allowed func(d *Delve, p *Person, c Command) error // whether an offer could do it, if it can't always
-	can     func(n int) string                         // at a level that monsters have reached
+	n    Levels
+	term Term
+	aura AuraID
 }
 
 // passing is what a deed gets to know about what you're walking past.
@@ -56,126 +55,40 @@ const (
 )
 
 // rowDeeds is all of them, by what they're called in Lua.
-var rowDeeds = map[string]func(*given) rowDeed{
-	// To you.
-	"hurt": yourDeed("health", "lose %d health", SignHurting, (*delver).wound),
-	"threat": func(g *given) rowDeed {
-		r := findDeed("threat", "gain %d threat", SignThreat, (*delver).addThreat)(g)
-		r.costly = true
-		return r
-	},
-	"gain": func(g *given) rowDeed {
-		r := g.rowGift()
-		r.yours = true
-		r.say = func(n int) string { return "you get " + r.meaning(n, youHave) }
-		r.do = func(v *delver, n int, m passing) { v.last(r.aura, n, r.term.or(r.aura.Kind().usual).Until, m.from) }
-		r.show = r.coin(youHave)
-		return r
-	},
-	"strain": yourDeed("Strain", "add %d Strain to your deck", SignBadCard, (*delver).strain),
-	"clear_strain": func(g *given) rowDeed {
-		r := yourDeed("Strain", "clear %d Strain", SignBadCard, (*delver).ease)(g)
-		r.show = func(n int) Signs {
-			return slices.Concat(Signs{{Means: SignBadCard, N: n}}, means(SignThen, SignClearing))
-		}
-		return r
-	},
-	"heal":         yourDeed("health", "heal %d health", SignHealing, (*delver).recover),
-	"catch_breath": simpleDeed("you start the next fight rested", SignResting, (*delver).catchBreath),
-	"memories":     yourDeed("memories", "gain %d memories", SignLearning, (*delver).recallSome),
-	"offer_memory": yourDeed("cards to choose from", "choose 1 of %d cards to add to your deck", SignFinding, func(v *delver, n int) { v.findMemories(n, 1) }),
-	"items": func(g *given) rowDeed {
-		r := findDeed("items", "%d items", SignItems, (*delver).findItems)(g)
-		r.found = plural("item")
-		r.say = func(n int) string { return "find " + r.found(n) }
-		return r
-	},
+var rowDeeds = map[string]*rowAction{
+	"hurt":         {unit: "health", say: counting("lose %d health"), sign: SignHurting, apply: (*delver).wound},
+	"threat":       {unit: "threat", say: counting("gain %d threat"), found: counting("gain %d threat"), costly: true, sign: SignThreat, apply: (*delver).addThreat},
+	"gain":         {on: youHave},
+	"apply":        {on: theyHave},
+	"apply_one":    {on: theyHave, leader: true},
+	"strain":       {unit: "Strain", say: counting("add %d Strain to your deck"), sign: SignBadCard, apply: (*delver).strain},
+	"clear_strain": {unit: "Strain", say: counting("clear %d Strain"), then: means(SignThen, SignClearing), sign: SignBadCard, apply: (*delver).ease},
+	"heal":         {unit: "health", say: counting("heal %d health"), sign: SignHealing, apply: (*delver).recover},
+	"catch_breath": {say: wordsOnly("you start the next fight rested"), sign: SignResting, apply: func(v *delver, _ int) { v.catchBreath() }},
+	"memories":     {unit: "memories", say: counting("gain %d memories"), sign: SignLearning, apply: (*delver).recallSome},
+	"offer_memory": {unit: "cards to choose from", say: counting("choose 1 of %d cards to add to your deck"), sign: SignFinding, apply: func(v *delver, n int) { v.findMemories(n, 1) }},
+	"items":        {unit: "items", say: func(n int) string { return "find " + plural("item")(n) }, found: plural("item"), sign: SignItems, apply: (*delver).findItems},
+	growing:        {sign: SignGrowing, choose: func(v *delver, m passing) { v.grow(m.card) }},
 
-	// To the card itself.
-	growing: func(*given) rowDeed {
-		return rowDeed{n: once, do: func(v *delver, _ int, m passing) { v.grow(m.card) }, itself: func(int) string { return "grows" }, show: unnumbered(SignGrowing)}
-	},
-
-	// These are mostly for what a stop on the map offers you.
-	"rest":      simpleDeed("sleep, which ends anything that lasts until you rest", SignResting, (*delver).sleep),
-	"heal_part": yourDeed("a percentage", "heal %d%% of your maximum health", SignHealing, (*delver).healPart),
-	"heal_lost": yourDeed("a percentage", "heal %d%% of the health you've lost on this stair", SignHealing, (*delver).healLost),
-	"equipment_slot": func(g *given) rowDeed {
-		r := findDeed("equipment slots", "%d more equipment slot", SignSlot, (*delver).gainSlots)(g)
-		r.say, r.allowed = counting("gain %d equipment slot"), canHoldMore
-		return r
-	},
-	"imbue_slot": func(g *given) rowDeed {
-		r := findDeed("imbue slots", "%d more imbue slot", SignImbuing, (*delver).gainImbueSlots)(g)
-		r.say = counting("gain %d imbue slot, so you can use another memory fragment")
-		return r
-	},
-	"offer_fragments": findDeed("fragments to choose from", "1 of %d memory fragments", SignFragment, (*delver).findFragments),
-	starring:          choosingDeed("add a star to 1 of your cards", SignStar, needsCard, canStar, (*delver).addStar),
-	"forget_card":     choosingDeed("forget 1 of your cards, which takes it out of your deck", SignForgetting, needsCard, canForget, (*delver).forgetCard),
-	"copy_fragment":   choosingDeed("copy a memory fragment that you already have", SignFragment, needsFragment, canCopy, (*delver).copyFragment),
-
-	// This is only there for the rules to find, because what it does is up to the map.
-	goesDown: mapDeed("the way down", SignGoingDown),
-
-	// To monsters, or whatever's beside a card.
-	"apply": func(g *given) rowDeed {
-		r := g.rowGift()
-		r.can = func(n int) string { return "each has " + r.meaning(n, theyHave) }
-		r.show = r.coin(theyHave)
-		return r
-	},
-	"apply_one": func(g *given) rowDeed {
-		r := g.rowGift()
-		r.leader = true
-		r.can = func(n int) string { return "one has " + r.meaning(n, theyHave) }
-		r.show = r.coin(theyHave)
-		return r
-	},
+	// Map stops can use the same action as a reward or a price.
+	"rest":            {say: wordsOnly("sleep, which ends anything that lasts until you rest"), sign: SignResting, apply: func(v *delver, _ int) { v.sleep() }},
+	"heal_part":       {unit: "a percentage", say: counting("heal %d%% of your maximum health"), sign: SignHealing, apply: (*delver).healPart},
+	"heal_lost":       {unit: "a percentage", say: counting("heal %d%% of the health you've lost on this stair"), sign: SignHealing, apply: (*delver).healLost},
+	"equipment_slot":  {unit: "equipment slots", say: counting("gain %d equipment slot"), found: counting("%d more equipment slot"), sign: SignSlot, allowed: canHoldMore, apply: (*delver).gainSlots},
+	"imbue_slot":      {unit: "imbue slots", say: counting("gain %d imbue slot, so you can use another memory fragment"), found: counting("%d more imbue slot"), sign: SignImbuing, apply: (*delver).gainImbueSlots},
+	"offer_fragments": {unit: "fragments to choose from", say: counting("1 of %d memory fragments"), found: counting("1 of %d memory fragments"), sign: SignFragment, apply: (*delver).findFragments},
+	starring:          {say: wordsOnly("add a star to 1 of your cards"), sign: SignStar, needs: needsCard, allowed: canStar, choose: (*delver).addStar},
+	"forget_card":     {say: wordsOnly("forget 1 of your cards, which takes it out of your deck"), sign: SignForgetting, needs: needsCard, allowed: canForget, choose: (*delver).forgetCard},
+	"copy_fragment":   {say: wordsOnly("copy a memory fragment that you already have"), sign: SignFragment, needs: needsFragment, allowed: canCopy, choose: (*delver).copyFragment},
+	goesDown:          {here: "the way down", sign: SignGoingDown}, // the map handles the descent
 }
 
-var once = Levels{1, 1, 1}
-
-// yourDeed is one that's only a number, and something that happens to you.
-func yourDeed(what, say, sign string, do func(*delver, int)) func(*given) rowDeed {
-	return func(g *given) rowDeed {
-		return rowDeed{n: g.levels(what), say: counting(say), show: numberedAs(sign), do: func(v *delver, n int, _ passing) { do(v, n) }}
-	}
-}
-
-// simpleDeed is one that doesn't even have a number.
-func simpleDeed(text, sign string, do func(*delver)) func(*given) rowDeed {
-	return func(*given) rowDeed {
-		return rowDeed{n: once, say: func(int) string { return text }, show: unnumbered(sign), do: func(v *delver, _ int, _ passing) { do(v) }}
-	}
-}
-
-// choosingDeed is for an offer that asks you what it's for.
-func choosingDeed(text, sign, needs string, allowed func(*Delve, *Person, Command) error, do func(*delver, passing)) func(*given) rowDeed {
-	return func(*given) rowDeed {
-		return rowDeed{n: once, needs: needs, allowed: allowed, say: func(int) string { return text }, show: unnumbered(sign), do: func(v *delver, _ int, m passing) { do(v, m) }}
-	}
-}
-
-func findDeed(what, say, sign string, do func(*delver, int)) func(*given) rowDeed {
-	return func(g *given) rowDeed {
-		r := yourDeed(what, say, sign, do)(g)
-		r.found = r.say
-		return r
-	}
-}
-
-func mapDeed(text, sign string) func(*given) rowDeed {
-	return func(*given) rowDeed {
-		return rowDeed{n: once, here: text, show: unnumbered(sign), do: func(*delver, int, passing) {}}
-	}
-}
+func wordsOnly(text string) func(int) string { return func(int) string { return text } }
 
 func counting(format string) func(int) string {
 	return func(n int) string { return fmt.Sprintf(format, n) }
 }
 
-// plural is how many there are of something, such as 1 item or 2 items.
 func plural(one string) func(int) string {
 	return func(n int) string {
 		if n == 1 {
@@ -185,41 +98,57 @@ func plural(one string) func(int) string {
 	}
 }
 
-func numberedAs(sign string) func(int) Signs {
-	return func(n int) Signs { return Signs{{Means: sign, N: n}} }
+// show uses the same holder as the effect so enemy gifts keep the
+// right description even when they also work on the player.
+func (r rowDeed) show(n int) Signs {
+	if r.on != "" {
+		coin := r.aura.Kind().Sign(n, r.term)
+		coin.On = r.on
+		return Signs{coin}
+	}
+	line := Signs{{Means: r.sign, N: countIf(r.unit != "", n)}}
+	return append(line, r.then...)
 }
 
-func unnumbered(sign string) func(int) Signs {
-	return func(int) Signs { return means(sign) }
-}
-
-// gives is the aura it gives someone, and where that came from.
 func (r rowDeed) gives(n int, from string) AuraStack {
 	return AuraStack{Aura: r.aura, Stacks: n, From: from, Term: r.term}
 }
 
-func (r rowDeed) coin(on holder) func(int) Signs {
-	return func(n int) Signs {
-		coin := r.aura.Kind().Sign(n, r.term)
-		coin.On = on
-		return Signs{coin}
+// A grant between fights must survive until a rest, descent or run end.
+func (r rowDeed) do(v *delver, n int, m passing) {
+	switch {
+	case r.on == youHave:
+		v.last(r.aura, n, r.term.or(r.aura.Kind().usual).Until, m.from)
+	case r.apply != nil:
+		r.apply(v, n)
+	case r.choose != nil:
+		r.choose(v, m)
 	}
 }
 
-// happen does everything in a list, unless something in it ends the run.
 func (v *delver) happen(all []rowDeed, level int, m passing) {
-	for _, r := range all {
-		if n := r.n.At(level); n > 0 && v.outcome == Ongoing {
-			r.do(v, n, m)
+	for r, n := range atLevel(all, level) {
+		if v.outcome != Ongoing {
+			return
+		}
+		r.do(v, n, m)
+	}
+}
+
+// meaning uses the Aura’s own wording for the recipient and duration.
+func (r rowDeed) meaning(n int) string {
+	a := r.aura.Kind()
+	return fmt.Sprintf("%s: %s", a.named(n, r.term), a.explained(n, r.on, Term{Until: r.term.or(a.usual).Until}))
+}
+
+// atLevel skips zero entries in a Lua list for play, icons and descriptions.
+// Yield in declaration order so a fatal effect can stop the list immediately.
+func atLevel(all []rowDeed, level int) iter.Seq2[rowDeed, int] {
+	return func(yield func(rowDeed, int) bool) {
+		for _, r := range all {
+			if n := r.n.At(level); n > 0 && !yield(r, n) {
+				return
+			}
 		}
 	}
-}
-
-// named is the aura it gives someone, and how long for.
-func (r rowDeed) named(n int) string { return r.aura.Kind().named(n, r.term) }
-
-// meaning is the same, and what that does.
-func (r rowDeed) meaning(n int, on holder) string {
-	a := r.aura.Kind()
-	return fmt.Sprintf("%s: %s", r.named(n), a.explained(n, on, Term{Until: r.term.or(a.usual).Until}))
 }

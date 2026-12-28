@@ -3,6 +3,8 @@ package sim
 import (
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // Every map can be crossed, whichever way you go. Whatever numbers a dungeon has in Lua, every way
@@ -43,14 +45,10 @@ func checkMap(t *testing.T, seed uint64, d *Delve) {
 	plan := d.Plan().Levels[d.Level-1].Map
 	reached := map[int]bool{wayIn: true}
 	for i, s := range d.Stops {
-		if !reached[i] || (len(s.Paths) == 0) != s.Kind().Down {
-			t.Fatalf("seed %d: stop %d is a dead end, or can't be reached: %+v", seed, i, d.Stops)
-		}
+		check.FatalIf(t, !reached[i] || (len(s.Paths) == 0) != s.Kind().Down, "seed %d: stop %d is a dead end, or can't be reached: %+v", seed, i, d.Stops)
 		checkPaths(t, seed, d, s, reached)
 	}
-	if d.checkMap() != nil || len(d.Stops[wayIn].Paths) < 2 {
-		t.Fatalf("seed %d: a broken map, or no choice of where to start: %+v", seed, d.Stops)
-	}
+	check.FatalIf(t, d.checkMap() != nil || len(d.Stops[wayIn].Paths) < 2, "seed %d: a broken map, or no choice of where to start: %+v", seed, d.Stops)
 	checkWays(t, seed, d, plan)
 }
 
@@ -70,9 +68,7 @@ func checkPaths(t *testing.T, seed uint64, d *Delve, s Stop, reached map[int]boo
 	t.Helper()
 	for _, to := range s.Paths {
 		reached[to] = true
-		if d.Stops[to].Column != s.Column+1 {
-			t.Fatalf("seed %d: a path that shouldn't be there: to %d from %+v", seed, to, s)
-		}
+		check.FatalIf(t, d.Stops[to].Column != s.Column+1, "seed %d: a path that shouldn't be there: to %d from %+v", seed, to, s)
 	}
 	for _, other := range d.Stops {
 		if other.Column == s.Column && other.Lane > s.Lane && slices.Max(append(s.Paths, 0)) > slices.Min(append(slices.Clone(other.Paths), len(d.Stops))) {

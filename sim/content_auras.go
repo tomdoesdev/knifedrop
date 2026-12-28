@@ -2,7 +2,6 @@ package sim
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
@@ -15,15 +14,9 @@ func (in *interpreter) readEffect(d *definition) Effect {
 	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
 		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d),
 		keepsUp: AuraID(d.text("keeps_up")), howMuch: in.howMuch(d, "how_much"), rewords: readRewordings(d)}
-	if d.has("adds") && !slices.Contains(stats, e.adds) {
-		d.fail("there's nothing called %q to add to", e.adds)
-	}
-	if !slices.Contains([]holder{"", youHave, theyHave}, e.only) {
-		d.fail("only should be %q or %q", youHave, theyHave)
-	}
-	if (e.keepsUp == "") != (e.howMuch == nil) {
-		d.fail("keeps_up and how_much go together")
-	}
+	d.reject(d.has("adds") && !slices.Contains(stats, e.adds), "there's nothing called %q to add to", e.adds)
+	d.reject(!slices.Contains([]holder{"", youHave, theyHave}, e.only), "only should be %q or %q", youHave, theyHave)
+	d.reject((e.keepsUp == "") != (e.howMuch == nil), "keeps_up and how_much go together")
 	e.readRule(d)
 	e.checkDoes(d)
 	return e
@@ -60,31 +53,23 @@ func (e Effect) waitsFor(others []Effect) bool {
 // checkDoes makes sure an effect does something, or says that it's only a marker.
 func (e Effect) checkDoes(d *definition) {
 	does := e.adds != "" || e.keepsUp != "" || e.rewords != nil || e.hooks.any()
-	switch marker := d.flag("marker"); {
-	case marker && does:
-		d.fail("does something, so it isn't only a marker")
-	case !marker && !does:
-		d.fail("does nothing. If other things look for it, make it a marker")
-	case e.onceATurn && !e.canBeOnce():
-		d.fail("once_a_turn is for something it does at a moment, or before_blow")
-	}
+	marker := d.flag("marker")
+	d.reject(marker && does, "does something, so it isn't only a marker")
+	d.reject(!marker && !does, "does nothing. If other things look for it, make it a marker")
+	d.reject(e.onceATurn && !e.canBeOnce(), "once_a_turn is for something it does at a moment, or before_blow")
 }
 
 // canBeOnce is whether everything it does can be counted. Most questions can't, because
 // they're asked again and again.
 func (h hooks) canBeOnce() bool {
-	others := maps.Clone(h.asks)
-	delete(others, beforeBlow)
-	return h.reacts() && len(others) == 0
+	return h.reacts() && len(h.asks) == oneIf(h.asks[beforeBlow] != nil)
 }
 
 func (in *interpreter) readAura(d *definition) Aura {
 	a := Aura{ID: AuraID(d.id), Role: readRole(d), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), usual: Term{d.number("lasts", 1), Until(d.text("ends"))},
 		more: stacking(d.text("more")), harms: d.flag("bad")}
 	in.readParts(d, &a)
-	if a.parts == nil {
-		d.fail("does nothing")
-	}
+	d.reject(a.parts == nil, "does nothing")
 	checkEndings(d, a)
 	a.Text = a.words(1, "")
 	return a
@@ -114,11 +99,10 @@ func (in *interpreter) passive(d, effects *definition, name string) Aura {
 // readParts reads what an aura does. That's its effects, and then anything it does itself.
 func (in *interpreter) readParts(d *definition, a *Aura) {
 	strengths := in.readStrengths(d)
-	for _, e := range in.effects {
-		if n := strengths[e.ID]; n > 0 {
-			a.parts = append(a.parts, part{e, n})
-		}
-	}
+	a.parts = collect(in.effects, func(e Effect) (part, bool) {
+		n := strengths[e.ID]
+		return part{e, n}, n > 0
+	})
 	own := in.readHooks(d)
 	if own.any() {
 		a.parts = append(a.parts, part{Effect{Name: a.Name, order: len(in.effects), hooks: own, own: d.signsIn("signs")}, 1})
@@ -141,12 +125,8 @@ func (in *interpreter) readStrengths(d *definition) map[EffectID]int {
 		if v == lua.LTrue {
 			strength, ok = 1, true
 		}
-		switch {
-		case !in.hasEffect(id):
-			d.fail("there's no effect called %q", id)
-		case !ok || strength < 1:
-			d.fail("%s should be a whole number, 1 or more, or true", id)
-		}
+		d.reject(!in.hasEffect(id), "there's no effect called %q", id)
+		d.reject(!ok || strength < 1, "%s should be a whole number, 1 or more, or true", id)
 		strengths[id] = strength
 	})
 	return strengths
@@ -175,13 +155,9 @@ func untilNames() string {
 
 // checkOutlasts is for an aura that's still there after the fight.
 func checkOutlasts(d *definition, a Aura) {
-	if a.usual.Turns > 0 {
-		d.fail("%q means it outlasts the fight, so it can't also use lasts", a.usual.Until)
-	}
+	d.reject(a.usual.Turns > 0, "%q means it outlasts the fight, so it can't also use lasts", a.usual.Until)
 	for _, when := range []When{beforeRemoved, onTimeUp, afterRemoved, onGiverDied} {
-		if len(a.reactions(when)) > 0 {
-			d.fail("can end outside a fight, where nothing can react, so it can't use %s", when)
-		}
+		d.reject(a.listens(when), "can end outside a fight, where nothing can react, so it can't use %s", when)
 	}
 }
 
@@ -202,9 +178,7 @@ func (in *interpreter) readHooks(d *definition) hooks {
 			h.asks[when] = ask
 		}
 	}
-	if h.onlyIf != nil && !h.reacts() {
-		d.fail("only_if is for something it does at a moment")
-	}
+	d.reject(h.onlyIf != nil && !h.reacts(), "only_if is for something it does at a moment")
 	return h
 }
 
@@ -215,12 +189,8 @@ func (in *interpreter) readReaction(d *definition, h *hooks, k momentKind, of ow
 		return
 	}
 	h.on[k.when], h.does[k.when] = do, deeds
-	switch {
-	case of == aStop && !h.stops(k.when):
-		d.fail("%s has to be a list with stop() in it", k.when)
-	case of == aStart && deeds == nil:
-		d.fail("%s has to be a list", k.when)
-	}
+	d.reject(of == aStop && !slices.ContainsFunc(deeds, func(d deed) bool { return d.stops }), "%s has to be a list with stop() in it", k.when)
+	d.reject(of == aStart && deeds == nil, "%s has to be a list", k.when)
 }
 
 // onlyShuffles is whether all it does is put cards in your deck, so its text can be written
@@ -229,34 +199,28 @@ func (a Aura) onlyShuffles() bool {
 	return len(a.parts) == 1 && len(a.parts[0].on) == 1 && a.parts[0].on[beforeFight] != nil
 }
 
-// yesOrNo reads a script that answers with true or false.
-func (in *interpreter) yesOrNo(d *definition, field string) question[bool] {
+// Read-only hooks see the same holder and moment. Validate their
+// answer before it can affect stacking, costs, or eligibility.
+func readQuestion[T any](in *interpreter, d *definition, field, want string, decode func(lua.LValue) (T, bool)) question[T] {
 	ask, name := in.script(d, field, looks), d.what
 	if ask == nil {
 		return nil
 	}
-	return func(f *Fight, who Subject, m moment) bool {
-		answer, ok := ask(f, f.seen(who), m).(lua.LBool)
+	return func(f *Fight, who Subject, m moment) T {
+		v, ok := decode(ask(f, f.seen(who), m))
 		if !ok {
-			panic(name + ", " + field + ": it has to return true or false")
+			panic(name + ", " + field + ": it has to return " + want)
 		}
-		return bool(answer)
+		return v
 	}
 }
 
-// howMuch reads a script that answers with a number.
+func (in *interpreter) yesOrNo(d *definition, field string) question[bool] {
+	return readQuestion(in, d, field, "true or false", func(v lua.LValue) (bool, bool) { b, ok := v.(lua.LBool); return bool(b), ok })
+}
+
 func (in *interpreter) howMuch(d *definition, field string) question[int] {
-	ask, name := in.script(d, field, looks), d.what
-	if ask == nil {
-		return nil
-	}
-	return func(f *Fight, who Subject, m moment) int {
-		n, ok := whole(ask(f, f.seen(who), m))
-		if !ok || n < 0 {
-			panic(name + ", " + field + ": it has to return a whole number, 0 or more")
-		}
-		return n
-	}
+	return readQuestion(in, d, field, "a whole number, 0 or more", func(v lua.LValue) (int, bool) { n, ok := whole(v); return n, ok && n >= 0 })
 }
 
 // checkKept makes sure that whatever an aura keeps up is real, and only ends along with it.

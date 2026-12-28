@@ -58,7 +58,7 @@ func (a *app) eye(p pen) {
 func (a *app) aboutThreat() *tip {
 	t := says("Threat", "When this is full, you have to fight the Keeper")
 	if r := a.view.Row; r != nil {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignThreat, N: r.NextAt}}, text: r.Next})
+		t.line(true, r.Next, sim.Sign{Means: sim.SignThreat, N: r.NextAt})
 	}
 	return t
 }
@@ -80,14 +80,12 @@ func (p pen) lens(x, y, across, open float64, c color.RGBA) {
 func (a *app) lessons(p pen) {
 	v := a.view
 	if a.where() == "fight" { // you can't spend any of it in the middle of one
-		a.logButton(p)
+		p.symbol("scroll", 1690, 31, 34, faint(bone, pick(a.hot("log"), 1, .75)))
+		a.zone(zone{id: "log", x: 1660, y: 6, w: 60, h: 54, do: a.openLog, tip: saying("Combat log", "See what has happened in this fight", "Or press L")})
 	} else {
 		a.memories(p)
 	}
-	n := 0
-	for _, c := range v.Deck {
-		n += c.Count
-	}
+	n := countCards(v.Deck)
 	p.symbol(sim.SignAnyCard, 1764, 31, 30, bone)
 	p.write(bold, 27, 1788, 31, bone, left, fmt.Sprint(n))
 	a.zone(zone{id: "deck", x: 1740, y: 6, w: 96, h: 54, do: a.opens("deck"), tip: saying("Your deck", "Or press D")})
@@ -140,19 +138,15 @@ func (a *app) keys() {
 		if !a.onEnter("go") && a.scene == "who" {
 			a.cellKeys()
 		}
-	case a.over != "test" && a.shortcut(map[ebiten.Key]func(){
-		ebiten.KeyD: a.opens("deck"), ebiten.KeyI: a.opens("own"), ebiten.KeyM: a.opens("map"),
+	case a.over != "test" && a.shortcut([]shortcut{
+		{ebiten.KeyD, a.opens("deck")}, {ebiten.KeyI, a.opens("own")}, {ebiten.KeyM, a.opens("map")},
 	}):
 	case a.over != "":
 		if keys := panels[a.over].keys; keys != nil {
 			keys(a)
 		}
-	case a.where() == string(sim.Placing):
-		a.stairKeys()
-	case a.where() == "fight":
-		a.fightKeys()
 	default:
-		a.onEnter("go")
+		a.runScreen().keys(a)
 	}
 }
 

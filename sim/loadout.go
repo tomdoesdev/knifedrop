@@ -30,26 +30,15 @@ func (id AdventurerID) startingSlots() int {
 
 // CheckEquipment makes sure all of these are equipment. Scenarios and saves share it.
 func CheckEquipment(gear []CardID) error {
-	if slices.ContainsFunc(gear, func(id CardID) bool { return !id.Known() || !id.Kind().Item() }) {
-		return ErrNoItem
-	}
-	return nil
+	return errorIf(slices.ContainsFunc(gear, func(id CardID) bool { return !id.Known() || !id.Kind().Item() }), ErrNoItem)
 }
 
 // Loadout resolves permanent card numbers in slot order. Combat gets its own
 // values, so spending charges cannot change the next fight.
 func (p *Person) Loadout() []Card {
-	var gear []Card
-	for _, num := range p.Worn {
-		if c, ok := find(p.Cards, func(c Card) bool { return c.Num == num }); ok {
-			gear = append(gear, c)
-		}
-	}
-	return gear
-}
-
-func gearNumbers(gear []Card) []int {
-	return project(gear, func(c Card) int { return c.Num })
+	return collect(p.Worn, func(num int) (Card, bool) {
+		return find(p.Cards, func(c Card) bool { return c.Num == num })
+	})
 }
 
 // gearCommands provides the same choices to clients and the legal move list.

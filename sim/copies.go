@@ -197,11 +197,8 @@ func (p *Person) waysToSwap(offer int, o Offer) []Command {
 	if o.Swap == 0 {
 		return nil
 	}
-	var all []Command
-	for _, give := range chooseMore(nil, slices.Sorted(slices.Values(p.Spares)), o.Swap) {
-		all = append(all, Command{Kind: TakeOffer, Index: offer, Give: give})
-	}
-	return all
+	sets := chooseMore(nil, slices.Sorted(slices.Values(p.Spares)), o.Swap)
+	return project(sets, func(give []CardID) Command { return Command{Kind: TakeOffer, Index: offer, Give: give} })
 }
 
 // checkSpares makes sure that a save has 1 copy of each piece, and no spares of a piece it doesn't have.
@@ -212,10 +209,8 @@ func (p *Person) checkSpares() error {
 	if slices.ContainsFunc(p.Cards, p.doubled) {
 		return errors.New("this save has 2 copies of the same equipment in your deck")
 	}
-	if slices.ContainsFunc(p.Spares, func(id CardID) bool { return p.piece(id) < 0 }) {
-		return errors.New("this save has a spare of something you don't have")
-	}
-	return nil
+	orphan := slices.ContainsFunc(p.Spares, func(id CardID) bool { return p.piece(id) < 0 })
+	return invalidIf(orphan, "this save has a spare of something you don't have")
 }
 
 func (p *Person) doubled(c Card) bool {

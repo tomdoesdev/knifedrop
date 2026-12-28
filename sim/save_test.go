@@ -8,18 +8,16 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 func throughJSON(t *testing.T, s Save) Save {
 	t.Helper()
 	b, err := json.Marshal(s)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	var again Save
-	if err := json.Unmarshal(b, &again); err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, json.Unmarshal(b, &again))
 	return again
 }
 
@@ -53,9 +51,7 @@ func saveAtEveryStep(t *testing.T, first, runs uint64) {
 	for seed := first; seed < first+runs; seed++ {
 		saveThroughout(t, seed, saved)
 	}
-	if saved[true] == 0 || saved[false] == 0 {
-		t.Errorf("want saves in fights and between them: %v", saved)
-	}
+	check.ErrorIf(t, saved[true] == 0 || saved[false] == 0, "want saves in fights and between them: %v", saved)
 }
 
 // saveThroughout plays a whole run, coming back to it before every command. It
@@ -81,9 +77,7 @@ func saveThroughout(t *testing.T, seed uint64, saved map[bool]int) {
 func mustSave(t *testing.T, r *Run) Save {
 	t.Helper()
 	s, err := r.Save()
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	return s
 }
 
@@ -91,9 +85,7 @@ func mustSave(t *testing.T, r *Run) Save {
 func comeBack(t *testing.T, s Save) *Run {
 	t.Helper()
 	again, _, err := throughJSON(t, s).Continue()
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	return again
 }
 
@@ -102,9 +94,7 @@ func doBoth(t *testing.T, seed uint64, r, again *Run, c Command) {
 	t.Helper()
 	a, err := r.Apply(c)
 	b, _ := again.Apply(c)
-	if err != nil || !reflect.DeepEqual(a, b) {
-		t.Fatalf("seed %d: %v then %v, %v", seed, a, b, err)
-	}
+	check.FatalIf(t, err != nil || !reflect.DeepEqual(a, b), "seed %d: %v then %v, %v", seed, a, b, err)
 }
 
 // changeEverything plays on, and then swaps what you know.
@@ -125,9 +115,7 @@ func TestSavesShareNothing(t *testing.T) {
 	s, _ := r.Save()
 	was, _ := json.Marshal(s)
 	again, _, err := s.Continue()
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	for _, run := range []*Run{r, again} {
 		changeEverything(t, run)
 	}
@@ -195,7 +183,5 @@ func TestKeepPreservesDistinctCopies(t *testing.T) {
 		t.Fatal(f.Added)
 	}
 	f.keep(f.Added[0].Num)
-	if err := f.Person.checkCopies(); err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, f.Person.checkCopies())
 }

@@ -19,7 +19,7 @@ var (
 )
 
 // blinds is whether it makes someone's attack miss.
-func (it gift) blinds(c *content) bool { return c.auras[it.aura].stops(beforeHurting) }
+func (it gift) blinds(c *content) bool { return c.auras[it.aura].listens(beforeHurting) }
 
 // timed is whether it only Blinds them for this turn.
 func (it gift) timed(c *content) bool { return it.blinds(c) && it.term.Turns == 1 }
@@ -44,7 +44,7 @@ func (f *Fight) canPutOff(e Enemy) bool { return e.move().turns() > 1 && f.answe
 
 // answersTo is whether anything of yours reacts to a moment.
 func (f *Fight) answersTo(when When) bool {
-	return slices.ContainsFunc(f.Auras(You), func(a AuraOn) bool { return a.reactions(when) != nil })
+	return slices.ContainsFunc(f.Auras(You), func(a AuraOn) bool { return a.listens(when) })
 }
 
 // blindFor makes whoever's in a rank miss, if they're about to attack. If they aren't, something

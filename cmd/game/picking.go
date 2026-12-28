@@ -28,10 +28,7 @@ type picking struct {
 
 // letGo puts down whatever you're holding.
 func (a *app) letGo() {
-	a.lifted = -1
-	if a.from == "hand" {
-		a.lifted = a.which
-	}
+	a.lifted = pick(a.from == "hand", a.which, -1)
 	a.from, a.which, a.giving, a.way, a.found, a.aiming, a.keyed = "", 0, nil, nil, nil, 0, false
 	a.carrying = 0
 }
@@ -166,9 +163,9 @@ func (a *app) fightKeys() {
 	if a.chooseKey("hand", numberKeys, len(a.view.Hand)) || a.chooseKey("gear", gearKeys, len(a.view.Equipped)) {
 		return
 	}
-	a.shortcut(map[ebiten.Key]func(){
-		ebiten.KeyE: a.endTurn, ebiten.KeyA: a.ability, ebiten.KeyL: a.openLog, ebiten.KeyEnter: a.confirm,
-		ebiten.KeyArrowRight: func() { a.aimByKeys(1) }, ebiten.KeyArrowLeft: func() { a.aimByKeys(-1) },
+	a.shortcut([]shortcut{
+		{ebiten.KeyE, a.endTurn}, {ebiten.KeyA, a.ability}, {ebiten.KeyL, a.openLog}, {ebiten.KeyEnter, a.confirm},
+		{ebiten.KeyArrowRight, func() { a.aimByKeys(1) }}, {ebiten.KeyArrowLeft, func() { a.aimByKeys(-1) }},
 	})
 }
 

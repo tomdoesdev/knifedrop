@@ -10,9 +10,7 @@ import (
 func readChain(d *definition) Chain {
 	d.need("cards", "earns")
 	c := Chain{Consecutive: d.flag("consecutive"), ID: ChainID(d.id), Name: d.text("name"), Cards: ids[CardID](d.list("cards")), Earns: CardID(d.text("earns"))}
-	if len(c.Cards) < 2 {
-		d.fail("needs at least two cards")
-	}
+	d.reject(len(c.Cards) < 2, "needs at least two cards")
 	return c
 }
 

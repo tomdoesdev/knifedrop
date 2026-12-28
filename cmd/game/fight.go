@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"image/color"
 	"math"
@@ -13,6 +14,7 @@ import (
 
 // fight is a fight. Attacks hang over whoever's making them, and come down a line each turn.
 func (a *app) fight(p pen) {
+	p = p.to(a.jolt())
 	a.stage(a.camera.through(p))
 	a.inFront(a.camera.beside(p))
 	if a.flash > .02 {
@@ -104,18 +106,13 @@ func (a *app) lantern(p pen, x, y, size, light float64) {
 	p.glow(x, y, 640*far, 640*far, hex("#ff9c4a"), .42*light)
 	p.glow(x, y, 250*far, 250*far, hex("#ffe0a0"), .55*light)
 	swing := p.shaded(.8*(1-light)).to(x, y-420*size)
-	if !a.prefs.Still {
-		swing = swing.turned(1.1 * math.Sin(a.now/1300))
-	}
+	swing = swing.turned(a.dawdle(1.1, 1300))
 	swing.sized(size).picture(a.kit.picture("stops/lamp"), -60, 0, 120, 500)
 }
 
 // flicker is how far a flame's light reaches now, next to how far it usually does.
 func (a *app) flicker() float64 {
-	if a.prefs.Still {
-		return 1
-	}
-	return 1 + .05*math.Sin(a.now/190) + .03*math.Sin(a.now/71)
+	return 1 + a.dawdle(.05, 190) + a.dawdle(.03, 71)
 }
 
 // endsOfTheLine is the ground where they can reach you, and where they can shoot you from.
@@ -208,7 +205,7 @@ func (a *app) drawYou(p pen) {
 		p.symbol(sim.SignDying, youAt, floor-youTall-44, 58, red)
 	}
 	a.coins(p, v.Auras, youAt, 30, 250, 0)
-	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + coinsEnd - floor, drop: a.dropped, tip: func() *tip { return a.aboutYou() }})
+	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + coinsEnd - floor, drop: a.dropped, tip: a.aboutYou})
 }
 
 // keptBlock is how much of your block stays, under the rest of it.
@@ -222,19 +219,11 @@ func (a *app) keptBlock(p pen) {
 func (a *app) aboutYou() *tip {
 	v := a.view
 	t := says(v.Adventurer.Name, v.Adventurer.Passive)
-	if v.KeptBlock > 0 {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignBlocking, N: v.KeptBlock}}, text: "Permanent block. It stays until damage uses it up, or the fight ends"})
-	}
-	if v.Loses > 0 {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignHurting, N: v.Loses}}, text: pick(v.Dies, "Health you lose when your turn ends. This kills you", "Health you lose when your turn ends")})
-	}
-	if v.Dodges.Damage > 0 {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDodged, N: v.Dodges.Damage}}, text: fmt.Sprintf("Damage you dodge. This uses %d exertion", v.Dodges.Cost)})
-	}
+	t.line(v.KeptBlock > 0, "Permanent block. It stays until damage uses it up, or the fight ends", sim.Sign{Means: sim.SignBlocking, N: v.KeptBlock})
+	t.line(v.Loses > 0, pick(v.Dies, "Health you lose when your turn ends. This kills you", "Health you lose when your turn ends"), sim.Sign{Means: sim.SignHurting, N: v.Loses})
+	t.line(v.Dodges.Damage > 0, fmt.Sprintf("Damage you dodge. This uses %d exertion", v.Dodges.Cost), sim.Sign{Means: sim.SignDodged, N: v.Dodges.Damage})
 	t.rows = append(t.rows, a.aurasInWords(a.affecting(v.Auras))...)
-	if v.Warning != "" {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignBadCard}}, text: v.Warning})
-	}
+	t.line(v.Warning != "", v.Warning, sim.Sign{Means: sim.SignBadCard})
 	return t
 }
 
@@ -248,10 +237,7 @@ func (a *app) aurasInWords(auras []player.Aura) []tipRow {
 
 func (a *app) auraSign(each player.Aura) sim.Signs {
 	s := each.Sign
-	s.Turns, s.N = each.Left, each.Stacks
-	if s.N == 0 {
-		s.N = each.Sign.N
-	}
+	s.Turns, s.N = each.Left, cmp.Or(each.Stacks, s.N)
 	return sim.Signs{s}
 }
 
@@ -350,7 +336,6 @@ func (a *app) enemy(p pen, e player.Enemy) {
 	}
 	t, aimed := a.aimingAt(e.At)
 	if !aimed {
-		t.Loses = a.otherLoss(e.At)
 		t.Dies = t.Loses > 0 && t.Loses >= e.Health
 	}
 	if at := a.targetAt(e.At); at != nil {
@@ -362,26 +347,18 @@ func (a *app) enemy(p pen, e player.Enemy) {
 	}
 }
 
-// aimingAt is what would happen to whoever's there, if you're aiming something at them.
-// Otherwise it's nothing.
+// Secondary targets preview area damage but cannot be selected directly.
 func (a *app) aimingAt(at sim.Rank) (player.Target, bool) {
-	t := a.selectedTarget()
-	if t == nil || t.At != at {
-		return player.Target{}, false
-	}
-	return *t, true
-}
-
-// otherLoss previews cleave and area attacks on the enemies they would
-// actually hit, without making those secondary targets selectable.
-func (a *app) otherLoss(at sim.Rank) int {
-	if target := a.selectedTarget(); target != nil {
-		return target.Others[at]
+	if t := a.selectedTarget(); t != nil {
+		if t.At == at {
+			return *t, true
+		}
+		return player.Target{Loses: t.Others[at]}, false
 	}
 	if c := a.considering(); c != nil {
-		return c.Losses[at]
+		return player.Target{Loses: c.Losses[at]}, false
 	}
-	return 0
+	return player.Target{}, false
 }
 
 // aboutThem is everything around an enemy: their health, and what they're about to do.
@@ -396,7 +373,8 @@ func (a *app) aboutThem(p pen, e player.Enemy, who *actor, t player.Target) {
 	if t.Dies {
 		p.symbol(sim.SignDying, who.x, 545, 96, red)
 	}
-	a.zone(zone{id: rankID(e.At), x: who.x - 105, y: 130, w: 210, h: coinsEnd - 130, do: a.aimAt(e.At), drop: a.aimAt(e.At), tip: func() *tip { return a.aboutEnemy(e) }})
+	aim := a.aimAt(e.At)
+	a.zone(zone{id: rankID(e.At), x: who.x - 105, y: 130, w: 210, h: coinsEnd - 130, do: aim, drop: aim, tip: func() *tip { return a.aboutEnemy(e) }})
 }
 
 // sheltered is the shield on the end of someone's health bar, while hits hardly hurt them.
@@ -426,16 +404,11 @@ func (a *app) aboutEnemy(e player.Enemy) *tip {
 	if e.Breaks > 0 {
 		t.rows = slices.Insert(t.rows, 1, tipRow{signs: sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, text: "Damage you need to break this move"})
 	}
-	if text := e.Shelter.Describe(); text != "" {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignBlocking}}, text: text})
-	}
-	if e.FromBack {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignRetreats}}, text: "It must be in the back ranks to do this"})
-	}
+	shelter := e.Shelter.Describe()
+	t.line(shelter != "", shelter, sim.Sign{Means: sim.SignBlocking})
+	t.line(e.FromBack, "It must be in the back ranks to do this", sim.Sign{Means: sim.SignRetreats})
 	t.rows = append(t.rows, a.aurasInWords(e.Auras)...)
-	if e.Leaves != "" {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDying}}, text: "If you defeat it, " + e.Leaves})
-	}
+	t.line(e.Leaves != "", "If you defeat it, "+e.Leaves, sim.Sign{Means: sim.SignDying})
 	return t
 }
 
@@ -675,7 +648,8 @@ func (a *app) arrow(p pen) {
 	}{{20, ink}, {10, lamp}} {
 		p.bow(x, y, u, v, bend, each.thick, each.c)
 	}
-	p.arrowhead(u, v)
+	p.shape(ink, u-14, v-38, u+48, v, u-14, v+38)
+	p.shape(lamp, u-6, v-26, u+37, v, u-6, v+26)
 }
 
 // bow is a dashed line that leaves upwards and arrives sideways.
@@ -690,11 +664,6 @@ func (p pen) bow(x, y, u, v, bend, thick float64, c color.RGBA) {
 		bx, by := at((float64(i) + .64) / steps)
 		p.curve(ax, ay, bx, by, (bx-ax)/3, thick, c)
 	}
-}
-
-func (p pen) arrowhead(x, y float64) {
-	p.shape(ink, x-14, y-38, x+48, y, x-14, y+38)
-	p.shape(lamp, x-6, y-26, x+37, y, x-6, y+26)
 }
 
 // heldAt is the top of the card you're holding.
