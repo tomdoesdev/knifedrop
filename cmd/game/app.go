@@ -8,7 +8,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -57,8 +56,6 @@ type app struct {
 
 func newApp(k *kit, dir string, seed uint64) *app {
 	a := &app{kit: k, dir: dir, seed: seed, prefs: readPrefs(dir)} // you haven't chosen anyone yet
-	a.theatre.shows = showing()
-	a.hearing.noises = makingNoise()
 	a.wakeAt("title")
 	return a
 }
@@ -88,7 +85,7 @@ func (a *app) enter(s *session.Session) {
 		log.Printf("The recording of your last run might not be complete: %v", err)
 	}
 	a.session, a.scene, a.over = s, "run", ""
-	a.theatre = theatre{shows: a.shows}
+	a.theatre = theatre{}
 	a.picking, a.intermission = picking{}, intermission{}
 	a.view, a.next = s.View(), nil
 	a.soon(a.view)
@@ -235,11 +232,7 @@ func (a *app) where() string {
 func (a *app) offers(kind sim.CommandKind) *player.Choice { return offered(a.view, kind) }
 
 func offered(v player.View, kind sim.CommandKind) *player.Choice {
-	i := slices.IndexFunc(v.Choices, func(c player.Choice) bool { return c.Command.Kind == kind })
-	if i < 0 {
-		return nil
-	}
-	return &v.Choices[i]
+	return first(v.Choices, func(c player.Choice) bool { return c.Command.Kind == kind })
 }
 
 // fade goes dark, changes something, and comes back.

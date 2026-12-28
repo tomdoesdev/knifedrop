@@ -88,10 +88,7 @@ func (id AuraID) stacked(n int) string {
 func (s *sentences) monsters(c *DelveCard) {
 	k := c.Kind()
 	if k.fights() {
-		var names []string
-		for _, id := range c.Who() {
-			names = append(names, NewEnemy(id, 0).Name())
-		}
+		names := project(c.Who(), func(id EnemyID) string { return NewEnemy(id, 0).Name() })
 		s.say(true, "fight: %s", together(names))
 	}
 	s.tell(k.gained(c.Level), c.Level, levelled)
@@ -160,11 +157,7 @@ func together(names []string) string {
 
 // Names is who's in the fight, for the player.
 func (c Clash) Names() string {
-	var names []string
-	for _, e := range c.Enemies {
-		names = append(names, e.Name())
-	}
-	return together(names)
+	return together(project(c.Enemies, Enemy.Name))
 }
 
 // Text is what a stop on the map is for, on a level of the dungeon.

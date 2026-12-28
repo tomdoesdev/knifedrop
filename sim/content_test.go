@@ -697,7 +697,7 @@ func TestEffectsWaitForTheOnesTheyComeAfter(t *testing.T) {
 func TestOnlyLuaFilesChangeTheVersion(t *testing.T) {
 	files := fstest.MapFS{"a.lua": {Data: []byte("-- a")}}
 	version := func() string {
-		v, err := contentVersion(files)
+		v, err := new(library).compile(files)
 		if err != nil {
 			t.Fatal(err)
 		}

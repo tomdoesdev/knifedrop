@@ -255,9 +255,11 @@ func (in *interpreter) readHook(d *definition, k momentKind, of owner) (hook, []
 			d.fail("%s: %v", field, err)
 		}
 	}
-	return func(f *Fight, who Subject, m moment) {
-		m.run(f, who, all)
-	}, all
+	// Enemy plans report errors by step instead of by card or aura.
+	if of != aMove {
+		in.promise(d, all)
+	}
+	return func(f *Fight, who Subject, m moment) { m.run(f, who, all) }, all
 }
 
 // seen is what a script gets to know about someone. It can look inside an enemy.

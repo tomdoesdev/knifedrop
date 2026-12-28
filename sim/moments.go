@@ -288,19 +288,15 @@ func (f *Fight) react(who Subject, a Aura, when When, m moment) {
 	m.them = who
 	m.at = m.rank(f)
 	for _, r := range a.reactions(when) {
-		if r.perCopy() {
-			f.reactOnce(who, r, when, m)
-			continue
+		for _, each := range f.goes(who, r) {
+			// A removed aura keeps its last stack count. Equipment and
+			// once-per-turn reactions count each source separately.
+			at := m
+			if each.perCopy() {
+				at.stacks = f.stacksFor(who, each)
+			}
+			f.reacts(who, each, when, at)
 		}
-		f.reacts(who, r, when, m)
-	}
-}
-
-// reactOnce is the same, for something that can only happen once a turn for each source.
-func (f *Fight) reactOnce(who Subject, r reaction, when When, m moment) {
-	for _, each := range f.goes(who, r) {
-		m.stacks = f.stacksFor(who, each)
-		f.reacts(who, each, when, m)
 	}
 }
 

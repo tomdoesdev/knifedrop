@@ -83,25 +83,16 @@ func (a *app) lookBack(by int) {
 }
 
 func (a *app) logKeys() {
-	for key, do := range map[ebiten.Key]func(){
+	a.shortcut(map[ebiten.Key]func(){
 		ebiten.KeyL: a.openLog, ebiten.KeyTab: a.showTab(!a.did),
 		ebiten.KeyArrowUp: func() { a.lookBack(1) }, ebiten.KeyArrowDown: func() { a.lookBack(-1) },
 		ebiten.KeyPageUp: func() { a.lookBack(logPage) }, ebiten.KeyPageDown: func() { a.lookBack(-logPage) },
-	} {
-		if a.pressed(key) {
-			do()
-			return
-		}
-	}
+	})
 }
 
 // log is what's happened in this fight. Click anywhere else to put it away.
 func (a *app) log(p pen) {
-	p.box(0, 0, wide, high, faint(ink, .5))
-	a.zone(zone{id: "away", w: wide, h: high, do: a.openLog})
-	p.notched(logX-6, logY-6, logWide+12, logHigh+12, 20, hex("#2a2140"))
-	p.notched(logX, logY, logWide, logHigh, 17, ink)
-	a.zone(zone{id: "panel", x: logX, y: logY, w: logWide, h: logHigh})
+	a.panel(p, gridBox{logX, logY, logWide, logHigh}, .5, 20, 17, a.openLog)
 	a.logTab(p, 0, sim.SignHurting, "What happened to you", false)
 	a.logTab(p, 1, sim.SignDamaging, "What you did", true)
 	rows := a.logRows()

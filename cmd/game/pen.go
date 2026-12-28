@@ -64,12 +64,18 @@ type pen struct {
 	kit   *kit
 }
 
-func (p pen) to(x, y float64) pen {
-	var m ebiten.GeoM
-	m.Translate(x, y)
+// Apply each local transform before its parent's so a rotation or
+// stretch keeps the same anchor throughout an animation.
+func (p pen) transformed(m ebiten.GeoM) pen {
 	m.Concat(p.m)
 	p.m = m
 	return p
+}
+
+func (p pen) to(x, y float64) pen {
+	var m ebiten.GeoM
+	m.Translate(x, y)
+	return p.transformed(m)
 }
 
 func (p pen) sized(by float64) pen { return p.stretched(by, by) }
@@ -77,17 +83,13 @@ func (p pen) sized(by float64) pen { return p.stretched(by, by) }
 func (p pen) stretched(x, y float64) pen {
 	var m ebiten.GeoM
 	m.Scale(x, y)
-	m.Concat(p.m)
-	p.m = m
-	return p
+	return p.transformed(m)
 }
 
 func (p pen) turned(degrees float64) pen {
 	var m ebiten.GeoM
 	m.Rotate(degrees * math.Pi / 180)
-	m.Concat(p.m)
-	p.m = m
-	return p
+	return p.transformed(m)
 }
 
 func (p pen) moved(at look.Place) pen {
@@ -98,9 +100,7 @@ func (p pen) moved(at look.Place) pen {
 	m.SetElement(1, 1, at.D)
 	m.SetElement(0, 2, at.X)
 	m.SetElement(1, 2, at.Y)
-	m.Concat(p.m)
-	p.m = m
-	return p
+	return p.transformed(m)
 }
 
 func (p pen) faded(by float64) pen {

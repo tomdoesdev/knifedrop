@@ -1,8 +1,6 @@
 package sim
 
-import (
-	"slices"
-)
+import "slices"
 
 func (f *Fight) canPlay(c Command) error {
 	switch {
@@ -11,15 +9,12 @@ func (f *Fight) canPlay(c Command) error {
 	case !within(f.Hand, c.Index):
 		return ErrNoCard
 	}
-	if c.Way == Absorb {
-		if f.Absorbs(f.Hand[c.Index]) == 0 {
-			return ErrNotTaken
-		}
-		return nil
-	}
 	held := f.Hand[c.Index]
-	if held.Kind().Item() {
-		return nil // it doesn't need a slot during a fight
+	switch {
+	case c.Way == Absorb && f.Absorbs(held) == 0:
+		return ErrNotTaken
+	case c.Way == Absorb || held.Kind().Item():
+		return nil // worn from the hand, equipment needs no slot
 	}
 	return f.canPlayCard(f.Kind(held), c)
 }
@@ -45,7 +40,8 @@ func (f *Fight) play(c Command) {
 	card := takeOut(&f.Hand, c.Index)
 	f.emit(cardEvent(CardPlayed, card))
 	target := f.playedTarget(card, c.Target)
-	cost, overexerted := f.Cost(card), f.WouldOverexert(card)
+	cost := f.Cost(card)
+	overexerted := f.overexerts(cost)
 	enemies := len(f.Enemies)
 	f.imbuing(card, func() { f.useUp(card, c, overexerted) })
 	f.putAway(card) // last, so a card that draws can't shuffle itself back in
@@ -300,7 +296,10 @@ func (f *Fight) Strains() int {
 // WouldOverexert says whether playing a card now would fill what you can use of the bar. One that
 // costs nothing never does, even if the bar's already full.
 func (f *Fight) WouldOverexert(card Card) bool {
-	cost := f.Cost(card)
+	return f.overexerts(f.Cost(card))
+}
+
+func (f *Fight) overexerts(cost int) bool {
 	return cost > 0 && f.Exertion+cost >= f.Limit()
 }
 
@@ -318,10 +317,7 @@ func (f *Fight) Cost(card Card) int {
 // leastCost is what a card costs, however easy it gets. An attack that draws is never free,
 // or it could keep finding you more of them.
 func (c CardKind) leastCost() int {
-	if c.draws && c.attack() {
-		return 1
-	}
-	return 0
+	return oneIf(c.draws && c.attack())
 }
 
 // AttackBonus is the extra damage a card would do now, on top of its own.

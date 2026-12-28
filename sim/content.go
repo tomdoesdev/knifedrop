@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -60,26 +61,20 @@ func Load(files fs.FS, debug ...fs.FS) error {
 	if err != nil {
 		return err
 	}
-	version, err := contentVersion(files)
-	if err != nil {
-		return err
-	}
 	if err := lib.checkRules(); err != nil {
 		return err
 	}
-	loaded, ContentVersion = &lib.content, version
+	loaded, ContentVersion = &lib.content, lib.version
 	return nil
 }
 
 // checkRules looks for the few things that the rules can't do without.
 func (c content) checkRules() error {
-	hasCard := func(id CardID) bool { _, ok := c.cards[id]; return ok }
-	if id, ok := lacking([]CardID{Strain}, hasCard); ok {
-		return fmt.Errorf("the rules need a card or an item called %q", id)
+	if _, ok := c.cards[Strain]; !ok {
+		return fmt.Errorf("the rules need a card or an item called %q", Strain)
 	}
-	hasAura := func(id AuraID) bool { _, ok := c.auras[id]; return ok }
-	if id, ok := lacking([]AuraID{Exhausted}, hasAura); ok {
-		return fmt.Errorf("the rules need an aura called %q", id)
+	if _, ok := c.auras[Exhausted]; !ok {
+		return fmt.Errorf("the rules need an aura called %q", Exhausted)
 	}
 	hasRule := func(field string) bool { return c.rules[field] != nil }
 	if field, ok := lacking(slices.Concat(rulesForYou, rulesForThem), hasRule); ok {
@@ -128,22 +123,6 @@ func luaFiles(files fs.FS) ([]string, error) {
 	return paths, err
 }
 
-func contentVersion(files fs.FS) (string, error) {
-	paths, err := luaFiles(files)
-	if err != nil {
-		return "", err
-	}
-	h := sha256.New()
-	for _, path := range paths {
-		text, err := fs.ReadFile(files, path)
-		if err != nil {
-			return "", err
-		}
-		fmt.Fprintf(h, "content/%s %d\n%s", path, len(text), text)
-	}
-	return hex.EncodeToString(h.Sum(nil))[:12], nil
-}
-
 // contentID is any kind of ID that content can define.
 type contentID interface {
 	~string
@@ -163,6 +142,7 @@ func lookup[ID ~string, Kind any](kinds map[ID]Kind, id ID, what string) Kind {
 // library is some content, and everything needed to run its scripts.
 type library struct {
 	content
+	version string
 	files   []*lua.FunctionProto
 	shipped int // how many of the files are the game's. The rest are for testing
 	spare   spares
@@ -225,12 +205,13 @@ type interpreter struct {
 // loadLibrary reads every Lua file in a folder. The error says where to look.
 func loadLibrary(files fs.FS, debug ...fs.FS) (*library, error) {
 	lib := &library{}
-	if err := lib.compile(files); err != nil {
+	version, err := lib.compile(files)
+	if err != nil {
 		return nil, err
 	}
-	lib.shipped = len(lib.files)
+	lib.shipped, lib.version = len(lib.files), version
 	for _, more := range debug {
-		if err := lib.compile(more); err != nil {
+		if _, err := lib.compile(more); err != nil {
 			return nil, err
 		}
 	}
@@ -246,29 +227,31 @@ func loadLibrary(files fs.FS, debug ...fs.FS) (*library, error) {
 	return lib, nil
 }
 
-// compile fixes file order once for the loader and the content checks.
-func (lib *library) compile(files fs.FS) error {
+// Hash the exact bytes we compile, in path order. Only the version of
+// shipped content belongs in a save, even when extra test files are loaded.
+func (lib *library) compile(files fs.FS) (string, error) {
 	paths, err := luaFiles(files)
 	if err != nil {
-		return err
+		return "", err
 	}
+	h := sha256.New()
 	for _, path := range paths {
-		proto, err := compile(files, path)
+		text, err := fs.ReadFile(files, path)
 		if err != nil {
-			return err
+			return "", err
+		}
+		fmt.Fprintf(h, "content/%s %d\n%s", path, len(text), text)
+		proto, err := compileFile(text, path)
+		if err != nil {
+			return "", err
 		}
 		lib.files = append(lib.files, proto)
 	}
-	return nil
+	return hex.EncodeToString(h.Sum(nil))[:12], nil
 }
 
-// compile gets one file ready to run.
-func compile(files fs.FS, path string) (*lua.FunctionProto, error) {
-	text, err := fs.ReadFile(files, path)
-	if err != nil {
-		return nil, err
-	}
-	chunk, err := parse.Parse(strings.NewReader(string(text)), path)
+func compileFile(text []byte, path string) (*lua.FunctionProto, error) {
+	chunk, err := parse.Parse(bytes.NewReader(text), path)
 	if err != nil {
 		return nil, err
 	}
@@ -308,7 +291,7 @@ func (lib *library) interpreter() (*interpreter, error) {
 	}
 	in.done = true
 
-	for _, name := range slices.Sorted(maps.Keys(in.scripts)) {
+	for _, name := range every(in.scripts) {
 		if err := remembersNothing(in.scripts[name], map[*lua.LFunction]bool{}); err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
@@ -452,13 +435,40 @@ func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 func (in *interpreter) check() error {
 	in.observeHooks()
 	for _, check := range []func() error{
-		in.checkRulesForEffects, in.checkClasses, in.checkFragments, in.checkChains, in.checkPromises, in.checkCards, in.checkRewordings, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
+		in.checkRulesForEffects, in.checkClasses, in.checkFragments,
+		checkList(in, "chain", in.chains, func(c Chain) string { return string(c.ID) }, in.link),
+		in.checkPromises, in.checkCards, in.checkRewordings,
+		checkByID(in, "aura", in.auras, in.checkAura),
+		checkList(in, "adventurer", in.adventurers, func(a Adventurer) string { return string(a.ID) }, in.checkAdventurer),
+		in.checkEnemies,
+		checkByID(in, "enemy", in.enemies, in.checkAlways),
+		checkByID(in, "delve_card", in.delveCards, in.checkDelveCard),
+		checkList(in, "delve_pair", in.pairs, func(p Pair) string { return p.id }, func(p Pair) error { return in.haveDelveCards(p.Cards...) }),
+		checkList(in, "delve", in.delves, func(p DelvePlan) string { return p.ID }, in.checkDelve),
+		in.checkStops,
 	} {
 		if err := check(); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// Validate in declaration order for lists and sorted ID order for maps.
+// Delay each pass until earlier passes have resolved its dependencies.
+func checkList[T any](in *interpreter, kind string, all []T, id func(T) string, check func(T) error) func() error {
+	return func() error {
+		for _, v := range all {
+			if err := check(v); err != nil {
+				return in.wrong(kind, id(v), ": %v", err)
+			}
+		}
+		return nil
+	}
+}
+
+func checkByID[ID ~string, T any](in *interpreter, kind string, all map[ID]T, check func(T) error) func() error {
+	return checkList(in, kind, every(all), func(id ID) string { return string(id) }, func(id ID) error { return check(all[id]) })
 }
 
 // Index optional reactions once at load time instead of walking auras on every hit.

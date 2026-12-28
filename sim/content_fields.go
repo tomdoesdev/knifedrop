@@ -53,10 +53,18 @@ func (d *definition) text(field string) string {
 
 func (d *definition) flag(field string) bool { return lua.LVAsBool(d.get(field, lua.LTBool)) }
 
+// each visits optional Lua tables without confusing a missing field with
+// a malformed one. Order-sensitive readers sort the resulting entries.
+func (d *definition) each(field string, read func(lua.LValue, lua.LValue)) {
+	if t, ok := d.get(field, lua.LTTable).(*lua.LTable); ok {
+		t.ForEach(read)
+	}
+}
+
 // number is 0 if it's left out.
 func (d *definition) number(field string, least int) int {
-	v, ok := d.get(field, lua.LTNumber).(lua.LNumber)
-	if !ok {
+	v := d.get(field, lua.LTNumber)
+	if v == lua.LNil {
 		return 0
 	}
 	n, ok := whole(v)
@@ -71,50 +79,39 @@ func (d *definition) list(field string) []string {
 	if !ok {
 		return nil
 	}
-	var items []string
-	t.ForEach(func(_, v lua.LValue) {
-		s, ok := v.(lua.LString)
-		if !ok {
-			d.fail("%s should be a list of names", field)
-		}
-		items = append(items, string(s))
-	})
-	if len(items) == 0 {
-		d.fail("%s is empty", field)
-	}
-	return items
+	return d.namesIn(t, field, false)
 }
 
 // lists reads a list of lists of names.
 func (d *definition) lists(field string) [][]string {
-	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
-	if !ok {
-		return nil
-	}
 	var all [][]string
-	t.ForEach(func(_, v lua.LValue) {
+	d.each(field, func(_, v lua.LValue) {
 		inside, ok := v.(*lua.LTable)
 		if !ok {
 			d.fail("%s should be a list of lists", field)
 			return
 		}
-		all = append(all, d.namesIn(inside, field))
+		all = append(all, d.namesIn(inside, field, true))
 	})
 	return all
 }
 
 // namesIn reads one of those lists.
-func (d *definition) namesIn(t *lua.LTable, field string) []string {
+func (d *definition) namesIn(t *lua.LTable, field string, nested bool) []string {
+	invalid, empty := "%s should be a list of names", "%s is empty"
+	if nested {
+		invalid, empty = "%s should be a list of lists of names", "%s has an empty list in it"
+	}
 	var names []string
 	t.ForEach(func(_, v lua.LValue) {
 		name, ok := v.(lua.LString)
 		if !ok {
-			d.fail("%s should be a list of lists of names", field)
+			d.fail(invalid, field)
 		}
 		names = append(names, string(name))
 	})
 	if len(names) == 0 {
-		d.fail("%s has an empty list in it", field)
+		d.fail(empty, field)
 	}
 	return names
 }
@@ -162,14 +159,13 @@ func (d *definition) stop(why string) {
 	d.L.Error(lua.LString(fmt.Sprintf("%s %s: %s", d.where, d.what, why)), 0)
 }
 
-// whole says whether a Lua number is a whole one, and what it is.
-func whole(v lua.LNumber) (int, bool) { return int(v), lua.LNumber(int(v)) == v }
+// whole checks both the Lua type and the conversion. Scripts may return
+// any value, including a numeric string or a fractional number.
+func whole(v lua.LValue) (int, bool) {
+	n, ok := v.(lua.LNumber)
+	return int(n), ok && lua.LNumber(int(n)) == n
+}
 
-// ids turns names into IDs.
 func ids[ID ~string](names []string) []ID {
-	var all []ID
-	for _, name := range names {
-		all = append(all, ID(name))
-	}
-	return all
+	return project(names, func(name string) ID { return ID(name) })
 }

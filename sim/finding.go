@@ -19,3 +19,27 @@ func union[T comparable](all, more []T) []T {
 	}
 	return all
 }
+
+// countIf keeps an amount only when it contributes to a counter.
+func countIf(yes bool, n int) int {
+	if yes {
+		return n
+	}
+	return 0
+}
+
+// Lua formulas use 1 for a true condition and 0 for false.
+func oneIf(yes bool) int { return countIf(yes, 1) }
+
+// project preserves game order and leaves an empty result nil, as expected
+// by optional Lua fields and saved lists.
+func project[T, U any](items []T, convert func(T) U) []U {
+	if len(items) == 0 {
+		return nil
+	}
+	out := make([]U, len(items))
+	for i, v := range items {
+		out[i] = convert(v)
+	}
+	return out
+}

@@ -132,10 +132,7 @@ func (s Save) checkYou() error {
 	if err := cmp.Or(needs("a card", cards), you.checkGrowth()); err != nil {
 		return err
 	}
-	var auras []AuraID
-	for _, l := range you.Lasting {
-		auras = append(auras, l.Aura)
-	}
+	auras := project(you.Lasting, func(l Lasting) AuraID { return l.Aura })
 	return cmp.Or(needs("an aura", auras), you.checkCopies(), you.checkSpares())
 }
 

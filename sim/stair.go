@@ -94,11 +94,6 @@ func (s *Stair) open(i int) bool {
 	return n == 0 || slices.Contains(s.Links[s.Picks[n-1].Place-1], i%s.Shape.Wide)
 }
 
-// Only travel and actual loot choices use the same transitions as the map.
-func (d *Delve) shared(k CommandKind) bool {
-	return k == TakePath || k == PickCard || k == Reroll || k == TakeOffer || k == OpenUp && d.Phase == Routing
-}
-
 func (d *Delve) checkStair(c Command) error {
 	s := d.Stair
 	switch {
@@ -165,21 +160,6 @@ func (d *Delve) stairCommands() []Command {
 		}
 	}
 	return cmds
-}
-
-func (v *delver) doStair(c Command) {
-	s := v.Delve.Stair
-	switch c.Kind {
-	case UndoPick:
-		s.Picks = s.Picks[:len(s.Picks)-1]
-	case CommitLine:
-		v.lockStair()
-		v.walkStair()
-	case WalkOn:
-		v.walkStair()
-	default:
-		s.Picks = append(s.Picks, c)
-	}
 }
 
 var errStairSave = errors.New("invalid saved stair journey")

@@ -113,10 +113,18 @@ func (f *Fight) displace(from, to Rank, how EventKind, allowImmobilized bool) {
 		f.tell(who, Event{Kind: EnemyStood})
 		return
 	}
+	f.forceMove(from, to, how)
+}
+
+// forceMove takes a legal move. Only pushes trigger collision and on_push effects.
+func (f *Fight) forceMove(from, to Rank, how EventKind) {
+	i := f.enemyAt(from)
+	moved, into := f.Enemies[i].num, f.whoIsAt(to)
+	f.swapInto(i, to)
+	f.tell(moved, Event{Kind: how, Target: to})
 	if how == EnemyPushed {
-		f.pushTo(f.enemyAt(from), to)
-	} else {
-		f.pullTo(f.enemyAt(from), to, how)
+		f.happens(You, onPush, f.about(moved, 0))
+		f.collide(moved, into)
 	}
 }
 
@@ -135,23 +143,8 @@ func (f *Fight) exchange(first, second Rank, allowImmobilized bool) {
 	}
 }
 
-// pushTo shares collision resolution across push distances.
-func (f *Fight) pushTo(i int, to Rank) {
-	pushed, into := f.Enemies[i].num, f.whoIsAt(to)
-	f.swapInto(i, to)
-	f.tell(pushed, Event{Kind: EnemyPushed, Target: to})
-	f.happens(You, onPush, f.about(pushed, 0))
-	f.collide(pushed, into)
-}
-
 // drag moves an enemy to the front, swapping it with anyone there.
 func (f *Fight) drag(from Rank) { f.moveBy(from, 1-Ranks, false) }
-
-// pullTo reports the move after both ranks have changed.
-func (f *Fight) pullTo(i int, to Rank, how EventKind) {
-	f.swapInto(i, to)
-	f.tell(f.Enemies[i].num, Event{Kind: how, Target: to})
-}
 
 // swapInto moves an enemy, and gives its old place to anyone in the new one.
 func (f *Fight) swapInto(i int, to Rank) {

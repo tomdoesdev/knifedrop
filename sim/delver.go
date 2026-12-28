@@ -45,3 +45,29 @@ func (v *delver) luck() *rand.Rand {
 }
 
 func (v *delver) chance(percent int) bool { return v.luck().IntN(100) < percent }
+
+// Cards and map stops both use Lua weights. Walk in the supplied order
+// and make just one roll so saved seeds replay identically.
+type weightedID[ID ~string] struct {
+	id     ID
+	weight int
+}
+
+func totalWeight[ID ~string](from []weightedID[ID]) int {
+	total := 0
+	for _, w := range from {
+		total += w.weight
+	}
+	return total
+}
+
+func pickWeighted[ID ~string](v *delver, from []weightedID[ID]) ID {
+	roll := v.luck().IntN(totalWeight(from))
+	for _, w := range from {
+		roll -= w.weight
+		if roll < 0 {
+			return w.id
+		}
+	}
+	panic("missing weighted choice")
+}

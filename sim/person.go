@@ -86,11 +86,7 @@ func (p *Person) newCard(id CardID) Card {
 }
 
 func (p *Person) newCards(ids []CardID) []Card {
-	var made []Card
-	for _, id := range ids {
-		made = append(made, p.newCard(id))
-	}
-	return made
+	return project(ids, p.newCard)
 }
 
 // clone shares nothing with the original.

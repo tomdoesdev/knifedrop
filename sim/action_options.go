@@ -93,7 +93,7 @@ func (g *given) guard(d *deed, o *definition) {
 	}
 	o.need("op", "threshold")
 	c := RuleCondition{Value: o.text("check"), Op: o.text("op"), Number: o.number("threshold", 0)}
-	if !slices.Contains(comparisons, c.Op) || c.Number > 1000000 {
+	if comparisons[c.Op] == nil || c.Number > 1000000 {
 		g.fail("invalid comparison on %s", c.Value)
 	}
 	g.requireMeasure(c.Value)

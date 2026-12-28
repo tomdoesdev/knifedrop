@@ -46,11 +46,7 @@ func (c Card) Kind() CardKind { return c.of(c.ID) }
 func (c Card) String() string { return string(c.ID) }
 
 func idsOf(cards []Card) []CardID {
-	var ids []CardID
-	for _, c := range cards {
-		ids = append(ids, c.ID)
-	}
-	return ids
+	return project(cards, func(c Card) CardID { return c.ID })
 }
 
 // The rules name these themselves. Everything else is only in assets/content/.
@@ -240,9 +236,5 @@ func (id CardID) Known() bool { _, ok := loaded.cards[id]; return ok }
 
 // cardNames is a list of cards, for the player.
 func cardNames(ids []CardID, cards map[CardID]CardKind) string {
-	var names []string
-	for _, id := range ids {
-		names = append(names, cards[id].Name)
-	}
-	return together(names)
+	return together(project(ids, func(id CardID) string { return cards[id].Name }))
 }

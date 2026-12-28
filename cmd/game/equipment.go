@@ -3,8 +3,6 @@ package main
 import (
 	"fmt"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"knifedrop/player"
 	"knifedrop/sim"
 )
@@ -133,10 +131,4 @@ func (a *app) grant(p pen) {
 	p.write(label, 29, 960, 694, bone, middle, fmt.Sprintf("Charges left: %d. Use 1 charge to get this card.", c.Uses))
 	a.bigButton(p, "activate", 960, 806, sim.SignQuickly, "Use", true, func() { a.over = ""; a.do(sim.Command{Kind: sim.Activate, Index: a.which}) })
 	a.bigButton(p, "cancelGear", 960, 967, sim.SignNo, "Cancel", false, a.back)
-}
-
-func (a *app) grantKeys() {
-	if a.pressed(ebiten.KeyEnter) {
-		a.press1("activate")
-	}
 }

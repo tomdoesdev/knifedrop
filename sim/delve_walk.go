@@ -1,15 +1,9 @@
 package sim
 
-import (
-	"slices"
-)
+import "slices"
 
 // check says why a command isn't allowed in the board, or returns nil if it is.
 func (d *Delve) check(c Command) error {
-	if !d.shared(c.Kind) {
-		return d.checkStair(c)
-	}
-
 	switch c.Kind {
 	case PickCard:
 		return d.canPick(c.Num)
@@ -18,16 +12,11 @@ func (d *Delve) check(c Command) error {
 	case TakePath, OpenUp:
 		return d.canTravel(c)
 	}
-	return ErrNotNow
+	return d.checkStair(c)
 }
 
 // do is for a command that the board allows.
 func (v *delver) do(c Command) {
-	d := v.Delve
-	if !d.shared(c.Kind) {
-		v.doStair(c)
-		return
-	}
 	switch c.Kind {
 	case PickCard:
 		v.pick(c.Num)
@@ -39,6 +28,17 @@ func (v *delver) do(c Command) {
 		v.takePath(c.Num)
 	case OpenUp:
 		v.openUp()
+	case UndoPick:
+		s := v.Delve.Stair
+		s.Picks = s.Picks[:len(s.Picks)-1]
+	case CommitLine:
+		v.lockStair()
+		v.walkStair()
+	case WalkOn:
+		v.walkStair()
+	case SelectSlot, ReplaceSlot, ForceSlot:
+		s := v.Delve.Stair
+		s.Picks = append(s.Picks, c)
 	}
 }
 

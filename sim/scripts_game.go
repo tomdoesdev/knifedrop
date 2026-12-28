@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"maps"
 	"math"
 
 	lua "github.com/yuin/gopher-lua"
@@ -86,7 +87,7 @@ var mathFunctions = map[string]lua.LGFunction{
 
 // actions is everything a script can do. Each one uses the same helper as a
 // card without a script.
-var actions = map[string]lua.LGFunction{
+var actions = withQuestions(map[string]lua.LGFunction{
 	"damage": onTarget(func(L *lua.LState, f *Fight, t Rank) { f.damage(t, amount(L, 3), typeArg(L, 4)) }),
 	"sweep":  onTarget(func(L *lua.LState, f *Fight, t Rank) { f.sweep(t, amount(L, 3), typeArg(L, 4)) }),
 	"push":   onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.push(t) }),
@@ -99,7 +100,9 @@ var actions = map[string]lua.LGFunction{
 	"apply": onSomeone(func(L *lua.LState, f *Fight, who Subject) {
 		f.giveAura(who, known[AuraID](L, 3, "aura"), stacksArg(L, 4), Term{})
 	}),
-	"spend": spendAura,
+	"spend": auraAmount(func(L *lua.LState, f *Fight, who Subject, id AuraID) int {
+		return f.spend(who, id, stacksArg(L, 4), true)
+	}),
 
 	"gain_block": onYou((*Fight).gainBlock),
 	"heal":       onYou((*Fight).heal),
@@ -109,50 +112,35 @@ var actions = map[string]lua.LGFunction{
 	"add_card":   addCard,
 
 	"summon": summon,
-	"stacks": countAura,
-	"has":    hasEffect,
+})
 
-	"enemy_stacks": countOnEnemies,
-	"turns_left":   countTurns,
-	"can_guard":    canGuard,
-	"is_guarding":  isGuarding,
+func withQuestions(acts map[string]lua.LGFunction) map[string]lua.LGFunction {
+	maps.Copy(acts, questions)
+	return acts
 }
 
-// questions are what a script can ask, even if it can't change anything.
-var questions = map[string]lua.LGFunction{"stacks": countAura, "has": hasEffect, "enemy_stacks": countOnEnemies, "turns_left": countTurns, "can_guard": canGuard, "is_guarding": isGuarding}
-
-// spendAura answers with how many there were to use up.
-func spendAura(L *lua.LState) int {
-	n := 0
-	if who, ok := subject(L, 2); ok {
-		n = self(L).spend(who, known[AuraID](L, 3, "aura"), stacksArg(L, 4), true)
-	}
-	L.Push(lua.LNumber(n))
-	return 1
+// Read-only scripts see only these queries.
+var questions = map[string]lua.LGFunction{
+	"stacks":     auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.Stacks(who, id) }),
+	"turns_left": auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.turnsLeft(who, id) }),
+	"has":        hasEffect, "enemy_stacks": countOnEnemies, "can_guard": canGuard, "is_guarding": isGuarding,
 }
 
-func countAura(L *lua.LState) int {
-	n := 0
-	if who, ok := subject(L, 2); ok {
-		n = self(L).Stacks(who, known[AuraID](L, 3, "aura"))
+// A missing subject has no stacks to count or spend.
+func auraAmount(read func(*lua.LState, *Fight, Subject, AuraID) int) lua.LGFunction {
+	return func(L *lua.LState) int {
+		n := 0
+		if who, ok := subject(L, 2); ok {
+			n = read(L, self(L), who, known[AuraID](L, 3, "aura"))
+		}
+		L.Push(lua.LNumber(n))
+		return 1
 	}
-	L.Push(lua.LNumber(n))
-	return 1
 }
 
 // countOnEnemies adds up how much of an aura every enemy has.
 func countOnEnemies(L *lua.LState) int {
 	L.Push(lua.LNumber(self(L).onEnemies(known[AuraID](L, 2, "aura"))))
-	return 1
-}
-
-// countTurns answers with 0 if time doesn't end it.
-func countTurns(L *lua.LState) int {
-	n := 0
-	if who, ok := subject(L, 2); ok {
-		n = self(L).turnsLeft(who, known[AuraID](L, 3, "aura"))
-	}
-	L.Push(lua.LNumber(n))
 	return 1
 }
 

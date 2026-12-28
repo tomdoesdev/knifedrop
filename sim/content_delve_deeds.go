@@ -28,9 +28,8 @@ func (g *given) levels(what string) Levels {
 }
 
 func (g *given) atLevel(v lua.LValue, what string) int {
-	number, given := v.(lua.LNumber)
-	n, ok := whole(number)
-	if !given || !ok || n < 0 {
+	n, ok := whole(v)
+	if !ok || n < 0 {
 		g.fail("%s needs %s: a whole number, or a list of one for each level", g.name, what)
 	}
 	return n

@@ -43,10 +43,7 @@ func (a *app) checkCues(t *testing.T, lib *library) {
 func TestEverythingMakesASound(t *testing.T) {
 	a := fighting(t, `"hand":[],"enemies":[{"id":"debug_rat","at":"r1"}]`)
 	lib := newLibrary(t)
-	for kind, noise := range a.noises {
-		noise(a, sim.Event{Kind: kind, Amount: 1, Card: sim.Card{ID: "debug_hit"}, Type: sim.TrueDamage})
-		noise(a, sim.Event{Kind: kind, Amount: 50, Who: 3, Card: sim.Card{ID: "debug_block"}})
-	}
+	a.hearEvents()
 	for _, name := range ordered {
 		a.hear(name)
 	}
@@ -65,6 +62,18 @@ func TestEverythingMakesASound(t *testing.T) {
 		a.hear(name)
 	}
 	a.checkCues(t, lib)
+}
+
+// Exercise both small and large hits for every audible event.
+func (a *app) hearEvents() {
+	for kind, action := range playback {
+		noise := action.sound
+		if noise == nil {
+			continue
+		}
+		noise(a, sim.Event{Kind: kind, Amount: 1, Card: sim.Card{ID: "debug_hit"}, Type: sim.TrueDamage})
+		noise(a, sim.Event{Kind: kind, Amount: 50, Who: 3, Card: sim.Card{ID: "debug_block"}})
+	}
 }
 
 // Whoever you are, and whatever you do, there's a sound for how you move.

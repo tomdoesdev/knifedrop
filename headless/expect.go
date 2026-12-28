@@ -170,10 +170,10 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "outcome", f.Outcome, unlessEmpty(want.Outcome))
 	same(&m, "round", f.Round, want.Round)
 	same(&m, "health", f.Health, want.Health)
-	loses, dies := f.IfYouStop()
-	same(&m, "health you'd lose", loses, want.Loses)
-	same(&m, "whether you'd die", dies, want.Dies)
-	same(&m, "what you'd dodge", f.IfYouDodge(), want.Dodges)
+	turn := f.PreviewTurn()
+	same(&m, "health you'd lose", turn.Loses, want.Loses)
+	same(&m, "whether you'd die", turn.Dies, want.Dies)
+	same(&m, "what you'd dodge", turn.Dodges, want.Dodges)
 	same(&m, "block", f.Guard(), want.Block)
 	same(&m, "permanent block", f.KeptBlock, want.Permanent)
 	same(&m, "exertion", f.Exertion, want.Exertion)
@@ -202,8 +202,8 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 		m.add("living enemies", len(f.Enemies), len(want.Enemies))
 	}
 	m.placed(f.Placed, want.Placed)
-	if want.Coming != nil && !slices.Equal(f.Coming(), want.Coming) {
-		m.add("damage coming each turn", f.Coming(), want.Coming)
+	if want.Coming != nil && !slices.Equal(turn.Coming, want.Coming) {
+		m.add("damage coming each turn", turn.Coming, want.Coming)
 	}
 	for _, enemy := range want.Enemies {
 		enemy.check(&m, f)

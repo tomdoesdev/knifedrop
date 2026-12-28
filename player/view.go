@@ -311,10 +311,9 @@ func (v *View) showFight(f *sim.Fight) {
 	v.Locked, v.Locks, v.NextLocked = f.Locked, f.Locks(), f.NextLocked()
 	v.KeptBlock = f.KeptBlock
 	v.Block, v.Exertion, v.NextBar, v.Winded = f.Guard(), f.Exertion, f.NextBar(), f.Winded
-	v.Loses, v.Dies = f.IfYouStop()
-	v.Dodges = f.IfYouDodge()
+	turn := f.PreviewTurn()
+	v.Loses, v.Dies, v.Dodges, v.Coming = turn.Loses, turn.Dies, turn.Dodges, turn.Coming
 	v.Footing = f.Footing()
-	v.Coming = f.Coming()
 	v.Log = logOf(f.Log())
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
 	for _, e := range fromTheFront(f) {
@@ -454,10 +453,10 @@ func targetsOf(f *sim.Fight, held sim.Card, use sim.Command) []Target {
 	for _, e := range fromTheFront(f) {
 		use.Target = e.At
 		if f.Check(use) == nil {
-			lost, words := f.Preview(held, e.At)
+			lost, words, broke := f.PreviewTarget(held, e.At)
 			loses := lost[e.At]
 			target := aimAt(f, held, use)
-			target.Loses, target.Dies, target.Breaks = loses, loses == e.Health, f.WouldBreak(held, e.At)
+			target.Loses, target.Dies, target.Breaks = loses, loses == e.Health, broke
 			delete(lost, e.At)
 			target.Others, target.Words = lost, words
 			target.Super = f.SuperAt(held, e.At)
@@ -491,10 +490,7 @@ func aurasOf(auras []sim.AuraOn) []Aura {
 }
 
 func viewDeck(e sim.DeckEntry) DeckCard {
-	card, from := e.Kind(), e.From
-	if from == "" {
-		from = "added this fight"
-	}
+	card, from := e.Kind(), cmp.Or(e.From, "added this fight")
 	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: grownFace(card, e.Growth), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
@@ -536,7 +532,7 @@ func abilityTargets(f *sim.Fight) []Target {
 		n := lost[e.At]
 		delete(lost, e.At)
 		broke := slices.ContainsFunc(events, func(event sim.Event) bool { return event.Kind == sim.EnemyBroken && event.Who == e.Subject() })
-		all = append(all, Target{At: e.At, Loses: n, Dies: n == e.Health, Breaks: broke, Others: lost, Then: f.IfYouDo(c), NextBar: g.NextBar()})
+		all = append(all, Target{At: e.At, Loses: n, Dies: n == e.Health, Breaks: broke, Others: lost, Then: f.After(g), NextBar: g.NextBar()})
 	}
 	return all
 }

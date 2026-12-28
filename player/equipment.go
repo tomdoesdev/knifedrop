@@ -27,8 +27,10 @@ func copiesOf(r *sim.Run, id sim.CardID) *Copies {
 }
 
 // Describe is what you have already, and what more it would take.
-func (c Copies) Describe() string {
+func (c *Copies) Describe() string {
 	switch {
+	case c == nil:
+		return ""
 	case !c.Own:
 		return "You don't have this yet"
 	case c.Needs == 0:

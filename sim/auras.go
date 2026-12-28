@@ -65,10 +65,8 @@ func (t Term) Outlasts() bool {
 // words is how to say it after something's name.
 func (t Term) words() string {
 	switch {
-	case t.Turns == 1:
-		return " for 1 turn"
-	case t.Turns > 1:
-		return fmt.Sprintf(" for %d turns", t.Turns)
+	case t.Turns > 0:
+		return " for " + plural("turn")(t.Turns)
 	case t.Until != "":
 		return " " + untils[t.Until]
 	}
@@ -253,11 +251,8 @@ func (a Aura) answers(when When) bool {
 
 // strengthOf is how strong whatever answers a question is.
 func (a Aura) strengthOf(when When) int {
-	i := slices.IndexFunc(a.parts, func(p part) bool { return p.asks[when] != nil })
-	if i < 0 {
-		return 0
-	}
-	return a.parts[i].strength
+	p, _ := find(a.parts, func(p part) bool { return p.asks[when] != nil })
+	return p.strength
 }
 
 // Usual is how long it lasts, unless whatever gives it out says.
@@ -274,9 +269,7 @@ func (a Aura) shuffled() []CardID {
 	return all
 }
 
-func (id EffectID) Known() bool {
-	return slices.ContainsFunc(loaded.effects, func(e Effect) bool { return e.ID == id })
-}
+func (id EffectID) Known() bool { return loaded.hasEffect(id) }
 
 func (id AuraID) Known() bool { _, ok := loaded.auras[id]; return ok }
 

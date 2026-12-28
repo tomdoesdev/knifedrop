@@ -116,11 +116,7 @@ func Meanings() []string { return slices.Clone(meanings) }
 
 // means is a line made of words with no numbers.
 func means(words ...string) Signs {
-	var line Signs
-	for _, w := range words {
-		line = append(line, Sign{Means: w})
-	}
-	return line
+	return project(words, func(w string) Sign { return Sign{Means: w} })
 }
 
 // signNames is what the player calls a sign, if its own word isn't plain enough.
@@ -195,14 +191,8 @@ func (s signing) amount(q quantity) int {
 	if q.calc != nil {
 		return 0
 	}
-	n := q.fixed
-	for _, by := range q.by {
-		if by == bySize {
-			return 0
-		}
-		n *= s.strength
-	}
-	return n
+	// Size is unknown until the moment occurs, so leave it at zero.
+	return q.in(moment{amount: s.strength})
 }
 
 // show is how a deed says itself in signs: usually one line, and never none unless there's

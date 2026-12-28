@@ -103,11 +103,7 @@ func Delves() []DelvePlan {
 
 // FindDelve looks up a dungeon by its ID.
 func FindDelve(id string) (DelvePlan, bool) {
-	i := slices.IndexFunc(loaded.delves, func(p DelvePlan) bool { return p.ID == id })
-	if i < 0 {
-		return DelvePlan{}, false
-	}
-	return loaded.delves[i], true
+	return find(loaded.delves, func(p DelvePlan) bool { return p.ID == id })
 }
 
 // DelveCards is every card there is, in order of its ID.

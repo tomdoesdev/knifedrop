@@ -81,25 +81,21 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 	if err := r.Check(c); err != nil {
 		return nil, err
 	}
-	switch c.Kind {
-	case Cheating:
-		r.cheat(c)
-	case Equip, Unequip:
-		r.dress(c)
-	case Merge:
-		r.merge(c)
-	case Imbue:
-		r.imbue(c)
-	case WalkOn, PickCard, Reroll, TakePath, OpenUp, TakeOffer, SelectSlot, ReplaceSlot, ForceSlot, UndoPick, CommitLine:
-		r.delve(func(v *delver) { v.do(c) })
-	default:
-		events, err := r.Fight.Apply(c)
-		if err != nil {
-			return nil, err
-		}
-		r.events = append(r.events, events...)
+	switch {
+	case c.Kind < Equip:
+		r.events = append(r.events, r.Fight.applyChecked(c)...)
 		r.actions = append(r.actions, copyCommands([]Command{c})...)
 		r.catchUp()
+	case c.Kind == Cheating:
+		r.cheat(c)
+	case c.Kind == Equip || c.Kind == Unequip:
+		r.dress(c)
+	case c.Kind == Merge:
+		r.merge(c)
+	case c.Kind == Imbue:
+		r.imbue(c)
+	default:
+		r.delve(func(v *delver) { v.do(c) })
 	}
 	return r.takeEvents(), nil
 }
@@ -229,12 +225,8 @@ func (r *Run) Strains() int {
 
 // Exhaustion is how many stacks you have.
 func (r *Run) Exhaustion() int {
-	for _, a := range r.Auras() {
-		if a.ID == Exhausted {
-			return a.Stacks
-		}
-	}
-	return 0
+	a, _ := find(r.Auras(), func(a AuraOn) bool { return a.ID == Exhausted })
+	return a.Stacks
 }
 
 // WouldExhaust says whether winning this fight with some more Strains would be

@@ -28,19 +28,12 @@ type playHistory struct {
 	same, copyCount, attacks, aimed int
 }
 
-func consecutive(same bool, n int) int {
-	if same {
-		return n
-	}
-	return 0
-}
-
 func (h playHistory) prior(card Card, target Subject) playHistory {
 	return playHistory{
-		same:      consecutive(card.ID == h.last.ID, h.same),
-		copyCount: consecutive(card.Num == h.last.Num && card.ID == h.last.ID, h.copyCount),
-		attacks:   consecutive(card.ID != "" && card.Kind().attack(), h.attacks),
-		aimed:     consecutive(target != You && target == h.target, h.aimed),
+		same:      countIf(card.ID == h.last.ID, h.same),
+		copyCount: countIf(card.Num == h.last.Num && card.ID == h.last.ID, h.copyCount),
+		attacks:   countIf(card.ID != "" && card.Kind().attack(), h.attacks),
+		aimed:     countIf(target != You && target == h.target, h.aimed),
 	}
 }
 
@@ -96,9 +89,7 @@ func (f *Fight) recordPlay(c Card, target Subject, cost int) {
 	}
 	h.record(func(t *TurnFacts) {
 		t.Plays++
-		if attack {
-			t.Attacks++
-		}
+		t.Attacks += oneIf(attack)
 		t.CardsPaid += cost
 		t.Peak = max(t.Peak, f.Exertion)
 	})
@@ -149,15 +140,11 @@ func (f *Fight) lostHealth(who Subject, before, amount int, kind DamageType, fro
 
 func (t *TurnFacts) lose(who Subject, n int, fromAura bool) {
 	if who == You {
-		if fromAura {
-			t.FromAuras += n
-		}
+		t.FromAuras += countIf(fromAura, n)
 		t.Lost += n
 		return
 	}
-	if fromAura {
-		t.EnemyFromAuras += n
-	}
+	t.EnemyFromAuras += countIf(fromAura, n)
 	t.EnemyLost += n
 	if t.targets == nil {
 		t.targets = make(map[Subject]int)

@@ -3,6 +3,7 @@ package main
 import (
 	"image/color"
 
+	"knifedrop/player"
 	"knifedrop/sim"
 )
 
@@ -53,6 +54,15 @@ func describing(name, fallback string, words sim.Description, notes []sim.Note, 
 	t.body = words
 	return t
 }
+
+// Build the full description only when the pointer rests on a card.
+func deckTip(c player.DeckCard, more ...string) func() *tip {
+	return func() *tip {
+		return describing(c.Name, c.Text, c.Words, c.Notes, append([]string{c.Super}, more...)...)
+	}
+}
+
+func about(c player.DeckCard) func() *tip { return deckTip(c, "From: "+c.From) }
 
 // saying is a tip that's only words.
 func saying(title string, lines ...string) func() *tip {

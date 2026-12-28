@@ -2,7 +2,6 @@ package sim
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 
 	lua "github.com/yuin/gopher-lua"
@@ -20,9 +19,8 @@ func (d *definition) levels(field string) Levels {
 		return all
 	}
 	for i := range all {
-		v, ok := t.RawGetInt(i + 1).(lua.LNumber)
-		n, exact := whole(v)
-		if !ok || !exact || n < 0 {
+		n, ok := whole(t.RawGetInt(i + 1))
+		if !ok || n < 0 {
 			d.fail("%s should be whole numbers, 0 or more", field)
 		}
 		all[i] = n
@@ -179,31 +177,6 @@ func (in *interpreter) readDelve(d *definition) DelvePlan {
 	return p
 }
 
-// checkDelveCards makes sure that everything the board's cards mention exists.
-func (in *interpreter) checkDelveCards() error {
-	for _, id := range slices.Sorted(maps.Keys(in.delveCards)) {
-		if err := in.checkDelveCard(in.delveCards[id]); err != nil {
-			return in.wrong("delve_card", string(id), ": %v", err)
-		}
-	}
-	for _, p := range in.pairs {
-		if err := in.haveDelveCards(p.Cards...); err != nil {
-			return in.wrong("delve_pair", p.id, ": %v", err)
-		}
-	}
-	return nil
-}
-
-// checkDelves does the same for the dungeons.
-func (in *interpreter) checkDelves() error {
-	for _, p := range in.delves {
-		if err := in.checkDelve(p); err != nil {
-			return in.wrong("delve", p.ID, ": %v", err)
-		}
-	}
-	return in.checkStops()
-}
-
 // checkStops makes sure that everything a stop mentions exists.
 func (in *interpreter) checkStops() error {
 	for id, k := range in.stops {
@@ -215,13 +188,6 @@ func (in *interpreter) checkStops() error {
 		}
 	}
 	return nil
-}
-
-func oneIf(yes bool) int {
-	if yes {
-		return 1
-	}
-	return 0
 }
 
 func (c content) checkDelveCard(k DelveCardKind) error {

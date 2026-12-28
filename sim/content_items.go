@@ -22,7 +22,7 @@ func (in *interpreter) itemRules(d *definition) CardKind {
 	if in.canWear(d, g.auras) {
 		c.Text, c.Signs = in.worn(g)
 	}
-	in.wornEffects(d, &c)
+	in.readCardAura(d, &c, "while_worn")
 	full := c.Text
 	if d.has(onUse) != d.has("charges") {
 		d.fail("needs both charges and on_use if you can use it, or neither")
@@ -31,29 +31,10 @@ func (in *interpreter) itemRules(d *definition) CardKind {
 		in.readQuickUse(d, &g.Active)
 		g.Grants = g.Active.deals
 		c.Signs = append(c.Signs, g.Active.Signs...)
-		full += fmt.Sprintf(" Use, %s: %s", charges(c.Charges), g.Active.Text)
+		full += fmt.Sprintf(" Use, %s: %s", plural("charge")(c.Charges), g.Active.Text)
 	}
 	c.Description = Description{{Text: full}}
 	return c
-}
-
-// wornEffects gives an item its own hidden aura, just like a class passive.
-// Keeping it on the item avoids changing every other source of a shared aura.
-func (in *interpreter) wornEffects(d *definition, c *CardKind) {
-	for _, own := range d.tables("while_worn", "while_worn") {
-		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 99, hidden: true, worn: true}
-		in.readParts(own, &a)
-		own.finish()
-		if len(a.parts) == 0 || a.shuffled() != nil {
-			d.fail("while_worn needs a lasting effect")
-			return
-		}
-		a.Text = a.words(1, youHave)
-		in.auras[a.ID] = a
-		c.Gear.auras = append(c.Gear.auras, AuraStack{Aura: a.ID, Stacks: 1})
-		c.Text += " " + capital(a.Text) + "."
-		c.Signs = append(c.Signs, a.signs(&in.content, 1, youHave)...)
-	}
 }
 
 // canWear makes sure what it gives you is real, and only ends when you take it off.
@@ -87,26 +68,14 @@ func (in *interpreter) worn(g *Equipment) (string, []Signs) {
 
 // stepDeed moves exactly one rank. Ordinary push and drag have different ranges.
 func stepDeed(step Rank, text, sign string) func(*given) deed {
-	return func(*given) deed {
-		return deed{to: toThem, step: step, say: words(text), show: showing(sign), do: at(func(f *Fight, from Rank) { f.stepEnemy(from, step) })}
-	}
-}
-
-// stepEnemy also guards speculative previews against empty or blocked ranks.
-func (f *Fight) stepEnemy(from, step Rank) {
-	if !f.canAim(from) || f.checkStep(from, step) != nil {
-		return
-	}
+	how := EnemyDragged
 	if step > 0 {
-		f.pushTo(f.enemyAt(from), from+step)
-	} else {
-		f.pullTo(f.enemyAt(from), from+step, EnemyDragged)
+		how = EnemyPushed
 	}
-}
-
-func charges(n int) string {
-	if n == 1 {
-		return "1 charge"
-	}
-	return fmt.Sprintf("%d charges", n)
+	return fixedDeed(deed{to: toThem, step: step, say: words(text), show: showing(sign), do: at(func(f *Fight, from Rank) {
+		// A blocked step in a speculative preview consumes nothing.
+		if f.canAim(from) && f.checkStep(from, step) == nil {
+			f.forceMove(from, from+step, how)
+		}
+	})})
 }

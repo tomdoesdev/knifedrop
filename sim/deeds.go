@@ -83,6 +83,12 @@ func (q quantity) in(m moment) int {
 	return n
 }
 
+// Deeds without Lua arguments share their behavior. Each use gets a
+// value copy so the loader can attach its own name and validation data.
+func fixedDeed(d deed) func(*given) deed {
+	return func(*given) deed { return d }
+}
+
 // deeds is all of them, by what they're called in Lua.
 var deeds = map[string]func(*given) deed{
 	"pull_one": stepDeed(-1, "pull it forward 1 rank", SignDragging),
@@ -93,12 +99,10 @@ var deeds = map[string]func(*given) deed{
 		q, times, t := g.amount("damage"), g.times(), g.ofType()
 		return deed{to: toThem, sweeps: true, blow: true, do: some(q, sweepsWith(t, times)), say: words("%d damage to it and the enemies next to it", q), show: hitSigns(SignSweeping, q, times)}
 	},
-	"push": moveDeed,
-	"pull": moveDeed,
-	"swap": swapDeed,
-	"drag": func(*given) deed {
-		return deed{to: toThem, do: at((*Fight).drag), say: words("pull it to rank 1"), show: showing(SignDragging)}
-	},
+	"push":          moveDeed,
+	"pull":          moveDeed,
+	"swap":          swapDeed,
+	"drag":          fixedDeed(deed{to: toThem, do: at((*Fight).drag), say: words("pull it to rank 1"), show: showing(SignDragging)}),
 	"delay":         delayDeed,
 	"apply":         applyDeed,
 	"step_past":     stepPastDeed,
@@ -121,22 +125,10 @@ var deeds = map[string]func(*given) deed{
 	},
 
 	// To you.
-	"block": func(g *given) deed {
-		q := g.amount("block")
-		return deed{guards: true, do: some(q, yours((*Fight).gainBlock)), say: words("%d block", q), show: signs(SignBlocking, q)}
-	},
-	"heal": func(g *given) deed {
-		q := g.amount("health")
-		return deed{do: some(q, yours((*Fight).heal)), say: words("heal %d health", q), show: signs(SignHealing, q)}
-	},
-	"recover": func(g *given) deed {
-		q := g.amount("exertion")
-		return deed{do: some(q, recovers), say: words("recover %d exertion", q), show: signs(SignBreathing, q)}
-	},
-	"tire": func(g *given) deed {
-		q := g.amount("exertion")
-		return deed{do: some(q, yours((*Fight).tire)), say: words("add %d to your exertion", q), show: signs(SignExerting, q)}
-	},
+	"block":      playerDeed("block", "%d block", SignBlocking, yours((*Fight).gainBlock)),
+	"heal":       playerDeed("health", "heal %d health", SignHealing, yours((*Fight).heal)),
+	"recover":    playerDeed("exertion", "recover %d exertion", SignBreathing, recovers),
+	"tire":       playerDeed("exertion", "add %d to your exertion", SignExerting, yours((*Fight).tire)),
 	"draw":       drawDeed,
 	"draw_bonus": drawDeed,
 	"set_up": func(g *given) deed {
@@ -146,14 +138,10 @@ var deeds = map[string]func(*given) deed{
 				return []Signs{means(SignBonusCard), slices.Concat(means(SignAttackCard, SignThen), Signs{{Means: SignExerting, N: -s.amount(q)}})}
 			}}
 	},
-	"gain": gainDeed,
-	"end_turn": func(*given) deed {
-		return deed{only: []owner{aUse}, do: func(f *Fight, _ Subject, _ moment) { f.stopping = true }, say: words("end your turn"), show: showing(SignEnding)}
-	},
-	"start_chains": func(*given) deed { return deed{do: func(f *Fight, _ Subject, _ moment) { f.startChains() }} },
-	"restart_chain": func(*given) deed {
-		return deed{do: func(f *Fight, _ Subject, m moment) { f.startAgain(m.earned) }, show: showing(SignChaining)}
-	},
+	"gain":          gainDeed,
+	"end_turn":      fixedDeed(deed{only: []owner{aUse}, do: func(f *Fight, _ Subject, _ moment) { f.stopping = true }, say: words("end your turn"), show: showing(SignEnding)}),
+	"start_chains":  fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.startChains() }}),
+	"restart_chain": fixedDeed(deed{do: func(f *Fight, _ Subject, m moment) { f.startAgain(m.earned) }, show: showing(SignChaining)}),
 
 	// To whoever has the aura.
 	"hurt": func(g *given) deed {
@@ -178,33 +166,17 @@ var deeds = map[string]func(*given) deed{
 		return deed{to: toHolder, check: hasEffectCalled(id), do: func(f *Fight, who Subject, _ moment) { f.cure(who, id) },
 			say: func(c *content, _ CardKind) string { return "stop " + c.effectNamed(id) }, show: curing(id)}
 	},
-	"use_up": func(*given) deed {
-		return deed{to: toHolder, only: []owner{anAura, aStop}, do: usesUp}
-	},
+	"use_up": fixedDeed(deed{to: toHolder, only: []owner{anAura, aStop}, do: usesUp}),
 
 	// These are for an aura. stopping.go explains stop, which does nothing by itself.
-	"stop": func(*given) deed {
-		return deed{only: []owner{aStop}, stops: true, do: func(*Fight, Subject, moment) {}}
-	},
-	"get_up": func(*given) deed {
-		return deed{to: toHolder, only: []owner{anAura}, rises: true, do: func(f *Fight, who Subject, _ moment) { f.fall(who) }, show: showing(SignStarting)}
-	},
-	"shuffle_in": shuffleInDeed,
-	"at_everyone": func(*given) deed {
-		return deed{only: []owner{aStop}, do: func(f *Fight, _ Subject, _ moment) { f.performOnAll() }}
-	},
-	"others_act": func(*given) deed {
-		return deed{do: func(f *Fight, _ Subject, m moment) { f.othersAct(m.placed) }}
-	},
-	"carry_over": func(*given) deed {
-		return deed{to: toThem, do: func(f *Fight, _ Subject, m moment) { f.carryOver(m.them) }}
-	},
-	"keep_line": func(*given) deed {
-		return deed{do: func(f *Fight, _ Subject, _ moment) { f.Carried = slices.Clone(f.Placed) }}
-	},
-	"leave_standing": func(*given) deed {
-		return deed{do: func(f *Fight, _ Subject, _ moment) { f.left = f.standing() }}
-	},
+	"stop":           fixedDeed(deed{only: []owner{aStop}, stops: true, do: func(*Fight, Subject, moment) {}}),
+	"get_up":         fixedDeed(deed{to: toHolder, only: []owner{anAura}, rises: true, do: func(f *Fight, who Subject, _ moment) { f.fall(who) }, show: showing(SignStarting)}),
+	"shuffle_in":     shuffleInDeed,
+	"at_everyone":    fixedDeed(deed{only: []owner{aStop}, do: func(f *Fight, _ Subject, _ moment) { f.performOnAll() }}),
+	"others_act":     fixedDeed(deed{do: func(f *Fight, _ Subject, m moment) { f.othersAct(m.placed) }}),
+	"carry_over":     fixedDeed(deed{to: toThem, do: func(f *Fight, _ Subject, m moment) { f.carryOver(m.them) }}),
+	"keep_line":      fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.Carried = slices.Clone(f.Placed) }}),
+	"leave_standing": fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.left = f.standing() }}),
 
 	// These are what enemies do.
 	"add_card":    addCardDeed,
@@ -221,9 +193,7 @@ var deeds = map[string]func(*given) deed{
 			do:    some(it.n, func(f *Fight, who Subject, _ moment, n int) { f.guard(who, it, n) }),
 			lands: planned(it.n, func(c *content) string { return "another enemy gets " + it.named(c) }), show: it.coins(theyHave)}
 	},
-	"retreat": func(*given) deed {
-		return deed{to: toHolder, do: retreats, lands: saying("then moves back"), show: showing(SignRetreats)}
-	},
+	"retreat": fixedDeed(deed{to: toHolder, do: retreats, lands: saying("then moves back"), show: showing(SignRetreats)}),
 	"summon": func(g *given) deed {
 		id := EnemyID(g.id("an enemy"))
 		return deed{only: []owner{aMove}, check: hasEnemyCalled(id), do: func(f *Fight, _ Subject, _ moment) { f.summon(id) },
@@ -231,12 +201,16 @@ var deeds = map[string]func(*given) deed{
 	},
 
 	// These are for a card that's still in your deck, or one that gets in your way.
-	"keep": func(*given) deed {
-		return deed{only: []owner{aKept}, keeps: true, do: func(f *Fight, _ Subject, m moment) { f.keep(m.holding) }}
-	},
-	"break_chains": func(*given) deed {
-		return deed{do: func(f *Fight, _ Subject, _ moment) { f.breakChains() }, show: showing(SignNo, SignChaining)}
-	},
+	"keep":         fixedDeed(deed{only: []owner{aKept}, keeps: true, do: func(f *Fight, _ Subject, m moment) { f.keep(m.holding) }}),
+	"break_chains": fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.breakChains() }, show: showing(SignNo, SignChaining)}),
+}
+
+// Use the same quantity for the effect, its wording and its icon.
+func playerDeed(unit, text, sign string, apply func(*Fight, Subject, moment, int)) func(*given) deed {
+	return func(g *given) deed {
+		q := g.amount(unit)
+		return deed{guards: g.name == "block", do: some(q, apply), say: words(text, q), show: signs(sign, q)}
+	}
 }
 
 // damageDeed is one blow, or several if it says how many times.
@@ -487,10 +461,7 @@ func words(format string, q ...quantity) func(*content, CardKind) string {
 
 func saying(format string, q ...quantity) func(*content) string {
 	return func(*content) string {
-		var numbers []any
-		for _, n := range q {
-			numbers = append(numbers, n.fixed)
-		}
+		numbers := project(q, func(n quantity) any { return n.fixed })
 		return fmt.Sprintf(format, numbers...)
 	}
 }

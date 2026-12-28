@@ -3,7 +3,6 @@ package sim
 import (
 	"cmp"
 	"errors"
-	"maps"
 	"slices"
 )
 
@@ -42,7 +41,7 @@ func (id FragmentID) Known() bool { _, ok := loaded.fragments[id]; return ok }
 func (id ClassID) Fragments() []FragmentID { return loaded.fragmentsOf(id) }
 
 func (c content) fragmentsOf(id ClassID) []FragmentID {
-	return slices.DeleteFunc(slices.Sorted(maps.Keys(c.fragments)), func(f FragmentID) bool { return c.fragments[f].Class != id })
+	return slices.DeleteFunc(every(c.fragments), func(f FragmentID) bool { return c.fragments[f].Class != id })
 }
 
 // readFragment reads a memory fragment. It's written like an aura, but only for moments that can come
@@ -54,16 +53,9 @@ func (in *interpreter) readFragment(d *definition) Fragment {
 		f.Fits = d.oneOrMore("fits", d.fields.RawGetString("fits"))
 		d.read["fits"] = d.fields.RawGetString("fits").Type()
 	}
-	a := Aura{ID: AuraID(d.id), Name: f.Name, MaxStacks: 1, hidden: true}
-	in.readParts(d, &a)
-	if f.helps = a.parts != nil; f.helps {
-		if _, taken := in.auras[a.ID]; taken {
-			d.fail("there's already an aura with this ID")
-		}
-		checkUsable(d, a)
-		a.Text = a.words(1, youHave)
-		in.auras[a.ID] = a
-	}
+	a := in.passive(d, d, f.Name)
+	f.helps = a.parts != nil
+	checkUsable(d, a)
 	f.Text = f.describe(a)
 	if f.Text == "" {
 		d.fail("does nothing")
@@ -104,7 +96,7 @@ func (f Fragment) fitsOn(card Card) bool {
 
 // checkFragments makes sure that each belongs to a class, and fits something.
 func (in *interpreter) checkFragments() error {
-	for _, id := range slices.Sorted(maps.Keys(in.fragments)) {
+	for _, id := range every(in.fragments) {
 		f := in.fragments[id]
 		if _, ok := in.class(f.Class); !ok {
 			return in.wrong("fragment", string(id), ": there's no class called %q", f.Class)

@@ -40,20 +40,12 @@ func ruled(field string, times int, from string) []AuraStack {
 
 // does is what some auras do, in words.
 func does(auras []AuraStack, on holder) string {
-	var all []string
-	for _, a := range auras {
-		all = append(all, a.Aura.Kind().words(a.Stacks, on))
-	}
-	return together(all)
+	return together(project(auras, func(a AuraStack) string { return a.Aura.Kind().words(a.Stacks, on) }))
 }
 
 // stackedUp is what they're called, and how much of each there is.
 func stackedUp(auras []AuraStack) string {
-	var all []string
-	for _, a := range auras {
-		all = append(all, a.Aura.stacked(a.Stacks))
-	}
-	return together(all)
+	return together(project(auras, func(a AuraStack) string { return a.Aura.stacked(a.Stacks) }))
 }
 
 // Collared is what some collars do to the Keeper.

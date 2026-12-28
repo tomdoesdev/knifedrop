@@ -62,10 +62,7 @@ func (lib *library) run(name string, args ...any) lua.LValue {
 			panic(err)
 		}
 	}
-	var values []lua.LValue
-	for _, arg := range args {
-		values = append(values, in.value(arg))
-	}
+	values := project(args, in.value)
 	in.limit.used = 0
 	if err := in.L.CallByParam(lua.P{Fn: in.scripts[name], NRet: 1, Protect: true}, values...); err != nil {
 		panic(fmt.Sprintf("%s: %v", name, plain(err)))

@@ -16,7 +16,7 @@ import (
 func shippedDefinitions(t *testing.T) []*definition {
 	t.Helper()
 	lib := &library{}
-	if err := lib.compile(os.DirFS("../assets/content")); err != nil {
+	if _, err := lib.compile(os.DirFS("../assets/content")); err != nil {
 		t.Fatal(err)
 	}
 	lib.shipped = len(lib.files)

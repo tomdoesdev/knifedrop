@@ -36,7 +36,7 @@ func (a *app) foundCards(p pen) {
 		x := sideBySide(i, len(r.Found), cardWide*k+80)
 		id := fmt.Sprintf("found%d", i)
 		up := pick(a.hot(id), 22.0, 0) + (1-a.arrived(i))*60
-		a.gridCard(p.faded(a.arrived(i)), id, deckFace(c), x, 330-up, k, 1, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super, havingSome(c.Copies)) }, a.takes(i+1))
+		a.gridCard(p.faded(a.arrived(i)), id, deckFace(c), x, 330-up, k, 1, deckTip(c, c.Copies.Describe()), a.takes(i+1))
 		if c.Copies != nil {
 			p.faded(a.arrived(i)).write(label, 28, x, 330+cardHigh*k+34, pick(c.Copies.Own, lamp, bone), middle, pick(c.Copies.Own, "You have this", "New"))
 		}

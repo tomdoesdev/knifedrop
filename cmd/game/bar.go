@@ -112,52 +112,59 @@ func (a *app) memories(p pen) {
 	a.zone(zone{id: "memories", x: 1642, y: 6, w: 90, h: 54, tip: saying("Memories", "You get some for each fight. Spend them at camps and with merchants")})
 }
 
-// keys is what the keyboard does, wherever you are.
+// A panel owns both its drawing and its shortcuts. Even a panel without
+// shortcuts masks the inputs of the screen underneath it.
+var panels = map[string]struct {
+	show func(*app, pen)
+	keys func(*app)
+}{
+	"deck":    {(*app).deck, nil},
+	"own":     {(*app).own, confirmChoice},
+	"choose":  {(*app).choosing, confirmChoice},
+	"swap":    {(*app).swapping, confirmChoice},
+	"map":     {(*app).lookAtMap, nil},
+	"menu":    {(*app).settings, nil},
+	"symbols": {(*app).symbols, nil},
+	"log":     {(*app).log, (*app).logKeys},
+	"loadout": {(*app).loadout, nil},
+	"grant":   {(*app).grant, func(a *app) { a.onEnter("activate") }},
+	"test":    {(*app).tests, (*app).testKeys},
+}
+
+func confirmChoice(a *app) { a.onEnter("confirm", "imbue") }
+
+// The search box takes every key, including the letters that open panels.
 func (a *app) keys() {
-	if a.scene != "run" {
-		a.startKeys()
-		return
-	}
-	if a.over == "test" {
-		a.testKeys()
-		return
-	}
-	for key, what := range map[ebiten.Key]string{ebiten.KeyD: "deck", ebiten.KeyI: "own", ebiten.KeyM: "map"} {
-		if a.pressed(key) {
-			a.opens(what)()
-			return
+	switch {
+	case a.scene != "run":
+		if !a.onEnter("go") && a.scene == "who" {
+			a.cellKeys()
 		}
-	}
-	a.screenKeys()
-}
-
-// startKeys is for the screens before a run.
-func (a *app) startKeys() {
-	switch {
-	case a.pressed(ebiten.KeyEnter):
-		a.press1("go")
-	case a.scene == "who":
-		a.cellKeys()
-	}
-}
-
-func (a *app) screenKeys() {
-	switch {
-	case a.over == "log":
-		a.logKeys()
-	case a.over == "grant":
-		a.grantKeys()
-	case a.over == "own" || a.over == "choose" || a.over == "swap":
-		a.choosingKeys()
+	case a.over != "test" && a.shortcut(map[ebiten.Key]func(){
+		ebiten.KeyD: a.opens("deck"), ebiten.KeyI: a.opens("own"), ebiten.KeyM: a.opens("map"),
+	}):
 	case a.over != "":
+		if keys := panels[a.over].keys; keys != nil {
+			keys(a)
+		}
 	case a.where() == string(sim.Placing):
 		a.stairKeys()
 	case a.where() == "fight":
 		a.fightKeys()
-	case a.pressed(ebiten.KeyEnter):
-		a.press1("go")
-
+	default:
+		a.onEnter("go")
 	}
+}
+
+// Enter activates the matching on-screen action, if present.
+func (a *app) onEnter(ids ...string) bool {
+	if !a.pressed(ebiten.KeyEnter) {
+		return false
+	}
+	for _, id := range ids {
+		a.press1(id)
+	}
+	return true
 }
 
 // press1 is the same as clicking something that's on the screen.
@@ -169,14 +176,8 @@ func (a *app) press1(id string) {
 
 // overlay is whatever's open on top.
 func (a *app) overlay(p pen) {
-	show := map[string]func(pen){
-		"deck": a.deck, "own": a.own, "choose": a.choosing, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols, "log": a.log,
-		"loadout": a.loadout, "grant": a.grant, "swap": a.swapping, "test": a.tests,
-	}[a.over]
-	if show == nil {
-		return
+	if show := panels[a.over].show; show != nil {
+		a.cover()
+		show(a, p.faded((a.now-a.opened)/130))
 	}
-	a.cover()
-	q := p.faded((a.now - a.opened) / 130)
-	show(q)
 }

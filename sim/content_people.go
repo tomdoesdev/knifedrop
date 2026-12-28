@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 
 	lua "github.com/yuin/gopher-lua"
@@ -22,21 +21,15 @@ func (in *interpreter) readAdventurer(d *definition) Adventurer {
 
 // readPassive makes an aura out of what they always do in a fight, with the same ID as them.
 func (in *interpreter) readPassive(d *definition, a *Adventurer) {
-	always := Aura{ID: AuraID(d.id), Name: a.Name + "'s passive", MaxStacks: 1}
-	in.readParts(d, &always)
+	always := in.passive(d, d, a.Name+"'s passive")
 	if a.helps = always.parts != nil; !a.helps {
 		d.need("passive")
 		return
 	}
-	if _, taken := in.auras[always.ID]; taken {
-		d.fail("there's already an aura with this ID")
-	}
 	if a.Passive != "" {
 		d.fail("doesn't need passive, because it's written from the effects")
 	}
-	always.Text = always.words(1, youHave)
 	a.Passive = capital(always.Text)
-	in.auras[always.ID] = always
 }
 
 func (in *interpreter) readAbility(d *definition, a *Adventurer) {
@@ -107,18 +100,13 @@ func (in *interpreter) readDeath(d *definition) (hook, []deed) {
 
 // auras reads what someone always has. Each is only a name, or a name and how much of it.
 func (d *definition) auras(field string) []AuraStack {
-	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
-	if !ok {
-		return nil
-	}
 	var all []AuraStack
-	t.ForEach(func(k, v lua.LValue) {
+	d.each(field, func(k, v lua.LValue) {
 		if id, ok := v.(lua.LString); ok {
 			all = append(all, AuraStack{Aura: AuraID(id), Stacks: 1})
 			return
 		}
-		n, _ := v.(lua.LNumber)
-		stacks, ok := whole(n)
+		stacks, ok := whole(v)
 		if !ok || stacks < 1 {
 			d.fail("%s should be names, or names and how much of each, such as { leech = 2 }", field)
 		}
@@ -202,15 +190,6 @@ func checkClock(step *definition, m Move) {
 	}
 }
 
-func (in *interpreter) checkAdventurers() error {
-	for _, a := range in.adventurers {
-		if err := in.checkAdventurer(a); err != nil {
-			return in.wrong("adventurer", string(a.ID), ": %v", err)
-		}
-	}
-	return nil
-}
-
 func (c content) checkAdventurer(a Adventurer) error {
 	if who, ok := c.class(a.Class); !ok || len(who.Deck) == 0 {
 		return fmt.Errorf("there's no class called %q with a deck to start with", a.Class)
@@ -218,43 +197,42 @@ func (c content) checkAdventurer(a Adventurer) error {
 	return nil
 }
 
+// Keep the step number in errors for moves with several possible outcomes.
 func (in *interpreter) checkEnemies() error {
-	for _, id := range slices.Sorted(maps.Keys(in.enemies)) {
-		if err := in.checkEnemy(id, in.enemies[id]); err != nil {
-			return err
+	for _, id := range every(in.enemies) {
+		if err := in.checkPlan(in.enemies[id]); err != nil {
+			return in.wrong("enemy", string(id), ", %v", err)
 		}
 	}
 	return nil
 }
 
-func (in *interpreter) checkEnemy(id EnemyID, k enemyKind) error {
+func (in *interpreter) checkPlan(k enemyKind) error {
 	if err := in.checkNamesOf(k.leaves); err != nil {
-		return in.wrong("enemy", string(id), ", on_death: %v", err)
+		return fmt.Errorf("on_death: %w", err)
 	}
 	for i, m := range k.plan {
 		if err := in.checkMove(m, k.health); err != nil {
-			return in.wrong("enemy", string(id), ", step %d: %v", i+1, err)
+			return fmt.Errorf("step %d: %w", i+1, err)
 		}
 	}
 	return nil
 }
 
-// checkAlways makes sure the auras that enemies always have are real.
-func (in *interpreter) checkAlways() error {
-	for _, id := range slices.Sorted(maps.Keys(in.enemies)) {
-		for _, a := range in.enemies[id].auras {
-			if _, ok := in.auras[a.Aura]; !ok {
-				return in.wrong("enemy", string(id), ": there's no aura called %q", a.Aura)
-			}
-		}
-	}
-	return nil
-}
-
+// Enemy plans can refer to definitions in later files.
 func (in *interpreter) checkNamesOf(all []deed) error {
 	for _, do := range all {
 		if err := do.checkNames(&in.content); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+func (in *interpreter) checkAlways(k enemyKind) error {
+	for _, a := range k.auras {
+		if _, ok := in.auras[a.Aura]; !ok {
+			return fmt.Errorf("there's no aura called %q", a.Aura)
 		}
 	}
 	return nil

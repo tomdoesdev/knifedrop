@@ -64,12 +64,7 @@ func (a *app) targetAt(at sim.Rank) *player.Target {
 	if c == nil {
 		return nil
 	}
-	for i := range c.Targets {
-		if c.Targets[i].At == at {
-			return &c.Targets[i]
-		}
-	}
-	return nil
+	return first(c.Targets, func(t player.Target) bool { return t.At == at })
 }
 
 // pickUp takes hold of something, to aim it or drop it.
@@ -126,14 +121,9 @@ func (a *app) gives(i int) bool {
 	if c == nil || !c.Clears || a.from == "hand" && a.which == i {
 		return false
 	}
-	if !a.view.Hand[i].Spare {
-		return true
+	if a.view.Hand[i].Spare {
+		a.giving = toggled(a.giving, i)
 	}
-	if at := slices.Index(a.giving, i); at >= 0 {
-		a.giving = slices.Delete(a.giving, at, at+1)
-		return true
-	}
-	a.giving = append(a.giving, i)
 	return true
 }
 
@@ -173,35 +163,31 @@ var gearKeys = []ebiten.Key{ebiten.KeyZ, ebiten.KeyX, ebiten.KeyC, ebiten.KeyV, 
 
 // fightKeys is playing without a mouse.
 func (a *app) fightKeys() {
-	if i := a.anyOf(numberKeys); i >= 0 && i < len(a.view.Hand) {
-		a.choose("hand", i)
-		a.aimByKeys(0)
+	if a.chooseKey("hand", numberKeys, len(a.view.Hand)) || a.chooseKey("gear", gearKeys, len(a.view.Equipped)) {
 		return
 	}
-	if i := a.anyOf(gearKeys); i >= 0 && i < len(a.view.Equipped) {
-		a.choose("gear", i)
-		a.aimByKeys(0)
-		return
-	}
-	for key, do := range map[ebiten.Key]func(){
+	a.shortcut(map[ebiten.Key]func(){
 		ebiten.KeyE: a.endTurn, ebiten.KeyA: a.ability, ebiten.KeyL: a.openLog, ebiten.KeyEnter: a.confirm,
 		ebiten.KeyArrowRight: func() { a.aimByKeys(1) }, ebiten.KeyArrowLeft: func() { a.aimByKeys(-1) },
-	} {
-		if a.pressed(key) {
-			do()
-			return
-		}
-	}
+	})
 }
 
-func (a *app) anyOf(keys []ebiten.Key) int { return slices.IndexFunc(keys, a.pressed) }
+// Both hands and equipment start keyboard aiming after selection.
+func (a *app) chooseKey(from string, keys []ebiten.Key, count int) bool {
+	if i := slices.IndexFunc(keys, a.pressed); i >= 0 && i < count {
+		a.choose(from, i)
+		a.aimByKeys(0)
+		return true
+	}
+	return false
+}
 
 func (a *app) ability() {
-	if a.view.CanAbility {
-		if len(a.view.AbilityTargets) > 0 {
-			a.choose("ability", 0)
-			return
-		}
+	switch {
+	case !a.view.CanAbility:
+	case len(a.view.AbilityTargets) > 0:
+		a.choose("ability", 0)
+	default:
 		a.do(sim.Command{Kind: sim.UseAbility})
 	}
 }
@@ -212,45 +198,51 @@ func (a *app) aimByKeys(by int) {
 	if c == nil || len(c.Targets) == 0 {
 		return
 	}
-	if at := a.aimedTarget(); at >= 0 {
+	if at := a.aimedIndex(c); at >= 0 {
 		a.aiming = max(0, min(len(c.Targets)-1, at+by))
 	}
 	a.keyed = true
 }
 
-// aimByMouse is for when the mouse moves. If it's over someone you could aim at, it's them.
+// Mouse movement updates the starting point for the next arrow key.
 func (a *app) aimByMouse() {
-	if at := a.pointedTarget(); at >= 0 {
+	if at := a.pointedTarget(a.held()); at >= 0 {
 		a.aiming = at
 	}
 }
 
-// aimedTarget is which of the targets you'd hit, or -1. What you're shown and what Enter does
-// both come from here, so they can't disagree.
-func (a *app) aimedTarget() int {
-	if a.keyed && a.held() != nil {
-		return a.aiming
-	}
-	return a.pointedTarget()
-}
-
-// pointedTarget is which one the mouse is over, or -1.
-func (a *app) pointedTarget() int {
-	c := a.held()
+func (a *app) pointedTarget(c *player.Card) int {
 	if c == nil {
 		return -1
 	}
 	return slices.IndexFunc(c.Targets, func(t player.Target) bool { return a.hot(rankID(t.At)) })
 }
 
+func (a *app) aimedIndex(c *player.Card) int {
+	if a.keyed {
+		return a.aiming
+	}
+	return a.pointedTarget(c)
+}
+
+// The card, rank, enemy and Enter key all follow the same selection.
+func (a *app) selectedTarget() *player.Target {
+	c := a.held()
+	if i := a.aimedIndex(c); c != nil && i >= 0 && i < len(c.Targets) {
+		return &c.Targets[i]
+	}
+	return nil
+}
+
 func (a *app) confirm() {
 	c := a.held()
+	t := a.selectedTarget()
 	switch {
 	case c == nil:
 	case c.Clears && (len(a.giving) > 0 || len(c.Targets) == 0):
 		a.clearIt()
-	case a.aimedTarget() >= 0:
-		a.use(a.aimedAt(), "", nil)
+	case t != nil:
+		a.use(t.At, "", nil)
 	default:
 		a.aimByKeys(0) // you should see what it'd do first
 	}

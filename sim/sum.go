@@ -55,11 +55,7 @@ func (s Sum) whose(word string) Sum {
 }
 
 func (s Sum) names() string {
-	var all []string
-	for _, p := range s {
-		all = append(all, p.What)
-	}
-	return strings.Join(all, " and ")
+	return strings.Join(project(s, func(p Part) string { return p.What }), " and ")
 }
 
 // words is nothing if the hit did just what it says, because there's nothing to explain.

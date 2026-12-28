@@ -76,7 +76,7 @@ func stepPastDeed(g *given) deed {
 func moveDeed(g *given) deed {
 	allow := g.allowImmobilized()
 	if g.name == "push" && !g.more() && !allow {
-		return deed{to: toThem, do: at((*Fight).push), say: words("push it back " + rankDistance(pushRanks)), show: showing(SignPushing)}
+		return deed{to: toThem, do: at((*Fight).push), say: words("push it back " + plural("rank")(pushRanks)), show: showing(SignPushing)}
 	}
 	q := quantityIn(g.next())
 	if len(q.by) > 0 || q.fixed < 1 || q.fixed >= Ranks {
@@ -86,15 +86,8 @@ func moveDeed(g *given) deed {
 	if g.name == "pull" {
 		delta, verb, sign = -delta, "pull it forward ", SignDragging
 	}
-	return deed{to: toThem, say: words(verb + rankDistance(q.fixed)), show: signs(sign, q),
+	return deed{to: toThem, say: words(verb + plural("rank")(q.fixed)), show: signs(sign, q),
 		do: at(func(f *Fight, from Rank) { f.moveBy(from, delta, allow) })}
-}
-
-func rankDistance(n int) string {
-	if n == 1 {
-		return "1 rank"
-	}
-	return fmt.Sprintf("%d ranks", n)
 }
 
 // swap(rank) follows the target even after earlier deeds moved it. Two

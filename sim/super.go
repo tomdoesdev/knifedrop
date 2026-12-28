@@ -62,8 +62,7 @@ func (d *definition) ranks(field string) []Rank {
 
 // rankIn is one number in a list, or 0 if it isn't a rank.
 func rankIn(t *lua.LTable, i int) int {
-	v, _ := t.RawGetInt(i).(lua.LNumber)
-	n, ok := whole(v)
+	n, ok := whole(t.RawGetInt(i))
 	if !ok || n > Ranks {
 		return 0
 	}

@@ -214,7 +214,7 @@ func (a *app) handTarget(i int, c player.Card) *player.Target {
 	if a.ptr.hot == "" && a.aiming < len(c.Targets) {
 		return &c.Targets[a.aiming]
 	}
-	return a.targetAt(a.aimedAt())
+	return a.selectedTarget()
 }
 
 // warnings is anything you should know before you play a card.
@@ -570,7 +570,7 @@ func (a *app) searching(p pen) {
 		}
 		id := fmt.Sprintf("find%d", i)
 		x, y := gridAt(i, len(a.view.Search), 7, 262, 220, 300)
-		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super) }, pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
+		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, deckTip(c), pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
 	}
 }
 

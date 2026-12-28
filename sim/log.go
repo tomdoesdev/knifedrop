@@ -38,52 +38,36 @@ type Cause struct {
 	About Subject // for an aura, the enemy it was reacting to, such as who you hit. You if there wasn't one
 }
 
-// sides is where each event goes. Anything that isn't here is left out.
-var sides = map[EventKind]func(Event) Side{
-	PlayerAttacked: happensToYou, AttackDodged: happensToYou, EnemyMissed: happensToYou, BlockGained: happensToYou, BlockKept: happensToYou, Healed: happensToYou,
-	ExertionRaised: happensToYou, Overexerted: happensToYou, PipsLocked: happensToYou, CardAdded: happensToYou, ChainBroken: happensToYou,
-	EnemyWaited: happensToYou, EnemyPrepared: happensToYou, EnemyWoundUp: happensToYou, EnemyJoined: happensToYou, EnemyRose: happensToYou,
-	EnemyHealed: happensToYou, PlacedLost: happensToYou,
-
-	EnemyHurt: yourDoing, EnemyDied: yourDoing, EnemyPushed: yourDoing, EnemyDragged: yourDoing, EnemyBroken: yourDoing, EnemyDelayed: yourDoing,
-	EnemyLostTurn: yourDoing, EnemyStood: yourDoing, EnemyStuck: yourDoing, PlayedAgain: yourDoing,
-	CardPlaced: yourDoing, StrikeLanded: yourDoing,
-
-	AuraHurt: toWhom, HitStopped: toWhom,
-	AuraBrought: forWhom, AuraGained: forWhom, AuraEnded: forWhom, AuraRefused: forWhom,
-	EnemyMoved: whoMoved, NoiseMade: whoScreamed,
-}
-
-func happensToYou(Event) Side { return ToYou }
-func yourDoing(Event) Side    { return ByYou }
-
-func toWhom(e Event) Side {
-	if e.Who == You {
+// side is the half of the combat log where this event belongs. A helpful
+// aura on an enemy goes with their actions, and your own noise is omitted.
+func (e Event) side() Side {
+	switch e.Kind {
+	case PlayerAttacked, AttackDodged, EnemyMissed, BlockGained, BlockKept, Healed,
+		ExertionRaised, Overexerted, PipsLocked, CardAdded, ChainBroken, EnemyWaited,
+		EnemyPrepared, EnemyWoundUp, EnemyJoined, EnemyRose, EnemyHealed, PlacedLost:
 		return ToYou
-	}
-	return ByYou
-}
-
-// forWhom is for auras. Something good for an enemy is never your doing.
-func forWhom(e Event) Side {
-	if e.Who == You || !e.Aura.Kind().bad() {
-		return ToYou
-	}
-	return ByYou
-}
-
-// whoMoved is you, if something of yours made them swap places.
-func whoMoved(e Event) Side {
-	if e.Cause.What != "" && e.Cause.By == You {
+	case EnemyHurt, EnemyDied, EnemyPushed, EnemyDragged, EnemyBroken, EnemyDelayed,
+		EnemyLostTurn, EnemyStood, EnemyStuck, PlayedAgain, CardPlaced, StrikeLanded:
 		return ByYou
+	case AuraBrought, AuraGained, AuraEnded, AuraRefused:
+		return byPlayer(e.Who != You && e.Aura.Kind().bad())
+	case AuraHurt, HitStopped:
+		return byPlayer(e.Who != You)
+	case EnemyMoved:
+		return byPlayer(e.Cause.What != "" && e.Cause.By == You)
+	case NoiseMade:
+		if e.Who == You {
+			return ""
+		}
+	default:
+		return ""
 	}
 	return ToYou
 }
 
-// whoScreamed leaves out your own noise, because it isn't done to anyone.
-func whoScreamed(e Event) Side {
-	if e.Who == You {
-		return ""
+func byPlayer(yes bool) Side {
+	if yes {
+		return ByYou
 	}
 	return ToYou
 }
@@ -101,13 +85,6 @@ func (f *Fight) Log() []LogLine {
 		}
 	}
 	return all
-}
-
-func (e Event) side() Side {
-	if of := sides[e.Kind]; of != nil {
-		return of(e)
-	}
-	return ""
 }
 
 // arrivals already say which rank someone's in now.

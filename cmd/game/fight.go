@@ -68,9 +68,10 @@ func pick[T any](yes bool, a, b T) T {
 func (a *app) drawRankDots(p pen) {
 	c := a.held()
 	bonus := p.kit.colour(sim.SignBonusCard, onDark)
+	aimed := a.aimedAt()
 	for i := range sim.Rank(a.view.Ranks) {
 		x := rankX(i)
-		if _, aimed := a.aimingAt(i); aimed && len(c.Range) > 0 {
+		if aimed == i && len(c.Range) > 0 {
 			p.dot(x, floor+54, 16, cream)
 			p.dot(x, floor+54, 13, ink)
 		}
@@ -180,8 +181,8 @@ func (p pen) unhurt(x, y, size float64) {
 
 // aimedAt is the enemy or place you're aiming something at, or -1.
 func (a *app) aimedAt() sim.Rank {
-	if at := a.aimedTarget(); at >= 0 {
-		return a.held().Targets[at].At
+	if t := a.selectedTarget(); t != nil {
+		return t.At
 	}
 	return -1
 }
@@ -364,8 +365,8 @@ func (a *app) enemy(p pen, e player.Enemy) {
 // aimingAt is what would happen to whoever's there, if you're aiming something at them.
 // Otherwise it's nothing.
 func (a *app) aimingAt(at sim.Rank) (player.Target, bool) {
-	t := a.targetAt(at)
-	if t == nil || a.aimedAt() != at {
+	t := a.selectedTarget()
+	if t == nil || t.At != at {
 		return player.Target{}, false
 	}
 	return *t, true
@@ -374,7 +375,7 @@ func (a *app) aimingAt(at sim.Rank) (player.Target, bool) {
 // otherLoss previews cleave and area attacks on the enemies they would
 // actually hit, without making those secondary targets selectable.
 func (a *app) otherLoss(at sim.Rank) int {
-	if target := a.targetAt(a.aimedAt()); target != nil {
+	if target := a.selectedTarget(); target != nil {
 		return target.Others[at]
 	}
 	if c := a.considering(); c != nil {
@@ -649,16 +650,8 @@ func (a *app) chains(p pen) {
 		p.write(bold, 21, x-48, y, ink, left, fmt.Sprintf("%d/%d", n, n+len(c.Left)))
 		p.symbol(sim.SignThen, x+18, y, 15, ink)
 		p.symbol(sim.SignBonusCard, x+52, y, 30, p.kit.colour(sim.SignBonusCard, onPaper))
-		a.zone(zone{id: fmt.Sprintf("chain%d", i), x: x - 100, y: y - 20, w: 200, h: 40, tip: saying(c.Earns, "You've played "+join(c.Done), "Next: "+join(c.Left))})
+		a.zone(zone{id: fmt.Sprintf("chain%d", i), x: x - 100, y: y - 20, w: 200, h: 40, tip: saying(c.Earns, "You've played "+strings.Join(c.Done, ", then "), "Next: "+strings.Join(c.Left, ", then "))})
 	}
-}
-
-func join(names []string) string {
-	all := ""
-	for i, n := range names {
-		all += pick(i == 0, "", ", then ") + n
-	}
-	return all
 }
 
 // arrow goes from the card you're holding to where you're pointing.

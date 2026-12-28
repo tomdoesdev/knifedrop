@@ -54,14 +54,20 @@ func (a *app) keepPrefs() {
 
 func (p prefs) pace() float64 { return []float64{.65, 1, 1.7}[max(0, min(2, p.Speed))] }
 
+// A click outside the panel dismisses it. Register the panel itself
+// above the backdrop so clicks between its controls stay inside.
+func (a *app) panel(p pen, b gridBox, shade, outer, inner float64, close func()) {
+	p.box(0, 0, wide, high, faint(ink, shade))
+	a.zone(zone{id: "away", w: wide, h: high, do: close})
+	p.notched(b.x-6, b.y-6, b.w+12, b.h+12, outer, hex("#2a2140"))
+	p.notched(b.x, b.y, b.w, b.h, inner, ink)
+	a.zone(zone{id: "panel", x: b.x, y: b.y, w: b.w, h: b.h})
+}
+
 // settings is how it looks and moves, and the way out.
 func (a *app) settings(p pen) {
-	p.box(0, 0, wide, high, faint(ink, .82))
-	a.zone(zone{id: "away", w: wide, h: high, do: a.back})
 	const x, y, w, h = 380.0, 150.0, 1160.0, 780.0
-	p.notched(x-6, y-6, w+12, h+12, 24, hex("#2a2140"))
-	p.notched(x, y, w, h, 20, ink)
-	a.zone(zone{id: "panel", x: x, y: y, w: w, h: h})
+	a.panel(p, gridBox{x, y, w, h}, .82, 24, 20, a.back)
 	p.write(bold, 50, x+52, y+70, bone, left, "Settings")
 	f := &a.prefs
 	a.setting(p, 0, sim.SignOverexerts, "Screen shake", f.Shake, func() { f.Shake = !f.Shake })
@@ -147,7 +153,7 @@ func (a *app) deck(p pen) {
 	for i, c := range cards {
 		x := 56 + 1420/float64(across)*(float64(i%across)+.5)
 		y := 118 + float64(i/across)*cardHigh*k*1.13
-		a.gridCard(p, fmt.Sprintf("deck%d", i), deckFace(c), x, y, k, c.Count, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super, "From: "+c.From) }, nil)
+		a.gridCard(p, fmt.Sprintf("deck%d", i), deckFace(c), x, y, k, c.Count, about(c), nil)
 	}
 	a.pack(p)
 	a.topBar(p)

@@ -34,10 +34,17 @@ type Trigger struct {
 }
 
 var ruleActions = []string{"block", "gain", "heal", "recover", "tire", "draw"}
-var ruleFacts = []string{"strength", "one", "round", "health", "missing", "block", "exertion", "room", "locked", "strains", "hand", "enemies", "front_loss", "previous_spent", "previous_end", "previous_lost", "previous_enemy_loss", "fight_lost", "fight_enemy_loss", "fight_spent", "fight_plays", "last_action_lost", "last_action_enemy_loss"}
-var totals = []string{"spent", "cards_paid", "dodge_paid", "forced", "recovered", "peak", "opening", "plays", "attacks", "hits", "lost", "healed", "enemy_loss", "enemy_healed", "enemy_attacks", "preparations", "items", "abilities", "aura_loss", "enemy_aura_loss", "pips_locked"}
 var streaks = []string{"same", "same_copy", "attack_streak", "is_attack", "is_defensive", "printed_cost", "interrupted"}
-var comparisons = []string{"=", "!=", ">", ">=", "<", "<="}
+
+// Validation and execution accept exactly the same comparisons.
+var comparisons = map[string]func(int, int) bool{
+	"=":  func(a, b int) bool { return a == b },
+	"!=": func(a, b int) bool { return a != b },
+	">":  func(a, b int) bool { return a > b },
+	">=": func(a, b int) bool { return a >= b },
+	"<":  func(a, b int) bool { return a < b },
+	"<=": func(a, b int) bool { return a <= b },
+}
 
 // Keep lifecycle hooks and interceptors in Lua until the editor can express
 // their holder, return type and cancellation semantics.
@@ -74,7 +81,7 @@ func RuleTriggers() []Trigger {
 }
 
 func triggerFor(w When, actions []string) Trigger {
-	t := Trigger{When: w, Actions: slices.Clone(actions), Values: slices.Concat(ruleFacts, totals), Card: slices.Contains(usable, w) || slices.Contains(asked, w)}
+	t := Trigger{When: w, Actions: slices.Clone(actions), Values: slices.Clone(ruleFacts), Card: slices.Contains(usable, w) || slices.Contains(asked, w)}
 	switch w {
 	case onHealthLoss, onEnemyLoss:
 		t.Values = append(t.Values, "health_before", "health_after", "from_aura", "physical", "fire", "poison", "true_damage")
@@ -141,7 +148,7 @@ func (r Rule) inputs(t Trigger) error {
 		return errors.New("use up to eight conditions")
 	}
 	for _, c := range r.Conditions {
-		if !t.supports(c.Value) || !slices.Contains(comparisons, c.Op) || c.Number < 0 || c.Number > 1000000 {
+		if !t.supports(c.Value) || comparisons[c.Op] == nil || c.Number < 0 || c.Number > 1000000 {
 			return fmt.Errorf("invalid condition on %s for %s", c.Value, r.When)
 		}
 	}

@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"maps"
 	"slices"
 	"strings"
 
@@ -44,11 +43,7 @@ var keywords = []meaning{
 
 // EveryKeyword is all of them, in order.
 func EveryKeyword() []Keyword {
-	var all []Keyword
-	for _, k := range keywords {
-		all = append(all, k.word)
-	}
-	return all
+	return project(keywords, func(k meaning) Keyword { return k.word })
 }
 
 // Explain says what a keyword means.
@@ -136,14 +131,10 @@ func readRewordings(d *definition) []rewording {
 }
 
 func (d *definition) rewordings(field string, takes bool) []rewording {
-	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
-	if !ok {
-		return nil
-	}
 	who := map[string][]string{}
-	t.ForEach(func(k, v lua.LValue) { who[k.String()] = d.oneOrMore(field, v) })
+	d.each(field, func(k, v lua.LValue) { who[k.String()] = d.oneOrMore(field, v) })
 	var all []rewording
-	for _, name := range slices.Sorted(maps.Keys(who)) { // because Lua has no order
+	for _, name := range every(who) { // because Lua has no order
 		if !isKeyword(name) {
 			d.fail("there's no keyword called %q", name)
 		}
@@ -158,7 +149,7 @@ func (d *definition) oneOrMore(field string, v lua.LValue) []string {
 	case lua.LString:
 		return []string{string(v)}
 	case *lua.LTable:
-		return d.namesIn(v, field)
+		return d.namesIn(v, field, true)
 	}
 	d.fail("%s should say which cards each keyword is for", field)
 	return nil
@@ -230,11 +221,7 @@ func (c CardKind) Words() Description {
 
 // KeywordNotes explains each of a card's keywords.
 func (c CardKind) KeywordNotes() []Note {
-	var notes []Note
-	for _, w := range c.Keywords {
-		notes = append(notes, Note{Name: w.Name(), Text: w.Explain()})
-	}
-	return notes
+	return project(c.Keywords, func(w Keyword) Note { return Note{Name: w.Name(), Text: w.Explain()} })
 }
 
 // Plainly is everything on a card, for anywhere that can only show text.

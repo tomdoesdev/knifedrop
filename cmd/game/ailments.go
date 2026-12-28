@@ -55,13 +55,12 @@ func (a *app) catches(e sim.Event) {
 	if on == nil || on.died != 0 || a.next == nil {
 		return
 	}
-	auras := aurasIn(*a.next, e.Who)
-	i := slices.IndexFunc(auras, func(each player.Aura) bool { return each.ID == e.Aura })
-	if i < 0 {
+	has := auraByID(aurasIn(*a.next, e.Who), e.Aura)
+	if has == nil {
 		return
 	}
-	a.afflict(on, auras[i])
-	if by := auras[i].By; by != sim.You && a.people[by] != nil && a.guards(*a.next, by) {
+	a.afflict(on, *has)
+	if by := has.By; by != sim.You && a.people[by] != nil && a.guards(*a.next, by) {
 		a.people[by].settle("guard", a.now)
 	}
 }
@@ -81,11 +80,13 @@ func (a *actor) getsOver(from sim.AuraID) {
 	}
 }
 
+func auraByID(auras []player.Aura, id sim.AuraID) *player.Aura {
+	return first(auras, func(a player.Aura) bool { return a.ID == id })
+}
+
 func aurasIn(v player.View, who sim.Subject) []player.Aura {
-	for _, e := range v.Enemies {
-		if e.Num == who {
-			return e.Auras
-		}
+	if foe := enemyIn(v, who); foe != nil {
+		return foe.Auras
 	}
 	if who == sim.You {
 		return v.Auras

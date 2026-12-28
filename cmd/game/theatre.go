@@ -13,8 +13,6 @@ import (
 
 // theatre is everyone on the stage, and everything that's moving.
 type theatre struct {
-	shows map[sim.EventKind]func(*app, sim.Event)
-
 	people  map[sim.Subject]*actor
 	signsAt map[sim.Subject]float64 // how high each plan's hanging
 
@@ -187,11 +185,12 @@ func (a *app) direct(events []sim.Event) {
 
 // show is what you'll see and hear of one thing.
 func (a *app) show(e sim.Event) {
-	if noise := a.noises[e.Kind]; noise != nil {
-		a.then(func() { noise(a, e) })
+	action := playback[e.Kind]
+	if action.sound != nil {
+		a.then(func() { action.sound(a, e) })
 	}
-	if show := a.shows[e.Kind]; show != nil {
-		show(a, e)
+	if action.show != nil {
+		action.show(a, e)
 	}
 }
 
@@ -209,16 +208,14 @@ func (a *app) rolling() {
 // due does whatever it's time for.
 func (a *app) due() {
 	a.clock += a.dt
-	for len(a.beats) > 0 && a.beats[0].at <= a.clock {
-		do := a.beats[0].do
-		a.beats = a.beats[1:]
-		do()
-	}
+	a.playUntil(a.clock)
 }
 
-// playOut does everything that's left at once.
-func (a *app) playOut() {
-	for len(a.beats) > 0 {
+// Skipping drains the same queue without changing the animation clock.
+func (a *app) playOut() { a.playUntil(math.Inf(1)) }
+
+func (a *app) playUntil(until float64) {
+	for len(a.beats) > 0 && a.beats[0].at <= until {
 		do := a.beats[0].do
 		a.beats = a.beats[1:]
 		do()

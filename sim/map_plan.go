@@ -28,11 +28,7 @@ type MapPlan struct {
 	Elite, Camp, Down StopID
 }
 
-// stopWeight is a stop, and how likely it is.
-type stopWeight struct {
-	id     StopID
-	weight int
-}
+type stopWeight = weightedID[StopID]
 
 // The sorts of column.
 type sortOfStop int
@@ -114,10 +110,7 @@ func (t *Travel) join(from, to int) {
 }
 
 func lanesIn(paths [][]int, step int) []int {
-	var all []int
-	for _, p := range paths {
-		all = append(all, p[step])
-	}
+	all := project(paths, func(p []int) int { return p[step] })
 	return slices.Compact(slices.Sorted(slices.Values(all)))
 }
 
@@ -167,7 +160,7 @@ func (v *delver) chooseStops(m MapPlan, s sortOfStop, step, n int) []Stop {
 			all = append(all, Stop{ID: m.Camp})
 		default:
 			loud := (s == loudStop) != (step > 0 && v.chance(m.Mix))
-			all = append(all, Stop{ID: v.oneStop(pickSort(loud, m.Loud, m.Quiet))})
+			all = append(all, Stop{ID: pickWeighted(v, pickSort(loud, m.Loud, m.Quiet))})
 		}
 	}
 	return all
@@ -193,19 +186,6 @@ func pickSort(loud bool, louds, quiets []stopWeight) []stopWeight {
 		return louds
 	}
 	return quiets
-}
-
-func (v *delver) oneStop(from []stopWeight) StopID {
-	total := 0
-	for _, w := range from {
-		total += w.weight
-	}
-	roll := v.luck().IntN(total)
-	i := slices.IndexFunc(from, func(w stopWeight) bool {
-		roll -= w.weight
-		return roll < 0
-	})
-	return from[i].id
 }
 
 func readMapPlan(d *definition) MapPlan {
@@ -234,8 +214,7 @@ func (d *definition) weights(field string) []stopWeight {
 	}
 	var all []stopWeight
 	t.ForEach(func(k, v lua.LValue) {
-		number, _ := v.(lua.LNumber)
-		n, exact := whole(number)
+		n, exact := whole(v)
 		if k.Type() != lua.LTString || !exact || n < 1 {
 			d.fail("%s should be stops with how likely each is, such as { camp = 2 }", field)
 			return

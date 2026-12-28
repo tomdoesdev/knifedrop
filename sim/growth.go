@@ -140,26 +140,44 @@ func withChanges(l *lua.LState, fields, changes *lua.LTable) *lua.LTable {
 	return all
 }
 
-// readWhileUsed reads what a card changes about everything it does, as an aura you only have until
-// it's done.
-func (in *interpreter) readWhileUsed(d *definition, c *CardKind) {
-	for _, own := range d.tables("while_used", "while_used") {
-		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 1, hidden: true}
+// readCardAura gives each star level a private aura. Equipment counts
+// copies separately, while a card's aura lasts only for its play.
+func (in *interpreter) readCardAura(d *definition, c *CardKind, field string) {
+	for _, own := range d.tables(field, field) {
+		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 1, hidden: true, worn: field == "while_worn"}
 		in.readParts(own, &a)
 		own.finish()
-		if a.parts == nil {
+		switch {
+		case a.worn && (len(a.parts) == 0 || a.shuffled() != nil):
+			d.fail("while_worn needs a lasting effect")
+			return
+		case a.worn:
+			a.MaxStacks = 99
+		case a.parts == nil:
 			d.fail("while_used does nothing")
 			return
+		default:
+			checkUsable(d, a)
 		}
-		checkUsable(d, a)
 		a.Text = a.words(1, youHave)
-		in.auras[a.ID], c.own = a, a.ID
+		in.auras[a.ID] = a
 		c.Signs = append(c.Signs, a.signs(&in.content, 1, youHave)...)
-		if c.Text != "" {
-			c.Text += ". "
-		}
-		c.Text += capital(a.Text)
+		c.attach(a)
 	}
+}
+
+// A worn bonus follows the equipment's passive text, before its activation.
+func (c *CardKind) attach(a Aura) {
+	if a.worn {
+		c.Gear.auras = append(c.Gear.auras, AuraStack{Aura: a.ID, Stacks: 1})
+		c.Text += " " + capital(a.Text) + "."
+		return
+	}
+	c.own = a.ID
+	if c.Text != "" {
+		c.Text += ". "
+	}
+	c.Text += capital(a.Text)
 }
 
 // usable is every moment that can come up while you're using a card.

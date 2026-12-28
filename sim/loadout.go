@@ -49,27 +49,21 @@ func (p *Person) Loadout() []Card {
 }
 
 func gearNumbers(gear []Card) []int {
-	var ids []int
-	for _, c := range gear {
-		ids = append(ids, c.Num)
-	}
-	return ids
+	return project(gear, func(c Card) int { return c.Num })
 }
 
 // gearCommands provides the same choices to clients and the legal move list.
 func (p *Person) gearCommands() []Command {
 	var all []Command
 	for _, c := range p.Cards {
-		if c.Kind().Item() {
-			all = append(all, Command{Kind: Merge, Num: c.Num})
+		if !c.Kind().Item() {
+			continue
 		}
-		switch {
-		case !c.Kind().Item():
-		case slices.Contains(p.Worn, c.Num):
-			all = append(all, Command{Kind: Unequip, Num: c.Num})
-		default:
-			all = append(all, Command{Kind: Equip, Num: c.Num})
+		action := Equip
+		if slices.Contains(p.Worn, c.Num) {
+			action = Unequip
 		}
+		all = append(all, Command{Kind: Merge, Num: c.Num}, Command{Kind: action, Num: c.Num})
 	}
 	return all
 }

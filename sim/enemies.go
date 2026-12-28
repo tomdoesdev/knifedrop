@@ -89,11 +89,7 @@ func (e Enemy) MaxHealth() int { return e.kind().health }
 
 // Leaves is what comes of it dying, or nothing.
 func (e Enemy) Leaves() string {
-	var does []string
-	for _, do := range e.kind().leaves {
-		does = append(does, do.lands(loaded))
-	}
-	return strings.Join(does, ", ")
+	return strings.Join(project(e.kind().leaves, func(do deed) string { return do.lands(loaded) }), ", ")
 }
 
 // move is what's on its clock.

@@ -90,6 +90,27 @@ func (in *interpreter) readAura(d *definition) Aura {
 	return a
 }
 
+// passive registers an optional aura under its owner's ID. An owner
+// without any effects (e.g. a keyword-only fragment) needs no aura.
+func (in *interpreter) passive(d, effects *definition, name string) Aura {
+	a := Aura{ID: AuraID(d.id), Name: name, MaxStacks: 1, hidden: d.kind != "adventurer"}
+	in.readParts(effects, &a)
+	if a.parts == nil {
+		return a
+	}
+	if _, taken := in.auras[a.ID]; taken {
+		d.fail("there's already an aura with this ID")
+	}
+	// Classes display their passive as full sentences in the class panel.
+	if d.kind == "class" {
+		a.Text = sentences(a.phrases(1, youHave)).text()
+	} else {
+		a.Text = a.words(1, youHave)
+	}
+	in.auras[a.ID] = a
+	return a
+}
+
 // readParts reads what an aura does. That's its effects, and then anything it does itself.
 func (in *interpreter) readParts(d *definition, a *Aura) {
 	strengths := in.readStrengths(d)
@@ -114,19 +135,14 @@ func (in *interpreter) readParts(d *definition, a *Aura) {
 // readStrengths reads which effects an aura has, and how strong each one is.
 func (in *interpreter) readStrengths(d *definition) map[EffectID]int {
 	strengths := map[EffectID]int{}
-	t, ok := d.get("effects", lua.LTTable).(*lua.LTable)
-	if !ok {
-		return strengths
-	}
-	t.ForEach(func(k, v lua.LValue) {
+	d.each("effects", func(k, v lua.LValue) {
 		id := EffectID(k.String())
-		n, _ := v.(lua.LNumber)
-		strength, ok := whole(n)
+		strength, ok := whole(v)
 		if v == lua.LTrue {
-			strength = 1
+			strength, ok = 1, true
 		}
 		switch {
-		case !slices.ContainsFunc(in.effects, func(e Effect) bool { return e.ID == id }):
+		case !in.hasEffect(id):
 			d.fail("there's no effect called %q", id)
 		case !ok || strength < 1:
 			d.fail("%s should be a whole number, 1 or more, or true", id)
@@ -154,11 +170,7 @@ func checkEndings(d *definition, a Aura) {
 
 // untilNames is everything that can end an aura, for whoever's writing one.
 func untilNames() string {
-	var names []string
-	for _, u := range slices.Sorted(maps.Keys(untils)) {
-		names = append(names, string(u))
-	}
-	return strings.Join(names, ", ")
+	return strings.Join(project(every(untils), func(u Until) string { return string(u) }), ", ")
 }
 
 // checkOutlasts is for an aura that's still there after the fight.
@@ -173,70 +185,48 @@ func checkOutlasts(d *definition, a Aura) {
 	}
 }
 
-// readHooks reads what happens at each moment.
+// readHooks installs every Lua reaction through the same path so that
+// previews and actual play see the same deeds and validate the same names.
 func (in *interpreter) readHooks(d *definition) hooks {
-	h := hooks{on: map[When]hook{}, does: map[When][]deed{}}
+	h := hooks{on: map[When]hook{}, does: map[When][]deed{}, asks: map[When]question[int]{}}
 	for _, k := range moments {
-		do, deeds := in.readHook(d, k, anAura)
-		if do != nil {
-			h.on[k.when], h.does[k.when] = do, deeds
-		}
-		in.promise(d, deeds)
+		in.readReaction(d, &h, k, anAura)
 	}
-	in.readStops(d, &h)
-	in.readShuffles(d, &h)
+	for _, w := range stoppable {
+		in.readReaction(d, &h, momentKind{when: w}, aStop)
+	}
+	in.readReaction(d, &h, momentKind{when: beforeFight, nobody: true}, aStart)
 	h.beforeApplied, h.onlyIf = in.yesOrNo(d, "before_applied"), in.yesOrNo(d, "only_if")
-	h.asks = in.readQuestions(d)
+	for _, when := range asked {
+		if ask := in.howMuch(d, string(when)); ask != nil {
+			h.asks[when] = ask
+		}
+	}
 	if h.onlyIf != nil && !h.reacts() {
 		d.fail("only_if is for something it does at a moment")
 	}
 	return h
 }
 
-// readStops reads what it does to stop something. It has to be a list, so that the rules can tell
-// that it would without doing it.
-func (in *interpreter) readStops(d *definition, h *hooks) {
-	for _, when := range stoppable {
-		do, deeds := in.readHook(d, momentKind{when: when}, aStop)
-		if do == nil {
-			continue
-		}
-		h.on[when], h.does[when] = do, deeds
-		if !h.stops(when) {
-			d.fail("%s has to be a list with stop() in it", when)
-		}
-		in.promise(d, deeds)
-	}
-}
-
-// readShuffles reads which cards it puts in your deck. A script can't, because there's no fight yet.
-func (in *interpreter) readShuffles(d *definition, h *hooks) {
-	do, deeds := in.readHook(d, momentKind{when: beforeFight, nobody: true}, aStart)
-	switch {
-	case do == nil:
+// Stops and pre-fight shuffles must be inspectable without executing a script.
+func (in *interpreter) readReaction(d *definition, h *hooks, k momentKind, of owner) {
+	do, deeds := in.readHook(d, k, of)
+	if do == nil {
 		return
-	case deeds == nil:
-		d.fail("%s has to be a list", beforeFight)
 	}
-	h.on[beforeFight], h.does[beforeFight] = do, deeds
-	in.promise(d, deeds)
+	h.on[k.when], h.does[k.when] = do, deeds
+	switch {
+	case of == aStop && !h.stops(k.when):
+		d.fail("%s has to be a list with stop() in it", k.when)
+	case of == aStart && deeds == nil:
+		d.fail("%s has to be a list", k.when)
+	}
 }
 
 // onlyShuffles is whether all it does is put cards in your deck, so its text can be written
 // from them.
 func (a Aura) onlyShuffles() bool {
 	return len(a.parts) == 1 && len(a.parts[0].on) == 1 && a.parts[0].on[beforeFight] != nil
-}
-
-// readQuestions reads whichever of them it answers.
-func (in *interpreter) readQuestions(d *definition) map[When]question[int] {
-	asks := map[When]question[int]{}
-	for _, when := range asked {
-		if ask := in.howMuch(d, string(when)); ask != nil {
-			asks[when] = ask
-		}
-	}
-	return asks
 }
 
 // yesOrNo reads a script that answers with true or false.
@@ -261,21 +251,12 @@ func (in *interpreter) howMuch(d *definition, field string) question[int] {
 		return nil
 	}
 	return func(f *Fight, who Subject, m moment) int {
-		answer, given := ask(f, f.seen(who), m).(lua.LNumber)
-		n, ok := whole(answer)
-		if !given || !ok || n < 0 {
+		n, ok := whole(ask(f, f.seen(who), m))
+		if !ok || n < 0 {
 			panic(name + ", " + field + ": it has to return a whole number, 0 or more")
 		}
 		return n
 	}
-}
-func (in *interpreter) checkAuras() error {
-	for _, id := range slices.Sorted(maps.Keys(in.auras)) {
-		if err := in.checkAura(in.auras[id]); err != nil {
-			return in.wrong("aura", string(id), ": %v", err)
-		}
-	}
-	return nil
 }
 
 // checkKept makes sure that whatever an aura keeps up is real, and only ends along with it.

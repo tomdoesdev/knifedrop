@@ -70,17 +70,13 @@ func (c *content) checkMetrics(r Rule) error {
 // at evaluation time and can be empty after a move.
 func (m metric) read(f *Fight, event moment) int {
 	if m.kind == "has" || m.kind == "offensive" || m.kind == "defensive" {
-		return flagValue(m.present(f, event.them))
+		return oneIf(m.present(f, event.them))
 	}
 	switch m.subject {
 	case "you":
 		return f.Stacks(You, m.status)
 	case "all":
-		n := 0
-		for _, e := range f.Enemies {
-			n += f.Stacks(e.num, m.status)
-		}
-		return n
+		return f.onEnemies(m.status)
 	case "target":
 		return m.forEnemy(f, event.them)
 	default:

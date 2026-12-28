@@ -14,7 +14,6 @@ type cue []string
 // hearing is what you've heard since the last tick.
 type hearing struct {
 	speaker *speaker // nothing, if it's silent
-	noises  map[sim.EventKind]func(*app, sim.Event)
 	cues    []cue
 	tune    string // the music that's playing
 	before  state
@@ -135,90 +134,19 @@ var ordered = map[sim.CommandKind]string{
 	sim.Equip: "equipped", sim.Unequip: "put_down", sim.TakePath: "path", sim.OpenUp: "found", sim.Imbue: "remembered", sim.Reroll: "slide",
 }
 
-// makingNoise is the sound of each thing that can happen. It starts at the same moment as what you
-// see, so if it has to wait for a fist to land, that's in events.go.
-func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
-	return map[sim.EventKind]func(*app, sim.Event){
-		sim.CardPlayed:    func(a *app, e sim.Event) { a.hear("card"); a.hearCard(e.Card.ID) },
-		sim.ItemUsed:      sounds("equipped"),
-		sim.AbilityUsed:   sounds("rest"),
-		sim.CardCleared:   sounds("discard"),
-		sim.HandDiscarded: sounds("discard"), sim.CardFaded: sounds("discard"),
-		sim.CardEarned:  sounds("earned"),
-		sim.CardAdded:   sounds("bad_card"),
-		sim.Overexerted: sounds("overexert"),
-		sim.PipsLocked:  sounds("locked"),
-
-		sim.EnemyHurt:     func(a *app, e sim.Event) { a.hear(pick(e.Amount >= aLot, "hit_hard", "hit")) },
-		sim.AuraHurt:      func(a *app, e sim.Event) { a.hear("types/"+string(e.Type), pick(e.Who == sim.You, "hurt", "hit")) },
-		sim.EnemyDied:     func(a *app, e sim.Event) { a.hear("killed"); a.hearVoice(e.Who) },
-		sim.EnemyBroken:   sounds("break"),
-		sim.EnemyDelayed:  sounds("delayed"),
-		sim.EnemyLostTurn: sounds("stunned"),
-		sim.EnemyMissed:   sounds("miss"),
-		sim.EnemyPrepared: (*app).hearPrepared,
-		sim.EnemyWoundUp:  sounds("wind_up"),
-		sim.EnemyHealed:   sounds("healed"),
-		sim.EnemyPushed:   sounds("move"),
-		sim.EnemyDragged:  sounds("move"),
-		sim.EnemyMoved:    sounds("move"),
-		sim.EnemyJoined:   sounds("joined"),
-		sim.EnemyRose:     sounds("joined"),
-		sim.HitStopped:    sounds("blocked"),
-		sim.AuraRefused:   sounds("no"),
-
-		sim.PlayerAttacked: (*app).hearSwing,
-		sim.AttackDodged:   (*app).hearSwing,
-
-		sim.BlockGained:     sounds("guard"),
-		sim.BlockKept:       sounds("guard"),
-		sim.Healed:          sounds("healed"),
-		sim.ExertionLowered: sounds("breath"),
-		sim.StrikeLanded:    sounds("strike"),
-		sim.CardPlaced:      sounds("placed"),
-		sim.PlacedMoved:     sounds("placed"),
-		sim.PlacedLost:      sounds("killed"),
-		sim.TurnStarted:     sounds("turn"),
-
-		sim.FightStarted: sounds("fight"),
-		sim.FightEnded: func(a *app, e sim.Event) {
-			if e.Name == string(sim.Won) {
-				a.hear("won")
-			}
-		},
-		sim.KeeperMet:     sounds("keeper"),
-		sim.ThreatRose:    sounds("noticed"),
-		sim.ThreatChanged: louder("threat"),
-		sim.NoiseMade:     louder("threat"),
-
-		sim.CardsOffered:     sounds("memory"),
-		sim.CardChosen:       sounds("card"),
-		sim.SpareKept:        sounds("card"),
-		sim.FragmentsOffered: sounds("remembered"),
-		sim.FragmentFound:    sounds("memory"),
-		sim.NewClass:         sounds("remembered"),
-		sim.MemoriesGained:   sounds("memories"),
-		sim.MemoriesSpent:    sounds("treasure"),
-		sim.CardStarred:      sounds("earned"),
-		sim.CardForgotten:    sounds("discard"),
-		sim.ImbueSlotGained:  sounds("equipped"),
-		sim.Rested:           sounds("rested"),
-		sim.ItemFound:        sounds("found"),
-		sim.SlotGained:       sounds("equipped"),
-		sim.TreasureGathered: sounds("treasure"),
-		sim.CollarFound:      sounds("treasure"),
-		sim.StrainGained:     sounds("bad_card"),
-		sim.StrainRested:     sounds("breath"),
-		sim.Wounded:          sounds("hurt"),
+// A defeat already has its own sound.
+func (a *app) hearVictory(e sim.Event) {
+	if e.Name == string(sim.Won) {
+		a.hear("won")
 	}
 }
 
-func sounds(name string) func(*app, sim.Event) {
+func sounds(name string) eventAction {
 	return func(a *app, _ sim.Event) { a.hear(name) }
 }
 
 // louder is only for when there's more of something, and not for being told there's none.
-func louder(name string) func(*app, sim.Event) {
+func louder(name string) eventAction {
 	return func(a *app, e sim.Event) {
 		if e.Amount > 0 {
 			a.hear(name)

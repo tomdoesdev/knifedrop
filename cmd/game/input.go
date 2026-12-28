@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -79,10 +80,8 @@ func (ptr *pointer) under(x, y float64) *zone {
 // pointedAt is the zone the mouse is in now. A keyword's zone has the same ID as its card's, so this
 // looks for that one first.
 func (ptr *pointer) pointedAt() *zone {
-	for i := range ptr.zones {
-		if z := &ptr.zones[i]; z.id == ptr.hot && z.tag == ptr.tag {
-			return z
-		}
+	if z := first(ptr.zones, func(z zone) bool { return z.id == ptr.hot && z.tag == ptr.tag }); z != nil {
+		return z
 	}
 	return named(ptr.zones, ptr.hot)
 }
@@ -90,12 +89,26 @@ func (ptr *pointer) pointedAt() *zone {
 func (ptr *pointer) named(id string) *zone { return named(ptr.last, id) }
 
 func named(zones []zone, id string) *zone {
-	for i := range zones {
-		if zones[i].id == id {
-			return &zones[i]
-		}
+	return first(zones, func(z zone) bool { return z.id == id })
+}
+
+// Return the actual entry so callers can update the displayed state.
+func first[T any](all []T, matches func(T) bool) *T {
+	if i := slices.IndexFunc(all, matches); i >= 0 {
+		return &all[i]
 	}
 	return nil
+}
+
+// shortcut consumes at most one action per frame.
+func (a *app) shortcut(actions map[ebiten.Key]func()) bool {
+	for key, do := range actions {
+		if a.pressed(key) {
+			do()
+			return true
+		}
+	}
+	return false
 }
 
 // playbackInput consumes the skip before it can start a click or drag. Discard
@@ -177,12 +190,7 @@ func (a *app) release(z *zone) {
 }
 
 func (a *app) pressed(k ebiten.Key) bool {
-	for _, each := range a.in.keys {
-		if each == k {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(a.in.keys, k)
 }
 
 // read is the real mouse and keyboard.

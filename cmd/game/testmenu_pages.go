@@ -42,9 +42,8 @@ func (a *app) testGear(p pen) {
 // addGear puts it on too, if you can.
 func (a *app) addGear(c player.DeckCard) {
 	a.cheat(sim.Cheat{Do: sim.CheatCard, ID: string(c.ID), To: c.Stars}, "Added "+c.Name)
-	i := slices.IndexFunc(a.view.Pack, func(piece player.Card) bool { return piece.ID == c.ID && piece.Playable })
-	if i >= 0 {
-		a.do(sim.Command{Kind: sim.Equip, Num: a.view.Pack[i].Num})
+	if gear := first(a.view.Pack, func(piece player.Card) bool { return piece.ID == c.ID && piece.Playable }); gear != nil {
+		a.do(sim.Command{Kind: sim.Equip, Num: gear.Num})
 		a.hurry()
 	}
 }
@@ -57,12 +56,6 @@ func (a *app) testGrid(p pen, all []player.DeckCard, do func(player.DeckCard)) {
 		c := some[i]
 		a.gridCard(p, "test "+string(c.ID), deckFace(c), x+testBox.w/across/2, y, k, 1, about(c), func() { do(c) })
 	})
-}
-
-func about(c player.DeckCard) func() *tip {
-	return func() *tip {
-		return describing(c.Name, c.Text, c.Words, c.Notes, c.Super, "From: "+c.From)
-	}
 }
 
 // testRow is something with a name and what it does.
@@ -130,11 +123,10 @@ func (a *app) testAuras(p pen) {
 }
 
 func (a *app) has(id sim.AuraID) (have bool, stacks int) {
-	i := slices.IndexFunc(a.view.Auras, func(each player.Aura) bool { return each.ID == id })
-	if i < 0 {
-		return false, 0
+	if aura := auraByID(a.view.Auras, id); aura != nil {
+		return true, aura.Stacks
 	}
-	return true, a.view.Auras[i].Stacks
+	return false, 0
 }
 
 // testOwn changes the cards you have.
@@ -149,9 +141,8 @@ func (a *app) testOwn(p pen) {
 		}
 		a.gridCard(p, fmt.Sprintf("mine %d", c.Num), deckFace(c.DeckCard), x+85, y, k, 1, about(c.DeckCard), func() { a.about = c.Num })
 	})
-	i := slices.IndexFunc(some, func(c player.Own) bool { return c.Num == a.about })
-	if i >= 0 && a.view.Between {
-		a.changing(p, some[i])
+	if c := first(some, func(c player.Own) bool { return c.Num == a.about }); c != nil && a.view.Between {
+		a.changing(p, *c)
 	}
 }
 

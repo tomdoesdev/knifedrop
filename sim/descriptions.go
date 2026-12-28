@@ -216,7 +216,7 @@ func describeValue(key string, s Sign) Description {
 		if n == 0 {
 			n = pushRanks
 		}
-		return Description{{Text: rankDistance(n)}}
+		return Description{{Text: plural("rank")(n)}}
 	case "discount":
 		return quantityWords(-s.N, SignExerting, "exertion")
 	case "recover":
@@ -350,10 +350,7 @@ func (s Span) aimed(hits []int) Span {
 	if !slices.ContainsFunc(hits[1:], func(n int) bool { return n != hits[len(hits)-1] }) {
 		return s
 	}
-	var numbers []string
-	for _, hit := range hits {
-		numbers = append(numbers, strconv.Itoa(hit))
-	}
+	numbers := project(hits, strconv.Itoa)
 	s.Text = strings.Join(numbers, "+")
 	return s
 }
