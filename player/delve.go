@@ -106,6 +106,8 @@ type Ahead struct {
 	Prizes []Prize       `json:"prizes"`
 
 	Memories int `json:"memories"` // that it would bring back
+
+	Unknown bool `json:"unknown,omitempty"` // a rule is broken, so nothing else here means anything
 }
 
 // Prize is what you'd get for one, but never exactly what's in it.

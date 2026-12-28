@@ -5,6 +5,7 @@ package headless
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -116,8 +117,13 @@ func (p *Playing) start(l Line) (err error) {
 		}
 		p.Run, p.Seed = sim.SingleFight(f), l.Setup.Seed
 	case l.Load != nil:
-		p.Seed = l.Load.Seed
-		p.Run, p.Said, err = l.Load.Continue(p.catalog)
+		// A save between fights can carry on with other content. The moves
+		// recorded after it can't, because they'd go differently.
+		r, said, err := l.Load.Continue(p.catalog)
+		if err = cmp.Or(err, p.catalog.CheckReplay(l.Load.Rules, l.Load.Content)); err != nil {
+			return err
+		}
+		p.Run, p.Said, p.Seed = r, said, l.Load.Seed
 	default:
 		setup, err := l.runSetup(p.catalog)
 		if err != nil {

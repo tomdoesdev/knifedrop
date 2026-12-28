@@ -108,11 +108,13 @@ The [client](../cmd/game/events.go) schedules animation and sound from combat ev
 
 The graphical client uses `Session.Frame()` to defer extra target forecasts. Call `Card.Inspect()` on the hand entry before reading all its targets. It finishes the forecasts once against the public fight frozen for that frame. `Session.View()` returns the complete projection for scripts and the terminal.
 
+If a rule breaks during a preview, a [guard](../player/guard.go) shows that result as unknown and keeps the rest of the view. The session prints each problem once. If you then play the card and it breaks for real, the session stops and keeps the save from before that move. `player.Look` and `player.Frame` have no guard, so tests and scenarios still fail on a broken rule.
+
 [Scenes](../cmd/game/scenes.go) own selections and animation updates. The top [panel](../cmd/game/panels.go) gets input first. Switching scenes retires the previous frame’s pointer callbacks.
 
-Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/save_test.go) replays accepted commands against the compiled Lua program. Changing that program can invalidate the save. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
+Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/save_test.go) replays accepted commands against the compiled Lua program. Changing that program stops you from resuming that fight. Between fights there are no moves to replay, so you can carry on as long as everything in the save still exists. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
 
-Save layout, simulation rules, compiled gameplay and prepared artwork have separate revisions. [Saves and recordings](../sim/save.go) require the current rules and compiled gameplay revisions, even before the first move. Saves also require the current layout. Editing artwork leaves all three revisions intact.
+Save layout, simulation rules, compiled gameplay and prepared artwork have separate revisions. [Recordings, and saves made during a fight](../sim/save.go), require the current rules and compiled gameplay revisions, even before the first move. A save made between fights requires the current rules, but not the same gameplay. Its new recording uses the gameplay it was resumed with. Every save requires the current layout. Editing artwork leaves all three revisions intact.
 
 ## Measure the graphical client
 

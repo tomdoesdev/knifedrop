@@ -157,7 +157,7 @@ func (a *combatScene) totals(p pen) {
 		then = forecast.Turn.Coming
 	}
 	for i := range rungs {
-		if forecast.Uncertain && i == 0 {
+		if i == 0 && a.unsure(forecast) {
 			p.carved(44, youAt, a.rung(i), 4, cream, ink, "?")
 			continue
 		}
@@ -167,6 +167,11 @@ func (a *combatScene) totals(p pen) {
 			p.crossed(youAt-w/2-16, y, pick(i == 0, 34.0, 28), fmt.Sprint(was))
 		}
 	}
+}
+
+// unsure is whether this turn depends on a hidden draw, or on a rule that's broken.
+func (a *combatScene) unsure(then sim.Aftermath) bool {
+	return then.Uncertain || then.Turn == nil && a.view.Unknown
 }
 
 // A resolved turn can end the fight, leaving no later attacks to show.

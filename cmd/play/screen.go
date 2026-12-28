@@ -134,6 +134,8 @@ func (s screen) locked() {
 // stopping is what ending your turn now would do to your health.
 func (s screen) stopping() {
 	switch {
+	case s.v.Unknown:
+		s.say("Nobody can tell what happens if you end your turn now")
 	case s.v.Dies:
 		s.say("Warning: if you end your turn now, you die")
 	case s.v.Loses > 0:
