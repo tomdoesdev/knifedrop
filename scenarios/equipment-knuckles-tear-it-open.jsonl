@@ -1,0 +1,7 @@
+{"note":"With 3 stars, Debug Knuckles can deal all the damage left in an enemy's Bleeding at once. It ends the Bleeding, and unlike Bleeding, it can break a move. It isn't one of your attacks, so it doesn't leave them bleeding again."}
+{"setup":{"seed":1,"hand":["debug_three_hits"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block"],"equipped":["debug_knuckles"],"grown":[{"card":"debug_knuckles","upgrades":2}],"enemies":[{"id":"debug_ogre","at":"r1","auras":{"bleeding":24}},{"id":"debug_ogre","at":"r2","auras":{"bleeding":4}}]}}
+{"expect":{"charges":[1],"item":true}}
+{"play":"debug_three_hits","at":"r1","expect":{"enemies":[{"at":"r1","auras":{"bleeding":30}},{"at":"r2","auras":{"bleeding":4}}]}}
+{"activate":"debug_knuckles","at":"r1","expect":{"enemies":[{"at":"r1","health":13,"auras":{},"plan":"off balance, and starts again next turn"},{"at":"r2","health":46,"auras":{"bleeding":4}}],"charges":[0],"item":false}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":13},{"at":"r2","health":44}]}}
+{"activate":"debug_knuckles","at":"r2","fails":"no charges left"}

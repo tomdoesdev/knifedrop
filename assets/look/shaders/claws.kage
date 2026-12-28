@@ -1,0 +1,25 @@
+//kage:unit pixels
+
+package main
+
+// Three nails, one just after another. cmd/game/flares.go says what custom is.
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t := vec2(1-custom.x*2, custom.y), custom.z
+	out := vec4(0)
+	for i := 0; i < 3; i++ {
+		n := float(i) - 1
+		// Along each cut, and how far to the side of it. They bend a little.
+		q := vec2((p.x-p.y)*.7071, (p.x+p.y)*.7071)
+		k := (q.y + .8) / 1.6
+		side := q.x - n*.27 - (k-.5)*(k-.5)*.45*(1+n*.2) + .06
+		head, tail := t*3.4-float(i)*.22, t*2.1-.8-float(i)*.12
+		if k < 0 || k > 1 || k > head || k < tail {
+			continue
+		}
+		thick := .055 * sin(3.14159*k) * (1 - t*.5)
+		cut := 1 - smoothstep(thick*.45, thick+.002, abs(side))
+		out += (vec4(color.a)*cut*.8 + color*(cut+exp(-abs(side)*20)*.35*sin(3.14159*k))) * (1 - smoothstep(.5, 1, t))
+	}
+	return out
+}

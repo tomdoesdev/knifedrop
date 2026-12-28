@@ -39,24 +39,32 @@ enemy {
 -- These are the ones who've been dead for a while, and each has a job: two to hold the front,
 -- and two worth getting to at the back.
 
--- Get past it, or get rid of it, to hurt whoever's behind.
+-- It yells, and guards whoever's worth the most. Then it gets a slow swing ready. Break that, and the
+-- guard goes too.
 enemy {
-  id = "skeleton_warrior", name = "Skeleton Warrior", health = 15, auras = { "taunting" },
+  id = "skeleton_warrior", name = "Skeleton Warrior", health = 15,
   plan = {
-    { damage = 6, front = true },
-    { damage = 11, front = true, turns = 2, breaks = 12, winds_up = "raises its sword" },
+    { name = "taunt", prepare = "taunts you", on_land = { guard("guard") } },
+    { name = "swing", damage = 11, front = true, turns = 2, breaks = 12, winds_up = "raises its sword" },
+    { name = "hit", damage = 6, front = true },
   },
+  choose = function(game, me)
+    if me.last == "taunt" or me.last == "hit" and not game:can_guard(me) then return "swing" end
+    if game:can_guard(me) and not game:is_guarding(me) then return "taunt" end
+    return "hit"
+  end,
 }
 
--- Nobody can protect anyone while they're off balance or losing a turn. So break its move or Stun it,
--- and you open up everyone behind.
+-- How much of a hit the guard stops, as a percentage, and how many turns it holds. The turn it yells on
+-- is one of them, so 3 covers all of its slow swing.
+local stops, holds = 75, 3
 effect {
-  id = "sheltering", name = "Sheltering",
-  text = "hits on anyone behind it do {n}% less damage, unless it's off balance or Stunned",
-  before_hit_behind = function(game, me, hit) return math.floor(hit.size * hit.amount / 100) end,
-  signs = { "others > block" },
+  id = "guard", name = "Guard",
+  text = "hits on it do {n}% less damage. Defeat, Stun or break the move of whoever’s guarding it to end this",
+  before_hit = function(game, me, hit) return math.floor(hit.size * hit.amount / 100) end,
+  signs = { "hurt > block" },
 }
-aura { id = "taunting", name = "Taunting", effects = { sheltering = 75 } }
+aura { id = "guard", name = "Guard", lasts = holds, ends = "guard", effects = { guard = stops } }
 
 enemy {
   id = "skeleton_brute", name = "Skeleton Brute", health = 24,
@@ -68,7 +76,7 @@ enemy {
 
 -- Break it, or everyone else gets put back together.
 enemy {
-  id = "skeleton_mage", name = "Skeleton Mage", health = 11,
+  id = "skeleton_mage", name = "Skeleton Mage", health = 11, worth = 4,
   plan = {
     { prepare = "chants over the bones", back = true, turns = 2, breaks = 10, winds_up = "gathers a cold light", on_land = { apply_others("mending", 3, 2) } },
     { damage = 5, back = true, on_hurting = { gain("vulnerability", 3, "hit") } },
@@ -76,7 +84,7 @@ enemy {
 }
 
 enemy {
-  id = "archer", name = "Skeleton Archer", health = 16,
+  id = "archer", name = "Skeleton Archer", health = 16, worth = 3,
   plan = {
     { damage = 6, back = true },
     { damage = 14, back = true, turns = 2, breaks = 13, winds_up = "takes aim" },
@@ -86,7 +94,7 @@ enemy {
 -- Every other enemy hits harder, for as long as this one lives. Break its drumming or Stun it, and
 -- they lose that until it recovers. When it stops for good, it throws them off.
 enemy {
-  id = "drummer", name = "Drummer", health = 16, fixed_start = true, on_death = { apply_others("vulnerability", 3, "hit") },
+  id = "drummer", name = "Drummer", health = 16, worth = 3, fixed_start = true, on_death = { apply_others("vulnerability", 3, "hit") },
   plan = {
     { prepare = "beats a drum", turns = 2, breaks = 10, winds_up = "raises its drumsticks", on_land = { apply_others("fierce", 2, "death") } },
     { damage = 5 },
@@ -95,7 +103,7 @@ enemy {
 
 -- Leave this one alone, and there's always another Skeleton Warrior.
 enemy {
-  id = "gravedigger", name = "Gravedigger", health = 22, fixed_start = true,
+  id = "gravedigger", name = "Gravedigger", health = 22, worth = 2, fixed_start = true,
   plan = {
     { prepare = "digs up a grave", turns = 2, breaks = 17, winds_up = "starts digging", on_land = { summon("skeleton_warrior") } },
     { damage = 6, on_hurting = { gain("vulnerability", 1, "rest") } },

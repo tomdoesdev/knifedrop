@@ -1,0 +1,26 @@
+//kage:unit pixels
+
+package main
+
+// Something hitting hard: a star with uneven points, and a ring going out from it.
+// cmd/game/flares.go says what custom is.
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, custom.y), custom.z, custom.w
+	r, a := length(p), atan2(p.y, p.x)
+	out := 1 - pow(1-t, 3)
+
+	// Each point is as long as its own number says, and thinner the further out it goes.
+	const points = 11
+	k := (a/6.28318 + .5 + hash(seed)) * points
+	long := (.35 + .6*hash(mod(floor(k), points)+seed*3)) * (.35 + .65*out)
+	thin := abs(fract(k)-.5) * 2
+	star := (1 - smoothstep(.72, 1, r/long+thin*.9)) * (1 - smoothstep(.25, .75, t))
+	core := exp(-r*r*(14+t*60)) * (1 - t)
+
+	far := abs(r - .1 - out*.72)
+	ring := (1 - smoothstep(0, .05*(1-t)+.004, far)) * (1 - t) * .8
+	return (vec4(color.a)*(core*1.2+star*.55) + color*(star+ring+core)) * (1 - smoothstep(.88, 1, r))
+}

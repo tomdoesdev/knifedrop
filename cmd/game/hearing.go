@@ -156,7 +156,7 @@ func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
 		sim.EnemyDelayed:  sounds("delayed"),
 		sim.EnemyLostTurn: sounds("stunned"),
 		sim.EnemyMissed:   sounds("miss"),
-		sim.EnemyPrepared: sounds("cast"),
+		sim.EnemyPrepared: (*app).hearPrepared,
 		sim.EnemyWoundUp:  sounds("wind_up"),
 		sim.EnemyHealed:   sounds("healed"),
 		sim.EnemyPushed:   sounds("move"),
@@ -171,6 +171,7 @@ func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
 		sim.AttackDodged:   (*app).hearSwing,
 
 		sim.BlockGained:     sounds("guard"),
+		sim.BlockKept:       sounds("guard"),
 		sim.Healed:          sounds("healed"),
 		sim.ExertionLowered: sounds("breath"),
 		sim.StrikeLanded:    sounds("strike"),
@@ -192,9 +193,10 @@ func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
 
 		sim.CardsOffered:     sounds("memory"),
 		sim.CardChosen:       sounds("card"),
+		sim.SpareKept:        sounds("card"),
 		sim.FragmentsOffered: sounds("remembered"),
 		sim.FragmentFound:    sounds("memory"),
-		sim.SecondClass:      sounds("remembered"),
+		sim.NewClass:         sounds("remembered"),
 		sim.MemoriesGained:   sounds("memories"),
 		sim.MemoriesSpent:    sounds("treasure"),
 		sim.CardStarred:      sounds("earned"),
@@ -224,12 +226,27 @@ func louder(name string) func(*app, sim.Event) {
 	}
 }
 
+// hearChain is someone in the cell getting up. Sitting back down is quiet, because someone else gets
+// up at the same time.
+func (a *app) hearChain(up bool) {
+	if up {
+		a.hear("chain")
+	}
+}
+
+// hearLamp is a lamp in the cell coming on. It goes out without a sound.
+func (a *app) hearLamp(lit bool) {
+	if lit {
+		a.hear("lantern")
+	}
+}
+
 // aLot is how much damage sounds like it.
 const aLot = 8
 
 // hearCard is a card's own sound, or how you move for it.
 func (a *app) hearCard(id sim.CardID) {
-	a.hear("cards/"+string(id), a.kit.look.Sound(a.moved(id).Swing(0)))
+	a.hear("cards/"+string(id), a.kit.look.Sound(a.clip(a.playing(id), 0)))
 }
 
 // hearVoice is whoever that was. Everyone who can be beaten has a sound of their own.
@@ -237,6 +254,17 @@ func (a *app) hearVoice(who sim.Subject) {
 	if foe := a.foe(who); foe != nil {
 		a.hear("people/" + string(foe.ID))
 	}
+}
+
+// hearPrepared is an enemy doing something that isn't an attack. Some of them have their own sound.
+func (a *app) hearPrepared(e sim.Event) {
+	if foe := a.foe(e.Who); foe != nil {
+		shows := a.kit.look.Shown(a.kit.look.Prepares(string(foe.ID)), 0)
+		if effect, ok := a.kit.look.Effect(shows.Self); ok && effect.Sound != "" {
+			return // you'll hear that instead
+		}
+	}
+	a.hear("cast")
 }
 
 func (a *app) hearSwing(e sim.Event) {

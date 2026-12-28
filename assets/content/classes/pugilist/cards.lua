@@ -16,8 +16,8 @@ card {
 
 card {
   id = "sidestep", class = "pugilist", name = "Sidestep", cost = 1,
-  description = "Swap the target with the front enemy. Gain Protection {protection}.",
-  on_use = { step_past(), gain("protection", 2, 1) },
+  description = "Swap the target with the front enemy even if Immobilized. Apply Immobilized.",
+  on_use = { step_past("allow_immobilized"), apply("immobilized", { target = "selected" }) },
   stars = {
     { on_use = { step_past(), gain("protection", 4, 1) } },
     { description = "Swap the target with the front enemy. Gain Protection {protection}. Draw {draw}.",
@@ -27,8 +27,8 @@ card {
 
 card {
   id = "dazing_headbutt", class = "pugilist", name = "Dazing Headbutt", cost = 2,
-  description = "Deal {damage}.\nGain Protection {protection}.",
-  on_use = { damage(3), gain("protection", 4, 1) },
+  description = "Deal {damage}. Push it back 1 rank even if Immobilized.",
+  on_use = { damage(5), push(1, "allow_immobilized") },
   stars = {
     { on_use = { damage(5), gain("protection", 5, 1) } },
     { description = "Deal {damage}. Delay the target's attack.\nGain Protection {protection}.",
@@ -51,11 +51,11 @@ card {
   id = "jab", class = "pugilist", name = "Jab", cost = 2,
   description = "Deal {damage}. Gain Fierce {fierce}.",
   critical = "Draw {bonus}.",
-  on_use = { damage(5), gain("fierce", 1, 1) },
+  on_use = { damage(5), gain("fierce", 2, 1) },
   range = { 1, 2 }, in_range = { draw_bonus(1) },
   stars = {
     { on_use = { damage(7), gain("fierce", 1, 1) } },
-    { description = "Deal {damage}. Gain Fierce {fierce}. Your next attack this turn happens twice.",
+    { description = "Deal {damage}. Gain Fierce {fierce}. This turn, repeat your next attack.",
       on_use = { damage(7), gain("fierce", 1, 1), gain("one_two") } },
   },
 }
@@ -119,7 +119,7 @@ card {
 }
 
 card {
-  id = "feint", class = "pugilist", name = "Feint", cost = 1,
+  id = "feint", class = "pugilist", name = "Feint", cost = 2,
   description = "Delay the target's attack by 1 turn.",
   on_use = { delay() },
 }

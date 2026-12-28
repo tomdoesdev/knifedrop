@@ -24,19 +24,20 @@ type builder struct {
 
 // page is what the page needs to start.
 type page struct {
-	Cards    []card             `json:"cards"`
-	Deeds    []deedKind         `json:"deeds"`
-	Auras    []aura             `json:"auras"`
-	From     []giver            `json:"from"` // the classes that a new card could be for
-	Prices   map[string][]price `json:"prices"`
-	Decks    decksPage          `json:"decks"`
-	Classes  []class            `json:"classes"`
-	Effects  []effect           `json:"effects"` // that could always be true of a class
-	Moments  []momentKind       `json:"moments"`
-	Keywords []keyword          `json:"keywords"`
-	Added    string             `json:"added,omitempty"`
-	Needs    string             `json:"needs,omitempty"` // the picture that a new card should have
-	Old      bool               `json:"old,omitempty"`   // the project's code is newer than this app
+	Cards     []card             `json:"cards"`
+	Reactions []deedKind         `json:"reactions"`
+	Deeds     []deedKind         `json:"deeds"`
+	Auras     []aura             `json:"auras"`
+	From      []giver            `json:"from"` // the classes that a new card could be for
+	Prices    map[string][]price `json:"prices"`
+	Decks     decksPage          `json:"decks"`
+	Classes   []class            `json:"classes"`
+	Effects   []pickerOption     `json:"effects"` // that could always be true of a class
+	Moments   []momentKind       `json:"moments"`
+	Keywords  []keyword          `json:"keywords"`
+	Added     string             `json:"added,omitempty"`
+	Needs     string             `json:"needs,omitempty"` // the picture that a new card should have
+	Old       bool               `json:"old,omitempty"`   // the project's code is newer than this app
 }
 
 type card struct {
@@ -65,7 +66,7 @@ type face struct {
 	Missing  []budget.Price  `json:"missing,omitempty"` // what needs a price first. A card that's meant to break the budget doesn't
 }
 
-// keyword is one you can tick on a card.
+// keyword is a tag the card builder can offer.
 type keyword struct {
 	ID   sim.Keyword `json:"id"`
 	Name string      `json:"name"`
@@ -128,7 +129,7 @@ func (b *builder) everything() (*page, error) {
 	if wrong != nil {
 		return nil, wrong
 	}
-	p := &page{Deeds: deedKinds, Auras: auras(), From: givers(), Decks: b.decks(prices), Moments: momentKinds, Keywords: keywords(), Old: isOld(b.prices())}
+	p := &page{Reactions: reactionKinds, Deeds: deedKinds, Auras: auras(), From: givers(), Decks: b.decks(prices), Moments: momentKinds, Keywords: keywords(), Old: isOld(b.prices())}
 	p.Prices, err = b.everyPrice()
 	p.Classes, wrong = b.classes()
 	p.Effects = effects(b.files())

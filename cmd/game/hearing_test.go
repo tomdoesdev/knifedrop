@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"io"
 	"math"
 	"os"
@@ -40,7 +41,7 @@ func (a *app) checkCues(t *testing.T, lib *library) {
 }
 
 func TestEverythingMakesASound(t *testing.T) {
-	a := newTestApp(t)
+	a := fighting(t, `"hand":[],"enemies":[{"id":"debug_rat","at":"r1"}]`)
 	lib := newLibrary(t)
 	for kind, noise := range a.noises {
 		noise(a, sim.Event{Kind: kind, Amount: 1, Card: sim.Card{ID: "debug_hit"}, Type: sim.TrueDamage})
@@ -66,10 +67,27 @@ func TestEverythingMakesASound(t *testing.T) {
 	a.checkCues(t, lib)
 }
 
+// Whoever you are, and whatever you do, there's a sound for how you move.
+func TestEveryMovementMakesASound(t *testing.T) {
+	a := fighting(t, `"hand":[],"enemies":[{"id":"debug_rat","at":"r1"}]`)
+	lib, l := newLibrary(t), a.kit.look
+	for word := range l.Movements() {
+		clip := l.Clip(a.you().puppet, word)
+		a.hear(l.Sound(clip))
+		if f, ok := l.Finisher("", clip); ok {
+			a.hear(l.Sound(cmp.Or(f.Each.Swing, clip)))
+			a.hear(l.Sound(cmp.Or(f.Last.Swing, clip)))
+		}
+	}
+	a.checkCues(t, lib)
+}
+
 // Nothing in the folder is left over from something that's gone.
 func TestSoundsBelongToSomething(t *testing.T) {
-	newTestApp(t)
 	known := map[string]bool{}
+	for _, e := range newTestApp(t).kit.look.Effects() {
+		known[e.Sound] = true
+	}
 	namedAfter(known, "cards/", sim.EveryCard())
 	namedAfter(known, "auras/", sim.EveryAura())
 	namedAfter(known, "people/", sim.EveryEnemy())
@@ -92,7 +110,7 @@ func namedAfter[ID ~string](known map[string]bool, folder string, ids []ID) {
 func gameCode(t *testing.T) string {
 	t.Helper()
 	all := []string{}
-	for _, name := range []string{"hearing", "app", "events"} {
+	for _, name := range []string{"hearing", "app", "events", "escape"} {
 		b, err := os.ReadFile("cmd/game/" + name + ".go")
 		if err != nil {
 			t.Fatal(err)

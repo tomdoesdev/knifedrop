@@ -57,16 +57,9 @@ func TestReadableCards(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, id := range sim.EveryCard() {
-		c := id.Kind()
-		f := face{Words: c.Description, Critical: c.Critical, Frame: string(c.Shape()), Range: c.Range, Calls: c.Calls(), Uses: c.Charges}
-		if len(f.Range) > 0 {
-			l := k.criticalLayout(f)
-			checkReadable(t, id, l.base)
-			checkReadable(t, id, l.extra)
-			continue
+		for stars := 1; stars <= id.Kind().MostStars(); stars++ {
+			checkFace(t, k, id, id.AtStars(stars))
 		}
-		body, _ := k.cardLayout(f)
-		checkReadable(t, id, body)
 	}
 }
 
@@ -121,6 +114,20 @@ func captionText(body descriptionLines) string {
 		}
 	}
 	return strings.Join(terms, " ")
+}
+
+// checkFace is one card with some stars, which can say more than it did with fewer.
+func checkFace(t *testing.T, k *kit, id sim.CardID, c sim.CardKind) {
+	t.Helper()
+	f := face{Words: c.Description, Critical: c.Critical, Frame: string(c.Shape()), Range: c.Range, Calls: c.Calls(), Uses: c.Charges}
+	if len(f.Range) > 0 {
+		l := k.criticalLayout(f)
+		checkReadable(t, id, l.base)
+		checkReadable(t, id, l.extra)
+		return
+	}
+	body, _ := k.cardLayout(f)
+	checkReadable(t, id, body)
 }
 
 // Both halves of a positional card must fit without hiding a line.

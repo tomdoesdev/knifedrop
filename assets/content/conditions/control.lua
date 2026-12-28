@@ -23,6 +23,19 @@ aura {
   effects = { helpless = true },
 }
 
+-- Reapplying extends the time left. Stability prevents this status.
+effect {
+  id = "pinned", name = "Immobilized", bad = true,
+  text = "can’t move, dodge or use actions that require movement. Blocks forced movement unless the action allows it",
+  before_step = { stop() },
+  signs = { "no step" },
+  before_applied = function(game, who) return not game:has(who, "unshaken") end,
+}
+aura {
+  id = "immobilized", name = "Immobilized", lasts = 1, more = "lasts_longer",
+  effects = { pinned = true },
+}
+
 effect {
   id = "exposed", name = "Exposed", bad = true,
   text = "takes {n} more damage from hits",

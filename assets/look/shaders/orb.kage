@@ -1,0 +1,36 @@
+//kage:unit pixels
+
+package main
+
+// Something thrown or cast, on its way to someone, with a tail behind it.
+// cmd/game/flares.go says what custom is.
+
+var Long float  // how many times longer the box is than it's wide
+var Lands float // how far through it is when it gets there
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+func noise(p vec2) float {
+	i, f := floor(p), fract(p)
+	f = f * f * (3 - 2*f)
+	at := i.x + i.y*57
+	return mix(mix(hash(at), hash(at+1), f.x), mix(hash(at+57), hash(at+58), f.x), f.y)
+}
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	t, seed := custom.z, custom.w
+	p := vec2(custom.x*Long*2, custom.y) // both in half widths of the box
+	k := t / max(Lands, .001)
+	at := vec2(mix(.4, Long*2-.4, min(1, k)), -sin(min(1, k)*3.14159)*.25)
+	away := p - at
+	gone := 1 - smoothstep(1, 1.25, k)
+
+	r := length(away) + (noise(away*6+vec2(-t*30, seed))-.5)*.12
+	core := 1 - smoothstep(.13, .19, r)
+	body := 1 - smoothstep(.2, .34, r)
+	back := -away.x / 2.6 // how far behind it, as a share of the tail
+	wide := .24 * (1 - back) * step(0, back) * step(back, 1)
+	wave := (noise(vec2(p.x*2.4+t*22, seed))-.5)*.3*back
+	tail := (1 - smoothstep(wide*.4, wide+.002, abs(away.y+wave))) * step(0, back) * (1 - back)
+	return (vec4(color.a)*core + color*(body*.9+tail*.8+exp(-r*4)*.35)) * gone * (1 - smoothstep(.85, 1, abs(p.y)))
+}

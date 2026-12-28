@@ -9,7 +9,7 @@ import (
 
 // RunVersion changes when a save or a recorded seed would produce a different
 // run, including changes to command numbers and the order of dungeon deals.
-const RunVersion = 22
+const RunVersion = 25
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -91,7 +91,7 @@ func (s Save) Continue() (*Run, []Event, error) {
 // replay rejects commands that escape the saved fight.
 func (r *Run) replay(actions []Command) error {
 	for i, c := range actions {
-		if c.Kind < PlayCard || c.Kind >= Equip {
+		if !c.Kind.inFight() {
 			return errors.New("invalid combat command in save")
 		}
 		if _, err := r.Apply(c); err != nil || r.Fight.Outcome != Ongoing {
@@ -100,6 +100,9 @@ func (r *Run) replay(actions []Command) error {
 	}
 	return nil
 }
+
+// inFight is whether you could do it during a fight.
+func (k CommandKind) inFight() bool { return k == Cheating || k >= PlayCard && k < Equip }
 
 // check looks for anything this version of the game doesn't have. Numbers that
 // have changed since are fine, because a save holds how things stand, and not
@@ -133,7 +136,7 @@ func (s Save) checkYou() error {
 	for _, l := range you.Lasting {
 		auras = append(auras, l.Aura)
 	}
-	return cmp.Or(needs("an aura", auras), you.checkCopies())
+	return cmp.Or(needs("an aura", auras), you.checkCopies(), you.checkSpares())
 }
 
 // checkGrowth makes sure that everything you've done to a card is something you could have done.
@@ -148,7 +151,7 @@ func (p *Person) checkGrowth() error {
 		}
 		fragments = append(fragments, c.Fragment)
 	}
-	return cmp.Or(needs("a memory fragment", unlessNone(fragments)), needs("a class", unlessNone([]ClassID{p.Class, p.Second})))
+	return cmp.Or(needs("a memory fragment", unlessNone(fragments)), needs("a class", unlessNone([]ClassID{p.Class})))
 }
 
 // unlessNone leaves out the empty ones.
@@ -259,7 +262,7 @@ func (d *Delve) checkFound() error {
 
 // checkOffers verifies every queued reward, including those after the current choice.
 func checkOffers(offers []Found, choosing bool) error {
-	if choosing && len(offers) == 0 {
+	if choosing && (len(offers) == 0 || offers[0].size() == 0) {
 		return errors.New("this save has nothing to choose from")
 	}
 	for _, found := range offers {

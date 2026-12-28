@@ -7,7 +7,8 @@ import (
 )
 
 // criticalLayout gives the two effects separate space so the divider stays
-// level across the hand. Leave room for counters and the tapered shield.
+// level across the hand, except on a card whose text wouldn't fit. Leave room
+// for counters and the tapered shield.
 type criticalLayout struct {
 	base, extra    descriptionLines
 	divider, lower float64
@@ -18,7 +19,10 @@ func (k *kit) criticalLayout(f face) criticalLayout {
 	if f.Frame == string(sim.Defend) || f.Uses > 0 || f.Hold > 0 {
 		bottom = 271
 	}
-	y := (185 + bottom) / 2
+	// Both halves get the same room, unless the top needs more and the bottom can spare it.
+	needs := 196 + k.descriptionLayout(f.Words, smallestType, 191).height()
+	spares := bottom - 13 - k.descriptionLayout(f.Critical, smallestType, 185).height()
+	y := max((185+bottom)/2, min(needs, spares))
 	return criticalLayout{
 		base:    k.fitDescription(f.Words, 191, y-195),
 		extra:   k.fitDescription(f.Critical, 185, bottom-y-12),

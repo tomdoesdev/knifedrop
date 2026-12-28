@@ -16,17 +16,17 @@ type Person struct {
 	Threat     int          `json:"threat"` // how close the Keeper is to coming for you
 
 	Class      ClassID      `json:"class,omitempty"`       // who you started as
-	Second     ClassID      `json:"second,omitempty"`      // who else you were, once you've found out
 	Fragments  []FragmentID `json:"fragments,omitempty"`   // the ones you haven't imbued a card with yet
 	ImbueSlots int          `json:"imbue_slots,omitempty"` // how many you can use, counting those you already do
 	Memories   int          `json:"memories"`              // you haven't spent yet
 
-	Slots   int       `json:"slots"`          // for equipment you start each fight with
-	Worn    []int     `json:"worn,omitempty"` // permanent copy numbers, in slot order
-	Cards   []Card    `json:"cards"`          // your deck
-	Added   []Card    `json:"added"`          // in it too, until you deal with them
-	Carried []Placed  `json:"carried"`        // in the line when the last fight ended, and still going
-	Lasting []Lasting `json:"lasting"`        // auras that outlast a fight
+	Slots   int       `json:"slots"`            // for equipment you start each fight with
+	Worn    []int     `json:"worn,omitempty"`   // permanent copy numbers, in slot order
+	Cards   []Card    `json:"cards"`            // your deck
+	Spares  []CardID  `json:"spares,omitempty"` // other copies of your equipment. copies.go explains them
+	Added   []Card    `json:"added"`            // in it too, until you deal with them
+	Carried []Placed  `json:"carried"`          // in the line when the last fight ended, and still going
+	Lasting []Lasting `json:"lasting"`          // auras that outlast a fight
 
 	Made int `json:"made"` // the last number given to a card, or to something in the line
 }
@@ -50,7 +50,7 @@ func ForTheRun(id AuraID) Lasting {
 // newPerson turns names into real things.
 func newPerson(s Setup) *Person {
 	p := &Person{Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Threat: s.Threat, Lasting: slices.Clone(s.Lasting)}
-	p.Class, p.Second, p.Fragments, p.ImbueSlots = s.Class, s.Second, slices.Clone(s.Fragments), s.ImbueSlots
+	p.Class, p.Fragments, p.ImbueSlots = s.Class, slices.Clone(s.Fragments), s.ImbueSlots
 	p.Memories = s.Memories
 	deck := s.Deck
 	if deck == nil {
@@ -61,6 +61,7 @@ func newPerson(s Setup) *Person {
 	p.Worn = gearNumbers(gear)
 	p.Slots = max(p.Adventurer.startingSlots(), len(gear))
 	p.Cards = append(p.Cards, gear...)
+	p.stow()
 	p.Added = p.newCards(s.Added)
 	for _, g := range s.Grown {
 		p.grow(g)
@@ -96,7 +97,7 @@ func (p *Person) newCards(ids []CardID) []Card {
 func (p *Person) clone() *Person {
 	c := *p
 	c.Cards, c.Carried = slices.Clone(p.Cards), slices.Clone(p.Carried)
-	c.Worn, c.Fragments = slices.Clone(p.Worn), slices.Clone(p.Fragments)
+	c.Worn, c.Fragments, c.Spares = slices.Clone(p.Worn), slices.Clone(p.Fragments), slices.Clone(p.Spares)
 	c.Added = slices.Clone(p.Added)
 	c.Lasting = slices.Clone(p.Lasting)
 	return &c

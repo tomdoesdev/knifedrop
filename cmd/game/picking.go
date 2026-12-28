@@ -42,6 +42,8 @@ func (a *app) holding() bool { return a.from != "" || a.carrying != 0 || len(a.g
 // like a card too.
 func (a *app) held() *player.Card {
 	switch {
+	case a.from == "ability":
+		return &player.Card{Name: a.view.Adventurer.AbilityName, Text: a.view.Adventurer.Ability, Targets: a.view.AbilityTargets, Targeted: true, Quick: true, Playable: true, Item: true}
 	case a.from == "hand" && a.which < len(a.view.Hand):
 		return &a.view.Hand[a.which]
 	case a.from == "gear" && a.which < len(a.view.Equipped):
@@ -80,6 +82,8 @@ func (a *app) pickUp(from string, i int) {
 func (a *app) use(at sim.Rank, way sim.Way, find []sim.CardID) {
 	c := sim.Command{Kind: sim.PlayCard, Index: a.which, Target: at, Way: way, Find: find}
 	switch a.from {
+	case "ability":
+		c.Kind = sim.UseAbility
 	case "gear":
 		c.Kind = sim.Activate
 	case "placed":
@@ -194,6 +198,10 @@ func (a *app) anyOf(keys []ebiten.Key) int { return slices.IndexFunc(keys, a.pre
 
 func (a *app) ability() {
 	if a.view.CanAbility {
+		if len(a.view.AbilityTargets) > 0 {
+			a.choose("ability", 0)
+			return
+		}
 		a.do(sim.Command{Kind: sim.UseAbility})
 	}
 }

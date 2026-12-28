@@ -11,7 +11,7 @@ export function titleOf(kinds, name) {
 }
 
 // starts are the smallest numbers, and an aura that has a price.
-const starts = { aura: "vulnerability", number: 1, rank: 1 };
+const starts = { card: "", aura: "vulnerability", number: 1, rank: 1 };
 
 export const newDeed = ({ name, args }) => tidy({ name, args: args.map((arg) => (arg.optional ? null : starts[arg.kind])) });
 
@@ -22,12 +22,14 @@ export function inWay(kinds, deed, name) {
   const fresh = newDeed(to).args;
   return tidy({ name, args: to.args.map(({ label }, i) => {
     const at = from.findIndex((arg) => arg.label === label);
-    return (at < 0 ? fresh[i] : deed.args[at]) ?? null;
+    return (at < 0 ? fresh[i] : parametersOf(deed)[at]) ?? null;
   }) });
 }
 
 // setArg fills in a box. The first rank can't be after the last one, so one of them can move the other.
 export function setArg(kinds, deed, i, value) {
+  const options = settingsOf(deed);
+  if (options) deed.args.pop();
   while (deed.args.length < i) deed.args.push(null);
   deed.args[i] = value;
   if (wayOf(kinds, deed.name).args[i].kind === "rank") {
@@ -35,7 +37,11 @@ export function setArg(kinds, deed, i, value) {
     else deed.args[0] = Math.min(deed.args[0], value);
   }
   tidy(deed);
+  if (options) deed.args.push(options);
 }
+
+export const settingsOf = deed => { const v = deed.args.at(-1); return v && typeof v === "object" ? v : null; };
+export const parametersOf = deed => settingsOf(deed) ? deed.args.slice(0,-1) : deed.args;
 
 // tidy drops empty boxes from the end, so it matches a card that never had them.
 function tidy(deed) {
@@ -47,13 +53,13 @@ export const ranks = [1, 2, 3, 4, 5, 6];
 
 // ranksIn is how a card says which ones, such as "ranks 1 to 3".
 export function ranksIn(kinds, deed) {
-  const [first, last] = deed.args.filter((_, i) => wayOf(kinds, deed.name).args[i].kind === "rank");
+  const [first, last] = deed.args.filter((_, i) => wayOf(kinds, deed.name).args[i]?.kind === "rank");
   if (first === last) return `rank ${first}`;
   return last === first + 1 ? `ranks ${first} and ${last}` : `ranks ${first} to ${last}`;
 }
 
 // argOf is what's in the first box of one sort.
-export const argOf = (kinds, deed, sort) => deed.args[wayOf(kinds, deed.name).args.findIndex((arg) => arg.kind === sort)];
+export const argOf = (kinds, deed, sort) => parametersOf(deed)[wayOf(kinds, deed.name).args.findIndex((arg) => arg.kind === sort)];
 
 // upToDate is for unsaved work from before you could choose the ranks.
 const before = { wide_swing: ["damage_ranks", 1, 2], burn_front: ["apply_ranks", 1, 3] };

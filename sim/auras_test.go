@@ -217,15 +217,20 @@ func TestWhenHooksHappen(t *testing.T) {
 
 func TestWhyItEnded(t *testing.T) {
 	for why, end := range map[ending]func(*Fight, Subject){
-		ranOut:    func(f *Fight, _ Subject) { f.aurasPass() },
-		usedUp:    func(f *Fight, who Subject) { f.spend(who, "x", 1, true) },
-		cured:     func(f *Fight, who Subject) { f.cure(who, "noted") },
-		died:      func(f *Fight, _ Subject) { f.damage(0, 99, Physical) },
-		giverDied: func(f *Fight, _ Subject) { f.damage(1, 99, Physical) },
+		ranOut:       func(f *Fight, _ Subject) { f.aurasPass() },
+		usedUp:       func(f *Fight, who Subject) { f.spend(who, "x", 1, true) },
+		cured:        func(f *Fight, who Subject) { f.cure(who, "noted") },
+		died:         func(f *Fight, _ Subject) { f.damage(0, 99, Physical) },
+		giverDied:    func(f *Fight, _ Subject) { f.damage(1, 99, Physical) },
+		giverStopped: func(f *Fight, _ Subject) { f.giveAura(f.Enemies[1].num, "stunned", 1, Term{}) },
 	} {
+		ends := "death"
+		if why == giverStopped {
+			ends = "guard"
+		}
 		withContent(t, `effect { id = "noted", name = "Noted", text = "?", after_removed = function(game, who, aura)
 			if aura.why == "`+string(why)+`" then game:heal(1) end end }
-			aura { id = "x", name = "X", lasts = 1, ends = "death", effects = { noted = true } }`)
+			aura { id = "x", name = "X", lasts = 1, ends = "`+ends+`", effects = { noted = true } }`)
 		f, _ := NewFight(1, Setup{Deck: testDeck(), Health: 1, MaxHealth: 50}, []Enemy{NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1)})
 		f.put(f.Enemies[0].num, "x", source{enemy: f.Enemies[1].num}, 1, Term{})
 		if end(f, f.Enemies[0].num); f.Health != 2 {
@@ -400,7 +405,7 @@ func TestSourcesAfterAHook(t *testing.T) {
 
 func TestAnAbilityCanEndTheFight(t *testing.T) {
 	withContent(t, "") // so changing Marta doesn't outlast the test
-	Adventurers()[0].use = func(f *Fight) { f.kill(0) }
+	Adventurers()[0].Active.Play = func(f *Fight, _ Rank) { f.kill(0) }
 	f, _ := NewFight(1, Setup{Adventurer: Adventurers()[0].ID, Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("debug_ogre", 0)})
 	if _, err := f.Apply(Command{Kind: UseAbility}); err != nil || f.Outcome != Won {
 		t.Errorf("%v: %v, want a win", err, f.Outcome)
@@ -426,5 +431,37 @@ func TestConditionsShowTheirTotal(t *testing.T) {
 	tired := Exhausted.Kind()
 	if got := (AuraOn{Aura: tired, Stacks: 2}).Explain(); got != tired.Text {
 		t.Errorf("exhausted: got %q, want %q", got, tired.Text)
+	}
+}
+
+// You need to know how much of an aura ends when, and not what gave it to you.
+func TestHowLongAnAuraLasts(t *testing.T) {
+	withContent(t, `
+effect { id = "debug_strong", name = "Strong", text = "hits do {n} more damage", adds = "damage_dealt" }
+aura { id = "debug_adding", name = "Adding", max_stacks = 99, effects = { debug_strong = 1 } }
+aura { id = "debug_longer", name = "Longer", max_stacks = 99, more = "lasts_longer", effects = { debug_strong = 1 } }
+aura { id = "debug_single", name = "Single", effects = { debug_strong = 1 } }`)
+	turns := func(n int) Term { return Term{Turns: n} }
+	for _, tc := range []struct {
+		aura  AuraID
+		gives []AuraStack
+		want  string
+	}{
+		{"debug_adding", []AuraStack{{Stacks: 2}}, ""},
+		{"debug_adding", []AuraStack{{Stacks: 2, Term: turns(1)}}, "for 1 turn"},
+		{"debug_adding", []AuraStack{{Stacks: 2, Term: turns(2)}, {Stacks: 3, Term: turns(2)}}, "for 2 turns"},
+		{"debug_adding", []AuraStack{{Stacks: 2}, {Stacks: 4, Term: Term{Until: untilHit}}, {Stacks: 1, Term: turns(2)}, {Stacks: 3, Term: turns(1)}, {Stacks: 1, Term: turns(2)}},
+			"3 for 1 turn, 2 for 2 turns, 4 until the next hit, 2 for the rest of the fight"},
+		{"debug_longer", []AuraStack{{Stacks: 2, Term: turns(2)}, {Stacks: 2, Term: turns(3)}}, "for 5 turns"},
+		{"debug_longer", []AuraStack{{Stacks: 2, Term: turns(2)}, {Stacks: 5, Term: turns(1)}}, "5 for 1 turn, then 2 for 2 turns"},
+		{"debug_single", []AuraStack{{Stacks: 1, Term: turns(3)}, {Stacks: 1, Term: turns(1)}}, "for 3 turns"},
+	} {
+		f, ogre := ogreFight()
+		for i, a := range tc.gives {
+			f.put(ogre, tc.aura, source{name: string(rune('a' + i))}, a.Stacks, a.Term)
+		}
+		if got := f.Auras(ogre)[0].Lasts(); got != tc.want {
+			t.Errorf("%s from %+v lasts %q, want %q", tc.aura, tc.gives, got, tc.want)
+		}
 	}
 }

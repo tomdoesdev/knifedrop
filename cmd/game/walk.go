@@ -65,8 +65,8 @@ func (a *app) standAt(p pen, x float64) {
 	p.actor(you, floor, youTall, a.now)
 	v := a.view
 	p.health(you.x, floor+8, 250, v.Health, v.MaxHealth, 0, green)
-	a.coins(p, v.Auras, you.x, floor+66, 30)
-	a.zone(zone{id: "you", x: x - 110, y: floor - youTall, w: 220, h: youTall + 40, tip: func() *tip { return a.aboutYou() }})
+	a.coins(p, v.Auras, you.x, 30, 250, 0)
+	a.zone(zone{id: "you", x: x - 110, y: floor - youTall, w: 220, h: youTall + coinsEnd - floor, tip: func() *tip { return a.aboutYou() }})
 }
 
 // The strip uses the compiled encounters. Two selected rows can share

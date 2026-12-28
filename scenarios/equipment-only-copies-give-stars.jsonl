@@ -1,0 +1,7 @@
+{"note":"A camp can't give equipment a star. Only copies can."}
+{"run":{"seed":1,"memories":30,"deck":["debug_star_hit","debug_shield"],"delve":{"id":"debug_dungeon","path":["debug_camp"],"shape":{"columns":1,"rows":1},"row":["debug_passage"],"links":[]}}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"take":"debug_star","on":"debug_shield","fails":"needs more copies"}
+{"take":"debug_star","on":"debug_star_hit"}

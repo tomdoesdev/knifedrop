@@ -41,7 +41,7 @@ func (s screen) cards(v *player.Row) {
 func (s screen) found(v *player.Row) {
 	s.say("\nReward. Cards you can take: %d. You keep them for the rest of the run:", v.Picks)
 	for _, c := range v.Found {
-		s.row("pick "+string(c.ID), fmt.Sprintf("%s. Costs %d. %s", c.Name, c.Cost, withCritical(c.Text, c.Super)))
+		s.row("pick "+string(c.ID), c.Name+". "+costing(c.Item, c.Cost)+withCritical(c.Text, c.Super)+having(&c))
 	}
 	for _, f := range v.FoundFragments {
 		s.row("pick "+string(f.ID), fmt.Sprintf("%s, from the %s. %s", f.Name, f.Class, f.Text))
@@ -123,7 +123,7 @@ func (s screen) holding(v *player.Row, name func(player.RowCard) string) {
 		}
 		s.row(name(c), text)
 	}
-	s.loadout(v.Phase == sim.Placing)
+	s.loadout(v.Phase == sim.Placing || v.Phase == sim.Routing)
 	if v.NoWalk != "" {
 		s.say("You can't start yet: %s", v.NoWalk)
 	}

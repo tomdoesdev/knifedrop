@@ -38,6 +38,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /ask", s.ask)
 	mux.HandleFunc("GET /look.json", func(w http.ResponseWriter, r *http.Request) { s.show(w, r, pictures+"/look.json") })
 	mux.HandleFunc("GET /pictures/{kind}/{name}", s.picture)
+	mux.HandleFunc("GET /people/{who}/{part}", s.person)
 	mux.HandleFunc("GET /work", s.sendWork)
 	mux.HandleFunc("PUT /work", s.keepWork)
 	// Other websites can send things to a server on your computer. This can change your files,
@@ -94,6 +95,16 @@ func (s *server) picture(w http.ResponseWriter, r *http.Request) {
 		name = path.Join(pictures, look.NoPicture+".png")
 	}
 	s.show(w, r, name)
+}
+
+// person is one part of someone, such as an arm.
+func (s *server) person(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("who") + "/" + r.PathValue("part")
+	if !fs.ValidPath(name) || path.Ext(name) != ".png" {
+		http.NotFound(w, r)
+		return
+	}
+	s.show(w, r, path.Join(pictures, "people", name))
 }
 
 func (s *server) sendWork(w http.ResponseWriter, _ *http.Request) {

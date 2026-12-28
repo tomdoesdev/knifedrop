@@ -1,6 +1,6 @@
 # Threat and the Keeper
 
-Threat shows how close the Keeper is to finding you. It can only rise. You can take as long as you like to think.
+You’ve [broken out of your cell](../DESIGN.md#pitch), and the Keeper is hunting you. Threat shows how close he is to finding you. It can only rise. You can take as long as you like to think.
 
 ## What raises threat?
 

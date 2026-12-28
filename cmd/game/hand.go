@@ -244,19 +244,19 @@ func (a *app) aboutCard(c player.Card) *tip {
 	t := describing(c.Name, c.Text, c.Words, c.Notes, c.Super)
 	t.rows = append(t.rows, whyNow(c)...)
 	if c.Overexerts {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}}, pick(c.Item, "This overexerts you. You equip it, get a Strain, and your turn ends", "This overexerts you. The card happens twice, you get a Strain, and your turn ends")})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignOverexerts}}, text: pick(c.Item, "This overexerts you. You equip it, get a Strain, and your turn ends", "This overexerts you. The card happens twice, you get a Strain, and your turn ends")})
 	}
 	if c.Repeats {
 		t.rows = append(t.rows, tipRow{text: "An attack missed you, so this attack happens twice"})
 	}
 	if c.Bonus > 0 && len(c.Words) == 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDamaging, N: c.Bonus, Plus: true}}, "Extra damage it would do now"})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDamaging, N: c.Bonus, Plus: true}}, text: "Extra damage it would do now"})
 	}
 	if c.Then.Loses > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignHurting, N: c.Then.Loses}}, "Health you would lose, because this ends your turn"})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignHurting, N: c.Then.Loses}}, text: "Health you would lose, because this ends your turn"})
 	}
 	if c.Loud {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: "loud"}}, "This is loud, so it adds threat"})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: "loud"}}, text: "This is loud, so it adds threat"})
 	}
 	return t
 }
@@ -271,9 +271,9 @@ func whyNow(c player.Card) []tipRow {
 	case !c.Timely:
 		return nil
 	case c.Continues:
-		return []tipRow{{sim.Signs{{Means: sim.SignChaining}}, "It's next in your chain"}}
+		return []tipRow{{signs: sim.Signs{{Means: sim.SignChaining}}, text: "It's next in your chain"}}
 	case c.Steadies():
-		return []tipRow{{sim.Signs{{Means: sim.SignDodged}}, "You could dodge again"}}
+		return []tipRow{{signs: sim.Signs{{Means: sim.SignDodged}}, text: "You could dodge again"}}
 	}
 	return nil
 }
@@ -306,13 +306,13 @@ func (a *app) aboutPips(usable int) *tip {
 	v := a.view
 	t := says("Your exertion")
 	t.rows = append(t.rows,
-		tipRow{sim.Signs{{Means: sim.SignExerting, N: v.Exertion}}, fmt.Sprintf("Exertion you have used, out of %d", usable)},
-		tipRow{sim.Signs{{Means: sim.SignBreathing, N: max(0, v.Exertion-v.NextBar)}}, "Exertion you would recover if you ended your turn now"})
+		tipRow{signs: sim.Signs{{Means: sim.SignExerting, N: v.Exertion}}, text: fmt.Sprintf("Exertion you have used, out of %d", usable)},
+		tipRow{signs: sim.Signs{{Means: sim.SignBreathing, N: max(0, v.Exertion-v.NextBar)}}, text: "Exertion you would recover if you ended your turn now"})
 	if v.Footing.Fleet {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDodged}}, v.Footing.Describe()})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDodged}}, text: v.Footing.Describe()})
 	}
 	if v.Locks > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}, {Means: sim.SignThen}, {Means: sim.SignLocking, N: v.Locks}}, "Exertion that locks if you overexert and don't defeat an enemy"})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignOverexerts}, {Means: sim.SignThen}, {Means: sim.SignLocking, N: v.Locks}}, text: "Exertion that locks if you overexert and don't defeat an enemy"})
 	}
 	return t
 }
@@ -386,14 +386,21 @@ func (p pen) slot(x, y, size float64, c color.RGBA) { p.notched(x, y, size, size
 // gear is what you're carrying, and what you can do yourself.
 func (a *app) gear(p pen) {
 	v := a.view
-	ready := v.Quick
-	c := pick(ready, lamp, slate)
-	p.symbol(sim.SignQuickly, 50, 936, 30, c)
-	p.write(bold, 23, 70, 936, c, left, times(pick(ready, 1, 0)))
 	a.abilityButton(p, abilityX)
+	if slices.ContainsFunc(v.Equipped, func(c player.Card) bool { return c.Quick }) {
+		a.itemsLeft(p, gearX(0, len(v.Equipped))+18)
+	}
 	for i := range v.Equipped {
 		a.item(p, i)
 	}
+}
+
+// itemsLeft is whether you can still use an item this turn. It's over your equipment, because your
+// ability doesn't count.
+func (a *app) itemsLeft(p pen, x float64) {
+	c := pick(a.view.UsedItem, slate, lamp)
+	p.symbol(sim.SignQuickly, x, 936, 30, c)
+	p.write(bold, 23, x+20, 936, c, left, times(pick(a.view.UsedItem, 0, 1)))
 }
 
 func (a *app) item(p pen, i int) {
@@ -413,7 +420,7 @@ func (a *app) item(p pen, i int) {
 	a.zone(z)
 }
 
-// worn is dimmed while you can't use its quick action. If it doesn't have one, it's always working.
+// worn is dimmed while you can't use it. If it's never something you use, it's always working.
 func (p pen) worn(it player.Card, x, size float64) {
 	x, k := x+size/2, size/88
 	if !it.Quick {
@@ -439,7 +446,7 @@ func (a *app) abilityButton(p pen, x float64) {
 	if !a.view.CanAbility {
 		q = p.faded(.35)
 	}
-	q.slot(x, 964, 88, pick(a.hot("ability"), pale, lamp))
+	q.slot(x, 964, 88, pick(a.hot("ability") || a.from == "ability", pale, lamp))
 	means := sim.SignResting
 	if len(who.Signs) > 0 && len(who.Signs[0]) > 0 {
 		means = who.Signs[0][len(who.Signs[0])-1].Means
@@ -451,7 +458,7 @@ func (a *app) abilityButton(p pen, x float64) {
 
 func (a *app) aboutAbility() *tip {
 	who := a.view.Adventurer
-	return describing(who.AbilityName, who.Ability, who.Description, sim.Notes(who.Signs), "Uses your quick action. You can use it once each fight.")
+	return describing(who.AbilityName, who.Ability, who.Description, sim.Notes(who.Signs), fmt.Sprintf("Uses left this fight: %d. You can also use an item this turn.", a.view.AbilityLeft))
 }
 
 func (a *app) piles(p pen) {

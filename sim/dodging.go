@@ -117,6 +117,7 @@ func (f *Fight) getAway(who Subject, n int, why Sum) int {
 	}
 	f.dodgeCost += cost
 	f.Exertion += cost
+	f.history.record(func(t *TurnFacts) { t.DodgePaid += cost; t.Peak = max(t.Peak, f.Exertion) })
 	if dodged < why.total() {
 		why = nil // the attack itself will say
 	}
@@ -144,21 +145,4 @@ func (f *Fight) Footing() Footing {
 		return Footing{Fleet: true, Attacks: room / most}
 	}
 	return Footing{Fleet: true, Damage: room * each}
-}
-
-// stepPast is you getting to someone further back. You don't have a place in the line, so it's
-// them who swaps with whoever's at the front.
-func (f *Fight) stepPast(target Rank) { f.toFront(target, EnemyMoved) }
-
-// canStepPast is whether you could get to someone who isn't at the front already.
-func (f *Fight) canStepPast(at Rank) error {
-	switch {
-	case !f.canAim(at):
-		return ErrNoTarget
-	case f.wouldStop(You, beforeStep):
-		return ErrPinned
-	case at == 0:
-		return ErrAtFront
-	}
-	return nil
 }

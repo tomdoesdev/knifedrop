@@ -1,0 +1,21 @@
+//kage:unit pixels
+
+package main
+
+// A point going straight through: a long thin glint, and a small ring where it went in.
+// cmd/game/flares.go says what custom is.
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t := vec2(1-custom.x*2, custom.y), custom.z
+	out := 1 - pow(1-t, 4)
+	from, to := -1+smoothstep(.15, .9, t)*1.6, -1+out*2
+	x := (p.x - from) / max(to-from, .001)
+	inside := step(0, x) * step(x, 1)
+	thick := .07 * sin(3.14159*pow(clamp(x, 0, 1), 1.6)) * (1 - t*.7)
+	line := (1 - smoothstep(thick*.5, thick+.002, abs(p.y))) * inside
+	glow := exp(-abs(p.y)*16) * inside * .5
+
+	q := vec2(p.x*2.6, p.y)
+	ring := (1 - smoothstep(0, .06, abs(length(q)-out*.6))) * (1 - t)
+	return (vec4(color.a)*line + color*(line+glow+ring*.8)) * (1 - smoothstep(.55, 1, t))
+}

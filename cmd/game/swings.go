@@ -3,7 +3,6 @@ package main
 import (
 	"slices"
 
-	"knifedrop/look"
 	"knifedrop/sim"
 )
 
@@ -15,7 +14,8 @@ type swing struct {
 	card   sim.Card // nothing, if you aren't attacking
 	n      int      // how many there were before it, with the same card
 	at     *actor   // who you go over to, if it's anyone
-	landed float64  // when it did, or will
+	to     sim.Subject
+	landed float64 // when it did, or will
 	hit    []sim.Subject
 }
 
@@ -50,23 +50,12 @@ func dies(who sim.Subject, rest []sim.Event) bool {
 	return len(rest) > 0 && rest[0].Kind == sim.EnemyDied && rest[0].Who == who
 }
 
-// moved is how you move for a card.
-func (a *app) moved(id sim.CardID) look.Moved {
-	if m, ok := a.kit.look.Moves(string(id)); ok {
-		return m
-	}
-	switch id.Kind().Shape() {
-	case sim.Attack:
-		return look.Moved{Swings: []string{"punch"}}
-	case sim.Defend:
-		return look.Moved{Swings: []string{"block"}}
-	}
-	return look.Moved{Swings: []string{"reach"}}
-}
-
 // attack is the first swing with a card. rest is what comes of it.
-func (a *app) attack(card sim.Card, at *actor, rest []sim.Event) {
-	a.swing = swing{card: card, at: at}
+func (a *app) attack(card sim.Card, to sim.Subject, rest []sim.Event) {
+	a.swing = swing{card: card, at: a.people[to], to: to}
+	if to == sim.You {
+		a.swing.at = nil // you're not aiming at anyone
+	}
 	a.swingAt(rest)
 }
 
@@ -74,15 +63,20 @@ func (a *app) attack(card sim.Card, at *actor, rest []sim.Event) {
 // a finisher.
 func (a *app) swingAt(rest []sim.Event) {
 	s := &a.swing
-	clip := a.moved(s.card.ID).Swing(s.n)
+	do := a.playing(s.card.ID)
+	clip, shows := a.clip(do, s.n), a.kit.look.Shown(do, s.n)
 	if dead := s.kills(rest); len(dead) > 0 {
 		clip = a.finisher(dead, clip)
 	}
-	if at := s.at; at != nil {
+	if at := s.at; at != nil && !a.kit.look.Movement(do.Move(s.n)).Stays {
 		stay := a.you().lands(clip) + 90
 		a.then(func() { a.you().leap(at.goal-165, a.now, stay) })
 	}
 	a.gesture(clip)
+	a.then(func() { a.flareOn(shows.Self, sim.You) })
+	if s.to != sim.You {
+		a.sends(shows.Between, sim.You, s.to)
+	}
 	s.landed = a.cursor
 }
 
@@ -96,7 +90,7 @@ func (a *app) again(e sim.Event, rest []sim.Event) {
 	if slices.Contains(s.hit, e.Who) {
 		s.n, s.hit = s.n+1, nil
 		a.cursor = max(a.cursor-sooner, s.landed+atLeast)
-		sound := a.kit.look.Sound(a.moved(s.card.ID).Swing(s.n))
+		sound := a.kit.look.Sound(a.clip(a.playing(s.card.ID), s.n))
 		a.then(func() { a.hear(sound) })
 		a.swingAt(append([]sim.Event{e}, rest...))
 	}

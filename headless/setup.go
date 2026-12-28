@@ -57,7 +57,7 @@ func (b Bringing) setup() (sim.Setup, error) {
 	return sim.Setup{
 		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
 		Memories: b.Memories, Deck: b.Deck, Equipped: b.Equipped, Lasting: b.lasting(),
-		Class: b.Class, Second: b.Second, Fragments: b.Fragments, ImbueSlots: b.ImbueSlots, Grown: b.Grown,
+		Class: b.Class, Fragments: b.Fragments, ImbueSlots: b.ImbueSlots, Grown: b.Grown,
 	}, cmp.Or(b.check(), known(b.Deck, b.Equipped), sim.CheckEquipment(b.Equipped))
 }
 
@@ -124,6 +124,9 @@ func (s Setup) you() (sim.Setup, error) {
 	}
 	you.MaxHealth = cmp.Or(s.MaxHealth, sim.StartingHealth)
 	if err := setHealth(&you, you.MaxHealth); err != nil {
+		return you, err
+	}
+	if err := oneOfEach(slices.Concat(s.Hand, s.Draw, s.Equipped)); err != nil {
 		return you, err
 	}
 	if s.Hand != nil {

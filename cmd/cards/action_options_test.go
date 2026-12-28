@@ -1,0 +1,134 @@
+package main
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"knifedrop/sim"
+)
+
+// Every supported original action must survive a no-op save, including
+// nested ability tables and old positional defaults.
+func TestQuickActionEditor(t *testing.T) {
+	b := workshopCopy(t)
+	for _, space := range []string{"game", "debug"} {
+		shelf := shelfOf(t, b, space)
+		checkQuickRoundTrip(t, shelf)
+	}
+	checkQuickEdit(t, b, "adventurer:debug_tester", "Use ability")
+	checkQuickEdit(t, b, "item:debug_jacket", "Activate jacket")
+}
+
+func checkQuickEdit(t *testing.T, b *builder, id, action string) {
+	t.Helper()
+	s := shelfOf(t, b, "debug")
+	n := slices.IndexFunc(s.Quick, func(e effectEntry) bool { return e.ID == id })
+	if n < 0 {
+		t.Fatal(id)
+	}
+	original := s.Quick[n]
+	r := experiment(s)
+	r.Original, r.Draft = original.Lua, original.effectDraft
+	q := r.Draft.Quick
+	q.Description, q.Charges = "", 3
+	q.Keywords = []sim.Keyword{sim.Movement}
+	q.Role = "both"
+	q.Does = []deed{{"damage", []any{2.0, 2.0, "fire"}}, {"delay", []any{map[string]any{"turns": 2.0}}}}
+	trial := trialOf(t, b, r)
+	if o := trial.Trial.Options[optionIndex(t, trial.Trial, action)]; o.Damage != 4 {
+		t.Fatal(o)
+	}
+	if _, err := b.workshop(question{Do: "save effect", Workshop: r}); err != nil {
+		t.Fatal(err)
+	}
+	check := shelfOf(t, b, "debug").Quick[n].Quick
+	if check.Role != q.Role || check.Charges != 3 || len(check.Does) != 2 || !slices.Equal(check.Keywords, q.Keywords) {
+		t.Fatal(check)
+	}
+}
+
+// Author a reusable status with two native triggers. Both the reaction order
+// and the computed amount must survive saving to the debug workspace.
+func TestMultipleReactions(t *testing.T) {
+	b := workshopCopy(t)
+	r := experiment(shelfOf(t, b, "debug"))
+	r.Draft.Rule = sim.Rule{}
+	r.Draft.Groups = []reaction{
+		{"on_attack", []deed{{"gain", []any{"protection", 3.0}}, {"block", []any{1.0, map[string]any{"value": "stacks:you:protection", "divide": 2.0, "round_up": true}}}}},
+		{"on_play", []deed{{"recover", []any{1.0}}}},
+	}
+	v := trialOf(t, b, r).Trial
+	if o := v.Options[optionIndex(t, v, "Test tap")]; o.Block != 2 || o.Protection != 3 {
+		t.Fatal(o)
+	}
+	if _, err := b.workshop(question{Do: "save effect", Workshop: r}); err != nil {
+		t.Fatal(err)
+	}
+	s := shelfOf(t, b, "debug")
+	i := slices.IndexFunc(s.Entries, func(e effectEntry) bool { return e.ID == r.Draft.ID })
+	if i < 0 || len(s.Entries[i].Groups) != 2 {
+		t.Fatal("lost a trigger")
+	}
+	checkRoundTrip(t, s)
+}
+
+func TestFragmentWithCollision(t *testing.T) {
+	all, err := findBlocks(aCopy(t).files(), "fragment")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := all["drive_back"]
+	d := b.fragment().fragmentDraft
+	if len(d.Extra) != 1 || d.Extra[0].When != "on_collide" {
+		t.Fatal(d)
+	}
+	d.Extra[0].Does[0].Args[0] = 6.0
+	text, err := b.changeFragment(d)
+	if err != nil || !strings.Contains(text, "damage(6)") || !strings.Contains(text, "push()") {
+		t.Fatal(text, err)
+	}
+}
+
+func TestUnsafeActionOptions(t *testing.T) {
+	for _, s := range []string{`{damage(2,{target=compute()})}`, `{heal(1,{value=key})}`, `{block(1,{value="health",value="spent"})}`} {
+		if _, err := deedsIn(s); err == nil {
+			t.Error("editable expression", s)
+		}
+	}
+	if _, err := (deed{"block", []any{2.0, map[string]any{"evil()": true}}}).lua(); err == nil {
+		t.Error("accepted non-identifier")
+	}
+}
+
+func checkQuickRoundTrip(t *testing.T, shelf *effectShelf) {
+	t.Helper()
+	for _, e := range shelf.Quick {
+		if e.Locked != "" || len(e.Quick.Does) == 0 {
+			continue
+		}
+		got, err := e.Quick.write(e)
+		if err != nil || got != e.Lua {
+			t.Errorf("%s: %v: %s", e.ID, err, got)
+		}
+	}
+}
+
+// A trial that starts with the status already present would skip on_applied.
+func TestFreshStatusTrial(t *testing.T) {
+	b := workshopCopy(t)
+	r := experiment(shelfOf(t, b, "debug"))
+	r.Draft.Rule = sim.Rule{}
+	r.Draft.Groups = []reaction{{"on_applied", []deed{{"block", []any{3.0}}}}, {"after_removed", []deed{{"heal", []any{1.0}}}}}
+	if got := trialOf(t, b, r).Trial.Block; got != 3 {
+		t.Fatalf("on application: %d", got)
+	}
+	if _, err := b.workshop(question{Do: "save effect", Workshop: r}); err != nil {
+		t.Fatal(err)
+	}
+	s := shelfOf(t, b, "debug")
+	i := slices.IndexFunc(s.Entries, func(e effectEntry) bool { return e.ID == r.Draft.ID })
+	if i < 0 || len(s.Entries[i].Groups) != 2 || s.Entries[i].Groups[1].When != "after_removed" {
+		t.Fatal("lost the removal hook")
+	}
+}

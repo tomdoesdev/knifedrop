@@ -193,6 +193,10 @@ func descriptionKey(s Sign) string {
 		}
 	case SignBonusCard:
 		return "bonus"
+	case SignDragging:
+		if s.N > 0 {
+			return "pull"
+		}
 	case SignBlocking, SignHealing, SignDrawing, SignFinding, SignHurting, SignPushing, SignThreat:
 		return s.Means
 	}
@@ -207,8 +211,12 @@ func describeValue(key string, s Sign) Description {
 		return damageWords(s.N, max(1, s.Times))
 	case "hurt":
 		return quantityWords(s.N, SignDamaging, "damage")
-	case "push":
-		return Description{{Text: fmt.Sprintf("%d ranks", pushRanks)}}
+	case "push", "pull":
+		n := s.N
+		if n == 0 {
+			n = pushRanks
+		}
+		return Description{{Text: rankDistance(n)}}
 	case "discount":
 		return quantityWords(-s.N, SignExerting, "exertion")
 	case "recover":
@@ -277,18 +285,20 @@ func (f *Fight) describe(card Card) Description {
 	}
 	first, later := f.descriptionBonuses(card, k)
 	immediate := k.Strikes() && !f.DelayedStrike(k)
-	if first == 0 && later == 0 && !immediate {
+	percent := f.attackScaling(card).total()
+	if first == 0 && later == 0 && percent == 0 && !immediate {
 		return words
 	}
-	return words.modified(first, later, immediate)
+	return words.modified(first, later, percent, immediate)
 }
 
 // modified never edits the shared card definition or another card's preview.
-func (words Description) modified(first, later int, immediate bool) Description {
+func (words Description) modified(first, later, percent int, immediate bool) Description {
 	words = slices.Clone(words)
 	for i := range words {
 		if words[i].hits > 0 {
-			words[i].damage(first, later)
+			base := words[i].base
+			words[i].damage(first+percentOf(base+first, percent), later+percentOf(base+later, percent))
 		}
 		if words[i].timing && immediate {
 			words[i].Text = "now"

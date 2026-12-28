@@ -38,31 +38,37 @@ const (
 type Fight struct {
 	*Person // you, shared with the run
 
-	Round   int
-	Block   int
-	Enemies []Enemy // only the living ones, in the order they act
-	Outcome Outcome
+	Round     int
+	Block     int     // what fades as your next turn starts
+	KeptBlock int     // block that doesn't. Damage only gets to it once the rest is gone
+	Enemies   []Enemy // only the living ones, in the order they act
+	Outcome   Outcome
 
-	Exertion  int      // how many pips are full
-	Locked    int      // how many pips you can't use, from overexerting
-	Winded    bool     // you've locked them all, so you're spending this turn catching your breath
-	attacks   int      // how many you've played this turn
-	dodgeCost int      // spent across all hits, even if something restores breath
+	Exertion  int  // how many pips are full
+	Locked    int  // how many pips you can't use, from overexerting
+	Winded    bool // you've locked them all, so you're spending this turn catching your breath
+	attacks   int  // how many you've played this turn
+	dodgeCost int  // spent across all hits, even if something restores breath
+	history   combatHistory
 	played    []CardID // this turn, in order, since anything last broke your chains
 	breath    int      // what you'll recover at the start of your next turn
 
-	wasHurt  bool      // an attack has got past your block since your turn started
-	moved    []Subject // every enemy who's been moved since then
-	once     []reacted // what's already happened since then, if it only can once
-	away     bool      // it isn't your turn
-	stopping bool      // what you just used ends your turn
-	tooFar   bool      // you're overexerting, so what you're playing ends your turn
-	eased    int       // how many turns pips have been coming back for, since you last overexerted
-	left     []CardID  // what you've left standing on the board, now you've won
-	owed     int       // cards you'll draw when it is
+	wasHurt      bool      // an attack has got past your block since your turn started
+	moved        []Subject // every enemy who's been moved since then
+	movedBefore  int       // how many of those were moved before what you're using now
+	once         []reacted // what's already happened since then, if it only can once
+	away         bool      // it isn't your turn
+	stopping     bool      // what you just used ends your turn
+	tooFar       bool      // you're overexerting, so what you're playing ends your turn
+	eased        int       // how many turns pips have been coming back for, since you last overexerted
+	left         []CardID  // what you've left standing on the board, now you've won
+	pendingDraws []handChange
+	owed         int // cards you'll draw when it is
 
-	AbilityUsed bool
-	QuickUsed   bool
+	abilitySpent int
+	AbilityUsed  bool
+	UsedAbility  bool // this turn. An item has a turn of its own
+	UsedItem     bool
 
 	Equipped []Card // active copies with charges spent this fight
 
@@ -85,10 +91,12 @@ type Fight struct {
 	using      Card      // the card or item that's happening now
 	bonus      Sum       // the extra damage it does
 	usingBonus Sum       // the same, for all of that card or item
+	scaling    Sum       // how much more its hits do, as percentages
 	swinging   bool      // it's you hitting someone yourself
 	chosen     Command   // which of a card's choices you made
 	source     source    // what's giving out auras now
 	cause      string    // the effect that's happening now
+	reactsTo   Subject   // the enemy that's about, or You
 	reacting   int       // how many auras have set each other off
 	ahead      int       // how many turns from now something's being worked out for
 }
@@ -98,7 +106,7 @@ var (
 	ErrNoCard     = errors.New("there's no card there")
 	ErrUnplayable = errors.New("that card can't be played")
 	ErrNoTarget   = errors.New("there's no enemy there")
-	ErrWinded     = errors.New("all of your exertion is locked, so you can only use your quick action or end your turn")
+	ErrWinded     = errors.New("all of your exertion is locked, so you can only use an item or your ability, or end your turn")
 	ErrNotClear   = errors.New("that card doesn't need clearing")
 	ErrBadDiscard = errors.New("you can only discard other cards from your deck that you could play")
 )
@@ -111,7 +119,6 @@ type Setup struct {
 	Added      []CardID // cards in your deck that last until you deal with them
 	Threat     int
 	Class      ClassID      // whose cards and fragments you're offered
-	Second     ClassID      // the same, once you've found out
 	Fragments  []FragmentID // the ones you're carrying
 	ImbueSlots int
 	Grown      []Grown  // what you've already done to some of your cards
@@ -165,7 +172,37 @@ func (f *Fight) dropRefused() {
 
 // startFight shuffles in any temporary cards before drawing the first hand.
 func startFight(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras) (*Fight, []Event) {
+	return openBattle(seed, you, enemies, opening, 0, nil)
+}
+
+// Trial sets up an isolated editor fight. Existing statuses precede the
+// opening reactions. A freshly granted status can then react to being gained.
+type Trial struct {
+	Exertion    int
+	Opening     OpeningAuras
+	Grant       AuraID
+	EnemyHolder bool
+	Trace       *[]RuleStep
+}
+
+func (t Trial) Fight(seed uint64, s Setup, enemies []Enemy) *Fight {
+	f, _ := openBattle(seed, newPerson(s), enemies, t.Opening, t.Exertion, t.Trace)
+	if t.Grant != "" {
+		who := Subject(You)
+		if t.EnemyHolder && len(f.Enemies) > 0 {
+			who = f.Enemies[0].num
+		}
+		f.giveAura(who, t.Grant, 1, Term{})
+		f.settle()
+		f.takeEvents()
+	}
+	return f
+}
+
+func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras, bar int, trace *[]RuleStep) (*Fight, []Event) {
 	f := &Fight{
+		Exertion:   bar,
+		history:    combatHistory{trace: trace},
 		Person:     you,
 		allEnemies: opening.AllEnemies,
 		Equipped:   you.Loadout(),
@@ -204,7 +241,13 @@ func (f *Fight) giveBack() {
 
 // keep leaves a card in your deck for the next fight, even though it isn't yours.
 func (f *Fight) keep(num int) {
-	card, found := find(slices.Concat(f.Hand, f.Draw, f.Discard), func(c Card) bool { return c.Num == num })
+	// A permanent copy is already in the next fight. Adding it again
+	// would put one identity in two piles and make the save invalid.
+	same := func(c Card) bool { return c.Num == num }
+	if slices.ContainsFunc(f.Cards, same) || slices.ContainsFunc(f.Added, same) {
+		return
+	}
+	card, found := find(slices.Concat(f.Hand, f.Draw, f.Discard), same)
 	if found {
 		f.Added = append(f.Added, card.afterHolding())
 	}
@@ -248,6 +291,7 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 	if err := f.Check(c); err != nil {
 		return nil, err
 	}
+	f.history.startAction(c.Kind)
 	switch c.Kind {
 	case PlayCard:
 		f.play(c)
@@ -256,7 +300,7 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 	case Activate:
 		f.useItem(c)
 	case UseAbility:
-		f.useAbility()
+		f.useAbility(c.Target)
 	case Shift:
 		f.shift(c)
 	case EndTurn:
@@ -265,6 +309,7 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 	if f.stopping && f.Outcome == Ongoing {
 		f.endTurn()
 	}
+	f.history.finishAction()
 	return f.takeEvents(), nil
 }
 
@@ -281,7 +326,7 @@ func (f *Fight) Check(c Command) error {
 	case Activate:
 		return f.canUseItem(c)
 	case UseAbility:
-		return f.canUseAbility()
+		return f.canUseAbility(c.Target)
 	case Shift:
 		return f.canShift(c)
 	case EndTurn:
@@ -295,12 +340,20 @@ func (f *Fight) Check(c Command) error {
 
 func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.Round++
-	f.Block, f.attacks, f.dodgeCost = 0, 0, 0
+	f.expireDiscounts()
+	f.beginHistory()
+
+	f.attacks, f.dodgeCost = 0, 0
 	f.wasHurt, f.once, f.stopping, f.tooFar = false, nil, false, false
-	f.QuickUsed, f.moved = false, nil
+	f.UsedItem, f.UsedAbility, f.moved, f.movedBefore = false, false, nil, 0
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
+	f.blockFades()
 	f.getUp()
 	if f.aurasPass(); f.Outcome != Ongoing {
+		return
+	}
+	f.deliver()
+	if f.Outcome != Ongoing {
 		return
 	}
 	if f.placedAct(); f.Outcome != Ongoing {
@@ -330,8 +383,16 @@ func (f *Fight) drawUp() {
 	} else {
 		n = max(leastDraw, n-countWhere(f.Hand, func(c Card) bool { return c.Kind().Negative() })) + f.owed
 	}
+	ordinary := n - f.owed
 	f.owed = 0
+	start := len(f.Hand)
 	f.draw(min(n, mostHeld-countWhere(f.Hand, func(c Card) bool { return !c.Bonus() })))
+	for _, change := range f.pendingDraws {
+		change.start += ordinary
+		change.end += ordinary
+		change.apply(f.Hand[start:])
+	}
+	f.pendingDraws = nil
 }
 
 // innateFirst puts every innate card on top of the draw pile, and says how many there are.
@@ -415,7 +476,9 @@ func (f *Fight) enemiesAct(left rest) {
 		return
 	}
 	f.breath = f.recovery(left.breaths)
-	f.happens(You, onWait, moment{size: left.unplayed})
+	end := f.Exertion
+	f.happens(You, onWait, moment{size: left.unplayed, endBar: &end})
+	f.history.endBar = end
 	f.stillHolding()
 	f.endChains()
 	f.discardHand()
@@ -451,6 +514,7 @@ func (f *Fight) settle() bool {
 
 func (f *Fight) finish(o Outcome) {
 	f.Outcome = o
+	f.history.pending = nil
 	f.Health = max(0, f.Health)
 	f.emit(Event{Kind: FightEnded, Name: string(o), Amount: f.Round})
 }
@@ -464,4 +528,14 @@ func openingCards(auras []AuraStack) []CardID {
 		}
 	}
 	return added
+}
+
+// Retaining a card does not retain a turn-only discount.
+func (f *Fight) expireDiscounts() {
+	for i, c := range f.Hand {
+		if c.expires {
+			f.Hand[i].Cheaper = 0
+			f.Hand[i].expires = false
+		}
+	}
 }

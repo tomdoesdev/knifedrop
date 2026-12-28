@@ -8,14 +8,20 @@ import (
 
 // question is something the page asks.
 type question struct {
-	Do     string      `json:"do"`
-	Card   draft       `json:"card"`
-	Was    string      `json:"was"`  // the Lua of a card or a class when the page read it, or a deck's name
-	From   source      `json:"from"` // where a new card comes from
-	Prices []newPrice  `json:"prices"`
-	Deck   budget.Deck `json:"deck"`
-	Class  classDraft  `json:"class"`
-	Other  budget.Deck `json:"other"` // to compare it with. When you try a deck, it can be left out
+	Star              int
+	Rank              int
+	StartAura, Holder string
+	Workshop          workshopRequest
+	Look              lookChange  `json:"look"`
+	Shown             string      `json:"shown"` // who shows you a movement
+	Do                string      `json:"do"`
+	Card              draft       `json:"card"`
+	Was               string      `json:"was"`  // the Lua of a card or a class when the page read it, or a deck's name
+	From              source      `json:"from"` // where a new card comes from
+	Prices            []newPrice  `json:"prices"`
+	Deck              budget.Deck `json:"deck"`
+	Class             classDraft  `json:"class"`
+	Other             budget.Deck `json:"other"` // to compare it with. When you try a deck, it can be left out
 }
 
 type answer struct {
@@ -34,6 +40,10 @@ func (b *builder) answer(q question) answer {
 
 func (b *builder) do(q question) (any, error) {
 	switch q.Do {
+	case "effects", "try effect", "save effect":
+		return b.workshop(q)
+	case "sample", "sample new":
+		return b.sample(q)
 	case "cards":
 		return b.everything()
 	case "try":
@@ -52,6 +62,18 @@ func (b *builder) do(q question) (any, error) {
 		return b.tryClass(q.Class, q.Was)
 	case "save class":
 		return b.saveClass(q.Class, q.Was)
+	}
+	return b.doLook(q)
+}
+
+func (b *builder) doLook(q question) (any, error) {
+	switch q.Do {
+	case "looks":
+		return b.looks()
+	case "save look":
+		return b.saveLook(q.Look)
+	case "show move":
+		return b.showMove(q.Shown, q.Look.Now.Moves)
 	}
 	return b.doDeck(q)
 }

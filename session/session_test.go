@@ -8,12 +8,14 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	"knifedrop/headless"
+	"knifedrop/player"
 	"knifedrop/sim"
 )
 
@@ -328,5 +330,38 @@ func mustLoad(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A run you've cheated in can still be saved and played back, or it'd be no use for finding what went wrong.
+func TestCheatsAreSavedAndRecorded(t *testing.T) {
+	dir := t.TempDir()
+	s := start(t, dir, 7, marta)
+	cheat := func(c sim.Cheat) { do(t, s, sim.Command{Kind: sim.Cheating, Cheat: &c}) }
+	cheat(sim.Cheat{Do: sim.CheatCard, ID: "debug_star_hit", To: 2})
+	cheat(sim.Cheat{Do: sim.CheatImbue, ID: "debug_heavy", Num: s.Run.Cards[len(s.Run.Cards)-1].Num})
+	cheat(sim.Cheat{Do: sim.CheatStars, To: 3, Num: s.Run.Cards[len(s.Run.Cards)-1].Num})
+	fight(t, s)
+	cheat(sim.Cheat{Do: sim.CheatHealth, To: 9})
+	cheat(sim.Cheat{Do: sim.CheatCard, ID: "debug_shield"})
+	before := s.View()
+	mustClose(t, s)
+	file, err := os.ReadFile(s.File)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replayed, err := headless.Run("recording", bytes.NewReader(file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := Continue(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mustClose(t, saved)
+	for how, got := range map[string]player.View{"saved": saved.View(), "played back": player.Look(replayed)} {
+		if got.Health != 9 || !reflect.DeepEqual(got.Hand, before.Hand) || !reflect.DeepEqual(got.Own, before.Own) {
+			t.Errorf("%s, it went differently: %d health, holding %v", how, got.Health, got.Hand)
+		}
 	}
 }

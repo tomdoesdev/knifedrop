@@ -5,16 +5,16 @@ import (
 )
 
 var (
-	ErrQuickUsed = errors.New("you've already used your quick action this turn")
-	ErrEmpty     = errors.New("this equipment has no charges left for this fight")
-	ErrNoQuick   = errors.New("that equipment has no quick action")
+	ErrItemUsed = errors.New("you've already used an item this turn")
+	ErrEmpty    = errors.New("this equipment has no charges left for this fight")
+	ErrNoQuick  = errors.New("you can't use that equipment. It works by itself")
 )
 
-// Equipment separates the card's equip cost from its quick action, if it has one. Everything it
+// Equipment separates the card's equip cost from using it, if you can. Everything it
 // does while you wear it is an aura, so the rules never look for a piece of equipment.
 type Equipment struct {
-	Active CardKind    // Play is nil if it has no quick action
-	Grants CardID      // the card its quick action puts in your hand, if it does that
+	Active CardKind    // Play is nil if you can't use it
+	Grants CardID      // the card that using it puts in your hand, if it does that
 	auras  []AuraStack // what you have for as long as you wear it
 }
 
@@ -27,29 +27,36 @@ func (f *Fight) canUseItem(c Command) error {
 	switch {
 	case active.Play == nil:
 		return ErrNoQuick
-	case f.QuickUsed:
-		return ErrQuickUsed
+	case f.UsedItem:
+		return ErrItemUsed
 	case item.UsesLeft() <= 0:
 		return ErrEmpty
-	case active.Targeted && !f.canAim(c.Target):
-		return ErrNoTarget
-	case active.step != 0:
-		return f.checkStep(c.Target, active.step)
+	}
+	return f.checkActive(active, c.Target)
+}
+
+// Items and abilities both validate before consuming a charge.
+func (f *Fight) checkActive(active CardKind, at Rank) error {
+	if err := f.checkTarget(active, at); err != nil {
+		return err
+	}
+	if active.step != 0 {
+		return f.checkStep(at, active.step)
 	}
 	return nil
 }
 
 // checkStep avoids consuming a charge for an impossible move.
 func (f *Fight) checkStep(at, step Rank) error {
-	if at+step < 0 || (at + step).Waiting() || f.wouldStop(f.whoIsAt(at), beforeMoved) {
+	if who, _ := f.forcedMoveStop(at, at+step, false); at+step < 0 || (at + step).Waiting() || who != You {
 		return errors.New("that enemy can't move there")
 	}
 	return nil
 }
 
-// useItem consumes the shared quick action even if the effect ends combat.
+// useItem is once a turn, whichever item it is. It counts even if the effect ends combat.
 func (f *Fight) useItem(c Command) {
-	f.QuickUsed = true
+	f.UsedItem = true
 	f.Equipped[c.Index].Spent++
 	card := f.Equipped[c.Index]
 	used := cardEvent(ItemUsed, card)
@@ -60,9 +67,11 @@ func (f *Fight) useItem(c Command) {
 }
 
 // activate bypasses attack and overexertion effects. Previews use this same path, even for
-// equipment with no quick action.
+// equipment you can't use.
 func (f *Fight) activate(card Card, target Rank) {
 	if play := card.Kind().Gear.Active.Play; play != nil {
+		f.movedBefore = len(f.moved)
 		f.as(source{name: string(card.ID)}, func() { play(f, target) })
+		f.notify(onItem, moment{candidate: card, quickRole: card.Kind().Gear.Active.actionRole()})
 	}
 }

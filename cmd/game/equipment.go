@@ -14,16 +14,24 @@ func gearCount(v player.View) string {
 	return fmt.Sprintf("%d of %d slots", len(v.Equipped), v.Slots)
 }
 
-// gearButton stays outside the fan of board cards even on a full board.
+// gearButton stays outside the fan of board cards even on a full board. It has a star on it if you
+// have enough spares to merge.
 func (a *app) gearButton(p pen) {
 	const x, y = 22., 942.
+	p.notched(x-4, y-4, 236, 110, 16, hex("#4a4278"))
 	p.notched(x, y, 228, 102, 14, pick(a.hot("gear"), slate, ink))
 	p.write(bold, 30, x+114, y+32, lamp, middle, "Equipment")
 	p.fitted(label, 22, x+114, y+71, 204, bone, middle, gearCount(a.view))
-	a.zone(zone{id: "gear", x: x, y: y, w: 228, h: 102, do: func() { a.gearPage = 0; a.opens("loadout")() }, tip: saying("Starting equipment", "Choose equipment to start every fight with. The rest stays in your deck.")})
+	more := ""
+	if a.view.CanMerge {
+		more = "You have enough spare copies to give something another star."
+		p.dot(x+220, y+8, 21, ink)
+		p.symbol(sim.SignStar, x+220, y+8, 30, lamp)
+	}
+	a.zone(zone{id: "gear", x: x, y: y, w: 228, h: 102, do: func() { a.gearPage = 0; a.opens("loadout")() }, tip: saying("Starting equipment", "Choose equipment to start every fight with. The rest stays in your deck.", more)})
 }
 
-// loadout keeps one control per physical copy. Paging leaves the active slots
+// loadout is every piece you have, and how close it is to its next star. Paging leaves the active slots
 // visible while browsing even a large collection.
 func (a *app) loadout(p pen) {
 	v := a.view
@@ -46,7 +54,7 @@ func (a *app) slots(p pen) {
 	v := a.view
 	if v.Slots == 0 {
 		p.write(bold, 38, 960, 330, bone, middle, "You don't have any slots yet")
-		p.write(label, 28, 960, 386, fog, middle, "To get one, prepare your equipment at a camp.")
+		p.write(label, 28, 960, 386, fog, middle, "Some merchants and events can give you one.")
 		return
 	}
 	step := min(338, 1700/float64(v.Slots))
@@ -92,17 +100,37 @@ func (a *app) packPage(p pen) {
 }
 
 func (a *app) gearCard(p pen, id string, c player.Card, x, y, k float64, do func()) {
-	a.gridCard(p, id, handFace(c), x, y, k, 1, saying(c.Name, c.Text), do)
-	p.write(label, 26*k, x, y+337*k, bone, middle, fmt.Sprintf("#%d", c.Num))
+	a.gridCard(p, id, handFace(c), x, y, k, 1, saying(c.Name, c.Text, c.Copies.Describe()), do)
+	a.copies(p, id, c, x, y+cardHigh*k+20)
 }
 
-// grant shows what a piece of gear would give you, before you spend your quick action on it.
+// copies is how many spares you have of a piece, or a way to merge them once you have enough.
+func (a *app) copies(p pen, id string, c player.Card, x, y float64) {
+	switch {
+	case c.Copies.Can:
+		a.smallButton(p, "merge_"+id, x, y+4, "Merge", func() { a.do(sim.Command{Kind: sim.Merge, Num: c.Num}) },
+			saying("Merge", fmt.Sprintf("Use %d spare copies to give this another star", c.Copies.Needs), pick(c.Copies.Alters, "", "The next star doesn't change what it does yet")))
+	case c.Copies.Needs > 0:
+		p.write(label, 22, x, y, bone, middle, fmt.Sprintf("Spares: %d of %d", c.Copies.Spares, c.Copies.Needs))
+	}
+}
+
+// smallButton is for something about one card, just under it.
+func (a *app) smallButton(p pen, id string, x, y float64, words string, do func(), t func() *tip) {
+	const tall = 40.0
+	w := a.kit.width(bold, 24, words) + 36
+	p.notched(x-w/2, y-tall/2, w, tall, 9, pick(a.hot(id), pale, lamp))
+	p.write(bold, 24, x, y, ink, middle, words)
+	a.zone(zone{id: id, x: x - w/2, y: y - tall/2, w: w, h: tall, do: do, tip: t})
+}
+
+// grant shows what a piece of gear would give you, before you use it.
 func (a *app) grant(p pen) {
 	c := a.gearChoice
 	p.box(0, 0, wide, high, faint(ink, .94))
 	p.write(bold, 50, 960, 134, lamp, middle, c.Name)
 	a.gridCard(p, "grant", deckFace(*c.Grant), 960, 218, 1.32, 1, saying(c.Grant.Name, c.Grant.Text), nil)
-	p.write(label, 29, 960, 694, bone, middle, fmt.Sprintf("Charges left: %d. Use 1 charge and your quick action to get this card.", c.Uses))
+	p.write(label, 29, 960, 694, bone, middle, fmt.Sprintf("Charges left: %d. Use 1 charge to get this card.", c.Uses))
 	a.bigButton(p, "activate", 960, 806, sim.SignQuickly, "Use", true, func() { a.over = ""; a.do(sim.Command{Kind: sim.Activate, Index: a.which}) })
 	a.bigButton(p, "cancelGear", 960, 967, sim.SignNo, "Cancel", false, a.back)
 }

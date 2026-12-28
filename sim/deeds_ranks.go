@@ -1,6 +1,10 @@
 package sim
 
-import "fmt"
+import (
+	"fmt"
+
+	lua "github.com/yuin/gopher-lua"
+)
 
 // span is the ranks that something reaches, whoever's in them. You don't aim it at anyone.
 type span struct{ first, last Rank }
@@ -47,26 +51,79 @@ func (s span) in(f *Fight) []Subject {
 	return all
 }
 
-// damageRanks hits everyone in those ranks once, including in forecasts. If it's from an aura,
-// it isn't you hitting them.
-func damageRanks(g *given, to span, whom string) deed {
-	q := g.amount("damage")
-	return deed{reach: to.size(), blow: true, say: words("%d damage to "+whom, q), show: signs(SignDamaging, q), do: some(q, func(f *Fight, _ Subject, m moment, n int) {
-		for _, who := range to.in(f) {
-			f.reachedBy(m, who, n)
-		}
-	})}
+// A trailing option applies to this deed only. Removing it before reading
+// the ranks keeps swap(rank, option) unambiguous alongside swap(a, b).
+func (g *given) allowImmobilized() bool {
+	last := len(g.args) - 1
+	if last < 0 || g.args[last] != lua.LString("allow_immobilized") {
+		return false
+	}
+	g.args = g.args[:last]
+	return true
 }
 
-func (f *Fight) reachedBy(m moment, who Subject, n int) {
-	i := f.enemyNumbered(who)
-	switch {
-	case i < 0: // they died before it got to them
-	case m.card:
-		f.hit(f.Enemies[i].At, n)
-	default:
-		f.damage(f.Enemies[i].At, n, Physical)
+// stepPastDeed retains the original swap's targeting and player
+// movement checks. Only the enemies' immunity can be overridden.
+func stepPastDeed(g *given) deed {
+	allow := g.allowImmobilized()
+	return deed{to: toThem, passes: true,
+		do:  at(func(f *Fight, from Rank) { f.displace(from, 0, EnemyMoved, allow) }),
+		say: words("swap it with the front enemy"), show: showing(SignSwapping)}
+}
+
+// moveDeed accepts a distance, not a rank index. The original push()
+// keeps its unnumbered sign and two-rank default.
+func moveDeed(g *given) deed {
+	allow := g.allowImmobilized()
+	if g.name == "push" && !g.more() && !allow {
+		return deed{to: toThem, do: at((*Fight).push), say: words("push it back " + rankDistance(pushRanks)), show: showing(SignPushing)}
 	}
+	q := quantityIn(g.next())
+	if len(q.by) > 0 || q.fixed < 1 || q.fixed >= Ranks {
+		g.fail("%s needs a distance from 1 to %d ranks", g.name, Ranks-1)
+	}
+	delta, verb, sign := Rank(q.fixed), "push it back ", SignPushing
+	if g.name == "pull" {
+		delta, verb, sign = -delta, "pull it forward ", SignDragging
+	}
+	return deed{to: toThem, say: words(verb + rankDistance(q.fixed)), show: signs(sign, q),
+		do: at(func(f *Fight, from Rank) { f.moveBy(from, delta, allow) })}
+}
+
+func rankDistance(n int) string {
+	if n == 1 {
+		return "1 rank"
+	}
+	return fmt.Sprintf("%d ranks", n)
+}
+
+// swap(rank) follows the target even after earlier deeds moved it. Two
+// fixed ranks look up their occupants at resolution and need no aim.
+func swapDeed(g *given) deed {
+	allow := g.allowImmobilized()
+	first := g.rank("a rank")
+	if !g.more() {
+		return deed{to: toThem, say: words("swap the target with the enemy in " + first.Place()), show: showing(SignSwapping),
+			do: at(func(f *Fight, from Rank) { f.exchange(from, first, allow) })}
+	}
+	second := g.rank("another rank")
+	if first == second {
+		g.fail("swap needs two different ranks")
+	}
+	return deed{say: words("swap the enemies in " + first.Place() + " and " + second.Place()), show: showing(SignSwapping),
+		do: func(f *Fight, _ Subject, _ moment) { f.exchange(first, second, allow) }}
+}
+
+// damageRanks resolves each target’s hits before the next. If it’s from an aura,
+// it isn't you hitting them.
+func damageRanks(g *given, to span, whom string) deed {
+	q, times, t := g.amount("damage"), g.times(), g.ofType()
+	return deed{reach: to.size(), blow: true, say: words("%d damage to "+whom, q), show: hitSigns(SignDamaging, q, times), do: some(q, func(f *Fight, _ Subject, m moment, n int) {
+		for _, who := range to.in(f) {
+			m.them = who
+			f.blows(m, n, times, t)
+		}
+	})}
 }
 
 // hitsRanks is whether it damages everyone in some ranks, and not whoever you aim at.

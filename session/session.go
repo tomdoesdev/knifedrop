@@ -154,6 +154,9 @@ func (s *Session) View() player.View { return player.Look(s.Run) }
 
 func (s *Session) Scout(c sim.Command) player.Ahead { return player.Scout(s.Run, c) }
 
+// Can is whether a command would be allowed now.
+func (s *Session) Can(c sim.Command) bool { return s.Crashed == nil && s.Run.Check(c) == nil }
+
 func (s *Session) Ongoing() bool { return s.Run.Outcome == sim.Ongoing }
 
 // Resolve checks typed input and scripts without committing the command.

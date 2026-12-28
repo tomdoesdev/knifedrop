@@ -1,0 +1,5 @@
+{"note": "A hit on a guarded enemy does 75% less, and a hit always does at least 1."}
+{"setup": {"seed": 1, "hand": [], "draw": ["debug_hit", "debug_three_hits", "debug_hit", "debug_three_hits", "debug_hit", "debug_three_hits", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_guardian", "at": "r1"}, {"id": "debug_treasure", "at": "r3"}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1"}, {"at": "r3", "health": 30}]}}
+{"play": "debug_hit", "at": "r3", "expect": {"enemies": [{"at": "r1"}, {"at": "r3", "health": 28}]}}
+{"play": "debug_three_hits", "at": "r3", "expect": {"enemies": [{"at": "r1"}, {"at": "r3", "health": 25}]}}

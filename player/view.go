@@ -25,7 +25,8 @@ type View struct {
 	Dies       bool        `json:"dies"`   // if you ended your turn now
 	Dodges     sim.Dodging `json:"dodges"` // if you ended your turn now. All 0 if you wouldn't dodge anything
 	Footing    sim.Footing `json:"footing"`
-	Block      int         `json:"block"`
+	Block      int         `json:"block"`     // all of it
+	KeptBlock  int         `json:"keptBlock"` // how much of that is permanent
 	Exertion   int         `json:"exertion"`
 	BarSize    int         `json:"barSize"`
 	Locked     int         `json:"locked"`  // how many of its pips you can't use, from overexerting
@@ -51,31 +52,36 @@ type View struct {
 
 	Log Log `json:"log"` // what's happened so far
 
-	Threat int  `json:"threat"`
-	Quick  bool `json:"quick"` // whether you still have your quick action
+	Threat      int  `json:"threat"`
+	UsedItem    bool `json:"usedItem"` // this turn
+	UsedAbility bool `json:"usedAbility"`
 
 	Slots    int        `json:"slots"` // for equipment you start each fight with. In a fight, you can have more on
 	Equipped []Card     `json:"equipped"`
-	Pack     []Card     `json:"pack"` // unequipped copies between fights. They're playable if you could put them in a slot now
-	Deck     []DeckCard `json:"deck"` // what it's made of, and never the order
+	Pack     []Card     `json:"pack"`     // the rest of your equipment, between fights. It's playable if you could put it in a slot now
+	CanMerge bool       `json:"canMerge"` // you have enough spares for a star
+	Deck     []DeckCard `json:"deck"`     // what it's made of, and never the order
 
-	Row         *Row       `json:"row"` // nothing, if it's only a fight that was set up by hand
-	Between     bool       `json:"between"`
-	Choices     []Choice   `json:"-"` // what you can do between fights
-	Strains     int        `json:"strains"`
-	ExhaustedAt int        `json:"exhaustedAt"` // how many Strains turn into Exhaustion
-	Exhaustion  int        `json:"exhaustion"`
-	Warning     string     `json:"warning"`   // how winning this fight could exhaust you
-	Toughness   int        `json:"toughness"` // your maximum health, before Exhaustion
-	Adventurer  Adventurer `json:"adventurer"`
-	CanAbility  bool       `json:"canAbility"`
+	Row            *Row       `json:"row"` // nothing, if it's only a fight that was set up by hand
+	Between        bool       `json:"between"`
+	Choices        []Choice   `json:"-"` // what you can do between fights
+	Strains        int        `json:"strains"`
+	ExhaustedAt    int        `json:"exhaustedAt"` // how many Strains turn into Exhaustion
+	Exhaustion     int        `json:"exhaustion"`
+	Warning        string     `json:"warning"`   // how winning this fight could exhaust you
+	Toughness      int        `json:"toughness"` // your maximum health, before Exhaustion
+	Adventurer     Adventurer `json:"adventurer"`
+	AbilityLeft    int        `json:"abilityLeft,omitempty"`
+	AbilityTargets []Target   `json:"abilityTargets,omitempty"`
+	CanAbility     bool       `json:"canAbility"`
 
 	Class      Class     `json:"class"`
-	Second     *Class    `json:"second,omitempty"` // once you've found out
+	Others     []Class   `json:"others,omitempty"` // every other class you have a fragment from
 	Fragments  []Carried `json:"fragments"`        // the ones you're carrying
 	ImbueSlots int       `json:"imbueSlots"`       // for fragments, counting the ones you've used
 	Imbued     int       `json:"imbued"`           // how many of those you've used
 	Own        []Own     `json:"own"`              // each of your own cards, by itself
+	Extra      []Own     `json:"-"`                // the same, for cards you only have until you deal with them
 
 	Memories int `json:"memories"` // to spend
 }
@@ -97,7 +103,8 @@ type Enemy struct {
 	FromBack  bool        `json:"fromBack"` // it only works from the back
 	Delays    int         `json:"delays"`   // how many times you've delayed it
 	Leaves    string      `json:"leaves"`   // what comes of it dying, or nothing
-	Shelter   Shelter     `json:"shelter"`  // someone in front taking hits for it
+	Shelter   Shelter     `json:"shelter"`  // someone taking hits for it
+	Guards    string      `json:"guards"`   // who it's about to guard, or nothing
 	Auras     []Aura      `json:"auras"`
 }
 
@@ -116,13 +123,14 @@ func (s Shelter) Describe() string {
 }
 
 type Aura struct {
-	ID     sim.AuraID `json:"id"`
-	Name   string     `json:"name"`
-	Text   string     `json:"text"`
-	Sign   sim.Sign   `json:"sign"`
-	Stacks int        `json:"stacks"` // 0 if it never stacks
-	Left   int        `json:"left"`   // turns, or 0 for the rest of the fight
-	From   []string   `json:"from"`   // each thing that gave it to them, and how much
+	ID     sim.AuraID  `json:"id"`
+	Name   string      `json:"name"`
+	Text   string      `json:"text"`
+	Sign   sim.Sign    `json:"sign"`
+	Stacks int         `json:"stacks"` // 0 if it never stacks
+	Left   int         `json:"left"`   // turns, or 0 for the rest of the fight
+	Lasts  string      `json:"lasts"`  // how long it's for, in words, or nothing if it's for the rest of the fight
+	By     sim.Subject `json:"by"`     // the enemy who gave it, or 0 if it wasn't one
 }
 
 // Chain is one you've started. Finish it before your turn ends to earn a card.
@@ -158,10 +166,11 @@ type Card struct {
 	Item       bool             `json:"item"`
 	Quick      bool             `json:"quick"`
 	Grant      *DeckCard        `json:"grant,omitempty"`
-	Uses       int              `json:"uses"`    // charges remaining on this copy
-	Absorbs    int              `json:"absorbs"` // how much breath you'd get back for taking it in yourself, or 0 if you can't
-	Strikes    bool             `json:"strikes"` // it lands on a rank next turn, whoever's there
-	Ways       []Way            `json:"ways"`    // what you can choose to do with it
+	Uses       int              `json:"uses"`             // charges remaining on this copy
+	Copies     *Copies          `json:"copies,omitempty"` // if it's equipment, between fights
+	Absorbs    int              `json:"absorbs"`          // how much breath you'd get back for taking it in yourself, or 0 if you can't
+	Strikes    bool             `json:"strikes"`          // it lands on a rank next turn, whoever's there
+	Ways       []Way            `json:"ways"`             // what you can choose to do with it
 
 	Then sim.Aftermath `json:"then"` // what it would mean for you, if you don't aim it. Otherwise it's in Targets
 }
@@ -181,14 +190,15 @@ type DeckCard struct {
 	Name string     `json:"name"`
 	Text string     `json:"text"`
 	Face
-	Super    string `json:"super"`
-	Cost     int    `json:"cost"`
-	Negative bool   `json:"negative"`
-	Item     bool   `json:"item"`
-	Lasts    bool   `json:"lasts"` // from fight to fight, until you use it up or rest it off
-	From     string `json:"from"`
-	Count    int    `json:"count"`
-	Cleared  int    `json:"cleared"`
+	Super    string  `json:"super"`
+	Cost     int     `json:"cost"`
+	Negative bool    `json:"negative"`
+	Item     bool    `json:"item"`
+	Lasts    bool    `json:"lasts"` // from fight to fight, until you use it up or rest it off
+	From     string  `json:"from"`
+	Count    int     `json:"count"`
+	Cleared  int     `json:"cleared"`
+	Copies   *Copies `json:"copies,omitempty"` // if it's equipment you could take
 }
 
 // Face contains both the readable caption and the underlying effect signs.
@@ -277,7 +287,7 @@ func Look(r *sim.Run) View {
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), viewDeck),
 
-		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: sim.BarSize, Quick: !f.QuickUsed, Slots: r.Slots,
+		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: sim.BarSize, UsedItem: f.UsedItem, UsedAbility: f.UsedAbility, Slots: r.Slots,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
 		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Equipped: []Card{},
 	}
@@ -293,8 +303,14 @@ func Look(r *sim.Run) View {
 }
 
 func (v *View) showFight(f *sim.Fight) {
+	v.AbilityLeft = f.AbilityLeft()
+	if f.Adventurer.Kind().Active.Targeted {
+		v.AbilityTargets = abilityTargets(f)
+		v.CanAbility = len(v.AbilityTargets) > 0
+	}
 	v.Locked, v.Locks, v.NextLocked = f.Locked, f.Locks(), f.NextLocked()
-	v.Block, v.Exertion, v.NextBar, v.Winded = f.Block, f.Exertion, f.NextBar(), f.Winded
+	v.KeptBlock = f.KeptBlock
+	v.Block, v.Exertion, v.NextBar, v.Winded = f.Guard(), f.Exertion, f.NextBar(), f.Winded
 	v.Loses, v.Dies = f.IfYouStop()
 	v.Dodges = f.IfYouDodge()
 	v.Footing = f.Footing()
@@ -308,7 +324,7 @@ func (v *View) showFight(f *sim.Fight) {
 		}
 		seen := Enemy{
 			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
-			Num: e.Subject(), Plan: f.Plan(e), Signs: linesOf(f.PlanSigns(e)), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), FromBack: e.FromBack(), Delays: e.Delays(), Leaves: e.Leaves(), Shelter: shelterOf(f.Shelter(e)), Auras: aurasOf(f.Auras(e.Subject())),
+			Num: e.Subject(), Plan: f.Plan(e), Signs: linesOf(f.PlanSigns(e)), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), FromBack: e.FromBack(), Delays: e.Delays(), Leaves: e.Leaves(), Shelter: shelterOf(f.Shelter(e)), Guards: f.WillGuard(e), Auras: aurasOf(f.Auras(e.Subject())),
 		}
 		seen.About, seen.Notes = about(seen), sim.Notes(seen.Signs)
 		v.Enemies = append(v.Enemies, seen)
@@ -466,7 +482,7 @@ func aimAt(f *sim.Fight, held sim.Card, use sim.Command) Target {
 
 func aurasOf(auras []sim.AuraOn) []Aura {
 	return list(auras, func(a sim.AuraOn) Aura {
-		v := Aura{ID: a.ID, Name: a.Name, Text: a.Explain(), Sign: a.Sign(a.Stacks, sim.Term{}), Stacks: a.Stacks, Left: a.Left, From: a.Sources()}
+		v := Aura{ID: a.ID, Name: a.Name, Text: a.Explain(), Sign: a.Sign(a.Stacks, sim.Term{}), Stacks: a.Stacks, Left: a.Left, Lasts: a.Lasts(), By: a.By}
 		if a.MaxStacks == 1 {
 			v.Stacks = 0
 		}
@@ -499,4 +515,28 @@ func names(pile []sim.Card) []string {
 
 func viewAdventurer(a sim.Adventurer) Adventurer {
 	return Adventurer{Description: a.Description, ID: a.ID, Name: a.Name, Passive: a.Passive, AbilityName: a.AbilityName, Ability: a.Ability, Signs: linesOf(a.Signs)}
+}
+
+// Target previews really use the item or ability, on a copy. There is no
+// synthetic card in the hand and no real charge or draw is spent.
+func abilityTargets(f *sim.Fight) []Target {
+	var all []Target
+	for _, e := range fromTheFront(f) {
+		c := sim.Command{Kind: sim.UseAbility, Target: e.At}
+		if f.Check(c) != nil {
+			continue
+		}
+		g := f.Copy(0)
+		g.Draw, g.Discard = nil, nil
+		events, err := g.Apply(c)
+		if err != nil {
+			continue
+		}
+		lost := f.HealthChanges(g)
+		n := lost[e.At]
+		delete(lost, e.At)
+		broke := slices.ContainsFunc(events, func(event sim.Event) bool { return event.Kind == sim.EnemyBroken && event.Who == e.Subject() })
+		all = append(all, Target{At: e.At, Loses: n, Dies: n == e.Health, Breaks: broke, Others: lost, Then: f.IfYouDo(c), NextBar: g.NextBar()})
+	}
+	return all
 }

@@ -3,7 +3,7 @@
 {"select":1}
 {"commit":true}
 {"activate":"debug_sword"}
-{"expect":{"run":{"delve":{"phase":"choose","offer":1}}},"play":"debug_sword_swing"}
+{"expect":{"run":{"delve":{"phase":"choose","offer":3}}},"play":"debug_sword_swing"}
 {"reload":true}
 {"pick":"none"}
 {"walk":true}

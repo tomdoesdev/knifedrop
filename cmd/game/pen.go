@@ -60,6 +60,7 @@ type pen struct {
 	on    *ebiten.Image
 	m     ebiten.GeoM
 	alpha float64
+	shade float64 // how much darker everything is than its own colour. 1 is black
 	kit   *kit
 }
 
@@ -107,6 +108,12 @@ func (p pen) faded(by float64) pen {
 	return p
 }
 
+// shaded draws as if there's less light, but you still can't see through it.
+func (p pen) shaded(by float64) pen {
+	p.shade = 1 - (1-p.shade)*(1-min(1, max(0, by)))
+	return p
+}
+
 // grain is how many real dots there are to one of the pen's.
 func (p pen) grain() float64 {
 	return math.Hypot(p.m.Element(0, 0), p.m.Element(1, 0))
@@ -120,6 +127,7 @@ func (p pen) tallness() float64 {
 func (p pen) scale(c color.RGBA) ebiten.ColorScale {
 	var s ebiten.ColorScale
 	s.ScaleWithColor(c)
+	s.Scale(float32(1-p.shade), float32(1-p.shade), float32(1-p.shade), 1)
 	s.ScaleAlpha(float32(p.alpha))
 	return s
 }

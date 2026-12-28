@@ -13,7 +13,8 @@ import (
 
 // soonAt is for a screen that isn't part of a run, and the one after it.
 func (a *app) soonAt(scene string) {
-	a.kit.prepare("halls/title", "halls/stone", "stops/lamp")
+	a.kit.prepare("halls/title", "halls/cell", "halls/passage", "cell/gate", "halls/stone", "stops/lamp", "cell/ring", "cell/link")
+	a.kit.prepare(a.kit.parts("stranger")...)
 	for _, one := range sim.Adventurers() {
 		a.kit.prepare(a.kit.parts(string(one.ID))...)
 	}

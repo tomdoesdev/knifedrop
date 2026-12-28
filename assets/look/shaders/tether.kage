@@ -1,0 +1,21 @@
+//kage:unit pixels
+
+package main
+
+// A line of light from one person to another, with arrows running along it towards whoever's getting
+// something. cmd/game/flares.go says what custom is.
+
+var Long float // how many times longer than it's wide
+var Much float // how strong it is, from 0 to 1
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	u, v, t := custom.x, custom.y, custom.z
+	bow := .25 + .25*mod(custom.w, 3) // so two of them that go the same way stay apart
+	v += sin(u*3.14159)*bow + sin(u*Long*2-t*2)*.03
+	ends := smoothstep(0, .06, u) * smoothstep(0, .06, 1-u)
+
+	line := (1-smoothstep(.015, .045, abs(v)))*.55 + exp(-abs(v)*9)*.28
+	along := fract(u*Long*.9 - t + abs(v)*.75)
+	arrow := smoothstep(0, .05, along) * (1 - smoothstep(.2, .25, along)) * (1 - smoothstep(.17, .22, abs(v)))
+	return color * (line + arrow*.8) * ends
+}

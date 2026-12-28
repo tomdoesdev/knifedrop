@@ -9,12 +9,12 @@ import (
 type ClassID string
 
 // Class is who you were. It's the cards you can be offered, the fragments you can find, and something
-// that's always true of you. You start a run as one, and can pick up a second on the way.
+// that's always true of you. You start a run as one, and pick up pieces of others on the way.
 type Class struct {
 	ID   ClassID
 	Name string
 	Text string
-	Deck []CardID // what you start a run with, or nothing if it can only be your second
+	Deck []CardID // what you start a run with, or nothing if you can only find its fragments
 
 	Always string // what it does in every fight, if anything. It's an aura with the same ID
 
@@ -101,5 +101,17 @@ func (in *interpreter) startsWith(id CardID) bool {
 	return true
 }
 
-// Has says whether it's your first class, or your second.
-func (p *Person) Has(id ClassID) bool { return id != "" && (id == p.Class || id == p.Second) }
+// Classes is who you started as, and then every other class you have a fragment from. Those are in the
+// order they're written, so finding another one never moves the rest.
+func (p *Person) Classes() []ClassID {
+	all, held := unlessNone([]ClassID{p.Class}), p.OwnFragments()
+	for _, c := range loaded.classes {
+		if c.ID != p.Class && slices.ContainsFunc(held, func(id FragmentID) bool { return id.Kind().Class == c.ID }) {
+			all = append(all, c.ID)
+		}
+	}
+	return all
+}
+
+// Has says whether it's one of your classes.
+func (p *Person) Has(id ClassID) bool { return slices.Contains(p.Classes(), id) }

@@ -46,8 +46,43 @@ func (g Growth) whileUsed(id CardID) []AuraID {
 	return all
 }
 
-// MostStars is how many stars this card can have, which is 1 if nobody's written any more.
-func (c CardKind) MostStars() int { return 1 + len(c.better) }
+// HasRule reports effects whose price depends on combat state. A static
+// budget must not treat their display icons as fixed, unconditional gains.
+func (c CardKind) HasRule() bool {
+	if c.dynamic || c.own != "" && c.own.Kind().hasRule() {
+		return true
+	}
+	return c.Gear != nil && slices.ContainsFunc(c.Gear.auras, func(stack AuraStack) bool { return stack.Aura.Kind().hasRule() })
+}
+
+func (a Aura) hasRule() bool {
+	return slices.ContainsFunc(a.parts, func(p part) bool { return p.rule != nil || p.dynamicActions() })
+}
+
+func (h hooks) dynamicActions() bool {
+	for _, list := range h.does {
+		if slices.ContainsFunc(list, func(d deed) bool { return d.custom }) {
+			return true
+		}
+	}
+	return false
+}
+
+// MostStars is how many stars this card can have, which is 1 if nobody's written any more. Equipment
+// can always have them all, because you collect the copies either way.
+func (c CardKind) MostStars() int {
+	if c.Item() {
+		return MostStars
+	}
+	return c.written()
+}
+
+// Changes is whether having that many stars does more than having 1 fewer. Nobody has to write every star
+// for equipment.
+func (c CardKind) Changes(stars int) bool { return stars > 1 && stars <= c.written() }
+
+// written is how many stars change something about it.
+func (c CardKind) written() int { return 1 + len(c.better) }
 
 // AtStars is this card with some stars, as you'd see it before you pay for them.
 func (id CardID) AtStars(stars int) CardKind { return id.Kind().atStars(stars) }
@@ -57,14 +92,14 @@ func (c CardKind) atStars(stars int) CardKind {
 	if stars < 2 || len(c.better) == 0 {
 		return c
 	}
-	k := c.better[min(stars, c.MostStars())-2]
+	k := c.better[min(stars, c.written())-2]
 	k.better, k.debug, k.handed, k.taught, k.suits, k.earned, k.Class = c.better, c.debug, c.handed, c.taught, c.suits, c.earned, c.Class
 	return k
 }
 
 // readStars reads what changes with each star after the first. Each starts from the one before, so
 // a file only says what's different.
-func (in *interpreter) readStars(d *definition, c *CardKind) {
+func (in *interpreter) readStars(d *definition, c *CardKind, read func(*definition) CardKind) {
 	t, ok := d.get("stars", lua.LTTable).(*lua.LTable)
 	if !ok {
 		return
@@ -83,7 +118,7 @@ func (in *interpreter) readStars(d *definition, c *CardKind) {
 		fields = withChanges(d.L, fields, changes)
 		stars := fmt.Sprintf("%d stars", i+2)
 		better := &definition{L: d.L, fields: fields, read: map[string]lua.LValueType{"id": lua.LTString}, kind: d.kind, id: d.id + "." + stars, what: d.what + ", " + stars, where: d.where, debug: d.debug}
-		c.better = append(c.better, in.readCard(better))
+		c.better = append(c.better, read(better))
 		better.finish()
 	}
 }
@@ -128,7 +163,7 @@ func (in *interpreter) readWhileUsed(d *definition, c *CardKind) {
 }
 
 // usable is every moment that can come up while you're using a card.
-var usable = []When{onAttack, onBlow, onBreak, onBlind, onBlindEarly, onKill, onHit, onPush, onCollide, onClear, onOverexert, onStrike, onAct, onPlay}
+var usable = []When{onEnemyLoss, onHealthLoss, onAttack, onBlow, onBreak, onBlind, onBlindEarly, onKill, onHit, onPush, onCollide, onClear, onOverexert, onStrike, onAct, onPlay}
 
 // checkUsable makes sure that everything an aura does could happen in the time you have it.
 func checkUsable(d *definition, a Aura) {

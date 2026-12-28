@@ -5,9 +5,11 @@ package look
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image/color"
 	"io/fs"
+	"maps"
 )
 
 // Look is everything in assets/look that isn't a picture.
@@ -55,7 +57,26 @@ func Load(files fs.FS) (*Look, error) {
 		return nil, err
 	}
 	l.You.Clips = l.clips
-	return l, l.read("people/foe.json", &l.Foe)
+	if err := errors.Join(l.read("people/foe.json", &l.Foe), l.Foe.add(l.poses["foe"], l.foeClips)); err != nil {
+		return nil, err
+	}
+	return l, l.checkClips()
+}
+
+// add is for what's written in Lua, on top of what came with the drawings.
+func (m *Moves) add(poses map[string]Turns, clips map[string]Clip) error {
+	all := Moves{Poses: map[string]Turns{}, Clips: map[string]Clip{}}
+	maps.Copy(all.Poses, m.Poses)
+	maps.Copy(all.Clips, m.Clips)
+	*m = all
+	var wrong []error
+	for id, pose := range poses {
+		wrong = append(wrong, once(m.Poses, id, pose))
+	}
+	for id, clip := range clips {
+		wrong = append(wrong, once(m.Clips, id, clip))
+	}
+	return errors.Join(wrong...)
 }
 
 func (l *Look) mix(tones map[string][2]string) error {

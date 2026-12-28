@@ -151,11 +151,21 @@ func (in *interpreter) readPair(d *definition) Pair {
 	return p
 }
 
+// readLoot reads what equipment there is, and how you make it better.
+func readLoot(d *definition) Loot {
+	var l Loot
+	for _, t := range d.tables("equipment", "equipment") {
+		t.need("finds", "choices", "owned", "copies", "salvage")
+		l = Loot{Finds: ids[CardID](t.list("finds")), Choices: t.number("choices", 1), Owned: t.number("owned", 0), Copies: t.number("copies", 2), Salvage: t.number("salvage", 0)}
+		t.finish()
+	}
+	return l
+}
+
 func (in *interpreter) readDelve(d *definition) DelvePlan {
-	d.need("text", "keeper", "finds", "levels", "on_win", "on_notice")
+	d.need("text", "keeper", "equipment", "levels", "on_win", "on_notice")
 	p := DelvePlan{ID: d.id, Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")),
-		Finds: ids[CardID](d.list("finds")),
-		debug: d.debug, onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
+		Loot: readLoot(d), debug: d.debug, onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
 	for _, level := range d.tables("levels", "level") {
 		level.need("deck", "map")
 		read := DelveLevel{Deck: ids[DelveCardID](level.list("deck"))}
@@ -245,10 +255,10 @@ func (c content) checkDelve(p DelvePlan) error {
 }
 
 func (c content) checkLevels(p DelvePlan) error {
-	if len(p.Finds) == 0 {
+	if len(p.Loot.Finds) == 0 {
 		return fmt.Errorf("no equipment to find")
 	}
-	if err := c.haveItems(p.Finds); err != nil {
+	if err := c.haveItems(p.Loot.Finds); err != nil {
 		return err
 	}
 	for i, level := range p.Levels {

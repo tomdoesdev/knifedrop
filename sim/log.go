@@ -32,11 +32,15 @@ type Cause struct {
 	Who  string  // the same enemy, in words
 
 	Gave string // for damage from an aura, whatever gave it to them
+
+	// These are for showing it, and never for telling the player.
+	ID    string  // the ID of What
+	About Subject // for an aura, the enemy it was reacting to, such as who you hit. You if there wasn't one
 }
 
 // sides is where each event goes. Anything that isn't here is left out.
 var sides = map[EventKind]func(Event) Side{
-	PlayerAttacked: happensToYou, AttackDodged: happensToYou, EnemyMissed: happensToYou, BlockGained: happensToYou, Healed: happensToYou,
+	PlayerAttacked: happensToYou, AttackDodged: happensToYou, EnemyMissed: happensToYou, BlockGained: happensToYou, BlockKept: happensToYou, Healed: happensToYou,
 	ExertionRaised: happensToYou, Overexerted: happensToYou, PipsLocked: happensToYou, CardAdded: happensToYou, ChainBroken: happensToYou,
 	EnemyWaited: happensToYou, EnemyPrepared: happensToYou, EnemyWoundUp: happensToYou, EnemyJoined: happensToYou, EnemyRose: happensToYou,
 	EnemyHealed: happensToYou, PlacedLost: happensToYou,
@@ -186,7 +190,7 @@ func (c Cause) words(to Subject) string {
 
 // causeNow is whatever's making things happen at the moment.
 func (f *Fight) causeNow() Cause {
-	return Cause{What: f.source.called(""), By: f.source.enemy, Who: f.which(f.source.enemy)}
+	return Cause{What: f.source.called(""), By: f.source.enemy, Who: f.which(f.source.enemy), ID: f.source.name, About: f.reactsTo}
 }
 
 // which is an enemy's name, and where they are if there's another like them. It still knows

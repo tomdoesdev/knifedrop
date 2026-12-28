@@ -10,8 +10,8 @@
 {"play":"debug_sword_swing"}
 {"walk":true}
 {"pick":"none"}
-{"walk":true,"expect":{"exertion":3,"auras":{"cleaving":3,"arriving_tired":1}}}
+{"walk":true,"expect":{"exertion":3,"auras":{"debug_cleaving":3,"arriving_tired":1}}}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}
 {"walk":true}
-{"walk":true,"expect":{"exertion":0,"auras":{"cleaving":3,"caught_breath":1}}}
+{"walk":true,"expect":{"exertion":0,"auras":{"debug_cleaving":3,"caught_breath":1}}}

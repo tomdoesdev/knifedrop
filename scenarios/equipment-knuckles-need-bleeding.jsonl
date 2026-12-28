@@ -1,0 +1,3 @@
+{"note":"There's nothing to tear open on an enemy that isn't bleeding, even if it's Vulnerable."}
+{"setup":{"seed":1,"hand":["debug_block"],"equipped":["debug_knuckles"],"grown":[{"card":"debug_knuckles","upgrades":2}],"enemies":[{"id":"debug_ogre","at":"r1","auras":{"vulnerability":3}}]}}
+{"activate":"debug_knuckles","at":"r1","expect":{"enemies":[{"at":"r1","health":46,"auras":{"vulnerability":3}}]}}

@@ -3,7 +3,11 @@
 --
 -- Winning here only gives you memories. Use debug_rewards for a dungeon that offers you cards too.
 
-local finds = { "burning_gauntlet", "hookblade", "buckler", "greatsword", "iron_boots", "bell_charm", "spiked_knuckles", "rupture_axe" }
+-- One of the pieces you choose from is always one you have, so a scenario can count on it.
+local equipment = {
+  finds = { "debug_gauntlet", "debug_hook", "debug_shield", "debug_sword", "debug_boots", "debug_bell", "debug_knuckles", "debug_axe" },
+  choices = 3, owned = 100, copies = 3, salvage = 4,
+}
 
 local function notice(row)
   row:shuffle_in("hound", 1)
@@ -12,7 +16,7 @@ end
 
 local function map(elites)
   return {
-    steps = 5, wide = 3, paths = 3, fights = 1, elites = elites, camps = 1, mix = 20, kin = 50,
+    steps = 5, wide = 3, paths = 3, fights = 1, elites = elites, camps = 1, mix = 20,
     loud = { debug_vault = 1, debug_crypt = 1 }, quiet = { debug_market = 1, debug_surprise = 1 },
     camp = "debug_camp", elite = "debug_den", down = "debug_stairs",
     led_by = { "debug_first_elite", "debug_second_elite", "debug_third_elite" },
@@ -26,14 +30,14 @@ local second = { "rats", "skeletons", "skeletons", "ghouls", "ogre", "ogre",
 
 delve {
   id = "debug_dungeon", name = "Debug Dungeon", text = "For tests",
-  keeper = "bone_king", finds = finds, on_notice = notice,
+  keeper = "bone_king", equipment = equipment, on_notice = notice,
   on_win = function(row, fight) row:gain_memories(fight.danger) end,
   levels = { { deck = first, map = map(1) }, { deck = second, map = map(2) } },
 }
 
 delve {
   id = "debug_rewards", name = "Debug Rewards", text = "For testing what you get for a fight",
-  keeper = "bone_king", finds = finds, on_notice = notice,
+  keeper = "bone_king", equipment = equipment, on_notice = notice,
   on_win = function(row, fight)
     row:gain_memories(fight.danger)
     row:offer_cards(3, 4)
@@ -43,7 +47,7 @@ delve {
 
 delve {
   id = "debug_chapel", name = "Debug Chapel", text = "The same, with another Keeper",
-  keeper = "abbess", finds = finds,
+  keeper = "abbess", equipment = equipment,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
   end,
@@ -53,7 +57,7 @@ delve {
 
 delve {
   id = "debug_forge", name = "Debug Forge", text = "The same, with another Keeper",
-  keeper = "furnace", finds = finds,
+  keeper = "furnace", equipment = equipment,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
   end,
@@ -95,7 +99,7 @@ delve_stop {
   id = "debug_market", name = "Debug Market", quiet = true, on_arrive = { threat(1) },
   offers = {
     { name = "Debug Cards", price = 4, stock = "cards", count = 2 },
-    { name = "Debug Items", price = 6, stock = "items", count = 1 },
+    { name = "Debug Items", price = 6, stock = "items", count = 2, owned = 100, swap = 2 },
     { name = "Debug Star", price = 5, most = 2, does = { add_star() } },
     { name = "Debug Equipment Slot", price = 7, does = { equipment_slot(1) } },
     { name = "Debug Imbue Slot", most = 5, limit = 2, price = function(offer) return 3 + 2 * offer.bought end, does = { imbue_slot(1) } },

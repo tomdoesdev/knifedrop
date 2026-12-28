@@ -192,6 +192,9 @@ func (in *interpreter) signing() signing { return signing{content: &in.content} 
 
 // amount is nothing if it isn't known until it happens.
 func (s signing) amount(q quantity) int {
+	if q.calc != nil {
+		return 0
+	}
 	n := q.fixed
 	for _, by := range q.by {
 		if by == bySize {
@@ -338,6 +341,7 @@ var momentSigns = map[When]Signs{
 	onDeath: means(SignDying), onHurting: means(SignThrough), onMiss: means(SignMissing), onLand: nil,
 	onFightStart: means(SignStarting), onAttack: means(SignAttackCard), onBlow: means(SignDamaging), onBreak: means(SignBreaking),
 	onBlind: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),
+	onGuarded: means(SignBlocking), onMoved: means(SignStepping),
 	onKill: means(SignDying), onHit: means(SignDamaging), onPush: means(SignPushing), onCollide: means(SignPushing), onChain: means(SignChaining), onFinisher: means(SignBonusCard),
 	onClear: means(SignBadCard, SignClearing), onOverexert: means(SignOverexerts), onWait: means(SignNo, SignAnyCard), onStrike: means(SignLater), onPlay: means(SignAnyCard),
 }
@@ -374,6 +378,9 @@ func (p part) signs(c *content, stacks int, on holder) []Signs {
 	s := signing{c, p.strength * stacks}
 	if p.own != nil {
 		return p.own.at(s.strength)
+	}
+	if p.rule != nil {
+		return p.rule.signs(c, s.strength)
 	}
 	var lines []Signs
 	if add, ok := statSigns[p.adds]; ok {

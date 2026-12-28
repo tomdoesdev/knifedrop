@@ -1,0 +1,32 @@
+//kage:unit pixels
+
+package main
+
+// Something dark, wrapped round someone. cmd/game/flares.go says what custom is.
+
+var Much float  // how strong it is, from 0 to 1
+var Front float // 1 for the part in front of them, 0 for the part behind, and 2 for both
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+func noise(p vec2) float {
+	i, f := floor(p), fract(p)
+	f = f * f * (3 - 2*f)
+	at := i.x + i.y*57
+	return mix(mix(hash(at), hash(at+1), f.x), mix(hash(at+57), hash(at+58), f.x), f.y)
+}
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, custom.y), custom.z, custom.w+Front*5
+	there := 1.0
+	if Front > 1.5 {
+		there = smoothstep(0, .2, t) * (1 - smoothstep(.55, 1, t))
+	}
+	q := vec2(p.x*1.7, (p.y+.42)*2.6) // it's round their head
+	r, a := length(q), atan2(q.y, q.x)
+	smoke := noise(vec2(a*1.6+r*3-t*1.5, r*3-t+seed))*.6 + noise(vec2(a*3.2-t*2, r*6+seed))*.4
+	band := exp(-pow((r-.55)*2.1, 2))
+	in := smoothstep(.34, .62, smoke*band+.12*Much) * (1 - smoothstep(.95, 1.15, r))
+	c := mix(vec3(.05, .03, .08), color.rgb, smoothstep(.45, .8, smoke)*.8)
+	return vec4(c, 1) * color.a * in * there * mix(.8, .62, step(.5, Front)*step(Front, 1.5)) * (.6 + .4*Much)
+}

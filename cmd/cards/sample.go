@@ -1,0 +1,145 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+
+	"knifedrop/sim"
+)
+
+// A designer can exercise an unsaved card against three debug opponents.
+// Resolve a real command so costs, movement, reaction order and repeat
+// limits match combat. Never leave these fixtures in the game library.
+func (b *builder) sample(q question) (result []string, err error) {
+	id, files, err := b.sampleFiles(q)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("trial failed: %v", p)
+		}
+		err = errors.Join(err, sim.Load(b.files()))
+	}()
+	if err = sim.Load(files, os.DirFS(filepath.Join(b.home, "scenarios/content"))); err != nil {
+		return nil, err
+	}
+	if q.Star < 1 || q.Star > id.Kind().MostStars() || q.Rank < 1 || q.Rank > 3 || !sim.EnemyID("debug_target").Known() {
+		return nil, errors.New("choose a valid star and test rank")
+	}
+	return samplePlay(id, q)
+}
+
+func (b *builder) sampleFiles(q question) (sim.CardID, fs.FS, error) {
+	if q.Do == "sample new" {
+		_, plan, err := b.add(q.Card, q.From)
+		return sim.CardID(idFor(q.Card.Name)), plan.files, err
+	}
+	_, changed, err := b.change(q.Card, q.Was)
+	return sim.CardID(q.Card.ID), changed, err
+}
+
+// Only the trial receives this status. Put it on the chosen rank, on
+// everyone in the line, or on the player before resolving the draft.
+func (q question) sampleOpening() (sim.OpeningAuras, error) {
+	var setup sim.OpeningAuras
+	if q.StartAura == "" {
+		return setup, nil
+	}
+	id := sim.AuraID(q.StartAura)
+	if !slices.Contains(sim.EveryAura(), id) {
+		return setup, errors.New("choose a known starting aura")
+	}
+	stack := []sim.AuraStack{{Aura: id, Stacks: 1}}
+	switch q.Holder {
+	case "you":
+		setup.Yours = stack
+	case "all":
+		setup.Auras = [][]sim.AuraStack{stack, stack, stack}
+	case "target":
+		setup.Auras = make([][]sim.AuraStack, 3)
+		setup.Auras[q.Rank-1] = stack
+	default:
+		return setup, errors.New("choose who starts with the aura")
+	}
+	return setup, nil
+}
+
+func samplePlay(id sim.CardID, q question) ([]string, error) {
+	deck := []sim.CardID{id, "debug_tap", "debug_pause", "debug_volley", "debug_pause", "debug_tap", "debug_pause"}
+	s := sim.Setup{Deck: deck, Health: 40, MaxHealth: 50, Class: "debug_workshop", Adventurer: "debug_tester", Grown: []sim.Grown{{Card: id, Growth: sim.Growth{Upgrades: q.Star - 1}}}}
+	var enemies []sim.Enemy
+	for at := range sim.Rank(3) {
+		enemies = append(enemies, sim.NewEnemy("debug_target", at))
+	}
+	var trace []sim.RuleStep
+	opening, err := q.sampleOpening()
+	if err != nil {
+		return nil, err
+	}
+	f := (sim.Trial{Trace: &trace, Opening: opening}).Fight(42, s, enemies)
+	idx, err := sampleIndex(f, id)
+	if err != nil {
+		return nil, err
+	}
+	before := f.Copy(0)
+	events, err := f.Apply(sim.Command{Kind: sim.PlayCard, Index: idx, Target: sim.Rank(q.Rank - 1)})
+	if err != nil {
+		return nil, err
+	}
+	return appendCalculations(actionDetails(before, f, events), trace), nil
+}
+
+// Keep the reasoning behind each amount without repeating status changes
+// that the event log already describes with their recipients.
+func appendCalculations(lines []string, trace []sim.RuleStep) []string {
+	for _, step := range trace {
+		if step.Source == "" || step.Stage == "condition" || step.Stage == "amount" {
+			lines = append(lines, step.Detail)
+		}
+	}
+	return lines
+}
+
+// Make the draft available even when the seeded shuffle puts it below the hand.
+func sampleIndex(f *sim.Fight, id sim.CardID) (int, error) {
+	idx := slices.IndexFunc(f.Hand, func(c sim.Card) bool { return c.ID == id })
+	if idx < 0 {
+		pos := slices.IndexFunc(f.Draw, func(c sim.Card) bool { return c.ID == id })
+		if pos < 0 || len(f.Hand) == 0 {
+			return 0, errors.New("this card cannot start in hand")
+		}
+		f.Hand[0], f.Draw[pos] = f.Draw[pos], f.Hand[0]
+		idx = 0
+	}
+	return idx, nil
+}
+
+// Show each blow separately, followed by the actual countdown on each
+// affected enemy. The lookup uses identity so swaps don't mix up clocks.
+func actionDetails(f, g *sim.Fight, events []sim.Event) []string {
+	var lines []string
+	for _, event := range events {
+		if event.Kind == sim.EnemyHurt {
+			lines = append(lines, fmt.Sprintf("Rank %d · %d %s damage", event.Target+1, event.Amount, event.Type))
+		} else if words := event.String(); words != "" {
+			lines = append(lines, words)
+		}
+	}
+	return append(lines, countdownChanges(f, g)...)
+}
+
+func countdownChanges(f, g *sim.Fight) []string {
+	var lines []string
+	for _, e := range g.Enemies {
+		i := slices.IndexFunc(f.Enemies, func(before sim.Enemy) bool { return before.Subject() == e.Subject() })
+		if i >= 0 && e.Delays() > f.Enemies[i].Delays() {
+			lines = append(lines, fmt.Sprintf("Rank %d · countdown %d → %d", e.At+1, f.Lands(f.Enemies[i]), g.Lands(e)))
+		}
+	}
+	return lines
+}

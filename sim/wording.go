@@ -29,6 +29,8 @@ func (e Event) String() string {
 		return "You overexert yourself! A Strain goes into your discard pile."
 	case BlockGained:
 		return fmt.Sprintf("You gain %d block.", e.Amount)
+	case BlockKept:
+		return fmt.Sprintf("You keep %d block. It's permanent now.", e.Amount)
 	case EnemyHurt:
 		return fmt.Sprintf("The %s takes %d damage.", e.Name, e.Amount)
 	case EnemyDied:
@@ -72,7 +74,7 @@ func (e Event) String() string {
 	case FightStarted:
 		return "You're in a fight!"
 	case ItemFound:
-		return fmt.Sprintf("You find %s.", article(e.Name))
+		return "You find some equipment."
 	case StillStrained:
 		return fmt.Sprintf("You overexerted yourself. Strain in your deck until you rest: %d.", e.Amount)
 	case SlotGained:
@@ -89,8 +91,8 @@ func (e Event) String() string {
 		return "You reach for other memories."
 	case FragmentFound:
 		return fmt.Sprintf("You find a memory fragment from the %s: %s.", e.Text, e.Name)
-	case SecondClass:
-		return fmt.Sprintf("You were a %s too. That's your second class for the rest of the run.", e.Name)
+	case NewClass:
+		return fmt.Sprintf("You were a %s too.", e.Name)
 	case MemoriesSpent:
 		return fmt.Sprintf("Memories spent: %d.", e.Amount)
 	case CardFound:
@@ -186,6 +188,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("Cards you can take: %d.", e.Amount)
 	case CardChosen:
 		return fmt.Sprintf("%s is yours for the rest of the run.", e.Name)
+	case SpareKept:
+		return fmt.Sprintf("You put a spare %s in your inventory.", e.Name)
 	case TreasureGathered:
 		return fmt.Sprintf("You collect the %s.", e.Name)
 	case CollarFound:
@@ -232,9 +236,9 @@ func (e Event) gained() string {
 
 func (e Event) delayed() string {
 	if e.Amount == 0 {
-		return fmt.Sprintf("You delay the %s by 1 turn.", e.Name)
+		return fmt.Sprintf("You delay the %s by %s.", e.Name, e.Text)
 	}
-	return fmt.Sprintf("You delay the %s by 1 turn, but it will now hit for %d.", e.Name, e.Amount)
+	return fmt.Sprintf("You delay the %s by %s, but it will now hit for %d.", e.Name, e.Text, e.Amount)
 }
 
 func (e Event) noise() string {

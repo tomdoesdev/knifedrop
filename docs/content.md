@@ -2,7 +2,7 @@
 
 Start with a [scenario](tech.md#runs-as-files) that shows what the player should see. Write the rule in [Lua](../assets/content/). Use [debug content](tech.md#runs-as-files) in it, so that changing real cards or classes later won't break it. Then run the scenario and try it in the terminal.
 
-[Example] To see how an item responds to a missed attack, open the [Buckler](../assets/content/items/buckler.lua). Run `mise run headless -- scenarios/equipment-buckler.jsonl`. Two attacks miss in one turn. The shield gives block once.
+[Example] To see how an item responds when a card moves an enemy, open the [Shepherd’s Crook](../assets/content/items/shepherds_crook.lua). Run `mise run headless -- scenarios/equipment-crook-gets-breath-back.jsonl`. A swap moves 2 enemies. You get exertion back once.
 
 ## Where everything goes
 
@@ -19,11 +19,11 @@ Keep each enemy or item in the same file as its own cards and effects. A class h
 | An elite | A `delve_card` with `classes`, and an `enemy` | `led_by` in `dungeons.lua` |
 | A stop on the map | A `delve_stop`, in `board/stops.lua` | `loud` or `quiet` in `dungeons.lua`, or `one_of` for an event |
 | A card for anyone to find | A `card` with `suits`, in `cards/unknown_memories.lua` | Nothing |
-| Equipment | A file in `items/` | `finds` in `dungeons.lua` |
+| Equipment | A file in `items/` | `finds`, under `equipment` in `dungeons.lua` |
 | An enemy | An `enemy`, in the file for its kind | The monster card’s `teams` for the stair and `enemies` for other encounters |
 | A card on the board | A `delve_card`, in `monsters/` or `board/` | A `deck` in `dungeons.lua` |
 
-See [how to animate a swing or finisher](look/building.md#how-you-move).
+See [how to animate a swing or finisher](look/building.md#how-everyone-moves).
 
 ### Fields
 
@@ -32,7 +32,7 @@ Run `mise run fields` to list the top-level Lua fields and types the game checks
 | Definition | Reader and validation | Working example |
 |---|---|---|
 | Combat cards | [Cards](../sim/content_cards.go), [strikes and totems](../sim/content_placed.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
-| Equipment | [Items](../sim/content_items.go) | [Buckler](../assets/content/items/buckler.lua) |
+| Equipment | [Items](../sim/content_items.go) | [Grudge Plate](../assets/content/items/grudge_plate.lua) |
 | Classes and what’s always true | [Classes](../sim/classes.go) | [The Pugilist](../assets/content/classes/pugilist/class.lua) |
 | Fragments | [Fragments](../sim/fragments.go) | [The Pugilist’s fragments](../assets/content/classes/pugilist/fragments.lua) |
 | Stars | [Stars](../sim/growth.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
@@ -69,25 +69,61 @@ Change the prices to suit the game you want, in the card builder’s Prices tab 
 
 ### Card builder
 
-Run `mise run cards` to change your cards, or make new ones. It opens in its own window. The wording and score update as you type, using the game’s own rules and the same prices as `mise run budget`. Nothing goes in a file until you save. A saved card is in the game straight away, and only the lines you changed are rewritten. Run `mise run check` after you save, because recorded runs may no longer work.
+Run `mise run cards` to change your cards, or make new ones. It opens in its own window. The wording and score update as you type, using the game’s own rules and the same prices as `mise run budget`. The builder keeps drafts outside the project until you save. A saved card is in the game straight away, and only the lines you changed are rewritten. Run `mise run check` after you save, because recorded runs may no longer work.
 
 Choose “New card” to make one. Every card has to come from somewhere, so say whether an unknown memory offers it or it belongs to a class. A class can start with some copies too. The builder works out its ID from its name. Until you [draw its picture](look/building.md#change-a-picture), the game shows a placeholder. To put a new card in a chain, edit the Lua.
 
-The Prices tab sets what auras, damage and everything else are worth. If a card can’t be scored, choose “Set a price” on that card. The tab shows which scores would change before you save. Prices don’t change the rules, so recorded runs still work.
+Use **Prices** to search for a price, browse a category or show only what **Needs a price**. If a card can’t be scored, choose “Set a price” on that card. The tab shows which scores would change before you save. Prices don’t change the rules, so recorded runs still work.
 
-If you close the window, your unsaved work comes back next time. A change is only left out if its card, price or deck has changed in its file since.
+A gold dot on a tab marks unsaved edits. The builder restores drafts and the effect trial setup when you reopen it. It skips card, class, price and deck drafts whose original files no longer match. If the effect library changed, choose **Recover a copy** to keep your edits under a new ID. Review the attachment before saving.
 
 `mise run cards-app` makes an app that you can open from Finder. The rules are built into it, so make it again after you change any Go code. If you forget, the app tells you that it’s old. `mise run cards` is always up to date. To use the builder in a browser, run `mise run cards-web`.
 
 **Stars** are at the top of a card. Choose ★, ★★ or ★★★ to change what the card does with that many. Each has its own preview, and its score says how much better it is than the one before. If you change something with 1 star, any later star that was the same changes too. The file only says what’s different.
 
-Tick a card’s [keywords](combat.md#keywords) in its form. The score changes too, because each keyword has a price. An effect that gives or takes away keywords has to be written in Lua.
+Type in **Keywords** to find a [keyword](combat.md#keywords) by name or description. Choose a suggestion or press Enter to add it. If it replaces another keyword, the suggestion says which one. Click × to remove a tag or press Backspace in the empty field to remove the last tag. A keyword needs a price before the builder can score it. An effect that gives or takes away keywords has to be written in Lua.
 
-You can’t change parts written as code, such as what Rupture does.
+**Combat role** controls which rules match a card, item or ability. **Auto** uses its actions. A swap alone is neutral. A swap with direct damage is offensive. Choose **Neutral**, **Offensive**, **Defensive** or **Both** to override that choice. A card marked **Both** uses the attack frame and matches both filters. It triggers an attack only once per resolution.
 
-For each effect, choose what happens, then who it happens to or how. You can deal damage to the target, the target and both sides, any ranks in a row, or every enemy. You can give an aura to the same choices, apart from both sides, or to yourself. If you change your mind, the numbers you’ve filled in stay.
+Under **Effects**, search for an aura and choose the entry labelled **Aura** to set its role. Auras start neutral. Their role is independent of whether they help or harm the holder. Use **Has offensive aura** or **Has defensive aura** to check a holder. Use **Is offensive** and **Is defensive** to check a card play, ability use or equipment activation. Using an item or your ability still has its own trigger.
 
-To offer a new kind of effect, add it to the [builder’s list](../cmd/cards/deeds.go).
+You can’t change parts written as code, such as how the Grudge Plate stores damage.
+
+Choose **Add action** on a card, fragment, effect, item or ability. Steps run from top to bottom. Use **Move up** to change the order.
+
+- **Who to** applies to one step. For example, deal fire damage to the target and its neighbours, then give a status to **The target** alone. Use **Enemies hit earlier** to follow the enemies you hit even if they moved.
+- **Times** repeats damage. To repeat all the actions on an attack, use the **Repeat an attack** effect.
+- **Use a calculated amount** lets you count status stacks, health lost or exertion spent. Set a multiplier, divisor, rounding and limits. **Add a condition** checks the current value before that step.
+- **Draw cards** takes cards from the deck. **Create cards** adds new copies. You can discount those cards for this turn or while held, and limit the discount to one type.
+- **Delay a move** adjusts the enemy’s countdown. Choose how many turns and whether to delay attacks, preparations or both.
+
+To deal 3 damage normally and 8 against a Burning enemy, set **Damage** to 3. Choose **Add a condition**, then **Has aura**, **Selected enemy** and **Burning**. Choose **Change amount** and enter 8 under **Damage instead**. This still counts as one hit.
+
+You can also use **Has aura** under a trigger in **Effects**. Choose **You**, **Selected enemy**, **Any enemy** or **Every enemy**. An enemy waiting for a free rank does not count. Choose **No** to invert the test. For example, **Any enemy** with **No** means nobody in the line has the aura.
+
+Open **Try against three enemies** before saving. Aim at rank 2 to check a sweep. Use **Starting aura** to compare hits with and without Burning. Review each hit, status change and countdown.
+
+Choose **Move or swap enemies** for movement. **Move** pushes the target back or pulls it forward by up to five ranks. **Swap** exchanges the target with the enemy in a chosen rank, or exchanges two occupied ranks without aiming. For example, select **1** and **3** to trade those enemies without disturbing rank 2. A fragment that triggers when you play a card needs fixed ranks because the trigger has no target.
+
+An Immobilized enemy stays in place, even if another enemy would displace it. **Allow moving Immobilized enemies** makes an exception for that action. Stability still stops the move. This exception only affects enemies.
+
+Add **Movement** under **Keywords** if the player must be able to move to play the card. For an ability or equipment action, tick **Movement action**. Immobilized blocks these actions before they spend a card or charge. Moving an enemy alone does not require the player to move.
+
+A swap with **Requires player movement** already has this restriction. Choose an enemy behind rank 1. Later actions aimed at **The target** follow that enemy to the front. Add **Give an aura** to Immobilize them, or **Deal damage** to make the card an attack in **Auto**.
+
+Choose **Add triggered effect** on a saved card. Pick **Use existing rule** to reuse a compatible effect, or **Start from** to build a new one. The trial shows which test card stands in for your card. Editing a shared rule affects every attachment.
+
+Under **Effects**, filter by **Editable** or **Lua only**. Choose a trigger under **When**. In **Result**, choose the action first. For **Gain a status**, select the status and set how many turns it lasts. Set the amount and delivery time below. In the test fight, open **Turn statistics** to check plays, hits and health changes.
+
+For more than one result, start from **Action list** or choose **Use an action list** on a compatible immediate result. Add actions under one trigger, or add a second trigger. Update the in-game description after changing a list. **Edit an item or ability** changes an adventurer’s ability or an item’s active action, including uses per fight. You can use 1 item and your ability each turn.
+
+Open **How it works** to check the calculation or **Edit wording** to write your own description. **Undo** reverses one edit. **Reset** returns to the rule and attachment you started with.
+
+**How it looks** is on every saved card, aura and memory fragment. For a card, choose a movement for each blow, and the effects on you, on whoever it reaches, and in between. The preview shows how anyone in the game would do it. You can only see effects in the game itself. A look has its own save button, because it never changes the rules or a recorded run. To change how an item, an ability or an enemy looks, or to make a new movement or effect, [edit the Lua](look/building.md#how-everyone-moves).
+
+Run `mise run cards-ui` to test the builder in a temporary project with Bun and Chrome. Outside macOS, set `CHROME` to the browser executable.
+
+To offer a new kind of action, add it to the [builder’s list](../cmd/cards/deeds.go).
 
 ### Deck builder
 
@@ -107,7 +143,7 @@ Choose the Classes tab in the card builder to change a class’s name, what’s 
 
 Your changes stay together until you save. The builder shows every line that would change, and any problem the game would have with it. Run `mise run check` after you save, because recorded runs may no longer work.
 
-- **For a fragment**, choose which cards it fits, a moment, and what happens then. The builder can suggest the wording.
+- **For a fragment**, choose which cards it fits, then add triggers and actions. The builder can suggest the wording.
 - **If a fragment is written as code**, the builder names its file, and you change it there.
 - **A class needs at least 3 fragments**, so that an elite always has something to offer.
 
@@ -115,7 +151,7 @@ To make a whole new class, [write it in Lua](#adding-an-ability). To offer a new
 
 ### Deeds
 
-A deed is one action, such as dealing damage or drawing a card. List deeds in the order they should happen. Use a function when you need a calculation. See the [Lua reference](../assets/content/README.md) for arguments and the [combat](../sim/content_deeds.go) and [board](../sim/content_delve_deeds.go) readers for checks.
+A deed is one action, such as dealing damage or drawing a card. List deeds in the order they should happen. Use a [calculated amount](../assets/content/README.md#set-targets-and-calculate-amounts) for values that depend on the fight. See the [Lua reference](../assets/content/README.md) for arguments and the [combat](../sim/content_deeds.go) and [board](../sim/content_delve_deeds.go) readers for checks.
 
 ## Enemies
 
@@ -138,6 +174,8 @@ The game works out symbols from deeds when it can. Otherwise supply `signs`, one
 A hook runs when an event happens. Check the [list of moments](../sim/moments.go) for the event and what its amount means. If no hook fits, add one that other content can use. Keep rules for a single item in Lua.
 
 [Example] `on_dodge` runs when a Blinded enemy misses. [Dodging with exertion](../sim/dodging.go) can prevent damage without triggering that hook.
+
+[Example] `on_guarded` runs when your block or Protection stops damage, and its amount is how much. `on_moved` runs once for each card that moves an enemy, after you’ve paid for the card. `before_scale` adds a percentage to every hit, after your other bonuses.
 
 ### Stopping something
 

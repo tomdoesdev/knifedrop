@@ -54,12 +54,12 @@ const OURS = 'heart loud vault crypt chest event memory keepsake bag tool door s
 const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')
 
 const COINS = {
-  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', vulnerability: 'tilt',
+  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', immobilized: 'knot', vulnerability: 'tilt',
   fierce: 'sword', mending: 'needle', aegis: 'aegis', alacrity: 'haste', protection: 'plate', stability: 'anchor', leech: 'leech', thorns: 'thorns',
   one_two: 'twice',
-  exhausted: 'heart', taunting: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held', kindled: 'flame',
+  exhausted: 'heart', guard: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held',
   caught_breath: 'sun', arriving_tired: 'pip',
-  deflecting: 'buckler', resounding: 'bell', stomping: 'boots', cleaving: 'sword', snagging: 'hookblade', barbed: 'knuckles', frenzied: 'axe', rupturing: 'blood',
+  barbed: 'knuckles', weathered: 'cloak', steadfast: 'shield', dread: 'horn', terror: 'horn', weighty: 'bracers', grudging: 'cuirass', grudge: 'fist', bottling: 'cuirass', bottled: 'pouch', herding: 'crook', round_up: 'group',
 }
 
 const CARD_ART = {
@@ -72,10 +72,8 @@ const HUES = { attack: '#b8372b', defend: '#24599b', trick: '#a4620f', storm: '#
 
 // An item, the colours it's made of, and the symbol that it's cut from.
 const ITEMS = {
-  burning_gauntlet: ['gauntlet', '#ff803f'], hookblade: ['hookblade', '#88e2d7'],
-  buckler: ['buckler', '#ffc85a'], greatsword: ['sword', '#dfe3f2'],
-  iron_boots: ['boots', '#c3baff'], bell_charm: ['bell', '#ffe08a'],
-  spiked_knuckles: ['knuckles', '#c9cbe0'], rupture_axe: ['axe', '#ff6b5e'],
+  spiked_knuckles: ['knuckles', '#c9cbe0'], ragged_cloak: ['cloak', '#88e2d7'], war_horn: ['horn', '#ffe08a'],
+  lead_bracers: ['bracers', '#c3baff'], grudge_plate: ['cuirass', '#ff803f'], shepherds_crook: ['crook', '#ffc85a'],
 }
 const thing = (id, fill, cut) => `<g transform="translate(5 7)" style="color:${K};--cut:${K}">${ICONS[id]}</g><g style="color:${fill};--cut:${cut}">${ICONS[id]}</g>`
 
@@ -156,7 +154,7 @@ async function puppet(id) {
     if (!bones[bone]) throw new Error(`${id} has no bone called ${bone}`)
     await part(id, i, bone, run.map(l => `<g transform="${matrix(l.m)}">${l.html}</g>`).join(''), parts)
   }
-  await save(`people/${id}/puppet.json`, { ...rest, ...(id === 'pip' ? { poses: PIP_POSES } : {}), scale: FINE, bones: { hips: { on: '', at: [150, 220] }, ...joints }, parts })
+  await save(`people/${id}/puppet.json`, { ...rest, ...(OWN_POSES[id] ? { poses: OWN_POSES[id] } : {}), scale: FINE, bones: { hips: { on: '', at: [150, 220] }, ...joints }, parts })
 }
 
 // Marta's poses say which way her limbs point. The game only wants how far each has turned.
@@ -181,12 +179,11 @@ const back = (path, inside) => paint(wrap(inside, FULL, HALL, { rough: false }))
 const rough = inside => `<g filter="url(#rough)">${inside}</g>`
 
 const JOBS = {
-  // Bake just the equipment and its granted cards without touching other art.
+  // Bake just the equipment without touching other art.
   async equipment() {
     for (const [id, [icon, fill]] of Object.entries(ITEMS)) await save(`items/${id}.png`, await paint(wrap(thing(icon, fill, K), [-4, -4, 76, 76], 3)))
-    const all = { ...ITEMS, wide_swing: ['sweep', '#ffe3a8'], flamethrower: ['flame', '#ffb442'], rupture: ['blood', '#ff6b5e'] }
-    for (const [id, [icon, fill]] of Object.entries(all)) {
-      const hue = ITEMS[id] ? HUES.item : id === 'wide_swing' || id === 'rupture' ? HUES.attack : HUES.storm
+    const hue = HUES.item
+    for (const [id, [icon, fill]] of Object.entries(ITEMS)) {
       const art = rays(103, 76, '#ffffff16') + floor() + `<g transform="translate(56 18) scale(1.5)">${thing(icon, fill, hue)}</g>`
       await save(`cards/${id}.png`, await paint(wrap(art, [0, 0, 206, 142], 2.5, { cut: hue, hue })))
     }
@@ -232,6 +229,24 @@ const JOBS = {
     const m = MOODS.crypt
     await back('halls/won.png', `<rect width="1920" height="1080" fill="#1a1430"/>` + rough(scatter('#241d40', 70, 900) + arch(1370, 860, 900, 800, '#120d1d') + arch(1370, 852, 830, 748, '#ffe0a0') + arch(1370, 852, 830, 748, '#ffd98a') + P('#f7b267', '962,700 1120,560 1240,660 1390,520 1560,670 1680,580 1780,690 1780,852 962,852') + P('#d98a55', '962,770 1140,700 1330,770 1520,700 1780,780 1780,852 962,852') + C('#fff6da', [1390, 380, 84]) + P(m.near, '0,846 1920,846 1920,1080 0,1080') + P('#ffb445', '1000,850 1740,850 1500,1080 420,1080').replace('/>', ' opacity=".35"/>')))
   },
+  // Where you choose who to be. The lamps over everyone, and the light from them, are the game's. The wall has a
+  // hole in it and the gate's by itself, so that someone can stand in the passage, open it, and let you through.
+  async cell() {
+    const g = 742, m = MOODS.crypt, gate = 935
+    const nook = x => arch(x, g, 560, 610, m.near) + arch(x, g, 490, 560, '#322b58')
+    const bars = [830, 882, 935, 988, 1040].map(x => P(K, `${x - 7},${g - 505} ${x + 7},${g - 505} ${x + 7},${g} ${x - 7},${g}`)).join('')
+      + P(K, `805,${g - 330} 1065,${g - 330} 1065,${g - 314} 805,${g - 314}`, `805,${g - 130} 1065,${g - 130} 1065,${g - 114} 805,${g - 114}`, `850,${g - 262} 902,${g - 262} 902,${g - 196} 850,${g - 196}`) + P('#6c6a86', `870,${g - 240} 882,${g - 240} 885,${g - 214} 867,${g - 214}`)
+    const hole = fill => arch(gate, g, 260, 510, fill), light = glow(gate, 470, 330, .55)
+    const dark = `<radialGradient id="dark" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(${gate} 470) scale(420 520)"><stop offset="0" stop-color="#0b0813" stop-opacity="0"/><stop offset="1" stop-color="#0b0813" stop-opacity=".6"/></radialGradient><rect width="1920" height="1080" fill="url(#dark)"/>`
+    await back('halls/passage.png', rough(hole('#5b5590') + P(m.mid, `805,${g} 805,${g - 60} 1065,${g - 60} 1065,${g}`)) + light + lamp(gate, 440, .62))
+    await save('cell/gate.png', await paint(wrap(bars, [800, 230, 270, 516], 2)))
+    await back('halls/cell.png', `<mask id="hole" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080">${rough('<rect x="-20" y="-20" width="1960" height="1120" fill="#fff"/>' + hole('#000'))}</mask><g mask="url(#hole)">` + rough(`<rect x="-20" y="-20" width="1960" height="1120" fill="${m.mid}"/>` + bricks(m.near + '88', [[60, 150], [120, 320], [40, 560], [780, 110], [1040, 90], [700, 60, 90], [1130, 170], [1740, 130], [1800, 300], [1730, 520], [900, 150]])
+      + nook(470) + nook(1400) + bricks(m.near + '66', [[330, 330], [520, 250], [610, 420], [300, 500], [1250, 300], [1470, 240], [1560, 430], [1230, 470]])
+      + arch(gate, g, 330, 560, m.near)) + light + '</g>'
+      + rough(P(m.floor, `-20,${g - 14} 1940,${g - 14} 1940,1100 -20,1100`) + P(m.edge, `-20,${g - 14} 1940,${g - 14} 1940,${g - 5} -20,${g - 3}`) + P(m.deep, `-20,${g + 72} 500,${g + 60} 1200,${g + 74} 1940,${g + 62} 1940,1100 -20,1100`)) + dark)
+    await save('cell/ring.png', await paint(wrap(P(m.deep, '6,4 46,4 46,46 6,46') + '<circle cx="26" cy="36" r="15" fill="none" stroke="#8d8fae" stroke-width="6"/>', [0, 0, 52, 58], 3)))
+    await save('cell/link.png', await paint(wrap('<rect x="3" y="3" width="24" height="12" rx="4" fill="none" stroke="#8d8fae" stroke-width="4.500"/>', [0, 0, 30, 18], 4, { rough: false })))
+  },
   async things() {
     await save('stops/knife.png', await paint(wrap(`<g style="color:#fff;--cut:#777">${ICONS.knife}</g>`, [-4, -4, 72, 72], 5)))
     await save('stops/camp.png', await paint(wrap(P('#6b4526', '330,224 560,212 566,256 330,260') + P('#94643a', '330,224 560,212 560,224 330,236') + `<g transform="translate(10 40) scale(3.5)" style="color:#ffb445;--cut:#7a3a10">${ICONS.camp}</g>`, [0, 0, 580, 280], 2)))
@@ -243,7 +258,7 @@ const JOBS = {
     const onTop = (id, x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})" style="color:${c};--cut:#120d1d">${ICONS[id]}</g>`
     const stall = (a, b, wood, dark) => P(dark, '66,240 90,240 90,400 66,400', '510,240 534,240 534,400 510,400') + counter(wood, dark) + awning(a, b)
     const lit = glow(300, 330, 300, .35)
-    await save('stops/merchant.png', await paint(wrap(lit + stall('#c0432f', '#f4e8cf', '#94643a', '#6b4526') + onTop('card', 92, 298, 1.3, '#f4e8cf') + onTop('memory', 196, 312, 1.05, '#bfe9f2') + onTop('buckler', 290, 292, 1.4, '#ffc85a') + onTop('star', 402, 308, 1.1, '#ffe08a') + P('#8a5a30', '478,376 486,318 524,318 532,376') + P('#e0b050', '486,318 524,318 516,302 494,302'), [0, 0, 600, 570], 2)))
+    await save('stops/merchant.png', await paint(wrap(lit + stall('#c0432f', '#f4e8cf', '#94643a', '#6b4526') + onTop('card', 92, 298, 1.3, '#f4e8cf') + onTop('memory', 196, 312, 1.05, '#bfe9f2') + onTop('cuirass', 290, 292, 1.4, '#ffc85a') + onTop('star', 402, 308, 1.1, '#ffe08a') + P('#8a5a30', '478,376 486,318 524,318 532,376') + P('#e0b050', '486,318 524,318 516,302 494,302'), [0, 0, 600, 570], 2)))
     await save('stops/strange_merchant.png', await paint(wrap(glow(300, 330, 300, .3) + P('#33202f', '66,240 90,240 90,400 66,400', '510,240 534,240 534,400 510,400') + awning('#3a1c4e', '#6a3488') + `<g transform="translate(0 82)">${P('#241032', '180,400 204,220 250,150 306,128 362,154 404,226 424,400') + P('#4a2a62', '180,400 204,220 250,150 306,128 262,220 246,400') + P(K, '256,214 300,186 346,214 340,276 302,300 262,276') + C('#ffdf57', [284, 238, 8], [320, 238, 8])}</g>` + counter('#5a3b52', '#33202f') + onTop('imbue', 92, 310, 1, '#d96bf5') + onTop('fragment', 164, 312, 1, '#bfe9f2') + onTop('bag', 414, 312, .95, '#c98a3a') + onTop('hex', 484, 312, .9, '#6fd673'), [0, 0, 600, 570], 2)))
     await save('stops/echo.png', await paint(wrap(arch(300, 552, 520, 520, '#17343f') + arch(300, 552, 420, 440, '#23596a') + arch(300, 552, 310, 350, '#2f7f86') + arch(300, 552, 200, 250, '#0f2032') + glow(300, 400, 170, .5) + onTop('fragment', 242, 326, 1.8, '#e6fbfd') + `<g opacity=".45">${onTop('fragment', 128, 300, 1.4, '#86e0e6')}${onTop('fragment', 386, 300, 1.4, '#86e0e6')}</g><g opacity=".2">${onTop('fragment', 50, 290, 1.1, '#86e0e6')}${onTop('fragment', 482, 290, 1.1, '#86e0e6')}</g>`, [0, 0, 600, 570], 2)))
     await save('stops/bandolier.png', await paint(wrap(glow(300, 330, 280, .4) + P('#4a3038', '250,90 350,90 350,552 250,552') + P('#5d3d45', '250,90 280,90 280,552 250,552') + P('#c98a3a', '236,86 364,86 364,116 236,116') + P('#6b4526', '150,150 212,128 470,452 410,492') + P('#94643a', '150,150 178,140 436,474 410,492') + [[196, 170], [256, 246], [316, 322], [376, 398]].map(([x, y]) => P('#8a5a30', `${x},${y} ${x + 58},${y - 14} ${x + 74},${y + 52} ${x + 12},${y + 70}`) + P('#c98a3a', `${x},${y} ${x + 58},${y - 14} ${x + 62},${y + 8} ${x + 5},${y + 24}`) + C('#ffe08a', [x + 34, y + 20, 7])).join(''), [0, 0, 600, 570], 2)))

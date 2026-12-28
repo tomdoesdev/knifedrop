@@ -1,9 +1,9 @@
 package main
 
 import (
-	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"knifedrop/look"
 	"knifedrop/player"
@@ -60,50 +60,6 @@ func (a *app) goBack(p pen, scene string) {
 	p.arrowed(34, 960, 130, 86, 19, pick(a.hot("back"), slate, ink))
 	p.to(99, 1003).turned(180).symbol(sim.SignThen, 0, 0, 44, bone)
 	a.zone(zone{id: "back", x: 34, y: 960, w: 130, h: 86, do: a.to(scene)})
-}
-
-// who is choosing an adventurer.
-func (a *app) who(p pen) {
-	a.cell(p, .42)
-	everyone := sim.Adventurers()
-	step := (wide - 80) / float64(len(everyone))
-	for i, one := range everyone {
-		chosen := one.ID == a.choice.Adventurer
-		x := 40 + step*float64(i)
-		if chosen {
-			p.glow(x+190, 560, 430, 470, hex("#ffcf7a"), .4)
-		}
-		pick(chosen, p, p.faded(.6)).posedBy(a, string(one.ID), x+190, 540)
-		a.person(p, one, x+370, min(560, step-390), chosen)
-		a.zone(zone{id: "who" + string(one.ID), x: x, y: 200, w: step, h: 680, do: func() { a.choice.Adventurer = one.ID }})
-	}
-	a.bigButton(p, "go", wide/2, 986, sim.SignThen, "Go on", true, a.to("doors"))
-	a.goBack(p, "title")
-}
-
-func (p pen) posedBy(a *app, id string, x, tall float64) { a.posed(p, id, x, ground850, tall) }
-
-func (a *app) person(p pen, one sim.Adventurer, x, w float64, chosen bool) {
-	const y, h = 212.0, 680.0
-	p.notched(x, y, w, h, 20, pick(chosen, lamp, pick(a.hot("who"+string(one.ID)), slate, hex("#2a2140"))))
-	p.notched(x+6, y+6, w-12, h-12, 17, ink)
-	p.write(bold, 58, x+38, y+68, bone, left, one.Name)
-	p.fitted(bold, 28, x+38, y+122, w-76, lamp, left, one.Class.Kind().Name)
-	// Keep the descriptions next to their names and label the two base
-	// stats explicitly. A new player hasn't learned the symbols yet.
-	at := y + 172
-	for _, entry := range []struct{ title, text string }{
-		{"Passive", one.Passive},
-		{one.AbilityName + ": once each fight", one.Ability},
-		{"Every " + one.Class.Kind().Name, one.Class.Kind().Always},
-	} {
-		if entry.text == "" {
-			continue
-		}
-		p.fitted(label, 24, x+38, at, w-76, pale, left, entry.title)
-		at += p.paragraph(plain, 25, x+38, at+24, w-76, bone, left, entry.text) + 60
-	}
-	p.fitted(label, 24, x+38, y+h-58, w-76, bone, left, fmt.Sprintf("Recovers %d exertion each turn. Equipment slots: %d", one.Recovery, one.Slots))
 }
 
 // doors is choosing a dungeon.
@@ -233,10 +189,7 @@ func countCards(deck []player.DeckCard) int {
 
 // remembered is who you turned out to be, and the fragments you put in your cards.
 func remembered(v player.View) (name, rest string) {
-	name = v.Class.Name
-	if v.Second != nil {
-		name += " and " + v.Second.Name
-	}
+	name = strings.Join(append([]string{v.Class.Name}, namesOf(v.Others)...), ", ")
 	for _, c := range v.Own {
 		if c.Fragment != nil {
 			rest += pick(rest == "", "", ", ") + c.Fragment.Name

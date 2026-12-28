@@ -24,6 +24,7 @@ func (in *interpreter) readEffect(d *definition) Effect {
 	if (e.keepsUp == "") != (e.howMuch == nil) {
 		d.fail("keeps_up and how_much go together")
 	}
+	e.readRule(d)
 	e.checkDoes(d)
 	return e
 }
@@ -78,7 +79,7 @@ func (h hooks) canBeOnce() bool {
 }
 
 func (in *interpreter) readAura(d *definition) Aura {
-	a := Aura{ID: AuraID(d.id), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), usual: Term{d.number("lasts", 1), Until(d.text("ends"))},
+	a := Aura{ID: AuraID(d.id), Role: readRole(d), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), usual: Term{d.number("lasts", 1), Until(d.text("ends"))},
 		more: stacking(d.text("more")), harms: d.flag("bad")}
 	in.readParts(d, &a)
 	if a.parts == nil {

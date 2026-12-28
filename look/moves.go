@@ -12,7 +12,7 @@ import (
 	"knifedrop/luafile"
 )
 
-// How you move is written in Lua, in assets/look/moves. It isn't with the cards, because then
+// How everyone moves is written in Lua, in assets/look/moves. It isn't with the cards, because then
 // changing how a punch looks would change the version of the rules, and old recordings with it.
 // docs/look/building.md explains each word.
 
@@ -22,19 +22,13 @@ type moving struct {
 	clips     map[string]Clip
 	sounds    map[string]string // what each clip sounds like, if it isn't its own name
 	ends      map[string]string // the finisher for each clip
-	cards     map[string]Moved
 	finishers map[string]Finisher
 	ubers     map[string]Uber // by enemy
+	escape    Escape
+	named     map[string]Effect // every effect
+	foeClips  map[string]Clip
+	uses
 }
-
-// Moved is how you move for a card.
-type Moved struct {
-	Swings   []string // a clip for each blow. After the last, it goes back to the first
-	Finisher string   // instead of its swing's own
-}
-
-// Swing is the clip for one of a card's blows, counting from 0.
-func (m Moved) Swing(n int) string { return m.Swings[n%len(m.Swings)] }
 
 // Finisher is how a blow looks when it kills someone.
 type Finisher struct {
@@ -46,6 +40,16 @@ type Finisher struct {
 // Uber is someone who gets torn apart when they die, such as a Keeper.
 type Uber struct {
 	Blood string // the colour of whatever's inside them
+}
+
+// Escape is how long each part of getting out of the cell takes, in milliseconds.
+type Escape struct {
+	Arrives float64 `json:"arrives"` // the stranger, at the gate
+	Unlocks float64 `json:"unlocks"`
+	Opens   float64 `json:"opens"`
+	Waits   float64 `json:"waits"`   // before you run
+	Speed   float64 `json:"speed"`   // how far you run in each one
+	Lingers float64 `json:"lingers"` // the stranger, after you've gone
 }
 
 // Shot is how a finisher's filmed.
@@ -62,12 +66,6 @@ type Shot struct {
 	Lingers float64 `json:"lingers"`  // how long time's slow for when they are
 }
 
-// Moves is how you move for a card, if anything says.
-func (l *Look) Moves(card string) (Moved, bool) {
-	m, ok := l.moving.cards[card]
-	return m, ok
-}
-
 // Sound is what a clip sounds like.
 func (l *Look) Sound(clip string) string {
 	if sound := l.moving.sounds[clip]; sound != "" {
@@ -78,7 +76,7 @@ func (l *Look) Sound(clip string) string {
 
 // Finisher is what to show when a swing for a card kills someone, if there's anything.
 func (l *Look) Finisher(card, clip string) (Finisher, bool) {
-	name := l.moving.cards[card].Finisher
+	name := l.acting[Cards][card].Finisher
 	if name == "" {
 		name = l.moving.ends[clip]
 	}
@@ -92,12 +90,16 @@ func (l *Look) Uber(enemy string) (Uber, bool) {
 	return u, ok
 }
 
-// MovingCards is every card that says how you move.
-func (l *Look) MovingCards() []string { return slices.Sorted(maps.Keys(l.moving.cards)) }
+// Escape is how you get out of the cell.
+func (l *Look) Escape() Escape { return l.moving.escape }
 
 // words is what each word in the files means. They get what was written after it.
 func (m *moving) words() luafile.Words {
-	return luafile.Words{"pose": m.pose, "clip": m.clip, "finisher": m.finisher, "moves": m.move, "uber": m.uber}
+	return luafile.Words{
+		"pose": m.pose, "clip": m.clip, "finisher": m.finisher, "uber": m.uber, "escape": m.escapes,
+		"movement": m.movement, "usual": m.usually, "effect": m.effect, "moment": m.moment,
+		"card": m.acts(Cards), "item": m.acts(Items), "ability": m.acts(Abilities), "aura": m.aura, "enemy": m.enemy,
+	}
 }
 
 func (m *moving) pose(b []byte) error {
@@ -122,6 +124,7 @@ func (m *moving) pose(b []byte) error {
 func (m *moving) clip(b []byte) error {
 	var c struct {
 		ID       string `json:"id"`
+		Who      string `json:"who"` // "foe" if it's for enemies, and not for you
 		Sound    string `json:"sound"`
 		Finisher string `json:"finisher"`
 		Steps    Clip   `json:"steps"`
@@ -131,6 +134,9 @@ func (m *moving) clip(b []byte) error {
 	}
 	if len(c.Steps) == 0 {
 		return fmt.Errorf("%q needs some steps", c.ID)
+	}
+	if c.Who == "foe" {
+		return once(m.foeClips, c.ID, c.Steps)
 	}
 	m.sounds[c.ID], m.ends[c.ID] = c.Sound, c.Finisher
 	return once(m.clips, c.ID, c.Steps)
@@ -184,30 +190,20 @@ func (m *moving) uber(b []byte) error {
 	return nil
 }
 
-// check is for numbers that would stop the game, or show you what's past the edge of the room.
-func (s Shot) check() error {
-	if s.Speed <= 0 || s.Zoom < 1 {
-		return errors.New("speed has to be more than 0, and zoom has to be at least 1")
+func (m *moving) escapes(b []byte) error {
+	if err := luafile.Strictly(b, &m.escape); err != nil {
+		return err
+	}
+	if e := m.escape; min(e.Arrives, e.Unlocks, e.Opens, e.Waits, e.Speed, e.Lingers) <= 0 {
+		return errors.New("every part of an escape has to be more than 0")
 	}
 	return nil
 }
 
-func (m *moving) move(b []byte) error {
-	var c struct {
-		Cards    []string `json:"cards"`
-		Swings   []string `json:"swings"`
-		Finisher string   `json:"finisher"`
-	}
-	if err := luafile.Strictly(b, &c); err != nil {
-		return err
-	}
-	if len(c.Swings) == 0 {
-		return fmt.Errorf("%q needs some swings", c.Cards)
-	}
-	for _, card := range c.Cards {
-		if err := once(m.cards, card, Moved{Swings: c.Swings, Finisher: c.Finisher}); err != nil {
-			return err
-		}
+// check is for numbers that would stop the game, or show you what's past the edge of the room.
+func (s Shot) check() error {
+	if s.Speed <= 0 || s.Zoom < 1 {
+		return errors.New("speed has to be more than 0, and zoom has to be at least 1")
 	}
 	return nil
 }
@@ -228,7 +224,8 @@ func once[T any](all map[string]T, id string, it T) error {
 func readMoves(files fs.FS, folder string) (*moving, error) {
 	m := &moving{
 		poses: map[string]map[string]Turns{}, clips: map[string]Clip{}, sounds: map[string]string{},
-		ends: map[string]string{}, cards: map[string]Moved{}, finishers: map[string]Finisher{}, ubers: map[string]Uber{},
+		ends: map[string]string{}, finishers: map[string]Finisher{}, ubers: map[string]Uber{},
+		named: map[string]Effect{}, foeClips: map[string]Clip{}, uses: newUses(),
 	}
 	names, err := fs.Glob(files, path.Join(folder, "*.lua"))
 	if err != nil {
@@ -245,9 +242,6 @@ func readMoves(files fs.FS, folder string) (*moving, error) {
 // check makes sure that everything that's named is there.
 func (m *moving) check() error {
 	var wrong []error
-	for _, card := range slices.Sorted(maps.Keys(m.cards)) {
-		wrong = append(wrong, m.hasClips(card, m.cards[card].Swings...), m.hasFinisher(card, m.cards[card].Finisher))
-	}
 	for _, clip := range slices.Sorted(maps.Keys(m.ends)) {
 		wrong = append(wrong, m.hasFinisher(clip, m.ends[clip]))
 	}
@@ -255,7 +249,7 @@ func (m *moving) check() error {
 		f := m.finishers[id]
 		wrong = append(wrong, m.hasSwing(id, f.Each), m.hasSwing(id, f.Last), m.hasSwing(id, f.Uber))
 	}
-	return errors.Join(wrong...)
+	return errors.Join(append(wrong, m.checkUses())...)
 }
 
 func (m *moving) hasClips(who string, clips ...string) error {

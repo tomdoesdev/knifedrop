@@ -9,7 +9,8 @@
 -- offer.stars (on the card you chose), offer.bought (how many you've had this run) and offer.level.
 -- "most" is how many you can take at one stop, and "limit" is how many in a whole run. An offer does
 -- what's in "does", or sells "count" different things from "stock": "cards" from your classes, or
--- "items" from the dungeon.
+-- "items" from the dungeon. For items, "owned" is the chance, in percent, that 1 of them is a piece you
+-- have, and "swap" is how many spare copies you can give for one instead of paying.
 --
 -- "one_of" is for a stop that turns out to be another one when you get there.
 --
@@ -46,7 +47,7 @@ delve_stop {
 local function wares(cheaper)
   return {
     { name = "Card", price = 10 - cheaper, stock = "cards", count = 3 },
-    { name = "Equipment", price = 14 - cheaper, stock = "items", count = 2 },
+    { name = "Equipment", price = 14 - cheaper, stock = "items", count = 2, owned = 100, swap = 2 },
     { name = "Star", price = function(offer) return star_price(offer) + 4 - cheaper end, does = { add_star() } },
     { name = "Equipment slot", price = 18 - cheaper, does = { equipment_slot(1) } },
     { name = "Imbue slot", limit = 2, price = function(offer) return 24 + 16 * offer.bought - cheaper end, does = { imbue_slot(1) } },

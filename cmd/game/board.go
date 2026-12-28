@@ -72,7 +72,7 @@ func (a *app) aboutRowCard(c player.RowCard) *tip {
 		t.rows = append(t.rows, tipRow{text: "Gains a level each " + c.Grows + " you keep it"})
 	}
 	if c.Holding > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignThreat, N: c.Holding, Plus: true}}, "Added if you still have this when you start"})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignThreat, N: c.Holding, Plus: true}}, text: "Added if you still have this when you start"})
 	}
 	return t
 }

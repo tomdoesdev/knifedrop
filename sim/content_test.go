@@ -23,10 +23,10 @@ const aClass = `card { id = "t", name = "T", cost = 1, on_use = { damage(1) } } 
 func TestContentMistakes(t *testing.T) {
 	card := func(fields string) string { return taught + "\ncard { id = \"x\", name = \"X\", " + fields + " }" }
 	item := func(fields string) string {
-		return "\n" + `aura { id = "w", name = "W", text = "?", on_turn = { heal(1) } }` + "\nitem { cost = 1, charges = 1, auras = { \"w\" }, id = \"x\", name = \"X\", " + fields + " }"
+		return "\n" + `aura { id = "w", name = "W", text = "?", on_turn = { heal(1) } }` + "\nitem { charges = 1, auras = { \"w\" }, id = \"x\", name = \"X\", " + fields + " }"
 	}
 	worn := func(fields string) string {
-		return "\nitem { cost = 1, id = \"x\", name = \"X\", " + fields + " }"
+		return "\nitem { id = \"x\", name = \"X\", " + fields + " }"
 	}
 	enemy := func(fields string) string { return "\nenemy { id = \"x\", name = \"X\", health = 5, " + fields + " }" }
 	row := func(fields string) string { return "delve_card { id = \"x\", name = \"X\", " + fields + " }" }
@@ -34,16 +34,22 @@ func TestContentMistakes(t *testing.T) {
 		return aClass + `adventurer { id = "x", name = "X", class = "t", recovery = 1, passive = "?", ` + fields + ` }`
 	}
 	for _, test := range []struct{ name, text, want string }{
+		{"shipping a test passive", `effect { id="debug_example", name="Test", text="Test", marker=true }`, "debug definitions belong in the scenario overlay"},
 		{"handing you a card nobody could keep", `effect { id = "e", name = "E", text = "?", on_kill = { add_to_hand("rock") } }`, `there's no card called "rock" that could be yours`},
 		{"hitting them half a time", card(`cost = 1, on_use = { damage(1, 0.5) }`), "damage needs how many times: a whole number"},
-		{"dodging while you hit", card(`cost = 1, on_use = { damage(1), step_past() }`), "can't be part of an attack"},
+		{"zero distance", card(`cost = 1, on_use = { push(0) }`), "distance from 1 to 5"},
+		{"too far", card(`cost = 1, on_use = { pull(6) }`), "distance from 1 to 5"},
+		{"fractional distance", card(`cost = 1, on_use = { pull(1.5) }`), "distance from 1 to 5"},
+		{"swap with itself", card(`cost = 1, on_use = { swap(2, 2) }`), "two different ranks"},
+		{"swap with waiting rank", card(`cost = 1, on_use = { swap(7) }`), "a rank, from 1 to 6"},
 		{"a class with a missing card", taught, `test.lua:1: class "b": there's no card called "x" that could be yours`},
-		{"equipment that does nothing while you wear it", "\nitem { id = \"x\", name = \"X\", cost = 1, charges = 1, on_use = { block(5) } }", "needs auras"},
+		{"equipment that does nothing while you wear it", "\nitem { id = \"x\", name = \"X\", charges = 1, on_use = { block(5) } }", "needs auras"},
 		{"missing equipment grant", item(`on_use = { add_to_hand("missing") }`), `there's no card called "missing"`},
 		{"wearing a missing aura", worn(`auras = { "rock" }`), `item "x": there's no aura called "rock"`},
 		{"wearing something that runs out", hurts + `aura { id = "short", name = "S", text = "?", lasts = 2, on_turn = { hurt(1) } }` + worn(`auras = { "short" }`), "short ends by itself"},
 		{"charges with nothing to spend them on", hurts + worn(`charges = 1, auras = { "a" }`), "needs both charges and on_use"},
 		{"a card using itself up", card(`cost = 1, on_play = { use_up() }, on_use = { heal(1) }`), "use_up is only for an aura"},
+		{"unknown role", card(`cost = 1, role = "wild", on_use = { block(1) }`), "role must be"},
 		{"a keyword that isn't one", card(`cost = 1, keywords = { "sticky" }, on_use = { heal(1) }`), `there's no keyword called "sticky"`},
 		{"keywords that can't go together", card(`cost = 1, keywords = { "retain", "ethereal" }, on_use = { heal(1) }`), "can't have both retain and ethereal"},
 		{"a card you can't play that does nothing", card(`keywords = { "unplayable" }, text = "?"`), "can't be played, so it needs on_wait"},
@@ -137,7 +143,7 @@ func TestContentMistakes(t *testing.T) {
 		{"keeping up something without saying how much", "\n" + `effect { id = "e", name = "E", text = "?", keeps_up = "w" }`, "keeps_up and how_much go together"},
 		{"slots below none", who(`slots = -1, ability = { name = "A", on_use = { recover(1) } }`), `slots should be a whole number`},
 		{"a useless ability", who(`slots = 1, ability = { name = "A" }`), `adventurer "x", ability: does nothing`},
-		{"an ability you aim", who(`slots = 1, ability = { name = "A", on_use = { damage(1) } }`), "abilities can't be aimed"},
+		{"too many charges", who(`slots = 1, ability = { name = "A", charges=100, on_use = { damage(1) } }`), "at most 99 charges"},
 		{"an ability without a name", who(`slots = 1, ability = { on_use = { recover(1) } }`), "ability: needs name"},
 		{"an aura with a missing card", `aura { id = "a", name = "A", ends = "run", text = "?", before_fight = { shuffle_in("rock") } }`, `aura "a": there's no card called "rock" that gets in your way`},
 		{"an aura with a useful card", item(`on_use = { heal(1) }`) + ` aura { id = "a", name = "A", ends = "run", text = "?", before_fight = { shuffle_in("x") } }`, `no card called "x" that gets in your way`},

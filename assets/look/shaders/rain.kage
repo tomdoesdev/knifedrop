@@ -1,0 +1,25 @@
+//kage:unit pixels
+
+package main
+
+// Rain, falling at a slant. cmd/game/flares.go says what custom is.
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, custom.y), custom.z, custom.w
+	there := smoothstep(0, .2, t) * (1 - smoothstep(.65, 1, t)) * (1 - smoothstep(.7, 1, abs(p.x)))
+	light := 0.0
+	for i := 0; i < 3; i++ {
+		deep := 1 + float(i)*.55
+		x := (p.x + p.y*.22) * 13 * deep
+		n := floor(x)
+		s := hash(n + seed + float(i)*31)
+		fall := fract(p.y*.5*deep*.6 - t*(3.2+s*1.4) + s*7)
+		thin := 1 - smoothstep(.04, .13, abs(fract(x)-.5))
+		light += thin * smoothstep(.0, .2, fall) * step(fall, .22) / deep
+	}
+	ground := vec2(p.x, (p.y-.86)*5)
+	pool := exp(-dot(ground, ground)*3) * .25
+	return (color*(light+pool) + vec4(color.a)*light*.25) * there
+}

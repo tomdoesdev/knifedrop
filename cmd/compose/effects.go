@@ -58,6 +58,10 @@ func effects() []effect {
 		{"wind_up", -23, 2, windUp},
 		{"cast", -23, 1, cast},
 		{"move", -24, 2, func(r *rand.Rand) wave { return step(r).plus(.15, step(r), .8) }},
+		{"drumbeat", -15, 1, func(r *rand.Rand) wave {
+			return skin(r, 0, 0, 1).plus(.17, skin(r, 0, 0, .6), 1).plus(.3, skin(r, 0, 0, 1), 1)
+		}},
+		{"taunt", -13, 1, taunt},
 		{"joined", -20, 1, joined},
 		{"delayed", -21, 1, delayed},
 		{"stunned", -22, 1, stunned},
@@ -78,6 +82,13 @@ func effects() []effect {
 		}},
 		{"strike", -11, 1, thunder},
 		{"placed", -19, 1, func(r *rand.Rand) wave { return tap(r, 210).plus(0, thump(r, .7), .7).plus(.05, tap(r, 340), .5) }},
+
+		// The cell, where you choose who to be.
+		{"chain", -24, 3, chain},
+		{"lantern", -21, 2, lantern},
+		{"unlock", -20, 1, unlock},
+		{"gate", -17, 1, gate},
+		{"run", -21, 1, running},
 
 		// The board, and finding your way out.
 		{"slide", -20, 2, slab},
@@ -104,8 +115,6 @@ func effects() []effect {
 		{"cards/totem", -18, 1, func(r *rand.Rand) wave {
 			return skin(r, 0, 0, .9).plus(.14, skin(r, 0, 0, .7), .8).plus(.28, big(r, 0, 0, .9), .9)
 		}},
-		{"cards/flamethrower", -15, 1, flames},
-		{"cards/wide_swing", -16, 1, func(r *rand.Rand) wave { return whoosh(r, .55, .24, 240, 2600).plus(.12, struck(.7, 1150, blade), .4) }},
 		{"cards/pocket_sand", -21, 1, sand},
 		{"cards/kick_dirt", -20, 1, func(r *rand.Rand) wave { return whoosh(r, .3, .16, 240, 900).plus(.12, sand(r), .9) }},
 
@@ -263,6 +272,13 @@ func cast(r *rand.Rand) wave {
 	return w.plus(.05, whoosh(r, .6, .3, 900, 3400), .4).inside(1, 1.6, .4)
 }
 
+// taunt is a yell with a rattle in it, and then a shield being banged.
+func taunt(r *rand.Rand) wave {
+	yell := throat(r, .62, 250, 168, .55, aah).plus(0, throat(r, .62, 378, 250, .7, aah), .5)
+	yell = yell.times(1 / max(.1, slicesMax(yell.moments(.05)))).driven(1.4)
+	return yell.plus(.05, bones(.9, 9)(r), .5).plus(.56, struck(.3, 240, wood), .9).plus(.72, struck(.3, 240, wood), 1).inside(1, 1.6, .3)
+}
+
 func joined(r *rand.Rand) wave {
 	w := together(r, 4, 73, .8, .01, .01).low(slides(150, 900, .4)).shaped(hump(.35, .8))
 	return w.plus(.3, step(r), 1.5).plus(.42, step(r), 1.8).inside(1, 1.4, .3)
@@ -353,6 +369,52 @@ func slab(r *rand.Rand) wave {
 func commit(r *rand.Rand) wave {
 	w := scatter(r, 9, .3, func(int) wave { return struck(.08, 900+r.Float64()*500, plate).shaped(dies(.0005, .016)) }).backwards()
 	return w.plus(.36, big(r, 0, 0, 1), 1).plus(.36, struck(.9, 150, plate), .8).inside(1, 1.8, .3)
+}
+
+// chain is somebody moving with a chain on their ankle. The links knock together, never evenly, and
+// then the slack drags over the stone.
+func chain(r *rand.Rand) wave {
+	var w wave
+	at := 0.0
+	for n := range 16 {
+		link := struck(.18, 1250+r.Float64()*1700, plate).shaped(dies(.0004, .012+r.Float64()*.022))
+		w = w.plus(at, link, (.35+r.Float64()*.65)*(1-float64(n)*.035))
+		at += .014 + r.Float64()*.05
+	}
+	return w.plus(.12, paper(r, .42, 1700, 800), .5).inside(.7, .9, .2)
+}
+
+// lantern is a flint, and then the oil catching.
+func lantern(r *rand.Rand) wave {
+	flint := hiss(r, .07).band(slides(3200, 5600, .03), 1.4).shaped(hump(.025, .07))
+	w := flint.plus(.01, struck(.2, 2300, plate).shaped(dies(.0004, .02)), .3)
+	w = w.plus(.09, whoosh(r, .4, .09, 190, 950), 1.3)
+	return w.plus(.12, flames(r).shaped(hump(.1, .6)), .8).inside(.6, .8, .15)
+}
+
+// unlock is a key going in, scraping round, and an old bolt giving way.
+func unlock(r *rand.Rand) wave {
+	click := func(hz float64) wave { return struck(.12, hz, plate).shaped(dies(.0004, .018)) }
+	w := click(2100).plus(.07, click(1700), .8).plus(.2, paper(r, .16, 1500, 2600), .5)
+	bolt := struck(.4, 260, plate).shaped(dies(.0005, .07)).plus(0, thump(r, .9), .7)
+	return w.plus(.38, click(1300), 1).plus(.44, bolt, 1.3).inside(.8, 1.1, .25)
+}
+
+// gate is iron swinging on hinges that nobody's oiled.
+func gate(r *rand.Rand) wave {
+	hz := func(t float64) float64 { return 62 + 95*t + 9*math.Sin(t*41) }
+	creak := buzz(.6, hz, 0).band(slides(650, 1700, .35), 6).shaped(hump(.3, .6))
+	w := creak.plus(0, whoosh(r, .55, .35, 140, 480), .6)
+	return w.plus(.5, struck(1.1, 132, plate), .7).plus(.5, thump(r, 1.3), .6).inside(1, 1.7, .3)
+}
+
+// running is feet on stone, getting further away.
+func running(r *rand.Rand) wave {
+	var w wave
+	for n := range 7 {
+		w = w.plus(float64(n)*.135, step(r).plus(0, thump(r, .5), .25), 1-float64(n)*.11)
+	}
+	return w.inside(1, 1.2, .25)
 }
 
 func steps(r *rand.Rand) wave {

@@ -15,13 +15,13 @@ func (in *interpreter) readCard(d *definition) CardKind {
 	c := in.cardRules(d)
 	in.readWhileUsed(d, &c)
 	in.readDescription(d, &c)
-	in.readStars(d, &c)
+	in.readStars(d, &c, in.readCard)
 	return c
 }
 
 // cardRules builds the effects before any description can refer to them.
 func (in *interpreter) cardRules(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Keywords: readKeywords(d), Class: ClassID(d.text("class")), debug: d.debug}
+	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Role: readRole(d), Keywords: readKeywords(d), Class: ClassID(d.text("class")), debug: d.debug}
 	in.readEnd(d, &c)
 	if d.getsInTheWay() {
 		in.readNegative(d, &c)
@@ -135,6 +135,19 @@ func readChoices(d *definition, c *CardKind) {
 	c.Play = func(f *Fight, _ Rank) { f.carryOutChoice(c.Choose) }
 }
 
+// Items and abilities share the movement requirement with cards. Hand and deck
+// keywords would have no effect on an activation, so reject those here.
+func (in *interpreter) readQuickUse(d *definition, c *CardKind) {
+	c.Keywords = readKeywords(d)
+	c.Role = readRole(d)
+	for _, word := range c.Keywords {
+		if word != Movement {
+			d.fail("something you use can't have the keyword %s", word)
+		}
+	}
+	in.readUse(d, c)
+}
+
 // readUse reads what something does, and writes its text from the same deeds. A script has
 // to come with its own text.
 func (in *interpreter) readUse(d *definition, c *CardKind) {
@@ -154,7 +167,7 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 		d.fail("doesn't need text, because it's written from what it does")
 	}
 	u := use{deeds: in.onCard(d, in.readDeeds(d, onUse)), near: near}
-	in.sortOut(d, u, c)
+	in.sortOut(u, c)
 	c.Text = u.describe(d, &in.content, *c)
 	c.Signs = in.signing().linesOf(u.deeds)
 	c.Play = u.happen
@@ -168,24 +181,26 @@ func shows(lines []Signs, means string) bool {
 }
 
 // sortOut works out what kind of card it is, from what it does.
-func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
-	evades := func(do deed) bool { return do.evades != nil && do.evades(&in.content) }
+func (in *interpreter) sortOut(u use, c *CardKind) {
 	c.Targeted = slices.ContainsFunc(u.deeds, func(do deed) bool { return do.to == toThem })
 	for _, do := range u.deeds {
 		c.step += do.step
 		c.deals = cmp.Or(c.deals, do.deals)
 	}
+	c.dynamic = u.any(func(d deed) bool { return d.custom })
 	c.wide = u.any(deed.hitsRanks)
 	c.draws = u.any(func(do deed) bool { return do.draws })
 	c.hits = u.any(func(do deed) bool { return do.blow })
 	c.reach = u.reach()
-	c.guards = u.any(func(do deed) bool { return do.guards || in.auras[do.gives].answers(beforeDodgeCost) })
-	c.evades = u.any(evades)
+	c.swaps = u.any(func(do deed) bool { return do.name == "swap" || do.passes })
+	// A swap alone is neutral. Protection gained during the swap is
+	// what makes a guarded manoeuvre defensive.
+	c.guards = u.any(func(do deed) bool {
+		a := in.auras[do.gives]
+		return do.guards || a.answers(beforeDodgeCost) || c.swaps && do.name == "gain" && a.adds(DamageStopped) > 0
+	})
 	c.passes = u.any(func(do deed) bool { return do.passes })
 	c.timed = u.any(func(do deed) bool { return do.timed != nil && do.timed(&in.content) })
-	if c.evades && u.any(func(do deed) bool { return do.to == toThem && !evades(do) }) {
-		d.fail("moves you out of the way, so it can't be part of an attack")
-	}
 }
 
 func (in *interpreter) checkCards() error {

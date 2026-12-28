@@ -25,12 +25,13 @@ func (f *Fight) canPlay(c Command) error {
 }
 
 func (f *Fight) canPlayCard(card CardKind, c Command) error {
-	switch {
-	case card.Play == nil, card.Has(Unplayable):
+	if card.Play == nil || card.Has(Unplayable) {
 		return ErrUnplayable
-	case card.Targeted:
-		return f.checkTarget(card, c.Target)
-	case card.Choose != (Choices{}):
+	}
+	if err := f.checkTarget(card, c.Target); err != nil {
+		return err
+	}
+	if card.Choose != (Choices{}) {
 		return f.checkChoice(card, c)
 	}
 	return nil
@@ -43,12 +44,17 @@ func (f *Fight) play(c Command) {
 	}
 	card := takeOut(&f.Hand, c.Index)
 	f.emit(cardEvent(CardPlayed, card))
+	target := f.playedTarget(card, c.Target)
 	cost, overexerted := f.Cost(card), f.WouldOverexert(card)
 	enemies := len(f.Enemies)
 	f.imbuing(card, func() { f.useUp(card, c, overexerted) })
 	f.putAway(card) // last, so a card that draws can't shuffle itself back in
 
 	f.Exertion += cost
+	f.recordPlay(card, target, cost)
+	if len(f.justMoved()) > 0 {
+		f.happens(You, onMoved, moment{candidate: card})
+	}
 	if overexerted {
 		f.imbuing(card, f.pushTooFar)
 	}
@@ -64,15 +70,25 @@ func (f *Fight) play(c Command) {
 	f.enemiesAct(left)
 }
 
+// A zero rank can also mean no choice was made. Such cards must break a
+// streak of plays aimed at the front enemy.
+func (f *Fight) playedTarget(card Card, at Rank) Subject {
+	if !f.Kind(card).Targeted {
+		return You
+	}
+	return f.whoIsAt(at)
+}
+
 // useUp is everything that comes of playing a card, up to when it leaves your hand.
 func (f *Fight) useUp(card Card, c Command, overexerted bool) {
 	f.chosen, f.tooFar = c, overexerted
+	target := f.playedTarget(card, c.Target)
 	f.playFromHand(card, c.Target)
 	f.chosen = Command{}
 	if do := card.Kind().onPlay; do != nil {
 		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 	}
-	f.happens(You, onPlay, moment{})
+	f.happens(You, onPlay, moment{candidate: card, them: target, isAttack: f.Kind(card).attack()})
 }
 
 // pushTooFar puts a Strain in your deck. Locked pips are what it costs you now, so this is for later.
@@ -101,7 +117,7 @@ func (f *Fight) putAway(card Card) {
 }
 
 // playFromHand charges footwork once per attack card, even when it hits several
-// times. Bar previews need the same charge. Quick actions bypass it.
+// times. Bar previews need the same charge. Items and abilities bypass it.
 func (f *Fight) playFromHand(card Card, target Rank) {
 	f.carryOut(card, target)
 	if f.Kind(card).attack() {
@@ -109,10 +125,12 @@ func (f *Fight) playFromHand(card Card, target Rank) {
 	}
 }
 
-// Repeats reports the doubled attack after someone misses you. Overexertion
+// Repeats checks the active auras, including the card’s own. Overexertion
 // already doubles its own card and never stacks with this effect.
 func (f *Fight) Repeats(card Card) (repeats bool) {
-	f.imbuing(card, func() { repeats = f.Kind(card).attack() && f.ask(beforeRepeat) > 0 })
+	f.imbuing(card, func() {
+		repeats = f.Kind(card).attack() && f.asks(You, beforeRepeat, moment{candidate: card}).total() > 0
+	})
 	return repeats
 }
 
@@ -122,7 +140,9 @@ func (f *Fight) carryOut(card Card, target Rank) {
 }
 
 func (f *Fight) carryOutNow(card Card, target Rank) {
+	f.history.blows = 0
 	f.using, f.usingBonus, f.swinging = card, f.attackBonus(card), f.Kind(card).attack()
+	f.scaling, f.movedBefore = f.attackScaling(card), len(f.moved)
 	f.bonus = f.usingBonus
 	f.as(source{name: string(card.ID)}, func() {
 		switch {
@@ -131,27 +151,39 @@ func (f *Fight) carryOutNow(card Card, target Rank) {
 		case f.WouldOverexert(card):
 			f.playTwice(card, target, "You overexert yourself", f.performAgain)
 		case f.Repeats(card):
-			f.playTwice(card, target, "An attack missed you", f.perform)
+			f.playTwice(card, target, f.repeatReason(), f.perform)
 		default:
 			f.perform(card, target)
 		}
 	})
-	f.using, f.usingBonus, f.bonus, f.swinging = Card{}, nil, nil, false
+	f.using, f.usingBonus, f.bonus, f.scaling, f.swinging = Card{}, nil, nil, nil, false
+}
+
+// Designer-authored repeats need not have been earned by dodging.
+func (f *Fight) repeatReason() string {
+	for _, g := range f.grants {
+		if g.on == You && slices.ContainsFunc(g.aura.Kind().parts, func(p part) bool { return p.rule != nil && p.rule.When == beforeRepeat }) {
+			return "The attack repeats"
+		}
+	}
+	return "An attack missed you"
 }
 
 // playTwice is mostly the reward for giving a card everything you have left. The second
 // time follows whoever it was aimed at, in case the first one moved them.
 func (f *Fight) playTwice(card Card, target Rank, why string, again func(Card, Rank)) {
-	i, enemies := f.enemyAt(target), len(f.Enemies)
+	who := f.playedTarget(card, target)
 	f.perform(card, target)
 	if len(f.Enemies) == 0 {
 		return
 	}
-	if i >= 0 && len(f.Enemies) == enemies { // if anyone died, they've changed places in the list
+	if i := f.enemyNumbered(who); i >= 0 {
 		target = f.Enemies[i].At
 	}
 	said := len(f.events)
+	f.history.repeated = true
 	again(card, target)
+	f.history.repeated = false
 	if len(f.events) > said { // otherwise there was nobody left to hit
 		e := cardEvent(PlayedAgain, card)
 		e.Text = why
@@ -272,11 +304,14 @@ func (f *Fight) WouldOverexert(card Card) bool {
 	return cost > 0 && f.Exertion+cost >= f.Limit()
 }
 
-// Cost is how much exertion a card adds, whoever you aim it at.
+// Cost is how much exertion a card adds, whoever you aim it at. Equipment is always free.
 func (f *Fight) Cost(card Card) int {
 	kind := f.Kind(card)
+	if kind.Item() {
+		return 0 // whatever anything else costs
+	}
 	cheaper := 0
-	f.imbuing(card, func() { cheaper = f.asks(You, beforeCost, moment{isAttack: kind.attack()}).total() })
+	f.imbuing(card, func() { cheaper = f.asks(You, beforeCost, moment{isAttack: kind.attack(), candidate: card}).total() })
 	return max(kind.leastCost(), kind.Cost-cheaper)
 }
 
@@ -301,17 +336,19 @@ func (f *Fight) attackBonus(card Card) Sum {
 
 // cardBonus follows the specific card through every blow of a multi-hit attack.
 func (f *Fight) cardBonus(card Card) (bonus Sum) {
-	f.imbuing(card, func() { bonus = f.lastingBonus() })
+	f.imbuing(card, func() { bonus = f.lastingBonusFor(card) })
 	return bonus
 }
 
 // lastingBonus applies to every blow, unlike effects consumed on the first hit.
-func (f *Fight) lastingBonus() Sum {
+func (f *Fight) lastingBonus() Sum { return f.lastingBonusFor(Card{}) }
+
+func (f *Fight) lastingBonusFor(card Card) Sum {
 	var n Sum
 	for _, a := range f.Auras(You) {
 		n = n.with(Part{a.Adds(DamageDealt) - f.fleeting(a.ID), a.Name})
 	}
-	return n.with(f.asks(You, beforeAttack, moment{attack: attacking{health: f.Health, full: f.MaxHealth()}})...)
+	return n.with(f.asks(You, beforeAttack, moment{candidate: card, isAttack: true, attack: attacking{health: f.Health, full: f.MaxHealth()}})...)
 }
 
 // fleetingBonus is from what one attack uses up, so only its first blow gets it.

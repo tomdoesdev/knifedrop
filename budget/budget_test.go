@@ -14,7 +14,7 @@ import (
 const testPrices = `
 budget { each_exertion = 10, free_card = 5, weak_below = 80, strong_above = 120 }
 effects { damage = 1, block = 2, draw_bonus = 4, recover = 3, loud = -1 }
-auras { bleeding = 1, vulnerability = 1 }
+auras { burning = 1, vulnerability = 1 }
 multiply { front = .5, back = .25, everyone = 3, each_turn = 2, later = .5 }
 gear { each_hit = 2 }
 exception { card = "test_free", why = "it's a test" }
@@ -25,7 +25,7 @@ const testCards = `
 card { id = "test_blows", name = "Blows", cost = 1, on_use = { damage(2, 3) } }
 card { id = "test_front", name = "Front", cost = 1, on_use = { damage(6) }, range = { 1, 2 }, in_range = { draw_bonus(1) } }
 card { id = "test_back", name = "Back", cost = 1, on_use = { damage(6) }, range = { 4, 6 }, in_range = { block(2) } }
-card { id = "test_bleed", name = "Bleed", cost = 1, on_use = { apply("bleeding", 4, 2) } }
+card { id = "test_burn", name = "Burn", cost = 1, on_use = { apply("burning", 4, 2) } }
 card { id = "test_all", name = "All", cost = 1, on_use = { block(2), apply_all("vulnerability", 2, 2) } }
 card { id = "test_wide", name = "Wide", cost = 1, on_use = { damage_ranks(1, 2, 6) } }
 card { id = "test_rank", name = "Rank", cost = 1, on_use = { damage_ranks(3, 3, 9) } }
@@ -33,7 +33,8 @@ card { id = "test_loud", name = "Loud", cost = 2, on_use = { damage(17) }, on_pl
 card { id = "test_free", name = "Free", cost = 0, on_use = { damage(50) } }
 card { id = "test_strike", name = "Strike", cost = 1, on_strike = { damage(30) } }
 card { id = "test_stand", name = "Stand", cost = 1, on_turn = { damage(5) } }
-card { id = "test_each", name = "Each", cost = 1, on_use = { damage(1, 3) }, while_used = { text = "each hit gives the enemy Bleeding 1", on_blow = { apply("bleeding", 1, 2) } } }
+card { id = "test_each", name = "Each", cost = 1, on_use = { damage(1, 3) }, while_used = { text = "each hit gives the enemy Burning 1", on_blow = { apply("burning", 1, 2) } } }
+card { id = "test_move", name = "Move", cost = 1, on_use = { push(3), pull(5), swap(1, 3) } }
 card { id = "test_push", name = "Push", cost = 1, on_use = { damage(9), push() } }
 `
 
@@ -57,6 +58,18 @@ type result struct {
 	verdict        Verdict
 }
 
+// More ranks describe the landing, not several independent moves.
+func TestPricePerMovement(t *testing.T) {
+	loadCards(t)
+	p, err := read(strings.Replace(testPrices, "effects {", "effects { push = 2, drag = 3, step_past = 4,", 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if score := p.Score("test_move"); score.Points != 9 {
+		t.Fatalf("want one push, one pull and one swap, got %+v", score)
+	}
+}
+
 func TestScores(t *testing.T) {
 	loadCards(t)
 	p, err := read(testPrices)
@@ -67,7 +80,7 @@ func TestScores(t *testing.T) {
 		{"test_blows", 6, 12, Weak},  // 3 hits of 2, and gear adds to each one
 		{"test_front", 8, 10, Fine},  // 6, and half of 4
 		{"test_back", 7, 9, Weak},    // 6, and a quarter of 4
-		{"test_bleed", 8, 8, Fine},   // 4 each turn, for 2 turns
+		{"test_burn", 8, 8, Fine},    // 4 each turn, for 2 turns
 		{"test_all", 16, 16, Strong}, // your block counts once, and 2 for 2 turns counts for 3 enemies
 		{"test_wide", 12, 12, Fine},  // 4 to 2 ranks can't reach more than 2 enemies, however many there usually are
 		{"test_rank", 9, 9, Fine},    // and 1 rank is only ever 1 enemy

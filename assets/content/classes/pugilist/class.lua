@@ -9,7 +9,7 @@
 class {
   id = "pugilist", name = "Pugilist", text = "Your body is your weapon",
   deck = {
-    "flurry_of_blows", "flurry_of_blows", "jab", "jab", "dazing_headbutt", "dazing_headbutt", "sidestep",
+    "flurry_of_blows", "flurry_of_blows", "flurry_of_blows", "jab", "jab", "dazing_headbutt", "sidestep",
     "fake_out", "haymaker", "grit",
   },
   always = { effects = { hard_to_hurt = 1, relentless = 2 } },

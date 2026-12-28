@@ -13,14 +13,12 @@ Each of these was picked to finish the build. Keep it, or change the number or r
 | What | Picked | Where to change it |
 |---|---|---|
 | Elites on every path | 2 on level 1, and 3 on level 2 | `map(2)` and `map(3)` in [dungeons.lua](../assets/content/dungeons.lua) |
-| An elite is sure to share a class with you | 80% of the time | `kin` in [dungeons.lua](../assets/content/dungeons.lua) |
 | Memories after a fight | 2, and 1 for each danger. Turning down the cards adds 3, and 1 for each danger | `learn` in [dungeons.lua](../assets/content/dungeons.lua) |
 | A star | 12 memories for the second, and 24 for the third. A merchant asks for 4 more | [stops.lua](../assets/content/board/stops.lua) |
 | Imbue slots from merchants | Up to 2 in a run, for 24 and then 40 | [stops.lua](../assets/content/board/stops.lua) |
 | Sleeping at a camp | Heals 40% of your maximum health | [stops.lua](../assets/content/board/stops.lua) |
 | A quiet stop | Adds 1 threat | [stops.lua](../assets/content/board/stops.lua) |
 | Looking for other fragments | Once for each elite | [rewards.go](../sim/rewards.go) |
-| Your second class | Set by the first fragment you take from another class | [rewards.go](../sim/rewards.go) |
 | The Pugilist’s 2 new starting cards | Punch and Guard | [class.lua](../assets/content/classes/pugilist/class.lua) |
 | Cards from Heavy hands and Grappler | The Pugilist can find them | [cards.lua](../assets/content/classes/pugilist/cards.lua) |
 | What a fragment is worth | A guess for each one | [prices.lua](../cmd/budget/prices.lua) |

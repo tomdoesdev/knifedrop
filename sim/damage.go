@@ -63,15 +63,6 @@ func (f *Fight) healing(who Subject, n int) int {
 	return max(0, n-f.asks(who, beforeHeal, moment{size: n}).total())
 }
 
-// stands is whether someone can't be moved against their will.
-func (f *Fight) stands(who Subject) bool {
-	if !f.stopped(who, beforeMoved) {
-		return false
-	}
-	f.tell(who, Event{Kind: EnemyStood})
-	return true
-}
-
 // stuck is whether an enemy can't move itself.
 func (f *Fight) stuck(e Enemy) bool { return f.wouldStop(e.num, beforeStep) && !e.At.Waiting() }
 

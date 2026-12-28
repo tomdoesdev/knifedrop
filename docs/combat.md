@@ -7,7 +7,7 @@ You don’t have to answer every attack. If you can survive a small hit, you rec
 ## How a turn works
 
 1. **Start.** Unused block expires. Auras and placed cards take effect. You recover exertion and draw a new hand.
-2. **Act.** Play cards, clear negative cards or use your quick action. Check the forecast again after each move.
+2. **Act.** Play cards, clear negative cards, use an item or use your ability. Check the forecast again after each move.
 3. **End your turn.** You discard the rest of your hand. Enemies act from front to back. Moves that need more time count down.
 
 [Example] You draw [5 cards each turn](../scenarios/a-new-hand-each-turn.jsonl). A bonus card you didn’t play goes [with the rest](../scenarios/found-cards-are-discarded-too.jsonl), and gives you no recovery. If an enemy’s move gives you a card after your turn ends, you have it [next turn](../scenarios/a-card-handed-late-waits.jsonl).
@@ -52,7 +52,9 @@ A rank is a place in the enemy line. Rank 1 is closest to you. The first two ran
 
 An enemy that needs a particular rank must get there before its [attack can count down](../scenarios/a-clock-stops-out-of-range.jsonl). Moving it can buy time without making its attack stronger.
 
-A **taunting** enemy reduces the damage your hits deal to enemies behind it. It stops while it’s [off balance](../scenarios/taunting-off-balance.jsonl) or [stunned](../scenarios/taunting-stunned.jsonl). So break its move, stun it, or move your target in front of it.
+An enemy can **taunt** you to [guard another](../scenarios/guarding.jsonl). Hits on whoever it’s guarding do much less damage, wherever they stand. It guards [whoever’s worth the most](../scenarios/guarding-the-most-valuable.jsonl), so a mage comes before an archer, and an archer before another warrior. [Example] A Skeleton Warrior’s guard stops 75% of a hit, and holds for your next 2 turns.
+
+You can wait for the guard to end, or end it yourself. [Defeat](../scenarios/guarding-defeated.jsonl) the enemy that’s guarding, [stun](../scenarios/guarding-stunned.jsonl) it or [break its move](../scenarios/guarding-broken.jsonl). The guard is then lost for good, and it has to taunt you again.
 
 ### Super effective range [Decided]
 
@@ -76,15 +78,20 @@ A buff that lasts a number of turns doesn’t pause, such as the healing from a 
 
 Try [breaking a Drummer’s move](../scenarios/breaking-the-drummer.jsonl) or [stunning it](../scenarios/stunning-the-drummer.jsonl). [How the game decides](../sim/helping.go).
 
-## Quick action [Decided]
+## Items and your ability [Direction]
 
-Each turn, choose at most one of these actions.
+Each turn, you can use [1 item and your ability](../scenarios/one-item-and-your-ability.jsonl). Using one doesn’t stop you from using the other.
 
-- Use your [adventurer’s ability](character.md) once per fight.
-- Spend a charge to [activate equipment](items.md).
-- Use Shifting ground to move a card you placed.
+- **An item:** spend a charge to [use equipment](items.md) you’re wearing. You can only use 1 item each turn, however many you wear [Idea].
+- **Your ability:** spend a use of your [adventurer’s ability](character.md). Both starting abilities have one use per fight. With Shifting ground, you can move a card you placed instead [Idea].
 
-You can still play cards after using your quick action unless you’re winded.
+You can still play cards afterwards unless you’re winded.
+
+## Block
+
+Block stops damage from attacks. What’s left goes when your next turn starts.
+
+**Permanent block stays until damage uses it up,** or the fight ends [Idea]. Damage [uses up your other block first](../scenarios/equipment-cloak-keeps-your-block.jsonl) [Idea].
 
 ## Exertion
 
@@ -94,11 +101,11 @@ Cards fill your exertion bar. Most cards from your deck that you discard at the 
 
 A card that fills or exceeds the usable part of your bar makes you overexert. A free card never does.
 
-- The card usually takes effect twice. [Equipment only equips once](../scenarios/equipment-overexertion.jsonl).
+- The card usually takes effect twice. Equipment is [free](../scenarios/equipment-free.jsonl), so it never does this.
 - You add a Strain card to your discard pile, [even if you win](../scenarios/overexerting-to-win.jsonl).
 - Your turn ends. Part of your bar locks unless that card defeated an enemy or an effect prevented the lock.
 
-You regain more of the locked bar each turn. Overexert again and [recovery starts over](../scenarios/locked-pips-start-over.jsonl). If the whole bar locks, you’re winded. You draw nothing and can only use your quick action or end the turn. The bar then opens again.
+You regain more of the locked bar each turn. Overexert again and [recovery starts over](../scenarios/locked-pips-start-over.jsonl). If the whole bar locks, you’re winded. You draw nothing and can only use an item, use your ability or end your turn. The bar then opens again.
 
 ### Hard to hurt
 

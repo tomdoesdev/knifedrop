@@ -13,6 +13,7 @@ type momentKind struct {
 var momentKinds = []momentKind{
 	{"on_play", "When you play this card", "when you play this card, "},
 	{"on_attack", "When this card attacks someone", "when this card attacks, "},
+	{"on_hit", "When you hit an enemy", "when you hit an enemy, "},
 	{"on_blow", "When this card hits", "each time this card hits, "},
 	{"on_kill", "When this card defeats an enemy", "when this card defeats an enemy, "},
 	{"on_break", "When this card breaks an attack", "when this card breaks an attack, "},

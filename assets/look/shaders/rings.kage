@@ -1,0 +1,23 @@
+//kage:unit pixels
+
+package main
+
+// Sound going out in rings. Each is a little rough, so it looks like it's shaking.
+// cmd/game/flares.go says what custom is.
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, custom.y), custom.z, custom.w
+	r, a := length(p), atan2(p.y, p.x)
+	rough := sin(a*9+seed)*.012 + sin(a*23-seed*3)*.006
+
+	light := 0.0
+	for i := 0; i < 3; i++ {
+		q := (t - float(i)*.17) / .66 // how far this one's gone
+		if q > 0 && q < 1 {
+			far := abs(r + rough - .12 - q*.8)
+			thick := .06 * (1 - q*.6)
+			light += ((1-smoothstep(0, thick, far))*.8 + exp(-far*18)*.35) * (1 - q)
+		}
+	}
+	return color * light * (1 - smoothstep(.85, 1, r))
+}

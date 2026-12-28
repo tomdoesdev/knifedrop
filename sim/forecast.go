@@ -9,6 +9,8 @@ import (
 func (f *Fight) Copy(seed uint64) *Fight {
 	c, you := *f, *f.Person // your deck is shared, because whatever changes it makes a new one
 	c.Person = &you
+	c.history = f.history.copy()
+	c.pendingDraws = slices.Clone(f.pendingDraws)
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events, c.log, c.cast = nil, nil, slices.Clone(f.cast)
 	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
@@ -19,15 +21,32 @@ func (f *Fight) Copy(seed uint64) *Fight {
 	return &c
 }
 
-// previewUse distinguishes an equipped quick action from a drawn copy.
+// Equipped items use the movement requirement of their activation.
+// A drawn copy can still be equipped while Immobilized.
+func (f *Fight) blockedPreview(card Card) bool {
+	k := f.Kind(card)
+	if k.Item() && slices.Contains(f.Equipped, card) {
+		k = k.Gear.Active
+	}
+	return f.movementBlocked(k)
+}
+
+// previewUse distinguishes using a piece you're wearing from a drawn copy.
 func (f *Fight) previewUse(card Card, at Rank) {
+	if f.blockedPreview(card) {
+		return
+	}
 	if card.Kind().Item() {
 		if slices.Contains(f.Equipped, card) {
 			f.activate(card, at)
 		}
 		return
 	}
-	f.carryOut(card, at)
+	if i := slices.Index(f.Hand, card); i >= 0 {
+		takeOut(&f.Hand, i)
+	}
+	over := f.WouldOverexert(card)
+	f.imbuing(card, func() { f.useUp(card, Command{Target: at}, over) })
 }
 
 // Forecast is how much health each enemy would lose to a card or item, before
@@ -42,6 +61,11 @@ func (f *Fight) Forecast(card Card, target Rank) map[Rank]int {
 func (f *Fight) Preview(card Card, target Rank) (map[Rank]int, Description) {
 	g := f.Copy(0) // enemies' health never depends on what you'd draw
 	g.previewUse(card, target)
+	return f.HealthChanges(g), f.Kind(card).against(g.events, f.whoIsAt(target), card)
+}
+
+// HealthChanges reports losses by original rank, even after a swap.
+func (f *Fight) HealthChanges(g *Fight) map[Rank]int {
 	lost := map[Rank]int{}
 	for _, e := range f.Enemies {
 		now := 0
@@ -52,7 +76,7 @@ func (f *Fight) Preview(card Card, target Rank) (map[Rank]int, Description) {
 			lost[e.At] = e.Health - now
 		}
 	}
-	return lost, f.Kind(card).against(g.events, f.whoIsAt(target), card)
+	return lost
 }
 
 // WouldBreak says if a card or item would break what the enemy there is doing.
@@ -168,6 +192,9 @@ func (f *Fight) NextBar() int { return f.Copy(0).stop() }
 // NextBarAfter is the same, but if you played a card first. It can't know what that
 // card might draw, so there's nothing for the copy to draw.
 func (f *Fight) NextBarAfter(card Card, target Rank) int {
+	if f.blockedPreview(card) {
+		return f.NextBar()
+	}
 	g := f.Copy(0)
 	g.Draw, g.Discard = nil, nil
 	if i := slices.Index(g.Hand, card); i >= 0 {
@@ -179,9 +206,10 @@ func (f *Fight) NextBarAfter(card Card, target Rank) int {
 	}
 	cost, kind := g.Cost(card), g.Kind(card)
 	if kind.Play != nil && (!kind.Targeted || g.checkTarget(kind, target) == nil) {
-		g.playFromHand(card, target)
+		g.previewUse(card, target)
 	}
 	g.Exertion += cost
+	g.recordPlay(card, f.playedTarget(card, target), cost)
 	return g.stop()
 }
 

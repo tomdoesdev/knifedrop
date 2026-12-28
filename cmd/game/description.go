@@ -123,6 +123,9 @@ func (k *kit) cardLayout(f face) (descriptionLines, float64) {
 	return k.fitDescription(f.Words, 185, bottom-top), (top + bottom) / 2
 }
 
+// smallestType is as small as a card's text gets before the rest is left for its tip.
+const smallestType = 15.0
+
 // fitDescription uses the largest legible type that fits the frame.
 func (k *kit) fitDescription(words sim.Description, room, height float64) descriptionLines {
 	for size := 23.0; ; size-- {
@@ -130,7 +133,7 @@ func (k *kit) fitDescription(words sim.Description, room, height float64) descri
 		if l.height() <= height {
 			return k.balanceLastLine(words, l)
 		}
-		if size <= 15 {
+		if size <= smallestType {
 			l.lines = l.lines[:int(height/(size*lineHigh))]
 			l.lines[len(l.lines)-1] = k.descriptionLayout(sim.Description{{Text: "More…"}}, size, room).lines[0]
 			return l
@@ -145,7 +148,7 @@ func (k *kit) balanceLastLine(words sim.Description, l descriptionLines) descrip
 	if n < 2 || len(l.lines[n-1].words) != 1 {
 		return l
 	}
-	for size := l.size - 1; size >= max(15, l.size-4); size-- {
+	for size := l.size - 1; size >= max(smallestType, l.size-4); size-- {
 		if compact := k.descriptionLayout(words, size, l.room); len(compact.lines) < n {
 			return compact
 		}

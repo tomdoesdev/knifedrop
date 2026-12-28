@@ -1,0 +1,80 @@
+package sim
+
+import "slices"
+
+// A draw can be owed until the next playable turn. Track its position in
+// the queue so its discount never spills onto the ordinary opening hand.
+type handChange struct {
+	start, end     int
+	filter         Shape
+	cheaper        int
+	expires, bonus bool
+}
+
+func (c handChange) apply(cards []Card) {
+	for i := max(c.start, 0); i < min(c.end, len(cards)); i++ {
+		card := &cards[i]
+		if c.bonus {
+			card.Extra = card.Kind().spare()
+		}
+		if c.cheaper > 0 && c.matches(card.Kind()) {
+			card.Cheaper, card.expires = c.cheaper, c.expires
+		}
+	}
+}
+
+// Use the same attack test as on_attack and the original set_up.
+func (c handChange) matches(card CardKind) bool {
+	if c.filter == Attack {
+		return card.attack()
+	}
+	return c.filter == "" || card.CountsAs(c.filter)
+}
+
+// Read a discount once. Bonus draws and created cards have different
+// lifetimes, but they use the same filter and cost change.
+func (g *given) handChange() handChange {
+	c := handChange{bonus: g.name == "draw_bonus"}
+	o := g.options
+	if o == nil {
+		return c
+	}
+	c.filter, c.cheaper, c.expires = Shape(o.text("filter")), o.number("discount", 1), o.flag("this_turn")
+	if !slices.Contains([]Shape{"", Attack, Defend, Trick, Storm}, c.filter) || c.cheaper > 99 {
+		o.fail("choose a card type and a discount of 1 to 99")
+	}
+	if c.cheaper == 0 && (c.filter != "" || c.expires) {
+		o.fail("choose a discount before setting its duration or filter")
+	}
+	return c
+}
+
+// Keep deferred draws in the same order as the actions that requested them.
+// Use a value receiver so two uses never share offsets in the deck.
+func (c handChange) draw(f *Fight, n int) {
+	if f.ending() {
+		c.start, c.end = f.owed, f.owed+n
+		f.owed += n
+		if c.cheaper != 0 || c.bonus {
+			f.pendingDraws = append(f.pendingDraws, c)
+		}
+		return
+	}
+	c.start = len(f.Hand)
+	f.draw(n)
+	c.end = len(f.Hand)
+	c.apply(f.Hand)
+}
+
+// Both draw actions share calculations and discount timing.
+func drawDeed(g *given) deed {
+	q, change := g.amount("cards"), g.handChange()
+	sign, noun := SignDrawing, "card"
+	if change.bonus {
+		sign, noun = SignBonusCard, "bonus card"
+	}
+	if q.fixed != 1 {
+		noun += "s"
+	}
+	return deed{draws: true, do: some(q, yours(change.draw)), say: words("draw %d "+noun, q), show: several(sign, q)}
+}

@@ -147,14 +147,21 @@ func checkReading(t *testing.T, typed, want string) {
 
 func TestReading(t *testing.T) {
 	for typed, want := range map[string]string{
-		"activate debug_shield":            `{"activate":"debug_shield"}`,
-		"activate debug_hook#2 r3":         `{"activate":"debug_hook#2","at":"r3"}`,
-		"reroll":                           `{"reroll":true}`,
-		"take debug star on debug_hit#3":   `{"take":"debug_star","on":"debug_hit#3"}`,
-		"take debug copy copy debug_cheap": `{"take":"debug_copy","copy":"debug_cheap"}`,
-		"unequip debug_shield#5":           `{"unequip":"debug_shield#5"}`,
+		"activate debug_shield":                                    `{"activate":"debug_shield"}`,
+		"activate debug_hook#2 r3":                                 `{"activate":"debug_hook#2","at":"r3"}`,
+		"reroll":                                                   `{"reroll":true}`,
+		"take debug star on debug_hit#3":                           `{"take":"debug_star","on":"debug_hit#3"}`,
+		"take debug copy copy debug_cheap":                         `{"take":"debug_copy","copy":"debug_cheap"}`,
+		"merge debug_shield":                                       `{"merge":"debug_shield"}`,
+		"take debug shield give debug_hook debug_axe":              `{"take":"debug_shield","give":["debug_hook","debug_axe"]}`,
+		"unequip debug_shield#5":                                   `{"unequip":"debug_shield#5"}`,
 		"play debug_well_rested choose find debug_hit debug_sweep": `{"play":"debug_well_rested","choose":"find","find":["debug_hit","debug_sweep"]}`,
-		`{"walk":true}`: `{"walk":true}`,
+		`{"walk":true}`:                                            `{"walk":true}`,
+		"cheat card debug shield 2":                                `{"cheat":{"do":"card","id":"debug_shield","to":2}}`,
+		"cheat stars debug hit 3":                                  `{"cheat":{"do":"stars","on":"debug_hit","to":3}}`,
+		"cheat imbue debug cheap into debug hit":                   `{"cheat":{"do":"imbue","id":"debug_cheap","on":"debug_hit"}}`,
+		"cheat imbue into debug hit":                               `{"cheat":{"do":"imbue","on":"debug_hit"}}`,
+		"cheat win":                                                `{"cheat":{"do":"win"}}`,
 
 		"select 2": `{"select":2}`, "force rats#12 3": `{"force":"rats#12","in":3}`, "swap quiet_corner 3": `{"swap":"quiet_corner","in":3}`, "undo": `{"undo":true}`, "commit": `{"commit":true}`,
 		"equip debug_shield": `{"equip":"debug_shield"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
@@ -288,7 +295,8 @@ func TestChoosingAnUnknownMemory(t *testing.T) {
 	}
 	shows(t, typed(t, s, "play debug_sword_swing"), "Reward.", "pick none")
 	shows(t, typed(t, s, "pick none"), "Reward.", "Cards you can take: 1")
-	shows(t, typed(t, s, "pick "+string(s.Run.Delve.Found[0].Cards[0])), "is yours for the rest of the run")
+	fresh := slices.DeleteFunc(slices.Clone(s.Run.Delve.Found[0].Cards), func(id sim.CardID) bool { return id == "debug_sword" })
+	shows(t, typed(t, s, "pick "+string(fresh[0])), "is yours for the rest of the run")
 }
 
 func shows(t *testing.T, got string, wants ...string) {
@@ -296,6 +304,46 @@ func shows(t *testing.T, got string, wants ...string) {
 	for _, want := range wants {
 		if !strings.Contains(got, want) {
 			t.Errorf("it doesn't say %q\n%s", want, got)
+		}
+	}
+}
+
+// typing is what the terminal says, once you've done each of these.
+func typing(t *testing.T, you headless.Bringing, stop string, lines ...headless.Line) string {
+	t.Helper()
+	r, _, err := headless.StartRun(headless.RunSetup{Seed: 1, Bringing: you, Delve: headless.DelveSetup{ID: "debug_dungeon", Path: []string{stop}, Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_passage"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range append([]headless.Line{{Select: 1}, {Commit: true}, {Walk: true}}, lines...) {
+		c, err := l.Command(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.Apply(c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out strings.Builder
+	screen{&out, player.Look(r)}.draw()
+	return out.String()
+}
+
+func TestTheScreenSaysWhatSparesAreFor(t *testing.T) {
+	you := headless.Bringing{Deck: []sim.CardID{"debug_hit", "debug_shield", "debug_hook", "debug_hook", "debug_hook"}}
+	for _, tc := range []struct {
+		stop string
+		says []string
+		do   []headless.Line
+	}{
+		{"debug_market", []string{"merge debug_hook", "Spare copies: 2. The next star needs 2, but doesn't change", "take debug_shield", "or give 2 spares: debug_hook (you have 2)"}, nil},
+		{"debug_vault", []string{"pick debug_shield", "Spare copies: 0. The next star needs 2", "You don't have this yet"}, []headless.Line{{Open: true}}},
+	} {
+		got := typing(t, you, tc.stop, tc.do...)
+		for _, want := range tc.says {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s: there's no %q in\n%s", tc.stop, want, got)
+			}
 		}
 	}
 }

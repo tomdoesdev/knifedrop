@@ -1,10 +1,6 @@
 package sim
 
-import (
-	"cmp"
-	"fmt"
-	"slices"
-)
+import "slices"
 
 // Subject is someone who can have auras: You, or an enemy, counting from 1.
 type Subject int
@@ -85,14 +81,14 @@ func (f *Fight) stacksWhere(id AuraID, counts func(grant) bool) int {
 type AuraOn struct {
 	Aura
 	on     holder
+	By     Subject // the enemy who gave it to them, or You if it wasn't one
 	Stacks int
 	Left   int     // turns until the last of it ends, or 0 for the rest of the fight
-	Parts  []Share // where it all came from
+	Parts  []Share // what each source gave them. lasting.go says when they end
 }
 
 // Share is what one source gave someone.
 type Share struct {
-	From   string // for the player, or nothing if it's only from itself
 	Stacks int
 	Term
 }
@@ -100,38 +96,14 @@ type Share struct {
 // Adds is how much an aura adds to a number, with every stack counted.
 func (a AuraOn) Adds(s Stat) int { return a.Stacks * a.adds(s) }
 
-// Explain is what it's doing to whoever has it, with every stack counted, and what ends it if
-// that's the same for all of it.
-func (a AuraOn) Explain() string {
-	var t Term
-	for i, p := range a.Parts {
-		if i > 0 && p.Until != t.Until {
-			return a.words(a.Stacks, a.on)
-		}
-		t.Until = p.Until
-	}
-	return a.explained(a.Stacks, a.on, t)
-}
-
-// Sources is each thing that gave them some, and how long it's for, if there's anything to
-// say that the total doesn't.
-func (a AuraOn) Sources() []string {
-	from := []string{}
-	for _, p := range a.Parts {
-		if len(a.Parts) == 1 && p.From == "" {
-			return from
-		}
-		from = append(from, p.describe())
-	}
-	return from
-}
-
-func (p Share) describe() string {
-	return fmt.Sprintf("%d from %s%s", p.Stacks, cmp.Or(p.From, "something in this fight"), p.words())
-}
+// Explain is what it's doing to whoever has it, with every stack counted.
+func (a AuraOn) Explain() string { return a.words(a.Stacks, a.on) }
 
 // include counts one more grant.
 func (a *AuraOn) include(g grant) {
+	if a.By == You {
+		a.By = g.from.enemy
+	}
 	switch {
 	case a.Parts == nil:
 		a.Left = g.left
@@ -142,7 +114,7 @@ func (a *AuraOn) include(g grant) {
 	default:
 		a.Left = max(a.Left, g.left)
 	}
-	a.Parts = append(a.Parts, Share{From: g.from.called(g.aura), Stacks: g.stacks, Term: Term{Turns: g.left, Until: g.until}})
+	a.Parts = append(a.Parts, Share{Stacks: g.stacks, Term: Term{Turns: g.left, Until: g.until}})
 }
 
 // called is how to say what a source is, or nothing if that says nothing new.
@@ -323,6 +295,7 @@ func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 	if !already {
 		f.react(who, a, onApplied, moment{stacks: f.Stacks(who, id)})
 	}
+	f.dropGuard(who)
 	if a.stops(beforeHurting) && who != You {
 		f.happens(You, onBlind, f.about(who, 0))
 	}
@@ -448,6 +421,7 @@ func (f *Fight) takeGrants(gone func(grant) bool) []heldAura {
 		return true
 	})
 	for _, h := range lost {
+		f.cancelDeliveries(h)
 		f.setPace(h.who)
 	}
 	f.keepUp()
@@ -501,10 +475,18 @@ func (f *Fight) hurt(who Subject, n int, t DamageType) {
 		return
 	}
 	f.tell(who, Event{Kind: AuraHurt, Text: f.cause, Amount: n, Type: t, Sum: why, Cause: Cause{Gave: f.giversOf(who, AuraID(f.source.name))}})
+	f.loseToAura(who, i, n, t)
+}
+
+func (f *Fight) loseToAura(who Subject, i, n int, t DamageType) {
 	if who == You {
+		defer f.lostHealth(who, f.Health, n, t, true)()
 		f.Health -= n
-	} else if f.Enemies[i].Health -= n; f.Enemies[i].Health <= 0 {
-		f.kill(i)
+	} else {
+		defer f.lostHealth(who, f.Enemies[i].Health, n, t, true)()
+		if f.Enemies[i].Health -= n; f.Enemies[i].Health <= 0 {
+			f.kill(i)
+		}
 	}
 }
 

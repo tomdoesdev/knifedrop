@@ -16,6 +16,34 @@ type stairInput struct {
 	slide       *stairSlide
 	place, hand int
 	forecast    player.Ahead
+	rooms       []roomLight
+}
+
+// roomLight is how a room looks for now, on its way to how it should.
+type roomLight struct{ light, raised float64 }
+
+// lightAt and raisedAt are from 0 to 1.
+func (s *stairInput) lightAt(n int) float64  { return s.roomAt(n).light }
+func (s *stairInput) raisedAt(n int) float64 { return s.roomAt(n).raised }
+
+func (s *stairInput) roomAt(n int) roomLight {
+	if n > len(s.rooms) {
+		return roomLight{light: litOpen}
+	}
+	return s.rooms[n-1]
+}
+
+// lightRooms eases every room towards how it should look. The first time, they start there.
+func (a *app) lightRooms() {
+	by, places := min(1, a.dt/80), len(a.view.Row.Places)
+	if len(a.stair.rooms) != places || a.prefs.Still {
+		a.stair.rooms, by = make([]roomLight, places), 1
+	}
+	for i := range a.stair.rooms {
+		s := &a.stair.rooms[i]
+		s.light += (a.lightOn(i+1) - s.light) * by
+		s.raised += (pick(a.pointed() == i+1, 1.0, 0) - s.raised) * by
+	}
 }
 
 type stairSlide struct {
@@ -28,7 +56,7 @@ type stairSlide struct {
 // Compare accepted views rather than clicks. This also animates keyboard
 // picks and leaves restored games at rest, without replaying a transition.
 func (a *app) beginSlide(old *player.Row) {
-	a.stair = stairInput{}
+	a.stair = stairInput{rooms: a.stair.rooms}
 	r := a.view.Row
 	before, after := len(old.Stair.Picks), len(r.Stair.Picks)
 	if before == after || a.prefs.Still {
@@ -43,6 +71,7 @@ func (a *app) beginSlide(old *player.Row) {
 // Advance only on Update. A stale zone still carries the original slot,
 // which the simulation rejects if another pick was accepted first.
 func (a *app) moveStair() {
+	a.lightRooms()
 	if m := a.stair.slide; m != nil {
 		t := min(1., (a.now-m.start)/230)
 		m.amount = t * t * (3 - 2*t)

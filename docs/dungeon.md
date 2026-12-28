@@ -9,7 +9,7 @@ Some stops have a [stair](board.md) on the way, and you fight to reach them. You
 | Stop | What happens | What to weigh |
 |---|---|---|
 | Fight | You cross a stair. Nothing guards the end. | It’s the easiest way to earn memories and cards. |
-| Elite | A strong enemy guards the end. Beat it for a [memory fragment and an imbue slot](classes.md#memory-fragments-decided). | The map shows its class. Is it one you can use? |
+| Elite | A strong enemy guards the end. Beat it for a [memory fragment and an imbue slot](classes.md#memory-fragments-decided). | The map shows its class. Is that the one your deck needs? |
 | Vault | You cross a stair, then open it for equipment or leave it shut. | Opening it raises [threat](threat.md) a lot. |
 | Crypt | An Ogre guards the equipment. | Can you survive one more fight after the route? |
 | Camp | You choose 1 of 3 things to do. | What does your deck need most? |
@@ -39,7 +39,7 @@ Try [sleeping](../scenarios/camp-sleeping.jsonl), [dreaming](../scenarios/camp-a
 
 ## Merchants
 
-A merchant sells cards from your classes, equipment, stars, equipment slots and imbue slots. They’ll also make you forget a card, for a high price. Buy as much as you can pay for.
+A merchant sells cards from your classes, equipment, stars, equipment slots and imbue slots. They’ll also make you forget a card, for a high price. Buy as much as you can pay for, or [swap spare copies](items.md#copies-and-stars-decided) for equipment.
 
 A camp is cheaper, but you only get to do 1 thing. [See a visit](../scenarios/merchant.jsonl).
 

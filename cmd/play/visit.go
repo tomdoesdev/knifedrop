@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"knifedrop/headless"
@@ -31,7 +32,7 @@ func (s screen) offer(o player.Offer) {
 	if o.Card != nil {
 		name = string(o.Card.ID)
 	}
-	text := o.Text
+	text := o.Text + having(o.Card)
 	if o.Price > 0 {
 		text = fmt.Sprintf("%d memories. %s", o.Price, text)
 	}
@@ -40,6 +41,19 @@ func (s screen) offer(o player.Offer) {
 	}
 	s.row("take "+name, text)
 	s.choices(o)
+	s.swaps(o)
+}
+
+// swaps is which spares you could give for it instead.
+func (s screen) swaps(o player.Offer) {
+	if !o.CanSwap {
+		return
+	}
+	var spares []string
+	for _, c := range o.Spares {
+		spares = append(spares, fmt.Sprintf("%s (you have %d)", c.ID, c.Count))
+	}
+	s.say("      or give %d spares: %s", o.Swap, strings.Join(spares, ", "))
 }
 
 // choices is what an offer could be for.
@@ -56,12 +70,16 @@ func (s screen) choices(o player.Offer) {
 
 // readTake reads the name of an offer, and then what it's for.
 func readTake(words []string) headless.Line {
+	var give []sim.CardID
+	if at := slices.Index(words, "give"); at > 0 {
+		words, give = words[:at], cards[sim.CardID](words[at+1:])
+	}
 	name, card, _ := strings.Cut(strings.Join(words, "_"), "_on_")
 	fragment := ""
 	if at := strings.LastIndex(name, "_copy_"); at >= 0 { // an offer can be called that too
 		name, fragment = name[:at], name[at+len("_copy_"):]
 	}
-	return headless.Line{Take: name, On: headless.CardRef(card), Copy: sim.FragmentID(fragment)}
+	return headless.Line{Take: name, On: headless.CardRef(card), Copy: sim.FragmentID(fragment), Give: give}
 }
 
 func takeWords(l headless.Line) []any {
@@ -72,5 +90,19 @@ func takeWords(l headless.Line) []any {
 	if l.Copy != "" {
 		words = append(words, "copy", l.Copy)
 	}
+	if l.Give != nil {
+		words = append(words, "give")
+	}
+	for _, id := range l.Give {
+		words = append(words, id)
+	}
 	return words
+}
+
+// having is how many copies you have of some equipment you could take, or nothing for anything else.
+func having(c *player.DeckCard) string {
+	if c == nil || c.Copies == nil {
+		return ""
+	}
+	return " (" + c.Copies.Describe() + ")"
 }

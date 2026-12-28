@@ -72,7 +72,7 @@ func (f *Fight) breaksAt(e Enemy) int {
 	return f.asks(You, beforeUnbreakable, f.about(e.num, f.damageFrom(e, m))).total()
 }
 
-// Delays is how many times you've delayed what it's doing.
+// Delays counts the extra turns added to the current move.
 func (e Enemy) Delays() int { return e.delays }
 
 // Reeling is having just had an attack broken.
@@ -149,6 +149,7 @@ func (f *Fight) breakAttack(e *Enemy) {
 	if !e.reeling {
 		f.windsUp(e.num)
 	}
+	f.dropGuard(e.num)
 	f.happens(You, onBreak, m) // last, because it could kill them
 }
 
@@ -161,15 +162,21 @@ func unlessReeling(e Enemy) string {
 }
 
 // delay gives you another turn before a move lands.
-func (f *Fight) delay(target Rank) {
+func (f *Fight) delay(target Rank) { f.delayMove(target, 1, "") }
+
+// Charge delay debt only for turns actually added to the current move.
+func (f *Fight) delayMove(target Rank, turns int, filter string) {
 	i := f.enemyAt(target)
 	if i < 0 || f.Enemies[i].reeling {
 		return
 	}
 	e := &f.Enemies[i]
-	e.left++
-	e.delays++
-	f.tell(e.num, Event{Kind: EnemyDelayed, Amount: f.Attack(*e), Blocked: e.left})
+	if filter != "" && (filter == "preparation") != (e.move().Prepares != "") {
+		return
+	}
+	e.left += turns
+	e.delays += turns
+	f.tell(e.num, Event{Kind: EnemyDelayed, Text: plural("turn")(turns), Amount: f.Attack(*e), Blocked: e.left})
 }
 
 // tick moves an enemy's clock on, and says if its move lands.

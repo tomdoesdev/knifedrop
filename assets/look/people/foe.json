@@ -70,6 +70,82 @@
    "tail": 10,
    "smoke": -6
   },
+  "yell": {
+   "hips": [
+    10,
+    -4
+   ],
+   "chest": 13,
+   "head": 21,
+   "arm_a": 62,
+   "arm_b": 46,
+   "cape": -14,
+   "tail": -16,
+   "thigh_a": 10,
+   "shin_a": -8,
+   "thigh_b": -12,
+   "shin_b": 6,
+   "leg_a": 6,
+   "leg_b": -6,
+   "smoke": -12
+  },
+  "roar": {
+   "hips": [
+    -14,
+    2
+   ],
+   "chest": -9,
+   "head": 12,
+   "arm_a": 74,
+   "arm_b": 58,
+   "cape": 12,
+   "tail": 16,
+   "thigh_a": 18,
+   "shin_a": -10,
+   "thigh_b": -18,
+   "shin_b": -4,
+   "leg_a": 14,
+   "leg_b": -12,
+   "smoke": 10
+  },
+  "guard": {
+   "hips": [
+    -10,
+    9
+   ],
+   "chest": -7,
+   "head": 2,
+   "arm_a": 48,
+   "arm_b": 64,
+   "cape": 4,
+   "tail": 8,
+   "thigh_a": 20,
+   "shin_a": -22,
+   "thigh_b": -16,
+   "shin_b": -4,
+   "leg_a": 10,
+   "leg_b": -10,
+   "smoke": 4
+  },
+  "guard_low": {
+   "hips": [
+    -10,
+    12
+   ],
+   "chest": -8,
+   "head": 3,
+   "arm_a": 45,
+   "arm_b": 60,
+   "cape": 3,
+   "tail": 12,
+   "thigh_a": 24,
+   "shin_a": -28,
+   "thigh_b": -18,
+   "shin_b": -8,
+   "leg_a": 11,
+   "leg_b": -11,
+   "smoke": 7
+  },
   "hurt": {
    "hips": [
     20,
@@ -209,6 +285,35 @@
    [
     "wind_up",
     200
+   ]
+  ],
+  "yell": [
+   [
+    "yell",
+    220
+   ],
+   [
+    "roar",
+    110,
+    "hit"
+   ],
+   [
+    "roar",
+    420
+   ],
+   [
+    "guard",
+    260
+   ]
+  ],
+  "guard": [
+   [
+    "guard",
+    900
+   ],
+   [
+    "guard_low",
+    900
    ]
   ],
   "hurt": [

@@ -1,4 +1,4 @@
-{"note":"Beating an elite gives you an imbue slot, and a memory fragment to choose. The first one from another class makes that your second class. You can ask for different fragments once."}
+{"note":"Beating an elite gives you an imbue slot, and a memory fragment to choose. You can ask for different fragments once."}
 {"run":{"seed":1,"class":"debug_first","deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","row":["debug_passage"],"path":["debug_den:debug_second_elite"],"shape":{"columns":1,"rows":1},"links":[]}}}
 {"select":1}
 {"commit":true}

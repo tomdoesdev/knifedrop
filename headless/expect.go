@@ -26,7 +26,9 @@ type Expect struct {
 	Auras     Auras                 `json:"auras,omitempty"`  // all of yours, with their stacks
 	Chains    map[sim.ChainID]int   `json:"chains,omitempty"` // every one you've started, with how many of its cards you've played
 	Threat    *int                  `json:"threat,omitempty"`
-	Quick     *bool                 `json:"quick,omitempty"` // whether you still have your quick action
+	Item      *bool                 `json:"item,omitempty"`      // whether you can still use an item this turn
+	Ability   *bool                 `json:"ability,omitempty"`   // the same, for your ability
+	Permanent *int                  `json:"permanent,omitempty"` // how much of your block is permanent
 	Equipped  []sim.CardID          `json:"equipped,omitempty"`
 	Charges   []int                 `json:"charges,omitempty"`
 	Loadout   []sim.CardID          `json:"loadout,omitempty"`
@@ -63,8 +65,10 @@ type ExpectRun struct {
 	Health    *int         `json:"health,omitempty"`
 	MaxHealth *int         `json:"max_health,omitempty"`
 	Strains   *int         `json:"strains,omitempty"`
-	Added     []sim.CardID `json:"added,omitempty"` // what's in your deck until you deal with it, between fights
-	Cards     []sim.CardID `json:"cards,omitempty"` // your own deck, without those
+	Added     []sim.CardID `json:"added,omitempty"`  // what's in your deck until you deal with it, between fights
+	Cards     []sim.CardID `json:"cards,omitempty"`  // your own deck, without those
+	Spares    []sim.CardID `json:"spares,omitempty"` // other copies of your equipment
+	Merges    []sim.CardID `json:"merges,omitempty"` // the pieces you could merge now
 	Memories  *int         `json:"memories,omitempty"`
 	Threat    *int         `json:"threat,omitempty"`
 	Slots     *int         `json:"slots,omitempty"` // for equipment you start each fight with
@@ -170,13 +174,15 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "health you'd lose", loses, want.Loses)
 	same(&m, "whether you'd die", dies, want.Dies)
 	same(&m, "what you'd dodge", f.IfYouDodge(), want.Dodges)
-	same(&m, "block", f.Block, want.Block)
+	same(&m, "block", f.Guard(), want.Block)
+	same(&m, "permanent block", f.KeptBlock, want.Permanent)
 	same(&m, "exertion", f.Exertion, want.Exertion)
 	same(&m, "strains", f.Strains(), want.Strains)
 	same(&m, "threat", f.Threat, want.Threat)
 	same(&m, "locked pips", f.Locked, want.Locked)
 	same(&m, "winded", f.Winded, want.Winded)
-	same(&m, "quick action", !f.QuickUsed, want.Quick)
+	same(&m, "whether you can use an item", !f.UsedItem, want.Item)
+	same(&m, "whether you can use your ability", !f.UsedAbility, want.Ability)
 	m.checkAuras("your auras", f.Auras(sim.You), want.Auras)
 	m.chains(f.Chains(), want.Chains)
 	m.pile("equipped", f.Equipped, want.Equipped)
@@ -237,6 +243,12 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	same(m, "run maximum health", r.MaxHealth(), want.MaxHealth)
 	same(m, "strains", r.Strains(), want.Strains)
 	m.pile("added", r.Added, want.Added)
+	if want.Spares != nil {
+		m.cards("spares", slices.Clone(r.Spares), want.Spares)
+	}
+	if want.Merges != nil {
+		m.cards("pieces you can merge", canMerge(r), want.Merges)
+	}
 	m.pile("your cards", r.Cards, want.Cards)
 	same(m, "memories", r.Memories, want.Memories)
 	same(m, "run threat", r.Threat, want.Threat)

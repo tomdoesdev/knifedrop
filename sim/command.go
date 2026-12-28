@@ -13,6 +13,7 @@ const (
 	// These are for between fights, and belong to a Run.
 	Equip
 	Unequip
+	Merge // spares into a piece of your own
 	Imbue // a card, with a memory fragment
 
 	// And these are for the board.
@@ -29,7 +30,10 @@ const (
 	UndoPick
 	CommitLine
 
-	CommandKinds // how many there are
+	CommandKinds // how many there are in a real game
+
+	// This one is for testing. It isn't one of the kinds above, so nothing ever suggests it to a player.
+	Cheating
 )
 
 type Command struct {
@@ -42,4 +46,6 @@ type Command struct {
 	Find     []CardID   // which cards to find with it
 	Num      int        // a board card, path stop, or one of your own cards
 	Place    int        // where in the board, from 1
+	Give     []CardID   // spares to swap for what a stop is selling, instead of paying
+	Cheat    *Cheat     `json:",omitempty"` // for testing
 }

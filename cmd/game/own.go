@@ -1,9 +1,11 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -18,9 +20,9 @@ func (a *app) own(p pen) {
 	a.dusk(p, 300, 420)
 	a.zone(zone{id: "away", w: wide, h: high, do: a.putFragmentBack})
 	p.puppet(a.you().puppet, a.you().pose, 486, 400, 270)
-	y := a.whoYouWere(p, v.Class, "First class", 100)
-	if v.Second != nil {
-		y = a.whoYouWere(p, *v.Second, "Second class", max(y+22, 330))
+	y := a.whoYouWere(p, v.Class, 100)
+	if len(v.Others) > 0 {
+		y = a.othersYouWere(p, v.Others, max(y+22, 330))
 	}
 	y = a.imbueSlots(p, max(y+34, 440))
 	a.carried(p, y)
@@ -44,15 +46,26 @@ func (a *app) putFragmentBack() {
 	a.which, a.into = 0, 0
 }
 
-// whoYouWere is one of your classes. It says how far down it went.
-func (a *app) whoYouWere(p pen, c player.Class, which string, y float64) float64 {
-	p.write(label, 22, 44, y+12, fog, left, which)
+// whoYouWere is the class you started as. It says how far down it went.
+func (a *app) whoYouWere(p pen, c player.Class, y float64) float64 {
+	p.write(label, 22, 44, y+12, fog, left, "Your class")
 	p.fitted(bold, 46, 44, y+52, 340, lamp, left, c.Name)
-	text := c.Text
-	if c.Always != "" && which == "First class" {
-		text = c.Always
+	return y + 84 + p.paragraph(plain, 23, 44, y+84, 350, bone, left, sentence(cmp.Or(c.Always, c.Text)))
+}
+
+// othersYouWere names every other class you have a fragment from. There can be any number, so it's only
+// their names.
+func (a *app) othersYouWere(p pen, all []player.Class, y float64) float64 {
+	p.write(label, 22, 44, y+12, fog, left, "You also have fragments from")
+	return y + 30 + p.paragraph(bold, 32, 44, y+30, 350, lamp, left, strings.Join(namesOf(all), ", "))
+}
+
+func namesOf(all []player.Class) []string {
+	var names []string
+	for _, c := range all {
+		names = append(names, c.Name)
 	}
-	return y + 84 + p.paragraph(plain, 23, 44, y+84, 350, bone, left, sentence(text))
+	return names
 }
 
 // imbueSlots is one for each fragment you could have in a card.
@@ -132,7 +145,7 @@ func (a *app) offerImbue(old player.View) {
 	v := a.view
 	last := len(v.Fragments) - 1
 	more := len(v.Fragments) > len(old.Fragments) || v.ImbueSlots > old.ImbueSlots
-	if !more || !canImbue(v) || !v.Between || len(v.Row.FoundFragments) > 0 {
+	if a.over == "test" || !more || !canImbue(v) || !v.Between || len(v.Row.FoundFragments) > 0 {
 		return
 	}
 	a.opens("own")()

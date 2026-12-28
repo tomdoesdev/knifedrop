@@ -1,0 +1,33 @@
+//kage:unit pixels
+
+package main
+
+// Cracks across someone, glowing at the edges where they'll give way. cmd/game/flares.go says what custom is.
+
+var Much float  // how strong it is, from 0 to 1
+var Front float // 1 for the part in front of them. There's nothing behind
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	if Front < .5 {
+		return vec4(0)
+	}
+	p, t, seed := vec2(custom.x*2-1, custom.y-.02), custom.z, floor(custom.w)
+	r, a := length(p*vec2(1.25, 1)), atan2(p.y, p.x)
+	const many = 5
+	k := a/6.28318*many + hash(seed)
+	n := mod(floor(k), many)
+	i := floor(r * 14)
+	// Each piece of a crack goes off a little to one side.
+	bend := mix(hash(i+n*9+seed), hash(i+1+n*9+seed), fract(r*14)) - .5
+	reach := (.3 + .34*hash(n+seed+3)) * (.55 + .45*Much)
+	far := abs(fract(k)-.5+bend*.45) * r * 6.28318 / many
+	thick := .034 * (1 - r/reach)
+	there := step(r, reach)
+	line := (1 - smoothstep(thick*.4, thick+.004, far)) * there
+	rim := (1 - smoothstep(thick+.004, thick+.035, far)) * there * (1 - r/reach*.7)
+	beat := .8 + .2*sin(t*6.28318)
+	c := mix(color.rgb*beat, vec3(.09, .02, .08), line)
+	return vec4(c, 1) * color.a * max(line, rim*.95)
+}

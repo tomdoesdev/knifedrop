@@ -1,0 +1,25 @@
+//kage:unit pixels
+
+package main
+
+// The floor jumping: cracks running out along it, and a flat wave going past them.
+// cmd/game/flares.go says what custom is.
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, custom.y*3.2), custom.z, custom.w
+	r, a := length(p), atan2(p.y, p.x)
+	out := 1 - pow(1-t, 2.5)
+
+	far := abs(r - .08 - out*.85)
+	wave := (1 - smoothstep(0, .13*(1-t)+.01, far)) * (1 - t)
+
+	const many = 9
+	k := (a/6.28318 + .5) * many
+	n := mod(floor(k), many)
+	bend := sin(r*17+n*4+seed)*.12 + sin(r*41+seed*2)*.05
+	reach := (.45 + .5*hash(n+seed)) * min(1, out*1.5)
+	crack := (1 - smoothstep(.0, .1*(1-r/max(reach, .01))+.02, abs(fract(k)-.5+bend)*r)) * step(r, reach) * (1 - smoothstep(.5, 1, t))
+	return (color*(wave+crack) + vec4(color.a)*crack*.35) * (1 - smoothstep(.9, 1, r))
+}

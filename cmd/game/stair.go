@@ -38,11 +38,10 @@ func (a *app) drawStair(p pen) {
 	p.box(0, 0, wide, high, faint(ink, .58))
 	p.glow(g.cx, 590, 780, 670, slate, .33)
 	a.zone(zone{id: "stone", w: wide, h: high, do: a.letGo})
-	p.box(g.cx-2, 123, 4, 844, slate)
+	a.climbed(p, g)
 	p.puppet(a.you().puppet, a.you().pose, g.cx, 1058, 112)
 	p.symbol(sim.SignGoingDown, g.cx-93, 106, 41, lamp)
 	p.fitted(bold, 33, g.cx+17, 106, 156, pale, middle, "Stairs")
-	a.stairLinks(p, g)
 	for row := range g.rows {
 		a.stairRow(p, g, row)
 	}
@@ -50,6 +49,17 @@ func (a *app) drawStair(p pen) {
 	a.stairReport(p)
 	a.gearButton(p)
 	a.topBar(p)
+}
+
+// climbed is a line up through the rooms you've picked, as far as the row you're choosing from. It
+// stops there, so that it doesn't look like a way on.
+func (a *app) climbed(p pen, g stairLayout) {
+	top := 123.0
+	if done := len(a.view.Row.Stair.Picks); done < g.rows {
+		z := g.slot(done*g.cols + 1)
+		top = z.y + z.h
+	}
+	p.box(g.cx-2, top, 4, 967-top, slate)
 }
 
 // Only the last edited row moves. On undo the displaced slot is restored
@@ -76,12 +86,12 @@ func (a *app) slidingRow(p pen, g stairLayout, m *stairSlide) {
 	for j := range g.cols {
 		n := row*g.cols + j + 1
 		if n != m.slot || m.reverse && r.Places[n-1].Card.Num != m.card.Num {
-			a.stairFace(p.faded(1-t), g.slot(n), *r.Places[n-1].Card, slate)
+			a.stairFace(p.faded(1-t), g.slot(n), *r.Places[n-1].Card, slate, a.stair.lightAt(n))
 		}
 	}
 	z := g.slot(m.slot)
 	z.x += (g.cx - z.w/2 - z.x) * t
-	a.stairFace(p, z, m.card, lamp)
+	a.stairFace(p, z, m.card, slate, litOpen+(litRoute-litOpen)*t)
 }
 
 func (a *app) chosenRow(p pen, g stairLayout, row int) {
@@ -89,7 +99,7 @@ func (a *app) chosenRow(p pen, g stairLayout, row int) {
 	n := r.Stair.Picks[row].Place
 	z, c := g.slot(n), *r.Places[n-1].Card
 	z.x = g.cx - z.w/2
-	a.stairFace(p, z, c, pale)
+	a.stairFace(p, z, c, slate, litRoute)
 	z.tip = func() *tip { return a.aboutRowCard(c) }
 	a.zone(z)
 	if extra := r.Stair.Extras[row]; extra != nil {
@@ -106,64 +116,72 @@ func (a *app) chosenRow(p pen, g stairLayout, row int) {
 	}
 }
 
-// A candidate shows the next set of doors before the player spends a
-// card. Onward edges always start at the source slot, including a swap.
-func (a *app) stairLinks(p pen, g stairLayout) {
-	s := a.view.Row.Stair
-	from := a.stair.focus
-	if _, ok := s.Action(from, a.carrying); !ok {
-		return
+// pointed is the room you'd go to next if you picked now, or 0. A locked one doesn't count.
+func (a *app) pointed() int {
+	if _, ok := a.view.Row.Stair.Action(a.stair.focus, a.carrying); ok {
+		return a.stair.focus
 	}
-	z := g.slot(from)
-	for _, to := range s.Links[from-1] {
-		u := g.slot(to)
-		p.curve(z.x+z.w/2, z.y, u.x+u.w/2, u.y+u.h, 0, 4, green)
+	return 0
+}
+
+// How well lit each room is. You can go to the bright ones, and the rest are in shadow. Point at
+// a room and the ones it leads to light up as well, while everything else gets darker.
+const (
+	litOpen   = 1.0
+	litOther  = .6  // you could still go here instead of where you're pointing
+	litRoute  = .72 // you've picked it already
+	litLater  = .5
+	litBeyond = .28 // you couldn't go here next from where you're pointing
+	litLocked = .14
+)
+
+func (a *app) lightOn(n int) float64 {
+	r, at := a.view.Row, a.pointed()
+	if _, ok := r.Stair.Action(n, a.carrying); ok {
+		return pick(at == 0 || at == n, litOpen, litOther)
 	}
+	switch {
+	case (n-1)/r.Wide == len(r.Stair.Picks):
+		return litLocked
+	case at == 0:
+		return litLater
+	case slices.Contains(r.Stair.Links[at-1], n):
+		return litOpen
+	}
+	return litBeyond
 }
 
 func (a *app) stairSlot(p pen, g stairLayout, n int) {
 	r := a.view.Row
 	c, z := *r.Places[n-1].Card, g.slot(n)
 	cmd, ok := r.Stair.Action(n, a.carrying)
-	edge, alpha := a.slotColour(n, cmd, ok)
-	q := p.faded(alpha)
-	a.stairFace(q, z, c, edge)
+	light := a.stair.lightAt(n)
+	if ok {
+		p.glow(z.x+z.w/2, z.y+z.h/2, z.w*.72, z.h*.86, lamp, .5*light)
+	}
+	q := p.to(z.x+z.w/2, z.y+z.h/2).sized(1+a.stair.raisedAt(n)*.06).to(-z.w/2, -z.h/2)
+	at := zone{w: z.w, h: z.h}
+	a.stairFace(q, at, c, pick(a.pointed() == n, cream, slate), light)
 	if ok && a.carrying != 0 {
 		word := pick(cmd.Kind == sim.ForceSlot, "Force", "Replace")
-		p.notched(z.x+z.w-94, z.y, 94, 32, 6, edge)
-		p.write(label, 21, z.x+z.w-47, z.y+16, ink, middle, word)
+		q.notched(z.w-94, 0, 94, 32, 6, pick(cmd.Kind == sim.ForceSlot, rose, lamp))
+		q.write(label, 21, z.w-47, 16, ink, middle, word)
 	}
 	if !ok && (n-1)/g.cols == len(r.Stair.Picks) {
-		p.symbol(sim.SignLocking, z.x+z.w/2, z.y+z.h*.4, 34, fog)
+		q.symbol(sim.SignLocking, z.w/2, z.h*.4, 34, fog)
 	}
 	z.tip = func() *tip { return a.aboutRowCard(c) }
+	z.seen = z.y - g.dy // the row above lights up
 	if ok && a.stair.slide == nil {
 		z.do = func() { a.do(cmd) }
 	}
 	a.zone(z)
 }
 
-func (a *app) slotColour(n int, c sim.Command, ok bool) (color.RGBA, float64) {
-	r, f := a.view.Row, a.stair.focus
-	switch {
-	case ok && f == n:
-		return cream, 1
-	case ok && c.Kind == sim.ForceSlot:
-		return rose, 1
-	case ok:
-		return lamp, 1
-	case (n-1)/r.Wide == len(r.Stair.Picks):
-		return stone, .31
-	case f > 0 && (f-1)/r.Wide == len(r.Stair.Picks) && slices.Contains(r.Stair.Links[f-1], n):
-		return green, 1
-	default:
-		return slate, .78
-	}
-}
-
 // Use the same room paintings and breathing combat puppets as the dungeon.
-// Keep the name outside the artwork so legibility survives a taller deal.
-func (a *app) stairFace(p pen, z zone, c player.RowCard, edge color.RGBA) {
+// Keep the name outside the artwork so legibility survives a taller deal. The shadow goes over
+// all of it, because you could see through the joints of a puppet that was only faded.
+func (a *app) stairFace(p pen, z zone, c player.RowCard, edge color.RGBA, light float64) {
 	q := p.to(z.x, z.y)
 	bar := min(32., z.h*.26)
 	q.box(0, 0, z.w, z.h, ink)
@@ -177,6 +195,9 @@ func (a *app) stairFace(p pen, z zone, c player.RowCard, edge color.RGBA) {
 	if c.Level > 1 {
 		q.tag(23, 22, 21, lamp, fmt.Sprint(c.Level))
 	}
+	if light < 1 {
+		q.box(0, 0, z.w, z.h, faint(ink, 1-light))
+	}
 }
 
 func (a *app) stairHand(p pen) {
@@ -187,7 +208,7 @@ func (a *app) stairHand(p pen) {
 	for i, c := range r.Hand {
 		z := zone{id: rowZone(c.Num), x: 32, y: 210 + float64(i)*198, w: 216, h: 147}
 		edge := pick(a.carrying == c.Num, lamp, pick(a.hot(z.id), bone, slate))
-		a.stairFace(p, z, c, edge)
+		a.stairFace(p, z, c, edge, litOpen)
 		if c.Holding > 0 {
 			p.symbol(sim.SignThreat, 65, z.y+170, 24, rose)
 			p.write(label, 22, 91, z.y+170, rose, left, fmt.Sprintf("+%d if held", c.Holding))

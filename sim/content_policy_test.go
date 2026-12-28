@@ -44,7 +44,7 @@ var contentFacts = map[string][]string{
 	"chain":      {"consecutive"},
 	"delve_stop": {"quiet", "picks"}, // where it is, and how many of its offers you can take
 	"effect":     {"bad", "once_a_turn", "marker"},
-	"enemy":      {"fixed_start", "health"},
+	"enemy":      {"fixed_start", "health", "worth"},
 	"item":       {"cost", "charges", "targeted"},
 }
 

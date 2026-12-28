@@ -35,12 +35,6 @@ func (r Rank) swept(other Rank) bool {
 	return !other.Waiting() && r-1 <= other && other <= r+1
 }
 
-// pushed is where a push would put someone, if there's anywhere to go.
-func (r Rank) pushed() (to Rank, ok bool) {
-	to = min(r+pushRanks, Ranks-1)
-	return to, to != r
-}
-
 // Place is how to say it to the player.
 func (r Rank) Place() string { return fmt.Sprintf("rank %d", r+1) }
 

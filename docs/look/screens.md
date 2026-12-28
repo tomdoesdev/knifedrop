@@ -1,5 +1,21 @@
 # Read the screens
 
+## Who do I wake up as?
+
+![Marta stands under a lit lantern, chained to the wall of a cell. Pip is asleep in the dark. Along the bottom is what Marta can do.](built/who.png)
+
+Everyone starts asleep in the dark. Point at someone to light the lantern over them, and the panel says what they can do. Click to choose them, and they stand up. Then choose **Go on**. You can also use the left and right arrows, then **Enter**.
+
+Everyone needs the poses in [cell.lua](../../assets/look/moves/cell.lua) to sit down and get up.
+
+## How do I get out?
+
+![A hooded stranger stands in the passage with a key. The gate is open, and Marta is running for it. The chain is on the floor.](built/escape.png)
+
+After you choose **Go on**, a hooded stranger unlocks the gate and you run through it. Then you choose a dungeon. Click, or press **Space**, **Enter** or **Escape**, to skip this. **Less movement** leaves it out.
+
+Change how long each part takes in [escape.lua](../../assets/look/moves/escape.lua). Everyone you can play as needs the poses there to run.
+
 ## Where can I go?
 
 ![Stops joined by paths. Pointing at the Stormcaller shows that it gives an imbue slot and a Shaman fragment.](built/map.png)
@@ -28,7 +44,7 @@ To try the choices below, run `mise run game -- -replay scenarios/stair-start.js
 
 ![The Chest opens Skeletons and Rats. A lock covers the Unknown memory between them.](built/board.png)
 
-Read the stair from the bottom up. The gold borders show your next choices. To try the locked memory, select Skeletons in **Your hand** on the left, then the memory. You’ll have to fight the Skeletons first. Choose **Undo** to return to the fork.
+Read the stair from the bottom up. The lit cards are your next choices. Point at one to light up the cards it leads to. Everything else falls into shadow. To try the locked memory, select Skeletons in **Your hand** on the left, then the memory. You’ll have to fight the Skeletons first. Choose **Undo** to return to the fork.
 
 **Why does the route cost 3 threat?** The journey costs 1. Keeping Skeletons in hand costs another 2. Point at a choice to see how it changes the forecast on the right. The rewards assume you win every fight.
 

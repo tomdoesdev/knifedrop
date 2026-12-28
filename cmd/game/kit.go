@@ -23,7 +23,8 @@ type kit struct {
 	key     []byte        // for looking one up, to use again
 	bench   *ebiten.Image // where cards are put together
 	edged   album[engraving]
-	spare   mesh // for whichever shape's being drawn
+	spare   mesh                      // for whichever shape's being drawn
+	shaders map[string]*ebiten.Shader // for the effects in assets/look/moves
 
 	title, small, words *text.GoTextFaceSource
 }
@@ -34,6 +35,9 @@ func newKit(files fs.FS) (*kit, error) {
 		return nil, err
 	}
 	k := &kit{look: l, halo: newHalo(), dot: newDot(), gallery: newGallery(files), puppets: map[string]*look.Puppet{}, cards: newAlbum[string](mostCards), edged: newAlbum[engraving](mostCarved)}
+	if k.shaders, err = readShaders(files, l.Shaders()); err != nil {
+		return nil, err
+	}
 	for name, into := range map[string]**text.GoTextFaceSource{"title": &k.title, "small": &k.small, "words": &k.words} {
 		if *into, err = readFont(files, "fonts/"+name+".ttf"); err != nil {
 			return nil, err

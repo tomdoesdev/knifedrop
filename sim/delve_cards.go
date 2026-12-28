@@ -81,7 +81,7 @@ type Pair struct {
 type DelvePlan struct {
 	ID, Name, Text string
 	Keeper         DelveCardID
-	Finds          []CardID // equipment rewards
+	Loot           Loot
 	Levels         []DelveLevel
 
 	// These are its hooks. Each is told about the board, and can change it.

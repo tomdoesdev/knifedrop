@@ -23,7 +23,7 @@ effects {
   recover = 1.75,  -- a card and an exertion are worth a 1-exertion card between them
   discount = 1.75, -- the number in set_up
 
-  delay = 3.5,
+  delay = 7,
   push = 1.5,
   drag = 1.5,
   step_past = 3, -- a guess
@@ -36,7 +36,7 @@ effects {
 auras {
   vulnerability = 1,
   burning = .9, -- it can't break an attack
-  bleeding = .9,
+  bleeding = .9, -- 1 stack does 1 damage in total
   poison = .9,
 
   stunned = 4.5,
@@ -76,13 +76,11 @@ fragments {
   loaded_fist = 4, light_feet = 3.5, high_guard = 3.6, follow_through = 3, counterpunch = 3, combination = 1.75,
   chain_lightning = 4, ember = 3.5, thunderclap = 4, vision = 1.75, spirit_ward = 3, soul_drinker = 1.6,
   seeing_red = 4, blood_price = 5, war_cry = 3.2, rampage = 2.9, last_breath = 2.7, cleave = 4,
-  serrated = 3.6, venom = 3.6, drive_back = 4, weak_spot = 4, patience = 3, snare = 1.2,
+  serrated = 1.8, venom = 3.6, drive_back = 4, weak_spot = 4, patience = 3, snare = 1.2,
 }
 
 -- What equipment and auras add to each hit. It's only for the last column, so you can see
--- which cards get stronger with a build. Spiked Knuckles give Bleeding 1 for 2 turns.
-gear { each_hit = 2 }
+-- which cards get stronger with a build. Spiked Knuckles give Bleeding 1, which does 1 damage.
+gear { each_hit = 1 }
 
--- Cards that are meant to break the budget, and why.
-exception { card = "flamethrower", why = "its gauntlet gives you a new one each turn" }
-exception { card = "rupture", why = "it depends how much Bleeding there is" }
+-- To let a card break the budget, name it here and say why: exception { card = "id", why = "a reason" }

@@ -1,0 +1,168 @@
+package main
+
+import (
+	"math"
+	"slices"
+	"strings"
+	"testing"
+
+	"knifedrop/look"
+	"knifedrop/sim"
+)
+
+// flared plays something out, and gives every debug effect that was shown. The rest are the game's own,
+// such as for blocking.
+func (a *app) flared(t *testing.T, line string) []flare {
+	t.Helper()
+	const frame, most = 1000.0 / 60, 60 * 10
+	if err := a.line(line, false); err != nil || a.trouble != "" {
+		t.Fatal(err, a.trouble)
+	}
+	var all []flare
+	for range most {
+		if a.next == nil {
+			return slices.DeleteFunc(all, func(f flare) bool { return !strings.HasPrefix(f.ID, "debug_") })
+		}
+		a.dt = frame
+		a.now += frame
+		a.rolling()
+		all = append(all, slices.DeleteFunc(slices.Clone(a.flares), func(f flare) bool { return seen(all, f) })...)
+		a.move()
+	}
+	t.Fatal("it's still being shown ten seconds later")
+	return nil
+}
+
+func seen(all []flare, f flare) bool {
+	return slices.ContainsFunc(all, func(o flare) bool { return o.seed == f.seed })
+}
+
+const cleaving = `"auras":{"debug_cleaving":3},"hand":["debug_hit"],"enemies":[{"id":"debug_ogre","at":"r1"},{"id":"debug_ogre","at":"r2"}]`
+
+func TestAJumpGoesFromWhoeverYouHit(t *testing.T) {
+	a := fighting(t, cleaving)
+	all := a.flared(t, `{"play":"debug_hit","at":"r1"}`)
+	if len(all) != 1 || all[0].ID != "debug_jump" {
+		t.Fatalf("it should jump once, and not %+v", all)
+	}
+	if from, to := all[0].from[0], all[0].to[0]; math.Abs(from-rankX(0)) > 10 || math.Abs(to-rankX(1)) > 10 { // they're still walking in
+		t.Errorf("it went from %v to %v", from, to)
+	}
+}
+
+// Whoever it jumps from can be gone before it's shown.
+func TestAJumpFromSomeoneWhoDied(t *testing.T) {
+	a := fighting(t, `"auras":{"debug_cleaving":3},"hand":["debug_hit"],"enemies":[{"id":"debug_ogre","at":"r1","health":1},{"id":"debug_ogre","at":"r2"}]`)
+	if all := a.flared(t, `{"play":"debug_hit","at":"r1"}`); len(all) != 1 {
+		t.Errorf("it should still jump, and not %+v", all)
+	}
+}
+
+func TestEnemiesHaveEffects(t *testing.T) {
+	a := fighting(t, `"hand":[],"enemies":[{"id":"debug_rat","at":"r1"},{"id":"debug_drummer","at":"r2"}]`)
+	if ids, want := shownIn(a.flared(t, `{"end":true}`)), []string{"debug_blade", "debug_shout"}; !slices.Equal(ids, want) {
+		t.Errorf("got %q, and not %q", ids, want)
+	}
+}
+
+func shownIn(all []flare) (ids []string) {
+	for _, f := range all {
+		ids = append(ids, f.ID)
+	}
+	return ids
+}
+
+func TestCardsHaveEffects(t *testing.T) {
+	const two = `"enemies":[{"id":"debug_ogre","at":"r1"},{"id":"debug_ogre","at":"r2"}]`
+	for name, c := range map[string]struct {
+		setup, play string
+		want        []string
+	}{
+		"on you, and everyone it hits": {`"hand":["debug_sweep"],` + two, `{"play":"debug_sweep","at":"r1"}`, []string{"debug_shine", "debug_blade", "debug_blade"}},
+		"not an attack":                {`"hand":["debug_block"],` + two, `{"play":"debug_block"}`, []string{"debug_shine"}},
+		"its movement's own":           {`"hand":["debug_hit"],` + two, `{"play":"debug_hit","at":"r1"}`, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if ids := shownIn(fighting(t, c.setup).flared(t, c.play)); !slices.Equal(ids, c.want) {
+				t.Errorf("got %q, and not %q", ids, c.want)
+			}
+		})
+	}
+}
+
+// Something that crosses the room has to get there before it does anything.
+func TestAShotLandsBeforeItHurts(t *testing.T) {
+	a := fighting(t, `"hand":[],"enemies":[{"id":"debug_goblin","at":"r1"}]`)
+	all := a.flared(t, `{"end":true}`)
+	if ids, want := shownIn(all), []string{"debug_arrow", "debug_blade"}; !slices.Equal(ids, want) {
+		t.Fatalf("got %q, and not %q", ids, want)
+	}
+	if waited := all[1].since - all[0].since; waited < 150 {
+		t.Errorf("it hurt you %.0f after it was shot, and it takes 150 to land", waited)
+	}
+	if all[0].from[0] <= all[0].to[0] {
+		t.Errorf("it went from %v to %v, and you're on the left", all[0].from, all[0].to)
+	}
+}
+
+// Whatever's drawn as if you're hitting them is turned round when they hit you, or if it pulls.
+func TestEffectsFaceTheRightWay(t *testing.T) {
+	a := fighting(t, `"hand":[],"enemies":[{"id":"debug_ogre","at":"r1"}]`)
+	turned := func(id string, who sim.Subject) bool {
+		a.flareOn(id, who)
+		return a.flares[len(a.flares)-1].flip
+	}
+	them := a.view.Enemies[0].Num
+	if turned("debug_blade", them) == turned("debug_blade", sim.You) {
+		t.Error("it looks the same from both sides")
+	}
+	if turned("debug_blade", them) == turned("debug_pull", them) {
+		t.Error("a pull goes the same way as a push")
+	}
+}
+
+func TestLessMovementHasNoSparks(t *testing.T) {
+	for name, still := range map[string]bool{"as usual": false, "less movement": true} {
+		t.Run(name, func(t *testing.T) {
+			a := fighting(t, cleaving)
+			a.prefs.Still = still
+			all := a.flared(t, `{"play":"debug_hit","at":"r1"}`)
+			if len(all) != 1 || (len(all[0].sparks) == 0) != still {
+				t.Errorf("it showed %+v", all)
+			}
+		})
+	}
+}
+
+func TestEffectsEnd(t *testing.T) {
+	f := flare{Effect: look.Effect{Takes: 100, Sparks: look.Sparks{Takes: 300}}, since: 1000}
+	for now, want := range map[float64]bool{900: false, 1050: false, 1200: false, 1301: true} {
+		if f.over(now) != want {
+			t.Errorf("at %v, over should be %v", now, want)
+		}
+	}
+}
+
+// Real effects can only use sounds that have been made.
+func TestEffectsHaveTheirSounds(t *testing.T) {
+	a, lib := newTestApp(t), newLibrary(t)
+	for _, e := range a.kit.look.Effects() {
+		if e.Sound != "" {
+			a.hear(e.Sound)
+		}
+	}
+	a.checkCues(t, lib)
+}
+
+func TestAPreparingEnemyUsesItsOwnSound(t *testing.T) {
+	a := fighting(t, `"hand":[],"enemies":[{"id":"debug_drummer","at":"r1"},{"id":"debug_skeleton_mage","at":"r2"}]`)
+	for who, want := range map[sim.Subject]string{1: "joined", 2: "cast"} {
+		a.cues = nil
+		e := sim.Event{Kind: sim.EnemyPrepared, Who: who}
+		a.hearPrepared(e)
+		a.flareOn(a.kit.look.Shown(a.kit.look.Prepares(string(a.foe(who).ID)), 0).Self, who)
+		if len(a.cues) != 1 || a.cues[0][0] != want {
+			t.Errorf("%d should sound like %s, and not %q", who, want, a.cues)
+		}
+	}
+}

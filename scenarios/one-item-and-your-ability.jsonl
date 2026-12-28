@@ -1,0 +1,7 @@
+{"note": "Each turn, you can use one item and your ability. One doesn't stop you from using the other."}
+{"setup":{"seed":1,"adventurer":"debug_marta","hand":["debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1}],"equipped":["debug_shield","debug_boots"]}}
+{"activate":"debug_boots","expect":{"item":false,"ability":true,"charges":[2,1]}}
+{"activate":"debug_shield","fails":"already used an item this turn"}
+{"ability":true,"expect":{"item":false,"ability":false}}
+{"end":true,"expect":{"item":true,"ability":true}}
+{"activate":"debug_shield","expect":{"item":false,"ability":true}}

@@ -30,11 +30,13 @@ func (a *app) stage(p pen) {
 	a.underfoot(p)
 	a.camera.dimmed(p)
 	a.stained(p)
+	a.links(p)
 	a.drawYou(p)
 	for _, e := range slices.Backward(a.view.Enemies) {
 		a.enemy(p, e)
 	}
 	a.scattered(p)
+	a.flaring(p)
 	a.placed(p)
 	a.strike(p)
 	a.waiting(p)
@@ -93,19 +95,26 @@ func (a *app) hall(p pen) {
 	a.lamplight(p, 96, 262, 1)
 }
 
-func (a *app) lamplight(p pen, x, y, size float64) {
-	flicker := 1 + .05*math.Sin(a.now/190) + .03*math.Sin(a.now/71)
-	if a.prefs.Still {
-		flicker = 1
-	}
-	p.glow(x, y, 640*size*flicker, 640*size*flicker, hex("#ff9c4a"), .42)
-	p.glow(x, y, 250*size*flicker, 250*size*flicker, hex("#ffe0a0"), .55)
-	img := a.kit.picture("stops/lamp")
-	swing := p.to(x, y-420*size)
+func (a *app) lamplight(p pen, x, y, size float64) { a.lantern(p, x, y, size, 1) }
+
+// lantern is a lamp hanging from the ceiling. It gives no light at 0, and all of it at 1.
+func (a *app) lantern(p pen, x, y, size, light float64) {
+	far := size * a.flicker()
+	p.glow(x, y, 640*far, 640*far, hex("#ff9c4a"), .42*light)
+	p.glow(x, y, 250*far, 250*far, hex("#ffe0a0"), .55*light)
+	swing := p.shaded(.8*(1-light)).to(x, y-420*size)
 	if !a.prefs.Still {
 		swing = swing.turned(1.1 * math.Sin(a.now/1300))
 	}
-	swing.sized(size).picture(img, -60, 0, 120, 500)
+	swing.sized(size).picture(a.kit.picture("stops/lamp"), -60, 0, 120, 500)
+}
+
+// flicker is how far a flame's light reaches now, next to how far it usually does.
+func (a *app) flicker() float64 {
+	if a.prefs.Still {
+		return 1
+	}
+	return 1 + .05*math.Sin(a.now/190) + .03*math.Sin(a.now/71)
 }
 
 // endsOfTheLine is the ground where they can reach you, and where they can shoot you from.
@@ -182,7 +191,7 @@ func rankID(at sim.Rank) string { return fmt.Sprintf("rank%d", at) }
 func (a *app) drawYou(p pen) {
 	v := a.view
 	you := a.you()
-	p.actor(you, floor, youTall, a.now)
+	a.ailing(p, you, youTall)
 	p = a.camera.beside(p)
 	lose := v.Loses
 	if c := a.held(); c != nil && !c.Targeted {
@@ -192,26 +201,38 @@ func (a *app) drawYou(p pen) {
 	if v.Block > 0 {
 		p.symbol(sim.SignBlocking, youAt-146, floor+22, 62, blue)
 		p.carved(27, youAt-146, floor+19, 3, cream, ink, fmt.Sprint(v.Block))
+		a.keptBlock(p)
 	}
 	if v.Dies {
 		p.symbol(sim.SignDying, youAt, floor-youTall-44, 58, red)
 	}
-	a.coins(p, v.Auras, youAt, floor+66, 30)
-	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + 40, drop: a.dropped, tip: func() *tip { return a.aboutYou() }})
+	a.coins(p, v.Auras, youAt, 30, 250, 0)
+	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + coinsEnd - floor, drop: a.dropped, tip: func() *tip { return a.aboutYou() }})
+}
+
+// keptBlock is how much of your block stays, under the rest of it.
+func (a *app) keptBlock(p pen) {
+	if n := a.view.KeptBlock; n > 0 {
+		p.symbol(sim.SignBlocking, youAt-146, floor+70, 40, lamp)
+		p.carved(20, youAt-146, floor+68, 3, cream, ink, fmt.Sprint(n))
+	}
 }
 
 func (a *app) aboutYou() *tip {
 	v := a.view
 	t := says(v.Adventurer.Name, v.Adventurer.Passive)
+	if v.KeptBlock > 0 {
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignBlocking, N: v.KeptBlock}}, text: "Permanent block. It stays until damage uses it up, or the fight ends"})
+	}
 	if v.Loses > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignHurting, N: v.Loses}}, pick(v.Dies, "Health you lose when your turn ends. This kills you", "Health you lose when your turn ends")})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignHurting, N: v.Loses}}, text: pick(v.Dies, "Health you lose when your turn ends. This kills you", "Health you lose when your turn ends")})
 	}
 	if v.Dodges.Damage > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDodged, N: v.Dodges.Damage}}, fmt.Sprintf("Damage you dodge. This uses %d exertion", v.Dodges.Cost)})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDodged, N: v.Dodges.Damage}}, text: fmt.Sprintf("Damage you dodge. This uses %d exertion", v.Dodges.Cost)})
 	}
 	t.rows = append(t.rows, a.aurasInWords(a.affecting(v.Auras))...)
 	if v.Warning != "" {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignBadCard}}, v.Warning})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignBadCard}}, text: v.Warning})
 	}
 	return t
 }
@@ -219,14 +240,7 @@ func (a *app) aboutYou() *tip {
 func (a *app) aurasInWords(auras []player.Aura) []tipRow {
 	var rows []tipRow
 	for _, each := range auras {
-		text := each.Name + ": " + each.Text
-		switch {
-		case len(each.From) > 0:
-			text += ". " + sentence(strings.Join(each.From, ", "))
-		case each.Left > 0:
-			text += fmt.Sprintf(". Turns left: %d", each.Left)
-		}
-		rows = append(rows, tipRow{a.auraSign(each), text})
+		rows = append(rows, tipRow{signs: a.auraSign(each), name: each.Name, lasts: each.Lasts, text: sentence(each.Text)})
 	}
 	return rows
 }
@@ -248,18 +262,56 @@ func (a *app) affecting(auras []player.Aura) []player.Aura {
 	})
 }
 
-// coins is what's stuck to someone.
+// Where the coins under someone go. Two rows have to fit between their health and your cards.
+const (
+	coinsAt     = floor + 84
+	coinsEnd    = coinsAt + 26 // you can point at them as far down as this
+	coinsApart  = 35.0
+	coinsPaired = 25.0 // the biggest they can be in two rows
+	coinsSmall  = 20.0 // any smaller than this in one row, and they go in two
+	dotRoom     = 32.0 // for the dot that marks a rank, in the middle of the upper row
+)
+
+// coins is what's stuck to someone. The gap is for anything the upper of two rows has to go around.
 // How strong each one is only shows when you point at them, because it never changes.
-func (a *app) coins(p pen, auras []player.Aura, x, y, size float64) {
+func (a *app) coins(p pen, auras []player.Aura, x, size, room, gap float64) {
 	var line sim.Signs
 	for _, each := range a.affecting(auras) {
 		sign := a.auraSign(each)[0]
 		sign.N = each.Stacks
 		line = append(line, sign)
 	}
-	if len(line) > 0 {
-		p.fittedSigns(line, x, y+size*.6, size, 204, middle, onDark)
+	groups, size := a.kit.layCoins(line, size, room, gap)
+	for _, g := range groups {
+		p.signs(g.line, x+g.x, g.y, size, g.from, onDark)
 	}
+}
+
+// coinGroup is some coins side by side. Its place is from the middle of whoever has them.
+type coinGroup struct {
+	line sim.Signs
+	x, y float64
+	from align
+}
+
+// layCoins splits them into two rows if they'd be too small to read in one, and says how big to
+// make them.
+func (k *kit) layCoins(line sim.Signs, size, room, gap float64) ([]coinGroup, float64) {
+	fits := func(size float64, row sim.Signs, room float64) float64 {
+		return size * min(1, room/max(1, k.signsWidth(row, size)))
+	}
+	if one := fits(size, line, room); one >= coinsSmall {
+		return []coinGroup{{line, 0, coinsAt, middle}}, one
+	}
+	const upper, lower = coinsAt - coinsApart*.8, coinsAt + coinsApart*.2
+	side := (len(line) + 1) / 4 // of the gap
+	most := min(size, coinsPaired)
+	if gap == 0 {
+		half := (len(line) + 1) / 2
+		return []coinGroup{{line[:half], 0, upper, middle}, {line[half:], 0, lower, middle}}, fits(most, line[:half], room)
+	}
+	groups := []coinGroup{{line[:side], -gap / 2, upper, right}, {line[side : 2*side], gap / 2, upper, left}, {line[2*side:], 0, lower, middle}}
+	return groups, min(fits(most, groups[0].line, (room-gap)/2), fits(most, groups[2].line, room))
 }
 
 // health is a bar, with the part that's about to go in stripes.
@@ -303,7 +355,7 @@ func (a *app) enemy(p pen, e player.Enemy) {
 	if at := a.targetAt(e.At); at != nil {
 		p.glow(who.x, 560, 120, 175, pick(at.Super, p.kit.colour(sim.SignBonusCard, onDark), pale), pick(aimed, .55, .24))
 	}
-	p.actor(who, floor, foeHeight(e), a.now)
+	a.ailing(p, who, foeHeight(e))
 	if who.died == 0 {
 		a.aboutThem(a.camera.beside(p), e, who, t)
 	}
@@ -338,12 +390,12 @@ func (a *app) aboutThem(p pen, e player.Enemy, who *actor, t player.Target) {
 	if e.Shelter.Percent > 0 {
 		p.sheltered(who.x-wide/2-4, floor+22)
 	}
-	a.coins(p, e.Auras, who.x, floor+68, 27)
+	a.coins(p, e.Auras, who.x, 27, 206, dotRoom)
 	a.plan(p, e, who.x, t.Breaks)
 	if t.Dies {
 		p.symbol(sim.SignDying, who.x, 545, 96, red)
 	}
-	a.zone(zone{id: rankID(e.At), x: who.x - 105, y: 130, w: 210, h: 660, do: a.aimAt(e.At), drop: a.aimAt(e.At), tip: func() *tip { return a.aboutEnemy(e) }})
+	a.zone(zone{id: rankID(e.At), x: who.x - 105, y: 130, w: 210, h: coinsEnd - 130, do: a.aimAt(e.At), drop: a.aimAt(e.At), tip: func() *tip { return a.aboutEnemy(e) }})
 }
 
 // sheltered is the shield on the end of someone's health bar, while hits hardly hurt them.
@@ -369,21 +421,29 @@ func sentence(s string) string {
 }
 
 func (a *app) aboutEnemy(e player.Enemy) *tip {
-	t := noting(e.Name, e.Plan, e.Notes)
+	t := noting(e.Name, e.Plan, unsaid(e))
 	if e.Breaks > 0 {
-		t.rows = slices.Insert(t.rows, 1, tipRow{sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, "Damage you need to break this move"})
+		t.rows = slices.Insert(t.rows, 1, tipRow{signs: sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, text: "Damage you need to break this move"})
 	}
 	if text := e.Shelter.Describe(); text != "" {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignBlocking}}, text})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignBlocking}}, text: text})
 	}
 	if e.FromBack {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignRetreats}}, "It must be in the back ranks to do this"})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignRetreats}}, text: "It must be in the back ranks to do this"})
 	}
 	t.rows = append(t.rows, a.aurasInWords(e.Auras)...)
 	if e.Leaves != "" {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDying}}, "If you defeat it, " + e.Leaves})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDying}}, text: "If you defeat it, " + e.Leaves})
 	}
 	return t
+}
+
+// unsaid is what the things in their plan mean, apart from any that's already on them, because
+// that has a row of its own.
+func unsaid(e player.Enemy) []sim.Note {
+	return slices.DeleteFunc(slices.Clone(e.Notes), func(n sim.Note) bool {
+		return slices.ContainsFunc(e.Auras, func(on player.Aura) bool { return on.Name == n.Name && on.Text == n.Text })
+	})
 }
 
 // plan is what someone's about to do, on a cord over their head. The lower it is, the sooner.
@@ -646,6 +706,9 @@ func (p pen) arrowhead(x, y float64) {
 
 // heldAt is the top of the card you're holding.
 func (a *app) heldAt() (x, y float64) {
+	if a.from == "ability" {
+		return abilityX + 44, 960
+	}
 	if a.from == "hand" && a.which < len(a.sprites) {
 		s := a.sprites[a.which]
 		return s.x, s.y - cardHigh*s.k

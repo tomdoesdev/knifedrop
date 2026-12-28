@@ -201,21 +201,30 @@ func TestBadCardsArentSaved(t *testing.T) {
 	}
 }
 
+// Give each form a legal example. Fixed swaps need two distinct ranks.
+func exampleDeed(w deedWay) deed {
+	if w.Name == "swap" {
+		return deed{w.Name, []any{1.0, 3.0}}
+	}
+	some := map[string]any{"damage_type": "fire", "card": "test_hit", aNumber: 2.0, anAura: "vulnerability", aTerm: "hit", aRank: 3.0}
+	one := deed{Name: w.Name}
+	for _, a := range w.Args {
+		one.Args = append(one.Args, some[a.Kind])
+	}
+	return one
+}
+
 // Everything the form offers has to be something a card can really do.
 func TestTheFormsEffectsWork(t *testing.T) {
 	b := tryOut(t)
 	c := cardsOf(t, b)["test_block"]
-	some := map[string]any{aNumber: 2.0, anAura: "vulnerability", aTerm: "hit", aRank: 3.0}
 	var ways []deedWay
 	for _, k := range deedKinds {
 		ways = append(ways, k.Ways...)
 	}
 	for _, w := range ways {
-		d, one := c.Draft, deed{Name: w.Name}
-		for _, a := range w.Args {
-			one.Args = append(one.Args, some[a.Kind])
-		}
-		d.Description, d.Does = "Test.", []deed{one}
+		d := c.Draft
+		d.Description, d.Does = "Test.", []deed{exampleDeed(w)}
 		if got, err := b.try(d, c.Lua); err != nil || got.Problem != "" {
 			t.Errorf("%s: %v %+v", w.Name, err, got)
 		}

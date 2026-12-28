@@ -1,6 +1,9 @@
 package sim
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // Note is what something on a card or in a plan means, for anyone who doesn't know it yet. A
 // card only names it, so that its own words stay short, and it's never explained twice.
@@ -8,6 +11,16 @@ type Note struct {
 	Sign Sign   `json:"sign"`
 	Name string `json:"name"`
 	Text string `json:"text"`
+
+	Lasts string `json:"lasts,omitempty"` // how long it's for, if it's an aura that ends
+}
+
+// Whole is what it means and how long it's for, for anywhere that's all one sentence.
+func (n Note) Whole() string {
+	if n.Lasts != "" {
+		return n.Text + ", " + n.Lasts
+	}
+	return n.Text
 }
 
 // The things a card can do that need explaining, and aren't auras.
@@ -31,7 +44,7 @@ func Notes(lines []Signs) []Note {
 func (s Sign) note() (Note, bool) {
 	if s.Coin {
 		a := AuraID(s.Means).Kind()
-		return Note{Sign: s, Name: a.Name, Text: a.explained(a.stacksIn(s), s.On, Term{Turns: s.Turns, Until: s.Until})}, true
+		return Note{Sign: s, Name: a.Name, Text: a.words(a.stacksIn(s), s.On), Lasts: strings.TrimSpace(Term{Turns: s.Turns, Until: s.Until}.words())}, true
 	}
 	n, ok := explained[s.Means]
 	n.Sign = Sign{Means: s.Means}
@@ -43,7 +56,7 @@ func (s Sign) note() (Note, bool) {
 func (c CardKind) Explained() string {
 	text := c.Text
 	for _, n := range slices.Concat(c.KeywordNotes(), Notes(c.Signs)) {
-		text += ". " + n.Name + ": " + n.Text
+		text += ". " + n.Name + ": " + n.Whole()
 	}
 	return text
 }

@@ -257,7 +257,7 @@ func TestEquipmentInView(t *testing.T) {
 	}
 }
 
-// Something you only wear has no quick action to offer, but the card it gives you is there to
+// Something you only wear can't be used, but the card it gives you is there to
 // play, and says so.
 func TestWornEquipmentInView(t *testing.T) {
 	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_gauntlet"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre]"}}})

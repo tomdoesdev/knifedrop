@@ -1,0 +1,28 @@
+//kage:unit pixels
+
+package main
+
+// Two rows of teeth, snapping shut. cmd/game/flares.go says what custom is.
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t := vec2(custom.x*2-1, custom.y), custom.z
+	shut := smoothstep(0, .28, t)
+	bounce := sin(clamp((t-.28)/.3, 0, 1)*3.14159) * .07
+	open := (1-shut)*.62 + bounce
+	in, lit := 0.0, 0.0
+	for i := 0; i < 2; i++ {
+		up := float(i)*2 - 1 // -1 for the top row, and 1 for the bottom
+		x := p.x*3.4 + float(i)*.5
+		tooth := 1 - abs(fract(x)-.5)*2 // 1 at the middle of each
+		curve := .16 * p.x * p.x
+		gum := open + .34 - curve
+		tip := gum - tooth*(.36+.12*step(.5, fract(floor(x)*.5+.25)))
+		y := p.y * up
+		row := smoothstep(tip-.015, tip+.015, y) * (1 - smoothstep(gum-.03, gum+.05, y)) * (1 - smoothstep(.62, .7, abs(p.x)))
+		in = max(in, row)
+		lit = max(lit, row*smoothstep(gum, tip, y))
+	}
+	there := smoothstep(0, .1, t) * (1 - smoothstep(.55, 1, t))
+	snap := exp(-abs(p.y)*22) * (1 - smoothstep(0, .75, abs(p.x))) * smoothstep(.2, .28, t) * (1 - smoothstep(.28, .5, t))
+	return (mix(color*.75, vec4(color.a), lit*.7)*in + color*snap) * there
+}

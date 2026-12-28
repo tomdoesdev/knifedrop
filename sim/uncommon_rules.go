@@ -68,13 +68,16 @@ func (f *Fight) performOnAll() {
 }
 
 // hit is you doing damage to one enemy.
-func (f *Fight) hit(target Rank, n int) {
+func (f *Fight) hit(target Rank, n int) { f.hitAs(target, n, Physical) }
+
+// Keep the type through each blow so resistances and health-loss reactions agree.
+func (f *Fight) hitAs(target Rank, n int, t DamageType) {
 	i := f.enemyAt(target)
 	if i < 0 {
 		return
 	}
-	m := f.about(f.Enemies[i].num, n+f.bonus.total())
-	f.damage(target, n, Physical)
+	m := f.about(f.Enemies[i].num, f.scaled(f.bonus.with(Part{N: n})).total())
+	f.damage(target, n, t)
 	f.happens(You, onHit, m)
 }
 
@@ -89,33 +92,11 @@ func (f *Fight) withBonus(n Sum, do func()) {
 
 // drawSoon draws some cards. If it isn't your turn, you get them when it is, so they can't
 // change what was in your hand as you ended it.
-func (f *Fight) drawSoon(n int) {
-	if f.ending() {
-		f.owed += n
-	} else {
-		f.draw(n)
-	}
-}
+func (f *Fight) drawSoon(n int) { handChange{}.draw(f, n) }
 
-// drawExtra makes what you draw into bonus cards, until they leave your hand. One that only gets
-// in your way isn't a bonus, so it still takes up room.
-func (f *Fight) drawExtra(n int) {
-	held := len(f.Hand)
-	f.drawSoon(n)
-	for i := held; i < len(f.Hand); i++ {
-		f.Hand[i].Extra = f.Hand[i].Kind().spare()
-	}
-}
-
-// setUp draws you a bonus card. If it's an attack, it's cheaper for as long as you hold it.
+// setUp is the original shorthand for one discounted bonus draw.
 func (f *Fight) setUp(cheaper int) {
-	held := len(f.Hand)
-	f.drawExtra(1)
-	for i := held; i < len(f.Hand); i++ {
-		if f.Hand[i].Kind().attack() {
-			f.Hand[i].Cheaper = cheaper
-		}
-	}
+	handChange{bonus: true, filter: Attack, cheaper: cheaper}.draw(f, 1)
 }
 
 // cleared is what happens once a negative card is gone. Whatever the card itself does goes

@@ -38,7 +38,7 @@ type face struct {
 	Range    []sim.Rank // where it's super effective
 	Calls    bool       // it's on everyone
 	Cost     string
-	Quick    bool // it uses your quick action instead
+	Quick    bool // you use it instead of playing it
 	Loud     bool
 	Bonus    bool
 	Up       int // extra damage, right now

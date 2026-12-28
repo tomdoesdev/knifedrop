@@ -41,6 +41,8 @@ type actor struct {
 	flight  flight
 	torn    bool // a finisher's about to tear them apart
 	gone    bool // and now there's nobody to draw
+
+	ails []ailment
 }
 
 func (a *actor) play(clip string, now float64) {
@@ -64,6 +66,7 @@ func (a *actor) settle(usual string, now float64) {
 func (a *actor) move(now, dt float64, still bool) {
 	a.x += (a.goal - a.x) * min(1, dt/90)
 	a.flight.move(now)
+	a.ail(dt)
 	if now > a.back {
 		a.jump = 0
 	}

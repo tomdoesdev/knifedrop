@@ -1,0 +1,102 @@
+{
+ "lean": 0.5,
+ "poses": {
+  "idle": {},
+  "breathe": {
+   "hips": [
+    0,
+    2
+   ],
+   "chest": 1,
+   "head": -1.5,
+   "arm_a": 3
+  },
+  "step": {
+   "hips": [
+    0,
+    -5
+   ],
+   "chest": -4,
+   "head": 3,
+   "arm_a": -9
+  },
+  "cast": {
+   "hips": [
+    -6,
+    0
+   ],
+   "chest": -4,
+   "head": -4,
+   "arm_a": 17
+  },
+  "wind_up": {
+   "hips": [
+    0,
+    0
+   ],
+   "chest": 3,
+   "head": -6,
+   "arm_a": 74
+  },
+  "strike": {
+   "hips": [
+    0,
+    0
+   ],
+   "chest": 0,
+   "head": -9,
+   "arm_a": 22
+  }
+ },
+ "scale": 2,
+ "bones": {
+  "hips": {
+   "on": "",
+   "at": [
+    150,
+    220
+   ]
+  },
+  "chest": {
+   "on": "hips",
+   "at": [
+    152,
+    348
+   ]
+  },
+  "head": {
+   "on": "chest",
+   "at": [
+    150,
+    136
+   ]
+  },
+  "arm_a": {
+   "on": "chest",
+   "at": [
+    118,
+    152
+   ]
+  }
+ },
+ "parts": [
+  {
+   "bone": "chest",
+   "file": "00-chest.png",
+   "x": 81.5,
+   "y": 119.5
+  },
+  {
+   "bone": "head",
+   "file": "01-head.png",
+   "x": 96,
+   "y": 7.5
+  },
+  {
+   "bone": "arm_a",
+   "file": "02-arm_a.png",
+   "x": 40.5,
+   "y": 141.5
+  }
+ ]
+}

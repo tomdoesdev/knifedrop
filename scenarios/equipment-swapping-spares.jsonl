@@ -1,0 +1,15 @@
+{"note":"A merchant sells 1 piece you have and 1 you don't. You can swap 2 spares for one instead of paying. They can be of any piece, apart from the one you want."}
+{"run":{"seed":1,"deck":["debug_hit","debug_shield","debug_hook","debug_hook","debug_hook","debug_shield"],"delve":{"id":"debug_dungeon","path":["debug_camp","debug_market"],"shape":{"columns":1,"rows":1},"row":["debug_passage"],"links":[]}}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"go":2,"expect":{"run":{"memories":0,"delve":{"copies":["debug_shield"]}}}}
+{"take":"debug_shield","fails":"enough memories"}
+{"take":"debug_shield","give":["debug_hook"],"fails":"how many spares"}
+{"take":"debug_shield","give":["debug_hook","debug_shield"],"fails":"the piece you want"}
+{"take":"debug_shield","give":["debug_axe","debug_axe"],"fails":"have those spares"}
+{"take":"debug_star","on":"debug_hit","give":["debug_hook","debug_hook"],"fails":"how many spares"}
+{"take":"debug_shield","give":["debug_hook","debug_hook"],"expect":{"said":["You put a spare Debug Shield in your inventory"],"run":{"memories":0,"cards":["debug_hit","debug_shield","debug_hook"],"spares":["debug_shield","debug_shield"],"merges":["debug_shield"]}}}
+{"reload":true,"expect":{"run":{"spares":["debug_shield","debug_shield"]}}}
+{"take":"debug_knuckles","fails":"enough memories"}
+{"take":"debug_shield","fails":"none of that left"}

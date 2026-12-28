@@ -1,17 +1,15 @@
-{"note":"Accept just one of two identical vault rewards. Equip the owned copy before the next deal."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"delve":{"id":"debug_dungeon","path":["debug_vault"],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[],"deck":["rats","debug_corner","rats"],"hand":["debug_corner","debug_corner"]}}}
+{"note":"Take a piece from one of two finds. Put it on at the vault, and it's there in the next fight."}
+{"run":{"seed":1,"adventurer":"debug_pip","deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"delve":{"id":"debug_dungeon","path":["debug_vault"],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[],"deck":["rats","debug_corner","rats"],"hand":["debug_corner","debug_corner"]}}}
 {"select":1}
 {"commit":true}
 {"walk":true,"expect":{"loadout":[]}}
-{"open":true,"expect":{"run":{"delve":{"offer":1}}}}
+{"open":true,"expect":{"run":{"delve":{"offer":3,"copies":[]}}}}
 {"reload":true}
-{"pick":"bell_charm"}
+{"pick":"debug_hook","expect":{"run":{"spares":[],"delve":{"offer":3,"copies":["debug_hook"]}}}}
 {"pick":"none"}
+{"equip":"debug_hook","expect":{"loadout":["debug_hook"],"run":{"cards":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hook"]}}}
+{"reload":true,"expect":{"loadout":["debug_hook"]}}
 {"go":2}
-{"equip":"bell_charm","expect":{"loadout":["bell_charm"],"run":{"cards":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","bell_charm"]}}}
-{"reload":true,"expect":{"loadout":["bell_charm"]}}
-{"unequip":"bell_charm","expect":{"loadout":[]}}
-{"equip":"bell_charm"}
 {"select":1}
-{"commit":true,"expect":{"equipped":["bell_charm"],"hand":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"draw":[]}}
-{"reload":true,"expect":{"equipped":["bell_charm"]}}
+{"commit":true,"expect":{"equipped":["debug_hook"],"hand":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"draw":[]}}
+{"reload":true,"expect":{"equipped":["debug_hook"]}}

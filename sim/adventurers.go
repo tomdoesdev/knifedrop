@@ -5,12 +5,12 @@ import "errors"
 var (
 	ErrNoAbility   = errors.New("you don't have an ability")
 	ErrAbilityUsed = errors.New("you've already used your ability this fight")
+	ErrAbilityTurn = errors.New("you've already used your ability this turn")
 )
 
 type AdventurerID string
 
-// Adventurer is who you play as. Their ability takes your quick action, once a
-// fight.
+// You can use an ability and an item in the same turn. Abilities default to one use per fight.
 type Adventurer struct {
 	ID          AdventurerID
 	Name        string
@@ -23,8 +23,9 @@ type Adventurer struct {
 	Signs       []Signs // what the ability does
 	Slots       int     // how many equipment slots they start a run with, which can be none
 
-	helps bool // their passive is an aura, which has the same ID
-	use   func(*Fight)
+	helps   bool // their passive is an aura, which has the same ID
+	Charges int
+	Active  CardKind
 }
 
 // Adventurers is everyone you can play as. The first is the default.
@@ -40,22 +41,28 @@ func (id AdventurerID) Kind() Adventurer {
 	return who
 }
 
-func (f *Fight) canUseAbility() error {
+// AbilityLeft is per fight, whether or not you've used it this turn.
+func (f *Fight) AbilityLeft() int { return f.Adventurer.Kind().Charges - f.abilitySpent }
+
+func (f *Fight) canUseAbility(at Rank) error {
+	active := f.Adventurer.Kind().Active
 	switch {
-	case f.Adventurer.Kind().use == nil:
+	case active.Play == nil:
 		return ErrNoAbility
-	case f.AbilityUsed:
+	case f.AbilityLeft() <= 0:
 		return ErrAbilityUsed
-	case f.QuickUsed:
-		return ErrQuickUsed
+	case f.UsedAbility:
+		return ErrAbilityTurn
 	}
-	return nil
+	return f.checkActive(active, at)
 }
 
-func (f *Fight) useAbility() {
-	f.QuickUsed, f.AbilityUsed = true, true
+func (f *Fight) useAbility(at Rank) {
+	f.abilitySpent++
+	f.UsedAbility, f.AbilityUsed, f.movedBefore = true, f.AbilityLeft() == 0, len(f.moved)
 	a := f.Adventurer.Kind()
 	f.emit(Event{Kind: AbilityUsed, Name: a.AbilityName})
-	f.as(source{name: string(a.ID)}, func() { a.use(f) })
+	f.as(source{name: string(a.ID)}, func() { a.Active.Play(f, at) })
+	f.notify(onAbility, moment{quickRole: a.Active.actionRole()})
 	f.settle()
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -95,5 +96,45 @@ func checkStairBounds(t *testing.T, g stairLayout, n int) {
 	z := g.slot(n)
 	if !z.has(z.x, z.y) || !z.has(z.x+z.w-1, z.y+z.h-1) || z.has(z.x+z.w, z.y) {
 		t.Fatalf("slot %d edges disagree", n)
+	}
+}
+
+// You can tell where you can go by which rooms are lit.
+func TestStairLight(t *testing.T) {
+	c := forkControls(t) // room 1 leads to 3, and 2 leads to 4
+	c.prefs.Still = true
+	c.checkLight(t, "before you point", litOpen, litOpen, litLater, litLater)
+	c.key(t, ebiten.KeyArrowRight)
+	c.checkLight(t, "pointing at the first", litOpen, litOther, litOpen, litBeyond)
+	c.key(t, ebiten.KeyArrowRight)
+	c.checkLight(t, "pointing at the second", litOther, litOpen, litBeyond, litOpen)
+	c.key(t, ebiten.KeyEnter)
+	c.settle(t)
+	c.checkLight(t, "once you've picked it", litLater, litLater, litLocked, litOpen)
+}
+
+func (c controls) checkLight(t *testing.T, when string, want ...float64) {
+	t.Helper()
+	for range 2 { // what you're pointing at is only known by the next one
+		c.frame(t, input{x: c.ptr.x, y: c.ptr.y})
+	}
+	for i, light := range want {
+		if got := c.stair.lightAt(i + 1); got != light {
+			t.Errorf("%s: room %d has %.2f light, want %.2f", when, i+1, got, light)
+		}
+	}
+}
+
+// What a room says about itself doesn't cover the rooms it leads to, even from the bottom row.
+func TestStairTipsLeaveTheNextRow(t *testing.T) {
+	c := forkControls(t)
+	g := layoutStair(5, 5)
+	l := c.kit.layTip(says("A room", strings.Repeat("what happens here ", 6), strings.Repeat("what it costs ", 4), "one more thing"))
+	for _, n := range []int{1, 3, 5, 8, 11} {
+		z := g.slot(n)
+		z.seen = z.y - g.dy
+		if _, y := l.beside(z); y < z.y && y+l.tall > z.seen {
+			t.Errorf("room %d: the tip goes from %.0f to %.0f, over the row from %.0f to %.0f", n, y, y+l.tall, z.seen, z.y)
+		}
 	}
 }
