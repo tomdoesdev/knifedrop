@@ -12,6 +12,14 @@ A 2D roguelite dungeon crawler where **you wake at the bottom of a dungeon and h
 
 You can put things off, but you can't hold back the bad ones forever. The more you avoid, and the greedier you are, the more **threat** builds. When it's full, the dungeon's **Keeper** comes for you, ready or not.
 
+**You’re a prisoner [Decided].** Everyone you can play as starts in a cell at the bottom of the dungeon, in chains and in the dark. The cell only has lanterns.
+
+**A hooded stranger lets you out, and the Keeper hunts you [Decided].** You wake up in the cell. The stranger opens the gate, and you run. That’s why there’s [threat](docs/threat.md): it’s how close the Keeper is to finding you. [Open] Who is the stranger, and why did they help you?
+
+**The dungeon is a strange realm, not an ordinary prison [Direction].** The cell is only where you wake up. The whole realm is what’s holding you, so what’s beyond the cell doesn’t have to look like a prison. You can find a [camp](docs/dungeon.md) with a fire out there, for example.
+
+**You choose who to be in that cell [Direction].** They all sit asleep on the floor. Point at someone, and a lantern lights, their chain rattles and they stand up. A panel along the bottom says what they can do. Look away, and they sit back down in the dark. See [the screen](docs/look/screens.md#who-do-i-wake-up-as).
+
 **The Keeper is the boss at the end of the run [Decided].** He stands between you and the way out. Beat him, and you escape.
 
 **One character at a time [Direction].** There's no party. The variety comes from [who they turn into](docs/character.md).

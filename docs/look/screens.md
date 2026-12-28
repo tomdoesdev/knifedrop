@@ -1,5 +1,21 @@
 # Read the screens
 
+## Who do I wake up as?
+
+![Marta stands under a lit lantern, chained to the wall of a cell. Pip is asleep in the dark. Along the bottom is what Marta can do.](built/who.png)
+
+Everyone starts asleep in the dark. Point at someone to wake them, and the panel says what they can do. Click to choose them, then choose **Go on**. You can also use the left and right arrows, then **Enter**.
+
+Everyone needs the poses in [cell.lua](../../assets/look/moves/cell.lua) to sit down and get up.
+
+## How do I get out?
+
+![A hooded stranger stands in the passage with a key. The gate is open, and Marta is running for it. The chain is on the floor.](built/escape.png)
+
+After you choose **Go on**, a hooded stranger unlocks the gate and you run through it. Then you choose a dungeon. Click, or press **Space**, **Enter** or **Escape**, to skip this. **Less movement** leaves it out.
+
+Change how long each part takes in [escape.lua](../../assets/look/moves/escape.lua). Everyone you can play as needs the poses there to run.
+
 ## Where can I go?
 
 ![Stops joined by paths. Pointing at the Stormcaller shows that it gives an imbue slot and a Shaman fragment.](built/map.png)

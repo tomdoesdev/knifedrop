@@ -41,6 +41,9 @@ Start with [shared moves](../../assets/look/moves/everyone.lua) or a similar car
 | `pose` | In `bodies`, define the pose for each adventurer. Give each bone’s turn in degrees from its drawn position. |
 | `finisher` | Choose how to show a killing blow. Use `last` to change the final blow of a fight and `uber` for a special enemy. |
 | `uber` | List the `enemies` that break apart when they die and set their `blood` colour. See [the Keepers](../../assets/look/moves/ubers.lua). |
+| `escape` | Set how long each part of [getting out of the cell](screens.md#how-do-i-get-out) takes, and how fast you run. |
+
+Marta and Pip both have knees. A shin hangs from a leg, so it turns with it. Pip has ankles too: turn a `foot` back by as much as its `leg` and `shin` have turned together, and it stays flat on the floor. The bones are listed in [puppets.js](bake/puppets.js) and [rig.js](mockups/rig.js).
 
 Flurry of Blows uses a jab, a cross and a hook. Repeated hits on one enemy need separate swings. A sweep that hits several enemies at once uses one swing.
 
