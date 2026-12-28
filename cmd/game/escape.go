@@ -48,6 +48,7 @@ func (a *app) escaping() bool { return a.escape.stranger != nil }
 // breakOut starts it. Nothing here changes the rules, so for anyone who'd rather nothing moved, it
 // goes straight to what's next.
 func (a *app) breakOut() {
+	a.soonDoors()
 	i := slices.IndexFunc(a.prisoners, func(w *prisoner) bool { return w.id == a.choice.Adventurer })
 	if i < 0 || a.prefs.Still {
 		a.leaveCell()

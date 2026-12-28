@@ -7,6 +7,7 @@ Review [mise.toml](../mise.toml), then run `mise trust` and `mise install` from 
 | Task | Command |
 |---|---|
 | Play with graphics | `mise run game` |
+| Limit rendering to 1280 pixels wide on slower computers | `mise run game -- -max-width 1280` |
 | Play in the terminal | `mise run play` |
 | Try a specific adventurer and seed | `mise run play -- -seed 7 -as pip` |
 | Resume the last terminal run | `mise run play -- -continue` |

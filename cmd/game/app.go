@@ -27,13 +27,15 @@ type app struct {
 	view player.View  // what's on the screen
 	next *player.View // how things really stand, while the screen catches up
 
-	now, dt float64 // milliseconds
-	w, h    float64 // of the window, in real dots
-	painted painting
-	script  *script
-	in      input
-	ptr     pointer
-	prefs   prefs
+	now, dt  float64 // milliseconds
+	w, h     float64 // render target, in pixels
+	maxWidth int     // zero follows the display
+	painted  painting
+	paths    pathLayer
+	script   *script
+	in       input
+	ptr      pointer
+	prefs    prefs
 
 	scene  string // "title", "who", "doors", or "run"
 	saved  bool   // there's a run to carry on with
@@ -55,13 +57,14 @@ type app struct {
 }
 
 func newApp(k *kit, dir string, seed uint64) *app {
-	a := &app{kit: k, dir: dir, seed: seed, prefs: readPrefs(dir)} // you haven't chosen anyone yet
-	a.wakeAt("title")
-	return a
+	return &app{kit: k, dir: dir, seed: seed, prefs: readPrefs(dir), scene: "title", saved: session.CanContinue(dir)}
 }
 
 func (a *app) replay(name string) error {
 	if name == "" {
+		// A replay goes straight to its first scene. Don't decode the
+		// title and cell pictures in competition with the first hand.
+		a.soonAt("title")
 		return nil
 	}
 	file, err := os.Open(name)
@@ -84,6 +87,7 @@ func (a *app) enter(s *session.Session) {
 	if err := a.close(); err != nil {
 		log.Printf("The recording of your last run might not be complete: %v", err)
 	}
+	a.kit.leaveEntrance()
 	a.session, a.scene, a.over = s, "run", ""
 	a.theatre = theatre{}
 	a.picking, a.intermission = picking{}, intermission{}
@@ -102,6 +106,10 @@ func (a *app) close() error {
 
 // wakeAt goes to a screen that isn't part of a run.
 func (a *app) wakeAt(scene string) {
+	if a.scene == "run" {
+		a.kit.forget("halls/")
+		a.kit.forget("stops/")
+	}
 	a.scene, a.over, a.escape = scene, "", escape{}
 	a.soonAt(scene)
 	if scene == "who" {
@@ -269,7 +277,6 @@ func (a *app) fading() {
 func (a *app) Update() error {
 	a.dt = a.camera.passes(1000 / 60.0 * a.prefs.pace())
 	a.now += a.dt
-	a.kit.hangSome()
 	a.in = a.read()
 	if a.quit {
 		return ebiten.Termination
@@ -336,15 +343,24 @@ func (a *app) back() {
 	}
 }
 
-// Layout is every dot the screen really has, so that nothing's blurry.
+// Layout uses native pixels unless a lower rendering budget was requested.
+// Ebitengine reports the pointer in this same space, including in fullscreen.
 func (a *app) Layout(w, h int) (int, int) {
 	if a.script != nil {
-		a.w, a.h = wide, high
-		return wide, high
+		return a.resolution(wide, high)
 	}
 	dots := ebiten.Monitor().DeviceScaleFactor()
-	a.w, a.h = float64(w)*dots, float64(h)*dots
-	return int(a.w), int(a.h)
+	return a.resolution(float64(w)*dots, float64(h)*dots)
+}
+
+// Keep the aspect ratio and avoid upscaling small windows.
+func (a *app) resolution(w, h float64) (int, int) {
+	if a.maxWidth > 0 && w > float64(a.maxWidth) {
+		h = max(1, math.Round(h*float64(a.maxWidth)/w))
+		w = float64(a.maxWidth)
+	}
+	a.w, a.h = w, h
+	return int(w), int(h)
 }
 
 // fit is how big the picture is in the window, and how far from the left and top.
@@ -367,15 +383,21 @@ func (a *app) Draw(screen *ebiten.Image) {
 		return
 	}
 	a.painted = latest
-	a.ptr.zones = a.ptr.zones[:0]
+	a.ptr.last = a.ptr.last[:0]
+	// A slow machine may run several updates before presenting. Give
+	// background uploads a single budget for the whole frame. Decode
+	// during the door fade, but reuse the doors' texture space for the map.
+	if a.scene != "doors" || a.fade == nil || a.fade.change == nil {
+		a.kit.hangSome()
+	}
 	k, x, y := a.fit()
 	screen.Fill(ink)
 	inside := image.Rect(int(x), int(y), int(x+wide*k), int(y+high*k)) // so nothing's drawn past the edge
 	on := screen.SubImage(inside).(*ebiten.Image)
 	a.paint(pen{on: on, alpha: 1, kit: a.kit}.to(x, y).sized(k))
+	a.paths.tidy()
 	a.kit.cards.tidy()
 	a.kit.edged.tidy()
-	a.ptr.last = append(a.ptr.last[:0], a.ptr.zones...)
 	a.snap(on)
 }
 
@@ -417,7 +439,32 @@ func (a *app) runScreen() screen {
 	return screen{(*app).walk, func(a *app) { a.walkIn(walkAt) }, advance}
 }
 
+// Paint both sides of a fade, but don't submit the dungeon behind
+// a fully opaque panel. Updates and animation clocks continue normally.
+func (a *app) covered() bool {
+	if a.now-a.opened < panelFade || !a.kit.opaque["halls/stone"] {
+		return false
+	}
+	switch a.over {
+	case "deck", "loadout", "test":
+		return true
+	case "map":
+		return a.view.Row != nil
+	}
+	return false
+}
+
 func (a *app) paint(p pen) {
+	if !a.covered() {
+		a.paintScene(p)
+	}
+	a.overlay(p)
+	a.complaint(p)
+	a.explain(p)
+	a.dark(p)
+}
+
+func (a *app) paintScene(p pen) {
 	switch a.scene {
 	case "title":
 		a.title(p)
@@ -429,10 +476,6 @@ func (a *app) paint(p pen) {
 		a.runScreen().draw(a, p)
 		a.rising(p)
 	}
-	a.overlay(p)
-	a.complaint(p)
-	a.explain(p)
-	a.dark(p)
 }
 
 func (a *app) dark(p pen) {

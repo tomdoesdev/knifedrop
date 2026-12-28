@@ -49,22 +49,24 @@ func (z zone) has(x, y float64) bool {
 
 // pointer is what's under the mouse, and what it's holding.
 type pointer struct {
-	zones, last []zone
-	hot         string      // what it's over
-	tag         sim.Keyword // the one it's over, on that card
-	since       float64
-	held        string // what was pressed
-	fromX       float64
-	fromY       float64
-	dragging    bool
-	quiet       bool // you've just done something, so don't explain anything until the mouse moves
-	x, y        float64
+	// Draw builds this list in place. All intervening updates use the
+	// last complete frame, even when they outnumber draws.
+	last     []zone
+	hot      string      // what it's over
+	tag      sim.Keyword // the one it's over, on that card
+	since    float64
+	held     string // what was pressed
+	fromX    float64
+	fromY    float64
+	dragging bool
+	quiet    bool // you've just done something, so don't explain anything until the mouse moves
+	x, y     float64
 }
 
-func (a *app) zone(z zone) { a.ptr.zones = append(a.ptr.zones, z) }
+func (a *app) zone(z zone) { a.ptr.last = append(a.ptr.last, z) }
 
 // cover stops anything drawn so far from being pressed.
-func (a *app) cover() { a.ptr.zones = a.ptr.zones[:0] }
+func (a *app) cover() { a.ptr.last = a.ptr.last[:0] }
 
 func (a *app) hot(id string) bool { return a.ptr.hot == id }
 
@@ -80,10 +82,10 @@ func (ptr *pointer) under(x, y float64) *zone {
 // pointedAt is the zone the mouse is in now. A keyword's zone has the same ID as its card's, so this
 // looks for that one first.
 func (ptr *pointer) pointedAt() *zone {
-	if z := first(ptr.zones, func(z zone) bool { return z.id == ptr.hot && z.tag == ptr.tag }); z != nil {
+	if z := first(ptr.last, func(z zone) bool { return z.id == ptr.hot && z.tag == ptr.tag }); z != nil {
 		return z
 	}
-	return named(ptr.zones, ptr.hot)
+	return named(ptr.last, ptr.hot)
 }
 
 func (ptr *pointer) named(id string) *zone { return named(ptr.last, id) }

@@ -45,8 +45,8 @@ func (m *mesh) edge(a, b int) {
 type outline []look.Point
 
 // outlined is where the corners of a shape are on the screen, given as x and y after x and y.
-func (p pen) outlined(points []float64) outline {
-	o := make(outline, 0, len(points)/2)
+func (p pen) outlined(o outline, points []float64) outline {
+	o = o[:0]
 	for i := 0; i+1 < len(points); i += 2 {
 		x, y := p.m.Apply(points[i], points[i+1])
 		if at := (look.Point{x, y}); len(o) == 0 || !same(o[len(o)-1], at) {
@@ -60,7 +60,10 @@ func (p pen) outlined(points []float64) outline {
 }
 
 // same is whether two corners are in one place, so there's no edge between them.
-func same(a, b look.Point) bool { return math.Hypot(a[0]-b[0], a[1]-b[1]) < .01 }
+func same(a, b look.Point) bool {
+	dx, dy := a[0]-b[0], a[1]-b[1]
+	return dx*dx+dy*dy < .01*.01
+}
 
 // around is a corner, counting on past the last one to the first.
 func (o outline) around(i int) look.Point { return o[(i+len(o))%len(o)] }
@@ -103,7 +106,7 @@ func (o outline) outward(i int, way float64) look.Point {
 // facing is the way out through an edge.
 func facing(a, b look.Point, way float64) (x, y float64) {
 	dx, dy := b[0]-a[0], b[1]-a[1]
-	long := math.Hypot(dx, dy)
+	long := math.Sqrt(dx*dx + dy*dy)
 	return way * dy / long, -way * dx / long
 }
 
@@ -235,30 +238,98 @@ func (p pen) fill(m *mesh) {
 
 // shape fills in an outline, given as x and y after x and y.
 func (p pen) shape(c color.RGBA, points ...float64) {
+	if p.alpha <= 0 || c.A == 0 {
+		return
+	}
 	m := p.blank(c)
-	p.outlined(points).into(m)
+	p.kit.outline = p.outlined(p.kit.outline, points)
+	p.kit.outline.into(m)
 	p.fill(m)
 }
 
-// dots is a row of small boxes, all drawn at once. y is their middle.
-func (p pen) dots(from, to, step, y, size float64, c color.RGBA) {
-	m := p.blank(c)
-	for x := from; x < to; x += step {
-		r, top, bottom := x+size, y-size/2, y+size/2
-		p.outlined([]float64{x, top, r, top, r, bottom, x, bottom}).into(m)
+// Cache only the thin strips of dots behind enemy plans. Uploading
+// hundreds of little meshes every frame costs more than drawing the plans.
+// While the camera is moving, draw directly so the edges stay sharp.
+type guides struct {
+	last, cached ebiten.GeoM
+	rows         []*ebiten.Image
+}
+
+func (p pen) drawGuides() {
+	if p.alpha <= 0 {
+		return
+	}
+	g := &p.kit.guides
+	if p.alpha < 1 || p.m != g.last {
+		g.last = p.m
+		for _, y := range rungs[1:] {
+			p.dotted(y)
+		}
+		return
+	}
+	g.draw(p)
+}
+
+func (g *guides) draw(p pen) {
+	if p.m != g.cached || len(g.rows) == 0 {
+		g.rebuild(p)
+	}
+	for _, row := range g.rows {
+		p.stamp(row)
+	}
+}
+
+// stamp copies a cached layer at its original screen coordinates.
+func (p pen) stamp(img *ebiten.Image) {
+	at := img.Bounds().Min
+	var op ebiten.DrawImageOptions
+	op.GeoM.Translate(float64(at.X), float64(at.Y))
+	p.on.DrawImage(img, &op)
+}
+
+// Preserve the fractional position inside each row by drawing in screen
+// coordinates, with an extra pixel either side for the smoothed edge.
+func (g *guides) rebuild(p pen) {
+	for _, row := range g.rows {
+		row.Deallocate()
+	}
+	g.cached, g.rows = p.m, g.rows[:0]
+	for _, y := range rungs[1:] {
+		x, top := p.m.Apply(180, y-1.5)
+		end, bottom := p.m.Apply(1883, y+1.5)
+		box := image.Rect(int(math.Floor(x))-1, int(math.Floor(top))-1, int(math.Ceil(end))+1, int(math.Ceil(bottom))+1)
+		p.on = ebiten.NewImageWithOptions(box, &ebiten.NewImageOptions{Unmanaged: true})
+		p.dotted(y)
+		g.rows = append(g.rows, p.on)
+	}
+}
+
+func (p pen) dotted(y float64) {
+	m := p.blank(faint(bone, .17))
+	for x := 180.; x < 1880; x += 9 {
+		top, bottom, right := y-1.5, y+1.5, x+3
+		p.kit.outline = p.outlined(p.kit.outline, []float64{x, top, right, top, right, bottom, x, bottom})
+		p.kit.outline.into(m)
 	}
 	p.fill(m)
 }
 
-// dot is a circle, with enough sides that you can't tell.
+// The same unit circle supplies every dot, including stretched shadows.
+// Transform its outline before smoothing to retain a one-pixel edge.
+var circle = func() (points [32]look.Point) {
+	for i := range points {
+		sin, cos := math.Sincos(2 * math.Pi * float64(i) / float64(len(points)))
+		points[i] = look.Point{cos, sin}
+	}
+	return points
+}()
+
 func (p pen) dot(x, y, r float64, c color.RGBA) {
-	const sides = 32
-	points := make([]float64, 0, 2*sides)
-	for i := range sides {
-		sin, cos := math.Sincos(2 * math.Pi * float64(i) / sides)
-		points = append(points, x+r*cos, y+r*sin)
+	var points [2 * len(circle)]float64
+	for i, unit := range circle {
+		points[2*i], points[2*i+1] = x+r*unit[0], y+r*unit[1]
 	}
-	p.shape(c, points...)
+	p.shape(c, points[:]...)
 }
 
 // curve is a thick line between two points that bends on the way. The bend is how far
@@ -267,7 +338,7 @@ func (p pen) curve(x, y, u, v, bend, thick float64, c color.RGBA) {
 	const each = 10 // about how many dots long a step is
 	long := (2*math.Abs(bend) + math.Hypot(u-x-2*bend, v-y)) * p.grain()
 	steps := int(min(100, 2+long/each))
-	l := make(line, 0, steps+1)
+	l := make(line, 0, 101) // bounded above, so even long curves fit on the stack
 	for i := range steps + 1 {
 		t := float64(i) / float64(steps)
 		s := 1 - t

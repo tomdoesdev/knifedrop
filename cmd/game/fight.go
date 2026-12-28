@@ -90,11 +90,7 @@ func (a *app) drawRankDots(p pen) {
 
 // hall is the room you're in, with a lamp on the left.
 func (a *app) hall(p pen) {
-	id := "crown"
-	if a.view.Row != nil {
-		id = a.view.Row.ID
-	}
-	p.picture(a.kit.picture("halls/"+id), -8, -8, wide+16, high+16)
+	p.picture(a.kit.picture(hallName(a.view.Row)), -8, -8, wide+16, high+16)
 	a.lamplight(p, 96, 262, 1)
 }
 
@@ -135,12 +131,12 @@ func rungY(lands int) float64 { return rungs[min(len(rungs), max(1, lands))-1] }
 
 // lines is the turns to come, with how hard they'll all hit on each.
 func (a *app) lines(p pen) {
+	p.drawGuides()
 	for i, y := range rungs {
 		if i == 0 {
 			p.box(180, y-2, 1700, 4, faint(red, .53))
 			p.symbol(sim.SignEnding, 146, y, 26, hex("#ffb3a8"))
 		} else {
-			p.dots(180, 1880, 9, y, 3, faint(bone, .17))
 			for d := range i {
 				p.dot(152-float64(d)*15, y, 4.5, hex("#86e0e6"))
 			}

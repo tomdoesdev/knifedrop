@@ -265,7 +265,9 @@ func (a *app) moveScreen() {
 
 func (a *app) moveFight() {
 	a.camera.move(a.you(), a.dt)
-	a.follow()
+	if !a.sameHand() {
+		a.follow()
+	}
 	for i := range a.sprites {
 		a.place(i)
 	}

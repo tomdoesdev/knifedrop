@@ -167,7 +167,7 @@ func (a *app) aimedCard() sim.Subject {
 // showDiscarded sends the rest of your hand away, apart from what you're keeping.
 func (a *app) showDiscarded(sim.Event) {
 	for i, c := range a.view.Hand {
-		if i < len(a.sprites) && a.sprites[i].id != "" && !c.Stays() {
+		if i < len(a.sprites) && a.sprites[i].card != nil && !c.Stays() {
 			a.sprites[i].send(a, discX, pilesY, .12)
 		}
 	}

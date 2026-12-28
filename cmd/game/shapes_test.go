@@ -57,7 +57,7 @@ func fromMiddle(v ebiten.Vertex, was look.Point) float64 {
 }
 
 func TestCornersInTheSamePlace(t *testing.T) {
-	if o := (pen{}).outlined([]float64{1, 1, 1, 1, 5, 1, 5, 5, 1, 1}); len(o) != 3 {
+	if o := (pen{}).outlined(nil, []float64{1, 1, 1, 1, 5, 1, 5, 5, 1, 1}); len(o) != 3 {
 		t.Errorf("there's no edge between two corners in the same place: %v", o)
 	}
 }
@@ -81,7 +81,7 @@ func TestShapesInOneMesh(t *testing.T) {
 	arrow := []float64{5000, 0, 9000, 2000, 5000, 4000, 6000, 2000}
 	m := mesh{}
 	for _, points := range [][]float64{box, arrow, box} {
-		(pen{}).outlined(points).into(&m)
+		(pen{}).outlined(nil, points).into(&m)
 	}
 	if got, want := m.covers(), 2*2e6+areaOf(arrow); math.Abs(got/want-1) > .01 {
 		t.Errorf("they fill %.0f, and not %.0f", got, want)
@@ -100,7 +100,7 @@ func TestShapesAreFilledInOnce(t *testing.T) {
 		"bolt":      {bolt, 3000*2600/2 + 7000*1000},
 		"lightning": {lightning, areaOf(lightning)},
 	} {
-		if got := (pen{}).outlined(each.points).mesh(ebiten.ColorScale{}).covers(); math.Abs(got/each.want-1) > .01 {
+		if got := (pen{}).outlined(nil, each.points).mesh(ebiten.ColorScale{}).covers(); math.Abs(got/each.want-1) > .01 {
 			t.Errorf("%s: it fills %.0f, and not %.0f", name, got, each.want)
 		}
 	}

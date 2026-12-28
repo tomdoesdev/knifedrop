@@ -90,7 +90,24 @@ func (a *app) door(p pen, d sim.DelvePlan, x float64) {
 	for i, room := range findsIn(d) {
 		p.to(x+(float64(i)-1)*146-66, 868).room(room, .33)
 	}
-	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.choice.Delve = d.ID; a.turn(a.begin) }, tip: saying(d.Name, d.Text)})
+	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.chooseDungeon(d) }, tip: saying(d.Name, d.Text)})
+}
+
+// Use the door fade to decode the first map's possible leaders. The
+// session still chooses the actual encounters when the screen goes dark.
+func (a *app) chooseDungeon(d sim.DelvePlan) {
+	a.choice.Delve = d.ID
+	a.turn(a.begin)
+	if len(d.Levels) == 0 {
+		return
+	}
+	for _, id := range d.Levels[0].Map.LedBy {
+		a.kit.prepare(a.kit.parts(string(player.LeaderOf(id.Kind())))...)
+	}
+	for _, name := range stopSigns {
+		a.kit.prepare("symbols/" + name)
+	}
+	a.kit.prepare("symbols/heart", "symbols/"+sim.SignLearning, "symbols/"+sim.SignAnyCard, "symbols/"+sim.SignImbuing)
 }
 
 // room is a small picture of a place.

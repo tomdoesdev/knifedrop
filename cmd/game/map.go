@@ -7,14 +7,15 @@ import (
 	"math"
 	"strings"
 
+	"github.com/hajimehoshi/ebiten/v2"
+
 	"knifedrop/player"
 	"knifedrop/sim"
 )
 
 // chart is choosing where to go next.
 func (a *app) chart(p pen) {
-	p.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
-	a.caves(p)
+	a.caves(p, true)
 	a.carryingNow(p)
 	a.gearButton(p)
 	a.topBar(p)
@@ -24,9 +25,8 @@ func (a *app) lookAtMap(p pen) {
 	if a.view.Row == nil {
 		return
 	}
-	p.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
 	a.zone(zone{id: "away", w: wide, h: high, do: a.back})
-	a.caves(p)
+	a.caves(p, true)
 	a.carryingNow(p)
 	a.topBar(p)
 }
@@ -85,15 +85,66 @@ func alone(m player.Map, column int) bool {
 	return n == 1
 }
 
-func (a *app) caves(p pen) {
+func (a *app) caves(p pen, backdrop bool) {
 	m := a.view.Row.Map
 	g := layoutChart(m)
 	lit := a.ways(m)
-	for _, edge := range []bool{true, false} {
-		a.tunnels(p, m, g, lit, edge)
-	}
+	a.paths.paint(p, a.view.Row, a.over, func(q pen) {
+		if backdrop {
+			q.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
+		}
+		a.tunnels(q, m, g, lit, true)
+		a.tunnels(q, m, g, lit, false)
+	})
 	for i := range m.Stops {
 		a.cave(p, g, i, lit[i])
+	}
+}
+
+// The map snapshot and whether a path can be selected determine
+// every tunnel and dash. Keep moving characters and hover targets live.
+type pathLayer struct {
+	img                *ebiten.Image
+	row                *player.Row
+	transform          ebiten.GeoM
+	selecting, visible bool
+}
+
+func (l *pathLayer) paint(p pen, row *player.Row, panel string, draw func(pen)) {
+	// During fades the individual strokes must blend with one another.
+	// The test menu can also change available paths without a new view.
+	if p.alpha < 1 || panel == "test" {
+		draw(p)
+		return
+	}
+	bounds := p.on.Bounds()
+	if l.img == nil || l.img.Bounds() != bounds {
+		l.release()
+		l.img = ebiten.NewImageWithOptions(bounds, &ebiten.NewImageOptions{Unmanaged: true})
+	}
+	l.visible = true
+	if l.row != row || l.transform != p.m || l.selecting != (panel == "") {
+		l.row, l.transform, l.selecting = row, p.m, panel == ""
+		q := p
+		q.on = l.img
+		q.on.Clear()
+		draw(q)
+	}
+	p.stamp(l.img)
+}
+
+// A full map texture is only worth its memory while the map is visible.
+func (l *pathLayer) tidy() {
+	if !l.visible {
+		l.release()
+	}
+	l.visible = false
+}
+
+func (l *pathLayer) release() {
+	if l.img != nil {
+		l.img.Deallocate()
+		*l = pathLayer{}
 	}
 }
 

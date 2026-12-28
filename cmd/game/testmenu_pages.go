@@ -280,7 +280,7 @@ func (a *app) testMap(p pen) {
 		p.write(label, 32, 960, 500, bone, middle, "There's no map, because this is only a fight")
 		return
 	}
-	a.caves(p)
+	a.caves(p, false)
 	if !a.view.Between {
 		x := 40 + a.testButton(p, "win", 40, 984, "Win this fight", false, a.winNow) + 20
 		p.write(label, 28, x, 1010, bone, left, "You can only leave a fight once it's over.")

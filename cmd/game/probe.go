@@ -66,8 +66,7 @@ func keepHeap(name string) error {
 }
 
 func (p *probe) Layout(int, int) (int, int) {
-	p.w, p.h = p.dots, p.dots*high/wide
-	return int(p.w), int(p.h)
+	return p.resolution(p.dots, p.dots*high/wide)
 }
 
 func (p *probe) Update() error {

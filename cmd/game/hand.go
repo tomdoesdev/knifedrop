@@ -12,7 +12,7 @@ import (
 // sprite is one card in your hand, wherever it's got to. x and y are the middle of its bottom
 // edge.
 type sprite struct {
-	id            string
+	card          *player.Card
 	face          face
 	x, y, turn, k float64
 }
@@ -31,10 +31,26 @@ func (s *sprite) send(a *app, x, y, k float64) {
 		face: s.face, x: s.x, y: s.y - cardHigh*s.k/2, turn: s.turn, k: s.k, toX: x, toY: y, tk: k,
 		since: a.now, takes: 430,
 	})
-	s.id = "" // an outgoing sprite must not be matched or sent again
+	s.card = nil // an outgoing sprite must not be matched or sent again
 }
 
-func spriteID(c player.Card) string { return fmt.Sprintf("%s#%d", c.ID, c.Num) }
+// Views replace the hand rather than editing its cards in place. Only
+// rematch sprites after a new hand arrives or a card has flown away.
+func (a *app) sameHand() bool {
+	if len(a.sprites) != len(a.view.Hand) {
+		return false
+	}
+	for i, s := range a.sprites {
+		if s.card != &a.view.Hand[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *sprite) matches(c player.Card) bool {
+	return s.card != nil && s.card.ID == c.ID && s.card.Num == c.Num
+}
 
 // follow matches the cards on the screen to the ones in your hand. New ones come from the draw
 // pile, and any that are gone fly to the discard pile.
@@ -42,18 +58,17 @@ func (a *app) follow() {
 	old := a.sprites
 	a.sprites = make([]*sprite, len(a.view.Hand))
 	for i, c := range a.view.Hand {
-		id := spriteID(c)
-		at := slices.IndexFunc(old, func(s *sprite) bool { return s.id == id })
+		at := slices.IndexFunc(old, func(s *sprite) bool { return s.matches(c) })
 		if at < 0 {
-			a.sprites[i] = &sprite{id: id, x: drawX, y: pilesY + 40, turn: 24, k: .15}
+			a.sprites[i] = &sprite{x: drawX, y: pilesY + 40, turn: 24, k: .15}
 		} else {
 			a.sprites[i] = old[at]
 			old = slices.Delete(old, at, at+1)
 		}
-		a.sprites[i].face = handFace(c)
+		a.sprites[i].card, a.sprites[i].face = &a.view.Hand[i], handFace(c)
 	}
 	for _, s := range old {
-		if s.id != "" {
+		if s.card != nil {
 			s.send(a, discX, pilesY, .1)
 		}
 	}
@@ -85,7 +100,7 @@ func (a *app) handTags(i int) {
 		return
 	}
 	x, y, _, k := a.placeOf(i)
-	z := named(a.ptr.zones, cardZone(i))
+	z := named(a.ptr.last, cardZone(i))
 	z.clear = [2]float64{x - cardWide*k/2, x + cardWide*k/2}
 	a.tagZones(*z, a.view.Hand[i].Keywords, x, y-cardHigh*k, k)
 }

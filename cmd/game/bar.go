@@ -66,7 +66,7 @@ func (a *app) aboutThreat() *tip {
 // lens is the shape of an eye.
 func (p pen) lens(x, y, across, open float64, c color.RGBA) {
 	const steps = 14
-	var points []float64
+	points := make([]float64, 0, 4*steps)
 	for i := range steps * 2 {
 		t := float64(i) / steps
 		at := x - across + 2*across*pick(t <= 1, t, 2-t)
@@ -168,10 +168,12 @@ func (a *app) press1(id string) {
 	}
 }
 
+const panelFade = 130
+
 // overlay is whatever's open on top.
 func (a *app) overlay(p pen) {
 	if show := panels[a.over].show; show != nil {
 		a.cover()
-		show(a, p.faded((a.now-a.opened)/130))
+		show(a, p.faded((a.now-a.opened)/panelFade))
 	}
 }

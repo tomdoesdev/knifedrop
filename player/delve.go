@@ -206,13 +206,13 @@ func stopOf(r *sim.Run, s sim.Stop) Stop {
 	}
 	if s.Guard != "" {
 		led := s.Guard.Kind()
-		v.Elite = &Elite{ID: led.ID, Leader: leaderOf(led), Name: led.Name, Classes: list(led.Classes, func(id sim.ClassID) string { return id.Kind().Name })}
+		v.Elite = &Elite{ID: led.ID, Leader: LeaderOf(led), Name: led.Name, Classes: list(led.Classes, func(id sim.ClassID) string { return id.Kind().Name })}
 	}
 	return v
 }
 
-// leaderOf is whoever an elite's card is named after, or the first one if it isn't.
-func leaderOf(k sim.DelveCardKind) sim.EnemyID {
+// LeaderOf is whoever an elite's card is named after, or the first one if it isn't.
+func LeaderOf(k sim.DelveCardKind) sim.EnemyID {
 	who := k.Teams[0]
 	if named := sim.EnemyID(k.ID); slices.Contains(who, named) {
 		return named

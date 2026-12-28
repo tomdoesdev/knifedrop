@@ -136,11 +136,18 @@ func Between(a, b Turns, t float64) Turns {
 
 // Stand is where every bone ends up in a pose.
 func (p *Puppet) Stand(turns Turns) map[string]Place {
-	at := map[string]Place{}
+	at := make(map[string]Place, len(p.Bones))
+	p.StandInto(at, turns)
+	return at
+}
+
+// StandInto reuses the renderer's scratch space. Every bone is resolved
+// anew because two puppets can give the same name to different joints.
+func (p *Puppet) StandInto(at map[string]Place, turns Turns) {
+	clear(at)
 	for bone := range p.Bones {
 		p.place(bone, turns, at)
 	}
-	return at
 }
 
 func (p *Puppet) place(id string, turns Turns, at map[string]Place) Place {

@@ -31,9 +31,54 @@ func (k *kit) source(h hand) *text.GoTextFaceSource {
 	return []*text.GoTextFaceSource{k.title, k.small, k.words}[h]
 }
 
-// width is how much room words take up on one line.
+// recent evicts one old entry per miss. Animated sizes and changing
+// numbers must neither grow the cache forever nor flush an entire frame.
+type recent[K comparable, V any] struct {
+	values map[K]V
+	keys   []K
+	next   int
+}
+
+func (r *recent[K, V]) add(key K, value V, limit int) {
+	if r.values == nil {
+		r.values = make(map[K]V)
+	}
+	if len(r.keys) < limit {
+		r.keys = append(r.keys, key)
+	} else {
+		delete(r.values, r.keys[r.next])
+		r.keys[r.next] = key
+		r.next = (r.next + 1) % limit
+	}
+	r.values[key] = value
+}
+
+// Layout depends on the font, actual pixel size and text. Colour,
+// placement, scale and rotation remain independent on every draw.
+type lettering struct {
+	hand hand
+	size float64
+	text string
+}
+
+type printing struct {
+	width, down float64
+	glyphs      []text.Glyph
+}
+
+func (k *kit) lettering(h hand, size float64, s string) *printing {
+	key := lettering{h, size, s}
+	if line := k.prints.values[key]; line != nil {
+		return line
+	}
+	face := &text.GoTextFace{Source: k.source(h), Size: size}
+	line := &printing{width: text.AdvanceAt(s, len(s), face)}
+	k.prints.add(key, line, 512)
+	return line
+}
+
 func (k *kit) width(h hand, size float64, s string) float64 {
-	return text.AdvanceAt(s, len(s), &text.GoTextFace{Source: k.source(h), Size: size})
+	return k.lettering(h, size, s).width
 }
 
 // capital is how tall a capital letter is, next to its size.
@@ -46,18 +91,41 @@ func (p pen) write(h hand, size, x, y float64, c color.RGBA, a align, s string) 
 	}
 	grain := p.grain()
 	real := max(1, math.Round(size*grain*2)/2) // so that growing something doesn't need new letters for every step
-	face := &text.GoTextFace{Source: p.kit.source(h), Size: real}
-	start, down := -text.AdvanceAt(s, len(s), face)*float64(a)/2, real*capital/2-face.Metrics().HAscent
-	op := &text.DrawOptions{}
-	op.ColorScale = p.scale(c)
-	op.Filter = ebiten.FilterLinear // the same as everything else, so the engine can draw them all at once
+	line := p.kit.lettering(h, real, s)
+	if line.glyphs == nil {
+		// Measuring words for wrapping shouldn't rasterize any glyphs.
+		face := &text.GoTextFace{Source: p.kit.source(h), Size: real}
+		line.down = real*capital/2 - face.Metrics().HAscent
+		line.glyphs = text.AppendGlyphs(nil, s, face, nil)
+	}
+	start := -line.width * float64(a) / 2
+	tint := p.scale(c)
 	for _, by := range pick(h == bold && c.A == 255 && p.alpha >= 1, heavy, light) {
-		op.GeoM.Reset()
-		op.GeoM.Translate(start+by*real, down)
-		op.GeoM.Scale(size/real, size/real)
-		op.GeoM.Translate(x, y)
-		op.GeoM.Concat(p.m)
-		text.Draw(p.on, s, face, op)
+		var m ebiten.GeoM
+		m.Translate(start+by*real, line.down)
+		m.Scale(size/real, size/real)
+		m.Translate(x, y)
+		m.Concat(p.m)
+		line.draw(p.on, m, tint)
+	}
+}
+
+// Reuse the engine's glyph images. Retaining their positions avoids
+// shaping the same text up to three times for each bold label.
+func (line *printing) draw(dst *ebiten.Image, m ebiten.GeoM, tint ebiten.ColorScale) {
+	for i := range line.glyphs {
+		g := &line.glyphs[i]
+		if g.Image == nil {
+			continue
+		}
+		op := ebiten.DrawImageOptions{Filter: ebiten.FilterLinear, ColorScale: tint}
+		if g.Colored {
+			op.ColorScale.Reset()
+			op.ColorScale.ScaleAlpha(tint.A())
+		}
+		op.GeoM.Translate(g.X, g.Y)
+		op.GeoM.Concat(m)
+		dst.DrawImage(g.Image, &op)
 	}
 }
 
@@ -95,8 +163,23 @@ func (k *kit) engrave(e engraving) *ebiten.Image {
 	return img
 }
 
-// wrap breaks words into lines that fit.
+type paragraphKey struct {
+	lettering
+	room float64
+}
+
+// Wrapped lines are shared read-only between measurement and drawing.
 func (k *kit) wrap(h hand, size, room float64, s string) []string {
+	key := paragraphKey{lettering{h, size, s}, room}
+	if lines := k.paragraphs.values[key]; lines != nil {
+		return lines
+	}
+	lines := k.breakLines(h, size, room, s)
+	k.paragraphs.add(key, lines, 128)
+	return lines
+}
+
+func (k *kit) breakLines(h hand, size, room float64, s string) []string {
 	var lines []string
 	for _, para := range strings.Split(s, "\n") {
 		line := ""

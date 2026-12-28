@@ -8,11 +8,16 @@ import (
 
 // puppet draws someone in a pose, standing at x with their feet on the floor.
 func (p pen) puppet(who *look.Puppet, turns look.Turns, x, floor, tall float64) {
+	if p.alpha <= 0 {
+		return
+	}
 	s := tall / look.Tall
 	q := p.to(x, floor).sized(s).to(-look.Feet[0], -look.Feet[1])
-	at := who.Stand(turns)
-	for _, part := range who.Parts {
-		img := p.kit.picture(partOf(who, part))
+	at := p.kit.bones
+	who.StandInto(at, turns)
+	names := p.kit.partNames(who)
+	for i, part := range who.Parts {
+		img := p.kit.picture(names[i])
 		if img == nil {
 			continue
 		}
