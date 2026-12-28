@@ -21,9 +21,20 @@ var damageTypes = []DamageType{Physical, Fire, Poison, TrueDamage}
 // Known is whether it means anything.
 func (t DamageType) Known() bool { return slices.Contains(damageTypes, t) }
 
+// Both sides apply exposure first, then Protection. Track the reduction
+// separately because on_guarded counts Protection alongside block.
+func (f *Fight) incoming(who Subject, outgoing Sum, t DamageType) (Sum, int) {
+	if len(outgoing) == 0 {
+		return nil, 0
+	}
+	raw := outgoing.with(f.exposure(who)...)
+	hit := f.softened(who, raw, t)
+	return hit, max(0, raw.total()-hit.total())
+}
+
 // softened is damage to someone, after whatever protects them. It never stops all of it.
 func (f *Fight) softened(who Subject, n Sum, t DamageType) Sum {
-	hit, less := n.total(), f.adding(who, DamageStopped, 1).whose(theirs(who))
+	hit, less := n.total(), f.adding(who, DamageStopped).whose(theirs(who))
 	if hit <= 0 || t == TrueDamage {
 		return n
 	}
@@ -36,7 +47,7 @@ func theirs(who Subject) string {
 }
 
 // exposure is what makes someone easier to hurt.
-func (f *Fight) exposure(who Subject) Sum { return f.adding(who, DamageTaken, 1).whose(theirs(who)) }
+func (f *Fight) exposure(who Subject) Sum { return f.adding(who, DamageTaken).whose(theirs(who)) }
 
 // stops is whether something of someone's stops a whole attack, which uses it up.
 func (f *Fight) stops(who Subject) bool {
@@ -70,10 +81,9 @@ func (f *Fight) stuck(e Enemy) bool { return f.wouldStop(e.num, beforeStep) && !
 
 // staysPut says so, if that's stopped it from moving.
 func (f *Fight) staysPut(e Enemy) bool {
-	if !f.stuck(e) {
+	if e.At.Waiting() || !f.stopped(e.num, beforeStep) {
 		return false
 	}
-	f.stopped(e.num, beforeStep)
 	f.tell(e.num, Event{Kind: EnemyStuck})
 	return true
 }

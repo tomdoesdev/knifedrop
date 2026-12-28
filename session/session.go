@@ -56,7 +56,7 @@ func New(cat *sim.Catalog, dir string, setup headless.RunSetup) (*Session, error
 		return nil, err
 	}
 	if r.Delve != nil {
-		setup.Version = sim.RulesVersion
+		setup.Version, setup.Content = sim.RulesVersion, cat.Version()
 		setup.Delve.Shape = &r.Delve.Stair.Shape
 	}
 	s := &Session{Run: r, Opening: opening, Seed: setup.Seed}
@@ -192,27 +192,20 @@ func (s *Session) Play(l headless.Line) ([]sim.Event, error) {
 
 // Do applies a command. A refused command changes nothing, and isn't recorded. If the error is
 // ErrUnsaved, it wasn't refused.
-func (s *Session) Do(c sim.Command) ([]sim.Event, error) {
+func (s *Session) Do(c sim.Command) (events []sim.Event, err error) {
 	if s.Crashed != nil {
 		return nil, s.Crashed
 	}
 	if s.record == nil {
 		return nil, errNoRecording
 	}
-	if err := s.Run.Check(c); err != nil {
-		return nil, err
-	}
-	// Recorded first, so if the command crashes the game, it's in there.
-	if err := s.record.Encode(headless.Record(s.Run, c)); err != nil {
-		return nil, fmt.Errorf("recording the run: %w", err)
-	}
-	return s.apply(c)
-}
-
-// apply saves each accepted action so even a spent charge survives a restart.
-func (s *Session) apply(c sim.Command) (events []sim.Event, err error) {
 	defer s.catch(&events, &err)
-	events, err = s.Run.Apply(c)
+	events, err = s.Run.ApplyRecording(c, func() error {
+		if err := s.record.Encode(headless.Record(s.Run, c)); err != nil {
+			return fmt.Errorf("recording the run: %w", err)
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}

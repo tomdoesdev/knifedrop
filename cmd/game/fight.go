@@ -92,7 +92,7 @@ func (a *combatScene) drawRankDots(p pen) {
 }
 
 // hall is the room you're in, with a lamp on the left.
-func (a *app) hall(p pen) {
+func (a *runUI) hall(p pen) {
 	a.backdrop(p, hallName(a.view.Row), 8)
 	a.lamplight(p, 96, 262, 1)
 }
@@ -263,7 +263,7 @@ func (a *combatScene) drawYou(p pen) {
 		p.carved(27, youAt-146, floor+19, 3, cream, ink, fmt.Sprint(v.Block))
 		a.keptBlock(p)
 	}
-	if dies && a.next == nil {
+	if dies && !a.busy() {
 		p.symbol(sim.SignDying, youAt, floor-youTall*.55, 110, ink)
 		p.symbol(sim.SignDying, youAt, floor-youTall*.55, 96, red)
 	}
@@ -279,7 +279,7 @@ func (a *combatScene) keptBlock(p pen) {
 	}
 }
 
-func (a *app) aboutYou() *tip {
+func (a *runUI) aboutYou() *tip {
 	v := a.view
 	t := says(v.Adventurer.Name, v.Adventurer.Passive)
 	t.line(v.KeptBlock > 0, "Permanent block. It stays until damage uses it up, or the fight ends", sim.Sign{Means: sim.SignBlocking, N: v.KeptBlock})
@@ -290,7 +290,7 @@ func (a *app) aboutYou() *tip {
 	return t
 }
 
-func (a *app) aurasInWords(auras []player.Aura) []tipRow {
+func (a *runUI) aurasInWords(auras []player.Aura) []tipRow {
 	var rows []tipRow
 	for _, each := range auras {
 		rows = append(rows, tipRow{signs: a.auraSign(each), name: each.Name, lasts: each.Lasts, text: sentence(each.Text)})
@@ -298,7 +298,7 @@ func (a *app) aurasInWords(auras []player.Aura) []tipRow {
 	return rows
 }
 
-func (a *app) auraSign(each player.Aura) sim.Signs {
+func (a *runUI) auraSign(each player.Aura) sim.Signs {
 	s := each.Sign
 	s.Turns, s.N = each.Left, cmp.Or(each.Stacks, s.N)
 	return sim.Signs{s}
@@ -306,7 +306,7 @@ func (a *app) auraSign(each player.Aura) sim.Signs {
 
 // affecting is whatever's true about someone for now. Your class's effects aren't, unless they've
 // something to count, because they're always true and have a screen of their own.
-func (a *app) affecting(auras []player.Aura) []player.Aura {
+func (a *runUI) affecting(auras []player.Aura) []player.Aura {
 	return slices.DeleteFunc(slices.Clone(auras), func(each player.Aura) bool {
 		return each.Stacks == 0 && a.kit.picture("coins/"+string(each.ID)) == nil
 	})
@@ -324,7 +324,7 @@ const (
 
 // coins is what's stuck to someone. The gap is for anything the upper of two rows has to go around.
 // How strong each one is only shows when you point at them, because it never changes.
-func (a *app) coins(p pen, auras []player.Aura, x, size, room, gap float64) {
+func (a *runUI) coins(p pen, auras []player.Aura, x, size, room, gap float64) {
 	var line sim.Signs
 	for _, each := range a.affecting(auras) {
 		sign := a.auraSign(each)[0]
@@ -484,11 +484,13 @@ func (a *combatScene) aboutEnemy(e player.Enemy) *tip {
 	return t
 }
 
-// unsaid is what the things in their plan mean, apart from any that's already on them, because
-// that has a row of its own.
+// Omit an aura already explained on this enemy. Names may be shared
+// across IDs, and a different stack or target can change the explanation.
 func unsaid(e player.Enemy) []sim.Note {
 	return slices.DeleteFunc(slices.Clone(e.Notes), func(n sim.Note) bool {
-		return slices.ContainsFunc(e.Auras, func(on player.Aura) bool { return on.Name == n.Name && on.Text == n.Text })
+		return slices.ContainsFunc(e.Auras, func(on player.Aura) bool {
+			return n.Sign.Coin && on.ID == sim.AuraID(n.Sign.Means) && on.Text == n.Text
+		})
 	})
 }
 

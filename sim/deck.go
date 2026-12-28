@@ -36,8 +36,8 @@ func (r *Run) Deck() []DeckEntry {
 
 // Source is what put a card of your own in your deck.
 func (p *Person) Source(c Card) string {
-	switch class := c.Kind(p.Catalog).Class; {
-	case c.Kind(p.Catalog).Item():
+	switch class := c.kind(p.Catalog).Class; {
+	case c.kind(p.Catalog).Item():
 		return "Equipment"
 	case !c.Found:
 		return p.Class.Kind(p.Catalog).Name // you started with it
@@ -48,7 +48,7 @@ func (p *Person) Source(c Card) string {
 }
 
 // Kind is what each of them does.
-func (e DeckEntry) Kind(cat *Catalog) CardKind { return e.of(cat, e.Card) }
+func (e DeckEntry) Kind(cat *Catalog) CardKind { return e.of(cat, e.Card).copy() }
 
 // tally adds a card to the entry for others like it.
 func tally(deck []DeckEntry, card Card, from string, cleared bool) []DeckEntry {
@@ -86,12 +86,12 @@ func (r *Run) looseCards() (others, cleared []Card) {
 }
 
 // passing is whether a card is only here for a moment, so it was never in your deck.
-func (c Card) passing(cat *Catalog) bool { return c.Fleeting(cat) || c.Given && c.Kind(cat).goes() }
+func (c Card) passing(cat *Catalog) bool { return c.Fleeting(cat) || c.Given && c.kind(cat).goes() }
 
 // whatAdded is what put a card that isn't yours in your deck, or nothing if
 // this fight did.
 func whatAdded(cat *Catalog, card Card, auras []AuraOn) string {
-	if card.Kind(cat).Lasts {
+	if card.kind(cat).Lasts {
 		return "How you're feeling"
 	}
 	if i := slices.IndexFunc(auras, func(a AuraOn) bool { return slices.Contains(a.shuffled(), card.ID) }); i >= 0 {

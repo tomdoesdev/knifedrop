@@ -9,12 +9,12 @@ import (
 // card's numbers, so it can't be wrong about them.
 func (c *DelveCard) Text(cat *Catalog) string {
 	var s sentences
-	k := c.Kind(cat)
+	k := c.kind(cat)
 	s.say(k.Says != "", "the reward depends on the danger of the last fight before it, or the first fight after it if there was none: %s", k.Says)
 	s.monsters(cat, c)
 	s.reaching(cat, c)
 	if k.Becomes != "" {
-		s.say(true, "afterwards, this becomes %s", article(k.Becomes.Kind(cat).Name))
+		s.say(true, "afterwards, this becomes %s", article(k.Becomes.kind(cat).Name))
 	}
 	return s.text()
 }
@@ -22,7 +22,7 @@ func (c *DelveCard) Text(cat *Catalog) string {
 // Summary is the short text on a dungeon card. Keep the main outcome
 // prominent and leave conditional rewards for the full tip.
 func (c *DelveCard) Summary(cat *Catalog) string {
-	k := c.Kind(cat)
+	k := c.kind(cat)
 	switch {
 	case k.Says != "":
 		main, _, _ := strings.Cut(k.Says, ". ")
@@ -93,7 +93,7 @@ func (id AuraID) stacked(cat *Catalog, n int) string {
 
 // monsters is who you'd fight.
 func (s *sentences) monsters(cat *Catalog, c *DelveCard) {
-	k := c.Kind(cat)
+	k := c.kind(cat)
 	if k.fights() {
 		names := project(c.Who(cat), func(id EnemyID) string { return cat.NewEnemy(id, 0).Name() })
 		s.say(true, "fight: %s", together(names))
@@ -103,7 +103,7 @@ func (s *sentences) monsters(cat *Catalog, c *DelveCard) {
 
 // reaching is what happens when you get to it, and what it's worth.
 func (s *sentences) reaching(cat *Catalog, c *DelveCard) {
-	k := c.Kind(cat)
+	k := c.kind(cat)
 	at := func(l Levels) int { return l.At(c.Level) }
 	s.tell(k.onReach, c.Level, cat.happening)
 	s.tell(k.onPast, c.Level, cat.happening)
@@ -164,7 +164,7 @@ func (k StopKind) Text(cat *Catalog, level int) string {
 		s.say(r.here != "", "%s", r.here)
 	}
 	if k.Guard != "" {
-		s.say(true, "a level %d %s guards it. Higher threat can make it a higher level", guardLevel(level), k.Guard.Kind(cat).Name)
+		s.say(true, "a level %d %s guards it. Higher threat can make it a higher level", guardLevel(level), k.Guard.kind(cat).Name)
 	}
 	found, costs := gives(k.onArrive, level, false), gives(k.onArrive, level, true)
 	s.say(found != "", "you find %s", found)

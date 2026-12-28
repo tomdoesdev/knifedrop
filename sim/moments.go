@@ -163,6 +163,8 @@ type moment struct {
 	why                   ending  // only when it's being removed
 	quiet                 bool    // the log has already said what this does
 	aura                  AuraID  // the one that's reacting
+	effect                EffectID
+	holder                Subject // owner of the effect, distinct from the target
 
 	them   Subject // the enemy it's about, or You if there isn't one
 	at     Rank    // where they are, or were
@@ -272,86 +274,85 @@ func (f *Fight) reactions(who Subject, when When) []reaction {
 	return all
 }
 
+// Broadcasts run in declaration order. Ties keep the original order of
+// grants. Resolve each source against the state left by the previous one.
 func (f *Fight) happens(who Subject, when When, m moment) {
+	m.stacks = 0 // only lifecycle hooks use a frozen stack count
 	all := f.reactions(who, when)
 	slices.SortStableFunc(all, func(a, b reaction) int { return cmp.Compare(a.part.order, b.part.order) })
 	for _, r := range all {
-		if m.stacks = f.stacksFor(who, r); m.stacks > 0 {
-			f.reacts(who, r, when, m)
-		}
+		reactionStep{when, who, r}.trigger(f, m)
 	}
 }
 
-// Removed auras keep their final stack count. Equipment and once-per-turn
-// effects instead count each source separately while it is still present.
+// Aura lifecycle hooks keep the final stack count, even after removal.
+// An earlier hook can change the equipment available to the next one.
 func (f *Fight) react(who Subject, id AuraID, when When, m moment) {
 	m.them = who
 	m.at = m.rank(f)
 	for _, handler := range f.Catalog.listeners[when][id] {
-		// Resolve equipment after any earlier part has reacted.
 		for _, r := range f.appendSources(nil, who, handler) {
-			f.reactSource(who, r, when, m)
+			reactionStep{when, who, r}.trigger(f, m)
 		}
 	}
 }
 
-// Interceptions have no saved stack count. Equipment checks its own
-// remaining stacks even when the aura was removed.
-func (f *Fight) reactSource(who Subject, r reaction, when When, m moment) {
-	if m.stacks == 0 || r.perCopy() {
-		m.stacks = f.stacksFor(who, r)
+// Modifiers, interceptions and broadcasts share one read-only check.
+// A preview can stop here without spending a once-per-turn activation.
+func (s reactionStep) prepare(f *Fight, m moment) (moment, bool) {
+	if m.stacks == 0 || s.perCopy() {
+		m.stacks = f.stacksFor(s.who, s.reaction)
 	}
-	f.reacts(who, r, when, m)
+	m = s.told(m)
+	m.holder = s.who
+	switch {
+	case m.stacks == 0:
+	case s.when == onItem && s.aura.worn && m.candidate.Num != s.worn:
+	case s.part.onceATurn && slices.Contains(f.once, s.slot()):
+	case s.part.onlyIf != nil && !s.part.onlyIf(f, s.who, m):
+	default:
+		return m, true
+	}
+	return m, false
 }
 
-func (f *Fight) reacts(who Subject, r reaction, when When, m moment) {
-	if when == onItem && r.aura.worn && m.candidate.Num != r.worn {
-		return
+func (s reactionStep) slot() reacted { return reacted{s.who, s.part.ID, s.worn} }
+
+// Commit before invoking a hook so a nested trigger cannot reuse its slot.
+func (s reactionStep) commit(f *Fight) {
+	if s.part.onceATurn {
+		f.once = append(f.once, s.slot())
 	}
-	if !f.mayReact(who, r, m) {
-		return
-	}
-	if f.history.trace != nil && r.part.rule == nil {
-		f.explain(r.told(m), Rule{When: when}, "reaction", "%s · strength %d", r.part.Name, r.told(m).amount)
-	}
-	f.inTheNameOf(who, r, when, m, func(m moment) { r.part.on[when](f, who, m) })
 }
 
-// mayReact is whether only_if and once_a_turn let it. Something that only_if stops hasn't
-// happened, so it can still happen later in the turn.
-func (f *Fight) mayReact(who Subject, r reaction, m moment) bool {
-	if !f.wouldReact(who, r, m) {
-		return false
+func (s reactionStep) trigger(f *Fight, m moment) {
+	if ready, ok := s.prepare(f, m); ok {
+		s.fire(f, ready)
 	}
-	if r.part.onceATurn {
-		f.once = append(f.once, reacted{who, r.part.ID, r.worn})
-	}
-	return true
-}
-
-// wouldReact is the same, but without counting it.
-func (f *Fight) wouldReact(who Subject, r reaction, m moment) bool {
-	if r.part.onlyIf != nil && !r.part.onlyIf(f, who, r.told(m)) {
-		return false
-	}
-	return !r.part.onceATurn || !slices.Contains(f.once, reacted{who, r.part.ID, r.worn})
 }
 
 // told is a moment, with what an aura needs to know about itself.
 func (r reaction) told(m moment) moment {
-	m.amount, m.aura, m.equipment = r.part.strength*m.stacks, r.aura.ID, r.worn
+	m.amount, m.aura, m.effect, m.equipment = r.part.strength*m.stacks, r.aura.ID, r.part.ID, r.worn
 	return m
 }
 
-// asks combines the answers by aura name, including separate equipment
-// copies. Only an accepted question consumes a once-per-turn modifier.
+// Numeric modifiers accumulate in grant order. Keep separate equipment
+// activations but combine their values under one name in the combat log.
 func (f *Fight) asks(who Subject, when When, m moment) Sum {
 	var all Sum
 	for _, r := range f.reactions(who, when) {
-		m.stacks = f.stacksFor(who, r)
-		if f.mayReact(who, r, m) {
-			all = all.with(Part{r.part.asks[when](f, who, r.told(m)), r.aura.Name})
+		s := reactionStep{when, who, r}
+		ready, ok := s.prepare(f, m)
+		if !ok {
+			continue
 		}
+		s.commit(f)
+		n := r.part.asks[when](f, who, ready)
+		if f.trace != nil && r.part.rule == nil {
+			f.explain(ready, when, "modifier", "%s · %+d", r.part.Name, n)
+		}
+		all = all.with(Part{n, r.aura.Name})
 	}
 	return all
 }
@@ -396,33 +397,48 @@ func (s reactionStep) String() string {
 	return fmt.Sprintf("%s[%s] %s (holder %d, item %d)", s.aura.ID, s.part.ID, s.when, s.who, s.worn)
 }
 
-func (f *Fight) inTheNameOf(who Subject, r reaction, when When, m moment, do func(moment)) {
-	defer f.leave(f.enterReaction(when, r.part.ID))
+// A hook runs in its own source and action scope. Preserve the outer
+// attack and the exact effect path until every nested reaction returns.
+func (s reactionStep) fire(f *Fight, m moment) {
+	s.commit(f)
+	defer f.leave(f.enterReaction(s.when, s.part.ID))
 	parent, depth := f.reactionContext, len(f.chain)
 	defer func() {
 		f.reactionContext = parent
 		f.chain = f.chain[:depth]
 	}()
-	f.chain = append(f.chain, reactionStep{when, who, r})
+	f.chain = append(f.chain, s)
 	if depth >= tooDeep {
 		path := project(f.chain, reactionStep.String)
 		panic("aura chain never stops: " + strings.Join(path, " -> "))
 	}
 	f.reactionContext = reactionContext{
-		source: source{name: string(r.aura.ID), enemy: who},
-		cause:  r.part.Name, reactsTo: m.them,
+		source: source{name: string(s.aura.ID), enemy: s.who},
+		cause:  s.part.Name, reactsTo: m.them,
 	}
-	f.withBonus(nil, func() { do(r.told(m)) })
+	if f.trace != nil && s.part.rule == nil {
+		stage := pick(slices.Contains(stoppable, s.when), "intercept", "reaction")
+		f.explain(m, s.when, stage, "%s · strength %d", s.part.Name, m.amount)
+	}
+	f.withBonus(nil, func() { s.part.on[s.when](f, s.who, m) })
 }
 
-// refuses is whether anything about an aura stops someone from having it.
+// before_applied is a read-only veto. Like a modifier it belongs to
+// the enclosing action, and cannot start another reaction of its own.
 func (f *Fight) refuses(who Subject, a Aura, stacks int) bool {
-	refused, now := false, moment{stacks: stacks, giver: f.source.enemy}
 	for i := range a.parts {
 		p := &a.parts[i]
-		if p.beforeApplied != nil && !refused {
-			f.inTheNameOf(who, reaction{aura: &a, part: p}, "before_applied", now, func(m moment) { refused = !p.beforeApplied(f, who, m) })
+		if p.beforeApplied == nil {
+			continue
+		}
+		m := reaction{aura: &a, part: p}.told(moment{stacks: stacks, giver: f.source.enemy, holder: who})
+		ok := p.beforeApplied(f, who, m)
+		if f.trace != nil {
+			f.explain(m, "before_applied", "condition", "%s · allowed %t", p.Name, ok)
+		}
+		if !ok {
+			return true
 		}
 	}
-	return refused
+	return false
 }

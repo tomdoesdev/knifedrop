@@ -23,7 +23,8 @@ type kit struct {
 	bones   map[string]look.Place
 	cards   album[string] // whole cards
 	key     []byte        // for looking one up, to use again
-	bench   *ebiten.Image // where cards are put together
+	bench   *ebiten.Image // where illustrations are masked
+	sheet   *ebiten.Image // shared source for reduced card faces
 	mirror  *ebiten.Image // where someone's drawn, for an effect that's on their own picture
 	edged   album[engraving]
 	spare   mesh                      // for whichever shape's being drawn

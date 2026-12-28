@@ -288,19 +288,18 @@ func (f *Fight) seen(who Subject) any {
 
 // fits looks for a deed that needs something this moment doesn't have.
 func (d deed) fits(k momentKind, of owner) error {
+	if err := deeds[d.name].scope(d.name, k, of); err != nil {
+		return err
+	}
 	switch {
-	case d.only != nil && !slices.Contains(d.only, of):
-		return fmt.Errorf("%s is only for %s", d.name, d.only[0])
 	case d.to == toThem && k.nobody:
 		return fmt.Errorf("%s needs an enemy, and this isn't about one", d.name)
 	case k.size == "" && slices.Contains(d.uses, bySize):
 		return fmt.Errorf("%s can't use size, because this doesn't have one", d.name)
-	case d.rises && k.when != onDeath:
-		return fmt.Errorf("%s is only for %s", d.name, onDeath)
 	case of != anAura && of != aStop && slices.Contains(d.uses, byStrength):
 		return fmt.Errorf("%s can't use n, because only an effect has a strength", d.name)
 	}
-	return nil
+	return d.checkValues(k, of)
 }
 
 // promise is a deed that can name something from a file that hasn't been read yet.
@@ -339,6 +338,9 @@ func (in *interpreter) onCard(d *definition, all []deed) []deed {
 	for _, do := range all {
 		if len(do.uses) > 0 {
 			d.fail("%s can't use %s, because that's for effects", do.name, do.uses[0])
+		}
+		if err := do.fits(momentKind{when: onUse}, aUse); err != nil {
+			d.fail("%v", err)
 		}
 		if err := do.checkNames(&in.content); err != nil {
 			d.fail("%v", err)

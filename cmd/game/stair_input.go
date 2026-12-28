@@ -11,7 +11,8 @@ import (
 )
 
 type stairScene struct {
-	*app
+	*runUI
+	scout    func(sim.Command) player.Ahead
 	stair    stairInput
 	carrying int // the card in hand, by copy number
 }
@@ -63,7 +64,7 @@ type stairSlide struct {
 
 // Compare accepted views rather than clicks. This also animates keyboard
 // picks and leaves restored games at rest, without replaying a transition.
-func (a *stairScene) beginSlide(old *player.Row) {
+func (a *stairScene) refresh(old *player.Row) {
 	a.stair = stairInput{rooms: a.stair.rooms}
 	r := a.view.Row
 	before, after := len(old.Stair.Picks), len(r.Stair.Picks)
@@ -88,7 +89,7 @@ func (a *stairScene) tick() {
 		}
 		return
 	}
-	if a.ptr.quiet || a.top() != nil || a.next != nil {
+	if a.ptr.quiet || a.top() != nil || a.busy() {
 		return
 	}
 	a.hoverStair()
@@ -150,16 +151,16 @@ func (a *stairScene) focusSlot(dir int) {
 	a.stair.focus = 0
 }
 
-// Recompute on a changed target only. beginSlide invalidates this cache
+// Recompute on a changed target only. refresh invalidates this cache
 // for every accepted edit, including equipment and fragments.
 func (a *stairScene) stairAhead() (player.Ahead, bool) {
 	r := a.view.Row
 	c, ok := r.Stair.Action(a.stair.focus, a.carrying)
-	if !ok || a.next != nil || a.stair.slide != nil {
+	if !ok || a.busy() || a.stair.slide != nil {
 		return r.Ahead, false
 	}
 	if a.stair.place != c.Place || a.stair.hand != c.Num {
-		a.stair.forecast = a.session.Scout(c)
+		a.stair.forecast = a.scout(c)
 		a.stair.place, a.stair.hand = c.Place, c.Num
 	}
 	return a.stair.forecast, true

@@ -60,3 +60,21 @@ func TestPreparedPixels(t *testing.T) {
 	_, err = Read(files, "a")
 	check.FatalIf(t, err == nil, "accepted truncated pixels")
 }
+
+// One transparent pixel means an overlay must keep drawing the scene below.
+func TestPreparedBackdrop(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, Background, 1))
+	for i := 3; i < len(img.Pix); i += 4 {
+		img.Pix[i] = 255
+	}
+	for _, alpha := range []byte{255, 254} {
+		img.Pix[len(img.Pix)-1] = alpha
+		var raw, packed bytes.Buffer
+		check.NoError(t, png.Encode(&raw, img))
+		files := fstest.MapFS{"hall.png": {Data: raw.Bytes()}}
+		check.NoError(t, Pack(&packed, files, "hall.png"))
+		got, err := Read(fstest.MapFS{"hall.rgba": {Data: packed.Bytes()}}, "hall")
+		check.NoError(t, err)
+		check.ErrorIf(t, got.Backdrop != (alpha == 255), "alpha %d gave backdrop %t", alpha, got.Backdrop)
+	}
+}

@@ -52,6 +52,7 @@ func TestBucklerTriggersOnce(t *testing.T) {
 	f, _ := cat.NewFight(1, Setup{Health: 50, MaxHealth: 50, Equipped: []CardID{"debug_shield"}}, lineUp(cat, []EnemyID{"debug_skeleton", "debug_skeleton"}))
 	for range 2 {
 		for _, e := range f.Enemies {
+			f.SetAura(e.num, AuraStack{Aura: "blinded", Stacks: 1})
 			f.miss(e.num)
 		}
 		check.FatalIf(t, f.Block != 3, "two misses granted %d block", f.Block)

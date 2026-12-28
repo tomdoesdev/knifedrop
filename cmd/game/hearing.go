@@ -166,8 +166,8 @@ func (a *ui) hearIf(yes bool, name string) {
 const aLot = 8
 
 // hearCard is a card's own sound, or how you move for it.
-func (a *app) hearCard(id sim.CardID) {
-	a.hear("cards/"+string(id), a.kit.look.Sound(a.clip(a.playing(id), 0)))
+func (a *app) hearCard(card sim.Card) {
+	a.hear("cards/"+string(card.ID), a.kit.look.Sound(a.clip(a.playing(card), 0)))
 }
 
 // hearVoice is whoever that was. Everyone who can be beaten has a sound of their own.
@@ -189,9 +189,7 @@ func (a *app) hearPrepared(e sim.Event) {
 }
 
 func (a *app) hearSwing(e sim.Event) {
-	foe := a.foe(e.Who)
-	shoots := foe != nil && len(foe.Signs) > 0 && hasSign(foe.Signs[0], sim.SignShooting)
-	a.hear(pick(shoots, "shot", "swing"))
+	a.hear(pick(e.Incoming.Ranged, "shot", "swing"))
 }
 
 // hearBlow is an attack reaching you.

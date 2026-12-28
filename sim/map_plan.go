@@ -78,7 +78,7 @@ func (m MapPlan) free(taken []bool) []int {
 // drawMap makes a new one for this level.
 func (v *delver) drawMap() {
 	d := v.Delve
-	m := d.Plan().Levels[d.Level-1].Map
+	m := d.plan().Levels[d.Level-1].Map
 	lanes := v.drawPaths(m)
 	d.Travel = Travel{Stops: []Stop{{Lane: m.Wide / 2}}}
 	at := make([]map[int]int, m.Steps) // which stop is in each lane

@@ -29,7 +29,8 @@ func TestRenderResolution(t *testing.T) {
 
 // Translucent mod art and the first frames of a panel still reveal the scene.
 func TestOnlyOpaquePanelsHideTheScene(t *testing.T) {
-	a := app{ui: ui{kit: &kit{gallery: newGallery(nil)}}}
+	a := app{}
+	a.kit = &kit{gallery: newGallery(nil)}
 	a.openDeck()
 	a.now = panelFade
 	check.ErrorIf(t, a.covered(), "can't skip a scene without an opaque backdrop")
@@ -80,7 +81,7 @@ func TestForgetScene(t *testing.T) {
 	g := &k.gallery
 	first := g.find("a")
 	g.prepare("people/departing", "keep")
-	g.coming["people/departing"].sizes()
+	g.coming["people/departing"].read()
 	delete(g.wanted, "people/departing")
 	k.retire(false)
 	g.tidy(0)
@@ -102,7 +103,8 @@ func TestFinishedRunReleasesDeck(t *testing.T) {
 	k.cards.get("hit", func() *ebiten.Image { return ebiten.NewImage(16, 16) })
 	k.retire(false)
 	check.FatalIf(t, len(k.cards.pages) != 1 || k.ready["cards/hit"] == nil, "lost deck between rooms")
-	a := &app{ui: ui{kit: &k}}
+	a := &app{}
+	a.kit = &k
 	scene := a.destination(player.View{Ending: "done"}, nil)
 	a.fliers = []flier{{}}
 	scene.tick()

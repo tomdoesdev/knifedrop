@@ -42,14 +42,42 @@ func (g *given) formula(opt *definition) *Rule {
 // Formulas and per-action checks read the same facts. Record dependencies
 // so the enclosing trigger can reject a missing event amount or strength.
 func (g *given) requireMeasure(key string) {
+	g.reject(key == "", "a measure needs a name")
 	switch key {
 	case "strength":
 		g.uses = append(g.uses, byStrength)
 	case "size":
 		g.uses = append(g.uses, bySize)
-	default:
-		g.reject(!triggerFor(onHit, nil).supports(key), "unknown measure %q", key)
 	}
+}
+
+// Validate formulas in their actual event context. A health-loss event
+// has a damage type, for example, while a draw has no such fact.
+func (k momentKind) values(of owner) []string {
+	keys := triggerFor(k.when, nil).Values
+	if of != anAura && of != aStop {
+		keys = slices.DeleteFunc(keys, func(key string) bool { return key == "strength" })
+	}
+	if k.size != "" {
+		keys = append(keys, "size")
+	}
+	if !k.nobody && !slices.Contains(keys, "target_health") {
+		keys = append(keys, targetFacts...)
+	}
+	return keys
+}
+
+func (d deed) checkValues(k momentKind, of owner) error {
+	if d.basis == "" && d.condition == "" {
+		return nil
+	}
+	t := Trigger{Values: k.values(of)}
+	for _, key := range []string{d.basis, d.condition} {
+		if key != "" && !t.supports(key) {
+			return fmt.Errorf("unknown measure %q for %s", key, k.when)
+		}
+	}
+	return nil
 }
 
 func (q quantity) resolve(f *Fight, m moment) int {
@@ -158,14 +186,32 @@ func (m *moment) remember(events []Event, cause Cause) {
 	}
 }
 
-var aimNames = map[string]string{
-	"selected": "selected enemy", "original": "original rank", "neighbours": "neighbouring enemies", "area": "target and neighbours", "behind": "all enemies behind", "next": "next enemy behind", "hit": "enemies already hit", "moved": "enemies this moved", "all": "every enemy", "ranks": "selected ranks",
+// ActionTarget describes a selection strategy. Some patterns only need
+// ranks or earlier hits, so they can run even on a trigger without aim.
+type ActionTarget struct {
+	ID         string
+	NeedsEnemy bool
+	words      string
+}
+
+var aims = []ActionTarget{
+	{"selected", true, "selected enemy"},
+	{"original", true, "original rank"},
+	{"area", true, "target and neighbours"},
+	{"neighbours", true, "neighbouring enemies"},
+	{"next", true, "next enemy behind"},
+	{"behind", true, "all enemies behind"},
+	{"hit", false, "enemies already hit"},
+	{"moved", false, "enemies this moved"},
+	{"all", false, "every enemy"},
+	{"ranks", false, "selected ranks"},
 }
 
 // aim translates a pattern into individual calls to the ordinary action.
 func (d *deed) aim(o *definition) {
 	key := o.text("target")
-	wordsForTarget, ok := aimNames[key]
+	target, ok := find(aims, func(a ActionTarget) bool { return key == a.ID })
+	wordsForTarget := target.words
 	if !ok {
 		o.fail("unknown action target %q", key)
 		return
@@ -179,7 +225,7 @@ func (d *deed) aim(o *definition) {
 		}
 		wordsForTarget = ranks.String()
 	}
-	if slices.Contains([]string{"all", "ranks", "hit", "moved"}, key) {
+	if !target.NeedsEnemy {
 		d.to = toYou
 		d.reach = ranks.size()
 	}

@@ -57,7 +57,7 @@ func (f *Fight) Predict(c Command) (Prediction, error) {
 		return Prediction{}, err
 	}
 	g := f.prediction()
-	if c.Way == Find && f.Kind(f.Hand[c.Index]).Choose.Find > 0 {
+	if c.Way == Find && f.kind(f.Hand[c.Index]).Choose.Find > 0 {
 		// Preserve upgrades on the selected cards without exposing other draws.
 		draw := slices.Clone(f.Draw)
 		for _, id := range c.Find {
@@ -77,7 +77,7 @@ func (f *Fight) immediate(c Command, g *Fight) Prediction {
 	p := Prediction{Losses: f.losses(g), Breaks: f.breakable(c.Target) && g.broke(who)}
 	if c.Kind == PlayCard {
 		card := f.Hand[c.Index]
-		p.Words = f.Kind(card).against(g.events, who, card)
+		p.Words = f.kind(card).against(g.events, who, card)
 	}
 	return p
 }

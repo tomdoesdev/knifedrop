@@ -365,13 +365,15 @@ func readingTheLog(t *testing.T) controls {
 // It opens at the end, and turns back no further than the start.
 func TestTurningBackTheLog(t *testing.T) {
 	c := readingTheLog(t)
-	hidden := len(c.history.logRows()) - logRows
+	rows := c.history.logRows()
+	hidden := len(rows) - logRows
 	check.FatalIf(t, hidden <= logWheel, "there should be more above, but there are only %d lines", hidden)
 	for _, turn := range []struct {
 		by   float64
 		want int
 	}{{0, 0}, {1, logWheel}, {1000, hidden}, {-1000, 0}} {
 		c.frame(t, input{scroll: turn.by})
+		check.ErrorIf(t, &c.history.logRows()[0] != &rows[0], "scrolling rebuilt the log")
 		check.ErrorIf(t, c.history.turned != turn.want, "after turning the wheel by %v, it's %d lines back, and not %d", turn.by, c.history.turned, turn.want)
 	}
 }
@@ -503,4 +505,47 @@ func TestCloseBeforeRedraw(t *testing.T) {
 	a.zone(zone{id: "leave", do: func() { t.Fatal("received a stale click") }})
 	a.back()
 	a.press1("leave")
+}
+
+// A scripted command can complete behind a menu. Keep the global panel,
+// but never expose a dialog targeting the room that was just left.
+func TestLeavingARoomClosesItsDialogs(t *testing.T) {
+	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}})
+	c.frame(t, input{})
+	c.click(t, "gear")
+	c.openSettings()
+	settings := c.top()
+	c.commitFight(t)
+	c.settle(t)
+	check.FatalIf(t, c.top() != settings || !c.fighting(), "lost settings during the transition")
+	c.back()
+	check.ErrorIf(t, c.top() != nil, "still showing %T from the stairs", c.top())
+}
+
+// Starting a second trial must not keep selections bound to the first
+// session, even if both happen to have matching card numbers.
+func TestLeavingARunRetiresItsControls(t *testing.T) {
+	a := newTestApp(t)
+	c := opensTests(t, a)
+	c.debug.about = 5
+	c.openLog()
+	c.wakeAt(c.title())
+	check.ErrorIf(t, c.session != nil || c.debug != nil || c.history != nil || c.runControls != nil, "still holding the old run")
+	check.ErrorIf(t, c.top() != nil || len(c.ptr.last) != 0, "old controls survived the restart")
+}
+
+// A command can change legal routes in place. Neither the old callback
+// nor the old path highlight may survive the new view before a redraw.
+func TestVisibleViewRetiresOldLayoutAndInput(t *testing.T) {
+	a := runUI{}
+	v := player.View{Row: &player.Row{}, Deck: []player.DeckCard{{Count: 3}}, Choices: []player.Choice{{Command: sim.Command{Kind: sim.TakePath, Num: 1}}}}
+	a.present(v)
+	g := a.chart(0)
+	check.FatalIf(t, g.paths[1] == nil || a.hud.deck != "3", "missing route or deck total")
+	a.zone(zone{id: "go", do: func() { t.Fatal("stale action") }})
+	v.Choices, v.Deck = nil, nil
+	a.present(v)
+	a.press1("go")
+	check.ErrorIf(t, a.chart(0).paths[1] != nil || a.hud.deck != "0", "old layout survived its view")
+	check.ErrorIf(t, a.chart(90).down <= g.down, "the chart did not resize")
 }

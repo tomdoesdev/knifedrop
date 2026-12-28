@@ -98,8 +98,13 @@ func samplePlay(cat *sim.Catalog, id sim.CardID, q question) ([]string, error) {
 // that the event log already describes with their recipients.
 func appendCalculations(lines []string, trace []sim.RuleStep) []string {
 	for _, step := range trace {
-		if step.Source == "" || step.Stage == "condition" || step.Stage == "amount" {
-			lines = append(lines, step.Detail)
+		switch step.Stage {
+		case "condition", "amount", "modifier":
+			detail := step.Detail
+			if hit := step.Action.Hit; hit > 0 {
+				detail = fmt.Sprintf("Hit #%d · %s", hit, detail)
+			}
+			lines = append(lines, detail)
 		}
 	}
 	return lines

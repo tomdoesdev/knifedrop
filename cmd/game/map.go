@@ -13,7 +13,7 @@ import (
 	"knifedrop/sim"
 )
 
-type mapScene struct{ *app }
+type mapScene struct{ *runUI }
 
 func (a *mapScene) draw(p pen) {
 	a.caves(p, true)
@@ -22,20 +22,22 @@ func (a *mapScene) draw(p pen) {
 	a.topBar(p)
 }
 
-type mapPanel struct{ *app }
+type mapPanel struct{ *runUI }
+
+func (a *mapPanel) hidesScene() bool { return a.view.Row != nil && a.kit.opaque["halls/stone"] }
 
 func (a *mapPanel) draw(p pen) {
 	if a.view.Row == nil {
 		return
 	}
-	a.everywhere("away", a.back)
+	a.everywhere("away", a.pop)
 	a.caves(p, true)
 	a.carryingNow(p)
 	a.topBar(p)
 }
 
 // carryingNow is what you'd be taking with you.
-func (a *app) carryingNow(p pen) {
+func (a *runUI) carryingNow(p pen) {
 	v := a.view
 	line := sim.Signs{{Means: "heart", N: v.Health}}
 	if v.Strains > 0 {
@@ -58,14 +60,22 @@ type chartLayout struct {
 	across, down float64 // how far apart they are
 	lanes        int
 	cave         float64 // how big each one is
+	spare        float64
+	columns      map[int]int
+	paths        map[int]*player.Choice
 }
 
 func layoutChart(m player.Map, spare float64) chartLayout {
+	columns := make(map[int]int)
 	last, lanes := 1, 1
 	for _, s := range m.Stops {
+		columns[s.Column]++
 		last, lanes = max(last, s.Column), max(lanes, s.Lane+1)
 	}
-	g := chartLayout{across: 1640 / float64(last), down: min(240, 690/float64(max(1, lanes-1))) * (690 + 2*spare) / 690, lanes: lanes}
+	g := chartLayout{
+		across: 1640 / float64(last), lanes: lanes, columns: columns, spare: spare,
+		down: min(240, 690/float64(max(1, lanes-1))) * (690 + 2*spare) / 690,
+	}
 	g.cave = min(1.1, g.across/205, g.down/205)
 	return g
 }
@@ -73,27 +83,38 @@ func layoutChart(m player.Map, spare float64) chartLayout {
 func (g chartLayout) at(m player.Map, i int) (x, y float64) {
 	s := m.Stops[i]
 	x, y = 140+g.across*float64(s.Column), 505.0
-	if alone(m, s.Column) {
+	if g.columns[s.Column] == 1 { // every route passes through this stop
 		return x, y
 	}
 	return x, y + (float64(s.Lane)-float64(g.lanes-1)/2)*g.down
 }
 
-// alone is for the start and the stairs, which every path goes through.
-func alone(m player.Map, column int) bool {
-	n := 0
-	for _, s := range m.Stops {
-		if s.Column == column {
-			n++
+// The map and its legal routes are fixed for each visible frame. A
+// taller window only changes spacing, not which stops can be selected.
+func (a *runUI) chart(spare float64) chartLayout {
+	g := &a.paths.chart
+	if g.columns == nil || g.spare != spare {
+		*g = layoutChart(a.view.Row.Map, spare)
+		g.paths = make(map[int]*player.Choice)
+		for i, c := range a.view.Choices {
+			if c.Command.Kind == sim.TakePath {
+				g.paths[c.Command.Num] = &a.view.Choices[i]
+			}
 		}
 	}
-	return n == 1
+	return *g
 }
 
-func (a *app) caves(p pen, backdrop bool) {
+func (a *runUI) caves(p pen, backdrop bool) {
 	m := a.view.Row.Map
-	g := layoutChart(m, pick(backdrop, a.spare(), 0))
-	lit := a.ways(m)
+	g := a.chart(pick(backdrop, a.spare(), 0))
+	var lit map[int]*player.Choice
+	switch panel := a.top().(type) {
+	case nil:
+		lit = g.paths
+	case *testMenu:
+		lit = panel.anyway(m)
+	}
 	a.paths.paint(p, a.view.Row, a.top(), func(q pen) {
 		if backdrop {
 			a.backdrop(q, "halls/stone", 8)
@@ -109,6 +130,7 @@ func (a *app) caves(p pen, backdrop bool) {
 // The map snapshot and whether a path can be selected determine
 // every tunnel and dash. Keep moving characters and hover targets live.
 type pathLayer struct {
+	chart              chartLayout
 	img                *ebiten.Image
 	row                *player.Row
 	transform          ebiten.GeoM
@@ -153,21 +175,7 @@ func (l *pathLayer) release() {
 	}
 }
 
-// ways is every stop you could go to now.
-func (a *app) ways(m player.Map) map[int]*player.Choice {
-	lit := map[int]*player.Choice{}
-	if tests, ok := a.top().(*testMenu); ok {
-		return tests.anyway(m)
-	}
-	for i, c := range a.view.Choices {
-		if c.Command.Kind == sim.TakePath && a.top() == nil {
-			lit[c.Command.Num] = &a.view.Choices[i]
-		}
-	}
-	return lit
-}
-
-func (a *app) tunnels(p pen, m player.Map, g chartLayout, lit map[int]*player.Choice, edge bool) {
+func (a *runUI) tunnels(p pen, m player.Map, g chartLayout, lit map[int]*player.Choice, edge bool) {
 	for i, s := range m.Stops {
 		for _, to := range s.Paths {
 			x, y := g.at(m, i)
@@ -218,7 +226,7 @@ func caveColours(open, here, past, elite bool) (edge, in, sign color.RGBA) {
 	return caveRim, caveShut, bone
 }
 
-func (a *app) cave(p pen, g chartLayout, i int, way *player.Choice) {
+func (a *runUI) cave(p pen, g chartLayout, i int, way *player.Choice) {
 	m, s := a.view.Row.Map, a.view.Row.Map.Stops[i]
 	x, y := g.at(m, i)
 	id, here, past := fmt.Sprintf("cave%d", i), i == m.From, s.Column < m.Stops[m.From].Column
@@ -245,12 +253,12 @@ func (a *app) cave(p pen, g chartLayout, i int, way *player.Choice) {
 }
 
 // eliteAt is whoever leads the fight there, standing in the mouth of the cave.
-func (a *app) eliteAt(p pen, e *player.Elite, n int) {
+func (a *runUI) eliteAt(p pen, e *player.Elite, n int) {
 	p.puppet(a.kit.puppet(string(e.Leader)), a.breathing(string(e.Leader), n), 0, 6, 132)
 }
 
 // caveName says which kind of stop it is, or which class an elite could teach you.
-func (a *app) caveName(p pen, s player.Stop, past bool) {
+func (a *runUI) caveName(p pen, s player.Stop, past bool) {
 	name, c := s.Name, faint(bone, pick(past, .4, .85))
 	if s.Elite != nil {
 		name = strings.Join(s.Elite.Classes, ", ")

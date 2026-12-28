@@ -69,12 +69,15 @@ func (f *Fight) willMiss(e Enemy) bool {
 }
 
 // miss is someone attacking you while they're Blinded, which uses some of it up.
-func (f *Fight) miss(who Subject) {
+func (f *Fight) miss(who Subject) bool {
 	m := f.about(who, 0)
-	f.stopped(who, beforeHurting)
+	if !f.stopped(who, beforeHurting) {
+		return false
+	}
 	f.tell(who, Event{Kind: EnemyMissed, Target: m.at})
 	f.happens(You, onDodge, m)
 	f.happens(who, onMiss, m)
+	return true
 }
 
 // dodgeRoom charges each attack card once, including free finishers. A multi-hit
@@ -98,7 +101,7 @@ func (f *Fight) dodgeFor() int {
 // getAway is Fleet Footwork: you get out of the way of as much of a hit as you've breath for,
 // and it returns how much that was. It stops short of filling the bar, so dodging never
 // overexerts you.
-func (f *Fight) getAway(who Subject, n int, why Sum) int {
+func (f *Fight) getAway(who Subject, move Incoming, n int, why Sum) int {
 	each := f.dodgeFor()
 	if each == 0 {
 		return 0
@@ -121,7 +124,7 @@ func (f *Fight) getAway(who Subject, n int, why Sum) int {
 	if dodged < why.total() {
 		why = nil // the attack itself will say
 	}
-	f.tell(who, Event{Kind: AttackDodged, Amount: dodged, Blocked: cost, Sum: why})
+	f.tell(who, Event{Kind: AttackDodged, Incoming: move, Amount: dodged, Blocked: cost, Sum: why})
 	return dodged
 }
 

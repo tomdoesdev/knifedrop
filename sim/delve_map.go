@@ -2,7 +2,6 @@ package sim
 
 import (
 	"cmp"
-	"maps"
 	"slices"
 )
 
@@ -52,20 +51,20 @@ type Travel struct {
 	Visit *Visit `json:"visit,omitempty"` // what it has for you
 }
 
-func (id StopID) Kind(cat *Catalog) StopKind { return lookup(cat.stops, id, "delve stop") }
+func (id StopID) kind(cat *Catalog) StopKind { return lookup(cat.stops, id, "delve stop") }
 
 func (id StopID) Known(cat *Catalog) bool { _, ok := cat.stops[id]; return ok }
 
 // Stops is everything there could be on a map.
 func (cat *Catalog) Stops() []StopKind {
-	return slices.SortedFunc(maps.Values(cat.stops), func(a, b StopKind) int { return cmp.Compare(a.ID, b.ID) })
+	return project(every(cat.stops), func(id StopID) StopKind { return id.Kind(cat) })
 }
 
-func (s Stop) Kind(cat *Catalog) StopKind {
+func (s Stop) kind(cat *Catalog) StopKind {
 	if s.ID == "" {
 		return StopKind{Name: "Way in"}
 	}
-	k := s.ID.Kind(cat)
+	k := s.ID.kind(cat)
 	k.Guard = cmp.Or(s.Guard, k.Guard)
 	return k
 }
@@ -82,8 +81,8 @@ func (d *Delve) Heading() StopKind { return d.Stops[d.To].Kind(d.Catalog) }
 // stairs, and you're already on the first path.
 func (d *Delve) line(along []Stop) {
 	d.Travel = Travel{Stops: []Stop{{}}, To: 1}
-	if len(along) == 0 || !along[len(along)-1].Kind(d.Catalog).Down {
-		along = append(slices.Clone(along), Stop{ID: d.Plan().Levels[0].Map.Down})
+	if len(along) == 0 || !along[len(along)-1].kind(d.Catalog).Down {
+		along = append(slices.Clone(along), Stop{ID: d.plan().Levels[0].Map.Down})
 	}
 	for _, s := range along {
 		n := len(d.Stops)
@@ -136,7 +135,7 @@ func (v *delver) arrive() {
 	d.Phase = Routing
 	v.happen(k.onArrive, d.Level, passing{from: k.Name})
 	if len(k.OneOf) > 0 {
-		k = pickOne(v.luck(), k.OneOf).Kind(v.Catalog)
+		k = pickOne(v.luck(), k.OneOf).kind(v.Catalog)
 		v.emit(Event{Kind: StopReached, Name: k.Name})
 		v.happen(k.onArrive, d.Level, passing{from: k.Name})
 	}
@@ -169,7 +168,7 @@ func (v *delver) leaveLevel() {
 	v.descend()
 }
 
-func (d *Delve) LastLevel() bool { return d.Level == len(d.Plan().Levels) }
+func (d *Delve) LastLevel() bool { return d.Level == len(d.plan().Levels) }
 
 // guarded is whether someone guards the stop you're on your way to. They're in the last
 // place on the board.

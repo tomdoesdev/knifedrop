@@ -78,7 +78,7 @@ func (f *flare) spark(from look.Point) {
 func (f flare) over(now float64) bool { return now-f.since > max(f.Takes, f.Sparks.Takes) }
 
 // flaring is every effect there is now, in front of everyone.
-func (a *app) flaring(p pen) {
+func (a *playfield) flaring(p pen) {
 	for _, f := range a.flares {
 		if since := a.now - f.since; since >= 0 {
 			if !f.Skin {
@@ -90,7 +90,7 @@ func (a *app) flaring(p pen) {
 }
 
 // following moves a picture along with whoever it's on. They could be on their way back from hitting someone.
-func (a *app) following(p pen, f flare) pen {
+func (a *playfield) following(p pen, f flare) pen {
 	if on := a.people[f.on]; f.Picture != "" && on != nil {
 		return p.to(on.x+on.lunge-f.stood, 0)
 	}
@@ -219,7 +219,7 @@ func (a *app) struckBy(e sim.Event) string {
 	if e.Card.ID == "" {
 		return ""
 	}
-	return a.kit.look.Shown(a.playing(e.Card.ID), max(0, e.Swing-1)).Target
+	return a.kit.look.Shown(a.playing(e.Card), max(0, e.Swing-1)).Target
 }
 
 func reactionOf(action sim.Action) uint32 {
@@ -233,15 +233,15 @@ func reactionOf(action sim.Action) uint32 {
 // jumps from the same hit goes at once.
 func (p *planner) untilNext(hit sim.Event) float64 {
 	a := p.app
-	if len(p.rest) == 0 || p.rest[0].Kind != sim.EnemyHurt {
+	if p.next == nil || p.next.Kind != sim.EnemyHurt {
 		return 170
 	}
-	next := p.rest[0].Cause
+	next := p.next.Cause
 	if _, ok := a.kit.look.Hurts(next.ID); !ok {
 		return 170
 	}
 	// Two copies can react to the same blow. Group contacts by the
 	// invocation that produced them, even when their Lua names match.
-	same := reactionOf(hit.Action) == reactionOf(p.rest[0].Action)
+	same := reactionOf(hit.Action) == reactionOf(p.next.Action)
 	return pick(same, 0.0, 60)
 }

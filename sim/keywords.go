@@ -188,10 +188,10 @@ func (in *interpreter) checkRewording(id EffectID, r rewording) error {
 	return nil
 }
 
-// Kind resolves live keyword changes and discounts on a copy. Removal
+// kind resolves live keyword changes and discounts on a copy. Removal
 // wins over addition, and the first play_as grant supplies the action.
-func (f *Fight) Kind(card Card) CardKind {
-	k := card.Kind(f.Catalog)
+func (f *Fight) kind(card Card) CardKind {
+	k := card.kind(f.Catalog)
 	if card.Cheaper > 0 {
 		k.Cost = max(k.leastCost(), k.Cost-card.Cheaper)
 	}
@@ -200,7 +200,7 @@ func (f *Fight) Kind(card Card) CardKind {
 		switch {
 		case !r.covers(card.ID, k):
 		case r.play != "":
-			k.borrowAction(r.play.Kind(f.Catalog))
+			k.borrowAction(r.play.kind(f.Catalog))
 			taken = append(taken, Unplayable)
 		case r.takes:
 			taken = append(taken, r.word)
@@ -245,7 +245,7 @@ func (f *Fight) rewordings() []rewording {
 }
 
 // HasKeyword says whether a card has one now, with your effects counted.
-func (f *Fight) HasKeyword(card Card, w Keyword) bool { return f.Kind(card).Has(w) }
+func (f *Fight) HasKeyword(card Card, w Keyword) bool { return f.kind(card).Has(w) }
 
 // Words is what the card does. Its keywords aren't in there, because a client shows them apart.
 func (c CardKind) Words() Description {

@@ -15,7 +15,8 @@ const lookRound = 500.0
 
 type walkScene struct {
 	roomScene
-	at int
+	at          int
+	onlyPassing func(player.View) bool
 }
 
 // Each step is a new room, even if the two views have the same phase.
@@ -23,7 +24,7 @@ func (a *app) walkTo(at int, from scene) *walkScene {
 	if here, ok := from.(*walkScene); ok && here.at == at {
 		return here
 	}
-	return &walkScene{roomScene{app: a}, at}
+	return &walkScene{roomScene{runUI: &a.runUI}, at, a.onlyPassing}
 }
 
 func (a *walkScene) arrivedHere() {
@@ -81,7 +82,7 @@ func (a *roomScene) walkIn(x float64) {
 }
 
 // standAt is you, somewhere that isn't a fight.
-func (a *app) standAt(p pen, x float64) {
+func (a *runUI) standAt(p pen, x float64) {
 	you := a.you()
 	p.actor(you, floor, strolling, a.now)
 	v := a.view
@@ -114,7 +115,7 @@ func (a *walkScene) strip(p pen) {
 }
 
 // offer is a big button along the bottom. It says how wide it was.
-func (a *app) offer(p pen, x float64, id string, line sim.Signs, main bool, do func(), t func() *tip) float64 {
+func (a *runUI) offer(p pen, x float64, id string, line sim.Signs, main bool, do func(), t func() *tip) float64 {
 	const tall, size = 112.0, 56.0
 	y := 890 + a.spare()
 	w := a.kit.signsWidth(line, size) + 86
@@ -130,7 +131,7 @@ func (a *app) offer(p pen, x float64, id string, line sim.Signs, main bool, do f
 
 // goOn advances once per visible stop after its dwell, including after reload.
 func (a *walkScene) goOn() {
-	if a.next != nil || a.fade != nil || a.top() != nil || a.now-a.since < lookRound || !a.onlyPassing(a.view) {
+	if a.busy() || a.fade != nil || a.top() != nil || a.now-a.since < lookRound || !a.onlyPassing(a.view) {
 		return
 	}
 	a.do(sim.Command{Kind: sim.WalkOn})

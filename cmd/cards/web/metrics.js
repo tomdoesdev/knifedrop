@@ -4,43 +4,46 @@ import { make } from "./make.js";
 import { choice, picker, segments } from "./picker.js";
 import { comparisons, conditionWords, measure } from "./rule-text.js";
 import { values } from "./hints.js";
-import { ranks } from "./deeds.js";
 
-const sources = [
-  ["has", "Has aura", "Check whether you, the target, any enemy or all targets have a status."],
-  ["offensive", "Has offensive aura", "Check for any aura marked Offensive or Both."],
-  ["defensive", "Has defensive aura", "Check for any aura marked Defensive or Both."],
-  ["stacks", "Status stacks", "Count a status on a combatant or across all enemies."],
-  ["lost", "Health lost by rank", "Count actual health lost this turn by the current occupant."],
-  ["health", "Health by rank", "Read the current occupant’s remaining health."],
-];
-const byRank = ranks.map(n => [String(n), "Rank " + n, "Use whoever occupies this rank when the action resolves."]);
-const holders = [
-  ["you", "You", "Check the player."],
-  ["target", "Selected enemy", "Check the enemy this action or trigger is about."],
-  ["any", "Any enemy", "At least one enemy in the line must have the aura."],
-  ["all", "Every enemy", "All targets in the line must have the aura. Waiting enemies do not count."],
-];
-const subjects = [["you", "You"], ["target", "Selected enemy"], ["all", "All enemies"], ...byRank];
+const sources = {
+  has: ["Has aura", "Check whether you, the target, any enemy or all targets have a status."],
+  offensive: ["Has offensive aura", "Check for any aura marked Offensive or Both."],
+  defensive: ["Has defensive aura", "Check for any aura marked Defensive or Both."],
+  stacks: ["Status stacks", "Count a status on a combatant or across all enemies."],
+  lost: ["Health lost by rank", "Count actual health lost this turn by the current occupant."],
+  health: ["Health by rank", "Read the current occupant’s remaining health."],
+};
+const holders = {
+  you: ["You", "Check the player."],
+  target: ["Selected enemy", "Check the enemy this action or trigger is about."],
+  any: ["Any enemy", "At least one enemy in the line must have the aura."],
+  all: ["Every enemy", "All targets in the line must have the aura. Waiting enemies do not count."],
+};
 
 export const available = (keys, key) => keys.includes(key) ||
   (key.includes(":") && (key.split(":")[1] !== "target" || keys.includes("target_health")));
 
-export function metricFields(label, choices, current, auras, update, target) {
+// Subject and status requirements come from the same metric definitions
+// that validate Lua. Here we supply labels and preserve valid selections.
+export function metricFields(label, choices, current, auras, update, target, metrics) {
   const [kind, who, id] = current.split(":");
-  const options = sources.map(([key, name, says]) => ({ id: key + ":", name, says, group: "By subject" }));
+  const subjects = k => metrics[k].Subjects.filter(key => target || key !== "target");
+  const options = Object.keys(metrics).filter(k => !metrics[k].Aura || auras.length).map(k => {
+    const [name, says] = sources[k] ?? [measure(k)];
+    return { id: k + ":", name, says, group: "By subject" };
+  });
   const basis = picker(label, [...choices, ...options], who ? kind + ":" : current, key => {
-    if (key === "has:" || key === "stacks:") {
-      const subject = who && ["you","target","all"].includes(who) ? who : target ? "target" : "you";
-      const initial = key === "has:" ? "burning" : "bleeding";
-      update(key + subject + ":" + (id ?? auras.find(a => a.id === initial)?.id ?? auras[0].id));
-    }
-    else if (key === "offensive:" || key === "defensive:") update(key + (target ? "target" : "you"));
-    else update(key.endsWith(":") ? key + "1" : key);
+    if (!key.endsWith(":")) return update(key);
+    const measure = key.slice(0, -1);
+    const allowed = subjects(measure);
+    const subject = allowed.includes(who) ? who : target && allowed.includes("you") ? "target" : allowed[0];
+    // Preserve the starter examples when the workspace contains them.
+    const initial = measure === "has" ? "burning" : "bleeding";
+    const aura = metrics[measure].Aura ? ":" + (id ?? auras.find(a => a.id === initial)?.id ?? auras[0].id) : "";
+    update(key + subject + aura);
   });
   if (!who) return basis;
-  const groups = { has:holders, offensive:holders, defensive:holders, stacks:subjects };
-  const scope = (groups[kind] ?? byRank).filter(([key]) => target || key !== "target");
+  const scope = subjects(kind).map(key => [key, ...(holders[key] ?? ["Rank " + key, "Use the occupant of this rank."])]);
   return make("div", { class: "metric-fields" }, basis,
     choice(isFlag(current) ? "Who" : "Whose", scope, who, next => update([kind, next, id].filter(Boolean).join(":"))),
     id ? picker(kind === "has" ? "Aura" : "Count status", auras, id, next => update(kind + ":" + who + ":" + next)) : "");
@@ -55,20 +58,16 @@ export function presence(value, op, n, update) {
   return segments("Is this true?", [[1,"Yes"],[0,"No"]], n, update);
 }
 
-const common = ["one","health","missing","block","exertion","spent","room","hand","enemies","attacks","hits","plays","lost","enemy_loss","previous_spent","previous_end","previous_lost","previous_enemy_loss","last_action_lost","last_action_enemy_loss","fight_lost","fight_enemy_loss","fight_spent","round"];
 const arithmetic = ["value","divide","round_up","add","minimum","cap"];
 
 // Flat amounts stay a single field. Advanced arithmetic appears only when
 // a designer chooses a variable, and the original amount becomes its factor.
 export function scaling(when, target, settings, forms, set, rawAmount, id, quantity) {
-  const keys = [...common];
-  if (when) keys.unshift("strength");
-  if (when && forms.hooks[when]?.Size) keys.unshift("size");
-  if (target) keys.push("target_health","target_loss");
+  const keys = (when ? forms.hooks[when] : forms.options.Use).Values;
   const options = keys.map(id => ({ id, name: measure(id), says: values[id] }));
   const choices = [{ id: "", name: "Fixed amount" }, ...options];
   const basis = metricFields("Amount based on", choices, settings.value || "", forms.auraChoices(),
-    v => set(o => { if (v) o.value = v; else for (const k of arithmetic) delete o[k]; }, rawAmount), target);
+    v => set(o => { if (v) o.value = v; else for (const k of arithmetic) delete o[k]; }, rawAmount), target, forms.options.Metrics);
   const number = (label, key, min, value, max = 10000) => make("label", { class: "rule-field" }, label,
     make("input", { type: "number", min, max, value: settings[key] ?? value,
       oninput: e => set(o => { o[key] = Number(e.target.value); }, null, false, id + key) }));
@@ -90,7 +89,7 @@ export function scaling(when, target, settings, forms, set, rawAmount, id, quant
         o.threshold = 1;
       }
       o.check = v;
-    }), target);
+    }), target, forms.options.Metrics);
   const alternative = settings.instead != null;
   const label = settings.check && conditionWords(settings.check,settings.op,settings.threshold);
   const condition = make("details", { class:"scale", open:!!settings.check },

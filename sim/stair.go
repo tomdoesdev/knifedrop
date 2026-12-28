@@ -82,7 +82,7 @@ func (p Selection) index(num int) int {
 func (p Selection) Cost(cat *Catalog) int {
 	cost := 1
 	for _, c := range p.Hand {
-		if c.Kind(cat).Kind == Monsters {
+		if c.kind(cat).Kind == Monsters {
 			cost += cat.HoldCost(c)
 		}
 	}
@@ -132,7 +132,7 @@ func (d *Delve) checkSpend(c SlotPick) error {
 	if j < 0 || c.Kind == SelectSlot {
 		return ErrNoSuchCard
 	}
-	return invalidIf(c.Kind == ForceSlot && p.Hand[j].Kind(d.Catalog).Kind != Monsters, "you can only force a locked card with a monster")
+	return invalidIf(c.Kind == ForceSlot && p.Hand[j].kind(d.Catalog).Kind != Monsters, "you can only force a locked card with a monster")
 }
 
 // Run.Legal filters these candidates through exactly the same checks as
@@ -169,7 +169,7 @@ func (d *Delve) checkStairSave(fighting bool) error {
 	if s.Shape.Validate() != nil || len(d.Hand) > StairHand {
 		return errStairSave
 	}
-	if fighting && (d.Phase != Walking || d.At < 0 || d.At >= len(d.Row) || d.Row[d.At] == nil || !d.Row[d.At].Kind(d.Catalog).fights()) {
+	if fighting && (d.Phase != Walking || d.At < 0 || d.At >= len(d.Row) || d.Row[d.At] == nil || !d.Row[d.At].kind(d.Catalog).fights()) {
 		return errStairSave
 	}
 	if err := d.checkStairCards(); err != nil {

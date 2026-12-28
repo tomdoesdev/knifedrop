@@ -44,6 +44,9 @@ func (c Chain) done(played []CardID) int {
 func (f *Fight) Chains() []ChainOn {
 	return collect(f.Catalog.chains, func(c Chain) (ChainOn, bool) {
 		n := c.done(f.played)
+		if n > 0 {
+			c = c.copy()
+		}
 		return ChainOn{c, n}, n > 0
 	})
 }
@@ -55,7 +58,7 @@ func (f *Fight) Continues(card Card) bool {
 
 // follow moves your chains along, once you've played a card. Equipment never breaks one.
 func (f *Fight) follow(card Card) {
-	if card.Kind(f.Catalog).Item() {
+	if card.kind(f.Catalog).Item() {
 		return
 	}
 	on := f.Chains()
@@ -113,4 +116,4 @@ func (f *Fight) endChains() {
 }
 
 // Fleeting is whether a chain earned you it, so it's gone when your turn ends.
-func (c Card) Fleeting(cat *Catalog) bool { return c.Kind(cat).earned }
+func (c Card) Fleeting(cat *Catalog) bool { return c.kind(cat).earned }

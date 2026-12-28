@@ -46,13 +46,13 @@ func (b Board) checkForks(cat *Catalog, row []*DelveCard, links [][]int, r int) 
 
 func (b Board) validFork(cat *Catalog, row []*DelveCard, link []int, i int) bool {
 	next := b.Wide * (b.floorOf(i) + 1)
-	kind := row[i].Kind(cat).Opens
+	kind := row[i].kind(cat).Opens
 	seen := make([]bool, b.Wide)
 	for _, j := range link {
 		if j < 0 || j >= b.Wide || seen[j] {
 			return false
 		}
-		if kind != "" && row[next+j].Kind(cat).Kind != kind {
+		if kind != "" && row[next+j].kind(cat).Kind != kind {
 			return false
 		}
 		seen[j] = true
@@ -63,7 +63,7 @@ func (b Board) validFork(cat *Catalog, row []*DelveCard, link []int, i int) bool
 // ValidStairDeck also applies to scripted draws and saved decks, which
 // bypass the Lua level checks.
 func (cat *Catalog) ValidStairDeck(deck []*DelveCard) bool {
-	return !slices.ContainsFunc(deck, func(c *DelveCard) bool { return c == nil || c.Fixed || !c.Kind(cat).dealable() })
+	return !slices.ContainsFunc(deck, func(c *DelveCard) bool { return c == nil || c.Fixed || !c.kind(cat).dealable() })
 }
 
 // ValidStairCards checks loose cards in exact hands and rows.
@@ -75,7 +75,7 @@ func stairCard(cat *Catalog, c *DelveCard) bool {
 	if c == nil || c.Fixed {
 		return false
 	}
-	k := c.Kind(cat)
+	k := c.kind(cat)
 	return k.Kind == Treasure || k.dealable()
 }
 
@@ -125,7 +125,7 @@ func (v *delver) stairCopy(c *DelveCard) *DelveCard {
 // Freeze visible teams for the whole deal. More alert changes the roles in
 // the next deal rather than silently enlarging an already previewed fight.
 func (v *delver) stairTeam(c *DelveCard) {
-	if c.Kind(v.Catalog).Kind != Monsters {
+	if c.kind(v.Catalog).Kind != Monsters {
 		return
 	}
 	// Retained monsters only pay for levels gained outside alert upgrades.
@@ -133,8 +133,8 @@ func (v *delver) stairTeam(c *DelveCard) {
 		c.Level += more
 		c.Free += more
 	}
-	teams := c.Kind(v.Catalog).Teams
-	c.Band = teams[min(v.Delve.Alert/2, len(teams)-1)]
+	teams := c.kind(v.Catalog).Teams
+	c.Band = slices.Clone(teams[min(v.Delve.Alert/2, len(teams)-1)])
 }
 
 func (v *delver) startStair() {
@@ -158,7 +158,7 @@ func (v *delver) dealStair() {
 	d := v.Delve
 	v.startStair()
 	for len(d.Hand) < StairHand {
-		monster := len(d.Hand) > 0 && d.Hand[0].Kind(v.Catalog).Kind != Monsters
+		monster := len(d.Hand) > 0 && d.Hand[0].kind(v.Catalog).Kind != Monsters
 		c := v.drawSlot(func(k DelveCardKind) bool { return (k.Kind == Monsters) == monster })
 		d.Hand = append(d.Hand, c)
 	}
@@ -176,7 +176,7 @@ func (v *delver) dealStair() {
 // stay available for later threat tiers. Never reroll until a match appears.
 func (v *delver) drawSlot(want func(DelveCardKind) bool) *DelveCard {
 	d := v.Delve
-	eligible := func(c *DelveCard) bool { return c.Kind(v.Catalog).Appears(d.Seen) && want(c.Kind(v.Catalog)) }
+	eligible := func(c *DelveCard) bool { return c.kind(v.Catalog).Appears(d.Seen) && want(c.kind(v.Catalog)) }
 	i := slices.IndexFunc(d.Deck, eligible)
 	if i < 0 {
 		d.refill()
@@ -208,8 +208,8 @@ func (v *delver) dealRow(need DelveKind) DelveKind {
 			panic("dungeon deck cannot satisfy stair links")
 		}
 		row = append(row, c)
-		if c.Kind(v.Catalog).Opens != "" {
-			next = c.Kind(v.Catalog).Opens
+		if c.kind(v.Catalog).Opens != "" {
+			next = c.kind(v.Catalog).Opens
 		}
 	}
 	shuffled(v.luck(), row)
@@ -225,12 +225,12 @@ func (d *Delve) forks(r int, luck *rand.Rand) [][]int {
 	used := make([]bool, b.Wide)
 	out := make([][]int, b.Wide)
 	slices.SortStableFunc(row, func(i, j int) int {
-		return oneIf(d.Row[j].Kind(d.Catalog).Opens != "") - oneIf(d.Row[i].Kind(d.Catalog).Opens != "")
+		return oneIf(d.Row[j].kind(d.Catalog).Opens != "") - oneIf(d.Row[i].kind(d.Catalog).Opens != "")
 	})
 	for _, i := range row {
 		candidates := luck.Perm(b.Wide)
-		kind := d.Row[i].Kind(d.Catalog).Opens
-		candidates = slices.DeleteFunc(candidates, func(j int) bool { return kind != "" && d.Row[(r+1)*b.Wide+j].Kind(d.Catalog).Kind != kind })
+		kind := d.Row[i].kind(d.Catalog).Opens
+		candidates = slices.DeleteFunc(candidates, func(j int) bool { return kind != "" && d.Row[(r+1)*b.Wide+j].kind(d.Catalog).Kind != kind })
 		k := slices.IndexFunc(candidates, func(j int) bool { return !used[j] })
 		candidates[0], candidates[k] = candidates[k], candidates[0]
 		used[candidates[0]] = true

@@ -14,25 +14,27 @@ func gearCount(v player.View) string {
 
 // gearButton stays outside the fan of board cards even on a full board. It has a star on it if you
 // have enough spares to merge.
-func (a *app) gearButton(p pen) {
+func (a *runUI) gearButton(p pen) {
 	x, y := 22., 942+a.spare()
 	p.notched(x-4, y-4, 236, 110, 16, ridge)
 	p.notched(x, y, 228, 102, 14, pick(a.hot("gear"), slate, ink))
 	p.write(bold, 30, x+114, y+32, lamp, middle, "Equipment")
-	p.fitted(label, 22, x+114, y+71, 204, bone, middle, gearCount(a.view))
+	p.fitted(label, 22, x+114, y+71, 204, bone, middle, a.hud.gear)
 	more := ""
 	if a.view.CanMerge {
 		more = "You have enough spare copies to give something another star."
 		p.dot(x+220, y+8, 21, ink)
 		p.symbol(sim.SignStar, x+220, y+8, 30, lamp)
 	}
-	a.zone(zone{id: "gear", x: x, y: y, w: 228, h: 102, do: func() { a.push(&loadoutPanel{app: a}) }, tip: saying("Starting equipment", "Choose equipment to start every fight with. The rest stays in your deck.", more)})
+	a.zone(zone{id: "gear", x: x, y: y, w: 228, h: 102, do: func() { a.push(&loadoutPanel{runUI: a}) }, tip: saying("Starting equipment", "Choose equipment to start every fight with. The rest stays in your deck.", more)})
 }
 
 type loadoutPanel struct {
-	*app
+	*runUI
 	gearPage int
 }
+
+func (a *loadoutPanel) hidesScene() bool { return a.kit.opaque["halls/stone"] }
 
 // loadout is every piece you have, and how close it is to its next star. Paging leaves the active slots
 // visible while browsing even a large collection.
@@ -41,7 +43,7 @@ func (a *loadoutPanel) draw(p pen) {
 	a.backdrop(p, "halls/stone", 8)
 	a.veil(p, faint(ink, .68))
 	p.write(bold, 48, 110, 96, lamp, left, "Starting equipment")
-	p.write(label, 32, 1810, 96, bone, right, gearCount(v))
+	p.write(label, 32, 1810, 96, bone, right, a.hud.gear)
 	p.write(label, 27, 110, 159, bone, left, "You start every fight with these. Click one to put it back in your deck.")
 	a.slots(p)
 	p.write(bold, 32, 110, 560, lamp, left, "In your deck")
@@ -49,7 +51,7 @@ func (a *loadoutPanel) draw(p pen) {
 		p.write(label, 26, 360, 560, bone, left, pick(len(v.Equipped) < v.Slots, "Click one to equip it. You can also draw and play it in a fight.", "You have no free slot. You can still draw and play these in a fight."))
 	}
 	a.packPage(p)
-	a.bigButton(p, "done", 1610, 984, sim.SignStarting, "Done", true, a.back)
+	a.bigButton(p, "done", 1610, 984, sim.SignStarting, "Done", true, a.pop)
 }
 
 // slots are drawn closer together, and smaller, once there are too many to fit.
@@ -116,7 +118,7 @@ func (a *loadoutPanel) copies(p pen, id string, c player.Card, x, y float64) {
 }
 
 type grantPanel struct {
-	*app
+	*runUI
 	gearChoice player.Card
 	use        sim.Command
 }
@@ -131,5 +133,5 @@ func (a *grantPanel) draw(p pen) {
 	a.gridCard(p, "grant", deckFace(*c.Grant), 960, 218, 1.32, 1, saying(c.Grant.Name, c.Grant.Text), nil)
 	p.write(label, 29, 960, 694, bone, middle, fmt.Sprintf("Charges left: %d. Use 1 charge to get this card.", c.Uses))
 	a.bigButton(p, "activate", 960, 806, sim.SignQuickly, "Use", true, func() { a.pop(); a.do(a.use) })
-	a.bigButton(p, "cancelGear", 960, 967, sim.SignNo, "Cancel", false, a.back)
+	a.bigButton(p, "cancelGear", 960, 967, sim.SignNo, "Cancel", false, a.pop)
 }

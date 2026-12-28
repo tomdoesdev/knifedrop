@@ -39,21 +39,11 @@ func (a *app) act(who sim.Subject, clip string) {
 	}
 }
 
-// aimedCard is whoever you're about to hit, or you if you aren't aiming at anyone.
-func (a *app) aimedCard(at sim.Rank) sim.Subject {
-	for _, foe := range a.view.Enemies {
-		if foe.At == at && a.people[foe.Num] != nil {
-			return foe.Num
-		}
-	}
-	return sim.You
-}
-
 // showDiscarded sends the rest of your hand away, apart from what you're keeping.
 func (a *app) showDiscarded(sim.Event) {
-	for _, s := range a.sprites {
+	for _, s := range a.activeHand() {
 		if s.card != nil && !s.card.Stays() {
-			s.send(a, discX, pilesY+a.spare(), .12)
+			s.send(&a.playfield, discX, pilesY+a.spare(), .12)
 		}
 	}
 }
@@ -65,9 +55,9 @@ func (a *app) throwCard(num int, x, y, k float64) {
 	if i < 0 {
 		return
 	}
-	for _, s := range a.sprites {
+	for _, s := range a.activeHand() {
 		if s.matches(a.view.Hand[i]) {
-			s.send(a, x, y, k)
+			s.send(&a.playfield, x, y, k)
 			break
 		}
 	}
@@ -86,16 +76,20 @@ func (a *app) showOverexerted(sim.Event) {
 	a.riseOver(sim.You, 74, sim.Sign{Means: sim.SignOverexerts})
 }
 
-func (a *app) lose(e *player.Enemy, amount int) {
-	if e != nil {
-		e.Health = max(0, e.Health-amount)
+// Keep the display at this beat even when later reactions in the
+// command have already healed the same character.
+func (a *app) showHealth(e sim.Event) {
+	if e.Who == sim.You {
+		a.view.Health = e.After.Health
+	} else if foe := a.foe(e.Who); foe != nil {
+		foe.Health = e.After.Health
 	}
 }
 
 // Apply visible damage only after the projectile or melee swing arrives.
 func (a *app) showHurt(e sim.Event) {
 	a.hurt(e.Who)
-	a.lose(a.foe(e.Who), e.Amount)
+	a.showHealth(e)
 	a.riseOver(e.Who, 46+min(34, float64(e.Amount)*2), sim.Sign{Means: sim.SignDamaging, N: e.Amount})
 	a.shake += min(20, 3+float64(e.Amount))
 }
@@ -112,11 +106,7 @@ func (a *app) showAuraHurt(e sim.Event) {
 	a.flareOn(effect.ID, e.Who)
 	a.hurt(e.Who)
 	a.riseOver(e.Who, 48, sim.Sign{Means: sim.SignHurting, N: e.Amount})
-	if e.Who == sim.You {
-		a.view.Health -= e.Amount
-		return
-	}
-	a.lose(a.foe(e.Who), e.Amount)
+	a.showHealth(e)
 }
 
 // Clear combat indicators when the death clip starts. The body stays on stage until it finishes.
@@ -155,9 +145,7 @@ func (a *app) showMissed(e sim.Event) {
 func (a *app) showMended(e sim.Event) {
 	a.moment("healed", e.Who)
 	a.riseOver(e.Who, 46, sim.Sign{Means: sim.SignHealing, N: e.Amount, Plus: true})
-	if foe := a.foe(e.Who); foe != nil {
-		foe.Health = min(foe.MaxHealth, foe.Health+e.Amount)
-	}
+	a.showHealth(e)
 }
 
 func (a *app) showMoved(e sim.Event) {
@@ -185,8 +173,7 @@ func (a *app) showJoined(e sim.Event) {
 // Block is spent on impact, even if it stops all damage.
 func (a *app) takeBlow(e sim.Event, target string) {
 	a.hearBlow(e.Amount)
-	a.view.Block = max(0, a.view.Block-e.Blocked)
-	a.view.KeptBlock = min(a.view.KeptBlock, a.view.Block) // the rest of it goes first
+	a.view.Block, a.view.KeptBlock = e.After.Block, e.After.KeptBlock
 	if e.Amount == 0 {
 		a.act(sim.You, "block")
 		a.moment("blocked", sim.You)
@@ -194,7 +181,7 @@ func (a *app) takeBlow(e sim.Event, target string) {
 		a.shake += 4
 		return
 	}
-	a.view.Health -= e.Amount
+	a.view.Health = e.After.Health
 	a.view.Loses = max(0, a.view.Loses-e.Amount)
 	a.flareOn(target, sim.You)
 	a.hurt(sim.You)
@@ -204,13 +191,13 @@ func (a *app) takeBlow(e sim.Event, target string) {
 }
 
 func (a *app) showBlock(e sim.Event) {
-	a.view.Block += e.Amount
+	a.view.Block, a.view.KeptBlock = e.After.Block, e.After.KeptBlock
 	a.moment("block", sim.You)
 	a.riseOver(sim.You, 48, sim.Sign{Means: sim.SignBlocking, N: e.Amount, Plus: true})
 }
 
 func (a *app) showHealed(e sim.Event) {
-	a.view.Health = min(a.view.MaxHealth, a.view.Health+e.Amount)
+	a.view.Health = e.After.Health
 	a.moment("healed", sim.You)
 	a.riseOver(sim.You, 50, sim.Sign{Means: sim.SignHealing, N: e.Amount, Plus: true})
 }
@@ -259,6 +246,6 @@ func (a *app) showRested(sim.Event) {
 
 func (a *app) showWounded(e sim.Event) {
 	a.hurt(sim.You)
-	a.view.Health -= e.Amount
+	a.view.Health = e.After.Health
 	a.riseOver(sim.You, 50, sim.Sign{Means: sim.SignHurting, N: e.Amount})
 }

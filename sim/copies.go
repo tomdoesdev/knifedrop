@@ -34,7 +34,7 @@ func (p *Person) SparesOf(id CardID) int {
 
 // piece is where the copy of some equipment in your deck is, or -1.
 func (p *Person) piece(id CardID) int {
-	return slices.IndexFunc(p.Cards, func(c Card) bool { return c.ID == id && c.Kind(p.Catalog).Item() })
+	return slices.IndexFunc(p.Cards, func(c Card) bool { return c.ID == id && c.kind(p.Catalog).Item() })
 }
 
 // stow moves every extra copy of a piece out of your deck. It keeps the one you're wearing.
@@ -44,7 +44,7 @@ func (p *Person) stow() {
 		seen[c.ID] = true
 	}
 	p.Cards = slices.DeleteFunc(p.Cards, func(c Card) bool {
-		if !c.Kind(p.Catalog).Item() || slices.Contains(p.Worn, c.Num) {
+		if !c.kind(p.Catalog).Item() || slices.Contains(p.Worn, c.Num) {
 			return false
 		}
 		if seen[c.ID] {
@@ -90,7 +90,7 @@ func (l Loot) CopiesOf(p *Person, id CardID) int {
 func (l Loot) enough(p *Person, id CardID) bool { return l.CopiesOf(p, id) >= l.merged(MostStars) }
 
 func (r *Run) canMerge(c Card) error {
-	need := r.Delve.Plan().Loot.ToMerge(c)
+	need := r.Delve.plan().Loot.ToMerge(c)
 	switch {
 	case need == 0:
 		return ErrFinished
@@ -104,7 +104,7 @@ func (r *Run) canMerge(c Card) error {
 func (r *Run) merge(c gearInput) {
 	i := r.ownCard(c.Num)
 	card := r.Cards[i]
-	r.drop(slices.Repeat([]CardID{card.ID}, r.Delve.Plan().Loot.ToMerge(card)))
+	r.drop(slices.Repeat([]CardID{card.ID}, r.Delve.plan().Loot.ToMerge(card)))
 	r.Cards = slices.Clone(r.Cards) // the last fight's copies share it
 	r.Cards[i].Upgrades++
 	r.emit(starred(r.Catalog, r.Cards[i]))
@@ -120,7 +120,7 @@ func starred(cat *Catalog, c Card) Event {
 // aren't enough others. "owned" is the chance of that, in percent. It never offers a copy you
 // couldn't use.
 func (v *delver) pieces(n, owned int) []CardID {
-	loot := v.Delve.Plan().Loot
+	loot := v.Delve.plan().Loot
 	var yours, others []CardID
 	for _, id := range loot.Finds {
 		switch {
@@ -151,7 +151,7 @@ func (v *delver) findItems(n int) {
 func (v *delver) dealItems() {
 	d := v.Delve
 	for len(d.Found) > 0 && d.Found[0].undealt() {
-		loot := d.Plan().Loot
+		loot := d.plan().Loot
 		if d.Found[0].Cards = v.pieces(loot.Choices, loot.Owned); len(d.Found[0].Cards) > 0 {
 			return
 		}
@@ -163,7 +163,7 @@ func (v *delver) dealItems() {
 // keepPiece adds a new piece to your deck. Any other copy goes in your inventory, or turns into
 // memories if you couldn't use it.
 func (v *delver) keepPiece(id CardID) {
-	loot := v.Delve.Plan().Loot
+	loot := v.Delve.plan().Loot
 	switch {
 	case v.piece(id) < 0:
 		v.keepCard(id)
@@ -171,7 +171,7 @@ func (v *delver) keepPiece(id CardID) {
 		v.recallSome(loot.Salvage)
 	default:
 		v.Spares = append(slices.Clone(v.Spares), id)
-		v.emit(Event{Kind: SpareKept, Name: id.Kind(v.Catalog).Name})
+		v.emit(Event{Kind: SpareKept, Name: id.kind(v.Catalog).Name})
 	}
 }
 
@@ -214,5 +214,5 @@ func (p *Person) checkSpares() error {
 }
 
 func (p *Person) doubled(c Card) bool {
-	return c.Kind(p.Catalog).Item() && countWhere(p.Cards, func(other Card) bool { return other.ID == c.ID }) > 1
+	return c.kind(p.Catalog).Item() && countWhere(p.Cards, func(other Card) bool { return other.ID == c.ID }) > 1
 }

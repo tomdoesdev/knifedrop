@@ -5,7 +5,7 @@ package sim
 
 // attackScaling is every percentage that a card would get, by what gives it.
 func (f *Fight) attackScaling(card Card) (all Sum) {
-	if !f.Kind(card).attack() {
+	if !f.kind(card).attack() {
 		return nil
 	}
 	f.imbuing(card, func() { all = f.asks(You, beforeScale, moment{candidate: card, isAttack: true}) })

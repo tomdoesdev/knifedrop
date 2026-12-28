@@ -165,7 +165,7 @@ func (a *testMenu) changing(p pen, c player.Own) {
 	}
 	x = left0
 	for kind, words := range []string{sim.Equip: "Put on", sim.Unequip: "Take off"} {
-		if do := (sim.Command{Kind: sim.CommandKind(kind), Num: c.Num}); words != "" && a.session.Can(do) {
+		if do := (sim.Command{Kind: sim.CommandKind(kind), Num: c.Num}); words != "" && a.can(do) {
 			x += a.testButton(p, words, x, 276, words, false, func() { a.do(do); a.hurry() }) + 8
 		}
 	}
@@ -177,7 +177,7 @@ func (a *testMenu) changing(p pen, c player.Own) {
 func (a *testMenu) imbuings(p pen, c player.Own, box gridBox) {
 	var can []player.Fragment
 	for _, f := range a.everything().Fragments {
-		if a.session.Can(cheating(sim.Cheat{Do: sim.CheatImbue, ID: string(f.ID), Num: c.Num})) {
+		if a.can(cheating(sim.Cheat{Do: sim.CheatImbue, ID: string(f.ID), Num: c.Num})) {
 			can = append(can, f)
 		}
 	}
@@ -271,8 +271,6 @@ func (a *testMenu) testWho(p pen) {
 // become swaps who's on the screen too.
 func (a *testMenu) become(who player.Adventurer) {
 	a.cheat(sim.Cheat{Do: sim.CheatAdventurer, ID: string(who.ID)}, "You're "+who.Name)
-	a.people = nil
-	a.setTheStage()
 }
 
 func (a *testMenu) testMap(p pen) {

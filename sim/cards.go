@@ -35,13 +35,20 @@ func (c Card) afterHolding() Card {
 func (c Card) Bonus(cat *Catalog) bool { return c.Given || c.Extra || c.Fleeting(cat) }
 
 // Spare says whether you can discard it when you choose to.
-func (c Card) Spare(cat *Catalog) bool { return !c.Bonus(cat) && c.Kind(cat).spare() }
+func (c Card) Spare(cat *Catalog) bool { return !c.Bonus(cat) && c.kind(cat).spare() }
 
 // UsesLeft is how many more times you could use an item this fight.
-func (c Card) UsesLeft(cat *Catalog) int { return c.Kind(cat).Charges - c.Spent }
+func (c Card) UsesLeft(cat *Catalog) int { return c.kind(cat).Charges - c.Spent }
 
-// Kind is what this copy does, with its stars, and what its memory fragment gives it.
-func (c Card) Kind(cat *Catalog) CardKind { return c.of(cat, c.ID) }
+// Name reads just the label for piles that display many copies together.
+func (c Card) Name(cat *Catalog) string { return c.kind(cat).Name }
+
+// Shape lets playback use the upgraded copy's fallback animation without
+// copying its whole definition on each swing.
+func (c Card) Shape(cat *Catalog) Shape { return c.kind(cat).Shape() }
+
+// kind is what this copy does, with its stars, and what its memory fragment gives it.
+func (c Card) kind(cat *Catalog) CardKind { return c.of(cat, c.ID) }
 
 func (c Card) String() string { return string(c.ID) }
 
@@ -229,7 +236,7 @@ func (c CardKind) attack() bool {
 }
 
 // Kind looks up a card's definition.
-func (id CardID) Kind(cat *Catalog) CardKind { return lookup(cat.cards, id, "card") }
+func (id CardID) kind(cat *Catalog) CardKind { return lookup(cat.cards, id, "card") }
 
 // Known says whether there's a card with this ID.
 func (id CardID) Known(cat *Catalog) bool { _, ok := cat.cards[id]; return ok }

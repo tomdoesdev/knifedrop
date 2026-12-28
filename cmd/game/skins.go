@@ -10,7 +10,7 @@ import (
 // how they look right now, so it follows whatever pose they're in and stops at their edge.
 
 // skins draws every effect that's on this person's picture. They've just been drawn.
-func (a *app) skins(p pen, who *actor, tall float64) {
+func (a *playfield) skins(p pen, who *actor, tall float64) {
 	for _, f := range a.flares {
 		if t := (a.now - f.since) / f.Takes; f.Skin && a.people[f.on] == who && t >= 0 && t <= 1 {
 			q, t := p.stilled(t, a.prefs.Still)

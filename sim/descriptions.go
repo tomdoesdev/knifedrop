@@ -214,17 +214,17 @@ func (f *Fight) Describe(card Card) (words Description) {
 }
 
 func (f *Fight) describe(card Card) Description {
-	k := f.Kind(card)
+	k := f.kind(card)
 	words := k.Words()
 	if k.Negative() && k.Play != nil {
-		original := card.Kind(f.Catalog)
+		original := card.kind(f.Catalog)
 		words = append(slices.Clone(words), Span{Text: " " + cmp.Or(original.Description.String(), original.Text)})
 	}
 	first, later := f.descriptionBonuses(card, k)
 	immediate := k.Strikes() && !f.DelayedStrike(k)
 	percent := f.attackScaling(card).total()
 	if first == 0 && later == 0 && percent == 0 && !immediate {
-		return words
+		return slices.Clone(words)
 	}
 	return words.modified(first, later, percent, immediate)
 }
@@ -266,7 +266,9 @@ func (c CardKind) against(events []Event, who Subject, card Card) Description {
 		return nil
 	}
 	value := words[i]
-	hits := collect(events, func(e Event) (int, bool) { return e.Amount, e.Kind == EnemyHurt && e.Who == who && e.Card == card })
+	hits := collect(events, func(e Event) (int, bool) {
+		return e.Amount, e.Kind == EnemyHurt && e.Who == who && e.Card.Num == card.Num
+	})
 	if len(hits) == 0 {
 		return nil
 	}

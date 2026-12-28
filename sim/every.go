@@ -20,7 +20,7 @@ func (cat *Catalog) EveryAura() []AuraID {
 }
 
 // EveryChain is every chain there is, whatever's in your deck.
-func (cat *Catalog) EveryChain() []Chain { return slices.Clone(cat.chains) }
+func (cat *Catalog) EveryChain() []Chain { return project(cat.chains, Chain.copy) }
 
 // EveryEnemy is everyone you could fight, in order. That leaves out the ones that are only for tests.
 func (cat *Catalog) EveryEnemy() []EnemyID {

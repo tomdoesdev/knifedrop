@@ -89,6 +89,8 @@ Under **Effects**, search for an aura and choose the entry labelled **Aura** to 
 
 Choose **Action list** to combine triggers. For a trigger such as **Calculate attack damage**, choose **Amount based on** to enter a fixed amount or scale it by strength, attacks or exertion. Interceptions include a required `stop()` action. Add any actions that should run when the effect stops something. **Play negative cards as** lets a negative card borrow an ordinary card’s action while the effect is active.
 
+The choices under **Add action** depend on the trigger. **Leech health** needs an event amount, **Revive on death** needs a death and **Shuffle in negative cards** happens before the opening shuffle. An action on a health loss can check the damage type. The same check on a turn start would have no damage to inspect.
+
 The builder leaves custom scripts and hand-written signs in Lua. Review the wording and signs when changing the amount or action.
 
 Choose **Add action** on a card, fragment, effect, item or ability. Steps run from top to bottom. Use **Move up** to change the order.
@@ -125,7 +127,7 @@ Open **How it works** to check the calculation or **Edit wording** to write your
 
 Run `mise run cards-ui` to test the builder in a temporary project with Bun and Chrome. Outside macOS, set `CHROME` to the browser executable.
 
-Define a new combat action in the [Lua registry](../sim/deeds.go) with its [argument and targeting rules](../sim/action_spec.go). To offer it in the builder, add its labels to the [builder’s list](../cmd/cards/deeds.go). The editor uses the same argument names, optional fields and scaling rules as the game. Run `mise run cards-ui` to check authoring against a temporary project.
+Define a new combat action in the [Lua registry](../sim/deeds.go) with its [argument and targeting rules](../sim/action_spec.go). To offer it in the builder, add its labels to the [builder’s list](../cmd/cards/deeds.go). The editor reads valid triggers, targets, damage types, durations and formula inputs from the simulation. The [metric definitions](../sim/metrics.go) also decide which subjects each formula can read. A test checks that every combat action has an editor or an explicit reason to stay in Lua. Run `mise run cards-ui` to check authoring against a temporary project.
 
 ### Deck builder
 
@@ -149,7 +151,7 @@ Your changes stay together until you save. The builder shows every line that wou
 - **If a fragment is written as code**, the builder names its file, and you change it there.
 - **A class needs at least 3 fragments**, so that an elite always has something to offer.
 
-To make a whole new class, [write it in Lua](#adding-an-ability). To offer a new moment, add it to the [builder’s list](../cmd/cards/moments.go).
+To make a whole new class, [write it in Lua](#adding-an-ability). Fragment triggers come from the [same registry](../sim/action_spec.go) that checks which effects can run during a card play. The builder lists every trigger available to that card.
 
 ### Deeds
 

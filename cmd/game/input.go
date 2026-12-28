@@ -88,7 +88,10 @@ func (ptr *pointer) retire() {
 }
 
 // cover stops anything drawn so far from being pressed.
-func (a *ui) cover() { a.ptr.last = a.ptr.last[:0] }
+func (a *ui) cover() {
+	clear(a.ptr.last) // discarded closures can otherwise retain an entire previous hand
+	a.ptr.last = a.ptr.last[:0]
+}
 
 func (a *ui) hot(id string) bool { return a.ptr.hot == id }
 
@@ -156,7 +159,7 @@ func (a *app) playbackInput() {
 }
 
 // point works out what the mouse is doing.
-func (a *app) point() {
+func (a *ui) point() {
 	ptr, in := &a.ptr, a.in
 	z, moved := ptr.under(in.x, in.y), ptr.moves(in.x, in.y, a.now)
 	hot := ""
@@ -192,7 +195,7 @@ func (ptr *pointer) moves(x, y, now float64) bool {
 }
 
 // lift starts dragging, once you've moved far enough to mean it.
-func (a *app) lift() {
+func (a *ui) lift() {
 	ptr := &a.ptr
 	if ptr.held == "" || ptr.dragging || math.Hypot(a.in.x-ptr.fromX, a.in.y-ptr.fromY) < 16 {
 		return
@@ -203,7 +206,7 @@ func (a *app) lift() {
 	}
 }
 
-func (a *app) release(z *zone) {
+func (a *ui) release(z *zone) {
 	ptr := &a.ptr
 	held, dragged := ptr.held, ptr.dragging
 	ptr.held, ptr.dragging = "", false

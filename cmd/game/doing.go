@@ -1,8 +1,6 @@
 package main
 
 import (
-	"slices"
-
 	"knifedrop/look"
 	"knifedrop/sim"
 )
@@ -11,17 +9,17 @@ import (
 // only names them, in assets/look/moves. This works out what that means for whoever's doing it.
 
 // playing is how a card or an item is used.
-func (a *app) playing(id sim.CardID) look.Acting {
-	usual, kind := a.kit.look.Usual(), id.Kind(a.catalog)
-	switch {
-	case kind.Item():
-		return a.kit.look.Acting(look.Items, string(id), usual.Other)
-	case kind.Shape() == sim.Attack:
-		return a.kit.look.Acting(look.Cards, string(id), usual.Attack)
-	case kind.Shape() == sim.Defend:
-		return a.kit.look.Acting(look.Cards, string(id), usual.Defend)
+func (a *app) playing(card sim.Card) look.Acting {
+	usual, id := a.kit.look.Usual(), string(card.ID)
+	switch card.Shape(a.catalog) {
+	case sim.Carry:
+		return a.kit.look.Acting(look.Items, id, usual.Other)
+	case sim.Attack:
+		return a.kit.look.Acting(look.Cards, id, usual.Attack)
+	case sim.Defend:
+		return a.kit.look.Acting(look.Cards, id, usual.Defend)
 	}
-	return a.kit.look.Acting(look.Cards, string(id), usual.Other)
+	return a.kit.look.Acting(look.Cards, id, usual.Other)
 }
 
 // clip is your own version of one blow of something, counting from 0.
@@ -43,36 +41,14 @@ func (p *planner) perform(do look.Acting, to []sim.Subject) {
 	})
 }
 
-// reached is every enemy that something you've just used does anything to. If it hurts them, that has
-// its own moment.
-func (p *planner) reached(e sim.Event) (all []sim.Subject) {
-	a := p.app
-	for _, next := range p.rest {
-		if next.Kind == sim.CardPlayed || next.Kind == sim.ItemUsed {
-			break
-		}
-		if a.reaches(e.Action, next) && !slices.Contains(all, next.Who) {
-			all = append(all, next.Who)
-		}
-	}
-	return all
-}
-
-// reaches is whether that's a card doing something to an enemy, apart from hurting it.
-func (a *app) reaches(played sim.Action, e sim.Event) bool {
-	theirs := e.Who != sim.You && a.people[e.Who] != nil
-	return theirs && e.Kind != sim.EnemyHurt && e.Action.Direct(played)
-}
-
 // attacks is an enemy doing what it'd planned, up to the moment it reaches you. It comes over to do it,
 // unless it can do that from where it is. It returns what that looks like on you.
-func (p *planner) attacks(who sim.Subject) (target string) {
-	a := p.app
-	do := a.kit.look.Attacks("", false, false)
-	if foe := a.foe(who); foe != nil {
-		shoots := len(foe.Signs) > 0 && hasSign(foe.Signs[0], sim.SignShooting)
-		do = a.kit.look.Attacks(string(foe.ID), foe.Breaks > 0, shoots)
-	}
+func (p *planner) attacks(e sim.Event) (target string) {
+	a, who, move := p.app, e.Who, e.Incoming
+	// A heavy clip follows the break indicator the player saw. Asking the
+	// simulation again at impact could consume a once-per-turn modifier.
+	foe := a.foe(who)
+	do := a.kit.look.Attacks(string(move.Enemy), foe != nil && foe.Breaks > 0, move.Ranged)
 	stays := a.kit.look.Movement(do.Move(0)).Stays
 	shows := p.acts(who, do, func(on *actor, lands float64) {
 		if !stays {

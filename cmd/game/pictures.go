@@ -3,7 +3,6 @@ package main
 import (
 	"cmp"
 	"errors"
-	"image"
 	"io/fs"
 	"log"
 	"runtime"
@@ -44,9 +43,8 @@ type texture struct {
 
 // reading is a picture on its way. Whoever asks for it first reads it, and anyone else waits.
 type reading struct {
-	sizes  func() []*image.RGBA // the biggest first, or nothing if there's no picture
-	opaque bool
-	done   atomic.Bool
+	read func() picture.Image
+	done atomic.Bool
 }
 
 func newGallery(files fs.FS) gallery {
@@ -68,7 +66,7 @@ func (g *gallery) prepare(names ...string) {
 		g.coming[name], g.order = r, append(g.order, name)
 		go func() {
 			g.readers <- struct{}{}
-			r.sizes()
+			r.read()
 			<-g.readers
 		}()
 	}
@@ -76,16 +74,13 @@ func (g *gallery) prepare(names ...string) {
 
 func (g *gallery) reading(name string) *reading {
 	files, r := g.files, &reading{}
-	r.sizes = sync.OnceValue(func() []*image.RGBA {
+	r.read = sync.OnceValue(func() picture.Image {
 		defer r.done.Store(true)
-		sizes, err := picture.Read(files, name)
+		img, err := picture.Read(files, name)
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			log.Print(err)
 		}
-		if len(sizes) > 0 && sizes[0].Rect.Dx() >= picture.Background {
-			r.opaque = sizes[0].Opaque()
-		}
-		return sizes
+		return img
 	})
 	return r
 }
@@ -116,15 +111,16 @@ func (g *gallery) hangSome() {
 		name := g.order[i]
 		r := g.coming[name]
 		g.hang(name, r)
-		for _, each := range r.sizes() {
+		for _, each := range r.read().Sizes {
 			hung += len(each.Pix)
 		}
 	}
 }
 
 func (g *gallery) hang(name string, r *reading) {
-	sizes := r.sizes()
-	if r.opaque {
+	pic := r.read()
+	sizes := pic.Sizes
+	if pic.Backdrop {
 		g.opaque[name] = true
 	}
 	if g.coming[name] != nil {

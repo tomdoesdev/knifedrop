@@ -20,6 +20,9 @@ type reaction struct {
 
 var hooks = sim.AuraHooks()
 
+// A fragment lives only for the active card. The loader owns that list.
+func isMoment(key string) bool { return hooks[sim.When(key)].Card }
+
 func validReaction(when string) bool {
 	_, ok := hooks[sim.When(when)]
 	return ok

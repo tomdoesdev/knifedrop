@@ -1,10 +1,6 @@
 package main
 
-import (
-	"slices"
-
-	"knifedrop/sim"
-)
+import "knifedrop/sim"
 
 // The builder chooses the wording and which Lua calls it can edit. The
 // simulation supplies their syntax. Scripts and other calls stay in Lua.
@@ -65,7 +61,32 @@ var deedKinds = []deedKind{
 	only("block", "Gain block", "Gain {block}."),
 	only("heal", "Heal", "Heal {heal}."),
 	only("recover", "Recover exertion", "Recover {recover}."),
+	only("threat", "Add threat", "Add threat."),
+	only("cure", "Cure an effect", "Remove the effect."),
 	only("end_turn", "End your turn", "End your turn."),
+
+	// Reactions share the same controls. The hook selector decides when these apply.
+	only("stop", "Stop the action", "Stop the action."),
+	only("hurt", "Damage the status holder", "Damage the status holder."),
+	only("mend", "Heal the status holder", "Heal the status holder."),
+	only("leech", "Leech health", "Recover up to the damage dealt."),
+	only("counter", "Counterattack", "Counterattack for {damage}."),
+	only("damage_next", "Hit the next enemy", "Deal {damage} to the next enemy."),
+	only("get_up", "Revive on death", "Return after death."),
+	only("at_everyone", "Repeat against the line", "Repeat this attack against every enemy."),
+	only("shuffle_in", "Shuffle in negative cards", "Shuffle negative cards into the deck."),
+	only("add_card", "Add a negative card", "Put a negative card in the discard pile."),
+	only("start_chains", "Start chains", "Start your chains."),
+	only("restart_chain", "Restart a chain", "Start this chain again."),
+	only("break_chains", "Break chains", "Break your chains."),
+	only("keep_line", "Keep the line", "Keep placed cards for the next fight."),
+	only("leave_standing", "Keep standing cards", "Keep cards still standing."),
+	only("carry_over", "Keep break progress", "Carry damage toward breaking the next attack."),
+	only("others_act", "Activate other placements", "Activate the other placed cards."),
+	only("use_up", "Spend one stack", "Spend one stack."),
+	only("damage_behind", "Hit everyone behind", "Deal {damage} to everyone behind."),
+	only("damage_beside", "Share hit with neighbours", "Share part of the hit with neighbours."),
+	only("spill", "Carry over excess damage", "Carry excess damage to the next enemy."),
 }
 
 // only is something that happens in one way.
@@ -73,22 +94,10 @@ func only(name, label, says string) deedKind {
 	return deedKind{Label: label, Ways: []deedWay{way(name, label, says)}}
 }
 
-// These actions need a status holder or the context of a particular hit.
-var reactionKinds = []deedKind{
-	only("stop", "Stop the action", "Stop the action."),
-	only("hurt", "Damage the status holder", "Damage the status holder."),
-	only("mend", "Heal the status holder", "Heal the status holder."),
-	only("threat", "Add threat", "Add threat."),
-	only("use_up", "Spend one stack", "Spend one stack."),
-	only("damage_behind", "Hit everyone behind", "Deal {damage} to everyone behind."),
-	only("damage_beside", "Share hit with neighbours", "Share part of the hit with neighbours."),
-	only("spill", "Carry over excess damage", "Carry excess damage to the next enemy."),
-}
-
 // Only actions offered by the builder may be emitted as Lua.
 var waysByName = func() map[string]deedWay {
 	ways := map[string]deedWay{}
-	for _, kind := range slices.Concat(deedKinds, reactionKinds) {
+	for _, kind := range deedKinds {
 		for _, w := range kind.Ways {
 			ways[w.Name] = w
 		}
@@ -105,7 +114,7 @@ func takes(kind string, value any) bool {
 		return number
 	case "term":
 		return number || text
-	case "aura", "card", "damage_type":
+	case "aura", "card", "effect", "negative_card", "damage_type":
 		return text
 	}
 	return false

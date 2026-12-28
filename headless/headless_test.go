@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"knifedrop/internal/check"
 	"knifedrop/sim"
 )
 
@@ -298,16 +299,21 @@ func TestRecordingVersionCheckedBeforeDealing(t *testing.T) {
 	}
 }
 
-func TestOldRecordingsSayWhyTheyMightFail(t *testing.T) {
+// A legal opening is no guarantee that later rolls or draws are still
+// the same. Reject a different program before dealing the first card.
+func TestRecordingChecksContentBeforePlay(t *testing.T) {
 	cat := testCatalog(t)
-	line := func(content string) string {
-		b, _ := json.Marshal(Line{Run: &RunSetup{Seed: 1, Version: sim.RulesVersion, Content: content, Delve: DelveSetup{ID: "debug_dungeon"}}})
-		return string(b) + "\n" + `{"play":"daze"}`
-	}
-	for content, want := range map[string]bool{"": false, cat.Version(): false, "older": true} {
-		_, err := Run(cat, "x", strings.NewReader(line(content)))
-		if err == nil || strings.Contains(err.Error(), "have changed since") != want {
-			t.Errorf("%q: got %v", content, err)
+	setup, err := (Choice{Adventurer: "debug_pip", Delve: "debug_dungeon"}).Setup(cat, 1)
+	check.NoError(t, err)
+	for _, content := range []string{"", cat.Version(), "older"} {
+		setup.Content = content
+		b, err := json.Marshal(Line{Run: &setup})
+		check.NoError(t, err)
+		r, err := Run(cat, "x", strings.NewReader(string(b)))
+		if content == "older" {
+			check.ErrorIf(t, r != nil || err == nil || !strings.Contains(err.Error(), "have changed since"), "mismatched recording: %v", err)
+		} else {
+			check.NoError(t, err)
 		}
 	}
 }

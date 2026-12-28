@@ -32,7 +32,7 @@ func (h playHistory) prior(cat *Catalog, card Card, target Subject) playHistory 
 	return playHistory{
 		same:      countIf(card.ID == h.last.ID, h.same),
 		copyCount: countIf(card.Num == h.last.Num && card.ID == h.last.ID, h.copyCount),
-		attacks:   countIf(card.ID != "" && card.Kind(cat).attack(), h.attacks),
+		attacks:   countIf(card.ID != "" && card.kind(cat).attack(), h.attacks),
 		aimed:     countIf(target != You && target == h.target, h.aimed),
 	}
 }
@@ -58,13 +58,11 @@ type combatHistory struct {
 	interrupted      bool
 	plays            playHistory
 	pending          []delivery
-	trace            *[]RuleStep
 }
 
 func (h combatHistory) copy() combatHistory {
 	h.now, h.last, h.total = h.now.copy(), h.last.copy(), h.total.copy()
 	h.pending = slices.Clone(h.pending)
-	h.trace = nil
 	return h
 }
 
@@ -80,8 +78,8 @@ func (f *Fight) beginHistory() {
 
 func (f *Fight) recordPlay(c Card, target Subject, cost int) {
 	h := &f.history
-	attack := f.Kind(c).attack()
-	if !c.Kind(f.Catalog).Item() { // which never breaks a streak
+	attack := f.kind(c).attack()
+	if !c.kind(f.Catalog).Item() { // which never breaks a streak
 		h.plays = h.plays.after(f.Catalog, c, target, attack)
 		h.interrupted = false
 	}

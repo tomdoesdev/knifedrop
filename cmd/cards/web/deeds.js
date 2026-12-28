@@ -14,8 +14,8 @@ export function titleOf(kinds, name) {
 // label change cannot discard values when switching targets.
 export const argLabel = ({key}) => key[0].toUpperCase() + key.slice(1).replaceAll("_", " ");
 
-// starts are the smallest numbers, and an aura that has a price.
-const starts = { card: "", aura: "vulnerability", number: 1, rank: 1 };
+// Content identifiers are filled from the active workspace by the form.
+const starts = { card: "", effect: "", negative_card: "", aura: "", number: 1, rank: 1 };
 
 export const newDeed = ({ name, args }) => tidy({ name, args: args.map((arg) => (arg.optional ? null : starts[arg.kind])) });
 
@@ -52,8 +52,6 @@ function tidy(deed) {
   while (deed.args.length > 0 && deed.args.at(-1) === null) deed.args.pop();
   return deed;
 }
-
-export const ranks = [1, 2, 3, 4, 5, 6];
 
 // ranksIn is how a card says which ones, such as "ranks 1 to 3".
 export function ranksIn(kinds, deed) {

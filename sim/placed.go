@@ -19,7 +19,7 @@ type Placed struct {
 }
 
 // Kind is what it does, with everything you've done to the card.
-func (p Placed) Kind(cat *Catalog) CardKind { return p.of(cat, p.Card) }
+func (p Placed) kind(cat *Catalog) CardKind { return p.of(cat, p.Card) }
 
 // asCard is the card it was.
 func (p Placed) asCard() Card { return Card{ID: p.Card, Num: p.Num, Growth: p.Growth} }
@@ -45,7 +45,7 @@ func (c CardKind) Strikes() bool { return c.strikes != nil }
 
 // Does says what it does once it's in the line.
 func (p Placed) Does(cat *Catalog) string {
-	k := p.Kind(cat)
+	k := p.kind(cat)
 	does := k.blow().text
 	if k.strikes != nil {
 		return does + " to the enemy there next turn"
@@ -75,7 +75,7 @@ func (f *Fight) canSet(at Rank) bool {
 
 // standingAt is anything in a rank apart from a strike.
 func (f *Fight) standingAt(at Rank) int {
-	return slices.IndexFunc(f.Placed, func(p Placed) bool { return p.At == at && p.Kind(f.Catalog).strikes == nil })
+	return slices.IndexFunc(f.Placed, func(p Placed) bool { return p.At == at && p.kind(f.Catalog).strikes == nil })
 }
 
 // Check the user before checking the destination. Even an untargeted
@@ -144,7 +144,7 @@ func (f *Fight) callDown(at Rank) {
 
 // strikes is one of them landing.
 func (f *Fight) strikes(card Card, at Rank) {
-	k, m := card.Kind(f.Catalog), moment{them: f.whoIsAt(at), at: at}
+	k, m := card.kind(f.Catalog), moment{them: f.whoIsAt(at), at: at}
 	f.emit(Event{Kind: StrikeLanded, Name: k.Name, Who: m.them, Target: at})
 	f.imbuing(card, func() {
 		k.strikes.land(f, card.ID, at, f.strikeBonus())
@@ -208,7 +208,7 @@ func (f *Fight) othersAct(num int) {
 // act resolves a single card. Remove a strike before damage triggers
 // other effects, so a reaction cannot resolve it a second time.
 func (f *Fight) act(p Placed) {
-	k := p.Kind(f.Catalog)
+	k := p.kind(f.Catalog)
 	if k.strikes != nil {
 		takeOut(&f.Placed, f.placed(p.Num))
 		f.strikes(p.asCard(), p.At)
@@ -223,11 +223,11 @@ func (f *Fight) act(p Placed) {
 // trample knocks down anything that's standing where an enemy is.
 func (f *Fight) trample() {
 	for _, p := range slices.Clone(f.Placed) {
-		if p.Kind(f.Catalog).stands == nil || f.enemyAt(p.At) < 0 {
+		if p.kind(f.Catalog).stands == nil || f.enemyAt(p.At) < 0 {
 			continue
 		}
 		takeOut(&f.Placed, f.placed(p.Num))
-		f.tell(f.whoIsAt(p.At), Event{Kind: PlacedLost, Target: p.At, Text: p.Kind(f.Catalog).Name})
+		f.tell(f.whoIsAt(p.At), Event{Kind: PlacedLost, Target: p.At, Text: p.kind(f.Catalog).Name})
 	}
 }
 
@@ -247,7 +247,7 @@ func (f *Fight) canShift(c aimInput) error {
 		return ErrNotPlaced
 	case max(c.Target-f.Placed[i].At, f.Placed[i].At-c.Target) > reach:
 		return ErrNoRoom
-	case f.Placed[i].Kind(f.Catalog).strikes != nil && c.Target >= 0 && !c.Target.Waiting() && c.Target != f.Placed[i].At, f.canSet(c.Target):
+	case f.Placed[i].kind(f.Catalog).strikes != nil && c.Target >= 0 && !c.Target.Waiting() && c.Target != f.Placed[i].At, f.canSet(c.Target):
 		return nil
 	}
 	return ErrNoRoom
@@ -257,7 +257,7 @@ func (f *Fight) canShift(c aimInput) error {
 func (f *Fight) shift(c aimInput) {
 	p := &f.Placed[f.placed(c.Index)]
 	p.At, f.UsedAbility = c.Target, true
-	f.emit(Event{Kind: PlacedMoved, Name: p.Kind(f.Catalog).Name, Target: p.At})
+	f.emit(Event{Kind: PlacedMoved, Name: p.kind(f.Catalog).Name, Target: p.At})
 }
 
 // waysToShift is everything in the line, moved to every rank.
@@ -275,7 +275,7 @@ func (f *Fight) waysToShift() []Command {
 // where it was, it goes in the nearest gap.
 func (f *Fight) carryOn(from []Placed) {
 	for _, p := range from {
-		if p.Kind(f.Catalog).stands != nil && !f.canSet(p.At) {
+		if p.kind(f.Catalog).stands != nil && !f.canSet(p.At) {
 			at, free := freeRank(f.Enemies, func(at Rank) bool { return f.standingAt(at) >= 0 })
 			if !free {
 				continue
@@ -289,7 +289,7 @@ func (f *Fight) carryOn(from []Placed) {
 // Absorbs is how much breath you'd get back for taking in a strike yourself, or 0 if
 // you can't.
 func (f *Fight) Absorbs(card Card) int {
-	if card.Kind(f.Catalog).strikes == nil {
+	if card.kind(f.Catalog).strikes == nil {
 		return 0
 	}
 	return min(f.Exertion, f.ask(beforeAbsorb))
@@ -306,7 +306,7 @@ func (f *Fight) absorb(c playInput) {
 func (f *Fight) standing() []CardID {
 	var all []CardID
 	for _, p := range f.Placed {
-		if p.Kind(f.Catalog).stands != nil && !slices.Contains(all, p.Card) {
+		if p.kind(f.Catalog).stands != nil && !slices.Contains(all, p.Card) {
 			all = append(all, p.Card)
 		}
 	}

@@ -66,7 +66,7 @@ func (v *Visit) clone() *Visit {
 }
 
 // Kind is the offer a ware is for.
-func (v *Visit) Kind(cat *Catalog, i int) Offer { return v.Stop.Kind(cat).Offers[v.Wares[i].Offer] }
+func (v *Visit) Kind(cat *Catalog, i int) Offer { return v.Stop.kind(cat).Offers[v.Wares[i].Offer] }
 
 // Says is what an offer does, in words.
 func (o Offer) Says(cat *Catalog, level int) string { return said(cat, o.does, level) }
@@ -177,7 +177,7 @@ func (d *Delve) canTake(p *Person, c purchase) error {
 
 // sells is whether there's any left, for you.
 func (d *Delve) sells(i int) error {
-	picks, o := d.Visit.Stop.Kind(d.Catalog).Picks, d.Visit.Kind(d.Catalog, i)
+	picks, o := d.Visit.Stop.kind(d.Catalog).Picks, d.Visit.Kind(d.Catalog, i)
 	switch {
 	case picks > 0 && d.Visit.Taken >= picks:
 		return ErrTakenHere
@@ -268,9 +268,9 @@ func canStar(_ *Delve, p *Person, c purchase) error {
 	switch {
 	case i < 0:
 		return ErrWhichCard
-	case p.Cards[i].Kind(p.Catalog).Item():
+	case p.Cards[i].kind(p.Catalog).Item():
 		return ErrOnlyCopies
-	case p.Cards[i].Stars() >= p.Cards[i].ID.Kind(p.Catalog).MostStars():
+	case p.Cards[i].Stars() >= p.Cards[i].ID.kind(p.Catalog).MostStars():
 		return ErrNoStar
 	}
 	return nil
@@ -290,7 +290,7 @@ func canForget(_ *Delve, p *Person, c purchase) error {
 		return ErrWhichCard
 	case slices.Contains(p.Worn, c.Num):
 		return ErrWearing
-	case p.Cards[i].Kind(p.Catalog).attack() && p.attacks() == 1:
+	case p.Cards[i].kind(p.Catalog).attack() && p.attacks() == 1:
 		return ErrLastAttack
 	}
 	return nil
@@ -398,7 +398,7 @@ func (v *Visit) check(cat *Catalog) error {
 	if !v.Stop.Known(cat) {
 		return broken
 	}
-	if offers := v.Stop.Kind(cat).Offers; slices.ContainsFunc(v.Wares, func(w Ware) bool { return !w.fits(cat, offers) }) {
+	if offers := v.Stop.kind(cat).Offers; slices.ContainsFunc(v.Wares, func(w Ware) bool { return !w.fits(cat, offers) }) {
 		return broken
 	}
 	return nil

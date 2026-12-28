@@ -74,8 +74,7 @@ func (f *Fight) enemyActs(e *Enemy) {
 		f.windsUp(e.num)
 		return
 	}
-	if r, loses := f.losesTurn(*e); loses && !e.At.Waiting() {
-		f.loseTurn(e.num, r)
+	if !e.At.Waiting() && f.loseTurn(e.num) {
 		return
 	}
 	if e.Next().outOfPlace {
@@ -110,11 +109,15 @@ func (f *Fight) carryOver(who Subject) {
 }
 
 // loseTurn leaves an enemy's clock where it is.
-func (f *Fight) loseTurn(who Subject, why reaction) {
-	f.tell(who, Event{Kind: EnemyLostTurn, Text: why.aura.Name})
-	m := f.about(who, 0)
+func (f *Fight) loseTurn(who Subject) bool {
+	s, m := f.stopper(who, beforeAct)
+	if s.part == nil {
+		return false
+	}
+	f.tell(who, Event{Kind: EnemyLostTurn, Text: s.aura.Name})
 	m.quiet = true
-	f.reactSource(who, why, beforeAct, m)
+	s.fire(f, m)
+	return true
 }
 
 // makeMove does one step of an enemy's plan. It's looked up again each time,
@@ -152,13 +155,14 @@ func (f *Fight) moveResolved(who Subject, move Move, through int) {
 // happens if some did.
 func (f *Fight) attack(e Enemy, m Move) int {
 	defer f.leave(f.enter(Blow))
-	if f.wouldStop(e.num, beforeHurting) {
-		f.miss(e.num)
+	if f.miss(e.num) {
 		return 0
 	}
-	raw := f.rawHit(e, m)
-	hit := f.softened(You, raw, m.Type)
-	through := f.hurtPlayer(e, hit, max(0, raw.total()-hit.total()), m.Type)
+	outgoing := f.outgoing(e, m)
+	f.traceHit(You, "outgoing", outgoing)
+	hit, less := f.incoming(You, outgoing, m.Type)
+	f.traceHit(You, "incoming", hit)
+	through := f.hurtPlayer(e, hit, less, m.Type)
 	if through == 0 {
 		return 0
 	}
@@ -170,19 +174,19 @@ func (f *Fight) attack(e Enemy, m Move) int {
 }
 
 // damageFrom counts what everyone's auras add or take away, and how often you've delayed it.
-func (f *Fight) damageFrom(e Enemy, m Move) int { return f.hitFrom(e, m).total() }
+func (f *Fight) damageFrom(e Enemy, m Move) int {
+	hit, _ := f.incoming(You, f.outgoing(e, m), m.Type)
+	return hit.total()
+}
 
-func (f *Fight) hitFrom(e Enemy, m Move) Sum { return f.softened(You, f.rawHit(e, m), m.Type) }
-
-// rawHit is before your Protection makes it any less.
-func (f *Fight) rawHit(e Enemy, m Move) Sum {
+// outgoing is the attack before any of the target's effects.
+func (f *Fight) outgoing(e Enemy, m Move) Sum {
 	if m.Damage == 0 {
 		return nil
 	}
 	n := Sum{{N: m.Damage}}.with(Part{e.debt(m), "because you delayed it"})
-	n = n.with(f.adding(e.num, DamageDealt, 1)...)
-	n = n.with(f.asks(e.num, beforeAttack, moment{attack: attacking{health: e.Health, full: e.MaxHealth(), slow: m.turns() > 1}})...)
-	return n.with(f.exposure(You)...)
+	n = n.with(f.adding(e.num, DamageDealt)...)
+	return n.with(f.asks(e.num, beforeAttack, moment{attack: attacking{health: e.Health, full: e.MaxHealth(), slow: m.turns() > 1}})...)
 }
 
 // turnsLost is how many turns an enemy's clock will stop for. An aura that's used up by losing
@@ -192,4 +196,7 @@ func (f *Fight) turnsLost(e Enemy) int {
 }
 
 // losesTurn finds what will stop an enemy's clock for a turn, if anything will.
-func (f *Fight) losesTurn(e Enemy) (reaction, bool) { return f.stopper(e.num, beforeAct) }
+func (f *Fight) losesTurn(e Enemy) (reaction, bool) {
+	s, _ := f.stopper(e.num, beforeAct)
+	return s.reaction, s.part != nil
+}

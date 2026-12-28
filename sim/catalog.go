@@ -1,0 +1,75 @@
+package sim
+
+import "slices"
+
+// Client and builder lookups own every mutable field they can reach.
+// Resolution uses the private kind methods to borrow frozen definitions
+// without copying a card's text, signs and equipment on every hit.
+func (id CardID) Kind(cat *Catalog) CardKind           { return id.kind(cat).copy() }
+func (c Card) Kind(cat *Catalog) CardKind              { return c.kind(cat).copy() }
+func (p Placed) Kind(cat *Catalog) CardKind            { return p.kind(cat).copy() }
+func (f *Fight) Kind(card Card) CardKind               { return f.kind(card).copy() }
+func (id AdventurerID) Kind(cat *Catalog) Adventurer   { return id.kind(cat).copy() }
+func (id FragmentID) Kind(cat *Catalog) Fragment       { return id.kind(cat).copy() }
+func (id DelveCardID) Kind(cat *Catalog) DelveCardKind { return id.kind(cat).copy() }
+func (c *DelveCard) Kind(cat *Catalog) DelveCardKind   { return c.kind(cat).copy() }
+func (id StopID) Kind(cat *Catalog) StopKind           { return id.kind(cat).copy() }
+func (s Stop) Kind(cat *Catalog) StopKind              { return s.kind(cat).copy() }
+
+// A copy of the outer slice would still let a draft edit an individual
+// sign or change a monster in an encounter band.
+func copyRows[S ~[]E, E any](rows []S) []S { return project(rows, slices.Clone[S]) }
+
+func (c CardKind) copy() CardKind {
+	c.Description, c.Critical = slices.Clone(c.Description), slices.Clone(c.Critical)
+	c.Signs, c.Range, c.Keywords = copyRows(c.Signs), slices.Clone(c.Range), slices.Clone(c.Keywords)
+	if c.Gear != nil {
+		gear := *c.Gear
+		gear.Active = gear.Active.copy()
+		c.Gear = &gear
+	}
+	return c
+}
+
+func (f Fragment) copy() Fragment {
+	f.Keywords, f.Fits = slices.Clone(f.Keywords), slices.Clone(f.Fits)
+	return f
+}
+
+func (c Class) copy() Class {
+	c.Deck = slices.Clone(c.Deck)
+	return c
+}
+
+func (a Adventurer) copy() Adventurer {
+	a.Description, a.Signs, a.Active = slices.Clone(a.Description), copyRows(a.Signs), a.Active.copy()
+	return a
+}
+
+func (c Chain) copy() Chain {
+	c.Cards = slices.Clone(c.Cards)
+	return c
+}
+
+func (s StopKind) copy() StopKind {
+	s.Offers, s.OneOf = slices.Clone(s.Offers), slices.Clone(s.OneOf)
+	return s
+}
+
+func (c DelveCardKind) copy() DelveCardKind {
+	c.Teams, c.Classes, c.KeeperTeam = copyRows(c.Teams), slices.Clone(c.Classes), slices.Clone(c.KeeperTeam)
+	return c
+}
+
+// Levels are shared between seeds, including the map's weighted choices.
+func (p DelvePlan) copy() DelvePlan {
+	p.Loot.Finds = slices.Clone(p.Loot.Finds)
+	p.Levels = slices.Clone(p.Levels)
+	for i := range p.Levels {
+		level := &p.Levels[i]
+		level.Deck = slices.Clone(level.Deck)
+		m := &level.Map
+		m.LedBy, m.Loud, m.Quiet = slices.Clone(m.LedBy), slices.Clone(m.Loud), slices.Clone(m.Quiet)
+	}
+	return p
+}

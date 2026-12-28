@@ -15,9 +15,9 @@ func (c handChange) apply(cat *Catalog, cards []Card) {
 	for i := max(c.start, 0); i < min(c.end, len(cards)); i++ {
 		card := &cards[i]
 		if c.bonus {
-			card.Extra = card.Kind(cat).spare()
+			card.Extra = card.kind(cat).spare()
 		}
-		if c.cheaper > 0 && c.matches(card.Kind(cat)) {
+		if c.cheaper > 0 && c.matches(card.kind(cat)) {
 			card.Cheaper, card.expires = c.cheaper, c.expires
 		}
 	}
@@ -31,6 +31,8 @@ func (c handChange) matches(card CardKind) bool {
 	return c.filter == "" || card.CountsAs(c.filter)
 }
 
+var discountFilters = []Shape{"", Attack, Defend, Trick, Storm}
+
 // Read a discount once. Bonus draws and created cards have different
 // lifetimes, but they use the same filter and cost change.
 func (g *given) handChange() handChange {
@@ -40,7 +42,7 @@ func (g *given) handChange() handChange {
 		return c
 	}
 	c.filter, c.cheaper, c.expires = Shape(o.text("filter")), o.number("discount", 1), o.flag("this_turn")
-	o.reject(!slices.Contains([]Shape{"", Attack, Defend, Trick, Storm}, c.filter) || c.cheaper > 99, "choose a card type and a discount of 1 to 99")
+	o.reject(!slices.Contains(discountFilters, c.filter) || c.cheaper > 99, "choose a card type and a discount of 1 to 99")
 	o.reject(c.cheaper == 0 && (c.filter != "" || c.expires), "choose a discount before setting its duration or filter")
 	return c
 }

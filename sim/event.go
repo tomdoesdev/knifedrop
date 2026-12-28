@@ -157,21 +157,40 @@ func (f *Fight) enterReaction(when When, id EffectID) Action {
 
 func (f *Fight) leave(parent Action) { f.action = parent }
 
+// Incoming identifies the enemy move at the point it landed. Plans can
+// change or disappear before a client plays the attack or dodge.
+type Incoming struct {
+	Enemy  EnemyID
+	Ranged bool
+}
+
+// Vitals are the visible totals after a hit, heal or block gain. A client
+// animating an earlier hit cannot use the final health or guess how much
+// permanent block the rules spent on it.
+type Vitals struct {
+	Health, Block, KeptBlock int
+}
+
+func (f *Fight) vitals() Vitals { return Vitals{f.Health, f.Guard(), f.KeptBlock} }
+
 // Event is one thing that happened. Which fields are set depends on the kind.
 //
 // Names are only for telling the player. To show what happened, use Who and
 // Card, because there could be two Skeletons, or two Punches.
 type Event struct {
-	Action  Action
-	Kind    EventKind
-	Name    string
-	Who     Subject // the enemy it's about. It's You for anything about you, or nobody
-	Card    Card    // the card or item it's about
-	Target  Rank
-	Amount  int
-	Blocked int
-	Text    string
-	Type    DamageType // for damage
+	Incoming Incoming // for PlayerAttacked and AttackDodged
+	Action   Action
+	Play     *PlayResult // for the card or equipment that started this action
+	After    Vitals      // at the instant health or block changed
+	Kind     EventKind
+	Name     string
+	Who      Subject // the enemy it's about. It's You for anything about you, or nobody
+	Card     Card    // the card or item it's about
+	Target   Rank
+	Amount   int
+	Blocked  int
+	Text     string
+	Type     DamageType // for damage
 	// A single swing can reach several enemies. Keep blocked blows in
 	// the same sequence so playback never has to guess from later events.
 	Swing  int  // starts at one for each card, zero for indirect damage
@@ -186,13 +205,16 @@ type Event struct {
 
 // cardEvent is something that happened to a card or item.
 func cardEvent(cat *Catalog, kind EventKind, c Card) Event {
-	return Event{Kind: kind, Card: c, Name: c.Kind(cat).Name}
+	return Event{Kind: kind, Card: c, Name: c.kind(cat).Name}
 }
 
 func (f *Fight) emit(e Event) {
 	e.Action = f.action
-	if f.history.trace != nil {
-		f.traceStatus(e)
+	if f.playResult != nil && e.Who != You {
+		f.playResult.include(e)
+	}
+	if f.trace != nil {
+		f.traceEvent(e)
 	}
 	gave := e.Cause.Gave
 	e.Cause = f.causeNow()

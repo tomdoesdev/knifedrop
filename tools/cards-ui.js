@@ -172,12 +172,20 @@ async function exercise(page) {
   await pick("Amount based on","Strength per group of exertion",third);
   await third.getByLabel("For every").fill("3");
   await third.getByLabel("For every").blur();
+  // A hit supplies an amount, so it can leech health. The allowed
+  // operations and fields here come from the compiled trigger.
+  await button("Add trigger").click();
+  const fourth = page.getByRole("region", { name:"Trigger 4" });
+  await pick("Trigger", "Any hit", fourth);
+  await pick("Add action", "Leech health", fourth);
+  await fourth.getByLabel("Health", { exact:true }).fill("3");
   await pick("Play negative cards as","Debug Toss");
   await checked();
   await button("Save in debug").click();
   await page.getByText("Saved and reopened Test action list").waitFor();
   await second.getByLabel("Block",{exact:true}).waitFor();
   assert.equal(await third.getByLabel("For every").inputValue(), "3");
+  assert.equal(await fourth.getByLabel("Health", { exact:true }).inputValue(), "3");
   await page.getByRole("button", {name:"Play negative cards as Debug Toss"}).waitFor();
   await pick("Edit an item or ability","Test focus");
   const role = name => page.getByRole("group", {name: "Combat role"}).getByRole("radio", {name, exact:true});

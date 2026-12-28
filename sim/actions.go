@@ -47,8 +47,11 @@ func (f *Fight) resolveBlow(target Rank, why Sum, t DamageType, notify bool) {
 // before health loss, then on_blow, then on_hit in the enclosing scope.
 func (f *Fight) landBlow(i int, why Sum, t DamageType) {
 	e := &f.Enemies[i]
-	why = f.scaled(why.with(f.bonus...).with(f.againstThem(e.num)...)).with(f.exposure(e.num)...)
-	why = f.sheltered(*e, f.softened(e.num, why, t))
+	outgoing := f.scaled(why.with(f.bonus...).with(f.againstThem(e.num)...))
+	f.traceHit(e.num, "outgoing", outgoing)
+	hit, _ := f.incoming(e.num, outgoing, t)
+	why = f.sheltered(*e, hit)
+	f.traceHit(e.num, "incoming", why)
 	n := why.total()
 	after := f.afterBlow(e.num, n)
 	loss := f.lostHealth(e.num, e.Health, n, t, false)
@@ -57,7 +60,7 @@ func (f *Fight) landBlow(i int, why Sum, t DamageType) {
 		f.history.record(func(t *TurnFacts) { t.Hits++ })
 	}
 	e.Health -= n
-	f.impact(e.num, Event{Kind: EnemyHurt, Target: e.At, Amount: n, Type: t, Sum: why, Lethal: e.Health <= 0})
+	f.impact(e.num, Event{Kind: EnemyHurt, Target: e.At, After: Vitals{Health: max(0, e.Health)}, Amount: n, Type: t, Sum: why, Lethal: e.Health <= 0})
 	if e.Health <= 0 {
 		f.strikeDown(i)
 	} else {
@@ -84,7 +87,7 @@ func (f *Fight) afterBlow(who Subject, n int) func() {
 	if !f.swinging || n == 0 {
 		return func() {}
 	}
-	m, returned := f.about(who, n), f.adding(who, DamageReturned, 1)
+	m, returned := f.about(who, n), f.adding(who, DamageReturned)
 	return func() {
 		f.happens(You, onBlow, m)
 		f.returnDamage(You, returned)
@@ -106,23 +109,22 @@ func (f *Fight) push(from Rank) { f.moveBy(from, pushRanks, false) }
 // forcedMoveStop checks both ends before moving either occupant. Stability
 // blocks forced movement even when this action can move an Immobilized enemy.
 // Querying the stopper also lets an item check its charge without consuming it.
-func (f *Fight) forcedMoveStop(from, to Rank, allowImmobilized bool) (Subject, When) {
-	if who, when := f.moveStopAt(from, allowImmobilized); who != You {
-		return who, when
+func (f *Fight) forcedMoveStop(from, to Rank, allowImmobilized bool) (reactionStep, moment) {
+	if s, m := f.moveStopAt(from, allowImmobilized); s.part != nil {
+		return s, m
 	}
 	return f.moveStopAt(to, allowImmobilized)
 }
 
-func (f *Fight) moveStopAt(at Rank, allowImmobilized bool) (Subject, When) {
+func (f *Fight) moveStopAt(at Rank, allowImmobilized bool) (reactionStep, moment) {
 	who := f.whoIsAt(at)
-	switch {
-	case who == You:
-	case f.wouldStop(who, beforeMoved):
-		return who, beforeMoved
-	case !allowImmobilized && f.wouldStop(who, beforeStep):
-		return who, beforeStep
+	if who == You {
+		return reactionStep{}, moment{}
 	}
-	return You, ""
+	if s, m := f.stopper(who, beforeMoved); s.part != nil || allowImmobilized {
+		return s, m
+	}
+	return f.stopper(who, beforeStep)
 }
 
 // displace resolves one landing, even across several ranks. Swaps only
@@ -131,9 +133,9 @@ func (f *Fight) displace(from, to Rank, how EventKind, allowImmobilized bool) {
 	if from == to || !f.canAim(from) || to < 0 || to.Waiting() {
 		return
 	}
-	if who, when := f.forcedMoveStop(from, to, allowImmobilized); who != You {
-		f.stopped(who, when)
-		f.tell(who, Event{Kind: EnemyStood})
+	if s, m := f.forcedMoveStop(from, to, allowImmobilized); s.part != nil {
+		s.fire(f, m)
+		f.tell(s.who, Event{Kind: EnemyStood})
 		return
 	}
 	f.forceMove(from, to, how)
@@ -219,24 +221,32 @@ func (f *Fight) hurtPlayer(by Enemy, why Sum, less int, t DamageType) int {
 	}
 	n := why.total()
 	blocked := f.soak(n)
-	if guarded := f.about(by.num, blocked+less); guarded.size > 0 {
-		defer f.happens(You, onGuarded, guarded)
-	}
-	dodged := f.getAway(by.num, n-blocked, why)
-	if dodged > 0 && dodged == n {
-		return 0
-	}
+	guarded := f.about(by.num, blocked+less)
+	move := Incoming{Enemy: by.ID, Ranged: !by.move().Front}
+	dodged := f.getAway(by.num, move, n-blocked, why)
 	through := n - blocked - dodged
-	defer f.lostHealth(You, f.Health, through, t, false)()
+	if dodged == 0 || dodged != n {
+		f.takeHit(by, move, why, t, through, blocked)
+	}
+	if guarded.size > 0 {
+		f.happens(You, onGuarded, guarded)
+	}
+	return through
+}
+
+// A blocked hit still triggers retaliation. It resolves before on_hurt
+// and the recorded loss, even if the retaliation kills the attacker.
+func (f *Fight) takeHit(by Enemy, move Incoming, why Sum, t DamageType, through, blocked int) {
+	loss := f.lostHealth(You, f.Health, through, t, false)
 	f.Health -= through
-	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: through, Blocked: blocked, Type: t, Sum: why})
+	f.tell(by.num, Event{Kind: PlayerAttacked, Incoming: move, After: f.vitals(), Amount: through, Blocked: blocked, Type: t, Sum: why})
 	f.wasHit(You)
-	f.returnDamage(by.num, f.adding(You, DamageReturned, 1))
+	f.returnDamage(by.num, f.adding(You, DamageReturned))
 	if through > 0 {
 		f.wasHurt = true
 		f.happens(You, onHurt, f.about(by.num, through))
 	}
-	return through
+	loss()
 }
 
 // hold puts a bonus card in your hand. It isn't part of your deck, so it's gone after the fight.
@@ -270,14 +280,14 @@ func (f *Fight) blockFades() {
 
 func (f *Fight) gainBlock(n int) {
 	f.Block += n
-	f.emit(Event{Kind: BlockGained, Amount: n})
+	f.emit(Event{Kind: BlockGained, After: f.vitals(), Amount: n})
 }
 
 func (f *Fight) heal(n int) {
 	if n = min(f.healing(You, n), f.MaxHealth()-f.Health); n > 0 {
 		f.history.record(func(t *TurnFacts) { t.Healed += n })
 		f.Health += n
-		f.emit(Event{Kind: Healed, Amount: n})
+		f.emit(Event{Kind: Healed, After: f.vitals(), Amount: n})
 	}
 }
 
@@ -295,7 +305,7 @@ func (f *Fight) mend(who Subject, n int) {
 	if n = min(f.healing(who, n), e.MaxHealth()-e.Health); n > 0 {
 		f.history.record(func(t *TurnFacts) { t.EnemyHealed += n })
 		e.Health += n
-		f.tell(who, Event{Kind: EnemyHealed, Amount: n})
+		f.tell(who, Event{Kind: EnemyHealed, After: Vitals{Health: e.Health}, Amount: n})
 	}
 }
 

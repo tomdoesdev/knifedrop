@@ -14,7 +14,7 @@ import (
 const roomWide, roomHigh = 400., 206.
 
 // inside is what's there. Monsters are really there, and never quite still.
-func (a *app) inside(p pen, c player.RowCard) {
+func (a *runUI) inside(p pen, c player.RowCard) {
 	if len(c.Who) > 0 {
 		p.crowd(c.Who, func(i int) look.Turns { return a.breathing(string(c.Who[i]), c.Num*7+i) })
 		return
@@ -56,7 +56,7 @@ func (p pen) frame(x, y, w, h, thick float64, c color.RGBA) {
 }
 
 // Inspection distinguishes a card's encounter from its cost in hand.
-func (a *app) aboutRowCard(c player.RowCard) *tip {
+func (a *runUI) aboutRowCard(c player.RowCard) *tip {
 	t := says(c.Name, c.Text)
 	t.line(c.Grows != "", "Gains a level each "+c.Grows+" you keep it")
 	t.line(c.Holding > 0, "Added if you still have this when you start", sim.Sign{Means: sim.SignThreat, N: c.Holding, Plus: true})

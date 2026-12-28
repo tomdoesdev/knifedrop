@@ -56,7 +56,7 @@ var youQuestions = map[string]lua.LGFunction{
 
 // attacks is how many cards in your deck hit someone.
 func (p *Person) attacks() int {
-	return countWhere(p.Cards, func(c Card) bool { return c.Kind(p.Catalog).attack() })
+	return countWhere(p.Cards, func(c Card) bool { return c.kind(p.Catalog).attack() })
 }
 
 // victoryFields is how a fight went.
@@ -91,7 +91,7 @@ func offerCards(L *lua.LState) int {
 func shuffleIn(L *lua.LState) int {
 	v := viewed[*delver](L, "row")
 	id := known[DelveCardID](v.Catalog, L, 2, "delve card")
-	if !id.Kind(v.Catalog).dealable() {
+	if !id.kind(v.Catalog).dealable() {
 		L.RaiseError("cannot shuffle %q into a stair deck", id)
 	}
 	for range amount(L, 3) {

@@ -45,7 +45,11 @@ func (a *app) toCell() {
 
 func (a *app) toDoors() {
 	a.turn(func() {
-		a.wakeAt(&doorScene{&a.ui, a.catalog.Delves(), a.toCell, a.chooseDungeon})
+		doors := &doorScene{ui: &a.ui, back: a.toCell, choose: a.chooseDungeon}
+		for _, d := range a.catalog.Delves() {
+			doors.choices = append(doors.choices, entrance{d, a.findsIn(d)})
+		}
+		a.wakeAt(doors)
 	})
 }
 
@@ -78,9 +82,15 @@ func (a *titleScene) draw(p pen) {
 	a.zone(zone{id: "menu", x: x + 230, y: 808, w: 130, h: 96, do: a.settings, tip: saying("Settings")})
 }
 
+// Dungeon previews are fixed while the keepers move and the doors light up.
+type entrance struct {
+	sim.DelvePlan
+	rooms []sim.DelveCardID
+}
+
 type doorScene struct {
 	*ui
-	choices []sim.DelvePlan
+	choices []entrance
 	back    func()
 	choose  func(sim.DelvePlan)
 }
@@ -102,7 +112,7 @@ func (a *doorScene) draw(p pen) {
 	a.goBack(p, a.back)
 }
 
-func (a *doorScene) door(p pen, d sim.DelvePlan, x float64) {
+func (a *doorScene) door(p pen, d entrance, x float64) {
 	id := "door" + d.ID
 	lit := a.hot(id)
 	if lit {
@@ -116,10 +126,10 @@ func (a *doorScene) door(p pen, d sim.DelvePlan, x float64) {
 	p.notched(x-244, 688, 488, 278, 15, ink)
 	p.fitted(bold, 36, x, 728, 450, bone, middle, d.Keeper.Kind(a.catalog).Name)
 	p.paragraph(plain, 23, x, 762, 440, faint(bone, .8), middle, d.Text)
-	for i, room := range a.findsIn(d) {
+	for i, room := range d.rooms {
 		a.room(p.to(x+(float64(i)-1)*146-66, 868), room, .33)
 	}
-	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.choose(d) }, tip: saying(d.Name, d.Text)})
+	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.choose(d.DelvePlan) }, tip: saying(d.Name, d.Text)})
 }
 
 // Use the door fade to decode the first map's possible leaders. The
@@ -169,13 +179,15 @@ func (a *ui) isFind(id sim.DelveCardID) bool {
 
 type endingScene struct {
 	roomScene
+	retry    func()
+	flying   func() bool
 	released bool
 }
 
 // The last cards can still be flying over the ending. Releasing their
 // faces early would rebuild the deck on the first frame of the scene.
 func (a *endingScene) tick() {
-	if !a.released && len(a.fliers) == 0 {
+	if !a.released && !a.flying() {
 		a.kit.retire(true)
 		a.released = true
 	}
@@ -236,7 +248,7 @@ func (a *endingScene) outcome(p pen, x float64, words string) {
 		p.fitted(bold, 34, x+100, 760, 470, bone, left, name)
 		p.fitted(plain, 24, x+100, 800, 470, faint(bone, .85), left, rest)
 	}
-	a.bigButton(p, "go", x+280, 930, sim.SignThen, "Wake up again", true, a.toCell)
+	a.bigButton(p, "go", x+280, 930, sim.SignThen, "Wake up again", true, a.retry)
 }
 
 func countCards(deck []player.DeckCard) int {

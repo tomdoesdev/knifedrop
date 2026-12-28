@@ -2,7 +2,7 @@
 // directory, so successive runs can be compared without touching real saves.
 import { $ } from "bun";
 import assert from "node:assert/strict";
-import { cp, mkdir, mkdtemp } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir } from "node:fs/promises";
 
 const baseline = Bun.argv[2] && await Bun.file(Bun.argv[2]).json();
 await mkdir("dist", { recursive: true });
@@ -69,6 +69,25 @@ const commands = lines.filter(l => !l.run && !l.note && !l.expect);
 const dungeon = await profile("dungeon", lines.find(l => l.run), commands.map(l => "line " + JSON.stringify(l) + "; dismiss"));
 assert(dungeon.at(-1).scene === "end" && +dungeon.at(-1).panels === 0, "the dungeon did not finish");
 assert(+dungeon.at(-1).cards === 0, "card faces survived the last flying card");
+// The deck groups duplicates. Exercise the cache with distinct faces and
+// actual textures, all confined to the temporary copy of the artwork.
+const deck = [
+  "hit", "far_hit", "loud_hit", "dear_hit", "three_hits", "sweep", "small_sweep", "delay_hit",
+  "stun_hit", "small_stun_hit", "weaken_hit", "push_hit", "near_push_hit", "push_block",
+  "pull_hit", "chain_hit", "finisher", "delay", "blind", "weaken", "swap", "block", "big_block",
+  "huge_block", "protect", "weave", "recover", "recover_and_end", "draw", "set_up", "heal", "stand",
+].map(id => "debug_" + id);
+const path = out + "/assets/look/cards/";
+const art = (await readdir(path)).filter(name => name.endsWith(".rgba")).sort();
+for (const [i, id] of deck.entries()) await cp(path + art[i % art.length], path + id + ".rgba");
+const grid = await profile("deck", { setup: { ...setup, draw: deck } }, [
+  "key D", "wait 1100", "key D", "wait 500", "key D", "wait 800", "key D",
+]);
+// A single slow opening can disappear below p99. The frame interval
+// following the first draw includes the GPU work for that draw.
+const opened = grid.findIndex(r => +r.panels);
+assert(opened >= 0 && +grid[opened].cards >= deck.length, "not all distinct faces were drawn");
+results.deck.openFrame = +grid[opened + 1].frame;
 console.table(results);
 await Bun.write(out + "/report.json", JSON.stringify(results, null, 2));
 
@@ -76,9 +95,13 @@ await Bun.write(out + "/report.json", JSON.stringify(results, null, 2));
 // small textures, while flagging sustained increases and bigger stalls.
 if (baseline) {
   for (const [name, metrics] of Object.entries(results)) {
+    if (!baseline[name]) {
+      console.warn("Missing baseline for", name);
+      continue;
+    }
     for (const [key, value] of Object.entries(metrics)) {
       const before = baseline[name][key];
-      const margin = key === "frame99" ? 5 : key === "work95" ? 1 : 8;
+      const margin = key === "frame99" || key === "openFrame" ? 5 : key === "work95" ? 1 : 8;
       if (!(value <= before + Math.max(before * 0.25, margin))) {
         console.error(name, key, "regressed from", before, "to", value);
         process.exitCode = 1;

@@ -34,7 +34,7 @@ func (d *Delve) route(after int) []Passage {
 
 func (d *Delve) passage(i int, step StairStep) Passage {
 	c := d.Row[i]
-	p := Passage{Kind: c.Kind(d.Catalog).Kind, Place: i + 1, Row: step.Row + 1, Span: step.Span, Name: c.Name(d.Catalog), Guard: c.Fixed, Forced: step.Forced}
+	p := Passage{Kind: c.kind(d.Catalog).Kind, Place: i + 1, Row: step.Row + 1, Span: step.Span, Name: c.Name(d.Catalog), Guard: c.Fixed, Forced: step.Forced}
 	if p.Kind == Happening {
 		p.Effect = c.Summary(d.Catalog)
 	}
@@ -45,7 +45,7 @@ func (d *Delve) passage(i int, step StairStep) Passage {
 	if step.Span == 2 && c.ID == d.Row[i+1].ID {
 		p.Match = promoted(c, d.Row[i+1])
 	}
-	if c.Kind(d.Catalog).fights() {
+	if c.kind(d.Catalog).fights() {
 		p.Name = d.encounterName(i)
 	}
 	return p
@@ -88,7 +88,7 @@ func (v *delver) lockStair() {
 func (d *Delve) addStep(row int, c, extra *DelveCard) {
 	s := d.Stair
 	step := StairStep{Row: row, Span: 1}
-	if extra != nil && !c.Kind(d.Catalog).fights() {
+	if extra != nil && !c.kind(d.Catalog).fights() {
 		d.Row = append(d.Row, extra)
 		s.Steps = append(s.Steps, StairStep{Row: row, Span: 1, Forced: true})
 	} else if extra != nil {
@@ -110,7 +110,7 @@ func (d *Delve) pairSteps() {
 	}
 }
 func (d *Delve) pairable(i int) bool {
-	return !d.Stair.Steps[i].Forced && !d.Row[i].Fixed && d.Row[i].Kind(d.Catalog).Kind == Monsters
+	return !d.Stair.Steps[i].Forced && !d.Row[i].Fixed && d.Row[i].kind(d.Catalog).Kind == Monsters
 }
 
 // walkStair advances on explicit continuation, stopping for actual combat or queued loot. The cursor always precedes the next step.
@@ -122,7 +122,7 @@ func (v *delver) walkStair() {
 	}
 	d.At++
 	c := d.Row[d.At]
-	if c.Kind(v.Catalog).fights() {
+	if c.kind(v.Catalog).fights() {
 		c := d.stairClash(d.At)
 		d.Stair.Pending = freeze(c)
 		v.met = &c
@@ -134,7 +134,7 @@ func (v *delver) walkStair() {
 
 func (v *delver) crossStair(c *DelveCard) {
 	d := v.Delve
-	k := c.Kind(v.Catalog)
+	k := c.kind(v.Catalog)
 	v.emit(Event{Kind: CardReached, Name: c.Name(v.Catalog)})
 	switch k.Kind {
 	case Prize:
@@ -167,7 +167,7 @@ func (v *delver) finishStair() {
 	d := v.Delve
 	v.emit(Event{Kind: RoundOver, Amount: len(d.Hand)})
 	for _, c := range d.Hand {
-		v.happen(c.Kind(v.Catalog).onHeld, c.Level, passing{from: c.Name(v.Catalog), card: c})
+		v.happen(c.kind(v.Catalog).onHeld, c.Level, passing{from: c.Name(v.Catalog), card: c})
 	}
 	d.At, d.Row, d.Victories = -1, nil, nil
 	d.Tired, d.Rested = false, len(d.Stair.Echoes) > 0
@@ -191,7 +191,7 @@ func (v *delver) stairKeeper() {
 		}
 		owed = append(owed, step.Extra...)
 	}
-	k := d.newCard(d.Plan().Keeper, TopLevel)
+	k := d.newCard(d.plan().Keeper, TopLevel)
 	d.Row = []*DelveCard{k}
 	d.Stair.Steps = []StairStep{{Span: 1, Extra: owed}}
 	d.At, d.Phase, d.Door = -1, Walking, true
@@ -206,7 +206,7 @@ func (v *delver) beatStair(standing []CardID) {
 	c := d.wonStep()
 	d.At = c.Last
 	w := Victory{From: c.From, Last: c.Last, Danger: c.Danger}
-	d.Plan().onWin(v, w)
+	d.plan().onWin(v, w)
 	if c.Keeper {
 		d.Found = nil // there's no next fight to get ready for
 		v.outcome = Won
@@ -223,7 +223,7 @@ func (v *delver) beatStair(standing []CardID) {
 	d.Victories = append(d.Victories, w)
 	for _, source := range c.Cards {
 		v.pass(source)
-		if loot := source.Kind(v.Catalog).Becomes; loot != "" {
+		if loot := source.kind(v.Catalog).Becomes; loot != "" {
 			v.take((&DelveCard{ID: loot, Level: source.Level}).worth(v.Catalog))
 		}
 	}
@@ -232,7 +232,7 @@ func (v *delver) beatStair(standing []CardID) {
 
 func (v *delver) leadingPrizes(c Clash) {
 	for i := 0; i < c.From; i++ {
-		if v.Delve.Row[i].Kind(v.Catalog).Kind == Prize {
+		if v.Delve.Row[i].kind(v.Catalog).Kind == Prize {
 			v.stairPrize(i, c.Danger)
 		}
 	}
@@ -248,8 +248,8 @@ func (v *delver) queueStanding(id CardID) {
 	d := v.Delve
 	c := d.newCard(k, 1)
 	d.Stair.Echoes = append(d.Stair.Echoes, c)
-	v.happen(c.Kind(v.Catalog).onReach, 1, passing{from: c.Name(v.Catalog), card: c})
-	v.emit(Event{Kind: CardStands, Name: id.Kind(v.Catalog).Name})
+	v.happen(c.kind(v.Catalog).onReach, 1, passing{from: c.Name(v.Catalog), card: c})
+	v.emit(Event{Kind: CardStands, Name: id.kind(v.Catalog).Name})
 }
 
 // Each source contributes danger
@@ -293,7 +293,7 @@ func (m *muster) stairTeams(base []*DelveCard) {
 }
 
 func (m *muster) stairSide(c *DelveCard, n int) {
-	side := &side{muster: m, card: c, k: c.Kind(m.d.Catalog)}
+	side := &side{muster: m, card: c, k: c.kind(m.d.Catalog)}
 	side.keepCompany(m.d.Catalog)
 	if side.k.Kind == KeeperCard {
 		for _, a := range ruled(m.d.Catalog, onCollar, m.d.Collars, "The collars you found") {
@@ -314,13 +314,13 @@ func (m *muster) stairOpening() {
 	m.AllEnemies = append(m.AllEnemies, ruled(m.d.Catalog, onDeeper, d.Level-1, "Your level of the dungeon")...)
 	m.Enemies = lineUp(m.d.Catalog, m.who)
 	if m.Keeper {
-		neverWaits(m.Enemies, d.Plan().Keeper.Kind(m.d.Catalog).KeeperTeam[0])
+		neverWaits(m.Enemies, d.plan().Keeper.kind(m.d.Catalog).KeeperTeam[0])
 	}
 }
 
 func (m *muster) standingAuras() {
 	for _, c := range m.d.Stair.Echoes {
-		for _, r := range c.Kind(m.d.Catalog).onNextFight {
+		for _, r := range c.kind(m.d.Catalog).onNextFight {
 			m.AllEnemies = append(m.AllEnemies, r.gives(r.n.At(c.Level), c.Name(m.d.Catalog)))
 			m.because("%s affects the next fight", c.Name(m.d.Catalog))
 		}

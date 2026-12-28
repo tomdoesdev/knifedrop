@@ -38,7 +38,7 @@ const valueGroups = {
 };
 
 // Keep related keys together without hiding a newly supported game key.
-function fieldPicker(label, list, value, update, descriptions, groups = {}, auras) {
+function fieldPicker(label, list, value, update, descriptions, groups = {}, auras, metrics) {
   const name = descriptions === hints.values ? measure : words;
   const remaining = new Set(list);
   const choices = [];
@@ -49,7 +49,7 @@ function fieldPicker(label, list, value, update, descriptions, groups = {}, aura
     for (const id of keys) include(id, group);
   }
   for (const id of remaining) include(id);
-  return auras ? metricFields(label, choices, value, auras.map(statusChoice), update, list.includes("target_health")) : picker(label, choices, value, update);
+  return auras ? metricFields(label, choices, value, auras.map(statusChoice), update, list.includes("target_health"), metrics) : picker(label, choices, value, update);
 }
 
 const templates = {
@@ -272,10 +272,11 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
   }
 
   function actions(list, id, when) {
-    const forms = { hooks: state.hooks, auraChoices: () => shelf.Auras.map(statusChoice), termChoices,
-      cards: () => shelf.Owners.filter(o => o.Kind === "card") };
-    const kinds = when ? [...state.deeds, ...state.reactions] : state.deeds;
-    return actionRows(kinds, forms, list, id, (apply, redraw, typing) => editList(() => apply(list), redraw, typing), when);
+    const forms = { hooks: state.hooks, options: state.options, auraChoices: () => shelf.Auras.map(statusChoice), termChoices,
+      negatives: () => shelf.Negatives, cards: () => shelf.Owners.filter(o => o.Kind === "card"),
+      effects: () => space === "game" ? state.effects : [...state.effects,
+        ...shelf.Entries.map(e => ({ id: e.ID, name: e.Name, says: e.Text }))] };
+    return actionRows(state.deeds, forms, list, id, (apply, redraw, typing) => editList(() => apply(list), redraw, typing), when);
   }
 
   function reactionSections() {
@@ -300,9 +301,9 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
 
   function drawActions(head, field, template) {
     const quick = draft.Quick;
-    const stats = [["","None"],["damage_dealt","Damage dealt"],["damage_taken","Damage taken"],["damage_stopped","Damage prevented per hit"],
-      ["damage_returned","Damage returned"],["fewer_turns","Shorter wind-up"],["extra_turns","Longer wind-up"],["breath_gained","Extra recovery"],
-      ["breath_lost","Reduced recovery"],["max_health_lost","Max health lost (%)"]];
+    const statLabels = { damage_stopped: "Damage prevented per hit", fewer_turns: "Shorter wind-up", extra_turns: "Longer wind-up",
+      breath_gained: "Extra recovery", breath_lost: "Reduced recovery", max_health_lost: "Max health lost (%)" };
+    const stats = [["", "None"], ...state.options.Stats.map(id => [id, statLabels[id] ?? words(id)])];
     const parts = quick ? [
       formSection(quick.Kind === "item" ? "Using this equipment" : "Adventurer ability",
         combatRole(quick.Role, v => change(quick, "Role", v)),
@@ -505,7 +506,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
   // Keep the basis visible even when the optional arithmetic is collapsed.
   function amount(r) {
     return el("div", { class: "rule-amount" },
-      fieldPicker("Amount based on", trigger().Values, r.Value, v => change(r, "Value", v, true), hints.values, valueGroups, shelf.Auras),
+      fieldPicker("Amount based on", trigger().Values, r.Value, v => change(r, "Value", v, true), hints.values, valueGroups, shelf.Auras, state.options.Metrics),
       el("details", { class: "calculation", open: $("form").querySelector(".calculation")?.open ?? false },
         el("summary", {}, "Adjust amount and limits"),
         row(numeric("Multiply by", r, "Times", 1, 1000), numeric("Divide by", r, "Divide", 1, 1000),
@@ -522,7 +523,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
           next.Number = 1;
         }
         change(r,"Conditions",r.Conditions.with(i,next),true);
-      }, hints.values, valueGroups, shelf.Auras),
+      }, hints.values, valueGroups, shelf.Auras, state.options.Metrics),
       presence(c.Value,c.Op,c.Number,v => change(c,"Number",v,true)) ??
         row(segments("Compare", comparisons, c.Op, v => change(c, "Op", v)),
           numeric("Number", c, "Number", 0, 1000000)),
@@ -641,7 +642,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
   }
 
   function trace(steps) {
-    return (steps ?? []).map(s => small([words(s.When), s.Source === "debug_effect_trial" ? draft.Name : words(s.Source), words(s.Stage), s.Detail].filter(Boolean).join(" · ")));
+    return (steps ?? []).map(s => small([s.Action?.Hit ? "Hit #" + s.Action.Hit : "", words(s.When), s.Source === "debug_effect_trial" ? draft.Name : words(s.Source), words(s.Stage), s.Detail].filter(Boolean).join(" · ")));
   }
 
   function showFight(v) {

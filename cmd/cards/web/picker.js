@@ -243,12 +243,16 @@ function matching(choices, text) {
   const words = searchText(text).split(/\s+/).filter(Boolean);
   if (words.length === 0) return choices;
   const has = (where) => words.every((word) => searchText(where).includes(word));
-  const named = [], others = [];
+  // Prefer an exact label such as "Has aura" over "Has defensive aura",
+  // independent of the order in which the engine returned the choices.
+  const exact = [], named = [], others = [];
+  const query = searchText(text).trim();
   for (const c of choices) {
-    if (has(c.name)) named.push(c);
+    if (searchText(c.name) === query) exact.push(c);
+    else if (has(c.name)) named.push(c);
     else if (has(`${c.name} ${c.id} ${c.says ?? ""} ${c.group ?? ""} ${c.search ?? ""}`)) others.push(c);
   }
-  return [...named, ...others].map((choice) => ({ ...choice, group: "" }));
+  return [...exact, ...named, ...others].map((choice) => ({ ...choice, group: "" }));
 }
 
 // place puts the panel under its button, or above if there's more room there.

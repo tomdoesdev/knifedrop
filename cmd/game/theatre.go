@@ -22,7 +22,6 @@ type theatre struct {
 
 	floats  []float
 	fliers  []flier
-	sprites []*sprite
 	shake   float64
 	flash   float64
 	snapped map[sim.Subject]float64 // when someone's plan was broken
@@ -75,7 +74,7 @@ func rankX(at sim.Rank) float64 { return 700 + ranksApart*float64(at) }
 const lift = 24.0
 
 // lowered is how far down the whole stage moves.
-func (a *app) lowered() float64 {
+func (a *ui) lowered() float64 {
 	if !a.fighting() {
 		return 0
 	}
@@ -83,13 +82,13 @@ func (a *app) lowered() float64 {
 }
 
 // ceiling is the top of the window, from the stage.
-func (a *app) ceiling() float64 { return -a.spare() - a.lowered() }
+func (a *ui) ceiling() float64 { return -a.spare() - a.lowered() }
 
 // rungY is where a plan hangs, by how many turns until it lands.
-func (a *app) rungY(lands int) float64 { return a.rung(min(len(rungs), max(1, lands)) - 1) }
+func (a *ui) rungY(lands int) float64 { return a.rung(min(len(rungs), max(1, lands)) - 1) }
 
 // rung is where one of the lines is. The first is always just over everyone's heads.
-func (a *app) rung(i int) float64 {
+func (a *ui) rung(i int) float64 {
 	return rungs[i] - 2*a.spare()*float64(i)/float64(len(rungs)-1)
 }
 
@@ -127,7 +126,7 @@ func (a *app) setTheStage() {
 }
 
 // mood is how you stand when nothing's happening.
-func (a *app) mood() string {
+func (a *runUI) mood() string {
 	v := a.view
 	return pick(v.BarSize > 0 && v.Exertion*10 >= v.BarSize*8 || v.Winded, "tired", "idle")
 }
@@ -231,7 +230,7 @@ func (a *app) hang(e player.Enemy) {
 	a.signsAt[e.Num] = goal - 200
 }
 
-func (a *app) jolt() (x, y float64) {
+func (a *playfield) jolt() (x, y float64) {
 	if a.shake < .4 || !a.prefs.Shake || a.prefs.Still {
 		return 0, 0
 	}

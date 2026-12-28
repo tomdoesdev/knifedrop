@@ -98,8 +98,10 @@ func (d *Delve) clone() *Delve {
 }
 
 // Plan is what this dungeon is made of.
-func (d *Delve) Plan() DelvePlan {
-	p, _ := d.Catalog.FindDelve(d.ID)
+func (d *Delve) Plan() DelvePlan { return d.plan().copy() }
+
+func (d *Delve) plan() DelvePlan {
+	p, _ := d.Catalog.findDelve(d.ID)
 	return p
 }
 
@@ -119,12 +121,12 @@ func (v *delver) descend() {
 		v.emit(Event{Kind: AuraEnded, Aura: id, Text: id.Kind(v.Catalog).Name})
 	}
 	for _, c := range d.Hand {
-		v.happen(c.Kind(v.Catalog).onDescend, c.Level, passing{from: c.Kind(v.Catalog).Name, card: c})
+		v.happen(c.kind(v.Catalog).onDescend, c.Level, passing{from: c.kind(v.Catalog).Name, card: c})
 	}
 	d.Deck = nil
 	d.addDungeonCards()
 	for range d.Seen { // threat follows you down
-		d.Plan().onNotice(v)
+		d.plan().onNotice(v)
 	}
 	shuffled(v.luck(), d.Deck)
 	v.drawMap()
@@ -133,13 +135,13 @@ func (v *delver) descend() {
 func (v *delver) grow(c *DelveCard) {
 	if c.Level < TopLevel {
 		c.Level++
-		v.emit(Event{Kind: CardGrew, Name: c.Kind(v.Catalog).Name, Amount: c.Level})
+		v.emit(Event{Kind: CardGrew, Name: c.kind(v.Catalog).Name, Amount: c.Level})
 	}
 }
 
 // HoldCost is paid on commitment. Levels gained from threat are free.
 func (cat *Catalog) HoldCost(c *DelveCard) int {
-	return countIf(c.Kind(cat).Kind == Monsters, 2*(c.Level-c.Free))
+	return countIf(c.kind(cat).Kind == Monsters, 2*(c.Level-c.Free))
 }
 
 func (d *Delve) Holding() int {
@@ -162,7 +164,7 @@ func (v *delver) heedThreat() {
 	v.Threat = min(v.Threat, FullThreat)
 	for d.Seen < mostSeen && v.Threat >= (d.Seen+1)*ThreatLevel {
 		d.Seen++
-		d.Plan().onNotice(v)
+		d.plan().onNotice(v)
 		shuffled(v.luck(), d.Deck)
 		v.emit(Event{Kind: ThreatRose, Amount: d.Seen, Text: v.Catalog.Rouses(d.Seen)})
 	}

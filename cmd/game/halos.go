@@ -9,7 +9,7 @@ import (
 // An effect that lasts can have a picture. It's a halo: it stays behind someone's head, however they move.
 
 // halo comes down onto their head, and turns. When they lose it, it goes back up.
-func (a *app) halo(p pen, who *actor, tall float64, each ailment) {
+func (a *playfield) halo(p pen, who *actor, tall float64, each ailment) {
 	const lifts, turns = 70, .006 // how high it starts, and how many degrees it turns in a millisecond
 	img := p.kit.picture("effects/" + each.Picture)
 	if img == nil {

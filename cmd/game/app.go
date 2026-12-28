@@ -34,27 +34,50 @@ type ui struct {
 	panels []panel
 }
 
+// runUI exposes only the visible frame and the actions shared by dungeon
+// screens. Routing, the next frame and recording stay with the application.
+type runUI struct {
+	ui
+	runControls
+	view      player.View
+	hud       hud
+	paths     pathLayer
+	history   *logbook
+	deckIndex int
+}
+
+type runControls interface {
+	do(sim.Command) bool
+	busy() bool
+	openSettings()
+	you() *actor
+}
+
+// Only combat draws directly from the moving stage. Other scenes and
+// panels need just the player and the visible state of the run.
+type playfield struct {
+	runUI
+	theatre
+}
+
 // app connects the window, session and presentation. Each scene owns its
 // controls and transient state until the next scene takes the stage.
 type app struct {
-	ui
+	playfield
 	seed     uint64
 	session  *session.Session
-	view     player.View  // what's on the screen
 	next     *player.View // what the session sees while the screen catches up
 	choice   headless.Choice
 	maxWidth int
 	painted  painting
-	paths    pathLayer
 	script   *script
 	quit     bool
-	theatre
-	debug   *testMenu
-	history *logbook
+	debug    *testMenu
 }
 
 func newApp(catalog *sim.Catalog, k *kit, dir string, seed uint64) *app {
-	a := &app{ui: ui{catalog: catalog, kit: k, dir: dir, prefs: readPrefs(dir)}, seed: seed}
+	a := &app{seed: seed}
+	a.ui = ui{catalog: catalog, kit: k, dir: dir, prefs: readPrefs(dir)}
 	a.showScene(a.title())
 	return a
 }
@@ -81,14 +104,22 @@ func (a *app) replay(name string) error {
 	return nil
 }
 
-// enter swaps to another run.
-func (a *app) enter(s *session.Session) {
+// retireRun also releases the log and developer selection. Card numbers
+// and the actions bound to them are local to a single session.
+func (a *app) retireRun() {
 	if err := a.close(); err != nil {
 		log.Printf("The recording of your last run might not be complete: %v", err)
 	}
-	a.session, a.panels, a.history = s, nil, nil
-	a.theatre = theatre{}
-	a.view, a.next = s.Frame(), nil
+	a.session, a.next, a.debug, a.panels = nil, nil, nil, nil
+	a.paths.release()
+	a.theatre, a.runUI = theatre{}, runUI{ui: a.ui}
+}
+
+// enter swaps to another run.
+func (a *app) enter(s *session.Session) {
+	a.retireRun()
+	a.session, a.runControls = s, a
+	a.present(s.Frame())
 	a.showScene(a.destination(a.view, nil))
 	a.soon(a.view)
 	a.kit.retire(true)
@@ -106,13 +137,7 @@ func (a *app) close() error {
 // wakeAt retires the last run before revealing the entrance. Its
 // controls and any interrupted animations must not survive a restart.
 func (a *app) wakeAt(s scene) {
-	if a.session != nil {
-		if err := a.close(); err != nil {
-			log.Printf("The recording might not be complete: %v", err)
-		}
-		a.session, a.view, a.next, a.theatre = nil, player.View{}, nil, theatre{}
-	}
-	a.panels = nil
+	a.retireRun()
 	a.showScene(s)
 	a.soonAt(a.scene)
 	a.kit.retire(true)
@@ -147,18 +172,21 @@ func (a *app) carryOn() {
 }
 
 // do sends a command, and starts playing back what came of it.
-func (a *app) do(c sim.Command) {
+func (a *app) do(c sim.Command) bool {
 	a.hurry()
 	a.ptr.quiet = true
 	events, ok := a.send(c)
 	if !ok {
-		return
+		return false
 	}
 	if name := ordered[c.Kind]; name != "" {
 		a.hear(name)
 	}
 	a.timeline = a.planEvents(events)
+	return true
 }
+
+func (a *app) busy() bool { return a.next != nil }
 
 // send does something in the rules, which finish straight away. It's false if it wasn't
 // allowed.
@@ -177,41 +205,55 @@ func (a *app) send(c sim.Command) ([]sim.Event, bool) {
 	return events, true
 }
 
+// A new frame retires any callbacks into its predecessor, even for two
+// consecutive edits in one room. The HUD and log use logical coordinates
+// and only depend on this frame, never on a window resize.
+func (a *runUI) present(v player.View) {
+	a.cover()
+	a.view, a.hud, a.deckIndex = v, layoutHUD(v), 0
+	a.paths.chart, a.paths.row = chartLayout{}, nil
+	if a.history != nil {
+		a.history.rows = nil
+	}
+}
+
 // arrive is when the screen has caught up.
 func (a *app) arrive() {
 	if a.next == nil {
 		return
 	}
-	old, now := a.view, *a.next
+	now, from := *a.next, a.scene
 	a.next = nil
-	from := a.scene
-	if moved(old.Row, now.Row) {
+	if moved(a.view.Row, now.Row) {
 		from = nil // reaching the same kind of stop still starts a new visit
 	}
 	to := a.destination(now, from)
 	if to == a.scene {
-		a.view = now
-		switch s := to.(type) {
-		case *stairScene:
-			s.beginSlide(old.Row)
-		case *rewardScene:
-			s.since = a.now
-		}
-		a.setTheStage()
-		a.offerImbue(old)
+		a.reveal(to, now)
 		return
 	}
-	a.turn(func() {
-		a.view = now
+	a.turn(func() { a.reveal(to, now) })
+}
+
+// Only the scene knows which animations restart after a change in place.
+func (a *app) reveal(to scene, now player.View) {
+	old := a.view
+	a.present(now)
+	if to != a.scene {
 		a.showScene(to)
 		a.kit.retire(false)
 		if room, ok := to.(interface{ arrivedHere() }); ok {
 			room.arrivedHere()
 		}
 		a.people, a.camera, a.remains, a.flares = nil, camera{}, nil, nil
-		a.setTheStage()
-		a.offerImbue(old)
-	})
+	} else if room, ok := to.(interface{ refresh(*player.Row) }); ok {
+		room.refresh(old.Row)
+	}
+	if old.Adventurer.ID != now.Adventurer.ID {
+		a.people = nil // the developer menu can change actors during a fight
+	}
+	a.setTheStage()
+	a.offerImbue(old)
 }
 
 // moved is whether you've reached another stop on the map.
@@ -220,7 +262,7 @@ func moved(old, now *player.Row) bool {
 }
 
 // offers is how you'd do something between fights, or nothing if you can't.
-func (a *app) offers(kind sim.CommandKind) *player.Choice { return offered(a.view, kind) }
+func (a *runUI) offers(kind sim.CommandKind) *player.Choice { return offered(a.view, kind) }
 
 func offered(v player.View, kind sim.CommandKind) *player.Choice {
 	return first(v.Choices, func(c player.Choice) bool { return c.Command.Kind == kind })
@@ -359,7 +401,7 @@ func (a *app) Draw(screen *ebiten.Image) {
 		return
 	}
 	a.painted = latest
-	a.ptr.last = a.ptr.last[:0]
+	a.cover()
 	// A slow machine may run several updates before presenting. Give
 	// background uploads a single budget for the whole frame. Decode
 	// during the door fade, but reuse the doors' texture space for the map.
@@ -371,6 +413,9 @@ func (a *app) Draw(screen *ebiten.Image) {
 	inside := image.Rect(int(x), 0, int(x+wide*k), int(a.h)) // so nothing's drawn past the sides
 	on := screen.SubImage(inside).(*ebiten.Image)
 	a.paint(pen{on: on, alpha: 1, kit: a.kit}.to(x, y).sized(k))
+	if !a.busy() && a.fade == nil && len(a.panels) == 0 {
+		a.warmDeck()
+	}
 	a.paths.tidy()
 	a.kit.gallery.tidy(textureBudget)
 	a.kit.cards.tidy()

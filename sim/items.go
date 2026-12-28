@@ -21,7 +21,7 @@ func (f *Fight) canUseItem(c aimInput) error {
 		return ErrNoItem
 	}
 	item := f.Equipped[c.Index]
-	active := item.Kind(f.Catalog).Gear.Active
+	active := item.kind(f.Catalog).Gear.Active
 	switch {
 	case active.Play == nil:
 		return ErrNoQuick
@@ -47,8 +47,8 @@ func (f *Fight) checkActive(active CardKind, at Rank) error {
 // checkStep avoids consuming a charge for an impossible move.
 func (f *Fight) checkStep(at, step Rank) error {
 	to := at + step
-	who, _ := f.forcedMoveStop(at, to, false)
-	return invalidIf(to < 0 || to.Waiting() || who != You, "that enemy can't move there")
+	stop, _ := f.forcedMoveStop(at, to, false)
+	return invalidIf(to < 0 || to.Waiting() || stop.part != nil, "that enemy can't move there")
 }
 
 // useItem is once a turn, whichever item it is. It counts even if the effect ends combat.
@@ -58,10 +58,10 @@ func (f *Fight) useItem(c aimInput) {
 	card := f.Equipped[c.Index]
 	used := cardEvent(f.Catalog, ItemUsed, card)
 	used.Amount = card.UsesLeft(f.Catalog)
-	f.emit(used)
+	f.beginPlay(used, c.Target)
 	// Activations bypass attack and overexertion. Validation already
 	// established that this piece of equipment has an active effect.
-	active := card.Kind(f.Catalog).Gear.Active
+	active := card.kind(f.Catalog).Gear.Active
 	f.movedBefore = len(f.moved)
 	f.as(source{name: string(card.ID)}, func() { active.Play(f, c.Target) })
 	f.happens(You, onItem, moment{candidate: card, quickRole: active.actionRole()})

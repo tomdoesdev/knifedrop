@@ -1,15 +1,23 @@
 package sim
 
-import "slices"
+import (
+	"fmt"
+	"maps"
+	"slices"
+)
 
 // ActionSpec describes one Lua combat call. The loader and authoring tools
 // share its argument order, defaults and options. Labels belong to the editor.
 type ActionSpec struct {
-	Sign     string      `json:"sign,omitempty"`
-	Args     []ActionArg `json:"args"`
-	Target   string      `json:"target,omitempty"` // "selected" accepts a target override
-	Discount bool        `json:"discount,omitempty"`
-	Movement bool        `json:"movement,omitempty"` // accepts a trailing allow_immobilized
+	owners                []owner
+	timing                When
+	needsSize, needsEnemy bool
+	requiresHook          bool
+	Sign                  string      `json:"sign,omitempty"`
+	Args                  []ActionArg `json:"args"`
+	Target                string      `json:"target,omitempty"` // "selected" accepts a target override
+	Discount              bool        `json:"discount,omitempty"`
+	Movement              bool        `json:"movement,omitempty"` // accepts a trailing allow_immobilized
 }
 
 // Key names a value across calls with different argument positions. Only a
@@ -35,6 +43,7 @@ func DescribeAction(name string) (ActionSpec, bool) {
 		return ActionSpec{}, false
 	}
 	spec := op.ActionSpec
+	spec.owners = slices.Clone(spec.owners)
 	spec.Args = append([]ActionArg{}, spec.Args...)
 	return spec, true
 }
@@ -96,28 +105,119 @@ var (
 	drawArgs      = handArgs(scaled("cards"))
 )
 
-// HookSpec describes the context available to an authored aura. The form
-// and loader use the same registry for reaction timing and cancellation.
+// An action can require a particular owner or a particular event. Use
+// the same constraints when loading Lua and building the trigger picker.
+func (s ActionSpec) forOwners(allowed ...owner) ActionSpec {
+	s.owners = allowed
+	return s
+}
+
+// A reaction may act on the aura holder or a previous hit, with no
+// interpretation as a direct card, item or ability action.
+func (s ActionSpec) inHook() ActionSpec {
+	s.requiresHook = true
+	return s
+}
+
+func (op *deedBuilder) on(when When) *deedBuilder {
+	op.timing = when
+	return op
+}
+
+func (s ActionSpec) scope(name string, k momentKind, of owner) error {
+	switch {
+	case len(s.owners) > 0 && !slices.Contains(s.owners, of):
+		return fmt.Errorf("%s is only for %s", name, s.owners[0])
+	case of == aStart && !slices.Contains(s.owners, aStart):
+		return fmt.Errorf("%s cannot run before the deck is shuffled", name)
+	case of == aUse && s.requiresHook:
+		return fmt.Errorf("%s can't be used here", name)
+	case s.timing != "" && k.when != s.timing:
+		return fmt.Errorf("%s is only for %s", name, s.timing)
+	case s.needsEnemy && k.nobody:
+		return fmt.Errorf("%s needs an enemy, and this isn't about one", name)
+	case s.needsSize && k.size == "":
+		return fmt.Errorf("%s needs an event amount", name)
+	}
+	return nil
+}
+
+// HookSpec describes the context available to an authored aura. Modifiers
+// take an amount, while reactions and interceptors take action lists.
 type HookSpec struct {
-	Card     bool // can be active only for the duration of a card
+	Card     bool
 	Target   bool
 	Size     bool
 	Modifier bool
 	Stop     bool
+	Actions  []string `json:",omitempty"`
+	Values   []string `json:",omitempty"`
 }
 
-// AuraHooks gives editors a fresh description of the hooks available to
-// action lists, interceptors and modifiers without exposing engine state.
+// AuraHooks gives editors the same set of triggers and operations that
+// readHooks accepts. An editor can choose a subset of these operations.
 func AuraHooks() map[When]HookSpec {
 	hooks := make(map[When]HookSpec)
-	for _, m := range moments {
-		hooks[m.when] = HookSpec{Card: slices.Contains(usable, m.when), Target: !m.nobody, Size: m.size != ""}
+	for _, k := range moments {
+		hooks[k.when] = k.describe(anAura)
 	}
 	for _, w := range asked {
 		hooks[w] = HookSpec{Card: true, Modifier: true, Size: w.hasSize()}
 	}
 	for _, w := range stoppable {
-		hooks[w] = HookSpec{Card: true, Stop: true}
+		hooks[w] = interception(w).describe(aStop)
 	}
+	hooks[beforeFight] = momentKind{when: beforeFight, nobody: true}.describe(aStart)
 	return hooks
 }
+
+// Enemy interceptions can refer to the holder. Player-only interceptions
+// have no enemy to aim at, even when an attack prompted the effect.
+func interception(w When) momentKind {
+	switch w {
+	case beforeLock, beforeAgain, beforeWaiting, beforeFade, beforeTrampled:
+		return momentKind{when: w, nobody: true}
+	}
+	return momentKind{when: w}
+}
+
+func (k momentKind) describe(of owner) HookSpec {
+	h := HookSpec{Card: slices.Contains(usable, k.when) || of == aStop, Target: !k.nobody, Size: k.size != "", Stop: of == aStop, Values: k.values(of)}
+	for _, name := range every(deeds) {
+		if deeds[name].scope(name, k, of) == nil {
+			h.Actions = append(h.Actions, name)
+		}
+	}
+	return h
+}
+
+// ActionOptions groups the shared choices used across every card, ability
+// and reaction editor. Copies isolate the game's registries from callers.
+type ActionOptions struct {
+	Use     HookSpec
+	Targets []ActionTarget
+	Stats   []Stat
+	Filters []Shape
+	Metrics map[string]MetricSpec
+	Endings map[Until]string
+	Damage  []DamageType
+	Ranks   int
+}
+
+// CombatOptions returns an isolated schema even for nested subject lists.
+func CombatOptions() ActionOptions {
+	options := ActionOptions{
+		Use: momentKind{when: onUse}.describe(aUse), Targets: slices.Clone(aims),
+		Stats: slices.Clone(stats), Filters: slices.Clone(discountFilters),
+		Metrics: maps.Clone(metrics), Endings: maps.Clone(untils),
+		Damage: slices.Clone(damageTypes), Ranks: Ranks,
+	}
+	for name, spec := range options.Metrics {
+		spec.Subjects = slices.Clone(spec.Subjects)
+		options.Metrics[name] = spec
+	}
+	return options
+}
+
+// ActionNames includes calls reserved for other tools such as monster plans.
+func ActionNames() []string { return every(deeds) }

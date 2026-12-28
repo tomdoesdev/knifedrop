@@ -45,6 +45,7 @@ type effectShelf struct {
 	Owners     []effectOwner
 	Triggers   []sim.Trigger
 	Auras      []aura
+	Negatives  []pickerOption
 	TrialCards []pickerOption
 	Opponents  []pickerOption
 }
@@ -129,6 +130,7 @@ var effectSlots = map[string]string{"class": "always", "card": "while_used", "it
 
 func (w effectWorkspace) shelf(b *builder) (*effectShelf, error) {
 	p := &effectShelf{Revision: w.revision, Triggers: sim.RuleTriggers(), Auras: auras(w.catalog)}
+	p.Negatives = negativeOptions(w.catalog)
 	uses := map[string][]string{}
 	for _, kind := range slices.Sorted(maps.Keys(effectSlots)) {
 		blocks, err := findBlocks(w.files, kind)

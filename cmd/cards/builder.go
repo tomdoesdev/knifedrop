@@ -24,8 +24,9 @@ type builder struct {
 
 // page is what the page needs to start.
 type page struct {
-	Cards     []card                    `json:"cards"`
-	Reactions []deedKind                `json:"reactions"`
+	Negatives []pickerOption `json:"negatives"`
+	Cards     []card         `json:"cards"`
+
 	Deeds     []deedKind                `json:"deeds"`
 	Auras     []aura                    `json:"auras"`
 	From      []giver                   `json:"from"` // the classes that a new card could be for
@@ -35,7 +36,7 @@ type page struct {
 	Effects   []pickerOption            `json:"effects"` // that could always be true of a class
 	Hooks     map[sim.When]sim.HookSpec `json:"hooks"`
 	Modifiers []modifierForm            `json:"modifiers"`
-	Moments   []momentKind              `json:"moments"`
+	Options   sim.ActionOptions         `json:"options"`
 	Keywords  []keyword                 `json:"keywords"`
 	Added     string                    `json:"added,omitempty"`
 	Needs     string                    `json:"needs,omitempty"` // the picture that a new card should have
@@ -132,10 +133,11 @@ func (b *builder) everything() (*page, error) {
 	if wrong != nil {
 		return nil, wrong
 	}
-	p := &page{Reactions: reactionKinds, Deeds: deedKinds, Auras: auras(prices.Catalog), From: givers(prices.Catalog), Decks: b.decks(prices), Hooks: hooks, Modifiers: modifiers, Moments: momentKinds, Keywords: keywords(), Old: isOld(b.prices())}
+	p := &page{Deeds: deedKinds, Auras: auras(prices.Catalog), From: givers(prices.Catalog), Decks: b.decks(prices), Hooks: hooks, Modifiers: modifiers, Options: sim.CombatOptions(), Keywords: keywords(), Old: isOld(b.prices())}
 	p.Prices, err = b.everyPrice()
 	p.Classes, wrong = b.classes(prices.Catalog)
 	p.Effects = effects(b.files())
+	p.Negatives = negativeOptions(prices.Catalog)
 	if err := errors.Join(err, wrong); err != nil {
 		return nil, err
 	}

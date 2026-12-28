@@ -3,8 +3,7 @@ package main
 import "knifedrop/sim"
 
 // An attack follows one physical card. Each swing may hit several targets.
-// Index lethal impacts before the first wind-up so reactions between the hit
-// and the death cannot hide the finisher.
+// The simulator already knows which swing defeated each enemy.
 type attack struct {
 	card, swing int
 	to          sim.Subject
@@ -14,22 +13,17 @@ type attack struct {
 
 func (p *planner) startAttack(played sim.Event) {
 	card := played.Card
-	p.attack = attack{card: card.Num, to: p.app.aimedCard(played.Target)}
-	for _, e := range p.rest {
-		if !e.Lethal || e.Swing == 0 || e.Card.Num != card.Num {
-			continue
-		}
-		if p.attack.kills == nil {
-			p.attack.kills = make(map[int][]sim.Subject)
-		}
-		p.attack.kills[e.Swing] = append(p.attack.kills[e.Swing], e.Who)
+	aim := played.Play.Aim
+	if p.app.people[aim] == nil {
+		aim = sim.You
 	}
-	p.swing(card.ID, 1) // even a miss plays the opening clip
+	p.attack = attack{card: card.Num, to: aim, kills: played.Play.Defeated}
+	p.swing(card, 1) // even a miss plays the opening clip
 }
 
 // swing uses the simulation's one-based impact number to pick a Lua move.
 // Follow-up blows start while the previous target is still reeling.
-func (p *planner) swing(card sim.CardID, number int) {
+func (p *planner) swing(card sim.Card, number int) {
 	a, s := p.app, &p.attack
 	do, n := a.playing(card), number-1
 	clip, shows := a.clip(do, n), a.kit.look.Shown(do, n)
@@ -39,7 +33,7 @@ func (p *planner) swing(card sim.CardID, number int) {
 		p.then(func() { a.hear(sound) })
 	}
 	if dead := s.kills[number]; len(dead) > 0 {
-		clip = p.finisher(card, dead, clip)
+		clip = p.finisher(card.ID, dead, clip)
 	}
 	if s.to != sim.You && !a.kit.look.Movement(do.Move(n)).Stays {
 		at, stay := a.people[s.to], a.you().lands(clip)+90

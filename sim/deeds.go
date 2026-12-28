@@ -23,8 +23,6 @@ type deed struct {
 	hits  func(*content) string // when it's what comes of getting past your block
 	lands func(*content) string // when it happens either way
 
-	only []owner // whose moments it's for, or nothing if it's for anyone's
-
 	// For cards. It's worked out from the deeds what kind of card it is.
 	step   Rank
 	draws  bool
@@ -89,8 +87,9 @@ func (q quantity) in(m moment) int {
 
 // Deeds without Lua arguments share their behavior. Each use gets a
 // value copy so the loader can attach its own name and validation data.
-func fixedDeed(d deed) *deedBuilder {
-	return &deedBuilder{build: func(*given) deed { return d }}
+func fixedDeed(d deed, owners ...owner) *deedBuilder {
+	spec := ActionSpec{owners: owners, needsEnemy: d.to == toThem, requiresHook: d.say == nil}
+	return &deedBuilder{spec, func(*given) deed { return d }}
 }
 
 // deeds is all of them, by what they're called in Lua.
@@ -112,8 +111,8 @@ var deeds = map[string]*deedBuilder{
 	"step_past":     {moveArgs().shows(SignSwapping), stepPastDeed},
 	"counter":       blowDeed("damage", counter, SignDamaging),
 	"damage_behind": blowDeed("damage", damageBehind, SignDamaging, SignEveryone),
-	"spill":         blowDeed("limit", spill, SignDamaging, SignStepping),
-	"damage_beside": {withArgs(number("percent")), besideDeed},
+	"spill":         blowDeed("limit", spill, SignDamaging, SignStepping).on(onKill),
+	"damage_beside": {ActionSpec{Args: []ActionArg{scaled("percent")}, needsEnemy: true, needsSize: true, requiresHook: true}, besideDeed},
 	"damage_next":   blowDeed("damage", damageNext, SignDamaging, SignStepping),
 
 	// To every enemy, or whoever's in some ranks. You don't aim these.
@@ -143,23 +142,23 @@ var deeds = map[string]*deedBuilder{
 			}}
 	}},
 	"gain":          {giftArgs.to("gain"), gainDeed},
-	"end_turn":      fixedDeed(deed{only: []owner{aUse}, do: func(f *Fight, _ Subject, _ moment) { f.stopping = true }, say: words("end your turn"), show: showing(SignEnding)}),
+	"end_turn":      fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.stopping = true }, say: words("end your turn"), show: showing(SignEnding)}, aUse),
 	"start_chains":  fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.startChains() }}),
-	"restart_chain": fixedDeed(deed{do: func(f *Fight, _ Subject, m moment) { f.startAgain(m.earned) }, show: showing(SignChaining)}),
+	"restart_chain": fixedDeed(deed{do: func(f *Fight, _ Subject, m moment) { f.startAgain(m.earned) }, show: showing(SignChaining)}).on(onFinisher),
 
 	// To whoever has the aura.
-	"hurt": {withArgs(scaled("damage"), damageTypeArg), func(g *given) deed {
+	"hurt": {withArgs(scaled("damage"), damageTypeArg).inHook(), func(g *given) deed {
 		q, t := g.amount(), g.ofType()
 		return deed{to: toHolder, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.hurt(who, n, t) }), show: signs(SignHurting, q)}
 	}},
-	"mend": {withArgs(scaled("health")), func(g *given) deed {
+	"mend": {withArgs(scaled("health")).inHook(), func(g *given) deed {
 		q := g.amount()
 		return deed{to: toHolder, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.mend(who, n) }),
 			hits: func(c *content) string { return ", " + heals(q)(c) }, lands: heals(q), show: signs(SignHealing, q)}
 	}},
-	"leech": {withArgs(number("health")), func(g *given) deed {
+	"leech": {ActionSpec{Args: []ActionArg{scaled("health")}, owners: []owner{anAura}, needsSize: true}, func(g *given) deed {
 		q := g.amount()
-		return deed{to: toHolder, only: []owner{anAura}, do: some(q, func(f *Fight, who Subject, m moment, n int) { f.mend(who, min(n, m.size)) }), show: signs(SignHealing, q)}
+		return deed{to: toHolder, do: some(q, func(f *Fight, who Subject, m moment, n int) { f.mend(who, min(n, m.size)) }), show: signs(SignHealing, q)}
 	}},
 	"threat": {withArgs(scaled("threat")), func(g *given) deed {
 		q := g.amount()
@@ -170,42 +169,42 @@ var deeds = map[string]*deedBuilder{
 		return deed{to: toHolder, check: hasEffectCalled(id), do: func(f *Fight, who Subject, _ moment) { f.cure(who, id) },
 			say: func(c *content, _ CardKind) string { return "stop " + c.effectNamed(id) }, show: curing(id)}
 	}},
-	"use_up": fixedDeed(deed{to: toHolder, only: []owner{anAura, aStop}, do: usesUp}),
+	"use_up": fixedDeed(deed{to: toHolder, do: usesUp}, anAura, aStop),
 
 	// These are for an aura. stopping.go explains stop, which does nothing by itself.
-	"stop":           fixedDeed(deed{only: []owner{aStop}, stops: true, do: func(*Fight, Subject, moment) {}}),
-	"get_up":         fixedDeed(deed{to: toHolder, only: []owner{anAura}, rises: true, do: func(f *Fight, who Subject, _ moment) { f.fallen = append(f.fallen, f.cast[who-1]) }, show: showing(SignStarting)}),
-	"shuffle_in":     {withArgs(cardArg, optional(number("cards"))), shuffleInDeed},
-	"at_everyone":    fixedDeed(deed{only: []owner{aStop}, do: func(f *Fight, _ Subject, _ moment) { f.performOnAll() }}),
-	"others_act":     fixedDeed(deed{do: func(f *Fight, _ Subject, m moment) { f.othersAct(m.placed) }}),
-	"carry_over":     fixedDeed(deed{to: toThem, do: func(f *Fight, _ Subject, m moment) { f.carryOver(m.them) }}),
-	"keep_line":      fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.Carried = slices.Clone(f.Placed) }}),
-	"leave_standing": fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.left = f.standing() }}),
+	"stop":           fixedDeed(deed{stops: true, do: func(*Fight, Subject, moment) {}}, aStop),
+	"get_up":         fixedDeed(deed{to: toHolder, rises: true, do: func(f *Fight, who Subject, _ moment) { f.fallen = append(f.fallen, f.cast[who-1]) }, show: showing(SignStarting)}, anAura).on(onDeath),
+	"shuffle_in":     {withArgs(identifier("negative_card"), optional(number("cards"))).forOwners(aStart), shuffleInDeed},
+	"at_everyone":    fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.performOnAll() }}, aStop).on(beforeAgain),
+	"others_act":     fixedDeed(deed{do: func(f *Fight, _ Subject, m moment) { f.othersAct(m.placed) }}).on(onAct),
+	"carry_over":     fixedDeed(deed{to: toThem, do: func(f *Fight, _ Subject, m moment) { f.carryOver(m.them) }}).on(onLanding),
+	"keep_line":      fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.Carried = slices.Clone(f.Placed) }}).on(onFightEnd),
+	"leave_standing": fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.left = f.standing() }}).on(onFightEnd),
 
 	// These are what enemies do.
-	"add_card":    {withArgs(cardArg), addCardDeed},
+	"add_card":    {withArgs(identifier("negative_card")).inHook(), addCardDeed},
 	"add_to_hand": {handArgs(cardArg, optional(scaled("cards"))), addToHandDeed},
-	"apply_others": {giftArgs, func(g *given) deed {
+	"apply_others": {giftArgs.inHook(), func(g *given) deed {
 		it := g.gift()
 		return deed{to: toHolder, gives: it.aura, do: some(it.n, func(f *Fight, who Subject, _ moment, n int) { f.giveAuras(f.othersThan(who), it, n) }),
 			lands: planned(it.n, func(c *content) string { return "other enemies get " + it.named(c) }),
 			show:  func(s signing) []Signs { return []Signs{slices.Concat(means(SignEveryone), it.coins(theyHave)(s)[0])} }}
 	}},
-	"guard": {giftArgs, func(g *given) deed {
+	"guard": {giftArgs.forOwners(aMove), func(g *given) deed {
 		it := g.gift()
-		return deed{only: []owner{aMove}, to: toHolder, gives: it.aura, wards: true, check: endsWithGuard(it),
+		return deed{to: toHolder, gives: it.aura, wards: true, check: endsWithGuard(it),
 			do:    some(it.n, func(f *Fight, who Subject, _ moment, n int) { f.guard(who, it, n) }),
 			lands: planned(it.n, func(c *content) string { return "another enemy gets " + it.named(c) }), show: it.coins(theyHave)}
 	}},
 	"retreat": fixedDeed(deed{to: toHolder, do: retreats, lands: saying("then moves back"), show: showing(SignRetreats)}),
-	"summon": {withArgs(identifier("enemy")), func(g *given) deed {
+	"summon": {withArgs(identifier("enemy")).forOwners(aMove), func(g *given) deed {
 		id := EnemyID(g.id("an enemy"))
-		return deed{only: []owner{aMove}, check: hasEnemyCalled(id), do: func(f *Fight, _ Subject, _ moment) { f.summon(id) },
+		return deed{check: hasEnemyCalled(id), do: func(f *Fight, _ Subject, _ moment) { f.summon(id) },
 			lands: func(c *content) string { return article(c.enemies[id].name) + " joins" }, show: showing(SignSummoning)}
 	}},
 
 	// These are for a card that's still in your deck, or one that gets in your way.
-	"keep":         fixedDeed(deed{only: []owner{aKept}, keeps: true, do: func(f *Fight, _ Subject, m moment) { f.keep(m.holding) }}),
+	"keep":         fixedDeed(deed{keeps: true, do: func(f *Fight, _ Subject, m moment) { f.keep(m.holding) }}, aKept),
 	"break_chains": fixedDeed(deed{do: func(f *Fight, _ Subject, _ moment) { f.breakChains() }, show: showing(SignNo, SignChaining)}),
 }
 
@@ -251,7 +250,7 @@ func hitSigns(symbol string, q quantity, times int) show {
 
 // blowDeed is damage that only comes from something an aura does.
 func blowDeed(unit string, do func(*Fight, Subject, moment, int), shown string, whom ...string) *deedBuilder {
-	return &deedBuilder{withArgs(number(unit)), func(g *given) deed {
+	return &deedBuilder{ActionSpec{Args: []ActionArg{scaled(unit)}, needsEnemy: true, requiresHook: true}, func(g *given) deed {
 		q := g.amount()
 		return deed{to: toThem, do: some(q, do), show: func(s signing) []Signs {
 			return []Signs{slices.Concat(signs(shown, q)(s)[0], means(whom...))}
@@ -262,7 +261,6 @@ func blowDeed(unit string, do func(*Fight, Subject, moment, int), shown string, 
 // besideDeed is a percentage of a hit, for whoever was on either side.
 func besideDeed(g *given) deed {
 	q := g.amount()
-	g.uses = append(g.uses, bySize)
 	return deed{to: toThem, do: some(q, damageBeside), show: func(s signing) []Signs { return []Signs{{{Means: SignEveryone, N: s.amount(q), Plus: true}}} }}
 }
 
@@ -371,7 +369,7 @@ func shuffleInDeed(g *given) deed {
 		g.fail("shuffle_in can't use %s, because it happens once for every stack", q.by[0])
 	}
 	return deed{
-		only: []owner{aStart}, shuffles: slices.Repeat([]CardID{id}, q.fixed),
+		shuffles: slices.Repeat([]CardID{id}, q.fixed),
 		check: func(c *content) error {
 			if k := c.cards[id]; !k.Negative() {
 				return fmt.Errorf("there's no card called %q that gets in your way", id)

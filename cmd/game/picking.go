@@ -12,7 +12,12 @@ import (
 // Combat input is disposable. A new fight cannot inherit a selection
 // or pending target from its predecessor.
 type combatScene struct {
-	*app
+	*playfield
+	sprites []*sprite
+	combatInput
+}
+
+type combatInput struct {
 	from   string // "hand", "gear", or "placed", or nothing
 	which  int
 	giving []int // cards in your hand you'd give up
@@ -22,7 +27,7 @@ type combatScene struct {
 	keyed  bool         // you are, so it doesn't matter where the mouse was left
 }
 
-func (a *combatScene) clearSelection() { *a = combatScene{app: a.app} }
+func (a *combatScene) clearSelection() { a.combatInput = combatInput{} }
 
 func (a *combatScene) selected() bool { return a.from != "" || len(a.giving) > 0 }
 
@@ -73,7 +78,7 @@ func (a *combatScene) use(at sim.Rank, way sim.Way, find []sim.CardID) {
 		c = sim.Command{Kind: sim.Shift, Index: a.view.Placed[a.which].Num, Target: at}
 	}
 	if held := a.held(); held != nil && held.Playable && held.Quick && held.Grant != nil {
-		a.push(&grantPanel{a.app, *held, c})
+		a.push(&grantPanel{&a.runUI, *held, c})
 		return
 	}
 	a.do(c)

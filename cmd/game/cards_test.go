@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -10,6 +11,42 @@ import (
 	"knifedrop/session"
 	"knifedrop/sim"
 )
+
+// The small copies must survive reusing the work surface for another face.
+// Inspecting a card later should still produce an independent full-size image.
+func TestReducedCardsShareOnlyTheWorkSurface(t *testing.T) {
+	k, err := newKit(os.DirFS("../../assets/look"))
+	check.NoError(t, err)
+	defer k.cards.clear()
+	one := face{Frame: string(sim.Attack), Art: "cards/debug_hit", Name: "First", Cost: "1"}
+	two := one
+	two.Name = "Second"
+	small := k.cardImage(one, .2)
+	sheet := k.sheet
+	other := k.cardImage(two, .2)
+	check.FatalIf(t, sheet == nil || sheet != k.sheet || small == other, "did not isolate the two reduced copies")
+	check.ErrorIf(t, k.cards.pages[string(one.key(nil))].sizes[0] != nil, "grid retained the full face")
+	large := k.cardImage(one, 1)
+	check.ErrorIf(t, large == sheet || large == small || k.cardImage(one, .2) != small, "close-up replaced the grid copy")
+}
+
+// Warming must never pin finished runs or push a visible card out.
+func TestDeckWarmingRespectsTheAlbum(t *testing.T) {
+	k, err := newKit(os.DirFS("../../assets/look"))
+	check.NoError(t, err)
+	k.cards = newAlbum[string](1)
+	defer k.cards.clear()
+	a := runUI{ui: ui{kit: k}}
+	card := player.DeckCard{ID: "debug_hit", Face: player.Face{Shape: sim.Attack}}
+	a.present(player.View{Deck: []player.DeckCard{card, card}})
+	a.warmDeck()
+	a.warmDeck()
+	check.ErrorIf(t, a.deckIndex != 1 || len(k.cards.pages) != 1, "warmed past the budget")
+	k.cards.clear()
+	a.present(player.View{Deck: []player.DeckCard{card}, Ending: "Done"})
+	a.warmDeck()
+	check.ErrorIf(t, a.deckIndex != 0 || len(k.cards.pages) > 0, "kept deck art at the ending")
+}
 
 // Every part of a card has to be in its key, or it could be drawn as a different one.
 func TestCardsThatLookDifferentHaveDifferentKeys(t *testing.T) {

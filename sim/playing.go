@@ -15,10 +15,10 @@ func (f *Fight) canPlay(c playInput) error {
 		return ErrNotTaken
 	case c.Way == Absorb:
 		return nil
-	case held.Kind(f.Catalog).Item():
+	case held.kind(f.Catalog).Item():
 		return errorIf(c.Way != "", ErrNoChoice) // worn from the hand, equipment needs no slot
 	}
-	return f.canPlayCard(f.Kind(held), c)
+	return f.canPlayCard(f.kind(held), c)
 }
 
 func (f *Fight) canPlayCard(card CardKind, c playInput) error {
@@ -41,12 +41,14 @@ func (f *Fight) play(c playInput) {
 	}
 	card := takeOut(&f.Hand, c.Index)
 	played := cardEvent(f.Catalog, CardPlayed, card)
-	played.Target = c.Target
-	f.emit(played)
+	f.beginPlay(played, c.Target)
 	target := f.playedTarget(card, c.Target)
 	cost := f.Cost(card)
 	overexerted := f.overexerts(cost)
 	f.tooFar = overexerted
+	if f.trace != nil {
+		f.explain(moment{them: target}, beforeCost, "cost", "%s · %d exertion", played.Name, cost)
+	}
 	f.imbuing(card, func() { f.useUp(card, c, target) })
 	f.putAway(card) // last, so a card that draws can't shuffle itself back in
 
@@ -64,10 +66,43 @@ func (f *Fight) play(c playInput) {
 	}
 }
 
+// PlayResult belongs to a single physical card or piece of equipment.
+// Aim names the original occupant even if the action pushed or killed it.
+// Keep direct effects separate from secondary damage and triggered auras.
+type PlayResult struct {
+	action   Action
+	Aim      Subject
+	Reached  []Subject         // direct effects other than damage
+	Defeated map[int][]Subject // direct kills by swing, including sweeps
+}
+
+// Freeze the intended target before movement. The event owns the result
+// so later consumers can read it without scanning a second time.
+func (f *Fight) beginPlay(e Event, at Rank) {
+	e.Target = at
+	e.Play = &PlayResult{action: f.action, Aim: f.whoIsAt(at)}
+	f.emit(e)
+	f.playResult = e.Play
+}
+
+// A lethal swing can take several lives. Indirect damage has no swing,
+// and each direct non-damage target is listed once in resolution order.
+func (r *PlayResult) include(e Event) {
+	if e.Lethal && e.Swing > 0 {
+		if r.Defeated == nil {
+			r.Defeated = make(map[int][]Subject)
+		}
+		r.Defeated[e.Swing] = append(r.Defeated[e.Swing], e.Who)
+	}
+	if e.Kind != EnemyHurt && e.Action.Direct(r.action) && !slices.Contains(r.Reached, e.Who) {
+		r.Reached = append(r.Reached, e.Who)
+	}
+}
+
 // A zero rank can also mean no choice was made. Such cards must break a
 // streak of plays aimed at the front enemy.
 func (f *Fight) playedTarget(card Card, at Rank) Subject {
-	if !f.Kind(card).Targeted {
+	if !f.kind(card).Targeted {
 		return You
 	}
 	return f.whoIsAt(at)
@@ -76,13 +111,13 @@ func (f *Fight) playedTarget(card Card, at Rank) Subject {
 // useUp is everything that comes of playing a card, up to when it leaves your hand.
 func (f *Fight) useUp(card Card, c playInput, target Subject) {
 	f.playFromHand(card, c)
-	if f.Kind(card).attack() {
+	if f.kind(card).attack() {
 		f.attacked() // charge footwork only once, even for a repeated sweep
 	}
-	if do := card.Kind(f.Catalog).onPlay; do != nil {
+	if do := card.kind(f.Catalog).onPlay; do != nil {
 		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 	}
-	f.happens(You, onPlay, moment{candidate: card, them: target, isAttack: f.Kind(card).attack()})
+	f.happens(You, onPlay, moment{candidate: card, them: target, isAttack: f.kind(card).attack()})
 }
 
 // pushTooFar puts a Strain in your deck. Locked pips are what it costs you now, so this is for later.
@@ -95,10 +130,10 @@ func (f *Fight) pushTooFar() {
 
 // putAway is where a card goes once you've played it.
 func (f *Fight) putAway(card Card) {
-	if card.Kind(f.Catalog).Item() {
+	if card.kind(f.Catalog).Item() {
 		return
 	}
-	k := f.Kind(card)
+	k := f.kind(card)
 	card = card.afterHolding()
 	if k.Has(Purge) {
 		f.Cards = slices.DeleteFunc(slices.Clone(f.Cards), func(c Card) bool { return c.Num == card.Num })
@@ -160,7 +195,7 @@ func (f *Fight) RepeatSource(card Card) (why string) {
 }
 
 func (f *Fight) repeatSource(card Card) string {
-	if k := f.Kind(card); k.Item() || !k.attack() {
+	if k := f.kind(card); k.Item() || !k.attack() {
 		return ""
 	}
 	answers := f.asks(You, beforeRepeat, moment{candidate: card})
@@ -175,7 +210,7 @@ func (f *Fight) repeatSource(card Card) string {
 func (f *Fight) playFromHand(card Card, c playInput) {
 	parent := f.attackContext
 	defer func() { f.attackContext = parent }()
-	f.attackContext = attackContext{using: card, chosen: c, usingBonus: f.attackBonus(card), swinging: f.Kind(card).attack()}
+	f.attackContext = attackContext{using: card, chosen: c, usingBonus: f.attackBonus(card), swinging: f.kind(card).attack()}
 	f.scaling, f.movedBefore = f.attackScaling(card), len(f.moved)
 	f.bonus = f.usingBonus
 	f.as(source{name: string(card.ID)}, func() {
@@ -217,7 +252,7 @@ func (f *Fight) canClear(c clearInput) error {
 	if !within(f.Hand, c.Index) {
 		return ErrNoCard
 	}
-	card := f.Hand[c.Index].Kind(f.Catalog)
+	card := f.Hand[c.Index].kind(f.Catalog)
 	if !card.Negative() {
 		return ErrNotClear
 	}
@@ -235,7 +270,7 @@ func (f *Fight) canPayToClear(card CardKind, c clearInput) error {
 	if err := f.canGiveUp(c.Discard); err != nil {
 		return err
 	}
-	notAttack := func(i int) bool { return !f.Hand[i].Kind(f.Catalog).attack() }
+	notAttack := func(i int) bool { return !f.Hand[i].kind(f.Catalog).attack() }
 	if len(c.Discard) != card.clearCards+card.clearAttacks || card.clearAttacks > 0 && slices.ContainsFunc(c.Discard, notAttack) {
 		return card.clearCost()
 	}
@@ -258,7 +293,7 @@ func (f *Fight) canGiveUp(cards []int) error {
 // stillHolding is what cards that get in your way do as your turn ends.
 func (f *Fight) stillHolding() {
 	for _, card := range slices.Clone(f.Hand) {
-		if do := card.Kind(f.Catalog).onWait; do != nil {
+		if do := card.kind(f.Catalog).onWait; do != nil {
 			f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 		}
 	}
@@ -269,7 +304,7 @@ func (f *Fight) discardHand() {
 	var kept []Card
 	discarded := 0
 	for _, card := range f.Hand {
-		k := f.Kind(card)
+		k := f.kind(card)
 		switch {
 		case card.fresh:
 			card.fresh = false
@@ -323,7 +358,7 @@ func (f *Fight) overexerts(cost int) bool {
 
 // Cost is how much exertion a card adds, whoever you aim it at. Equipment is always free.
 func (f *Fight) Cost(card Card) int {
-	kind := f.Kind(card)
+	kind := f.kind(card)
 	if kind.Item() {
 		return 0 // whatever anything else costs
 	}
@@ -342,7 +377,7 @@ func (c CardKind) leastCost() int {
 func (f *Fight) AttackBonus(card Card) int { return f.attackBonus(card).total() }
 
 func (f *Fight) attackBonus(card Card) Sum {
-	if !f.Kind(card).attack() {
+	if !f.kind(card).attack() {
 		return nil
 	}
 	return f.cardBonus(card).with(f.fleetingBonus()...)

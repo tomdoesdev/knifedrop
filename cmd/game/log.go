@@ -12,7 +12,8 @@ import (
 // logbook is what you're looking at in the combat log. It has two tabs, and starts at whatever
 // happened last.
 type logbook struct {
-	*app
+	*runUI
+	rows   []logRow
 	did    bool // you're looking at what you did, and not at what happened to you
 	turned int  // how many lines back from the end you've turned
 }
@@ -29,9 +30,9 @@ const (
 	logWheel = 3 // lines for each notch
 )
 
-func (a *app) openLog() {
+func (a *runUI) openLog() {
 	if a.history == nil {
-		a.history = &logbook{app: a}
+		a.history = &logbook{runUI: a}
 	}
 	a.history.turned = 0
 	toggle(a, a.history)
@@ -39,7 +40,7 @@ func (a *app) openLog() {
 
 // showTab goes to the end of one of the tabs.
 func (a *logbook) showTab(did bool) func() {
-	return func() { a.did, a.turned = did, 0 }
+	return func() { a.did, a.turned, a.rows = did, 0, nil }
 }
 
 // logRow is one line on the screen. A long one takes several.
@@ -51,7 +52,10 @@ type logRow struct {
 
 // logRows is all of the tab you're on, cut to fit.
 func (a *logbook) logRows() []logRow {
-	var rows []logRow
+	if a.rows != nil {
+		return a.rows
+	}
+	rows := []logRow{}
 	for _, r := range pick(a.did, a.view.Log.ByYou, a.view.Log.ToYou) {
 		rows = append(rows, logRow{text: fmt.Sprintf("Round %d", r.Round), round: true})
 		for _, line := range r.Lines {
@@ -60,6 +64,7 @@ func (a *logbook) logRows() []logRow {
 			}
 		}
 	}
+	a.rows = rows
 	return rows
 }
 

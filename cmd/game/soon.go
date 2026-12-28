@@ -83,6 +83,17 @@ func (k *kit) soonEnding(v player.View) {
 	}
 }
 
+// Use one spare album slot per frame after visible art has loaded. Opening
+// a large deck then needs only the missing faces. Never evict to prefetch.
+func (a *runUI) warmDeck() {
+	k := a.kit
+	if a.deckIndex >= len(a.view.Deck) || a.view.Ending != "" || len(k.coming) > 0 || len(k.cards.pages) >= k.cards.most {
+		return
+	}
+	k.cardImage(deckFace(a.view.Deck[a.deckIndex]), .25)
+	a.deckIndex++
+}
+
 func (a *app) soonDealt(cards []player.DeckCard) {
 	if len(cards) > 0 {
 		a.kit.prepare("symbols/"+sim.SignStar, "symbols/"+sim.SignAttackCard, "symbols/loud", "symbols/bag")

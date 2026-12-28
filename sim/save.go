@@ -98,15 +98,17 @@ func (r *Run) replay(actions []Command) error {
 	return nil
 }
 
+// Replays accepts the same program or the known equivalent Lua rewrite. A recording from a
+// different balance revision cannot safely reuse a seed or combat actions.
+func (cat *Catalog) Replays(version string) bool {
+	return version == cat.Version() || version == "41fd0d07d5e2" && cat.Version() == "b3987e0b988f"
+}
+
 // Version 25 used one number for rules and layout. Its full stair
-// commands decode directly into SlotPick. Only the exact equivalent Lua
-// rewrite is safe for a mid-fight replay, never a later balance edit.
+// commands decode directly into SlotPick.
 func (s *Save) upgrade() error {
 	if s.Version == 25 && s.Rules == 0 {
 		s.Version, s.Rules = 26, 25
-		if s.Content == "41fd0d07d5e2" {
-			s.Content = "b3987e0b988f"
-		}
 	}
 	if s.Version != SaveVersion {
 		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, SaveVersion)
@@ -120,7 +122,7 @@ func (s *Save) bind(cat *Catalog) error {
 	if err := s.upgrade(); err != nil {
 		return err
 	}
-	if len(s.Actions) > 0 && (!s.Fighting || s.Content != cat.Version()) {
+	if len(s.Actions) > 0 && (!s.Fighting || !cat.Replays(s.Content)) {
 		return errors.New("cannot replay saved combat with different content")
 	}
 	s.You.Catalog = cat
@@ -158,7 +160,7 @@ func (p *Person) checkGrowth() error {
 	}
 	fragments := slices.Clone(p.Fragments)
 	for _, c := range p.Cards {
-		if c.Upgrades < 0 || c.Stars() > c.ID.Kind(p.Catalog).MostStars() {
+		if c.Upgrades < 0 || c.Stars() > c.ID.kind(p.Catalog).MostStars() {
 			return errors.New("invalid saved stars")
 		}
 		fragments = append(fragments, c.Fragment)

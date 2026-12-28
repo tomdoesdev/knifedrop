@@ -14,7 +14,7 @@ import (
 func TestTheStripFits(t *testing.T) {
 	for gear := range 9 {
 		for _, cards := range []int{1, 5, 10} {
-			a := &combatScene{app: &app{}}
+			a := &combatScene{playfield: &playfield{}}
 			a.view.Equipped, a.view.Hand = make([]player.Card, gear), make([]player.Card, cards)
 			if gear > 0 {
 				last := gearX(gear-1, gear) + gearStep(gear)
@@ -31,7 +31,8 @@ func TestTheStripFits(t *testing.T) {
 
 // Your health, and theirs, are always between the people and your cards.
 func TestCardsKeepOffHealth(t *testing.T) {
-	a := &combatScene{app: &app{ui: ui{w: wide, h: high}}}
+	a := &combatScene{playfield: &playfield{}}
+	a.w, a.h = wide, high
 	a.view.Hand = make([]player.Card, 5)
 	_, y, _, k, _ := a.inRow(0)
 	check.ErrorIf(t, y-cardHigh*k < coinsEnd-lift, "your cards start at %.0f, and what's stuck to people ends at %.0f", y-cardHigh*k, coinsEnd-lift)

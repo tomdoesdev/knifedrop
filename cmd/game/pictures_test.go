@@ -38,7 +38,7 @@ func TestPicturesAreFoundHoweverTheyWereRead(t *testing.T) {
 func TestPreparedPicturesAreHungOnceTheyAreRead(t *testing.T) {
 	g := newGallery(drawn(t, 64, 40))
 	g.prepare("a")
-	g.coming["a"].sizes() // waits for it
+	g.coming["a"].read() // waits for it
 	g.hangSome()
 	check.ErrorIf(t, g.ready["a"] == nil, "it's been read, so it should be ready")
 }

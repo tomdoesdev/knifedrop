@@ -24,8 +24,8 @@ type album[on comparable] struct {
 }
 
 type page struct {
-	sizes []*ebiten.Image // the biggest first
-	used  int             // when it was last on the screen
+	sizes [4]*ebiten.Image // full size and up to three reductions, as requested
+	used  int              // when it was last on the screen
 }
 
 func newAlbum[on comparable](most int) album[on] { return album[on]{pages: map[on]*page{}, most: most} }
@@ -35,7 +35,7 @@ func newAlbum[on comparable](most int) album[on] { return album[on]{pages: map[o
 func (b *album[on]) get(key on, draw func() *ebiten.Image) *page {
 	p := b.pages[key]
 	if p == nil {
-		p = &page{sizes: []*ebiten.Image{draw()}}
+		p = &page{sizes: [4]*ebiten.Image{draw()}}
 		b.pages[key] = p
 	}
 	p.used = b.drawn
@@ -77,6 +77,8 @@ func (b *album[on]) clear() {
 
 func (p *page) letGo() {
 	for _, img := range p.sizes {
-		img.Deallocate()
+		if img != nil {
+			img.Deallocate()
+		}
 	}
 }

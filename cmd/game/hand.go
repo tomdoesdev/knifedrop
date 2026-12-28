@@ -25,12 +25,21 @@ func (s *sprite) toward(x, y, turn, k, dt float64) {
 }
 
 // send lets go of a card, so it flies off somewhere.
-func (s *sprite) send(a *app, x, y, k float64) {
+func (s *sprite) send(a *playfield, x, y, k float64) {
 	a.fliers = append(a.fliers, flier{
 		face: s.face, x: s.x, y: s.y - cardHigh*s.k/2, turn: s.turn, k: s.k, toX: x, toY: y, tk: k,
 		since: a.now, takes: 430,
 	})
 	s.card = nil // an outgoing sprite must not be matched or sent again
+}
+
+// Playback can send a card from the current hand. Once combat ends,
+// only the fliers live on, so a new fight deals from the draw pile.
+func (a *playfield) activeHand() []*sprite {
+	if fight, ok := a.scene.(*combatScene); ok {
+		return fight.sprites
+	}
+	return nil
 }
 
 // Views replace the hand rather than editing its cards in place. Only
@@ -68,7 +77,7 @@ func (a *combatScene) follow() {
 	}
 	for _, s := range old {
 		if s.card != nil {
-			s.send(a.app, discX, pilesY+a.spare(), .1)
+			s.send(a.playfield, discX, pilesY+a.spare(), .1)
 		}
 	}
 }

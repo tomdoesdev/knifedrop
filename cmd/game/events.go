@@ -17,7 +17,7 @@ var playback = map[sim.EventKind]struct {
 	sound eventAction
 	show  schedule
 }{
-	sim.CardPlayed:    {func(a *app, e sim.Event) { a.hear("card"); a.hearCard(e.Card.ID) }, (*planner).planCard},
+	sim.CardPlayed:    {func(a *app, e sim.Event) { a.hear("card"); a.hearCard(e.Card) }, (*planner).planCard},
 	sim.CardCleared:   {sounds("discard"), timed(140, func(a *app, e sim.Event) { a.throwCard(e.Card.Num, discX, pilesY+a.spare(), .12) })},
 	sim.CardFaded:     {sounds("discard"), timed(140, func(a *app, e sim.Event) { a.throwCard(e.Card.Num, wide/2, -200-a.spare(), .4) })},
 	sim.HandDiscarded: {sounds("discard"), timed(200, (*app).showDiscarded)},
@@ -90,12 +90,12 @@ var playback = map[sim.EventKind]struct {
 	sim.Rested:           {sounds("rested"), nil},
 }
 
-// A planner lives for one command. It can look ahead to choose clips and
-// finishers without moving actors or changing the displayed view.
+// A planner schedules one command without moving actors or changing
+// the displayed view. Only adjacent effects need to share a beat.
 type planner struct {
 	sequence
 	app    *app
-	rest   []sim.Event
+	next   *sim.Event
 	attack attack
 	torn   []sim.Subject // already scheduled by a finisher
 }
@@ -104,7 +104,10 @@ type planner struct {
 func (a *app) planEvents(events []sim.Event) timeline {
 	p := planner{app: a}
 	for i, e := range events {
-		p.rest = events[i+1:]
+		p.next = nil
+		if i+1 < len(events) {
+			p.next = &events[i+1]
+		}
 		p.show(e)
 	}
 	if a.next != nil && a.fighting() && a.next.Between {
@@ -116,7 +119,7 @@ func (a *app) planEvents(events []sim.Event) timeline {
 // Schedule sound before movement at the same instant, including follow-up swings.
 func (p *planner) show(e sim.Event) {
 	if e.Swing > p.attack.swing && p.attack.swing > 0 && e.Card.Num == p.attack.card {
-		p.swing(e.Card.ID, e.Swing)
+		p.swing(e.Card, e.Swing)
 	}
 	a, action := p.app, playback[e.Kind]
 	if action.sound != nil {
@@ -158,17 +161,17 @@ func (p *planner) gesture(clip, self string) {
 func (p *planner) planCard(e sim.Event) {
 	a, num := p.app, e.Card.Num
 	p.then(func() { a.throwCard(num, 1180, 300, .62) })
-	if e.Card.ID.Kind(a.catalog).Shape() == sim.Attack {
+	if e.Card.Shape(a.catalog) == sim.Attack {
 		p.startAttack(e)
 		return
 	}
-	p.perform(a.playing(e.Card.ID), p.reached(e))
+	p.perform(a.playing(e.Card), e.Play.Reached)
 }
 
 func (p *planner) planItem(e sim.Event) {
 	a := p.app
 	p.then(func() { a.flyItem(e) })
-	p.perform(a.playing(e.Card.ID), p.reached(e))
+	p.perform(a.playing(e.Card), e.Play.Reached)
 }
 
 func (p *planner) planAbility(sim.Event) {
@@ -202,13 +205,13 @@ func (p *planner) planDeath(e sim.Event) {
 // Land the blow after the enemy move and any projectile have finished.
 func (p *planner) planEnemyHit(e sim.Event) {
 	a := p.app
-	target := p.attacks(e.Who)
+	target := p.attacks(e)
 	p.step(260, func() { a.takeBlow(e, target) })
 }
 
 func (p *planner) planDodge(e sim.Event) {
 	a := p.app
-	p.attacks(e.Who)
+	p.attacks(e)
 	p.step(240, func() {
 		a.hear("dodge")
 		a.act(sim.You, "dodge")

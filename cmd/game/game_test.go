@@ -81,12 +81,14 @@ func TestAnimationsUseOwnCatalog(t *testing.T) {
 		lua := fmt.Sprintf(`card { id = "debug_draft", name = "Draft", cost = 1, on_use = { %s } }`, action)
 		catalog, err := sim.Compile(os.DirFS("../../assets/content"), fstest.MapFS{"draft.lua": {Data: []byte(lua)}})
 		check.NoError(t, err)
-		return &app{ui: ui{kit: k, catalog: catalog}}
+		a := &app{}
+		a.kit, a.catalog = k, catalog
+		return a
 	}
 	attack, guard := game("damage(3)"), game("block(3)")
 	usual := k.look.Usual()
-	check.ErrorIf(t, attack.playing("debug_draft").Move(0) != usual.Attack, "lost the attack animation")
-	check.ErrorIf(t, guard.playing("debug_draft").Move(0) != usual.Defend, "lost the defense animation")
+	check.ErrorIf(t, attack.playing(sim.Card{ID: "debug_draft"}).Move(0) != usual.Attack, "lost the attack animation")
+	check.ErrorIf(t, guard.playing(sim.Card{ID: "debug_draft"}).Move(0) != usual.Defend, "lost the defense animation")
 }
 
 // steps is everything in a recorded run, after the line that starts it.
@@ -265,7 +267,7 @@ func TestNothingIsDrawnTwice(t *testing.T) {
 // moving is where everything that moves has got to.
 func (a *app) moving() string {
 	cards, people := map[int]sprite{}, map[sim.Subject]string{}
-	for i, s := range a.sprites {
+	for i, s := range a.activeHand() {
 		cards[-i] = *s
 	}
 	for num, who := range a.people {
@@ -276,12 +278,14 @@ func (a *app) moving() string {
 
 // Your hand gets to where it's going even if the screen's hardly ever drawn.
 func TestYourHandMovesWithoutBeingDrawn(t *testing.T) {
-	a := &combatScene{app: &app{}}
+	game := &app{}
+	game.runControls = game
+	a := &combatScene{playfield: &game.playfield}
 	a.dt, a.scene = 1000.0/60, a
 	a.view.Hand = []player.Card{{ID: "debug_chain_hit"}, {ID: "debug_blind"}, {ID: "debug_weave"}}
 	a.people = map[sim.Subject]*actor{}
 	for range 60 {
-		a.move()
+		game.move()
 	}
 	for i, s := range a.sprites {
 		if x, y, _, _, _ := a.inRow(i); math.Hypot(s.x-x, s.y-y) > 1 {
@@ -312,7 +316,7 @@ func TestSkippingShowsTheSame(t *testing.T) {
 }
 
 func TestCardsInYourHandKeepTheirPlace(t *testing.T) {
-	a := &combatScene{app: &app{}}
+	a := &combatScene{playfield: &playfield{}}
 	hand := func(ids ...sim.CardID) {
 		a.view.Hand = nil
 		for i, id := range ids {
@@ -344,7 +348,9 @@ func TestScriptSteps(t *testing.T) {
 // Skipping sends both cards before a frame can rematch sprites. Each must
 // leave from its own position, even when all three have the same face.
 func TestSkippingSendsTheRightCopies(t *testing.T) {
-	a := &combatScene{app: &app{}}
+	game := &app{}
+	a := &combatScene{playfield: &game.playfield}
+	game.scene = a
 	for i := 1; i <= 3; i++ {
 		a.view.Hand = append(a.view.Hand, player.Card{ID: "debug_block", Num: i})
 	}
@@ -352,11 +358,44 @@ func TestSkippingSendsTheRightCopies(t *testing.T) {
 	for i, s := range a.sprites {
 		s.x = float64(i + 1)
 	}
-	line := a.planEvents([]sim.Event{
+	line := game.planEvents([]sim.Event{
 		{Kind: sim.CardCleared, Card: sim.Card{ID: "debug_block", Num: 2}},
 		{Kind: sim.CardFaded, Card: sim.Card{ID: "debug_block", Num: 3}},
 	})
 	line.playOut()
 	check.ErrorIf(t, len(a.view.Hand) != 1 || a.view.Hand[0].Num != 1, "kept the wrong copy")
 	check.ErrorIf(t, len(a.fliers) != 2 || a.fliers[0].x != 2 || a.fliers[1].x != 3, "sent the wrong sprites")
+}
+
+// A reused card number in a new encounter is a fresh deal. Only cards
+// already in flight can keep moving over the intervening room.
+func TestEachFightDealsAFreshHand(t *testing.T) {
+	a := &app{}
+	hand := []player.Card{{ID: "debug_hit", Num: 1}, {ID: "debug_block", Num: 2}}
+	deal := func(cards []player.Card) *combatScene {
+		a.present(player.View{Hand: cards})
+		a.showScene(a.destination(a.view, a.scene))
+		fight := a.scene.(*combatScene)
+		fight.follow()
+		return fight
+	}
+	first := deal(hand)
+	first.sprites[0].x = 42
+	a.fliers = []flier{{x: 71}}
+	a.showScene(&rewardScene{roomScene{runUI: &a.runUI}})
+	second := deal(hand[:1])
+	check.ErrorIf(t, second.sprites[0].x != drawX, "the card skipped its deal")
+	check.ErrorIf(t, len(a.fliers) != 1 || a.fliers[0].x != 71, "a previous hand changed the cards in flight")
+}
+
+// An aura note can have the same words as a different aura or keyword.
+func TestPlanNotesUseAuraIdentity(t *testing.T) {
+	on := player.Aura{ID: "debug_a", Name: "Shared", Text: "effect"}
+	e := player.Enemy{Auras: []player.Aura{on}, Notes: []sim.Note{
+		{Sign: sim.Sign{Coin: true, Means: "debug_a"}, Name: "Other name", Text: on.Text},
+		{Sign: sim.Sign{Coin: true, Means: "debug_b"}, Name: on.Name, Text: on.Text},
+		{Sign: sim.Sign{Coin: true, Means: "debug_a"}, Name: on.Name, Text: "stronger effect"},
+		{Sign: sim.Sign{Means: "debug_a"}, Name: on.Name, Text: on.Text},
+	}}
+	check.ErrorIf(t, !reflect.DeepEqual(unsaid(e), e.Notes[1:]), "lost a distinct note or repeated an active aura")
 }

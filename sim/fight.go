@@ -39,7 +39,8 @@ const (
 type Fight struct {
 	fightState
 	resolver
-	log []Event
+	log   []Event
+	trace *[]RuleStep // optional observer, never inherited by a fork
 }
 
 // fightState survives across commands. The run and the fight share one
@@ -97,10 +98,11 @@ type fightState struct {
 // resolver is scratch space for one command including its automatic enemy
 // response. An effect can open a nested scope without replacing the attack.
 type resolver struct {
-	action   Action
-	contacts int
-	chain    []reactionStep
-	events   []Event
+	playResult *PlayResult
+	action     Action
+	contacts   int
+	chain      []reactionStep
+	events     []Event
 	attackContext
 	reactionContext
 	movedBefore int  // prefix of this turn's moves made by previous commands
@@ -210,9 +212,8 @@ func (t Trial) Fight(cat *Catalog, seed uint64, s Setup, enemies []Enemy) *Fight
 }
 
 func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras, bar int, trace *[]RuleStep) (*Fight, []Event) {
-	f := &Fight{fightState: fightState{
+	f := &Fight{trace: trace, fightState: fightState{
 		Exertion:   bar,
-		history:    combatHistory{trace: trace},
 		Person:     you,
 		allEnemies: slices.Clone(opening.AllEnemies),
 		Equipped:   you.Loadout(),
@@ -238,7 +239,7 @@ func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras,
 func (f *Fight) carryVictory() {
 	f.happens(You, onFightEnd, moment{})
 	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard) {
-		if do := card.Kind(f.Catalog).onFightEnd; do != nil {
+		if do := card.kind(f.Catalog).onFightEnd; do != nil {
 			f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 		}
 	}
@@ -277,7 +278,7 @@ func (f *Fight) bringAuras() {
 // always is what's true of you in every fight, because of who you are.
 func (f *Fight) always() []AuraID {
 	var all []AuraID
-	if you := f.Adventurer.Kind(f.Catalog); you.helps {
+	if you := f.Adventurer.kind(f.Catalog); you.helps {
 		all = append(all, AuraID(you.ID))
 	}
 	if you := f.Class.Kind(f.Catalog); you.helps {
@@ -289,7 +290,7 @@ func (f *Fight) always() []AuraID {
 // bringGear is what your equipment gives you from the start. wear is for the rest of the fight.
 func (f *Fight) bringGear() {
 	for _, c := range f.Equipped {
-		for _, a := range c.Kind(f.Catalog).Gear.auras {
+		for _, a := range c.kind(f.Catalog).Gear.auras {
 			f.put(You, a.Aura, c.worn(), a.Stacks, Term{})
 		}
 	}
@@ -327,6 +328,13 @@ func (f *Fight) applyChecked(c Command) []Event {
 // all temporary state even if a draft Lua hook fails.
 func (f *Fight) resolve(c Command, preview func()) []Event {
 	defer func() { f.resolver = resolver{} }()
+	// Reserve the play and its impacts together. End-turn forecasts also
+	// need room for each foe, or every hover repeatedly copies the log.
+	room := 4
+	if c.Kind == EndTurn {
+		room += len(f.Enemies)
+	}
+	f.events = make([]Event, 0, room)
 	f.enter(Playing)
 	before := f.history.startAction(c.Kind)
 	left, endTurn := f.playCommand(c)
@@ -344,6 +352,7 @@ func (f *Fight) resolve(c Command, preview func()) []Event {
 func (f *Fight) playCommand(c Command) (rest, bool) {
 	enemies := len(f.Enemies)
 	fightCommands[c.Kind].do(f, c)
+	f.playResult = nil // a forced turn belongs to a different action
 	if f.Outcome != Ongoing || !f.ending() {
 		return rest{}, false
 	}
@@ -414,7 +423,7 @@ func (f *Fight) drawUp() {
 	if f.Round == 1 {
 		n = max(n, f.innateFirst())
 	} else {
-		n = max(leastDraw, n-countWhere(f.Hand, func(c Card) bool { return c.Kind(f.Catalog).Negative() })) + f.owed
+		n = max(leastDraw, n-countWhere(f.Hand, func(c Card) bool { return c.kind(f.Catalog).Negative() })) + f.owed
 	}
 	ordinary := n - f.owed
 	f.owed = 0
@@ -452,7 +461,7 @@ func (f *Fight) Recovery() int { return f.recovery(f.breaths()) }
 
 // recovery applies a penalty once to the whole turn, including base recovery.
 func (f *Fight) recovery(unplayed int) int {
-	return max(0, f.Adventurer.Kind(f.Catalog).Recovery+unplayed+f.extra(You, BreathGained)-f.extra(You, BreathLost))
+	return max(0, f.Adventurer.kind(f.Catalog).Recovery+unplayed+f.extra(You, BreathGained)-f.extra(You, BreathLost))
 }
 
 // breaths is how many cards you're about to discard that get you some breath. One that you're
@@ -467,11 +476,11 @@ func (f *Fight) unplayed(counts func(Card) bool) int {
 		return 0
 	}
 	n := countWhere(f.Hand, func(card Card) bool {
-		k := card.Kind(f.Catalog)
+		k := card.kind(f.Catalog)
 		return (k.yours() || k.Item()) && !card.Bonus(f.Catalog) && counts(card)
 	})
 	for _, card := range f.Hand {
-		if ask := card.Kind(f.Catalog).beforeBreath; ask != nil {
+		if ask := card.kind(f.Catalog).beforeBreath; ask != nil {
 			n = min(n, ask(f, You, moment{size: n}))
 		}
 	}

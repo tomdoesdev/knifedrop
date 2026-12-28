@@ -1,7 +1,7 @@
 // Cards and fragments use the same deeds. Their editors own different drafts,
 // so each passes an edit callback for just its list of actions.
 import { optionsFor, actionWords, hasAim } from "./action-fields.js";
-import { argLabel, argOf, parametersOf, settingsOf, inWay, kindOf, newDeed, ranks, ranksIn, setArg, titleOf, wayOf } from "./deeds.js";
+import { argLabel, argOf, parametersOf, settingsOf, inWay, kindOf, newDeed, ranksIn, setArg, titleOf, wayOf } from "./deeds.js";
 import { movementFields, movementWords } from "./movement.js";
 import { waysHelp } from "./hints.js";
 import { make } from "./make.js";
@@ -17,7 +17,7 @@ export function switchTrigger(state, group, when) {
     if (!amounts(state, when).some(form => form.Key === group.answer?.Key)) group.answer = { Key: "fixed", Number: 1 };
   } else {
     delete group.answer;
-    group.does = (group.does ?? []).filter(d => d.name !== "stop");
+    group.does = (group.does ?? []).filter(d => d.name !== "stop" && hook.Actions.includes(d.name));
     if (hook.Stop) group.does.unshift({ name: "stop", args: [] });
   }
   return group;
@@ -38,7 +38,7 @@ export function modifierFields(state, { when, answer }, update) {
         onchange: event => update({ ...answer, Number: Number(event.target.value) }) })) : "");
 }
 
-const rankChoices = ranks.map(n => [n, String(n)]);
+const damageHints = { physical: "Ordinary damage.", fire: "Triggers fire reactions.", poison: "Triggers poison reactions.", true: "Ignores damage reduction." };
 
 // Movement involves individual ranks, whereas area effects use a range.
 export function actionText(kinds, deed, literal = false) {
@@ -55,6 +55,9 @@ function editable(deed) {
 }
 
 export function actionRows(kinds, forms, list, prefix, edit, when) {
+  const hook = when ? forms.hooks[when] : forms.options.Use;
+  const items = { card: forms.cards, effect: forms.effects, negative_card: forms.negatives, aura: forms.auraChoices };
+
   function row(original, at) {
     const deed = editable(original);
     const { label, asks, ways } = kindOf(kinds, deed.name);
@@ -65,7 +68,7 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
     const remove = make("button", { type: "button", "aria-label": "Remove: " + title,
       onclick: () => edit(rows => rows.splice(at, 1)) }, "Remove");
     const fields = ways[0].name === "push"
-      ? movementFields(deed, key, when, hasAim(forms, when), next => edit(rows => { rows[at] = next; }))
+      ? movementFields(deed, key, when, hook.Target, forms.options.rankChoices, next => edit(rows => { rows[at] = next; }))
       : parameters(deed, at, key, asks, ways);
     // Keep the controls for moving the entire action out of its parameters.
     return make("div", { class: "effect deed", role: "group", "aria-label": title },
@@ -91,10 +94,12 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
         rows[at] = editable(rows[at]);
         setArg(kinds, rows[at], i, v);
       };
-      if (arg.kind === "card") return picker("Card", forms.cards(), value, v => edit(rows => set(rows,v)));
-      if (arg.kind === "damage_type") return choice("Damage type", [["","Physical","Ordinary damage."],["fire","Fire","Triggers fire reactions."],["poison","Poison","Triggers poison reactions."],["true","True","Ignores damage reduction."]], value === "physical" ? "" : value ?? "", v => edit(rows => set(rows,v || null)));
-      if (arg.kind === "rank") return redrawn(id, update => segments(argLabel(arg), rankChoices, value, update), set);
-      if (arg.kind === "aura") return picker(argLabel(arg), forms.auraChoices(), value, v => edit(rows => set(rows, v), false));
+      if (items[arg.kind]) return picker(argLabel(arg), items[arg.kind](), value, v => edit(rows => set(rows, v), false));
+      if (arg.kind === "damage_type") {
+        const types = forms.options.Damage.map(type => [type, type[0].toUpperCase() + type.slice(1), damageHints[type]]);
+        return choice("Damage type", types, value ?? "physical", v => edit(rows => set(rows, v === "physical" ? null : v)));
+      }
+      if (arg.kind === "rank") return redrawn(id, update => segments(argLabel(arg), forms.options.rankChoices, value, update), set);
       if (arg.kind === "term") return choice("Lasts", forms.termChoices(value), value ?? "",
         v => edit(rows => set(rows, /^\d+$/.test(v) ? Number(v) : v || null), false));
       const label = settingsOf(deed)?.value && arg.scale ? "Multiply by" : argLabel(arg);
@@ -113,22 +118,22 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
     field.id = id;
     return field;
   }
-  const allowed = ({ ways: [first] }) => {
-    switch (first.name) {
-      case "end_turn": return !when;
-      case "stop": return forms.hooks[when]?.Stop && !list.some(d => d.name === "stop");
-      case "spill": return when === "on_kill";
-      case "damage_beside": return when === "on_hit";
-      case "damage_behind": return false; // available through Who to
-      default: return true;
-    }
-  };
+  // The engine supplies owner and trigger constraints. The editor only
+  // suppresses a second copy of the required cancellation marker.
+  const allowed = ({ ways: [first] }) => hook.Actions.includes(first.name) &&
+    !(first.name === "stop" && list.some(d => d.name === "stop"));
   const add = deedPicker("Add action", kinds.filter(allowed), way => edit(rows => {
     const fallback = { damage:"damage_all", apply:"gain" }[way.name];
-    const next = newDeed(!hasAim(forms, when) && fallback ? wayOf(kinds, fallback) : way);
+    const selected = !hook.Target && fallback ? wayOf(kinds, fallback) : way;
+    const next = newDeed(selected);
+    selected.args.forEach((arg,i) => {
+      if (!items[arg.kind]) return;
+      const choices = items[arg.kind]();
+      const starter = arg.kind === "aura" && choices.find(c => c.id === "vulnerability");
+      next.args[i] = starter?.id ?? choices[0]?.id ?? "";
+    });
     if (!hasAim(forms, when) && next.name === "delay") next.args.push({target:"all"});
     if (next.name === "apply") next.args.push({target:"selected"});
-    if (next.name === "add_to_hand") next.args[0] = forms.cards()[0]?.id ?? "";
     rows.push(next);
   }));
   return [...list.map(row), add];

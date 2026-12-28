@@ -63,7 +63,7 @@ export const comparisons = [
 ];
 
 // These are sentence openings, distinct from the short labels in the menu.
-const timing = {
+export const timing = {
   before_repeat:"When you play an attack",
   on_attack: "Each time you attack", on_play: "After you play a card", on_wait: "At the end of your turn",
   on_turn: "At the start of your turn", before_attack: "When you attack", before_scale: "When you attack", on_guarded: "When your block or Protection stops damage", on_moved: "When your card moves an enemy", before_blow: "Before each hit",

@@ -6,23 +6,47 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"knifedrop/player"
 	"knifedrop/sim"
 )
 
+// Stable labels and tooltips are shared by the scene and its panels.
+// Threat, glows and hover remain live throughout playback.
+type hud struct {
+	level, levels, deck, gear  string
+	fragments, slots, memories string
+	mapTip, fragmentTip        func() *tip
+	imbue                      bool
+}
+
+func layoutHUD(v player.View) hud {
+	h := hud{deck: fmt.Sprint(countCards(v.Deck)), gear: gearCount(v), imbue: canImbue(v)}
+	if r := v.Row; r != nil {
+		h.level, h.levels = fmt.Sprint(r.Level), fmt.Sprintf("/%d", r.Levels)
+		h.mapTip = saying(r.Name, fmt.Sprintf("Level %d of %d, round %d", r.Level, r.Levels, r.Round), "Look at the map")
+	}
+	h.fragments, h.slots, h.memories = fmt.Sprint(len(v.Fragments)), fmt.Sprintf("%d/%d", v.Imbued, v.ImbueSlots), fmt.Sprint(v.Memories)
+	info := "You can put a memory fragment in one of your cards"
+	if !h.imbue {
+		info = fmt.Sprintf("Memory fragments you haven't used: %d. Imbue slots used: %d of %d", len(v.Fragments), v.Imbued, v.ImbueSlots)
+	}
+	h.fragmentTip = saying("Your classes and fragments", info, "Or press I")
+	return h
+}
+
 // topBar is what's true all the time: how deep you are, how much the Keeper's noticed, and
 // what you've got.
-func (a *app) topBar(p pen) { a.atTop(p, a.bar) }
+func (a *runUI) topBar(p pen) { a.atTop(p, a.bar) }
 
-func (a *app) bar(p pen) {
-	v := a.view
+func (a *runUI) bar(p pen) {
 	for i := range 6 {
 		p.box(0, float64(i)*13, wide, 13, faint(ink, .8-float64(i)*.14))
 	}
-	if r := v.Row; r != nil {
+	if a.view.Row != nil {
 		p.symbol(sim.SignGoingDown, 48, 32, 32, bone)
-		p.write(bold, 27, 74, 31, bone, left, fmt.Sprint(r.Level))
-		p.write(bold, 27, 100, 31, faint(bone, .4), left, fmt.Sprintf("/%d", r.Levels))
-		a.zone(zone{id: "map", x: 24, y: 6, w: 130, h: 54, do: a.openMap, tip: saying(r.Name, fmt.Sprintf("Level %d of %d, round %d", r.Level, r.Levels, r.Round), "Look at the map")})
+		p.write(bold, 27, 74, 31, bone, left, a.hud.level)
+		p.write(bold, 27, 100, 31, faint(bone, .4), left, a.hud.levels)
+		a.zone(zone{id: "map", x: 24, y: 6, w: 130, h: 54, do: a.openMap, tip: a.hud.mapTip})
 	}
 	a.eye(p)
 	a.lessons(p)
@@ -31,7 +55,7 @@ func (a *app) bar(p pen) {
 }
 
 // eye is the Keeper's. It opens as threat goes up, and something changes at each mark.
-func (a *app) eye(p pen) {
+func (a *runUI) eye(p pen) {
 	const x, y, across, bar = 960.0, 30.0, 50.0, 204.0
 	n := float64(a.view.Threat)
 	p.box(x-bar/2-3, y+24, bar+6, 8, ink)
@@ -49,7 +73,7 @@ func (a *app) eye(p pen) {
 	a.zone(zone{id: "eye", x: 850, y: 4, w: 280, h: 66, tip: a.aboutThreat})
 }
 
-func (a *app) aboutThreat() *tip {
+func (a *runUI) aboutThreat() *tip {
 	t := says("Threat", "When this is full, you have to fight the Keeper")
 	if r := a.view.Row; r != nil {
 		t.line(true, r.Next, sim.Sign{Means: sim.SignThreat, N: r.NextAt})
@@ -71,36 +95,32 @@ func (p pen) lens(x, y, across, open float64, c color.RGBA) {
 }
 
 // lessons is what you've learned, and the deck you've made of it.
-func (a *app) lessons(p pen) {
-	v := a.view
+func (a *runUI) lessons(p pen) {
 	if a.fighting() { // you can't spend any of it in the middle of one
 		p.symbol("scroll", 1690, 31, 34, faint(bone, pick(a.hot("log"), 1, .75)))
 		a.zone(zone{id: "log", x: 1660, y: 6, w: 60, h: 54, do: a.openLog, tip: saying("Combat log", "See what has happened in this fight", "Or press L")})
 	} else {
 		a.memories(p)
 	}
-	n := countCards(v.Deck)
 	p.symbol(sim.SignAnyCard, 1764, 31, 30, bone)
-	p.write(bold, 27, 1788, 31, bone, left, fmt.Sprint(n))
+	p.write(bold, 27, 1788, 31, bone, left, a.hud.deck)
 	a.zone(zone{id: "deck", x: 1740, y: 6, w: 96, h: 54, do: a.openDeck, tip: saying("Your deck", "Or press D")})
 }
 
 // memories is what you have to spend, and the fragments you could put in your cards.
-func (a *app) memories(p pen) {
-	v := a.view
+func (a *runUI) memories(p pen) {
 	c := bone
-	if canImbue(v) {
+	if a.hud.imbue {
 		c = lamp
 		p.glow(1540, 31, 100, 50, lamp, .6+a.dawdle(.25, 260))
 	}
 	p.symbol(sim.SignFragment, 1496, 31, 32, c)
-	p.write(bold, 27, 1520, 31, c, left, fmt.Sprint(len(v.Fragments)))
+	p.write(bold, 27, 1520, 31, c, left, a.hud.fragments)
 	p.symbol(sim.SignImbuing, 1562, 31, 30, c)
-	p.write(bold, 27, 1586, 31, c, left, fmt.Sprintf("%d/%d", v.Imbued, v.ImbueSlots))
-	a.zone(zone{id: "own", x: 1474, y: 6, w: 162, h: 54, do: a.openOwn, tip: saying("Your classes and fragments",
-		pick(canImbue(v), "You can put a memory fragment in one of your cards", fmt.Sprintf("Memory fragments you haven't used: %d. Imbue slots used: %d of %d", len(v.Fragments), v.Imbued, v.ImbueSlots)), "Or press I")})
+	p.write(bold, 27, 1586, 31, c, left, a.hud.slots)
+	a.zone(zone{id: "own", x: 1474, y: 6, w: 162, h: 54, do: a.openOwn, tip: a.hud.fragmentTip})
 	p.symbol(sim.SignLearning, 1668, 31, 32, bone)
-	p.write(bold, 27, 1694, 31, bone, left, fmt.Sprint(v.Memories))
+	p.write(bold, 27, 1694, 31, bone, left, a.hud.memories)
 	a.zone(zone{id: "memories", x: 1642, y: 6, w: 90, h: 54, tip: saying("Memories", "You get some for each fight. Spend them at camps and with merchants")})
 }
 

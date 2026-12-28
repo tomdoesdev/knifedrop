@@ -6,7 +6,6 @@ import (
 	"log"
 	"math"
 	"os"
-	"slices"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -130,7 +129,9 @@ func (a *symbolsPanel) draw(p pen) {
 	}
 }
 
-type deckPanel struct{ *app }
+type deckPanel struct{ *runUI }
+
+func (a *deckPanel) hidesScene() bool { return a.kit.opaque["halls/stone"] }
 
 func (a *deckPanel) draw(p pen) {
 	a.backdrop(p, "halls/stone", 8)
@@ -178,7 +179,7 @@ func (a *deckPanel) pack(p pen) {
 func (a *deckPanel) kinds() sim.Signs {
 	attacks, bad := 0, 0
 	for _, c := range a.view.Deck {
-		attacks += pick(slices.Contains([]sim.Shape{sim.Attack}, c.Shape), c.Count, 0)
+		attacks += pick(c.Shape == sim.Attack, c.Count, 0)
 		bad += pick(c.Negative, c.Count, 0)
 	}
 	line := sim.Signs{{Means: sim.SignAttackCard, N: attacks}}

@@ -5,43 +5,101 @@ import (
 	"slices"
 )
 
-// RuleStep is an opt-in explanation. Copies used by ordinary forecasts never
-// write to the editor's trace, even when the UI asks the same question twice.
+// RuleStep links each trial calculation to the action that used it. A
+// modifier keeps its own effect identity even when read inside another hook.
 type RuleStep struct {
-	Source        AuraID
-	When          When
-	Stage, Detail string
+	Action         Action
+	Source         AuraID
+	Effect         EffectID
+	Holder, Target Subject
+	Item           int
+	When           When
+	Stage, Detail  string
 }
 
-func (f *Fight) TraceRules(steps *[]RuleStep) { f.history.trace = steps }
+// TraceRules observes only this fight. Copies and forecasts start silent.
+func (f *Fight) TraceRules(steps *[]RuleStep) { f.trace = steps }
 
-func (f *Fight) explain(m moment, r Rule, stage, format string, args ...any) {
-	if out := f.history.trace; out != nil && len(*out) < 256 {
-		step := RuleStep{m.aura, r.When, stage, fmt.Sprintf(format, args...)}
-		// Pricing runs several times for affordability and the overexertion check.
-		if step.repeatedQuestion(*out) {
-			return
+func (f *Fight) explain(m moment, when When, stage, format string, args ...any) {
+	if out := f.trace; out != nil && len(*out) < 256 {
+		step := RuleStep{
+			Action: f.action, Source: m.aura, Effect: m.effect,
+			Holder: m.holder, Target: m.them, Item: m.equipment,
+			When: when, Stage: stage, Detail: fmt.Sprintf(format, args...),
 		}
-		*out = append(*out, step)
+		if !step.repeatedQuestion(*out) {
+			*out = append(*out, step)
+		}
 	}
 }
 
+// Pricing can run several times for affordability and overexertion.
+// Identical values from different contacts or equipment still count.
 func (s RuleStep) repeatedQuestion(prior []RuleStep) bool {
 	return slices.Contains([]When{beforeCost, beforeAttack, beforeScale}, s.When) && len(prior) > 0 && prior[len(prior)-1] == s
 }
 
-// Report actual outcomes as well as intended gains. A refused or expired
-// status cannot be inferred by inspecting only the final stack count.
-func (f *Fight) traceStatus(e Event) {
-	m := moment{aura: e.Aura}
+// Observe exactly when an effect changes the board. A death followed by
+// on_kill or a refused status cannot be reconstructed from the final state.
+func (f *Fight) traceEvent(e Event) {
+	m := moment{aura: e.Aura, them: e.Who}
 	switch e.Kind {
 	case AuraGained:
-		f.explain(m, Rule{}, "gained", "%s", plural("stack")(f.Stacks(e.Who, e.Aura)))
+		f.explain(m, "", "gained", "%s", plural("stack")(f.Stacks(e.Who, e.Aura)))
 	case AuraEnded:
-		f.explain(m, Rule{}, "ended", "no stacks left")
+		f.explain(m, "", "ended", "no stacks left")
 	case AuraRefused:
-		f.explain(m, Rule{}, "prevented", "status refused")
+		f.explain(m, "", "prevented", "status refused")
+	case EnemyDied:
+		f.explain(m, "", "death", "%s defeated", e.Which)
+	case FightEnded:
+		f.explain(m, "", "outcome", "Fight %s", e.Name)
+	default:
+		f.traceDamage(e)
 	}
+}
+
+// The outgoing and incoming totals bracket all target-side modifiers.
+// Only a resolving hit calls this, never a read of the enemy's plan.
+func (f *Fight) traceHit(who Subject, stage string, why Sum) {
+	if f.trace == nil {
+		return
+	}
+	detail := fmt.Sprintf("%d damage", why.total())
+	if terms := why.words(); terms != "" {
+		detail += " (" + terms + ")"
+	}
+	f.explain(moment{them: who}, "", stage, "%s", detail)
+}
+
+// Reflected damage is applied once, even if several effects contribute.
+func (f *Fight) traceReturn(a Aura, holder Subject, stacks int) {
+	for _, p := range a.parts {
+		if p.adds == DamageReturned {
+			m := moment{aura: a.ID, effect: p.ID, holder: holder, them: pick(holder == You, f.source.enemy, You)}
+			f.explain(m, When(DamageReturned), "modifier", "%s · %+d", p.Name, p.strength*stacks)
+		}
+	}
+}
+
+// PlayerAttacked names the attacker, while all other damage events name
+// the recipient. Record the actual recipient, including a blocked hit.
+func (f *Fight) traceDamage(e Event) {
+	m := moment{them: e.Who}
+	switch e.Kind {
+	case HitStopped:
+		f.explain(m, beforeHurt, "prevented", "Hit stopped")
+		return
+	case AttackDodged:
+		f.explain(moment{}, "", "dodge", "%d damage avoided", e.Amount)
+		return
+	case PlayerAttacked:
+		m.them = You
+	case EnemyHurt, AuraHurt:
+	default:
+		return
+	}
+	f.explain(m, "", "damage", "%d %s damage · %d health left", e.Amount, e.Type, e.After.Health)
 }
 
 // Common facts are available to both action lists and aura rules. Keep
@@ -161,7 +219,7 @@ func (f *Fight) ruleValue(key string, m moment) int {
 		return f.history.plays.prior(f.Catalog, c, m.them).aimed
 	case "printed_cost":
 		if c.ID != "" {
-			return c.Kind(f.Catalog).Cost
+			return c.kind(f.Catalog).Cost
 		}
 		return 0
 	case "is_attack", "is_defensive":
@@ -181,7 +239,7 @@ func (f *Fight) targetHealth(who Subject) int {
 // What you're using takes precedence over its equipment card.
 func (f *Fight) roleValue(c Card, role CombatRole, key string) int {
 	if role == "" && c.ID != "" {
-		role = f.Kind(c).actionRole()
+		role = f.kind(c).actionRole()
 	}
 	return pick(key == "is_defensive", oneIf(role.includes(Defensive)), oneIf(role.includes(Offensive)))
 }
@@ -191,8 +249,8 @@ func (c RuleCondition) matches(f *Fight, m moment, r Rule) bool {
 	n := f.ruleValue(c.Value, m)
 	compare := comparisons[c.Op]
 	ok := compare != nil && compare(n, c.Number)
-	if f.history.trace != nil {
-		f.explain(m, r, "condition", "%s", c.explanation(f.Catalog, n, ok))
+	if f.trace != nil {
+		f.explain(m, r.When, "condition", "%s", c.explanation(f.Catalog, n, ok))
 	}
 	return ok
 }
@@ -253,7 +311,7 @@ func (r Rule) amount(f *Fight, m moment) int {
 		q += int64(r.Divide - 1)
 	}
 	result := int(max(int64(r.Minimum), min(int64(r.Cap), q/int64(r.Divide)+int64(r.Add))))
-	f.explain(m, r, "amount", "%s (%d) × %d ÷ %d, offset %+d, range %d–%d → %d %s", r.Value, n, r.Times, r.Divide, r.Add, r.Minimum, r.Cap, result, r.Do)
+	f.explain(m, r.When, "amount", "%s (%d) × %d ÷ %d, offset %+d, range %d–%d → %d %s", r.Value, n, r.Times, r.Divide, r.Add, r.Minimum, r.Cap, result, r.Do)
 	return result
 }
 
@@ -287,7 +345,7 @@ func (r Rule) react(f *Fight, _ Subject, m moment) {
 		panic(fmt.Sprintf("aura %s: too many delayed effects in one fight", m.aura))
 	}
 	f.history.pending = append(f.history.pending, delivery{f.Round + 1, r, f.source, f.action.Effect, m.them, n, m.equipment})
-	f.explain(m, r, "remember", "%d for %s turn", n, r.Delay)
+	f.explain(m, r.When, "remember", "%d for %s turn", n, r.Delay)
 }
 
 func (r Rule) apply(f *Fight, who Subject, n int) {
@@ -335,9 +393,10 @@ func (f *Fight) deliver() {
 		return true
 	})
 	for _, d := range due {
-		f.explain(moment{aura: AuraID(d.origin.name)}, d.rule, "deliver", "%d %s", d.amount, d.rule.Do)
 		f.as(d.origin, func() {
 			defer f.leave(f.enterReaction(d.rule.When, d.effect))
+			m := moment{aura: AuraID(d.origin.name), effect: d.effect, holder: d.origin.enemy, them: d.target, equipment: d.equipment}
+			f.explain(m, d.rule.When, "deliver", "%d %s", d.amount, d.rule.Do)
 			d.rule.apply(f, d.target, d.amount)
 		})
 		if f.settle() {

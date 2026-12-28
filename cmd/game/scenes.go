@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 
 	"knifedrop/player"
 	"knifedrop/sim"
@@ -21,6 +22,7 @@ func (a *ui) keys() { a.onEnter("go") }
 
 func (a *ui) showScene(next scene) {
 	a.ptr.retire()
+	a.panels = slices.DeleteFunc(a.panels, func(p panel) bool { return p.sceneBound() })
 	a.scene = next
 }
 
@@ -52,7 +54,7 @@ func (a *ui) letGo() {
 
 // The clock starts when the new room is visible, after the fade.
 type roomScene struct {
-	*app
+	*runUI
 	since float64
 }
 
@@ -61,20 +63,21 @@ func (a *roomScene) arrivedHere() { a.since = a.now }
 // destination only runs after accepted commands. Retain controls while
 // revisiting the same room, including after manually leaving a shop.
 func (a *app) destination(v player.View, from scene) scene {
+	r := roomScene{runUI: &a.runUI}
 	switch {
 	case v.Ending != "":
-		return keep(from, &endingScene{roomScene: roomScene{app: a}})
+		return keep(from, &endingScene{roomScene: r, retry: a.toCell, flying: func() bool { return len(a.fliers) > 0 }})
 	case !v.Between || v.Row == nil:
-		return keep(from, &combatScene{app: a})
+		return keep(from, &combatScene{playfield: &a.playfield})
 	case v.Row.Phase == sim.Placing:
-		return keep(from, &stairScene{app: a})
+		return keep(from, &stairScene{runUI: &a.runUI, scout: a.session.Scout})
 	case v.Row.Phase == sim.Choosing:
-		return keep(from, &rewardScene{roomScene{app: a}})
+		return keep(from, &rewardScene{r})
 	case v.Row.Phase == sim.Routing:
 		if _, left := from.(*mapScene); !left && staying(v) {
-			return keep(from, &stopScene{roomScene{app: a}})
+			return keep(from, &stopScene{r})
 		}
-		return keep(from, &mapScene{app: a})
+		return keep(from, &mapScene{&a.runUI})
 	default:
 		return a.walkTo(v.Row.At, from)
 	}
@@ -109,7 +112,7 @@ func (a *app) where() string {
 	return string(a.view.Row.Phase)
 }
 
-func (a *app) fighting() bool {
+func (a *ui) fighting() bool {
 	_, ok := a.scene.(*combatScene)
 	return ok
 }

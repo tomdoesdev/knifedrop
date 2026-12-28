@@ -1,25 +1,25 @@
-import { argLabel, inWay, kindOf, parametersOf, ranks, setArg, settingsOf, wayOf } from "./deeds.js";
+import { argLabel, inWay, kindOf, parametersOf, setArg, settingsOf, wayOf } from "./deeds.js";
 import { choice, segments } from "./picker.js";
 import { make } from "./make.js";
 import { scaling } from "./metrics.js";
 import { waysHelp } from "./hints.js";
 import { amountWords, conditionWords, words } from "./rule-text.js";
 
-const targeting = [
-  ["selected", "The target", "Follow the selected enemy, even after it moves."],
-  ["original", "Original rank", "Affect whoever is now at the rank originally selected."],
-  ["area", "Target and neighbours", "Include the occupied rank on each side."],
-  ["neighbours", "Neighbours only", "Skip the target. Empty ranks stay empty."],
-  ["next", "Next enemy behind", "Skip empty ranks until the first enemy."],
-  ["behind", "Everyone behind", "Include all occupied ranks farther back."],
-  ["hit", "Enemies hit earlier", "Once per surviving enemy hit by earlier actions in this list."],
-  ["moved", "Enemies this moved", "Everyone the card has moved, once each. A swap moves 2."],
-  ["all", "Every enemy", "Use all occupied ranks."],
-  ["ranks", "Ranks you choose", "Include both ends of the range."],
-];
-const filters = [["","All cards"],["attack","Attacks"],["defend","Defences"],["trick","Tricks"],["storm","Storms"]];
+const targeting = {
+  selected: ["The target", "Follow the selected enemy, even after it moves."],
+  original: ["Original rank", "Affect whoever is now at the rank originally selected."],
+  area: ["Target and neighbours", "Include the occupied rank on each side."],
+  neighbours: ["Neighbours only", "Skip the target. Empty ranks stay empty."],
+  next: ["Next enemy behind", "Skip empty ranks until the first enemy."],
+  behind: ["Everyone behind", "Include all occupied ranks farther back."],
+  hit: ["Enemies hit earlier", "Once per surviving enemy hit by earlier actions in this list."],
+  moved: ["Enemies this moved", "Everyone the card has moved, once each. A swap moves 2."],
+  all: ["Every enemy", "Use all occupied ranks."],
+  ranks: ["Ranks you choose", "Include both ends of the range."],
+};
+const filters = { "": "All cards", attack: "Attacks", defend: "Defences", trick: "Tricks", storm: "Storms" };
 export const hasAim = (forms, when) => !when || forms.hooks[when]?.Target;
-const ranksList = ranks.map(n => [n, String(n)]);
+
 
 export function optionsFor(kinds, deed, forms, list, key, when, replace) {
   const { name } = deed;
@@ -43,13 +43,13 @@ export function optionsFor(kinds, deed, forms, list, key, when, replace) {
     extra.push(choice("Move type", [["","Attack or preparation"],["attack","Attack only"],["preparation","Preparation only"]], o.move ?? "", update("move")),
       number("Turns", o.turns ?? 1, n => set(v => v.turns = n, null, false, key + "-delay")));
     if (o.target === "ranks") {
-      for (const k of ["first","last"]) extra.push(segments(k === "first" ? "From rank" : "To rank", ranksList, o[k], v => set(opt => {
+      for (const k of ["first","last"]) extra.push(segments(k === "first" ? "From rank" : "To rank", forms.options.rankChoices, o[k], v => set(opt => {
         opt[k] = v;
         if (opt.last < opt.first) opt.first = opt.last = v;
       })));
     }
   }
-  if (canDiscount) extra.push(discount(o, set, key));
+  if (canDiscount) extra.push(discount(o, set, key, forms.options.Filters));
   const calc = index < 0 ? "" :
     scaling(when, hasTarget, o, forms, set, index, key, argLabel(args[index]));
 
@@ -58,7 +58,8 @@ export function optionsFor(kinds, deed, forms, list, key, when, replace) {
   if (!target) return { extra, calc };
   const { ways } = kindOf(kinds, name);
   const base = ways.find(w => w.target === "selected").name;
-  const options = targeting.filter(([k]) => hasTarget || ["all","ranks","hit","moved"].includes(k));
+  const options = forms.options.Targets.filter(t => hasTarget || !t.NeedsEnemy)
+    .map(({ ID }) => [ID, ...(targeting[ID] ?? [words(ID)])]);
   if (base === "apply") options.unshift(["gain", "You", waysHelp.gain]);
   const legacy = name === "apply" && !when && !o.target && (forms.sweep ?? list.some(x => x.name === "sweep"));
   if (legacy) options.push(["legacy", "Original sweep group", "Keeps this card’s existing shared aim."]);
@@ -83,7 +84,7 @@ function number(label,value,update) {
     make("input", { type: "number", min: 1, max: 99, value, oninput: e => update(Number(e.target.value)) }));
 }
 
-function discount(o, set, key) {
+function discount(o, set, key, allowed) {
   return make("div", { class: "draw-discount" },
     make("label", {}, make("input", { type:"checkbox", checked: o.discount != null, onchange:e => set(opt => {
       if (e.target.checked) opt.discount = 1;
@@ -91,7 +92,7 @@ function discount(o, set, key) {
     }) }), " Discount these cards"),
     o.discount != null ? make("div", { class:"parameters" },
       number("Cost reduction", o.discount, n => set(opt => opt.discount = n, null, false, key + "-discount")),
-      choice("Discount applies to", filters, o.filter ?? "", v => set(opt => { if (v) opt.filter = v; else delete opt.filter; })),
+      choice("Discount applies to", allowed.map(id => [id, filters[id] ?? words(id)]), o.filter ?? "", v => set(opt => { if (v) opt.filter = v; else delete opt.filter; })),
       segments("Duration", [[false,"While held"],[true,"This turn"]], !!o.this_turn, v => set(opt => opt.this_turn = v))) : "");
 }
 
@@ -99,7 +100,7 @@ function discount(o, set, key) {
 // numbers. The game evaluates dynamic values when it resolves the action.
 export function actionWords(deed, text, arg, literal) {
   const o = settingsOf(deed) ?? {};
-  const target = targeting.find(([id]) => id === o.target)?.[1];
+  const target = targeting[o.target]?.[0];
   const count = arg("number") ?? 1;
   const type = arg("damage_type");
   const repeats = arg("times");
@@ -109,6 +110,8 @@ export function actionWords(deed, text, arg, literal) {
     text = "Delay " + (o.move ? "the " + o.move : "the move") + " by " + turns + (turns === 1 ? " turn." : " turns.");
   }
   if (deed.name === "add_to_hand") text = "Create " + n + " × " + words(arg("card") ?? "") + ".";
+  if (deed.name === "cure") text = "Cure " + words(arg("effect") ?? "") + ".";
+  if (deed.name === "threat") text = "Add " + n + " threat.";
   if (deed.name === "tire") text = "Add " + n + " exertion.";
   if (o.value) {
     const units = {damage:"damage", block:"block", heal:"health", draw:"cards", bonus:"bonus cards", recover:"exertion", aura:"{aura}"};
@@ -122,7 +125,7 @@ export function actionWords(deed, text, arg, literal) {
     const scope = o.target === "ranks" ? "Ranks " + o.first + "–" + o.last : target;
     text = text.slice(0,-1) + " · " + scope + ".";
   }
-  if (o.discount) text += " " + (filters.find(([id]) => id === (o.filter ?? ""))?.[1] ?? "Cards") + " cost " + o.discount + " less " + (o.this_turn ? "this turn." : "while held.");
+  if (o.discount) text += " " + (filters[o.filter ?? ""] ?? "Cards") + " cost " + o.discount + " less " + (o.this_turn ? "this turn." : "while held.");
   if (o.check) {
     const test = conditionWords(o.check, o.op, o.threshold);
     if (o.instead != null) text = text.slice(0,-1) + ", or " + o.instead + " if " + test + ".";

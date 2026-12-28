@@ -27,9 +27,9 @@ func (g Growth) Stars() int { return 1 + g.Upgrades }
 
 // of is what a card is, once you've done this to it.
 func (g Growth) of(cat *Catalog, id CardID) CardKind {
-	k := id.Kind(cat).atStars(g.Stars())
+	k := id.kind(cat).atStars(g.Stars())
 	if g.Fragment != "" {
-		k.Keywords = inOrder(slices.Concat(k.Keywords, g.Fragment.Kind(cat).Keywords))
+		k.Keywords = inOrder(slices.Concat(k.Keywords, g.Fragment.kind(cat).Keywords))
 	}
 	return k
 }
@@ -40,7 +40,7 @@ func (g Growth) whileUsed(cat *Catalog, id CardID) []AuraID {
 	if own := g.of(cat, id).own; own != "" {
 		all = append(all, own)
 	}
-	if g.Fragment != "" && g.Fragment.Kind(cat).helps {
+	if g.Fragment != "" && g.Fragment.kind(cat).helps {
 		all = append(all, AuraID(g.Fragment))
 	}
 	return all
@@ -83,7 +83,7 @@ func (c CardKind) Changes(stars int) bool { return stars > 1 && stars <= c.writt
 func (c CardKind) written() int { return 1 + len(c.better) }
 
 // AtStars is this card with some stars, as you'd see it before you pay for them.
-func (id CardID) AtStars(cat *Catalog, stars int) CardKind { return id.Kind(cat).atStars(stars) }
+func (id CardID) AtStars(cat *Catalog, stars int) CardKind { return id.kind(cat).atStars(stars).copy() }
 
 // atStars never changes where a card comes from, only what it does.
 func (c CardKind) atStars(stars int) CardKind {

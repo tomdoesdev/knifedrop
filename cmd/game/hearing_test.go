@@ -48,7 +48,7 @@ func TestEverythingMakesASound(t *testing.T) {
 	a.hearAura(sim.Event{Who: sim.You, Aura: "a new one"}, sim.Sign{Good: true})
 	a.hearAura(sim.Event{Who: sim.You, Aura: "a new one"}, sim.Sign{})
 	for _, id := range a.catalog.EveryCard() {
-		a.hearCard(id)
+		a.hearCard(sim.Card{ID: id})
 	}
 	for _, id := range a.catalog.EveryEnemy() {
 		a.hear("people/" + string(id))

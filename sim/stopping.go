@@ -33,31 +33,34 @@ func (a Aura) listens(when When) bool {
 	return slices.ContainsFunc(a.parts, func(p part) bool { return p.on[when] != nil })
 }
 
-// Only the first eligible source intercepts an action. Looking ahead must
-// leave its once-per-turn allowance intact.
-func (f *Fight) stopper(who Subject, when When) (reaction, bool) {
+// The first eligible source in grant order wins. Return its prepared
+// moment so execution never repeats a Lua condition or pays twice.
+func (f *Fight) stopper(who Subject, when When) (reactionStep, moment) {
+	all := f.reactions(who, when)
+	if len(all) == 0 {
+		return reactionStep{}, moment{}
+	}
 	m := f.about(who, 0)
-	for _, r := range f.reactions(who, when) {
-		m.stacks = f.stacksFor(who, r)
-		if f.wouldReact(who, r, m) {
-			return r, true
+	for _, r := range all {
+		s := reactionStep{when, who, r}
+		if ready, ok := s.prepare(f, m); ok {
+			return s, ready
 		}
 	}
-	return reaction{}, false
+	return reactionStep{}, moment{}
 }
 
-// wouldStop is whether anything of someone's would stop something. Nothing happens.
+// Looking ahead leaves a once-per-turn activation intact.
 func (f *Fight) wouldStop(who Subject, when When) bool {
-	_, found := f.stopper(who, when)
-	return found
+	s, _ := f.stopper(who, when)
+	return s.part != nil
 }
 
-// stopped is whether anything of someone's stops something. If so, whatever comes with that
-// happens too.
 func (f *Fight) stopped(who Subject, when When) bool {
-	r, found := f.stopper(who, when)
-	if found {
-		f.reactSource(who, r, when, f.about(who, 0))
+	s, m := f.stopper(who, when)
+	if s.part == nil {
+		return false
 	}
-	return found
+	s.fire(f, m)
+	return true
 }

@@ -12,6 +12,8 @@ import (
 // Rewards animate in sequence from the time this offer becomes visible.
 type rewardScene struct{ roomScene }
 
+func (a *rewardScene) refresh(*player.Row) { a.arrivedHere() }
+
 func (a *rewardScene) draw(p pen) {
 	a.hall(p)
 	a.veil(p, faint(ink, .72))

@@ -89,7 +89,7 @@ func aurasIn(v player.View, who sim.Subject) []player.Aura {
 }
 
 // links joins everyone to whoever's giving them something, behind them all.
-func (a *app) links(p pen) {
+func (a *playfield) links(p pen) {
 	for _, who := range a.people {
 		for _, each := range who.ails {
 			if from := a.people[each.by]; each.by != sim.You && from != nil && from != who && each.Link.Shader != "" {
@@ -122,14 +122,14 @@ func (a *actor) ail(dt float64) {
 }
 
 // ailing draws someone, with whatever's wrong with them behind them and in front.
-func (a *app) ailing(p pen, who *actor, tall float64) {
+func (a *playfield) ailing(p pen, who *actor, tall float64) {
 	a.ailments(p, who, tall, false)
 	p.actor(who, floor, tall, a.now)
 	a.skins(p, who, tall)
 	a.ailments(p, who, tall, true)
 }
 
-func (a *app) ailments(p pen, who *actor, tall float64, front bool) {
+func (a *playfield) ailments(p pen, who *actor, tall float64, front bool) {
 	for i, each := range who.ails {
 		seed := who.came/997 + float64(i)*7 + who.goal/ranksApart // so nobody burns in time with anyone else
 		if each.Shader != "" {
@@ -144,7 +144,7 @@ func (a *app) ailments(p pen, who *actor, tall float64, front bool) {
 }
 
 // shaded is the shader's part of one, from the middle of someone's feet.
-func (a *app) shaded(p pen, who *actor, tall float64, each ailment, seed float64, front bool) {
+func (a *playfield) shaded(p pen, who *actor, tall float64, each ailment, seed float64, front bool) {
 	switch {
 	case !each.Skin:
 		p.sized(tall/drawnFor).ailment(each, who.top(drawnFor), a.steps(each.Takes), seed, front)
@@ -156,7 +156,7 @@ func (a *app) shaded(p pen, who *actor, tall float64, each ailment, seed float64
 
 // steps is how far something that lasts has got. It starts again after a long time, so the shader
 // never has to count too high.
-func (a *app) steps(takes float64) float64 {
+func (a *playfield) steps(takes float64) float64 {
 	if a.prefs.Still {
 		return 0
 	}
@@ -177,7 +177,7 @@ func (p pen) ailment(each ailment, top, t, seed float64, front bool) {
 
 // dripping is drops that run down someone, fall off, and dry on the floor. Where each one is only
 // depends on when it is, so there's nothing to keep.
-func (a *app) dripping(p pen, who *actor, tall float64, each ailment, seed float64) {
+func (a *playfield) dripping(p pen, who *actor, tall float64, each ailment, seed float64) {
 	from := bleeds(who.puppet)
 	if each.Drips.Count == 0 || len(from) == 0 {
 		return

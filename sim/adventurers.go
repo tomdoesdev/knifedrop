@@ -2,7 +2,6 @@ package sim
 
 import (
 	"errors"
-	"slices"
 )
 
 var (
@@ -32,23 +31,23 @@ type Adventurer struct {
 }
 
 // Adventurers is everyone you can play as. The first is the default.
-func (cat *Catalog) Adventurers() []Adventurer { return slices.Clone(cat.adventurers) }
+func (cat *Catalog) Adventurers() []Adventurer { return project(cat.adventurers, Adventurer.copy) }
 
 // Known says whether there's an adventurer with this ID.
-func (id AdventurerID) Known(cat *Catalog) bool { return id.Kind(cat).ID != "" }
+func (id AdventurerID) Known(cat *Catalog) bool { return id.kind(cat).ID != "" }
 
 // Kind looks someone up. A fight without anyone gets no recovery,
 // passive, or ability.
-func (id AdventurerID) Kind(cat *Catalog) Adventurer {
+func (id AdventurerID) kind(cat *Catalog) Adventurer {
 	who, _ := find(cat.adventurers, func(a Adventurer) bool { return a.ID == id })
 	return who
 }
 
 // AbilityLeft is per fight, whether or not you've used it this turn.
-func (f *Fight) AbilityLeft() int { return f.Adventurer.Kind(f.Catalog).Charges - f.abilitySpent }
+func (f *Fight) AbilityLeft() int { return f.Adventurer.kind(f.Catalog).Charges - f.abilitySpent }
 
 func (f *Fight) canUseAbility(target Rank) error {
-	active := f.Adventurer.Kind(f.Catalog).Active
+	active := f.Adventurer.kind(f.Catalog).Active
 	switch {
 	case active.Play == nil:
 		return ErrNoAbility
@@ -63,7 +62,7 @@ func (f *Fight) canUseAbility(target Rank) error {
 func (f *Fight) useAbility(target Rank) {
 	f.abilitySpent++
 	f.UsedAbility, f.AbilityUsed, f.movedBefore = true, f.AbilityLeft() == 0, len(f.moved)
-	a := f.Adventurer.Kind(f.Catalog)
+	a := f.Adventurer.kind(f.Catalog)
 	f.emit(Event{Kind: AbilityUsed, Name: a.AbilityName})
 	f.as(source{name: string(a.ID)}, func() { a.Active.Play(f, target) })
 	f.happens(You, onAbility, moment{quickRole: a.Active.actionRole()})

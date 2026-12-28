@@ -93,7 +93,7 @@ func (f *Fight) attacked() {
 
 // perform plays a card on someone, along with anything that always comes with it.
 func (f *Fight) perform(card Card, target Rank) {
-	kind, who := f.Kind(card), f.whoIsAt(target)
+	kind, who := f.kind(card), f.whoIsAt(target)
 	kind.Play(f, target)
 	if kind.attack() {
 		f.happens(You, onAttack, f.about(who, 0))
@@ -103,7 +103,7 @@ func (f *Fight) perform(card Card, target Rank) {
 // performAgain is the second time an overexerted card happens. Something could stop that, and
 // do something else.
 func (f *Fight) performAgain(card Card, target Rank) {
-	if k := f.Kind(card); !k.attack() || !k.Targeted || !f.stopped(You, beforeAgain) {
+	if k := f.kind(card); !k.attack() || !k.Targeted || !f.stopped(You, beforeAgain) {
 		f.perform(card, target)
 	}
 }
@@ -129,7 +129,7 @@ func (f *Fight) performOnAll() {
 func (f *Fight) cleared(card Card) {
 	f.emit(cardEvent(f.Catalog, CardCleared, card))
 	f.happens(You, onClear, moment{})
-	if do := card.Kind(f.Catalog).onClear; do != nil {
+	if do := card.kind(f.Catalog).onClear; do != nil {
 		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true}) })
 	}
 }

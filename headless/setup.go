@@ -173,12 +173,22 @@ func (s Setup) exert(f *sim.Fight) error {
 	return nil
 }
 
+// Check a recorded opening before the first deal. Handwritten scenarios
+// can omit stamps, while older recordings with a hash still need rules.
+func (s RunSetup) compatible(cat *sim.Catalog) error {
+	if (s.Content != "" || s.Version != 0) && s.Version != sim.RulesVersion {
+		return fmt.Errorf("recording version %d is incompatible with game version %d", s.Version, sim.RulesVersion)
+	}
+	if s.Content != "" && !cat.Replays(s.Content) {
+		return fmt.Errorf("the cards or enemies have changed since recording %s (current %s)", s.Content, cat.Version())
+	}
+	return nil
+}
+
 // StartRun starts a run, and says what happened as it began.
 func StartRun(cat *sim.Catalog, s RunSetup) (*sim.Run, []sim.Event, error) {
-	// Handwritten scenarios can omit both stamps. Older recordings have
-	// a content hash but no version and must fail before dealing any cards.
-	if (s.Content != "" || s.Version != 0) && s.Version != sim.RulesVersion {
-		return nil, nil, fmt.Errorf("recording version %d is incompatible with game version %d", s.Version, sim.RulesVersion)
+	if err := s.compatible(cat); err != nil {
+		return nil, nil, err
 	}
 	you, err := s.you(cat)
 	if err != nil {

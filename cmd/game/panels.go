@@ -4,7 +4,17 @@ import "github.com/hajimehoshi/ebiten/v2"
 
 // Panel instances keep their own selection, scroll position and fade.
 // Closing the top panel reveals the exact one that launched it.
-type overlay interface{ draw(pen) }
+type overlay interface {
+	draw(pen)
+	sceneBound() bool
+	hidesScene() bool
+}
+
+// A room's dialogs close with it. Settings and their symbol reference
+// can stay open across a transition already underway.
+func (*ui) sceneBound() bool    { return false }
+func (*runUI) sceneBound() bool { return true }
+func (*ui) hidesScene() bool    { return false }
 
 type panel struct {
 	overlay
@@ -35,7 +45,7 @@ func (a *ui) pop() {
 
 // Toolbar shortcuts switch directly between peers. A dialog opened
 // inside another panel uses push instead, so Back returns to its parent.
-func toggle[P overlay](a *app, next P) {
+func toggle[P overlay](a *runUI, next P) {
 	if _, same := a.top().(P); same {
 		a.pop()
 		return
@@ -45,9 +55,9 @@ func toggle[P overlay](a *app, next P) {
 	a.push(next)
 }
 
-func (a *app) openDeck() { toggle(a, &deckPanel{a}) }
-func (a *app) openMap()  { toggle(a, &mapPanel{a}) }
-func (a *app) openOwn()  { toggle(a, &cardPanel{app: a}) }
+func (a *runUI) openDeck() { toggle(a, &deckPanel{a}) }
+func (a *runUI) openMap()  { toggle(a, &mapPanel{a}) }
+func (a *runUI) openOwn()  { toggle(a, &cardPanel{runUI: a}) }
 
 func (a *ui) testing() bool {
 	_, ok := a.top().(*testMenu)
@@ -71,17 +81,8 @@ func (a *app) handleKeys() {
 
 // Full-screen panels with opaque artwork can skip all scene drawing
 // after their fade. Translucent mod artwork always reveals the scene.
-func (a *app) covered() bool {
-	if len(a.panels) == 0 || a.now-a.panels[0].opened < panelFade || !a.kit.opaque["halls/stone"] {
-		return false
-	}
-	switch a.panels[0].overlay.(type) {
-	case *deckPanel, *loadoutPanel, *testMenu:
-		return true
-	case *mapPanel:
-		return a.view.Row != nil
-	}
-	return false
+func (a *ui) covered() bool {
+	return len(a.panels) != 0 && a.now-a.panels[0].opened >= panelFade && a.panels[0].hidesScene()
 }
 
 func (a *ui) overlay(p pen) {

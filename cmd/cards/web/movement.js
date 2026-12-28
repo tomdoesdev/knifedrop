@@ -1,15 +1,12 @@
 // Display old and new movement calls through the same controls. Reading a
 // card never rewrites it, including the special targeting on step_past().
-import { ranks } from "./deeds.js";
 import { make } from "./make.js";
 import { segments } from "./picker.js";
 
 const exception = "allow_immobilized";
-const rankOptions = ranks.map(n => [n, String(n)]);
-const distances = rankOptions.slice(0, -1);
-const legacy = { push_one: 1, pull_one: 1, drag: distances.length };
-
-function settings({ name, args }) {
+// The old drag shortcut moves all the way to the front.
+function settings({ name, args }, farthest) {
+  const legacy = { push_one: 1, pull_one: 1, drag: farthest };
   const [a, b] = args.filter(v => typeof v === "number");
   const pass = name === "step_past";
   return {
@@ -58,13 +55,13 @@ export function movementWords(deed, template, literal) {
   return allow ? words.replace(/\.$/, " even if Immobilized.") : words;
 }
 
-function help({ mode, direction, distance, first, pass }, when, aim) {
+function help({ mode, direction, distance, first, pass }, when, aim, lastRank) {
   if ((mode === "move" || first === "target") && !aim) {
     return "This trigger has no target. Swap two fixed ranks or choose a trigger that involves an enemy.";
   }
   if (mode === "move") {
-    if (direction === "push") return "Stops at rank 6. Landing on another enemy causes a collision.";
-    return distance === distances.length ? "Brings the target to rank 1." : "Stops at rank 1. Pulls don’t cause collisions.";
+    if (direction === "push") return "Stops at rank " + lastRank + ". Landing on another enemy causes a collision.";
+    return distance === lastRank - 1 ? "Brings the target to rank 1." : "Stops at rank 1. Pulls don’t cause collisions.";
   }
   if (pass) return "You must be able to move. Choose an enemy behind rank 1. Damage and auras follow that enemy after the swap.";
   if (first !== "target") return "No target needed. Both ranks must be occupied.";
@@ -72,8 +69,9 @@ function help({ mode, direction, distance, first, pass }, when, aim) {
     "Choose the target when you play the card. Both ranks must be occupied.";
 }
 
-export function movementFields(deed, id, when, aim, replace) {
-  const current = settings(deed);
+export function movementFields(deed, id, when, aim, rankOptions, replace) {
+  const distances = rankOptions.slice(0, -1);
+  const current = settings(deed, distances.length);
   const { mode, first, second, pass } = current;
   function set(key, value) {
     replace(changed(current, key, value));
@@ -95,7 +93,7 @@ export function movementFields(deed, id, when, aim, replace) {
       moving ? options("direction", "Direction", [["push", "Back"], ["pull", "Forward"]]) :
         options("first", "Swap", [["target", "Target"], ...rankOptions]),
       moving ? options("distance", "Ranks", distances) : options("second", "With rank", rankOptions)),
-    make("p", { class: "small quiet" }, help(current, when, aim)),
+    make("p", { class: "small quiet" }, help(current, when, aim, rankOptions.length)),
     make("div", { class: "row" }, check("allow", "Allow moving Immobilized enemies"),
       (!when || pass) && !moving && first === "target" && second === 1 ? check("pass", "Requires player movement") : null));
 }

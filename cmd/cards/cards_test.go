@@ -206,7 +206,7 @@ func exampleDeed(w deedWay) deed {
 	if w.Name == "swap" {
 		return deed{w.Name, []any{1.0, 3.0}}
 	}
-	some := map[string]any{"damage_type": "fire", "card": "test_hit", "number": 2.0, "aura": "vulnerability", "term": "hit", "rank": 3.0}
+	some := map[string]any{"damage_type": "fire", "card": "test_hit", "effect": "test_spark", "number": 2.0, "aura": "vulnerability", "term": "hit", "rank": 3.0}
 	one := deed{Name: w.Name}
 	for _, a := range w.Args {
 		one.Args = append(one.Args, some[a.Kind])
@@ -218,11 +218,13 @@ func exampleDeed(w deedWay) deed {
 func TestTheFormsEffectsWork(t *testing.T) {
 	b := tryOut(t)
 	c := cardsOf(t, b)["test_block"]
-	var ways []deedWay
-	for _, k := range deedKinds {
-		ways = append(ways, k.Ways...)
-	}
-	for _, w := range ways {
+	// Exercise every direct action exported by the engine.
+	for _, name := range sim.CombatOptions().Use.Actions {
+		w, ok := waysByName[name]
+		if !ok {
+			t.Errorf("%s is missing from the card editor", name)
+			continue
+		}
 		d := c.Draft
 		d.Description, d.Does = "Test.", []deed{exampleDeed(w)}
 		if got, err := b.try(d, c.Lua); err != nil || got.Problem != "" {

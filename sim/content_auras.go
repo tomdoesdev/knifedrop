@@ -169,7 +169,7 @@ func (in *interpreter) readHooks(d *definition) hooks {
 		in.readReaction(d, &h, k, anAura)
 	}
 	for _, w := range stoppable {
-		in.readReaction(d, &h, momentKind{when: w}, aStop)
+		in.readReaction(d, &h, interception(w), aStop)
 	}
 	in.readReaction(d, &h, momentKind{when: beforeFight, nobody: true}, aStart)
 	h.beforeApplied, h.onlyIf = in.yesOrNo(d, "before_applied"), in.yesOrNo(d, "only_if")

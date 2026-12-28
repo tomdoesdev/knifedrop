@@ -3,6 +3,7 @@ package sim
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -13,26 +14,33 @@ type metric struct {
 	status        AuraID
 }
 
+// MetricSpec tells action formulas and rule editors which subjects make
+// sense for each measure and whether an aura ID is also needed.
+type MetricSpec struct {
+	Subjects []string
+	Aura     bool
+}
+
+var metrics = func() map[string]MetricSpec {
+	holders := []string{"you", "target", "any", "all"}
+	ranks := make([]string, Ranks)
+	for i := range ranks {
+		ranks[i] = strconv.Itoa(i + 1)
+	}
+	occupants := slices.Concat(ranks, []string{"target"})
+	return map[string]MetricSpec{
+		"has": {holders, true}, "offensive": {holders, false}, "defensive": {holders, false},
+		"stacks": {slices.Concat([]string{"you", "target", "all"}, ranks), true},
+		"lost":   {occupants, false}, "health": {occupants, false},
+	}
+}()
+
 func parseMetric(key string) (metric, bool) {
-	kind, rest, ok := strings.Cut(key, ":")
-	if !ok {
-		return metric{}, false
-	}
+	kind, rest, _ := strings.Cut(key, ":")
 	who, id, has := strings.Cut(rest, ":")
+	spec, ok := metrics[kind]
 	m := metric{kind, who, AuraID(id)}
-	switch kind {
-	case "offensive", "defensive":
-		return m, !has && slices.Contains([]string{"you", "target", "any", "all"}, who)
-	case "has":
-		return m, has && id != "" && slices.Contains([]string{"you", "target", "any", "all"}, who)
-	case "stacks":
-		ok = has && id != ""
-	case "lost", "health":
-		ok = !has && who != "you" && who != "all"
-	default:
-		return metric{}, false
-	}
-	return m, ok && slices.Contains([]string{"you", "target", "all", "1", "2", "3", "4", "5", "6"}, who)
+	return m, ok && has == spec.Aura && (!has || id != "") && slices.Contains(spec.Subjects, who)
 }
 
 func (t Trigger) supports(key string) bool {

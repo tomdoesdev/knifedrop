@@ -242,12 +242,27 @@ func TestSaveUpgrade(t *testing.T) {
 	check.FatalIf(t, stateOf(again) != stateOf(r), "old save replay changed the fight")
 	current := mustSave(t, again)
 	check.FatalIf(t, current.Version != SaveVersion || current.Rules != RulesVersion, "resaving did not update both revisions")
-	old.Content = "41fd0d07d5e2"
-	check.NoError(t, old.upgrade())
-	check.FatalIf(t, old.Content != "b3987e0b988f", "missing compiled-modifier migration")
+	shipped := &Catalog{version: "b3987e0b988f"}
+	check.FatalIf(t, !shipped.Replays("41fd0d07d5e2") || shipped.Replays("other"), "wrong compiled-modifier migration")
 	current.Rules++
 	_, _, err = current.Continue(cat)
 	check.FatalIf(t, err == nil || !strings.Contains(err.Error(), "rules"), "accepted incompatible rules")
+}
+
+// The recorder sees only accepted moves. Giving control back to the
+// caller must not let an edited draft change an already validated action.
+func TestRecordBeforeCommit(t *testing.T) {
+	r := testCatalog().twoFights(1, Setup{Health: 50, Deck: testDeck()})
+	bad := errors.New("write failed")
+	record := func() error { return bad }
+	_, err := r.ApplyRecording(Command{Kind: EndTurn, Num: 42}, record)
+	check.FatalIf(t, err == nil || err == bad, "recorded an invalid command")
+	c := Command{Kind: Cheating, Cheat: &Cheat{Do: CheatHealth, To: 20}}
+	_, err = r.ApplyRecording(c, record)
+	check.FatalIf(t, err != bad || r.Health != 50 || len(r.actions) != 0, "committed a move after recording failed")
+	_, err = r.ApplyRecording(c, func() error { c.Cheat.To = 9; return nil })
+	check.NoError(t, err)
+	check.FatalIf(t, r.Health != 20 || comeBack(t, mustSave(t, r)).Health != 20, "applied a mutated command")
 }
 
 // Invalid modifiers must fail before any state, hook or recording changes.

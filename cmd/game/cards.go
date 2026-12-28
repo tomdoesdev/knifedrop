@@ -91,7 +91,7 @@ func rowFace(c player.RowCard) face {
 
 // card draws one with its top middle at 0, 0.
 func (p pen) card(f face) {
-	img := p.kit.whole(f).sized(p.grain() / cardFine)
+	img := p.kit.cardImage(f, p.grain()/cardFine)
 	p.picture(img, -cardWide/2-cardRim, -cardRim, cardWide+2*cardRim, cardHigh+2*cardRim)
 }
 
@@ -102,20 +102,37 @@ func (p pen) silhouette(f face, by float64, c color.RGBA) {
 	p.tinted(p.kit.picture("frames/"+f.Frame+"-shadow"), -w/2, -by, w, h, c)
 }
 
-// whole is a card that's already been put together, because most don't change from one
-// moment to the next.
-func (k *kit) whole(f face) *page {
+// A deck grid may show dozens of faces. Render them with the same full
+// detail and filtering as a hand card, but share the full-size work surface.
+// A later close-up makes its own large copy only if it needs one.
+func (k *kit) cardImage(f face, scale float64) *ebiten.Image {
 	k.key = f.key(k.key[:0])
-	// A lookup can borrow the bytes. Only a new page needs an owned key.
-	if page := k.cards.pages[string(k.key)]; page != nil {
-		page.used = k.cards.drawn
-		return page
+	p := k.cards.pages[string(k.key)]
+	if p == nil {
+		p = &page{}
+		k.cards.pages[string(k.key)] = p
 	}
-	return k.cards.get(string(k.key), func() *ebiten.Image {
-		img := ownTexture((cardWide+2*cardRim)*cardFine, (cardHigh+2*cardRim)*cardFine)
-		pen{on: img, alpha: 1, kit: k}.sized(cardFine).to(cardRim, cardRim).layers(f)
-		return img
-	})
+	p.used = k.cards.drawn
+	if p.sizes[0] == nil {
+		switch {
+		case scale >= .5:
+			p.sizes[0] = k.compose(f, nil)
+		case p.sizes[1] == nil:
+			k.sheet = k.compose(f, k.sheet)
+			p.sizes[1] = halfOf(k.sheet)
+		}
+	}
+	return p.sized(scale)
+}
+
+func (k *kit) compose(f face, img *ebiten.Image) *ebiten.Image {
+	if img == nil {
+		img = ownTexture((cardWide+2*cardRim)*cardFine, (cardHigh+2*cardRim)*cardFine)
+	} else {
+		img.Clear()
+	}
+	pen{on: img, alpha: 1, kit: k}.sized(cardFine).to(cardRim, cardRim).layers(f)
+	return img
 }
 
 // ownTexture is a picture that the engine doesn't put in with others. When it did, each one that
@@ -127,12 +144,11 @@ func ownTexture(w, h float64) *ebiten.Image {
 // sized is the best copy of a card at this scale. The engine doesn't make smaller ones of a picture
 // with its own texture, so this does, the first time it's drawn that small.
 func (p *page) sized(scale float64) *ebiten.Image {
-	const copies = 3
 	i := 0
-	for ; scale < .5 && i < copies; i++ {
+	for ; scale < .5 && i+1 < len(p.sizes); i++ {
 		scale *= 2
-		if i+1 == len(p.sizes) {
-			p.sizes = append(p.sizes, halfOf(p.sizes[i]))
+		if p.sizes[i+1] == nil {
+			p.sizes[i+1] = halfOf(p.sizes[i])
 		}
 	}
 	return p.sizes[i]

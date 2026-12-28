@@ -13,7 +13,7 @@ import (
 // Browsing fragments and accepting a merchant's offer use the same
 // selection grid. No modal can change the combat hand underneath it.
 type cardPanel struct {
-	*app
+	*runUI
 	offered     int
 	which, into int
 }
@@ -48,7 +48,7 @@ func (a *cardPanel) draw(p pen) {
 // putFragmentBack is clicking on nothing. It only closes the screen if you haven't chosen a fragment.
 func (a *cardPanel) putFragmentBack() {
 	if a.heldFragment() == nil {
-		a.back()
+		a.pop()
 	}
 	a.which, a.into = 0, 0
 }
@@ -148,14 +148,14 @@ func canImbue(v player.View) bool {
 }
 
 // offerImbue opens your cards as soon as you've found a fragment that you could use, or a slot for one.
-func (a *app) offerImbue(old player.View) {
+func (a *runUI) offerImbue(old player.View) {
 	v := a.view
 	last := len(v.Fragments) - 1
 	more := len(v.Fragments) > len(old.Fragments) || v.ImbueSlots > old.ImbueSlots
-	if a.testing() || !more || !canImbue(v) || !v.Between || len(v.Row.FoundFragments) > 0 {
+	if a.testing() || !more || !a.hud.imbue || !v.Between || v.Row == nil || len(v.Row.FoundFragments) > 0 {
 		return
 	}
-	a.push(&cardPanel{app: a, which: last + 1})
+	a.push(&cardPanel{runUI: a, which: last + 1})
 }
 
 // grid presents owned cards for either imbue or merchant selection.

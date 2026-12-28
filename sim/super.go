@@ -86,7 +86,7 @@ func (in *interpreter) sayZone(d *definition, z zone, c *CardKind) {
 
 // SuperAt is whether a card does something extra to whoever's in a rank.
 func (f *Fight) SuperAt(card Card, at Rank) bool {
-	return f.canAim(at) && slices.Contains(f.Kind(card).Range, at)
+	return f.canAim(at) && slices.Contains(f.kind(card).Range, at)
 }
 
 // sheltered is what's left of a hit on someone who's being guarded, or who's behind an enemy that

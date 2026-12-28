@@ -33,7 +33,7 @@ var (
 	ErrNotYours    = errors.New("that isn't a card in your deck")
 )
 
-func (id FragmentID) Kind(cat *Catalog) Fragment { return lookup(cat.fragments, id, "fragment") }
+func (id FragmentID) kind(cat *Catalog) Fragment { return lookup(cat.fragments, id, "fragment") }
 
 func (id FragmentID) Known(cat *Catalog) bool { _, ok := cat.fragments[id]; return ok }
 
@@ -79,14 +79,14 @@ func (f Fragment) Signs(cat *Catalog) []Signs {
 		all = AuraID(f.ID).Kind(cat).signs(&cat.content, 1, youHave)
 	}
 	for _, w := range f.Keywords {
-		all = append(all, keywordSigns[w])
+		all = append(all, slices.Clone(keywordSigns[w]))
 	}
 	return all
 }
 
 // fitsOn is whether it would do anything for a card.
 func (f Fragment) fitsOn(cat *Catalog, card Card) bool {
-	k := card.Kind(cat)
+	k := card.kind(cat)
 	return k.yours() && (f.Fits == nil || (rewording{who: f.Fits}).covers(card.ID, k))
 }
 
@@ -112,7 +112,7 @@ func (p *Person) CanImbue(id FragmentID, num int) error {
 		return ErrImbued
 	case p.FreeImbueSlots() <= 0:
 		return ErrNoImbueSlot
-	case !id.Kind(p.Catalog).fitsOn(p.Catalog, p.Cards[i]):
+	case !id.kind(p.Catalog).fitsOn(p.Catalog, p.Cards[i]):
 		return ErrWontFit
 	}
 	return nil
@@ -133,7 +133,7 @@ func (r *Run) imbue(c imbueInput) {
 	r.Cards = slices.Clone(r.Cards) // the last fight's copies share it
 	r.Cards[i].Fragment = c.Fragment
 	e := cardEvent(r.Catalog, CardImbued, r.Cards[i])
-	e.Text = c.Fragment.Kind(r.Catalog).Name
+	e.Text = c.Fragment.kind(r.Catalog).Name
 	r.emit(e)
 }
 
@@ -153,7 +153,7 @@ func (cat *Catalog) EveryFragment() []Fragment {
 	var all []Fragment
 	for _, f := range cat.fragments {
 		if !f.debug {
-			all = append(all, f)
+			all = append(all, f.copy())
 		}
 	}
 	slices.SortFunc(all, func(a, b Fragment) int { return cmp.Or(cmp.Compare(a.Class, b.Class), cmp.Compare(a.ID, b.ID)) })

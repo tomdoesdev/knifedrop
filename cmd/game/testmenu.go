@@ -22,7 +22,9 @@ var shipped string
 
 // testMenu is where you are in the test menu.
 type testMenu struct {
-	*app
+	*runUI
+	can    func(sim.Command) bool
+	hurry  func()
 	page   string
 	search string
 	stars  int  // that any card you add has
@@ -56,10 +58,10 @@ func (a *app) toggleTests() {
 		return // it said why
 	}
 	if a.debug == nil {
-		a.debug = &testMenu{app: a, stars: 1, page: "Cards"}
+		a.debug = &testMenu{runUI: &a.runUI, can: a.session.Can, hurry: a.hurry, stars: 1, page: "Cards"}
 	}
 	a.debug.news = ""
-	toggle(a, a.debug)
+	toggle(&a.runUI, a.debug)
 }
 
 // testRun starts a run that's never saved, so your real one's still there afterwards.
@@ -86,12 +88,9 @@ func (a *testMenu) everything() player.Catalogue {
 
 // cheat does something straight away, and says so.
 func (a *testMenu) cheat(c sim.Cheat, did string) {
-	if !a.session.Can(cheating(c)) {
-		_, err := a.session.Do(cheating(c))
-		a.complain(err)
+	if !a.do(cheating(c)) {
 		return
 	}
-	a.do(cheating(c))
 	a.hurry()
 	a.news = did
 }
@@ -136,6 +135,8 @@ func (a *testMenu) matches(about ...string) bool {
 	return !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(all, word) })
 }
 
+func (a *testMenu) hidesScene() bool { return a.kit.opaque["halls/stone"] }
+
 // tests is the whole menu.
 func (a *testMenu) draw(p pen) {
 	a.backdrop(p, "halls/stone", 8)
@@ -144,7 +145,7 @@ func (a *testMenu) draw(p pen) {
 	for _, page := range testPages {
 		x += a.testButton(p, "page "+page.name, x, 26, page.name, a.page == page.name, func() { a.turnTo(page.name) }) + 12
 	}
-	a.testButton(p, "close", 1770, 26, "Close", false, a.back)
+	a.testButton(p, "close", 1770, 26, "Close", false, a.pop)
 	a.rows, a.fits = 0, 0
 	if page := first(testPages, func(p testPage) bool { return p.name == a.page }); page != nil {
 		page.show(a, p)
@@ -193,7 +194,7 @@ func (a *testMenu) anyway(m player.Map) map[int]*player.Choice {
 	all := map[int]*player.Choice{}
 	do := pick(a.climbs, sim.CheatSetOff, sim.CheatTeleport)
 	for i := range m.Stops {
-		if c := cheating(sim.Cheat{Do: do, To: i}); a.session.Can(c) {
+		if c := cheating(sim.Cheat{Do: do, To: i}); a.can(c) {
 			all[i] = &player.Choice{Command: c}
 		}
 	}

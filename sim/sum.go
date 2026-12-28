@@ -73,14 +73,18 @@ func (p Part) signed() string {
 	return fmt.Sprintf("+%d %s", p.N, p.What)
 }
 
-// adding is what someone's auras add to a number, by name. Some count several times over, such
-// as once for every 2 full pips.
-func (f *Fight) adding(who Subject, s Stat, times int) Sum {
+// Combine static modifiers by aura name for the combat log. Keep the
+// individual contributors to retaliation before a lethal hit removes them.
+func (f *Fight) adding(who Subject, s Stat) Sum {
 	var all Sum
 	for _, id := range f.activeAuras(who) {
 		a := id.Kind(f.Catalog)
-		if n := a.adds(s) * times; n != 0 {
-			all = all.and(Part{n * f.Stacks(who, id), a.Name})
+		if n := a.adds(s); n != 0 {
+			stacks := f.Stacks(who, id)
+			all = all.and(Part{n * stacks, a.Name})
+			if f.trace != nil && s == DamageReturned {
+				f.traceReturn(a, who, stacks)
+			}
 		}
 	}
 	return all

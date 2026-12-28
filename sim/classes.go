@@ -24,12 +24,12 @@ type Class struct {
 // Classes is every class, in the order they're written. That leaves out the ones that are only for
 // tests.
 func (cat *Catalog) Classes() []Class {
-	return slices.DeleteFunc(slices.Clone(cat.classes), func(c Class) bool { return c.debug })
+	return collect(cat.classes, func(c Class) (Class, bool) { return c.copy(), !c.debug })
 }
 
 func (id ClassID) Kind(cat *Catalog) Class {
 	c, _ := cat.class(id)
-	return c
+	return c.copy()
 }
 
 func (id ClassID) Known(cat *Catalog) bool { _, ok := cat.class(id); return ok }
@@ -98,7 +98,7 @@ func (in *interpreter) startsWith(id CardID) bool {
 func (p *Person) Classes() []ClassID {
 	all, held := unlessNone([]ClassID{p.Class}), p.OwnFragments()
 	for _, c := range p.Catalog.classes {
-		if c.ID != p.Class && slices.ContainsFunc(held, func(id FragmentID) bool { return id.Kind(p.Catalog).Class == c.ID }) {
+		if c.ID != p.Class && slices.ContainsFunc(held, func(id FragmentID) bool { return id.kind(p.Catalog).Class == c.ID }) {
 			all = append(all, c.ID)
 		}
 	}

@@ -35,6 +35,7 @@ type Trigger struct {
 }
 
 var ruleActions = []string{"block", "gain", "heal", "recover", "tire", "draw"}
+var targetFacts = []string{"target_loss", "target_health", "same_target"}
 var streaks = []string{"same", "same_copy", "attack_streak", "is_attack", "is_defensive", "printed_cost", "interrupted"}
 
 // Validation and execution accept exactly the same comparisons.
@@ -103,7 +104,7 @@ func cardContext(t Trigger, w When) Trigger {
 		t.Values = append(t.Values, streaks...)
 	}
 	if slices.Contains([]When{beforeBlow, onAttack, onBlow, onHit, onHurt, onEnemyLoss, onEnemyMove, onKill, onBreak, onPush, onCollide}, w) {
-		t.Values = append(t.Values, "target_loss", "target_health", "same_target")
+		t.Values = append(t.Values, targetFacts...)
 		if !slices.Contains(asked, w) {
 			t.Actions = append(t.Actions, "apply")
 		}

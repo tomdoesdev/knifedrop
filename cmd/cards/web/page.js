@@ -6,21 +6,15 @@ import { actionBar, formSection, markDraft, previewQueue } from "./editor.js";
 import { effectTab } from "./effects.js";
 import { classTab } from "./classes.js";
 import { deckTab } from "./decks.js";
-import { argOf, settingsOf, newDeed, ranks, upToDate, wayOf } from "./deeds.js";
+import { argOf, settingsOf, newDeed, upToDate, wayOf } from "./deeds.js";
 import { lookForms } from "./looks.js";
 import { make } from "./make.js";
 import { choice, combatRole, picker, segments, statusChoice, tagPicker } from "./picker.js";
 import { priceTab } from "./prices.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { cards: [], deeds: [], auras: [], drafts: new Map(), trials: new Map(), from: [], prices: {}, decks: {}, classes: [], effects: [], moments: [], keywords: [], open: "", star: 1, saved: "", source: null, view: "cards" };
+const state = { cards: [], deeds: [], auras: [], drafts: new Map(), trials: new Map(), from: [], prices: {}, decks: {}, classes: [], effects: [], keywords: [], open: "", star: 1, saved: "", source: null, view: "cards" };
 let look;
-
-// Until is what can end an aura, apart from a number of turns.
-const untils = {
-  hit: "the next hit", attack: "your next attack", death: "whoever gave it dies",
-  rest: "you rest", level: "you go down a level", run: "the run ends",
-};
 
 async function ask(question) {
   try {
@@ -55,9 +49,10 @@ const points = (n) => n.toFixed(1);
 const tones = { Weak: "weak", Strong: "strong", "On budget": "fine" };
 const toneOf = (face) => tones[face.verdict] ?? "quiet";
 
-function setCards({ cards, deeds, reactions, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, moments, keywords: words, old }) {
+function setCards({ cards, deeds, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, options, negatives, keywords: words, old }) {
   $("old").hidden = !old;
-  Object.assign(state, { cards, deeds, reactions, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, moments, keywords: words });
+  options.rankChoices = Array.from({ length: options.Ranks }, (_,i) => [i + 1, String(i + 1)]);
+  Object.assign(state, { cards, deeds, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, options, negatives, keywords: words });
   decks.forgetFights();
 }
 
@@ -104,7 +99,10 @@ function openEffects(kind, id) {
   workshop.open(kind, id);
 }
 
-const forms = { get hooks() { return state.hooks; }, auraChoices, termChoices, cards: () => state.cards.map(({ draft, faces }) => ({ id: draft.id, name: draft.name, says: faces[0].aloud })) };
+const forms = {
+  get hooks() { return state.hooks; }, get options() { return state.options; },
+  effects: () => state.effects, negatives: () => state.negatives, auraChoices, termChoices,
+  cards: () => state.cards.map(({ draft, faces }) => ({ id: draft.id, name: draft.name, says: faces[0].aloud })) };
 const classes = classTab({
   looks,
   openEffects,
@@ -385,7 +383,7 @@ function origin() {
 
 const whens = { on_use: "When you play it", on_strike: "When it lands", on_turn: "At the start of each turn" };
 
-const rankChoices = ranks.map(n => [n, String(n)]);
+
 
 function effects(list, key) {
   const card = atStar(draftOf(state.open));
@@ -425,7 +423,7 @@ function termChoices(value) {
   const turns = [1, 2, 3, 4, 5];
   if (typeof value === "number" && !turns.includes(value)) turns.push(value);
   return [["", "As long as usual", "Use the status’s default duration."], ...turns.map((n) => [String(n), n === 1 ? "1 turn" : `${n} turns`]),
-    ...Object.entries(untils).map(([key, text]) => [key, `Until ${text}`])];
+    ...Object.entries(state.options.Endings).map(([key, text]) => [key, text[0].toUpperCase() + text.slice(1)])];
 }
 
 function wording(label, text, key, deeds) {
@@ -450,7 +448,7 @@ function bonus(draft) {
     const add = make("button", { type: "button", onclick: () => change((d) => { Object.assign(d, { range: [1, 2], in_range: [newDeed(wayOf(state.deeds, "draw_bonus"))], critical: "Draw {bonus}." }); }, true) }, "Add a bonus");
     return [formSection("Rank bonus", add)];
   }
-  const rankBox = (label, i) => segments(label, rankChoices, draft.range[i], value => change(d => { d.range[i] = value; }));
+  const rankBox = (label, i) => segments(label, state.options.rankChoices, draft.range[i], value => change(d => { d.range[i] = value; }));
   const remove = make("button", { type: "button", onclick: () => change((d) => { Object.assign(d, { range: [], in_range: [], critical: "" }); }, true) }, "Remove the bonus");
   return [formSection("Rank bonus", make("div", { class: "parameters" }, rankBox("From rank", 0), rankBox("To rank", 1), remove),
     ...effects(draft.in_range, "in_range"), wording("Bonus wording", draft.critical, "critical", draft.in_range))];
@@ -506,7 +504,7 @@ function sample(card, draft) {
   } }, "Test this card");
   return make("details",{class:"sample"},make("summary",{},"Try against three enemies"),
     make("p",{class:"small quiet"},"Three test enemies with 100 health each. A single play uses your current draft."),
-    segments("Aim at rank", rankChoices.slice(0,3), setup.Rank, update("Rank")),
+    segments("Aim at rank", state.options.rankChoices.slice(0,3), setup.Rank, update("Rank")),
     picker("Starting aura", [{id:"",name:"None"},...auraChoices()], setup.StartAura, update("StartAura")),
     holder, run, output);
 }

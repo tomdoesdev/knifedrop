@@ -60,7 +60,7 @@ func (v *delver) findFragments(n int) {
 	d := v.Delve
 	of := v.Classes()
 	if led := d.Stops[d.From].Guard; led != "" {
-		of = led.Kind(v.Catalog).Classes
+		of = led.kind(v.Catalog).Classes
 	}
 	found := Found{Picks: 1, Again: rerolls, Of: of}
 	if found.Fragments = someOf(v, fragmentsFrom(v.Catalog, of), v.OwnFragments(), n); len(found.Fragments) > 0 {
@@ -140,7 +140,7 @@ func (v *delver) pick(num int) {
 
 // keep is for a card you've chosen, or bought.
 func (v *delver) keep(id CardID) {
-	if id.Kind(v.Catalog).Item() {
+	if id.kind(v.Catalog).Item() {
 		v.keepPiece(id)
 		return
 	}
@@ -152,13 +152,13 @@ func (v *delver) keepCard(id CardID) {
 	card := v.newCard(id)
 	card.Found = true
 	v.Cards = append(slices.Clone(v.Cards), card)
-	v.emit(Event{Kind: CardChosen, Name: id.Kind(v.Catalog).Name})
+	v.emit(Event{Kind: CardChosen, Name: id.kind(v.Catalog).Name})
 }
 
 // learn gives you a fragment to carry. The first one from each class is how you find out who else you
 // were.
 func (v *delver) learn(id FragmentID) {
-	k := id.Kind(v.Catalog)
+	k := id.kind(v.Catalog)
 	known := v.Has(k.Class)
 	v.Fragments = append(slices.Clone(v.Fragments), id)
 	v.emit(Event{Kind: FragmentFound, Name: k.Name, Text: k.Class.Kind(v.Catalog).Name})

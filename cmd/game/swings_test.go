@@ -150,7 +150,7 @@ func TestFinisherSurvivesAnInterveningReaction(t *testing.T) {
 	foe, held := a.view.Enemies[0], a.view.Hand[0]
 	card := sim.Card{ID: held.ID, Num: held.Num}
 	line := a.planEvents([]sim.Event{
-		{Kind: sim.CardPlayed, Card: card, Target: foe.At},
+		{Kind: sim.CardPlayed, Card: card, Target: foe.At, Play: &sim.PlayResult{Aim: foe.Num, Defeated: map[int][]sim.Subject{1: {foe.Num}}}},
 		{Kind: sim.EnemyHurt, Who: foe.Num, Card: card, Swing: 1, Lethal: true, Amount: foe.Health},
 		{Kind: sim.AuraEnded, Who: foe.Num, Aura: "debug_haloed"},
 		{Kind: sim.EnemyDied, Who: foe.Num},

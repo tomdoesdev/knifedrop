@@ -1,8 +1,6 @@
 package sim
 
 import (
-	"cmp"
-	"maps"
 	"math/rand/v2"
 	"slices"
 
@@ -98,17 +96,22 @@ type DelveLevel struct {
 
 // Delves is every dungeon you can explore. That leaves out the ones that are only for tests.
 func (cat *Catalog) Delves() []DelvePlan {
-	return slices.DeleteFunc(slices.Clone(cat.delves), func(p DelvePlan) bool { return p.debug })
+	return collect(cat.delves, func(p DelvePlan) (DelvePlan, bool) { return p.copy(), !p.debug })
 }
 
 // FindDelve looks up a dungeon by its ID.
 func (cat *Catalog) FindDelve(id string) (DelvePlan, bool) {
+	p, ok := cat.findDelve(id)
+	return p.copy(), ok
+}
+
+func (cat *Catalog) findDelve(id string) (DelvePlan, bool) {
 	return find(cat.delves, func(p DelvePlan) bool { return p.ID == id })
 }
 
 // DelveCards is every card there is, in order of its ID.
 func (cat *Catalog) DelveCards() []DelveCardKind {
-	return slices.SortedFunc(maps.Values(cat.delveCards), func(a, b DelveCardKind) int { return cmp.Compare(a.ID, b.ID) })
+	return project(every(cat.delveCards), func(id DelveCardID) DelveCardKind { return id.Kind(cat) })
 }
 
 // standing is what something you left in the line becomes in the board.
@@ -121,7 +124,7 @@ func (c content) standing(id CardID) (DelveCardID, bool) {
 	return "", false
 }
 
-func (id DelveCardID) Kind(cat *Catalog) DelveCardKind {
+func (id DelveCardID) kind(cat *Catalog) DelveCardKind {
 	return lookup(cat.delveCards, id, "delve card")
 }
 
@@ -157,25 +160,25 @@ type DelveCard struct {
 	Fixed bool `json:"fixed,omitempty"` // the dungeon's, so you can't move it
 }
 
-func (c *DelveCard) Kind(cat *Catalog) DelveCardKind { return c.ID.Kind(cat) }
+func (c *DelveCard) kind(cat *Catalog) DelveCardKind { return c.ID.kind(cat) }
 
 func (c *DelveCard) Name(cat *Catalog) string {
-	return c.Kind(cat).Name
+	return c.kind(cat).Name
 }
 
 // Who returns the team fixed at deal time, including exact scenario overrides.
 func (c *DelveCard) Who(cat *Catalog) []EnemyID {
-	if !c.Kind(cat).fights() {
+	if !c.kind(cat).fights() {
 		return nil
 	}
 	if len(c.Band) > 0 {
 		return c.Band
 	}
-	k := c.Kind(cat)
+	k := c.kind(cat)
 	if k.Kind == KeeperCard {
-		return k.KeeperTeam
+		return slices.Clone(k.KeeperTeam)
 	}
-	return k.Teams[0]
+	return slices.Clone(k.Teams[0])
 }
 
 func (c *DelveCard) clone() *DelveCard {

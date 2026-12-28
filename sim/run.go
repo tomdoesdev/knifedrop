@@ -77,10 +77,25 @@ func (r *Run) Auras() []AuraOn {
 
 // Apply does what a command says, in the fight or between fights. If it isn't
 // allowed, it returns an error and changes nothing.
-func (r *Run) Apply(c Command) ([]Event, error) {
+func (r *Run) Apply(c Command) ([]Event, error) { return r.ApplyRecording(c, nil) }
+
+// ApplyRecording lets a session record an accepted move against the
+// pre-action hand and board. Check Lua permissions exactly once. A failed
+// write leaves the move unplayed, while a failed play remains reproducible.
+func (r *Run) ApplyRecording(c Command, record func() error) ([]Event, error) {
 	if err := r.Check(c); err != nil {
 		return nil, err
 	}
+	c = c.clone() // freeze the accepted selections before giving control to the recorder
+	if record != nil {
+		if err := record(); err != nil {
+			return nil, err
+		}
+	}
+	return r.apply(c), nil
+}
+
+func (r *Run) apply(c Command) []Event {
 	switch {
 	case c.Kind.combat():
 		r.events = append(r.events, r.Fight.applyChecked(c)...)
@@ -91,18 +106,18 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		}
 		cheats[c.Cheat.Do].do(r, *c.Cheat)
 		if between {
-			return r.takeEvents(), nil
+			return r.takeEvents()
 		}
 		r.Fight.settle()
 		r.events = append(r.events, r.Fight.takeEvents()...)
 	default:
 		betweenCommands[c.Kind].do(r, c)
-		return r.takeEvents(), nil
+		return r.takeEvents()
 	}
 	// Only commands applied inside the current fight belong to its replay.
-	r.actions = append(r.actions, c.clone())
+	r.actions = append(r.actions, c)
 	r.catchUp()
-	return r.takeEvents(), nil
+	return r.takeEvents()
 }
 
 // Check says why a command isn't allowed, or returns nil if it is.

@@ -9,7 +9,7 @@ import (
 
 // shimmer is the border of a card that's worth playing right now: light all the way round, with
 // two brighter glints chasing each other along it. With less movement on, it only glows.
-func (a *app) shimmer(p pen, f face) {
+func (a *playfield) shimmer(p pen, f face) {
 	const (
 		border      = 10.0
 		rings, each = 9, 3.4    // the light around the border, and how much further out each ring of it is

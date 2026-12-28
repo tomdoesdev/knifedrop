@@ -123,11 +123,11 @@ func (s source) called(cat *Catalog, gave AuraID) string {
 	case s.name == string(gave):
 		return ""
 	case CardID(s.name).Known(cat):
-		return CardID(s.name).Kind(cat).Name
+		return CardID(s.name).kind(cat).Name
 	case AuraID(s.name).Known(cat):
 		return AuraID(s.name).Kind(cat).Name
 	case AdventurerID(s.name).Known(cat):
-		return AdventurerID(s.name).Kind(cat).AbilityName
+		return AdventurerID(s.name).kind(cat).AbilityName
 	}
 	return s.name
 }
@@ -471,7 +471,13 @@ func (f *Fight) hurt(who Subject, n int, t DamageType) {
 	if n == 0 || i < 0 && (who != You || f.Health <= 0) {
 		return
 	}
-	f.tell(who, Event{Kind: AuraHurt, Text: f.cause, Amount: n, Type: t, Sum: why, Cause: Cause{Gave: f.giversOf(who, AuraID(f.source.name))}})
+	// Damage is announced before its loss reactions, including a lethal one.
+	after := f.vitals()
+	after.Health -= n
+	if who != You {
+		after = Vitals{Health: max(0, f.Enemies[i].Health-n)}
+	}
+	f.tell(who, Event{Kind: AuraHurt, After: after, Text: f.cause, Amount: n, Type: t, Sum: why, Cause: Cause{Gave: f.giversOf(who, AuraID(f.source.name))}})
 	f.loseToAura(who, i, n, t)
 }
 

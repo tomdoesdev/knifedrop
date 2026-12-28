@@ -313,11 +313,12 @@ func project(r *sim.Run, lazy bool) View {
 
 func (v *View) showFight(f *sim.Fight, lazy bool) {
 	d := display{f.Catalog}
+	enemies := fromTheFront(f)
 	v.Round, v.UsedItem, v.UsedAbility = f.Round, f.UsedItem, f.UsedAbility
 	v.CanAbility = f.Check(sim.Command{Kind: sim.UseAbility}) == nil
 	v.AbilityLeft = f.AbilityLeft()
 	if f.Adventurer.Kind(f.Catalog).Active.Targeted {
-		v.AbilityTargets = targetsOf(f, sim.Command{Kind: sim.UseAbility}, fromTheFront(f), nil)
+		v.AbilityTargets = targetsOf(f, sim.Command{Kind: sim.UseAbility}, enemies, nil)
 		v.CanAbility = len(v.AbilityTargets) > 0
 	}
 	v.Locked, v.Locks, v.NextLocked = f.Locked, f.Locks(), f.NextLocked()
@@ -328,7 +329,7 @@ func (v *View) showFight(f *sim.Fight, lazy bool) {
 	v.Footing = f.Footing()
 	v.Log = logOf(f.Log())
 	v.Draw, v.Discard, v.Graveyard = d.names(f.Draw), d.names(f.Discard), d.names(f.Graveyard)
-	for _, e := range fromTheFront(f) {
+	for _, e := range enemies {
 		if e.At.Waiting() {
 			v.Waiting = append(v.Waiting, e.Name())
 			continue
@@ -344,21 +345,29 @@ func (v *View) showFight(f *sim.Fight, lazy bool) {
 	v.Chains = list(f.Chains(), d.viewChain)
 	v.Placed = placedIn(f)
 	v.Search = list(sim.Together(f.Draw), d.viewDeck)
-	v.showHand(f, lazy)
+	v.showHand(handView{fight: f, enemies: enemies}, lazy)
 }
 
-func (v *View) showHand(f *sim.Fight, lazy bool) {
+// All cards share the same target order and, for deferred inspections,
+// a single frozen view of the fight.
+type handView struct {
+	fight, snapshot *sim.Fight
+	enemies         []sim.Enemy
+}
+
+func (v *View) showHand(h handView, lazy bool) {
+	f := h.fight
 	// A flat-footed player needs the result of every target to decide
 	// which cards to highlight. Otherwise one safe play settles both badges.
-	var snapshot *sim.Fight
 	if lazy && len(v.Enemies) > 1 && !v.Footing.Flat {
-		snapshot = f.Visible()
+		h.snapshot = f.Visible()
 	}
 	for i, card := range f.Hand {
-		v.Hand = append(v.Hand, cardOf(f, snapshot, card, sim.Command{Kind: sim.PlayCard, Index: i}))
+		v.Hand = append(v.Hand, h.cardOf(card, sim.Command{Kind: sim.PlayCard, Index: i}))
 	}
+	h.snapshot = nil // equipped items expose all targets immediately
 	for i, card := range f.Equipped {
-		v.Equipped = append(v.Equipped, cardOf(f, nil, card, sim.Command{Kind: sim.Activate, Index: i}))
+		v.Equipped = append(v.Equipped, h.cardOf(card, sim.Command{Kind: sim.Activate, Index: i}))
 	}
 }
 
@@ -419,7 +428,8 @@ func ending(r *sim.Run) string {
 }
 
 // cardOf describes a card, and works out what you could do with it right now.
-func cardOf(f, snapshot *sim.Fight, held sim.Card, use sim.Command) Card {
+func (h handView) cardOf(held sim.Card, use sim.Command) Card {
+	f := h.fight
 	d := display{f.Catalog}
 	card := f.Kind(held)
 	c := Card{
@@ -436,21 +446,21 @@ func cardOf(f, snapshot *sim.Fight, held sim.Card, use sim.Command) Card {
 		c.Uses = held.UsesLeft(f.Catalog)
 		c.equipment(d, card.Gear, use)
 	}
-	c.previewPlay(f, snapshot, held, use)
+	c.previewPlay(h, card, use)
 	c.Timely = c.timely(held.Fleeting(f.Catalog))
 	return c
 }
 
 // previewPlay checks the complete command for each choice.
-func (c *Card) previewPlay(f, snapshot *sim.Fight, held sim.Card, use sim.Command) {
-	card := f.Kind(held)
+func (c *Card) previewPlay(h handView, card sim.CardKind, use sim.Command) {
+	f := h.fight
 	switch {
 	case card.Has(sim.Unplayable):
 	case card.Choose.Ways() != nil:
 		c.Ways = waysOf(f, card.Choose)
 		c.Playable = slices.ContainsFunc(c.Ways, func(w Way) bool { return w.Works })
 	case c.Targeted:
-		c.aimAt(f, snapshot, use, card.Sets())
+		c.aimAt(h, use, card.Sets())
 		c.Playable = len(c.Targets) > 0
 	default:
 		p, err := f.Predict(use)
@@ -473,13 +483,13 @@ func waysOf(f *sim.Fight, choices sim.Choices) []Way {
 
 // Placement also targets empty spaces. It needs the entire set of
 // occupied ranks before it can offer those choices in display order.
-func (c *Card) aimAt(f, snapshot *sim.Fight, use sim.Command, sets bool) {
-	if snapshot != nil && !sets {
-		c.pending = &aims{fight: snapshot, use: use}
+func (c *Card) aimAt(h handView, use sim.Command, sets bool) {
+	if h.snapshot != nil && !sets {
+		c.pending = &aims{fight: h.snapshot, use: use}
 	}
-	c.Targets = targetsOf(f, use, fromTheFront(f), c.pending)
+	c.Targets = targetsOf(h.fight, use, h.enemies, c.pending)
 	if sets {
-		c.addPlacements(f, use)
+		c.addPlacements(h.fight, use)
 	}
 }
 
@@ -552,7 +562,7 @@ func (d display) viewDeck(e sim.DeckEntry) DeckCard {
 }
 
 func (d display) names(pile []sim.Card) []string {
-	ns := list(pile, func(card sim.Card) string { return card.Kind(d.Catalog).Name })
+	ns := list(pile, func(card sim.Card) string { return card.Name(d.Catalog) })
 	slices.Sort(ns)
 	return ns
 }

@@ -232,7 +232,7 @@ func (r *remains) bleed() {
 }
 
 // stained is whatever's on the floor, under everyone and their health.
-func (a *app) stained(p pen) {
+func (a *playfield) stained(p pen) {
 	for _, r := range a.remains {
 		for _, d := range r.drops {
 			if d.down(a.now) {
@@ -251,7 +251,7 @@ func (p pen) stain(d drop, c color.RGBA, now float64) {
 }
 
 // scattered is whatever's still in the air.
-func (a *app) scattered(p pen) {
+func (a *playfield) scattered(p pen) {
 	for _, r := range a.remains {
 		p.mist(r, a.now)
 		p.chunks(r, false, a.now)

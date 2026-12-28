@@ -6,7 +6,7 @@ import "slices"
 
 // Signs summarizes the card at its current level.
 func (c *DelveCard) Signs(cat *Catalog) []Signs {
-	k := c.Kind(cat)
+	k := c.kind(cat)
 	lines := k.own.at(0)
 	if k.fights() {
 		lines = append(lines, Signs{{Means: SignDanger, N: c.Level}})

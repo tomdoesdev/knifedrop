@@ -86,7 +86,7 @@ func (v *delver) wound(n int) {
 		return
 	}
 	v.Health = max(0, v.Health-n)
-	v.emit(Event{Kind: Wounded, Amount: n})
+	v.emit(Event{Kind: Wounded, After: Vitals{Health: v.Health}, Amount: n})
 	if v.Health == 0 {
 		v.outcome = Lost
 	}
@@ -95,7 +95,7 @@ func (v *delver) wound(n int) {
 func (v *delver) recover(n int) {
 	if n = min(n, v.mostHealth()-v.Health); n > 0 {
 		v.Health += n
-		v.emit(Event{Kind: Healed, Amount: n})
+		v.emit(Event{Kind: Healed, After: Vitals{Health: v.Health}, Amount: n})
 	}
 }
 
@@ -119,7 +119,7 @@ func (v *delver) strain(n int) {
 
 // pass is what happens once you're past a card.
 func (v *delver) pass(c *DelveCard) {
-	v.happen(c.Kind(v.Catalog).onPast, c.Level, passing{from: c.Kind(v.Catalog).Name, card: c})
+	v.happen(c.kind(v.Catalog).onPast, c.Level, passing{from: c.kind(v.Catalog).Name, card: c})
 }
 
 // take gives you what the treasure in a place was worth.

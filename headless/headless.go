@@ -28,7 +28,6 @@ type Playing struct {
 	Said []sim.Event // what the last command did
 
 	catalog *sim.Catalog // owns the definitions used to resolve every line, including reloads
-	content string       // what it was recorded with, if it says
 }
 
 // Play is Run, for carrying on from where the file ends.
@@ -53,23 +52,12 @@ func Play(cat *sim.Catalog, name string, file io.Reader) (Playing, error) {
 	return p, nil
 }
 
-// line plays one line. If it goes wrong, and the content has changed since the
-// file was recorded, the error says so.
 func (p *Playing) line(text []byte) error {
 	l, err := Parse(text)
-	if err == nil {
-		switch {
-		case l.Run != nil:
-			p.content = l.Run.Content
-		case l.Load != nil:
-			p.content = l.Load.Content
-		}
-		err = p.step(l)
+	if err != nil {
+		return err
 	}
-	if err != nil && p.content != "" && p.content != p.catalog.Version() {
-		return fmt.Errorf("%w\n(the cards or enemies have changed since this was recorded, which could be why)", err)
-	}
-	return err
+	return p.step(l)
 }
 
 func (p *Playing) step(l Line) error {

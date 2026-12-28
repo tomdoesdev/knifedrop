@@ -16,31 +16,38 @@ import (
 // Background is the width where the renderer takes over filtering.
 const Background = 2000
 
+// Image keeps the original pixels first. An opaque backdrop lets a panel
+// skip the scene behind it without scanning a full texture at load time.
+type Image struct {
+	Sizes    []*image.RGBA
+	Backdrop bool
+}
+
 // Read accepts both development PNGs and packaged textures. Development
 // projects never need to rebuild a cache before trying a new drawing.
-func Read(files fs.FS, name string) ([]*image.RGBA, error) {
+func Read(files fs.FS, name string) (Image, error) {
 	file, err := files.Open(name + ".rgba")
 	if errors.Is(err, fs.ErrNotExist) {
 		return source(files, name+".png")
 	}
 	if err != nil {
-		return nil, err
+		return Image{}, err
 	}
-	sizes, err := unpack(file)
-	return sizes, errors.Join(err, file.Close())
+	img, err := unpack(file)
+	return img, errors.Join(err, file.Close())
 }
 
-func source(files fs.FS, name string) ([]*image.RGBA, error) {
+func source(files fs.FS, name string) (Image, error) {
 	file, err := files.Open(name)
 	if err != nil {
-		return nil, err
+		return Image{}, err
 	}
 	from, err := png.Decode(file)
 	if err = errors.Join(err, file.Close()); err != nil {
-		return nil, err
+		return Image{}, err
 	}
 	img := premultiply(from)
-	return shrunk(img), nil
+	return Image{shrunk(img), img.Rect.Dx() >= Background && img.Opaque()}, nil
 }
 
 // premultiply takes ownership of the decoder's pixels. PNGs normally
@@ -104,23 +111,28 @@ func levels(w, h int) int {
 }
 
 // The format revision is independent of simulation and save versions.
-const format = 1
+const format = 2
+
+type header struct {
+	Version, Width, Height uint32
+	Backdrop               bool
+}
 
 // Pack writes tightly packed RGBA levels. PNG decoding, alpha conversion
 // and downsampling happen once on the build machine.
 func Pack(dst io.Writer, files fs.FS, path string) error {
-	sizes, err := source(files, path)
+	img, err := source(files, path)
 	if err != nil {
 		return err
 	}
 	w := zlib.NewWriter(dst)
-	size := sizes[0].Rect.Size()
-	header := [3]uint32{format, uint32(size.X), uint32(size.Y)}
-	if err := binary.Write(w, binary.LittleEndian, header); err != nil {
+	size := img.Sizes[0].Rect.Size()
+	meta := header{format, uint32(size.X), uint32(size.Y), img.Backdrop}
+	if err := binary.Write(w, binary.LittleEndian, meta); err != nil {
 		return err
 	}
-	for _, img := range sizes {
-		if _, err := w.Write(img.Pix); err != nil {
+	for _, level := range img.Sizes {
+		if _, err := w.Write(level.Pix); err != nil {
 			return err
 		}
 	}
@@ -129,42 +141,42 @@ func Pack(dst io.Writer, files fs.FS, path string) error {
 
 // Validate dimensions before allocating. Consume through EOF so damaged
 // downloads fail their checksum instead of producing visual corruption.
-func unpack(src io.Reader) ([]*image.RGBA, error) {
+func unpack(src io.Reader) (Image, error) {
 	r, err := zlib.NewReader(src)
 	if err != nil {
-		return nil, err
+		return Image{}, err
 	}
-	sizes, err := readLevels(r)
-	return sizes, errors.Join(err, r.Close())
+	img, err := readLevels(r)
+	return img, errors.Join(err, r.Close())
 }
 
-func readLevels(r io.Reader) ([]*image.RGBA, error) {
-	var header [3]uint32
-	if err := binary.Read(r, binary.LittleEndian, &header); err != nil {
-		return nil, err
+func readLevels(r io.Reader) (Image, error) {
+	var meta header
+	if err := binary.Read(r, binary.LittleEndian, &meta); err != nil {
+		return Image{}, err
 	}
-	if err := validate(header); err != nil {
-		return nil, err
+	if err := meta.validate(); err != nil {
+		return Image{}, err
 	}
-	w, h := int(header[1]), int(header[2])
+	w, h := int(meta.Width), int(meta.Height)
 	sizes := make([]*image.RGBA, levels(w, h))
 	for i := range sizes {
 		img := image.NewRGBA(image.Rect(0, 0, w, h))
 		if _, err := io.ReadFull(r, img.Pix); err != nil {
-			return nil, err
+			return Image{}, err
 		}
 		sizes[i] = img
 		w, h = w/2, h/2
 	}
 	if _, err := io.ReadFull(r, make([]byte, 1)); err != io.EOF {
-		return nil, errors.New("invalid end of prepared picture")
+		return Image{}, errors.New("invalid end of prepared picture")
 	}
-	return sizes, nil
+	return Image{sizes, meta.Backdrop}, nil
 }
 
-func validate(header [3]uint32) error {
-	w, h := header[1], header[2]
-	if header[0] != format || w == 0 || h == 0 || uint64(w)*uint64(h) > 32<<20 {
+func (meta header) validate() error {
+	w, h := meta.Width, meta.Height
+	if meta.Version != format || w == 0 || h == 0 || uint64(w)*uint64(h) > 32<<20 {
 		return errors.New("invalid prepared picture header")
 	}
 	return nil

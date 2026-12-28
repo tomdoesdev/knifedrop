@@ -197,10 +197,64 @@ func TestReturnedDamageSources(t *testing.T) {
 		aura { id = "briars", name = "Briars", effects = { scratch = 2 } }
 		aura { id = "quills", name = "Quills", effects = { scratch = 3 } }`)
 	f := lib.workshopFight("briars", "quills")
+	var trace []RuleStep
+	f.TraceRules(&trace)
 	events := f.pass(t)
 	hit, ok := find(events, func(e Event) bool { return e.Kind == PlayerAttacked })
 	check.FatalIf(t, !ok || hit.Action.Stage != Blow, "missing attack %v", events)
 	hurt, ok := find(events, func(e Event) bool { return e.Kind == AuraHurt })
 	check.FatalIf(t, !ok || hurt.Action.Parent != hit.Action.ID, "missing reaction %v", events)
 	check.ErrorIf(t, hurt.Text != "Briars and Quills" || hurt.Amount != 5, "wrong returned damage %v", hurt)
+	sources := collect(trace, func(s RuleStep) (AuraID, bool) {
+		return s.Source, s.Effect == "scratch" && s.Target == hit.Who && s.Action == hit.Action
+	})
+	check.ErrorIf(t, !slices.Equal(sources, []AuraID{"briars", "quills"}), "returned damage traced to %v", sources)
+}
+
+// A preview asks once without paying. On commit, run exactly the first
+// eligible interceptor in grant order, even if it was declared second.
+func TestInterceptorPreparedOnce(t *testing.T) {
+	lib := withContent(t, `effect { id = "one", name = "One", text = "?", before_hurt = { stop(), block(1) } }
+		effect { id = "two", name = "Two", text = "?", before_hurt = { stop(), block(2) }, once_a_turn = true }
+		aura { id = "a", name = "A", effects = { one = true } }
+		aura { id = "b", name = "B", effects = { two = true } }`)
+	calls := 0
+	lib.listeners[beforeHurt]["b"][0].part.onlyIf = func(*Fight, Subject, moment) bool {
+		calls++
+		return true
+	}
+	f := lib.workshopFight("b", "a")
+	check.FatalIf(t, !f.wouldStop(You, beforeHurt) || calls != 1 || len(f.once) > 0, "preview consumed the interceptor")
+	check.FatalIf(t, !f.stopped(You, beforeHurt) || calls != 2 || f.Block != 2, "calls %d, block %d", calls, f.Block)
+	check.FatalIf(t, !f.stopped(You, beforeHurt) || f.Block != 3, "spent interceptor ran again")
+}
+
+// A stopped blow never spends a modifier. The next one kills its target
+// and resolves on_kill before settlement, all under the second contact.
+func TestTraceHitOrder(t *testing.T) {
+	lib := withContent(t, `effect { id = "screen", name = "Screen", text = "?", before_hurt = { stop() }, once_a_turn = true }
+		effect { id = "aim", name = "Aim", text = "?", before_blow = function() return 2 end, once_a_turn = true }
+		effect { id = "reward", name = "Reward", text = "?", on_kill = { block(5) } }
+		aura { id = "trial_guard", name = "Guard", effects = { screen = true } }
+		aura { id = "trial_bonus", name = "Bonus", effects = { aim = true, reward = true } }`)
+	f := lib.workshopFight("trial_bonus")
+	f.Hand = made("debug_volley")
+	f.Enemies[0].Health = 3
+	who := f.Enemies[0].num
+	f.SetAura(who, AuraStack{Aura: "trial_guard", Stacks: 1})
+	var trace []RuleStep
+	f.TraceRules(&trace)
+	c := Command{Kind: PlayCard}
+	mustPredict(t, f, c)
+	mustApply(t, f.Copy(0), c)
+	check.FatalIf(t, len(trace) != 0, "forecast or fork leaked into the trial")
+	events := mustApply(t, f, c)
+	stages := project(trace, func(s RuleStep) string { return s.Stage })
+	want := []string{"cost", "intercept", "prevented", "modifier", "outgoing", "incoming", "damage", "death", "reaction", "outcome"}
+	check.FatalIf(t, !slices.Equal(stages, want), "stages %v, want %v", stages, want)
+	stop, boost, reward := trace[1], trace[3], trace[8]
+	check.ErrorIf(t, stop.Action.Hit != 1 || stop.Holder != who || stop.Action.Parent != trace[2].Action.ID, "wrong interceptor %+v", stop)
+	check.ErrorIf(t, boost.Effect != "aim" || boost.Target != who || boost.Action.Hit != 2, "wrong modifier %+v", boost)
+	block, ok := find(events, func(e Event) bool { return e.Kind == BlockGained })
+	check.ErrorIf(t, !ok || reward.Action != block.Action || reward.Action.Parent != boost.Action.ID, "wrong nested reaction %+v", reward)
 }

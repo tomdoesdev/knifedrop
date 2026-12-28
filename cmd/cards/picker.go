@@ -30,6 +30,18 @@ func cardOption(cat *sim.Catalog, id sim.CardID) pickerOption {
 	return pickerOption{string(id), c.Name, fmt.Sprintf("Costs %d. %s", c.Cost, c.Plainly())}
 }
 
+// Deck pollution actions accept only negative cards. Include game cards
+// in debug workspaces so a trial can use the same obstacles as a run.
+func negativeOptions(cat *sim.Catalog) []pickerOption {
+	options := []pickerOption{}
+	for _, id := range cat.EveryCard() {
+		if id.Kind(cat).Negative() {
+			options = append(options, cardOption(cat, id))
+		}
+	}
+	return options
+}
+
 // Owners come from editable files, but their wording can depend on effects
 // defined elsewhere in the active workspace.
 func ownerOption(cat *sim.Catalog, kind, id string) pickerOption {

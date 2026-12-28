@@ -36,7 +36,7 @@ func (a *stopScene) draw(p pen) {
 	a.topBar(p)
 }
 
-func (a *stopScene) leaveStop() { a.turn(func() { a.showScene(&mapScene{a.app}) }) }
+func (a *stopScene) leaveStop() { a.turn(func() { a.showScene(&mapScene{a.runUI}) }) }
 
 // closed is a vault, which is up to you to open.
 func (a *stopScene) closed(p pen) {
@@ -121,7 +121,7 @@ func (a *stopScene) ware(p pen, o player.Offer, x, y, k float64) {
 	beside := pick(o.CanSwap, 48., 0.)
 	p.plaque(priced(o), x-beside, y+cardHigh*k+30, 32, ink, pick(o.Can, onDark, onlyIn(fog)))
 	if o.CanSwap {
-		a.smallButton(p, fmt.Sprintf("swap%d", o.Index), x+beside, y+cardHigh*k+30, "Swap", func() { a.push(&swapPanel{cardPanel: cardPanel{app: a.app, offered: o.Index}}) }, saying("Swap spares", fmt.Sprintf("Give %d spare copies of other equipment for this, instead of paying", o.Swap)))
+		a.smallButton(p, fmt.Sprintf("swap%d", o.Index), x+beside, y+cardHigh*k+30, "Swap", func() { a.push(&swapPanel{cardPanel: cardPanel{runUI: a.runUI, offered: o.Index}}) }, saying("Swap spares", fmt.Sprintf("Give %d spare copies of other equipment for this, instead of paying", o.Swap)))
 	}
 }
 
@@ -160,7 +160,7 @@ func (a *stopScene) accept(o player.Offer) {
 		a.do(sim.Command{Kind: sim.TakeOffer, Index: o.Index})
 		return
 	}
-	a.push(&offerPanel{cardPanel{app: a.app, offered: o.Index}})
+	a.push(&offerPanel{cardPanel{runUI: a.runUI, offered: o.Index}})
 }
 
 // A merchant offer previews the selected card or fragment before charging for it.
@@ -181,7 +181,7 @@ func (a *offerPanel) draw(p pen) {
 	} else {
 		a.choosingCard(p, o)
 	}
-	a.bigButton(p, "cancel", 240, 990, "no", "Cancel", false, a.back)
+	a.bigButton(p, "cancel", 240, 990, "no", "Cancel", false, a.pop)
 }
 
 var visitGrid = gridBox{56, 190, 1380, 730}
@@ -259,7 +259,7 @@ func (a *swapPanel) draw(p pen) {
 	if len(give) == o.Swap {
 		a.confirming(p, 1660, true, "Swap", sim.Command{Kind: sim.TakeOffer, Index: o.Index, Give: give})
 	}
-	a.bigButton(p, "cancel", 240, 990, "no", "Cancel", false, a.back)
+	a.bigButton(p, "cancel", 240, 990, "no", "Cancel", false, a.pop)
 }
 
 // sparesToGive draws every spare, and returns the ones you've chosen.

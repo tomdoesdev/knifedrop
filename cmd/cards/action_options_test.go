@@ -152,3 +152,46 @@ func TestActionArguments(t *testing.T) {
 		}
 	}
 }
+
+// New operations require a deliberate decision about which tool can
+// author them. These belong to enemy plans or the held card's lifecycle.
+func TestActionCoverage(t *testing.T) {
+	reserved := map[string]string{
+		"guard": "enemy plan", "summon": "enemy plan", "retreat": "enemy plan",
+		"apply_others": "other monsters", "keep": "on_fight_end of a card",
+	}
+	for _, name := range sim.ActionNames() {
+		_, editable := waysByName[name]
+		if editable == (reserved[name] != "") {
+			t.Errorf("give %s a form or a single reason to keep it in Lua", name)
+		}
+	}
+}
+
+// Each native reaction should reopen and remain writable in the form,
+// including amounts that depend on the strength of the effect.
+func TestNativeReactionControls(t *testing.T) {
+	for _, call := range []string{"leech(n)", "counter(2)", "damage_beside(n)", "damage_behind(n)", "damage_next(3)", "spill(n)", "shuffle_in(\"fumble\")", "cure(\"debug_spark\")"} {
+		list, err := deedsIn("{" + call + "}")
+		if err != nil {
+			t.Errorf("could not open %s: %v", call, err)
+			continue
+		}
+		if _, err := listOf(list); err != nil {
+			t.Errorf("could not write %s: %v", call, err)
+		}
+	}
+}
+
+// The sample already reports damage and other outcomes from events.
+// Include the arithmetic once, tied to the hit that prompted it.
+func TestSampleCalculations(t *testing.T) {
+	steps := []sim.RuleStep{
+		{Action: sim.Action{Hit: 2}, Stage: "amount", Detail: "2 x 3"},
+		{Action: sim.Action{Hit: 2}, Stage: "damage", Detail: "6 damage"},
+	}
+	got := appendCalculations([]string{"Rank 3 · 6 damage"}, steps)
+	if !slices.Equal(got, []string{"Rank 3 · 6 damage", "Hit #2 · 2 x 3"}) {
+		t.Fatal(got)
+	}
+}
