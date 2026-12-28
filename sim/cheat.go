@@ -105,20 +105,6 @@ func (r *Run) canCheat(c *Cheat) error {
 	return how.check(r, *c)
 }
 
-// cheat makes the change. A fight keeps it with everything else you've done there, so a save can do it
-// again.
-func (r *Run) cheat(c Command) {
-	between := r.Between()
-	cheats[c.Cheat.Do].do(r, *c.Cheat)
-	if between {
-		return
-	}
-	r.Fight.settle()
-	r.events = append(r.events, r.Fight.takeEvents()...)
-	r.actions = append(r.actions, c)
-	r.catchUp()
-}
-
 func checkCount(_ *Run, c Cheat) error {
 	return invalidIf(c.To < 0 || c.To > mostCheated, "use a number from 0 to %d", mostCheated)
 }

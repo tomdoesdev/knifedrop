@@ -17,7 +17,7 @@ import (
 // shipped game should not restrict tiny test libraries or user-supplied paths.
 func shippedDefinitions(t *testing.T) []*definition {
 	t.Helper()
-	lib := &library{}
+	lib := &Catalog{}
 	if _, err := lib.compile(os.DirFS("../assets/content")); err != nil {
 		t.Fatal(err)
 	}

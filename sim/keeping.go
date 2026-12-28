@@ -58,7 +58,7 @@ func (f *Fight) keptUpBy(h heldAura, a Aura) []kept {
 		if p.keepsUp == "" {
 			continue
 		}
-		m := reaction{aura: a, part: p}.told(moment{stacks: f.Stacks(h.who, h.id)})
+		m := reaction{aura: &a, part: &p}.told(moment{stacks: f.Stacks(h.who, h.id)})
 		if n := min(p.howMuch(f, h.who, m), p.keepsUp.Kind().MaxStacks); n > 0 {
 			all = append(all, kept{heldAura{h.who, p.keepsUp}, a.ID, n})
 		}

@@ -76,7 +76,7 @@ func (f Fragment) describe(a Aura) string {
 func (f Fragment) Signs() []Signs {
 	var all []Signs
 	if f.helps {
-		all = AuraID(f.ID).Kind().signs(loaded, 1, youHave)
+		all = AuraID(f.ID).Kind().signs(&loaded.content, 1, youHave)
 	}
 	for _, w := range f.Keywords {
 		all = append(all, keywordSigns[w])

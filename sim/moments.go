@@ -224,8 +224,8 @@ func (h hooks) reacts() bool { return len(h.asks) > 0 || len(h.on) > 0 }
 
 // reaction is one part of an aura reacting to something.
 type reaction struct {
-	aura Aura
-	part part
+	aura *Aura
+	part *part
 	worn int // which piece of equipment it's from, if that has a go of its own
 }
 
@@ -259,13 +259,14 @@ func (f *Fight) stacksFor(who Subject, r reaction) int {
 // reactions snapshots the active sources in grant order. An earlier
 // event may remove an aura, so only its identity is frozen here.
 func (f *Fight) reactions(who Subject, when When) []reaction {
+	listeners := loaded.listeners[when]
+	if len(listeners) == 0 {
+		return nil
+	}
 	var all []reaction
 	for _, id := range f.activeAuras(who) {
-		a := id.Kind()
-		for _, p := range a.parts {
-			if p.on[when] != nil || p.asks[when] != nil {
-				all = f.appendSources(all, who, reaction{aura: a, part: p})
-			}
+		for _, r := range listeners[id] {
+			all = f.appendSources(all, who, r)
 		}
 	}
 	return all
@@ -283,15 +284,12 @@ func (f *Fight) happens(who Subject, when When, m moment) {
 
 // Removed auras keep their final stack count. Equipment and once-per-turn
 // effects instead count each source separately while it is still present.
-func (f *Fight) react(who Subject, a Aura, when When, m moment) {
+func (f *Fight) react(who Subject, id AuraID, when When, m moment) {
 	m.them = who
 	m.at = m.rank(f)
-	for _, p := range a.parts {
-		if p.on[when] == nil {
-			continue
-		}
+	for _, handler := range loaded.listeners[when][id] {
 		// Resolve equipment after any earlier part has reacted.
-		for _, r := range f.appendSources(nil, who, reaction{aura: a, part: p}) {
+		for _, r := range f.appendSources(nil, who, handler) {
 			f.reactSource(who, r, when, m)
 		}
 	}
@@ -363,7 +361,10 @@ func (f *Fight) ask(when When) int { return f.asks(You, when, moment{}).total() 
 
 // answered is whether anything of yours has an answer, even if it's 0.
 func (f *Fight) answered(when When) bool {
-	return slices.ContainsFunc(f.grants, func(g grant) bool { return g.on == You && g.aura.Kind().answers(when) })
+	listeners := loaded.listeners[when]
+	return slices.ContainsFunc(f.grants, func(g grant) bool {
+		return g.on == You && len(listeners[g.aura]) > 0 && !f.paused(g)
+	})
 }
 
 // reacted is something that only happens once a turn, and has.
@@ -375,25 +376,36 @@ type reacted struct {
 
 const tooDeep = 20 // auras setting off auras
 
-// inTheNameOf does something because of an aura of someone's. Whatever that leads to is in the
-// aura's name, and it isn't you hitting anyone, so your bonuses don't count.
+// Reactions temporarily replace the source of grants and damage. Keep the
+// chain for diagnostics when two authored effects trigger each other forever.
+type reactionContext struct {
+	source   source
+	cause    string
+	reactsTo Subject
+	chain    []AuraID
+}
+
+// inTheNameOf restores the enclosing action even if a Lua hook fails.
 func (f *Fight) inTheNameOf(who Subject, r reaction, m moment, do func(moment)) {
-	if f.reacting++; f.reacting > tooDeep {
-		panic(fmt.Sprintf("aura %s: it never stops setting itself off", r.aura.ID))
+	parent := f.reactionContext
+	defer func() { f.reactionContext = parent }()
+	f.reactionContext = reactionContext{
+		source: source{name: string(r.aura.ID), enemy: who},
+		cause:  r.part.Name, reactsTo: m.them, chain: append(parent.chain, r.aura.ID),
 	}
-	was, cause, about := f.source, f.cause, f.reactsTo
-	f.source, f.cause, f.reactsTo = source{name: string(r.aura.ID), enemy: who}, r.part.Name, m.them
+	if len(f.chain) > tooDeep {
+		panic(fmt.Sprintf("aura chain %v never stops", f.chain))
+	}
 	f.withBonus(nil, func() { do(r.told(m)) })
-	f.source, f.cause, f.reactsTo = was, cause, about
-	f.reacting--
 }
 
 // refuses is whether anything about an aura stops someone from having it.
 func (f *Fight) refuses(who Subject, a Aura, stacks int) bool {
 	refused, now := false, moment{stacks: stacks, giver: f.source.enemy}
-	for _, p := range a.parts {
+	for i := range a.parts {
+		p := &a.parts[i]
 		if p.beforeApplied != nil && !refused {
-			f.inTheNameOf(who, reaction{aura: a, part: p}, now, func(m moment) { refused = !p.beforeApplied(f, who, m) })
+			f.inTheNameOf(who, reaction{aura: &a, part: p}, now, func(m moment) { refused = !p.beforeApplied(f, who, m) })
 		}
 	}
 	return refused

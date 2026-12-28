@@ -206,7 +206,7 @@ func exampleDeed(w deedWay) deed {
 	if w.Name == "swap" {
 		return deed{w.Name, []any{1.0, 3.0}}
 	}
-	some := map[string]any{"damage_type": "fire", "card": "test_hit", aNumber: 2.0, anAura: "vulnerability", aTerm: "hit", aRank: 3.0}
+	some := map[string]any{"damage_type": "fire", "card": "test_hit", "number": 2.0, "aura": "vulnerability", "term": "hit", "rank": 3.0}
 	one := deed{Name: w.Name}
 	for _, a := range w.Args {
 		one.Args = append(one.Args, some[a.Kind])

@@ -354,7 +354,7 @@ func (r *Run) stairAhead() (a Ahead) {
 
 // PreviewSlot allows every client to scout a legal fork without recording it.
 func (r *Run) PreviewSlot(cmd Command) Ahead {
-	if cmd.Kind < SelectSlot || cmd.Kind > ForceSlot || r.Check(cmd) != nil {
+	if !cmd.Kind.PicksSlot() || r.Check(cmd) != nil {
 		return Ahead{}
 	}
 	other := *r

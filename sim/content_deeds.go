@@ -20,6 +20,9 @@ type written struct {
 // given is what a file gave a deed, such as the 4 in damage(4).
 type given struct {
 	written
+	spec    *ActionSpec
+	allow   bool
+	change  handChange
 	L       *lua.LState
 	read    int // how many of them it's looked at
 	options *definition
@@ -102,11 +105,20 @@ func (g *given) next() lua.LValue {
 
 func (g *given) more() bool { return len(g.args) > g.read }
 
-// amount is how much of something, which has to be more than none.
-func (g *given) amount(what string) quantity {
+// Optional quantities default to one. A formula still requires an explicit
+// multiplier so that a missing quantity cannot attach it to a later argument.
+func (g *given) amount() quantity {
+	arg := g.spec.Args[g.read]
+	if arg.Optional && !g.more() {
+		return quantity{fixed: 1}
+	}
+	what := arg.Key
+	if what == "times" {
+		what = "how many times"
+	}
 	q := quantityIn(g.next())
 	g.reject(q.fixed < 1, "%s needs %s: a whole number, 1 or more", g.name, what)
-	if g.calc != nil {
+	if g.calc != nil && arg.Scale {
 		g.reject(len(q.by) > 0 || q.fixed > 1000, "use a multiplier from 1 to 1000")
 		g.calc.Times = q.fixed
 		q.calc = g.calc
@@ -121,7 +133,7 @@ func (g *given) times() int {
 	if !g.more() || g.args[g.read].Type() == lua.LTString {
 		return 1
 	}
-	q := g.amount("how many times")
+	q := g.amount()
 	if len(q.by) > 0 {
 		g.fail("%s can't happen %s times. It has to be a number", g.name, q.by[0])
 	}
@@ -144,12 +156,7 @@ type gift struct {
 
 // gift is one stack, for as long as it usually lasts, if the rest is left out.
 func (g *given) gift() gift {
-	it := gift{aura: AuraID(g.id("an aura")), n: quantity{fixed: 1}}
-	if g.more() {
-		it.n = g.amount("stacks")
-	}
-	it.term = g.term()
-	return it
+	return gift{aura: AuraID(g.id("an aura")), n: g.amount(), term: g.term()}
 }
 
 // term is a number of turns, or the name of something else that ends it.
@@ -186,20 +193,30 @@ func (g *given) ofType() DamageType {
 func (in *interpreter) readDeeds(d *definition, field string) []deed {
 	var all []deed
 	for _, w := range d.writtenIn(d.get(field, lua.LTTable), field) {
-		read, ok := deeds[w.name]
+		op, ok := deeds[w.name]
 		if !ok {
 			d.fail("%s: %s is only for the board", field, w.name)
 			return nil
 		}
-		g := &given{written: w, L: d.L}
-		g.readOptions()
-		do := read(g)
-		g.configure(&do)
-		g.finish()
-		do.name, do.uses = w.name, g.uses
-		all = append(all, do)
+		all = append(all, op.bind(d.L, w))
 	}
 	return all
+}
+
+// Strip options before reading positional arguments. In particular, a
+// movement exception can occupy the slot of an omitted second rank.
+func (op *deedBuilder) bind(L *lua.LState, w written) deed {
+	g := &given{written: w, L: L, spec: &op.ActionSpec}
+	g.readOptions()
+	g.allow = op.Movement && g.allowImmobilized()
+	if op.Discount {
+		g.change = g.handChange()
+	}
+	do := op.build(g)
+	g.configure(&do)
+	g.finish()
+	do.name, do.uses = g.name, g.uses
+	return do
 }
 
 // writtenIn is every deed in a list, if there is one.

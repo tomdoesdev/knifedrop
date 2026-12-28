@@ -24,8 +24,9 @@ type camera struct {
 const aHand = floor - 140
 
 // finisher films a swing that's about to kill someone, and says which clip to use for it.
-func (a *app) finisher(dead []sim.Subject, clip string) string {
-	f, ok := a.kit.look.Finisher(string(a.swing.card.ID), clip)
+func (p *planner) finisher(card sim.CardID, dead []sim.Subject, clip string) string {
+	a := p.app
+	f, ok := a.kit.look.Finisher(string(card), clip)
 	if !ok {
 		return clip
 	}
@@ -36,11 +37,11 @@ func (a *app) finisher(dead []sim.Subject, clip string) string {
 	lands := a.you().lands(clip)
 	for _, who := range dead {
 		if who != star {
-			a.throws(who, lands, f.Each)
+			p.throws(who, lands, f.Each)
 		}
 	}
-	a.throws(star, lands, s)
-	a.film(a.people[star], lands, s)
+	p.throws(star, lands, s)
+	p.film(a.people[star], lands, s)
 	return clip
 }
 
@@ -54,37 +55,39 @@ func (a *app) shot(f look.Finisher, dead []sim.Subject) (sim.Subject, look.Shot)
 }
 
 // throws knocks back someone you've finished, once you hit them.
-func (a *app) throws(who sim.Subject, lands float64, s look.Shot) {
+func (p *planner) throws(who sim.Subject, lands float64, s look.Shot) {
+	a := p.app
 	on := a.people[who]
 	if on == nil {
 		return
 	}
-	a.later(lands, func() { on.thrown(s, a.now) })
+	p.later(lands, func() { on.thrown(s, a.now) })
 	if s.Tears > 0 {
-		on.torn = true
-		a.later(lands, func() { a.floats = nil }) // the numbers from earlier blows are in the way
-		a.later(lands+s.Tears, func() { a.tear(who) })
+		p.torn = append(p.torn, who)
+		p.later(lands, func() { a.floats = nil }) // the numbers from earlier blows are in the way
+		p.later(lands+s.Tears, func() { a.tear(who) })
 	}
 }
 
 // film follows you in, slows down as it lands, and goes back. That's while they're still falling
 // over, or once most of them has come down if they're torn apart.
-func (a *app) film(on *actor, lands float64, s look.Shot) {
+func (p *planner) film(on *actor, lands float64, s look.Shot) {
+	a := p.app
 	watch, stay := 330.0, 300.0 // after it lands
 	if s.Tears > 0 {
 		watch, stay = s.Tears+850, s.Tears+700
-		a.later(lands+s.Tears, func() { a.camera.slow, a.camera.slowTo = s.Lingers, s.Speed })
+		p.later(lands+s.Tears, func() { a.camera.slow, a.camera.slowTo = s.Lingers, s.Speed })
 	}
-	a.later(lands, func() { a.you().back = a.now + stay })
+	p.later(lands, func() { a.you().back = a.now + stay })
 	if a.prefs.Still || on == nil {
 		return
 	}
-	a.then(func() {
+	p.then(func() {
 		a.camera.on, a.camera.zoom, a.camera.dims = on, s.Zoom, s.Dims
 		a.camera.x, a.camera.y = a.you().x, aHand
 	})
-	a.later(max(0, lands-s.Early), func() { a.camera.slow, a.camera.slowTo = s.SlowFor, s.Speed })
-	a.later(lands+watch, func() { a.camera.on = nil })
+	p.later(max(0, lands-s.Early), func() { a.camera.slow, a.camera.slowTo = s.SlowFor, s.Speed })
+	p.later(lands+watch, func() { a.camera.on = nil })
 }
 
 // dimmed is the room getting darker, behind everyone in it.

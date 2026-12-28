@@ -80,5 +80,5 @@ func TestAuraRoles(t *testing.T) {
 			t.Errorf("%s: got %d, want %d", key, got, want)
 		}
 	}
-	check.FatalIf(t, f.Forecast(made("debug_test_ward")[0], 1)[1] != 4, "missing aura role in the damage calculation")
+	check.FatalIf(t, f.forecastLosses(made("debug_test_ward")[0], 1)[1] != 4, "missing aura role in the damage calculation")
 }

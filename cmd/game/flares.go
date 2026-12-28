@@ -201,7 +201,7 @@ func (p pen) sparks(f flare, now float64) {
 func (a *app) jumping(e sim.Event) (show func()) {
 	effect, ok := a.kit.look.Hurts(e.Cause.ID)
 	if !ok {
-		target := a.struckBy(e.Card)
+		target := a.struckBy(e)
 		return func() { a.flareOn(target, e.Who) }
 	}
 	to, from := a.people[e.Who], a.people[e.Cause.About]
@@ -215,26 +215,24 @@ func (a *app) jumping(e sim.Event) (show func()) {
 }
 
 // struckBy is how a card looks on whoever it hits.
-func (a *app) struckBy(card sim.Card) string {
-	if card.ID == "" {
+func (a *app) struckBy(e sim.Event) string {
+	if e.Card.ID == "" {
 		return ""
 	}
-	n := 0
-	if s := a.swing; s.card.ID == card.ID && s.card.Num == card.Num {
-		n = s.n
-	}
-	return a.kit.look.Shown(a.playing(card.ID), n).Target
+	return a.kit.look.Shown(a.playing(e.Card.ID), max(0, e.Swing-1)).Target
 }
 
 // untilNext is how long to wait after a hit. What jumps from it follows quickly, and everything that
 // jumps from the same hit goes at once.
-func (a *app) untilNext(hit sim.Event) float64 {
-	if len(a.rest) == 0 || a.rest[0].Kind != sim.EnemyHurt {
+func (p *planner) untilNext(hit sim.Event) float64 {
+	a := p.app
+	if len(p.rest) == 0 || p.rest[0].Kind != sim.EnemyHurt {
 		return 170
 	}
-	next := a.rest[0].Cause
+	next := p.rest[0].Cause
 	if _, ok := a.kit.look.Hurts(next.ID); !ok {
 		return 170
 	}
-	return pick(hit.Cause == next, 0.0, 60)
+	same := hit.Cause.ID == next.ID && hit.Cause.About == next.About && hit.Cause.By == next.By
+	return pick(same, 0.0, 60)
 }

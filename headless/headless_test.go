@@ -281,7 +281,7 @@ func likely(r *sim.Run, choose *rand.Rand) sim.Command {
 // A stale deal can accept every command and still describe a different run.
 func TestRecordingVersionCheckedBeforeDealing(t *testing.T) {
 	for _, version := range []int{0, sim.RunVersion - 1, sim.RunVersion + 1} {
-		b, err := json.Marshal(Line{Run: &RunSetup{Version: version, Content: sim.ContentVersion, Delve: DelveSetup{ID: "debug_dungeon"}}})
+		b, err := json.Marshal(Line{Run: &RunSetup{Version: version, Content: sim.Current().Version(), Delve: DelveSetup{ID: "debug_dungeon"}}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -296,7 +296,7 @@ func TestOldRecordingsSayWhyTheyMightFail(t *testing.T) {
 		b, _ := json.Marshal(Line{Run: &RunSetup{Seed: 1, Version: sim.RunVersion, Content: content, Delve: DelveSetup{ID: "debug_dungeon"}}})
 		return string(b) + "\n" + `{"play":"daze"}`
 	}
-	for content, want := range map[string]bool{"": false, sim.ContentVersion: false, "older": true} {
+	for content, want := range map[string]bool{"": false, sim.Current().Version(): false, "older": true} {
 		_, err := Run("x", strings.NewReader(line(content)))
 		if err == nil || strings.Contains(err.Error(), "have changed since") != want {
 			t.Errorf("%q: got %v", content, err)

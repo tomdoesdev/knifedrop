@@ -34,7 +34,7 @@ func (s *Stair) clone() *Stair {
 	}
 	c := *s
 	c.Pending = s.Pending.clone()
-	c.Picks = copyCommands(s.Picks)
+	c.Picks = cloneCommands(s.Picks)
 	c.Links = slices.Clone(s.Links)
 	for i, l := range c.Links {
 		c.Links[i] = slices.Clone(l)
@@ -106,7 +106,7 @@ func (r *Run) checkStair(c Command) error {
 		return nil
 	case c.Kind == CommitLine && len(s.Picks) == s.Shape.Floors:
 		return nil
-	case c.Kind < SelectSlot || c.Kind > ForceSlot:
+	case !c.Kind.PicksSlot():
 		return ErrNotNow
 	}
 	return d.checkSlot(c)
@@ -228,7 +228,7 @@ func (d *Delve) checkDraft() error {
 	test := d.clone()
 	test.Stair.Picks = nil
 	for _, cmd := range s.Picks {
-		if cmd.Kind < SelectSlot || cmd.Kind > ForceSlot || test.checkSlot(cmd) != nil {
+		if !cmd.Kind.PicksSlot() || test.checkSlot(cmd) != nil {
 			return errStairSave
 		}
 		test.Stair.Picks = append(test.Stair.Picks, cmd)

@@ -1,95 +1,53 @@
 package main
 
-import (
-	"slices"
+import "knifedrop/sim"
 
-	"knifedrop/sim"
-)
-
-// A card that hits someone three times is three swings. Nothing has to say so, because each
-// blow is something that happened. assets/look/moves says what each swing looks like.
-
-// swing is one go at hitting people. It can reach several, but each of them only once.
-type swing struct {
-	card   sim.Card // nothing, if you aren't attacking
-	n      int      // how many there were before it, with the same card
-	at     *actor   // who you go over to, if it's anyone
-	to     sim.Subject
-	landed float64 // when it did, or will
-	hit    []sim.Subject
+// An attack follows one physical card. Each swing may hit several targets.
+// Index lethal impacts before the first wind-up so reactions between the hit
+// and the death cannot hide the finisher.
+type attack struct {
+	card, swing int
+	to          sim.Subject
+	landed      float64
+	kills       map[int][]sim.Subject
 }
 
-// blow is whether something that happened is this card reaching an enemy, even if it did nothing.
-func (s swing) blow(e sim.Event) bool {
-	return s.card.ID != "" && e.Who != sim.You && (e.Kind == sim.HitStopped || e.Kind == sim.EnemyHurt && e.Card.ID == s.card.ID && e.Card.Num == s.card.Num)
-}
-
-// kills is everyone that a swing kills. Hitting anyone for a second time is the next swing.
-func (s swing) kills(rest []sim.Event) (dead []sim.Subject) {
-	var hit []sim.Subject
-	for i, e := range rest {
-		if !s.blow(e) {
+func (p *planner) startAttack(played sim.Event) {
+	card := played.Card
+	p.attack = attack{card: card.Num, to: p.app.aimedCard(played.Target)}
+	for _, e := range p.rest {
+		if !e.Lethal || e.Swing == 0 || e.Card.Num != card.Num {
 			continue
 		}
-		if slices.Contains(hit, e.Who) {
-			break
+		if p.attack.kills == nil {
+			p.attack.kills = make(map[int][]sim.Subject)
 		}
-		hit = append(hit, e.Who)
-		if dies(e.Who, rest[i+1:]) {
-			dead = append(dead, e.Who)
-		}
+		p.attack.kills[e.Swing] = append(p.attack.kills[e.Swing], e.Who)
 	}
-	return dead
+	p.swing(card.ID, 1) // even a miss plays the opening clip
 }
 
-// dies is whether that's the very next thing that happens to someone.
-func dies(who sim.Subject, rest []sim.Event) bool {
-	return len(rest) > 0 && rest[0].Kind == sim.EnemyDied && rest[0].Who == who
-}
-
-// attack is the first swing with a card. rest is what comes of it.
-func (a *app) attack(card sim.Card, to sim.Subject, rest []sim.Event) {
-	a.swing = swing{card: card, at: a.people[to], to: to}
-	if to == sim.You {
-		a.swing.at = nil // you're not aiming at anyone
+// swing uses the simulation's one-based impact number to pick a Lua move.
+// Follow-up blows start while the previous target is still reeling.
+func (p *planner) swing(card sim.CardID, number int) {
+	a, s := p.app, &p.attack
+	do, n := a.playing(card), number-1
+	clip, shows := a.clip(do, n), a.kit.look.Shown(do, n)
+	if n > 0 {
+		p.cursor = max(p.cursor-90, s.landed+60)
+		sound := a.kit.look.Sound(clip)
+		p.then(func() { a.hear(sound) })
 	}
-	a.swingAt(rest)
-}
-
-// swingAt is you hitting someone, up to the moment it lands. If it's going to kill them, it's
-// a finisher.
-func (a *app) swingAt(rest []sim.Event) {
-	s := &a.swing
-	do := a.playing(s.card.ID)
-	clip, shows := a.clip(do, s.n), a.kit.look.Shown(do, s.n)
-	if dead := s.kills(rest); len(dead) > 0 {
-		clip = a.finisher(dead, clip)
+	if dead := s.kills[number]; len(dead) > 0 {
+		clip = p.finisher(card, dead, clip)
 	}
-	if at := s.at; at != nil && !a.kit.look.Movement(do.Move(s.n)).Stays {
-		stay := a.you().lands(clip) + 90
-		a.then(func() { a.you().leap(at.goal-reach, a.now, stay) })
+	if s.to != sim.You && !a.kit.look.Movement(do.Move(n)).Stays {
+		at, stay := a.people[s.to], a.you().lands(clip)+90
+		p.then(func() { a.you().leap(at.goal-reach, a.now, stay) })
 	}
-	a.gesture(clip)
-	a.then(func() { a.flareOn(shows.Self, sim.You) })
+	p.gesture(clip, shows.Self)
 	if s.to != sim.You {
-		a.sends(shows.Between, sim.You, s.to)
+		p.sends(shows.Between, sim.You, s.to)
 	}
-	s.landed = a.cursor
-}
-
-// again swings again, if what happens next is another blow to someone you've just hit.
-func (a *app) again(e sim.Event, rest []sim.Event) {
-	const sooner, atLeast = 90, 60 // you're already moving while they're still reeling from the last
-	s := &a.swing
-	if !s.blow(e) {
-		return
-	}
-	if slices.Contains(s.hit, e.Who) {
-		s.n, s.hit = s.n+1, nil
-		a.cursor = max(a.cursor-sooner, s.landed+atLeast)
-		sound := a.kit.look.Sound(a.clip(a.playing(s.card.ID), s.n))
-		a.then(func() { a.hear(sound) })
-		a.swingAt(append([]sim.Event{e}, rest...))
-	}
-	s.hit = append(s.hit, e.Who)
+	s.swing, s.landed = number, p.cursor
 }

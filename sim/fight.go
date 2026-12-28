@@ -84,21 +84,13 @@ type Fight struct {
 	grants     []grant     // everyone's auras
 	joined     Subject     // the last number given to an enemy
 
-	rng        *rand.Rand
-	events     []Event   // what the current command has done so far
-	log        []Event   // and everything before that
-	cast       []EnemyID // everyone who's ever been in it, by their number
-	using      Card      // the card or item that's happening now
-	bonus      Sum       // the extra damage it does
-	usingBonus Sum       // the same, for all of that card or item
-	scaling    Sum       // how much more its hits do, as percentages
-	swinging   bool      // it's you hitting someone yourself
-	chosen     Command   // which of a card's choices you made
-	source     source    // what's giving out auras now
-	cause      string    // the effect that's happening now
-	reactsTo   Subject   // the enemy that's about, or You
-	reacting   int       // how many auras have set each other off
-	ahead      int       // how many turns from now something's being worked out for
+	rng    *rand.Rand
+	events []Event   // what the current command has done so far
+	log    []Event   // and everything before that
+	cast   []EnemyID // everyone who's ever been in it, by their number
+	attackContext
+	reactionContext
+	ahead int // how many turns from now something's being worked out for
 }
 
 var (
@@ -293,7 +285,7 @@ var fightCommands = map[CommandKind]operation[Fight, Command]{
 	Activate:   {(*Fight).canUseItem, (*Fight).useItem},
 	UseAbility: {(*Fight).canUseAbility, (*Fight).useAbility},
 	Shift:      {(*Fight).canShift, (*Fight).shift},
-	EndTurn:    {func(*Fight, Command) error { return nil }, func(f *Fight, _ Command) { f.endTurn() }},
+	EndTurn:    {func(*Fight, Command) error { return nil }, func(f *Fight, _ Command) { f.stopping = true }},
 }
 
 // Apply checks the command, changes the fight, and reports what happened.
@@ -307,13 +299,34 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 
 // Run has already checked the command, including any Lua restrictions.
 func (f *Fight) applyChecked(c Command) []Event {
+	f.finishAction(f.resolve(c))
+	return f.takeEvents()
+}
+
+// resolve runs a checked action through its last reaction. Predictions can now
+// read the damage before an enemy acts, even when the action ends the turn.
+func (f *Fight) resolve(c Command) *rest {
 	f.history.startAction(c.Kind)
+	enemies := len(f.Enemies)
 	fightCommands[c.Kind].do(f, c)
-	if f.stopping && f.Outcome == Ongoing {
-		f.endTurn()
+	if f.Outcome != Ongoing || !f.ending() {
+		return nil
+	}
+	left := f.resting() // Count unplayed cards before changing Winded.
+	if f.tooFar {
+		f.tireOut(len(f.Enemies) < enemies)
+	} else {
+		f.Winded = false
+	}
+	return &left
+}
+
+// History includes the enemy turn if the command caused one.
+func (f *Fight) finishAction(left *rest) {
+	if left != nil {
+		f.enemiesAct(*left)
 	}
 	f.history.finishAction()
-	return f.takeEvents()
 }
 
 // Check says why a command isn't allowed, or returns nil if it is.
@@ -324,7 +337,7 @@ func (f *Fight) Check(c Command) error {
 	if action, ok := fightCommands[c.Kind]; ok {
 		return action.check(f, c)
 	}
-	if c.Kind < CommandKinds {
+	if _, ok := betweenCommands[c.Kind]; ok {
 		return ErrInFight
 	}
 	return fmt.Errorf("unknown command %d", c.Kind)
@@ -439,13 +452,6 @@ type rest struct{ unplayed, breaths int }
 
 func (f *Fight) resting() rest {
 	return rest{f.unplayed(func(Card) bool { return true }), f.breaths()}
-}
-
-func (f *Fight) endTurn() {
-	left := f.resting()
-	f.away = true
-	f.Winded = false
-	f.enemiesAct(left)
 }
 
 // inOrder is everyone who's about to act, from the front. It's fixed before anyone moves, so

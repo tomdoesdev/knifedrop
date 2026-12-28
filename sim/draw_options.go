@@ -64,7 +64,7 @@ func (c handChange) draw(f *Fight, n int) {
 
 // Both draw actions share calculations and discount timing.
 func drawDeed(g *given) deed {
-	q, change := g.amount("cards"), g.handChange()
+	q, change := g.amount(), g.change
 	sign, noun := SignDrawing, "card"
 	if change.bonus {
 		sign, noun = SignBonusCard, "bonus card"

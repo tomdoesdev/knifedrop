@@ -131,3 +131,38 @@ func TestShiftingOnlySoFar(t *testing.T) {
 		}
 	}
 }
+
+// Hovering must leave the repeat available. The first sweep can lose a
+// target and still share one swing with the hit that reaches the other.
+func TestRepeatSourceAndSwingIdentity(t *testing.T) {
+	withContent(t, `effect { id = "echo", name = "Echo", text = "?", before_repeat = function() return 1 end }
+		aura { id = "double", name = "Double", ends = "attack", effects = { echo = true } }`)
+	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1))
+	f.Enemies[0].Health = 7
+	f.Hand = []Card{{ID: "debug_sweep", Num: 22}}
+	f.SetAura(You, AuraStack{Aura: "double", Stacks: 1})
+	card := f.Hand[0]
+	for range 2 {
+		check.FatalIf(t, f.RepeatSource(card) != "Double", "preview lost the repeat")
+	}
+	events := mustApply(t, f, Command{Kind: PlayCard})
+	again, ok := find(events, func(e Event) bool { return e.Kind == PlayedAgain })
+	check.FatalIf(t, !ok || again.Text != "Double", "wrong repeat source %q", again.Text)
+	check.ErrorIf(t, f.RepeatSource(card) != "", "the play didn't spend the repeat")
+	hits := collect(events, func(e Event) (Event, bool) { return e, e.Kind == EnemyHurt })
+	check.FatalIf(t, len(hits) != 3, "got %d hits, want 3", len(hits))
+	for i, e := range hits {
+		check.ErrorIf(t, e.Swing != 1+i/2 || e.Card != card || e.Lethal != (i == 0), "unexpected hit %d: %+v", i, e)
+	}
+}
+
+// A blocked contact still uses the first animation of a multi-hit attack.
+func TestBlockedSwing(t *testing.T) {
+	withContent(t, `aura { id = "shield", name = "Shield", text = "?", before_hurt = { stop(), use_up() } }`)
+	f, who := ogreFight()
+	f.SetAura(who, AuraStack{Aura: "shield", Stacks: 1})
+	f.Hand = []Card{{ID: "debug_volley", Num: 18}}
+	events := mustApply(t, f, Command{Kind: PlayCard})
+	hits := collect(events, func(e Event) (int, bool) { return e.Swing, e.Kind == HitStopped || e.Kind == EnemyHurt })
+	check.ErrorIf(t, !slices.Equal(hits, []int{1, 2, 3}), "swing numbers %v", hits)
+}

@@ -19,11 +19,11 @@ func (b *builder) sample(q question) (result []string, err error) {
 	if err != nil {
 		return nil, err
 	}
+	defer sim.Current().Activate()
 	defer func() {
 		if p := recover(); p != nil {
 			err = fmt.Errorf("trial failed: %v", p)
 		}
-		err = errors.Join(err, sim.Load(b.files()))
 	}()
 	if err = sim.Load(files, os.DirFS(filepath.Join(b.home, "scenarios/content"))); err != nil {
 		return nil, err

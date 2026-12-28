@@ -173,6 +173,7 @@ func (b *builder) tryClass(d classDraft, was string) (*classTrial, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer sim.Current().Activate()
 	if _, err := b.load(t.files, b.prices()); err != nil {
 		t.Problem = err.Error()
 		return t, nil

@@ -1,4 +1,4 @@
-import { inWay, parametersOf, ranks, setArg, settingsOf, wayOf } from "./deeds.js";
+import { argLabel, inWay, kindOf, parametersOf, ranks, setArg, settingsOf, wayOf } from "./deeds.js";
 import { choice, segments } from "./picker.js";
 import { make } from "./make.js";
 import { scaling } from "./metrics.js";
@@ -20,30 +20,14 @@ const targeting = [
 const filters = [["","All cards"],["attack","Attacks"],["defend","Defences"],["trick","Tricks"],["storm","Storms"]];
 const targeted = ["on_attack","on_blow","on_hit","on_break","on_push","on_collide","on_kill","on_enemy_move","on_enemy_loss","on_hurt","on_landing","on_strike","on_blind"];
 export const hasAim = when => !when || targeted.includes(when);
-const draws = ["draw","draw_bonus","add_to_hand"];
-const areas = { damage_all:"all", apply_all:"all", damage_ranks:"ranks", apply_ranks:"ranks", sweep:"area" };
-const patterns = {
-  damage:"damage", damage_ranks:"damage", damage_all:"damage", sweep:"damage",
-  apply:"apply", apply_ranks:"apply", apply_all:"apply", gain:"apply", delay:"delay",
-};
-const bands = { damage:"damage_ranks", apply:"apply_ranks" };
-// Use the existing short Lua calls when they already express the pattern.
-function destination(base, target) {
-  if (target === "gain") return "gain";
-  if (target === "ranks" && bands[base]) return bands[base];
-  if (target === "all" && bands[base]) return base + "_all";
-  if (target === "area" && base === "damage") return "sweep";
-  return base;
-}
-
 const ranksList = ranks.map(n => [n, String(n)]);
 
 export function optionsFor(kinds, deed, forms, list, key, when, replace) {
   const { name } = deed;
-  const args = wayOf(kinds, name).args;
+  const { args, target, discount: canDiscount } = wayOf(kinds, name);
   const o = settingsOf(deed) ?? {};
   const hasTarget = hasAim(when);
-  const index = args.findIndex(a => a.kind === "number");
+  const index = args.findIndex(a => a.scale);
   function set(change, amount, redraw = true, typing = "") {
     replace(next => {
       const options = { ...settingsOf(next) };
@@ -66,21 +50,23 @@ export function optionsFor(kinds, deed, forms, list, key, when, replace) {
       })));
     }
   }
-  if (draws.includes(name)) extra.push(discount(o, set, key));
-  const calc = index < 0 || ["set_up","damage_beside","spill","damage_behind"].includes(name) ? "" :
-    scaling(when, hasTarget, o, forms, set, index, key, args[index].label);
+  if (canDiscount) extra.push(discount(o, set, key));
+  const calc = index < 0 ? "" :
+    scaling(when, hasTarget, o, forms, set, index, key, argLabel(args[index]));
 
   // Existing unqualified apply calls share a sweep's original aim. Keep
   // these visible and make all newly authored targets independent.
-  const base = patterns[name];
-  if (!base) return { extra, calc };
+  if (!target) return { extra, calc };
+  const { ways } = kindOf(kinds, name);
+  const base = ways.find(w => w.target === "selected").name;
   const options = targeting.filter(([k]) => hasTarget || ["all","ranks","hit","moved"].includes(k));
   if (base === "apply") options.unshift(["gain", "You", waysHelp.gain]);
   const legacy = name === "apply" && !when && !o.target && (forms.sweep ?? list.some(x => x.name === "sweep"));
   if (legacy) options.push(["legacy", "Original sweep group", "Keeps this card’s existing shared aim."]);
-  const value = o.target ?? areas[name] ?? (name === "gain" ? "gain" : legacy ? "legacy" : "selected");
+  const value = o.target ?? (legacy ? "legacy" : target);
   const way = choice("Who to", options, value, v => replace(next => {
-    const dest = destination(base, v);
+    // Prefer a short Lua call when the game already defines one.
+    const dest = ways.find(w => w.target === v)?.name ?? base;
     const changed = inWay(kinds, next, dest);
     const opt = { ...settingsOf(next) };
     delete opt.target; delete opt.first; delete opt.last;
@@ -117,7 +103,7 @@ export function actionWords(deed, text, arg, literal) {
   const target = targeting.find(([id]) => id === o.target)?.[1];
   const count = arg("number") ?? 1;
   const type = arg("damage_type");
-  const repeats = parametersOf(deed)[deed.name === "damage_ranks" ? 3 : 1];
+  const repeats = arg("times");
   const n = o.value ? amountWords({Value:o.value, Times:count, Divide:o.divide ?? 1, RoundUp:o.round_up, Add:o.add}) : count;
   if (deed.name === "delay") {
     const turns = o.turns ?? 1;
@@ -132,7 +118,7 @@ export function actionWords(deed, text, arg, literal) {
     if (o.cap) text = text.slice(0,-1) + ", up to " + o.cap + ".";
   }
   if (type && type !== "physical") text = text.replace(/\{damage\}|damage/, match => match === "damage" ? type + " damage" : match + " (" + type + ")");
-  if (patterns[deed.name] === "damage" && repeats > 1 && (literal || o.value)) text = text.slice(0,-1) + ", " + repeats + " times.";
+  if (repeats > 1 && (literal || o.value)) text = text.slice(0,-1) + ", " + repeats + " times.";
   if (target && o.target !== "selected") {
     const scope = o.target === "ranks" ? "Ranks " + o.first + "–" + o.last : target;
     text = text.slice(0,-1) + " · " + scope + ".";

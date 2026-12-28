@@ -136,9 +136,14 @@ type Footing struct {
 
 // Footing is all empty if you don't fight that way.
 func (f *Fight) Footing() Footing {
-	each := f.dodgeFor()
+	// An aura that answers zero means dodging is temporarily unavailable.
+	// A positive answer with movement blocked means the player is pinned.
+	each := f.ask(beforeDodge)
 	if each == 0 {
-		return Footing{Flat: f.Has(You, flatFooted), Pinned: f.ask(beforeDodge) > 0}
+		return Footing{Flat: f.answered(beforeDodge)}
+	}
+	if f.wouldStop(You, beforeStep) {
+		return Footing{Pinned: true}
 	}
 	room := f.dodgeRoom()
 	if most := f.ask(beforeDodgeCost); most > 0 {

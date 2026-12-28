@@ -206,6 +206,6 @@ func (f *Fight) imbuing(card Card, do func()) {
 	for _, id := range auras {
 		f.grants = append(f.grants, grant{on: You, aura: id, from: source{name: string(id), using: card.Num + 1}, stacks: 1})
 	}
+	defer func() { f.grants = slices.DeleteFunc(f.grants, mine) }()
 	do()
-	f.grants = slices.DeleteFunc(f.grants, mine)
 }

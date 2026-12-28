@@ -158,7 +158,7 @@ func (b *builder) play(d budget.Deck, file *budget.Decks, prices *budget.Prices)
 	if err != nil {
 		return nil, err
 	}
-	key, err := json.Marshal([]any{sim.ContentVersion, string(text), file.Fights, d})
+	key, err := json.Marshal([]any{sim.Current().Version(), string(text), file.Fights, d})
 	if err != nil {
 		return nil, err
 	}

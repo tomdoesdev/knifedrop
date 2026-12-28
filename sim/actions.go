@@ -28,11 +28,7 @@ func (f *Fight) blow(target Rank, why Sum, t DamageType) {
 		f.history.record(func(t *TurnFacts) { t.Hits++ })
 	}
 	e.Health -= n
-	hurt := Event{Kind: EnemyHurt, Target: target, Amount: n, Type: t, Sum: why}
-	if f.swinging {
-		hurt.Card = f.using // distinguish direct blows from damage caused by reactions
-	}
-	f.tell(e.num, hurt)
+	f.impact(e.num, Event{Kind: EnemyHurt, Target: target, Amount: n, Type: t, Sum: why, Lethal: e.Health <= 0})
 	if e.Health <= 0 {
 		f.strikeDown(i)
 		return

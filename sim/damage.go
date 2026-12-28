@@ -43,7 +43,7 @@ func (f *Fight) stops(who Subject) bool {
 	if !f.stopped(who, beforeHurt) {
 		return false
 	}
-	f.tell(who, Event{Kind: HitStopped})
+	f.impact(who, Event{Kind: HitStopped})
 	return true
 }
 

@@ -4,7 +4,7 @@ type EventKind int
 
 const (
 	TurnStarted     EventKind = iota // Amount is the round
-	CardPlayed                       // Name is the card
+	CardPlayed                       // Card is the copy played, Target preserves the chosen rank
 	CardCleared                      // Name is the negative card
 	Overexerted                      // Name is the card it puts in your deck
 	BlockGained                      // Amount
@@ -119,6 +119,10 @@ type Event struct {
 	Blocked int
 	Text    string
 	Type    DamageType // for damage
+	// A single swing can reach several enemies. Keep blocked blows in
+	// the same sequence so playback never has to guess from later events.
+	Swing  int  // starts at one for each card, zero for indirect damage
+	Lethal bool // this blow defeated the target
 
 	// These are for the log.
 	Aura  AuraID // which one Text is, if it's someone getting or losing it

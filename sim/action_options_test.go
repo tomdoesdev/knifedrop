@@ -12,13 +12,13 @@ import (
 
 // Compile the fixtures together so references to the game's status and
 // class definitions undergo the same validation as a real editor save.
-func withWorkshop(t *testing.T, text string) *library {
+func withWorkshop(t *testing.T, text string) *Catalog {
 	t.Helper()
 	lib, err := loadLibrary(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), fstest.MapFS{"options.lua": {Data: []byte(text)}})
 	check.NoError(t, err)
 	real := loaded
 	t.Cleanup(func() { loaded = real })
-	loaded = &lib.content
+	lib.Activate()
 	return lib
 }
 
@@ -69,7 +69,7 @@ func TestRelativeActionValues(t *testing.T) {
 	a := f.whoIsAt(0)
 	f.giveAura(a, "bleeding", 5, Term{Turns: 1})
 	before := f.Lands(f.Enemies[0])
-	preview := f.Forecast(made("debug_half")[0], 0)
+	preview := f.forecastLosses(made("debug_half")[0], 0)
 	check.FatalIf(t, preview[2] != 8 || f.Stacks(a, "bleeding") != 5 || f.Lands(f.Enemies[0]) != before, "preview %v", preview)
 	lib.cards["debug_half"].Play(f, 0)
 	check.FatalIf(t, f.Stacks(a, "bleeding") != 8 || f.Lands(f.Enemies[0]) != before+3 || f.Enemies[1].Delays() != 0, "rounding or delay")
@@ -148,7 +148,7 @@ aura{id="debug_again_status",name="Again",effects={debug_again=1}}`)
 		t.Fatalf("after repeat: %+v", f.Facts())
 	}
 	f.Health--
-	check.FatalIf(t, f.Repeats(f.Hand[0]), "failed comparison allowed a repeat")
+	check.FatalIf(t, f.RepeatSource(f.Hand[0]) != "", "failed comparison allowed a repeat")
 }
 
 func TestDeferredBonusDraw(t *testing.T) {
@@ -206,7 +206,7 @@ func TestReplaceDamageWhenBurning(t *testing.T) {
 	f := fightWith(NewEnemy("debug_target", 0), NewEnemy("debug_target", 1))
 	f.SetAura(f.whoIsAt(1), AuraStack{Aura: "burning", Stacks: 1})
 	card := made("debug_ember")[0]
-	check.FatalIf(t, f.Forecast(card, 0)[0] != 3 || f.Forecast(card, 1)[1] != 8 || f.Block != 0, "wrong forecast")
+	check.FatalIf(t, f.forecastLosses(card, 0)[0] != 3 || f.forecastLosses(card, 1)[1] != 8 || f.Block != 0, "wrong forecast")
 	lib.cards[card.ID].Play(f, 1)
 	if f.Enemies[1].Health != 92 || f.Block != 2 || countWhere(f.events, func(e Event) bool { return e.Kind == EnemyHurt }) != 1 {
 		t.Fatal("incorrect hit count or replacement")

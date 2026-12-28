@@ -63,6 +63,6 @@ func (f *Fight) useAbility(c Command) {
 	a := f.Adventurer.Kind()
 	f.emit(Event{Kind: AbilityUsed, Name: a.AbilityName})
 	f.as(source{name: string(a.ID)}, func() { a.Active.Play(f, c.Target) })
-	f.notify(onAbility, moment{quickRole: a.Active.actionRole()})
+	f.happens(You, onAbility, moment{quickRole: a.Active.actionRole()})
 	f.settle()
 }

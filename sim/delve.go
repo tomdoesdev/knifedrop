@@ -115,7 +115,7 @@ func (v *delver) descend() {
 	d.Row = nil
 	v.emit(Event{Kind: WentDown, Amount: d.Level})
 	for _, id := range v.forget(atLevelEnd) {
-		v.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
+		v.emit(Event{Kind: AuraEnded, Aura: id, Text: id.Kind().Name})
 	}
 	for _, c := range d.Hand {
 		v.happen(c.Kind().onDescend, c.Level, passing{from: c.Kind().Name, card: c})

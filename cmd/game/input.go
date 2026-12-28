@@ -217,8 +217,11 @@ func (a *app) pressed(k ebiten.Key) bool {
 	return slices.Contains(a.in.keys, k)
 }
 
-// read is the real mouse and keyboard.
-func (a *app) read() input {
+// Scripted runs use the same input path without polling the real mouse.
+func (a *app) read() (input, error) {
+	if a.script != nil {
+		return a.script.next(a)
+	}
 	x, y := ebiten.CursorPosition()
 	_, scroll := ebiten.Wheel()
 	k, left, top := a.fit()
@@ -226,5 +229,5 @@ func (a *app) read() input {
 		x: (float64(x) - left) / k, y: (float64(y) - top) / k,
 		pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft), released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft),
 		cancel: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight), keys: inpututil.AppendJustPressedKeys(nil), typed: ebiten.AppendInputChars(nil), scroll: scroll,
-	}
+	}, nil
 }

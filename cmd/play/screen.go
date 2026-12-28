@@ -306,7 +306,7 @@ func extras(c player.Card) string {
 	if c.Bonus > 0 && len(c.Words) == 0 {
 		text = fmt.Sprintf(" (+%d damage now)", c.Bonus)
 	}
-	if c.Repeats {
+	if c.RepeatSource != "" {
 		text += " (happens twice)"
 	}
 	if c.Continues {

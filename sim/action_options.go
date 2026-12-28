@@ -23,6 +23,7 @@ func (g *given) readOptions() {
 	opt := &definition{L: g.L, fields: fields, read: map[string]lua.LValueType{}, what: g.name, where: g.where}
 	g.options = opt
 	if opt.has("value") {
+		g.reject(!g.spec.canScale(), "this action requires a fixed amount")
 		g.calc = g.formula(opt)
 	}
 }
@@ -70,8 +71,7 @@ func (g *given) configure(d *deed) {
 	d.custom = !g.simpleStatus(o)
 	g.reject(g.calc != nil, "supply the amount to multiply")
 	d.basis = o.text("value")
-	g.reject(d.basis != "" && !calculable(g.name), "this action requires a fixed amount")
-	if slices.Contains([]string{"damage", "apply", "delay"}, g.name) && o.has("target") {
+	if g.spec.Target == "selected" && o.has("target") {
 		d.aim(o)
 	}
 	g.guard(d, o)
@@ -97,7 +97,7 @@ func (g *given) guard(d *deed, o *definition) {
 	g.requireMeasure(c.Value)
 	d.condition = c.Value
 	instead := o.number("instead", 1)
-	g.reject(instead > 10000 || instead > 0 && !calculable(g.name), "choose an alternative amount between 1 and 10000 for an action with an amount")
+	g.reject(instead > 10000 || instead > 0 && !g.spec.canScale(), "choose an alternative amount between 1 and 10000 for an action with an amount")
 	d.do = conditional(d.do, c, instead)
 }
 
@@ -123,10 +123,6 @@ func (d deed) readsTarget() bool {
 func requiresTarget(key string) bool {
 	m, _ := parseMetric(key)
 	return m.subject == "target" || key == "target_health" || key == "target_loss" || key == "same_target"
-}
-
-func calculable(name string) bool {
-	return slices.Contains([]string{"damage", "sweep", "damage_all", "damage_ranks", "apply", "apply_all", "apply_ranks", "gain", "block", "heal", "recover", "tire", "hurt", "mend", "draw", "draw_bonus", "add_to_hand", "threat"}, name)
 }
 
 func delayDeed(g *given) deed {

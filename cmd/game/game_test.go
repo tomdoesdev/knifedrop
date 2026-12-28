@@ -316,3 +316,23 @@ func TestScriptSteps(t *testing.T) {
 		t.Error("that isn't a step")
 	}
 }
+
+// Skipping sends both cards before a frame can rematch sprites. Each must
+// leave from its own position, even when all three have the same face.
+func TestSkippingSendsTheRightCopies(t *testing.T) {
+	a := &app{}
+	for i := 1; i <= 3; i++ {
+		a.view.Hand = append(a.view.Hand, player.Card{ID: "debug_block", Num: i})
+	}
+	a.follow()
+	for i, s := range a.sprites {
+		s.x = float64(i + 1)
+	}
+	line := a.planEvents([]sim.Event{
+		{Kind: sim.CardCleared, Card: sim.Card{ID: "debug_block", Num: 2}},
+		{Kind: sim.CardFaded, Card: sim.Card{ID: "debug_block", Num: 3}},
+	})
+	line.playOut()
+	check.ErrorIf(t, len(a.view.Hand) != 1 || a.view.Hand[0].Num != 1, "kept the wrong copy")
+	check.ErrorIf(t, len(a.fliers) != 2 || a.fliers[0].x != 2 || a.fliers[1].x != 3, "sent the wrong sprites")
+}

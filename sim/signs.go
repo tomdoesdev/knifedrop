@@ -411,7 +411,7 @@ func (a Aura) signs(c *content, stacks int, on holder) []Signs {
 }
 
 // Signs is what an aura does, with every stack counted.
-func (a AuraOn) Signs() []Signs { return a.signs(loaded, a.Stacks, a.on) }
+func (a AuraOn) Signs() []Signs { return a.signs(&loaded.content, a.Stacks, a.on) }
 
 // ownSigns are typed into a Lua file, for something that a script does, or that only the
 // rules know about. An "n" in one is how strong it is.

@@ -52,7 +52,7 @@ func (in *interpreter) callback(d *definition, field string) callback {
 
 // run calls a script. If it goes wrong, that's a mistake in our own files, so
 // it stops the game like any other bug.
-func (lib *library) run(name string, args ...any) lua.LValue {
+func (lib *Catalog) run(name string, args ...any) lua.LValue {
 	in := lib.spare.take()
 	if in == nil {
 		var err error

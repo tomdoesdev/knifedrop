@@ -108,7 +108,7 @@ func TestAheadIsRight(t *testing.T) {
 		mustDo(t, r, Command{Kind: TakePath, Num: 1})
 		luck := rand.New(rand.NewPCG(seed, 5))
 		for range r.Delve.Stair.Shape.Floors {
-			choices := slices.DeleteFunc(r.Legal(), func(c Command) bool { return c.Kind < SelectSlot || c.Kind > ForceSlot })
+			choices := slices.DeleteFunc(r.Legal(), func(c Command) bool { return !c.Kind.PicksSlot() })
 			mustDo(t, r, pickOne(luck, choices))
 		}
 		checkJourney(t, r)

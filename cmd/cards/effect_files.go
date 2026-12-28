@@ -101,29 +101,31 @@ func (b *builder) workshop(q question) (result any, err error) {
 	if err != nil {
 		return nil, err
 	}
-	// The server serializes all editor questions. Never leave global content
-	// pointing at a preview library after a failed or cancelled experiment.
+	// Restore the exact catalog the request started with, even if the
+	// draft panics or the project files change while a trial is running.
+	defer sim.Current().Activate()
 	defer func() {
 		if p := recover(); p != nil {
 			err = fmt.Errorf("could not run the effect: %v", p)
 			result = nil
 		}
-		err = errors.Join(err, sim.Load(b.files()))
 	}()
-	if err = w.load(w.files); err != nil {
+	catalog, err := w.compile(w.files)
+	if err != nil {
 		return nil, err
 	}
+	catalog.Activate()
 	if q.Do == "effects" {
 		return w.shelf(b)
 	}
 	return w.edit(b, q.Do, req)
 }
 
-func (w effectWorkspace) load(files fs.FS) error {
+func (w effectWorkspace) compile(files fs.FS) (*sim.Catalog, error) {
 	if w.debug {
-		return sim.Load(w.base, files)
+		return sim.Compile(w.base, files)
 	}
-	return sim.Load(files)
+	return sim.Compile(files)
 }
 
 var effectSlots = map[string]string{"class": "always", "card": "while_used", "item": "while_worn", "adventurer": "", "aura": "", "fragment": ""}
@@ -340,7 +342,7 @@ func (w effectWorkspace) edit(b *builder, op string, req workshopRequest) (*work
 	if err != nil {
 		return nil, err
 	}
-	if err := w.load(files); err != nil {
+	if _, err := w.compile(files); err != nil {
 		return nil, err
 	}
 	result := &workshopResult{Lua: lua, Changes: w.diff(files)}

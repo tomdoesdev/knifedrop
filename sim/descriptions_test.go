@@ -42,11 +42,13 @@ func TestFlurryDescription(t *testing.T) {
 	f.giveAura(You, "fierce", 2, Term{})
 	f.giveAura(f.Enemies[0].num, "vulnerability", 3, Term{Until: untilHit})
 	card := made("debug_three_hits")[0]
+	f.Hand = []Card{card}
 	if got := f.Describe(card).String(); got != "Deal 6+2×3 damage." {
 		t.Fatal(got)
 	}
 	for at, want := range []string{"Deal 9+2×3 damage.", "Deal 6+2×3 damage."} {
-		lost, words := f.Preview(card, Rank(at))
+		p := mustPredict(t, f, Command{Kind: PlayCard, Target: Rank(at)})
+		lost, words := p.Losses, p.Words
 		if words.String() != want || lost[Rank(at)] != 15-at*3 {
 			t.Errorf("at %d: %s, lost %v", at, words.String(), lost)
 		}

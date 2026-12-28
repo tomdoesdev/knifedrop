@@ -77,7 +77,7 @@ func TestForecasts(t *testing.T) {
 
 	f, _ := ogreFight()
 	f.Exertion = 9
-	if got := f.Forecast(made("debug_weaken_hit")[0], 0)[0]; got != 17 {
+	if got := f.forecastLosses(made("debug_weaken_hit")[0], 0)[0]; got != 17 {
 		t.Errorf("overexerting with a Hammer fist forecasts %d, want 7, then 7 and 3 more for its Vulnerability", got)
 	}
 }
@@ -120,7 +120,7 @@ func forecast(t *testing.T, seed uint64, f *Fight, card Card, target Rank) (tota
 		return 0
 	}
 	was := f.Copy(0)
-	for _, n := range f.Forecast(card, target) {
+	for _, n := range f.forecastLosses(card, target) {
 		total += n
 	}
 	if now := f.Copy(0); !reflect.DeepEqual(was, now) {
@@ -164,7 +164,7 @@ func TestFierceOnYou(t *testing.T) {
 	f, _ := ogreFight()
 	f.SetAura(You, AuraStack{Aura: "fierce", Stacks: 2})
 	at := Rank(0)
-	if hit, boots := f.Forecast(made("debug_hit")[0], at)[at], f.Forecast(made("debug_boots")[0], at)[at]; hit != 8 || boots != 0 {
+	if hit, boots := f.forecastLosses(made("debug_hit")[0], at)[at], f.forecastLosses(made("debug_boots")[0], at)[at]; hit != 8 || boots != 0 {
 		t.Errorf("a hit does %d and boots %d, want 8 and 0, because items aren't your attacks", hit, boots)
 	}
 }

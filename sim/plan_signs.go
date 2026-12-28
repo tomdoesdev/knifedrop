@@ -31,7 +31,7 @@ func (e Enemy) heading() string {
 // signs is the move itself, with what comes of being hurt by it. Then anything that happens
 // either way.
 func (m Move) signs(damage int) []Signs {
-	s := signing{content: loaded}
+	s := signing{content: &loaded.content}
 	landing := s.linesOf(m.lands)
 	if m.Prepares != "" {
 		if landing == nil {

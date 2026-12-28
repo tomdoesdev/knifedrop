@@ -38,8 +38,8 @@ func checkNextPlay(t *testing.T, f *Fight, damage, cost int) {
 		t.Fatal("invalid play accepted")
 	}
 	for range 2 {
-		if f.Cost(c) != cost || f.Forecast(c, 0)[0] != damage {
-			t.Fatalf("%s preview got cost %d damage %d", c, f.Cost(c), f.Forecast(c, 0)[0])
+		if f.Cost(c) != cost || f.forecastLosses(c, 0)[0] != damage {
+			t.Fatalf("%s preview got cost %d damage %d", c, f.Cost(c), f.forecastLosses(c, 0)[0])
 		}
 	}
 	check.FatalIf(t, !reflect.DeepEqual(f.history, before), "preview or rejected command changed history")
@@ -233,7 +233,7 @@ func BenchmarkRuleForecast(b *testing.B) {
 				b.Fatal(err)
 			}
 			for b.Loop() {
-				f.Forecast(f.Hand[0], 0)
+				f.forecastLosses(f.Hand[0], 0)
 			}
 		})
 	}

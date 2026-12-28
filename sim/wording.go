@@ -93,7 +93,7 @@ var eventWords = map[EventKind]eventPhrase{
 		return pick(e.Name == string(Won), "You made it out.", "Your run ends here.")
 	},
 
-	PlayedAgain: func(e Event) string { return fmt.Sprintf("%s, and %s happens again.", e.Text, e.Name) },
+	PlayedAgain: func(e Event) string { return fmt.Sprintf("%s happens again because of %s.", e.Name, e.Text) },
 	BreathKept:  func(e Event) string { return e.Text + ". None of your exertion locks." },
 	PipsLocked:  Event.locked,
 	PipsBack:    Event.unlocked,
@@ -267,7 +267,7 @@ func (m Move) preparing() string {
 
 // landing is what else it does, whether or not it gets past your block.
 func (m Move) landing() []string {
-	does := project(m.lands, func(do deed) string { return do.lands(loaded) })
+	does := project(m.lands, func(do deed) string { return do.lands(&loaded.content) })
 	if m.text != "" {
 		does = append(does, m.text)
 	}
@@ -277,7 +277,7 @@ func (m Move) landing() []string {
 func (m Move) hitting(damage int) string {
 	plan := fmt.Sprintf("hits for %d", damage)
 	for _, do := range m.hits {
-		plan += do.hits(loaded)
+		plan += do.hits(&loaded.content)
 	}
 	for _, does := range m.landing() {
 		plan += ", " + does

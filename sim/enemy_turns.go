@@ -139,10 +139,10 @@ func (f *Fight) makeMove(e Enemy, move Move) {
 }
 
 func (f *Fight) moveResolved(who Subject, move Move, through int) {
-	if loaded.observed[onEnemyMove] {
+	if len(loaded.listeners[onEnemyMove]) > 0 {
 		m := f.about(who, through)
 		m.preparation = move.Prepares != ""
-		f.notify(onEnemyMove, m)
+		f.happens(You, onEnemyMove, m)
 	}
 }
 

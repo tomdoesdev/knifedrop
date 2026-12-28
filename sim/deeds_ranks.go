@@ -61,7 +61,7 @@ func (g *given) allowImmobilized() bool {
 // stepPastDeed retains the original swap's targeting and player
 // movement checks. Only the enemies' immunity can be overridden.
 func stepPastDeed(g *given) deed {
-	allow := g.allowImmobilized()
+	allow := g.allow
 	return deed{to: toThem, passes: true,
 		do:  at(func(f *Fight, from Rank) { f.displace(from, 0, EnemyMoved, allow) }),
 		say: words("swap it with the front enemy"), show: showing(SignSwapping)}
@@ -70,7 +70,7 @@ func stepPastDeed(g *given) deed {
 // moveDeed accepts a distance, not a rank index. The original push()
 // keeps its unnumbered sign and two-rank default.
 func moveDeed(g *given) deed {
-	allow := g.allowImmobilized()
+	allow := g.allow
 	if g.name == "push" && !g.more() && !allow {
 		return deed{to: toThem, do: at((*Fight).push), say: words("push it back " + plural("rank")(pushRanks)), show: showing(SignPushing)}
 	}
@@ -87,7 +87,7 @@ func moveDeed(g *given) deed {
 // swap(rank) follows the target even after earlier deeds moved it. Two
 // fixed ranks look up their occupants at resolution and need no aim.
 func swapDeed(g *given) deed {
-	allow := g.allowImmobilized()
+	allow := g.allow
 	first := g.rank("a rank")
 	if !g.more() {
 		return deed{to: toThem, say: words("swap the target with the enemy in " + first.Place()), show: showing(SignSwapping),
@@ -102,7 +102,7 @@ func swapDeed(g *given) deed {
 // damageRanks resolves each target’s hits before the next. If it’s from an aura,
 // it isn't you hitting them.
 func damageRanks(g *given, to span, whom string) deed {
-	q, times, t := g.amount("damage"), g.times(), g.ofType()
+	q, times, t := g.amount(), g.times(), g.ofType()
 	return deed{reach: to.size(), blow: true, say: words("%d damage to "+whom, q), show: hitSigns(SignDamaging, q, times), do: some(q, func(f *Fight, _ Subject, m moment, n int) {
 		for _, who := range to.in(f) {
 			m.them = who

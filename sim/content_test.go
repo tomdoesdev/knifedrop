@@ -654,17 +654,19 @@ func TestEffectsWaitForTheOnesTheyComeAfter(t *testing.T) {
 	check.ErrorIf(t, got != "bcad", "got %s, want a to wait for c and nothing else to move", got)
 }
 
-func TestOnlyLuaFilesChangeTheVersion(t *testing.T) {
-	files := fstest.MapFS{"a.lua": {Data: []byte("-- a")}}
+func TestContentVersionTracksExecutableLua(t *testing.T) {
+	files := fstest.MapFS{"a.lua": {Data: []byte("local function hit() return 3 end")}}
 	version := func() string {
-		v, err := new(library).compile(files)
+		v, err := new(Catalog).compile(files)
 		check.NoError(t, err)
 		return v
 	}
 	was := version()
 	files[".DS_Store"] = &fstest.MapFile{Data: []byte("?")}
 	check.ErrorIf(t, version() != was, "a file that isn't content changed the version")
-	files["a.lua"] = &fstest.MapFile{Data: []byte("-- b")}
+	files["a.lua"].Data = []byte("-- damage per hit\nlocal function hit()\n  return 3\nend")
+	check.ErrorIf(t, version() != was, "reformatting a hook invalidated combat replay")
+	files["a.lua"].Data = []byte("local function hit() return 4 end")
 	check.ErrorIf(t, version() == was, "changing the content didn't change the version")
 }
 

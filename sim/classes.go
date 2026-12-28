@@ -49,7 +49,7 @@ func (c Class) Signs() []Signs {
 	if !c.helps {
 		return nil
 	}
-	return AuraID(c.ID).Kind().signs(loaded, 1, youHave)
+	return AuraID(c.ID).Kind().signs(&loaded.content, 1, youHave)
 }
 
 // readClass reads who you could be. What's always true of you is an aura with the same ID, so it can do

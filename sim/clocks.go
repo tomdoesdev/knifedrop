@@ -100,13 +100,6 @@ func (f *Fight) PlannedDamage(e Enemy) int {
 	return f.Attack(e)
 }
 
-// Coming is how much all the enemies will hit for on each of the next few turns,
-// starting with this one. This turn's is only what would get through to you, after
-// everything that would stop some of it. The ones after are in full, because your block
-// fades, and nobody knows how much breath you'll have. It only counts what's already on
-// their clocks, because what they'll start after that isn't known.
-func (f *Fight) Coming() []int { return f.PreviewTurn().Coming }
-
 // Only future attacks are known in advance without running the turn.
 func (f *Fight) laterAttacks() []int {
 	coming := make([]int, MostTurns)

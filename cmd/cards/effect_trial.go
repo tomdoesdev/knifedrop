@@ -75,7 +75,10 @@ func (w effectWorkspace) try(b *builder, files fstest.MapFS, req workshopRequest
 
 // A game workspace only acquires the test fixtures after loading extra.
 func (req workshopRequest) startTrial(status sim.AuraID, testing string) (*trialView, error) {
-	if testing == "" {
+	// A newly authored status only exists in the compiled trial catalog.
+	if status != "" {
+		testing = status.Kind().Name
+	} else if testing == "" {
 		testing = ownerOption(req.Attach.Kind, trialOwners[req.Attach.Kind]).Name
 	}
 	if req.Trial.EnemyHolder && sandboxAura.Known() {
@@ -150,7 +153,7 @@ func trialBinding(files fstest.MapFS, req workshopRequest, status sim.AuraID) (s
 		return req.Draft.Name, nil
 	}
 	if status != "" {
-		return status.Kind().Name, nil
+		return "", nil
 	}
 	a := req.Attach
 	if a.Strength == 0 {

@@ -34,7 +34,7 @@ func checkBreak(t *testing.T, id CardID, taken int) int {
 	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.Enemies[0].taken = taken
 	f.Hand = made(id)
-	want := f.WouldBreak(f.Hand[0], 0)
+	want := mustPredict(t, f, Command{Kind: PlayCard}).Breaks
 	check.FatalIf(t, f.Enemies[0].taken != taken, "looking changed the fight")
 	events := mustApply(t, f, Command{Kind: PlayCard})
 	got := countWhere(events, func(e Event) bool { return e.Kind == EnemyBroken })

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"path"
 	"slices"
@@ -24,7 +25,7 @@ import (
 // content is everything a set of Lua files defines. Lists are in the order
 // they're written, with the files in order of their paths.
 type content struct {
-	observed    map[When]bool
+	listeners   map[When]map[AuraID][]reaction
 	cards       map[CardID]CardKind // and items
 	classes     []Class
 	fragments   map[FragmentID]Fragment
@@ -42,29 +43,40 @@ type content struct {
 	rules      map[string][]rowDeed // what every fight starts with, by when. delve_rules.go has them
 }
 
-// loaded is the content the game is using. It never changes while you play, but
-// a test can swap in its own.
-var loaded *content
+// IDs resolve against one active catalog for the duration of play. The
+// builder serializes requests and restores the prior catalog after a trial.
+var loaded = &Catalog{}
 
-// ContentVersion changes whenever the Lua files do. A recording repeats commands,
-// so it might go differently with another one.
-var ContentVersion string
+// Current returns the active Lua definitions together with their revision.
+func Current() *Catalog { return loaded }
 
-// Load reads the Lua files in a folder, and in every folder inside it. Nothing else here
-// works until it has, so do it once, before anything starts.
-//
-// Tests and scenarios also load cards of their own, from any other folders. Nobody has to be
-// able to get those, and they don't change the version.
-func Load(files fs.FS, debug ...fs.FS) error {
+// Activate switches definitions and revision together, without rereading
+// files. Callers must finish using the previous catalog's objects first.
+func (lib *Catalog) Activate() { loaded = lib }
+
+// Version identifies the shipped Lua program used for saves and recordings.
+func (lib *Catalog) Version() string { return lib.version }
+
+// Compile validates a proposed set of definitions without publishing it.
+// Debug files participate in validation but never change the shipped version.
+func Compile(files fs.FS, debug ...fs.FS) (*Catalog, error) {
 	lib, err := loadLibrary(files, debug...)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := lib.checkRules(); err != nil {
-		return err
+		return nil, err
 	}
-	loaded, ContentVersion = &lib.content, lib.version
-	return nil
+	return lib, nil
+}
+
+// Load installs a complete catalog at startup. A failed load changes nothing.
+func Load(files fs.FS, debug ...fs.FS) error {
+	lib, err := Compile(files, debug...)
+	if err == nil {
+		lib.Activate()
+	}
+	return err
 }
 
 // checkRules looks for the few things that the rules can't do without.
@@ -140,8 +152,8 @@ func lookup[ID ~string, Kind any](kinds map[ID]Kind, id ID, what string) Kind {
 	return kind
 }
 
-// library is some content, and everything needed to run its scripts.
-type library struct {
+// Catalog owns the definitions, compiled Lua and interpreter pool for one set of files.
+type Catalog struct {
 	content
 	version string
 	files   []*lua.FunctionProto
@@ -179,7 +191,7 @@ func (s *spares) put(in *interpreter) {
 type interpreter struct {
 	content // what it has read
 
-	lib     *library
+	lib     *Catalog
 	L       *lua.LState
 	limit   *limit
 	scripts map[string]*lua.LFunction // by what they belong to, such as "item hook.on_use"
@@ -204,8 +216,8 @@ type interpreter struct {
 }
 
 // loadLibrary reads every Lua file in a folder. The error says where to look.
-func loadLibrary(files fs.FS, debug ...fs.FS) (*library, error) {
-	lib := &library{}
+func loadLibrary(files fs.FS, debug ...fs.FS) (*Catalog, error) {
+	lib := &Catalog{}
 	version, err := lib.compile(files)
 	if err != nil {
 		return nil, err
@@ -221,6 +233,7 @@ func loadLibrary(files fs.FS, debug ...fs.FS) (*library, error) {
 		return nil, err
 	}
 	lib.content = in.content
+	lib.observeHooks()
 	lib.spare.put(in)
 	if err := lib.content.checkStairs(); err != nil {
 		return nil, err
@@ -228,9 +241,9 @@ func loadLibrary(files fs.FS, debug ...fs.FS) (*library, error) {
 	return lib, nil
 }
 
-// Hash the exact bytes we compile, in path order. Only the version of
-// shipped content belongs in a save, even when extra test files are loaded.
-func (lib *library) compile(files fs.FS) (string, error) {
+// Hash the compiled program in execution order. Formatting and comments
+// cannot invalidate a combat replay, while changes inside a hook still can.
+func (lib *Catalog) compile(files fs.FS) (string, error) {
 	paths, err := luaFiles(files)
 	if err != nil {
 		return "", err
@@ -241,14 +254,27 @@ func (lib *library) compile(files fs.FS) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		fmt.Fprintf(h, "content/%s %d\n%s", path, len(text), text)
 		proto, err := compileFile(text, path)
 		if err != nil {
 			return "", err
 		}
+		writeProgram(h, proto)
 		lib.files = append(lib.files, proto)
 	}
 	return hex.EncodeToString(h.Sum(nil))[:12], nil
+}
+
+// Lua also stores source paths, line numbers and local names on a function.
+// Only the executable fields, constants and nested functions affect replay.
+func writeProgram(w io.Writer, fn *lua.FunctionProto) {
+	fmt.Fprintf(w, "%d %d %d %d %v %d %d\n", fn.NumUpvalues, fn.NumParameters, fn.IsVarArg,
+		fn.NumUsedRegisters, fn.Code, len(fn.Constants), len(fn.FunctionPrototypes))
+	for _, v := range fn.Constants {
+		fmt.Fprintf(w, "%T %#v\n", v, v)
+	}
+	for _, child := range fn.FunctionPrototypes {
+		writeProgram(w, child)
+	}
 }
 
 func compileFile(text []byte, path string) (*lua.FunctionProto, error) {
@@ -261,7 +287,7 @@ func compileFile(text []byte, path string) (*lua.FunctionProto, error) {
 
 // declarations evaluates Lua before the readers consume and discard the tables.
 // Tests inspect the same values the game sees, including computed fields.
-func (lib *library) declarations() (*interpreter, error) {
+func (lib *Catalog) declarations() (*interpreter, error) {
 	in := &interpreter{
 		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, fragments: map[FragmentID]Fragment{},
 			rules: map[string][]rowDeed{}, delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}},
@@ -282,7 +308,7 @@ func (lib *library) declarations() (*interpreter, error) {
 }
 
 // interpreter starts another copy of Lua, and runs every file in it.
-func (lib *library) interpreter() (*interpreter, error) {
+func (lib *Catalog) interpreter() (*interpreter, error) {
 	in, err := lib.declarations()
 	if err != nil {
 		return nil, err
@@ -425,7 +451,6 @@ func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 // the files can be in any order. The classes go first, because that's what puts each
 // card in your deck, or lets you earn it.
 func (in *interpreter) check() error {
-	in.observeHooks()
 	return checkEach([]func() error{
 		checkList(in, "effect", in.effects, func(e Effect) string { return string(e.ID) }, in.checkEffectRule),
 		in.checkClasses, checkByID(in, "fragment", in.fragments, in.checkFragment),
@@ -459,16 +484,32 @@ func checkByID[ID ~string, T any](in *interpreter, kind string, all map[ID]T, ch
 	return checkList(in, kind, every(all), func(id ID) string { return string(id) }, func(id ID) error { return check(all[id]) })
 }
 
-// Index optional reactions once at load time instead of walking auras on every hit.
-func (in *interpreter) observeHooks() {
-	in.observed = map[When]bool{}
+// Index every Lua hook by moment and aura. The index skips unrelated parts,
+// while the fight still determines grant order and which copies are active.
+func (in *content) observeHooks() {
+	in.listeners = make(map[When]map[AuraID][]reaction)
 	for _, a := range in.auras {
-		for _, p := range a.parts {
-			for w := range p.on {
-				in.observed[w] = true
-			}
+		for i := range a.parts {
+			in.indexPart(reaction{aura: &a, part: &a.parts[i]})
 		}
 	}
+}
+
+func (in *content) indexPart(r reaction) {
+	for w := range r.part.on {
+		in.listen(w, r)
+	}
+	for w := range r.part.asks {
+		in.listen(w, r)
+	}
+}
+
+func (in *content) listen(w When, r reaction) {
+	if in.listeners[w] == nil {
+		in.listeners[w] = make(map[AuraID][]reaction)
+	}
+	id := r.aura.ID
+	in.listeners[w][id] = append(in.listeners[w][id], r)
 }
 
 // wrong is a problem with one definition, and where to find it.

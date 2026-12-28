@@ -333,7 +333,7 @@ func (v *delver) gainImbueSlots(n int) {
 func (v *delver) sleep() {
 	v.emit(Event{Kind: Rested})
 	for _, id := range v.forget(atRest) {
-		v.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
+		v.emit(Event{Kind: AuraEnded, Aura: id, Text: id.Kind().Name})
 	}
 }
 

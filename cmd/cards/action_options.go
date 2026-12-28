@@ -56,26 +56,30 @@ func optionLua(options map[string]any) (string, error) {
 
 // Recognize native strength and event-size arguments without evaluating
 // arbitrary identifiers. An untouched draft keeps the original spelling.
-func (d *deed) readArguments(args []ast.Expr) bool {
+func (d *deed) readArguments(w deedWay, args []ast.Expr) bool {
 	options := map[string]any{}
-	if t := lastSettings(args); t != nil {
-		if !readSettings(t, options) {
-			return false
+	args, ok := readSettings(args, options)
+	if !ok {
+		return false
+	}
+	for i, a := range args {
+		arg := w.param(i)
+		value := argument(a, options, arg.Scale)
+		// Lua accepts a damage type directly after damage. Keep the type
+		// in its own field even when the hit count was left out.
+		if _, text := value.(string); text && arg.Key == "times" {
+			d.Args = append(d.Args, 1.0)
 		}
-		args = args[:len(args)-1]
+		d.Args = append(d.Args, value)
 	}
-	for _, a := range args {
-		d.Args = append(d.Args, argument(a, options))
-	}
-	d.expandHitCount()
 	if len(options) > 0 {
 		d.Args = append(d.Args, options)
 	}
 	return true
 }
 
-func argument(a ast.Expr, options map[string]any) any {
-	if id, ok := a.(*ast.IdentExpr); ok && options["value"] == nil {
+func argument(a ast.Expr, options map[string]any, scalable bool) any {
+	if id, ok := a.(*ast.IdentExpr); ok && scalable && options["value"] == nil {
 		basis := map[string]string{"n": "strength", "size": "size"}[id.Value]
 		if basis != "" {
 			options["value"] = basis
@@ -85,40 +89,25 @@ func argument(a ast.Expr, options map[string]any) any {
 	return literal(a)
 }
 
-// A damage type may follow the damage directly in older definitions.
-func (d *deed) expandHitCount() {
-	if !slices.Contains([]string{"damage", "damage_ranks", "damage_all", "sweep"}, d.Name) {
-		return
-	}
-	n := len(d.Args)
-	if n == 2 || d.Name == "damage_ranks" && n == 4 {
-		if _, ok := d.Args[n-1].(string); ok {
-			d.Args = slices.Insert(d.Args, n-1, any(1.0))
-		}
-	}
-}
-
-func lastSettings(args []ast.Expr) *ast.TableExpr {
+// Only a final literal table contains options. Leave all other expressions
+// for positional validation, which rejects values the form cannot represent.
+func readSettings(args []ast.Expr, out map[string]any) ([]ast.Expr, bool) {
 	if len(args) == 0 {
-		return nil
+		return args, true
 	}
-	t, _ := args[len(args)-1].(*ast.TableExpr)
-	return t
-}
-
-func readSettings(t *ast.TableExpr, out map[string]any) bool {
+	t, ok := args[len(args)-1].(*ast.TableExpr)
+	if !ok {
+		return args, true
+	}
 	for _, f := range t.Fields {
 		key, ok := f.Key.(*ast.StringExpr)
-		if !ok || out[key.Value] != nil {
-			return false
-		}
 		v := settingValue(f.Value)
-		if v == nil {
-			return false
+		if !ok || out[key.Value] != nil || v == nil {
+			return nil, false
 		}
 		out[key.Value] = v
 	}
-	return true
+	return args[:len(args)-1], true
 }
 
 func settingValue(e ast.Expr) any {

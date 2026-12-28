@@ -88,7 +88,9 @@ Find the first move where the result changed. If the rule changed on purpose, pl
 
 [Session](../session/session.go) handles recording and saving. The terminal and graphics share the same [view](../player/view.go) and [route preview](../player/stair.go). [Privacy tests](../player/knowledge_test.go) check that the draw order stays hidden and scouting leaves play unchanged.
 
-Each client keeps a separate save. Replaying a file leaves that save alone. Changes to Lua files in `assets/content/` can invalidate a [saved fight](../sim/save_test.go). Keep visual changes in [assets/look](../assets/look/).
+[Predictions](../sim/forecast.go) resolve the same command as live combat on a copy with hidden piles removed. The player sees damage and reactions before the enemy turn, then the projected outcome of any forced turn. The [client](../cmd/game/events.go) schedules animation and sound from those combat events. Playing normally and skipping drain the same [timeline](../cmd/game/timeline.go).
+
+Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/save_test.go) replays accepted commands against the compiled Lua program. Changing that program can invalidate the save. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
 
 ## Shipping the game [Decided]
 

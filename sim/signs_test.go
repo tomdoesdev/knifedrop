@@ -24,7 +24,7 @@ func numbers(lines []Signs) map[string]bool {
 	seen := map[string]bool{}
 	for _, s := range slices.Concat(lines...) {
 		if s.Coin {
-			maps.Copy(seen, numbers(AuraID(s.Means).Kind().signs(loaded, 1, theyHave)))
+			maps.Copy(seen, numbers(AuraID(s.Means).Kind().signs(&loaded.content, 1, theyHave)))
 		}
 		for _, n := range []int{s.N, -s.N, s.Times, s.Turns} {
 			seen[strconv.Itoa(n)] = true
@@ -83,7 +83,7 @@ func TestOneCardNeedsNoNumber(t *testing.T) {
 func TestEverythingHasSigns(t *testing.T) {
 	silent := map[string]bool{}
 	for id, a := range loaded.auras {
-		silent["the aura "+string(id)] = len(a.signs(loaded, 1, theyHave)) == 0
+		silent["the aura "+string(id)] = len(a.signs(&loaded.content, 1, theyHave)) == 0
 	}
 	for _, k := range DelveCards() {
 		silent["the board's "+string(k.ID)] = len((&DelveCard{ID: k.ID, Level: 1}).Signs()) == 0
@@ -116,7 +116,7 @@ func TestSignsAreKnown(t *testing.T) {
 		all = append(all, c.Signs...)
 	}
 	for _, id := range slices.Collect(maps.Keys(loaded.auras)) {
-		all = append(all, id.Kind().signs(loaded, 1, theyHave)...)
+		all = append(all, id.Kind().signs(&loaded.content, 1, theyHave)...)
 	}
 	for _, s := range slices.Concat(all...) {
 		check.ErrorIf(t, !s.known(), "nobody knows what %q means", s.Means)

@@ -10,6 +10,10 @@ export function titleOf(kinds, name) {
   return ways.length > 1 ? `${label}: ${wayOf(kinds, name).label.toLowerCase()}` : label;
 }
 
+// Parameter names are stable across variants. Keep wording local so a
+// label change cannot discard values when switching targets.
+export const argLabel = ({key}) => key[0].toUpperCase() + key.slice(1).replaceAll("_", " ");
+
 // starts are the smallest numbers, and an aura that has a price.
 const starts = { card: "", aura: "vulnerability", number: 1, rank: 1 };
 
@@ -20,8 +24,8 @@ export function inWay(kinds, deed, name) {
   const from = wayOf(kinds, deed.name).args;
   const to = wayOf(kinds, name);
   const fresh = newDeed(to).args;
-  return tidy({ name, args: to.args.map(({ label }, i) => {
-    const at = from.findIndex((arg) => arg.label === label);
+  return tidy({ name, args: to.args.map(({ key }, i) => {
+    const at = from.findIndex((arg) => arg.key === key);
     return (at < 0 ? fresh[i] : parametersOf(deed)[at]) ?? null;
   }) });
 }
@@ -58,8 +62,8 @@ export function ranksIn(kinds, deed) {
   return last === first + 1 ? `ranks ${first} and ${last}` : `ranks ${first} to ${last}`;
 }
 
-// argOf is what's in the first box of one sort.
-export const argOf = (kinds, deed, sort) => parametersOf(deed)[wayOf(kinds, deed.name).args.findIndex((arg) => arg.kind === sort)];
+// Select a specific parameter, or the first value of a kind.
+export const argOf = (kinds, deed, sort) => parametersOf(deed)[wayOf(kinds, deed.name).args.findIndex((arg) => arg.key === sort || arg.kind === sort)];
 
 // upToDate is for unsaved work from before you could choose the ranks.
 const before = { wide_swing: ["damage_ranks", 1, 2], burn_front: ["apply_ranks", 1, 3] };

@@ -23,7 +23,7 @@ func TestEquipmentPreviews(t *testing.T) {
 func checkPreview(t *testing.T, f *Fight, c Card, at Rank, want int) {
 	t.Helper()
 	for range 2 {
-		if got := f.Forecast(c, at)[at]; got != want {
+		if got := f.forecastLosses(c, at)[at]; got != want {
 			t.Fatalf("%s preview dealt %d, want %d", c.ID, got, want)
 		}
 	}

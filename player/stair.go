@@ -60,7 +60,7 @@ func (v *Row) showStair(r *sim.Run) {
 func (v *Row) showForks(r *sim.Run) {
 	d, s := r.Delve, r.Delve.Stair
 	for _, cmd := range r.Legal() {
-		if cmd.Kind >= sim.SelectSlot && cmd.Kind <= sim.ForceSlot {
+		if cmd.Kind.PicksSlot() {
 			v.Stair.Actions = append(v.Stair.Actions, cmd)
 		}
 	}

@@ -117,7 +117,7 @@ var ruleFacts, factReaders = func() ([]string, map[string]factReader) {
 	for _, kind := range []DamageType{Physical, Fire, Poison} {
 		readers[string(kind)] = func(_ *Fight, m moment) int { return oneIf(m.damage == kind) }
 	}
-	readers["repeat"] = func(f *Fight, _ moment) int { return oneIf(f.history.repeated) }
+	readers["repeat"] = func(f *Fight, _ moment) int { return oneIf(f.repeated) }
 	readers["blow_number"] = func(f *Fight, _ moment) int { return f.history.blows + 1 }
 	readers["health_before"] = func(_ *Fight, m moment) int { return m.before }
 	readers["health_after"] = func(_ *Fight, m moment) int { return max(0, m.before-m.size) }

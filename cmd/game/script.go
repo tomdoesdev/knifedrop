@@ -48,6 +48,9 @@ func newScript(text string) *script {
 	return s
 }
 
+// A requested frame stays pending until Draw has saved it.
+func (s *script) capturing() bool { return s != nil && s.shot != "" }
+
 // next is what the mouse and keyboard do now. It finishes the game when it runs out.
 func (s *script) next(a *app) (input, error) {
 	still := input{x: s.x, y: s.y}
@@ -56,7 +59,7 @@ func (s *script) next(a *app) (input, error) {
 		s.queue = s.queue[1:]
 		return in, nil
 	}
-	if a.now < s.until || s.shot != "" || s.watching && (a.next != nil || a.fade != nil) {
+	if a.now < s.until || s.watching && (a.next != nil || a.fade != nil) {
 		return still, nil
 	}
 	if len(s.steps) == 0 {

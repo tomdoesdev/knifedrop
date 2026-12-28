@@ -172,9 +172,9 @@ func (f *Fight) extra(who Subject, s Stat) int {
 // came from.
 func (f *Fight) as(from source, do func()) {
 	was := f.source
+	defer func() { f.source = was }()
 	f.source = from
 	do()
-	f.source = was
 }
 
 // SetAura gives someone an aura they start the fight with, so nothing reacts.
@@ -297,7 +297,7 @@ func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 	f.put(who, id, f.source, stacks, t)
 	say()
 	if !already {
-		f.react(who, a, onApplied, moment{stacks: f.Stacks(who, id)})
+		f.react(who, id, onApplied, moment{stacks: f.Stacks(who, id)})
 	}
 	f.dropGuard(who)
 	if a.listens(beforeHurting) && who != You {
@@ -393,16 +393,16 @@ func (f *Fight) beforeRemoved(why ending, gone func(grant) bool) map[heldAura]mo
 }
 
 func (f *Fight) aboutToGo(h heldAura, m moment) {
-	f.react(h.who, h.id.Kind(), beforeRemoved, m)
+	f.react(h.who, h.id, beforeRemoved, m)
 	if m.why == ranOut {
-		f.react(h.who, h.id.Kind(), onTimeUp, m)
+		f.react(h.who, h.id, onTimeUp, m)
 	}
 }
 
 func (f *Fight) hasGone(h heldAura, m moment) {
-	f.react(h.who, h.id.Kind(), afterRemoved, m)
+	f.react(h.who, h.id, afterRemoved, m)
 	if m.why == giverDied {
-		f.react(h.who, h.id.Kind(), onGiverDied, m)
+		f.react(h.who, h.id, onGiverDied, m)
 	}
 }
 
@@ -449,12 +449,12 @@ func (f *Fight) aurasPass() {
 // aurasAct does whatever someone's auras do each turn, and says whether that
 // ended the fight.
 func (f *Fight) aurasAct(who Subject) bool {
-	for _, a := range f.Auras(who) {
-		stacks := f.Stacks(who, a.ID)
+	for _, id := range f.activeAuras(who) {
+		stacks := f.Stacks(who, id)
 		if stacks == 0 {
 			continue // something else has ended it
 		}
-		f.react(who, a.Aura, onTurn, moment{stacks: stacks})
+		f.react(who, id, onTurn, moment{stacks: stacks})
 		if f.settle() {
 			return true
 		}

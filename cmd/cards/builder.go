@@ -235,6 +235,7 @@ func (b *builder) judge(id, lua, file string, files fs.FS, changes []newPrice) (
 	if err != nil {
 		return nil, err
 	}
+	defer sim.Current().Activate()
 	prices, err := b.load(files, priceFile)
 	if err != nil {
 		return &attempt{Lua: lua, File: file, Problem: err.Error()}, nil

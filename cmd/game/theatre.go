@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"math"
 	"math/rand/v2"
 	"slices"
@@ -16,13 +15,7 @@ type theatre struct {
 	people  map[sim.Subject]*actor
 	signsAt map[sim.Subject]float64 // how high each plan's hanging
 
-	beats  []beat
-	clock  float64 // how far through them it is
-	ends   float64
-	cursor float64 // where the next one goes
-
-	rest    []sim.Event // what happens after whatever's being worked out
-	swing   swing
+	timeline
 	camera  camera
 	remains []remains // of whoever's been torn apart in this fight
 	flares  []flare
@@ -34,15 +27,8 @@ type theatre struct {
 	flash   float64
 	snapped map[sim.Subject]float64 // when someone's plan was broken
 
-	aimed    sim.Rank // where the last thing you did was aimed
 	trouble  string
 	troubled float64
-}
-
-// beat is one moment of what's being played back.
-type beat struct {
-	at float64
-	do func()
 }
 
 // float is signs that rise up from where something happened.
@@ -182,70 +168,13 @@ func hasSign(line sim.Signs, means string) bool {
 	return slices.ContainsFunc(line, func(s sim.Sign) bool { return s.Means == means })
 }
 
-// Playing things back.
-
-// then adds something to do at this point, and wait moves the point along.
-func (t *theatre) then(do func()) { t.beats = append(t.beats, beat{t.cursor, do}) }
-func (t *theatre) wait(ms float64) {
-	t.cursor += ms
-	t.ends = max(t.ends, t.cursor)
-}
-
-// later is for something that happens after a while, without holding anything up.
-func (t *theatre) later(ms float64, do func()) {
-	t.beats = append(t.beats, beat{t.cursor + ms, do})
-	t.ends = max(t.ends, t.cursor+ms)
-}
-
-// direct turns what happened into what you'll see. The rules have already finished.
-func (a *app) direct(events []sim.Event) {
-	a.beats, a.clock, a.ends, a.cursor = nil, 0, 0, 0
-	a.swing = swing{}
-	for i, e := range events {
-		a.rest = events[i+1:]
-		a.again(e, a.rest)
-		a.show(e)
-	}
-	a.rest = nil
-	slices.SortStableFunc(a.beats, func(x, y beat) int { return cmp.Compare(x.at, y.at) })
-}
-
-// show is what you'll see and hear of one thing.
-func (a *app) show(e sim.Event) {
-	action := playback[e.Kind]
-	if action.sound != nil {
-		a.then(func() { action.sound(a, e) })
-	}
-	if action.show != nil {
-		action.show(a, e)
-	}
-}
-
 // rolling does whatever's due.
 func (a *app) rolling() {
 	if a.next == nil || a.fade != nil && a.fade.change != nil {
 		return
 	}
-	a.due()
-	if a.clock >= a.ends {
+	if a.advance(a.dt) {
 		a.arrive()
-	}
-}
-
-// due does whatever it's time for.
-func (a *app) due() {
-	a.clock += a.dt
-	a.playUntil(a.clock)
-}
-
-// Skipping drains the same queue without changing the animation clock.
-func (a *app) playOut() { a.playUntil(math.Inf(1)) }
-
-func (a *app) playUntil(until float64) {
-	for len(a.beats) > 0 && a.beats[0].at <= until {
-		do := a.beats[0].do
-		a.beats = a.beats[1:]
-		do()
 	}
 }
 
@@ -358,8 +287,6 @@ func (a *app) tell(events []sim.Event) {
 	if a.where() == "fight" {
 		return
 	}
-	for _, e := range events {
-		a.show(e)
-	}
+	a.timeline = a.planEvents(events)
 	a.hurry()
 }

@@ -1,7 +1,7 @@
 // Cards and fragments use the same deeds. Their editors own different drafts,
 // so each passes an edit callback for just its list of actions.
 import { optionsFor, actionWords, hasAim } from "./action-fields.js";
-import { argOf, parametersOf, settingsOf, inWay, kindOf, newDeed, ranks, ranksIn, setArg, titleOf, wayOf } from "./deeds.js";
+import { argLabel, argOf, parametersOf, settingsOf, inWay, kindOf, newDeed, ranks, ranksIn, setArg, titleOf, wayOf } from "./deeds.js";
 import { movementFields, movementWords } from "./movement.js";
 import { waysHelp } from "./hints.js";
 import { make } from "./make.js";
@@ -62,11 +62,12 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
       };
       if (arg.kind === "card") return picker("Card", forms.cards(), value, v => edit(rows => set(rows,v)));
       if (arg.kind === "damage_type") return choice("Damage type", [["","Physical","Ordinary damage."],["fire","Fire","Triggers fire reactions."],["poison","Poison","Triggers poison reactions."],["true","True","Ignores damage reduction."]], value === "physical" ? "" : value ?? "", v => edit(rows => set(rows,v || null)));
-      if (arg.kind === "rank") return redrawn(id, update => segments(arg.label, rankChoices, value, update), set);
-      if (arg.kind === "aura") return picker(arg.label, forms.auraChoices(), value, v => edit(rows => set(rows, v), false));
+      if (arg.kind === "rank") return redrawn(id, update => segments(argLabel(arg), rankChoices, value, update), set);
+      if (arg.kind === "aura") return picker(argLabel(arg), forms.auraChoices(), value, v => edit(rows => set(rows, v), false));
       if (arg.kind === "term") return choice("Lasts", forms.termChoices(value), value ?? "",
         v => edit(rows => set(rows, /^\d+$/.test(v) ? Number(v) : v || null), false));
-      return amount(settingsOf(deed)?.value && arg.label !== "Times" ? {...arg,label:"Multiply by"} : arg, value, id, (v, typing) => edit(rows => set(rows, v), false, typing ? id : ""));
+      const label = settingsOf(deed)?.value && arg.scale ? "Multiply by" : argLabel(arg);
+      return amount(label, arg.optional, value, id, (v, typing) => edit(rows => set(rows, v), false, typing ? id : ""));
     });
     return make("div", {class:"action-fields"}, make("div", { class: "parameters" }, way, ...args, ...controls.extra), controls.calc);
   }
@@ -103,11 +104,11 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
 
 // Unset optional arguments use the game default. Presets are shortcuts,
 // leaving every integer available to type directly.
-function amount(arg, value, id, update) {
+function amount(label, optional, value, id, update) {
   const input = make("input", { id, type: "number", min: 0, step: 1, value: value ?? "",
-    placeholder: arg.optional ? "1" : undefined,
+    placeholder: optional ? "1" : undefined,
     oninput: e => update(e.target.value === "" ? null : Number(e.target.value), true) });
-  const button = make("button", { type: "button", "aria-label": arg.label + " presets" }, "▾");
+  const button = make("button", { type: "button", "aria-label": label + " presets" }, "▾");
   const panel = make("div", { popover: "auto", class: "amount-presets" });
   button.popoverTargetElement = panel;
   panel.addEventListener("toggle", e => { if (e.newState === "open") place(panel, button); });
@@ -119,5 +120,5 @@ function amount(arg, value, id, update) {
       update(n, false);
     } }, n));
   }
-  return make("div", { class: "box" }, make("label", { for: id }, arg.label), make("div", { class: "amount-input" }, input, button, panel));
+  return make("div", { class: "box" }, make("label", { for: id }, label), make("div", { class: "amount-input" }, input, button, panel));
 }

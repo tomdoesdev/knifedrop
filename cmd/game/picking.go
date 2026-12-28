@@ -21,14 +21,12 @@ type picking struct {
 	aiming     int          // which target you're on, while you're aiming with the keyboard
 	keyed      bool         // you are, so it doesn't matter where the mouse was left
 
-	lifted   int // the card that's being played
 	struck   sim.Rank
 	struckAt float64
 }
 
 // letGo puts down whatever you're holding.
 func (a *app) letGo() {
-	a.lifted = pick(a.from == "hand", a.which, -1)
 	a.from, a.which, a.giving, a.way, a.found, a.aiming, a.keyed = "", 0, nil, nil, nil, 0, false
 	a.carrying = 0
 }

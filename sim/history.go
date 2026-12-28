@@ -58,7 +58,6 @@ type combatHistory struct {
 	interrupted        bool
 	plays              playHistory
 	blows              int
-	repeated           bool
 	pending            []delivery
 	trace              *[]RuleStep
 }
@@ -129,13 +128,13 @@ func (f *Fight) lostHealth(who Subject, before, amount int, kind DamageType, fro
 	if who == You {
 		when = onHealthLoss
 	}
-	if !loaded.observed[when] {
+	if len(loaded.listeners[when]) == 0 {
 		return func() {}
 	}
 	m := f.about(who, n)
 	m.damage, m.fromAura = kind, fromAura
 	m.before = before
-	return func() { f.notify(when, m) }
+	return func() { f.happens(You, when, m) }
 }
 
 func (t *TurnFacts) lose(who Subject, n int, fromAura bool) {
@@ -150,11 +149,4 @@ func (t *TurnFacts) lose(who Subject, n int, fromAura bool) {
 		t.targets = make(map[Subject]int)
 	}
 	t.targets[who] += n
-}
-
-// notify avoids scanning every aura for events the loaded content never uses.
-func (f *Fight) notify(when When, m moment) {
-	if loaded.observed[when] {
-		f.happens(You, when, m)
-	}
 }

@@ -56,20 +56,16 @@ func (a *app) breakOut() {
 	}
 	you := a.prisoners[i]
 	a.escape = escape{stranger: a.newActor("stranger", strangerFrom, 0), you: you, way: pick(you.x < gateX, 1.0, -1), since: a.now}
-	a.beats, a.clock, a.ends, a.cursor = nil, 0, 0, 0
+	var p sequence
 	takes := a.kit.look.Escape()
 
-	a.then(func() { a.strolls(strangerFrom, strangerAt, takes.Arrives); a.hear("steps") })
-	a.wait(takes.Arrives)
-	a.then(func() { a.escape.stranger.settle("idle", a.now); a.does("cast", "unlock") })
-	a.wait(takes.Unlocks)
-	a.then(a.letOut)
-	a.wait(takes.Opens)
-	a.then(func() { a.strolls(strangerAt, strangerBy, takes.Waits); a.does("strike", "") })
-	a.wait(takes.Waits)
-	a.then(a.makeARun)
-	a.wait((math.Abs(gateX-you.x) + outOfSight) / takes.Speed)
-	a.wait(takes.Lingers)
+	p.step(takes.Arrives, func() { a.strolls(strangerFrom, strangerAt, takes.Arrives); a.hear("steps") })
+	p.step(takes.Unlocks, func() { a.escape.stranger.settle("idle", a.now); a.does("cast", "unlock") })
+	p.step(takes.Opens, a.letOut)
+	p.step(takes.Waits, func() { a.strolls(strangerAt, strangerBy, takes.Waits); a.does("strike", "") })
+	p.step((math.Abs(gateX-you.x)+outOfSight)/takes.Speed, a.makeARun)
+	p.wait(takes.Lingers)
+	a.timeline = p.finish()
 }
 
 func (a *app) strolls(from, to, takes float64) {
@@ -107,11 +103,11 @@ func (a *app) moveEscape() {
 	if !a.escaping() {
 		return
 	}
-	a.due()
+	done := a.advance(a.dt)
 	e := &a.escape
 	e.stranger.move(a.now, a.dt, false)
 	e.stranger.x = e.stroll.at(a.now)
-	if a.clock >= a.ends {
+	if done {
 		a.leaveCell()
 	}
 }

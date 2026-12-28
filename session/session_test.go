@@ -309,13 +309,13 @@ func TestDebugCardsStayOutOfTheGame(t *testing.T) {
 	mustLoad(t, os.WriteFile(real, []byte(`{"play":"a"}`), 0o644))
 	mustLoad(t, os.WriteFile(debug, []byte(`{"play":"debug_hit"}`), 0o644))
 	mustLoad(t, LoadContent())
-	version := sim.ContentVersion
+	version := sim.Current().Version()
 	for file, want := range map[string]bool{"": false, real: false, debug: true} {
 		mustLoad(t, LoadContentFor(file))
 		if got := slices.ContainsFunc(sim.EveryCard(), isDebug); got != want {
 			t.Errorf("%q: there are debug cards: %v", file, got)
 		}
-		if sim.ContentVersion != version {
+		if sim.Current().Version() != version {
 			t.Errorf("%q: debug cards shouldn't stop anyone's save from loading", file)
 		}
 	}

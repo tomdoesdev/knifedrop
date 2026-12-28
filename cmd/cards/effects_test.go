@@ -232,12 +232,16 @@ func TestTrialOpeningAndThreshold(t *testing.T) {
 // Both definitions are reloaded from the debug overlay before replay.
 func TestReusableStatus(t *testing.T) {
 	b := workshopCopy(t)
+	before := sim.Current()
 	r := experiment(shelfOf(t, b, "debug"))
 	r.Attach = attachment{"new_status", "", 2}
 	r.Status = statusDraft{Max: 3, Turns: 2, More: "starts_again", Role: "both"}
 	r.Draft.Rule.Value = "strength"
 	r.Draft.Rule.Times = 1
 	v := trialOf(t, b, r).Trial
+	if sim.Current() != before {
+		t.Fatal("the trial replaced the active catalog")
+	}
 	if v.Options[optionIndex(t, v, "Test tap")].Block != 2 {
 		t.Fatal("missing starting status")
 	}

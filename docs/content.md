@@ -123,7 +123,7 @@ Open **How it works** to check the calculation or **Edit wording** to write your
 
 Run `mise run cards-ui` to test the builder in a temporary project with Bun and Chrome. Outside macOS, set `CHROME` to the browser executable.
 
-To offer a new kind of action, add it to the [builder’s list](../cmd/cards/deeds.go).
+Define a new combat action in the [Lua registry](../sim/deeds.go) with its [argument and targeting rules](../sim/action_spec.go). To offer it in the builder, add its labels to the [builder’s list](../cmd/cards/deeds.go). The editor uses the same argument names, optional fields and scaling rules as the game. Run `mise run cards-ui` to check authoring against a temporary project.
 
 ### Deck builder
 

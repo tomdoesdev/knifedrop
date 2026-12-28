@@ -40,7 +40,7 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 	shape := sim.TheBoard()
 	return RunSetup{
 		Seed:    seed,
-		Content: sim.ContentVersion, Version: sim.RunVersion,
+		Content: sim.Current().Version(), Version: sim.RunVersion,
 		Bringing: Bringing{
 			Adventurer: c.Adventurer, Health: sim.StartingHealth,
 			Classes: Classes{Class: c.Adventurer.Kind().Class},

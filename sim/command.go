@@ -1,5 +1,7 @@
 package sim
 
+import "slices"
+
 type CommandKind int
 
 const (
@@ -36,6 +38,17 @@ const (
 	Cheating
 )
 
+// PicksSlot identifies the choices that can be replayed on a stair.
+func (k CommandKind) PicksSlot() bool {
+	return k == SelectSlot || k == ReplaceSlot || k == ForceSlot
+}
+
+// The command registry determines which inputs the fight can resolve.
+func (k CommandKind) combat() bool {
+	_, ok := fightCommands[k]
+	return ok
+}
+
 type Command struct {
 	Kind     CommandKind
 	Index    int        // which card in your hand, equipped item, or thing in the line, by its number
@@ -48,6 +61,25 @@ type Command struct {
 	Place    int        // where in the board, from 1
 	Give     []CardID   // spares to swap for what a stop is selling, instead of paying
 	Cheat    *Cheat     `json:",omitempty"` // for testing
+}
+
+// clone gives a command its own selections. The UI can reuse a draft as
+// soon as it submits it, and editing a save must never rewrite a live run.
+func (c Command) clone() Command {
+	c.Discard, c.Find, c.Give = slices.Clone(c.Discard), slices.Clone(c.Find), slices.Clone(c.Give)
+	if c.Cheat != nil {
+		c.Cheat = new(*c.Cheat)
+	}
+	return c
+}
+
+// Preserve an empty stair selection after undo, including its saved JSON shape.
+func cloneCommands(commands []Command) []Command {
+	out := slices.Clone(commands)
+	for i, c := range out {
+		out[i] = c.clone()
+	}
+	return out
 }
 
 // An operation pairs permission with execution. A preview runs only the

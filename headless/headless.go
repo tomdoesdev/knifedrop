@@ -65,7 +65,7 @@ func (p *Playing) line(text []byte) error {
 		}
 		err = p.step(l)
 	}
-	if err != nil && p.content != "" && p.content != sim.ContentVersion {
+	if err != nil && p.content != "" && p.content != sim.Current().Version() {
 		return fmt.Errorf("%w\n(the cards or enemies have changed since this was recorded, which could be why)", err)
 	}
 	return err

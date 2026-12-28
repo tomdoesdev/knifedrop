@@ -28,15 +28,15 @@ func (a *app) playing(id sim.CardID) look.Acting {
 func (a *app) clip(do look.Acting, n int) string { return a.kit.look.Clip(a.you().puppet, do.Move(n)) }
 
 // perform is you doing something that isn't an attack, and everyone it reaches.
-func (a *app) perform(do look.Acting, to []sim.Subject) {
+func (p *planner) perform(do look.Acting, to []sim.Subject) {
+	a := p.app
 	shows := a.kit.look.Shown(do, 0)
-	a.gesture(a.clip(do, 0))
-	a.then(func() { a.flareOn(shows.Self, sim.You) })
+	p.gesture(a.clip(do, 0), shows.Self)
 	if len(to) == 0 {
 		return
 	}
-	a.sends(shows.Between, sim.You, to...)
-	a.then(func() {
+	p.sends(shows.Between, sim.You, to...)
+	p.then(func() {
 		for _, who := range to {
 			a.flareOn(shows.Target, who)
 		}
@@ -45,8 +45,9 @@ func (a *app) perform(do look.Acting, to []sim.Subject) {
 
 // reached is every enemy that something you've just used does anything to. If it hurts them, that has
 // its own moment.
-func (a *app) reached(e sim.Event) (all []sim.Subject) {
-	for _, next := range a.rest {
+func (p *planner) reached(e sim.Event) (all []sim.Subject) {
+	a := p.app
+	for _, next := range p.rest {
 		if next.Kind == sim.CardPlayed || next.Kind == sim.ItemUsed {
 			break
 		}
@@ -65,14 +66,15 @@ func (a *app) reaches(card sim.Card, e sim.Event) bool {
 
 // attacks is an enemy doing what it'd planned, up to the moment it reaches you. It comes over to do it,
 // unless it can do that from where it is. It returns what that looks like on you.
-func (a *app) attacks(who sim.Subject) (target string) {
+func (p *planner) attacks(who sim.Subject) (target string) {
+	a := p.app
 	do := a.kit.look.Attacks("", false, false)
 	if foe := a.foe(who); foe != nil {
 		shoots := len(foe.Signs) > 0 && hasSign(foe.Signs[0], sim.SignShooting)
 		do = a.kit.look.Attacks(string(foe.ID), foe.Breaks > 0, shoots)
 	}
 	stays := a.kit.look.Movement(do.Move(0)).Stays
-	shows := a.acts(who, do, func(on *actor, lands float64) {
+	shows := p.acts(who, do, func(on *actor, lands float64) {
 		if !stays {
 			on.leap(youAt+reach, a.now, lands+100)
 		}
@@ -81,38 +83,39 @@ func (a *app) attacks(who sim.Subject) (target string) {
 		}
 		delete(a.signsAt, who) // whatever's next comes down from the ceiling
 	})
-	a.sends(shows.Between, who, sim.You)
+	p.sends(shows.Between, who, sim.You)
 	return shows.Target
 }
 
 // acts is an enemy doing something, up to the moment it lands. also is whatever else happens as it
 // starts.
-func (a *app) acts(who sim.Subject, do look.Acting, also func(on *actor, lands float64)) look.Shows {
+func (p *planner) acts(who sim.Subject, do look.Acting, also func(on *actor, lands float64)) look.Shows {
+	a := p.app
 	shows, on := a.kit.look.Shown(do, 0), a.people[who]
 	if on == nil {
 		return shows
 	}
 	clip := a.kit.look.Clip(on.puppet, do.Move(0))
 	lands := on.lands(clip)
-	a.then(func() {
+	p.step(lands, func() {
 		if on := a.people[who]; on != nil {
 			on.play(clip, a.now)
 			also(on, lands)
 		}
 	})
-	a.wait(lands)
-	a.then(func() { a.flareOn(shows.Self, who) })
+	p.then(func() { a.flareOn(shows.Self, who) })
 	return shows
 }
 
-// showPrepared is an enemy doing something that isn't an attack.
-func (a *app) showPrepared(e sim.Event) {
+// planPrepared is an enemy doing something that isn't an attack.
+func (p *planner) planPrepared(e sim.Event) {
+	a := p.app
 	do := a.kit.look.Prepares("")
 	if foe := a.foe(e.Who); foe != nil {
 		do = a.kit.look.Prepares(string(foe.ID))
 	}
-	a.acts(e.Who, do, func(*actor, float64) {})
-	a.wait(120)
+	p.acts(e.Who, do, func(*actor, float64) {})
+	p.wait(120)
 }
 
 // moment is something that looks the same whatever caused it.
@@ -123,17 +126,17 @@ func (a *app) moment(id string, who sim.Subject) {
 }
 
 // sends is something going from one person to others. Whatever's next waits for it to get there.
-func (a *app) sends(id string, from sim.Subject, to ...sim.Subject) {
+func (p *planner) sends(id string, from sim.Subject, to ...sim.Subject) {
+	a := p.app
 	effect, ok := a.kit.look.Effect(id)
 	if !ok || a.people[from] == nil {
 		return
 	}
-	a.then(func() {
+	p.step(effect.Lands, func() {
 		for _, who := range to {
 			a.flareTo(effect, from, who)
 		}
 	})
-	a.wait(effect.Lands)
 }
 
 // flareTo starts an effect that goes from one person to another, if they're both still here.

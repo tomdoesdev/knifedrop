@@ -330,9 +330,6 @@ func Record(r *sim.Run, c sim.Command) Line {
 	if c.Kind == sim.Cheating {
 		return recordCheat(r, *c.Cheat)
 	}
-	if c.Kind >= sim.WalkOn {
-		return recordDelve(r, c)
-	}
 	var f *sim.Fight
 	if r != nil {
 		f = r.Fight
@@ -353,8 +350,10 @@ func Record(r *sim.Run, c sim.Command) Line {
 		return Line{End: true}
 	case sim.ClearCard:
 		return Line{Clear: nameInHand(f.Hand, c.Index, nil), Discard: held(f, []int{c.Index}, c.Discard)}
+	case sim.PlayCard, sim.Activate:
+		return recordUse(f, c)
 	}
-	return recordUse(f, c)
+	return recordDelve(r, c)
 }
 
 // held names the cards you're giving up, which toGiveUp finds again.

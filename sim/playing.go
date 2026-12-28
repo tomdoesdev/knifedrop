@@ -38,12 +38,14 @@ func (f *Fight) play(c Command) {
 		return
 	}
 	card := takeOut(&f.Hand, c.Index)
-	f.emit(cardEvent(CardPlayed, card))
+	played := cardEvent(CardPlayed, card)
+	played.Target = c.Target
+	f.emit(played)
 	target := f.playedTarget(card, c.Target)
 	cost := f.Cost(card)
 	overexerted := f.overexerts(cost)
-	enemies := len(f.Enemies)
-	f.imbuing(card, func() { f.useUp(card, c, overexerted) })
+	f.tooFar = overexerted
+	f.imbuing(card, func() { f.useUp(card, c, target) })
 	f.putAway(card) // last, so a card that draws can't shuffle itself back in
 
 	f.Exertion += cost
@@ -54,16 +56,10 @@ func (f *Fight) play(c Command) {
 	if overexerted {
 		f.imbuing(card, f.pushTooFar)
 	}
-	if f.settle() { // you keep the Strain, even if this card won the fight
-		return
-	}
-	if !overexerted {
+	// Keep the Strain even if the card won the fight. Only an ordinary play advances chains.
+	if !f.settle() && !overexerted {
 		f.follow(card)
-		return
 	}
-	left := f.resting() // before you're winded, because they still count this turn
-	f.tireOut(len(f.Enemies) < enemies)
-	f.enemiesAct(left)
 }
 
 // A zero rank can also mean no choice was made. Such cards must break a
@@ -76,11 +72,11 @@ func (f *Fight) playedTarget(card Card, at Rank) Subject {
 }
 
 // useUp is everything that comes of playing a card, up to when it leaves your hand.
-func (f *Fight) useUp(card Card, c Command, overexerted bool) {
-	f.chosen, f.tooFar = c, overexerted
-	target := f.playedTarget(card, c.Target)
-	f.playFromHand(card, c.Target)
-	f.chosen = Command{}
+func (f *Fight) useUp(card Card, c Command, target Subject) {
+	f.playFromHand(card, c)
+	if f.Kind(card).attack() {
+		f.attacked() // charge footwork only once, even for a repeated sweep
+	}
 	if do := card.Kind().onPlay; do != nil {
 		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 	}
@@ -112,57 +108,74 @@ func (f *Fight) putAway(card Card) {
 	f.Discard = append(f.Discard, card)
 }
 
-// playFromHand charges footwork once per attack card, even when it hits several
-// times. Bar previews need the same charge. Items and abilities bypass it.
-func (f *Fight) playFromHand(card Card, target Rank) {
-	f.carryOut(card, target)
-	if f.Kind(card).attack() {
-		f.attacked()
+// attackContext lives for one play, including repeats and nested reactions.
+// A sweep reaches several enemies in one swing. Reaching one again starts the next.
+type attackContext struct {
+	chosen     Command // selections are meaningful only during this play
+	repeated   bool
+	using      Card
+	bonus      Sum // bonus for the current damage source
+	usingBonus Sum // restored for direct hits inside a reaction
+	scaling    Sum
+	swinging   bool // a direct hit, eligible for the attacker's bonuses
+	swing      int
+	struck     []Subject
+}
+
+// impact labels direct blows at the point of contact, even when a shield
+// stops one. Reactions between blows never advance the card's animation.
+func (f *Fight) impact(who Subject, e Event) {
+	if who != You && f.swinging && f.using.ID != "" {
+		if len(f.struck) == 0 || slices.Contains(f.struck, who) {
+			f.swing++
+			f.struck = f.struck[:0]
+		}
+		f.struck = append(f.struck, who)
+		e.Swing, e.Card = f.swing, f.using
 	}
+	f.tell(who, e)
 }
 
-// Repeats checks the active auras, including the card’s own. Overexertion
-// already doubles its own card and never stacks with this effect.
-func (f *Fight) Repeats(card Card) (repeats bool) {
+// RepeatSource uses the same Lua answers as play, including the card's
+// temporary effects. Overexertion already doubles the card on its own.
+func (f *Fight) RepeatSource(card Card) (why string) {
 	f.imbuing(card, func() {
-		repeats = f.Kind(card).attack() && f.asks(You, beforeRepeat, moment{candidate: card}).total() > 0
+		if !f.WouldOverexert(card) {
+			why = f.repeatSource(card)
+		}
 	})
-	return repeats
+	return why
 }
 
-// carryOut does what a card or item says.
-func (f *Fight) carryOut(card Card, target Rank) {
-	f.imbuing(card, func() { f.carryOutNow(card, target) })
+func (f *Fight) repeatSource(card Card) string {
+	if k := f.Kind(card); k.Item() || !k.attack() {
+		return ""
+	}
+	answers := f.asks(You, beforeRepeat, moment{candidate: card})
+	if answers.total() > 0 {
+		return answers.names()
+	}
+	return ""
 }
 
-func (f *Fight) carryOutNow(card Card, target Rank) {
+// playFromHand scopes choices and damage bonuses to the play. Its temporary
+// auras are already active and stay in force through the on-play hooks.
+func (f *Fight) playFromHand(card Card, c Command) {
+	parent := f.attackContext
+	defer func() { f.attackContext = parent }()
 	f.history.blows = 0
-	f.using, f.usingBonus, f.swinging = card, f.attackBonus(card), f.Kind(card).attack()
+	f.attackContext = attackContext{using: card, chosen: c, usingBonus: f.attackBonus(card), swinging: f.Kind(card).attack()}
 	f.scaling, f.movedBefore = f.attackScaling(card), len(f.moved)
 	f.bonus = f.usingBonus
 	f.as(source{name: string(card.ID)}, func() {
-		switch {
-		case card.Kind().Item():
-			f.perform(card, target)
-		case f.WouldOverexert(card):
-			f.playTwice(card, target, "You overexert yourself", f.performAgain)
-		case f.Repeats(card):
-			f.playTwice(card, target, f.repeatReason(), f.perform)
-		default:
-			f.perform(card, target)
+		if f.tooFar {
+			f.playTwice(card, c.Target, "overexertion", f.performAgain)
+		} else if why := f.repeatSource(card); why != "" {
+			f.playTwice(card, c.Target, why, f.perform)
+		} else {
+			f.perform(card, c.Target)
 		}
 	})
-	f.using, f.usingBonus, f.bonus, f.scaling, f.swinging = Card{}, nil, nil, nil, false
-}
-
-// Designer-authored repeats need not have been earned by dodging.
-func (f *Fight) repeatReason() string {
-	for _, g := range f.grants {
-		if g.on == You && slices.ContainsFunc(g.aura.Kind().parts, func(p part) bool { return p.rule != nil && p.rule.When == beforeRepeat }) {
-			return "The attack repeats"
-		}
-	}
-	return "An attack missed you"
 }
 
 // playTwice is mostly the reward for giving a card everything you have left. The second
@@ -177,9 +190,8 @@ func (f *Fight) playTwice(card Card, target Rank, why string, again func(Card, R
 		target = f.Enemies[i].At
 	}
 	said := len(f.events)
-	f.history.repeated = true
+	f.repeated = true
 	again(card, target)
-	f.history.repeated = false
 	if len(f.events) > said { // otherwise there was nobody left to hit
 		e := cardEvent(PlayedAgain, card)
 		e.Text = why

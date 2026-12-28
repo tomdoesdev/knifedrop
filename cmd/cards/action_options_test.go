@@ -132,3 +132,23 @@ func TestFreshStatusTrial(t *testing.T) {
 		t.Fatal("lost the removal hook")
 	}
 }
+
+// Short Lua calls must put each value into the right control, even when
+// a range precedes the amount or an options table follows it.
+func TestActionArguments(t *testing.T) {
+	for original, want := range map[string]string{
+		`damage_ranks(1, 3, 6, "fire")`:  `damage_ranks(1, 3, 6, 1, "fire")`,
+		`hurt(2, "fire")`:                `hurt(2, "fire")`,
+		`swap(2, "allow_immobilized")`:   `swap(2, "allow_immobilized")`,
+		`apply("a", { target = "hit" })`: `apply("a", { target = "hit" })`,
+		`apply_ranks(1, 2, "a", n, 3)`:   `apply_ranks(1, 2, "a", 1, 3, { value = "strength" })`,
+	} {
+		list, err := deedsIn("{" + original + "}")
+		if err != nil {
+			t.Fatal(original, err)
+		}
+		if got, err := list[0].lua(); err != nil || got != want {
+			t.Errorf("%s became %s, want %s (%v)", original, got, want, err)
+		}
+	}
+}

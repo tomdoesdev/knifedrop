@@ -2,11 +2,6 @@ package sim
 
 import "slices"
 
-// flatFooted is only for telling the player that you've lost Fleet Footwork. It's not having
-// anything to dodge with that stops you. It's the only effect that Go looks for by name. No
-// effect in the game dodges now, so only the debug ones have it.
-const flatFooted EffectID = "flat_footed"
-
 // Kind is what a card is in this fight. It could be cheaper than usual, and with Bad habits, the
 // ones that only get in your way can be thrown at someone.
 func (f *Fight) Kind(card Card) CardKind {
@@ -85,9 +80,9 @@ func (f *Fight) hitAs(target Rank, n int, t DamageType) {
 // you hitting anyone yourself.
 func (f *Fight) withBonus(n Sum, do func()) {
 	bonus, swinging := f.bonus, f.swinging
+	defer func() { f.bonus, f.swinging = bonus, swinging }()
 	f.bonus, f.swinging = n, false
 	do()
-	f.bonus, f.swinging = bonus, swinging
 }
 
 // drawSoon draws some cards. If it isn't your turn, you get them when it is, so they can't

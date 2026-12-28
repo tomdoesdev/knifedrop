@@ -65,7 +65,7 @@ func (in *interpreter) worn(g *Equipment) (string, []Signs) {
 }
 
 // stepDeed moves exactly one rank. Ordinary push and drag have different ranges.
-func stepDeed(step Rank, text, sign string) func(*given) deed {
+func stepDeed(step Rank, text, sign string) *deedBuilder {
 	how := EnemyDragged
 	if step > 0 {
 		how = EnemyPushed

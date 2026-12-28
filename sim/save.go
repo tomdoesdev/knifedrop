@@ -34,7 +34,7 @@ type Save struct {
 // snapshot is the run between fights. It shares nothing with the real one.
 func (r *Run) snapshot() *Save {
 	return &Save{
-		Version: RunVersion, Content: ContentVersion, Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
+		Version: RunVersion, Content: Current().Version(), Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
 		Delve: r.Delve.clone(),
 	}
 }
@@ -52,18 +52,8 @@ func (r *Run) Save() (Save, error) {
 	s := *r.before
 	s.You, s.Delve = *s.You.clone(), s.Delve.clone()
 	s.Fighting = true
-	s.Actions = copyCommands(r.actions)
+	s.Actions = cloneCommands(r.actions)
 	return s, nil
-}
-
-// copyCommands keeps saved choices independent of mutable client selections.
-func copyCommands(actions []Command) []Command {
-	out := slices.Clone(actions)
-	for i, c := range out {
-		out[i].Find = slices.Clone(c.Find)
-		out[i].Discard = slices.Clone(c.Discard)
-	}
-	return out
 }
 
 // Continue rebuilds the current fight but never replays old events to the UI.
@@ -91,7 +81,7 @@ func (s Save) Continue() (*Run, []Event, error) {
 // replay rejects commands that escape the saved fight.
 func (r *Run) replay(actions []Command) error {
 	for i, c := range actions {
-		if !c.Kind.inFight() {
+		if c.Kind != Cheating && !c.Kind.combat() {
 			return errors.New("invalid combat command in save")
 		}
 		if _, err := r.Apply(c); err != nil || r.Fight.Outcome != Ongoing {
@@ -101,9 +91,6 @@ func (r *Run) replay(actions []Command) error {
 	return nil
 }
 
-// inFight is whether you could do it during a fight.
-func (k CommandKind) inFight() bool { return k == Cheating || k >= PlayCard && k < Equip }
-
 // check looks for anything this version of the game doesn't have. Numbers that
 // have changed since are fine, because a save holds how things stand, and not
 // how they got there.
@@ -111,7 +98,7 @@ func (s Save) check() error {
 	if s.Version != RunVersion {
 		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, RunVersion)
 	}
-	if len(s.Actions) > 0 && (!s.Fighting || s.Content != ContentVersion) {
+	if len(s.Actions) > 0 && (!s.Fighting || s.Content != Current().Version()) {
 		return errors.New("cannot replay saved combat with different content")
 	}
 	if err := s.checkYou(); err != nil {

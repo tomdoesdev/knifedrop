@@ -192,6 +192,16 @@ func TestEquipmentIsFree(t *testing.T) {
 	}
 }
 
+// A legal command must be predictable before it is played.
+func mustPredict(t *testing.T, f *Fight, c Command) Prediction {
+	t.Helper()
+	p, err := f.Predict(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
 // The bar you're shown for next turn is the one you get.
 func TestNextBar(t *testing.T) {
 	turns, cards := 0, 0
@@ -210,7 +220,7 @@ func TestNextBar(t *testing.T) {
 // or neither.
 func checkNextBar(t *testing.T, seed uint64, f *Fight, c Command) (turns, cards int) {
 	t.Helper()
-	bar, want := f.NextBar(), f.IfYouDo(c).Next
+	bar, want := f.PreviewTurn().NextBar, mustPredict(t, f, c).Then.Next
 	round, held := f.Round, len(f.Hand)
 	mustApply(t, f, c)
 	switch {
@@ -251,7 +261,7 @@ func aStriker(seed uint64) *Fight {
 // anything, and 1 if that took all the breath you had.
 func checkIfYouDodge(t *testing.T, seed uint64, f *Fight, c Command) (dodged, worn int) {
 	t.Helper()
-	want, room := f.IfYouDodge(), f.Limit()-1-f.Exertion
+	want, room := f.PreviewTurn().Dodges, f.Limit()-1-f.Exertion
 	events := mustApply(t, f, c)
 	if c.Kind != EndTurn {
 		return 0, 0
@@ -298,8 +308,9 @@ func checkIfYouDo(t *testing.T, seed uint64, c Command, told Aftermath, before, 
 // lost, and 1 if it killed you.
 func checkIfYouStop(t *testing.T, seed uint64, f *Fight, c Command) (lost, killed int) {
 	t.Helper()
-	lost, dies := f.IfYouStop()
-	then, before := f.IfYouDo(c), f.Copy(0)
+	turn := f.PreviewTurn()
+	lost, dies := turn.Loses, turn.Dies
+	then, before := mustPredict(t, f, c).Then, f.Copy(0)
 	mustApply(t, f, c)
 	checkIfYouDo(t, seed, c, then, before, f)
 	health := before.Health
@@ -330,7 +341,7 @@ func TestWhatGetsThrough(t *testing.T) {
 // checkGetsThrough does something. If that ends your turn, it returns 1 if you were hurt.
 func checkGetsThrough(t *testing.T, seed uint64, f *Fight, c Command) int {
 	t.Helper()
-	want := f.Coming()[0]
+	want := f.PreviewTurn().Coming[0]
 	got := hurtIn(mustApply(t, f, c))
 	if c.Kind != EndTurn {
 		return 0

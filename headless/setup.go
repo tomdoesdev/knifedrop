@@ -35,7 +35,7 @@ type RunSetup struct {
 	Delve DelveSetup   `json:"delve"`
 
 	Version int    `json:"version,omitempty"`
-	Content string `json:"content,omitempty"` // the sim.ContentVersion it was recorded with
+	Content string `json:"content,omitempty"` // which version of the Lua program was recorded
 }
 
 // Bringing is who you are, and what you bring to a fight or a run.

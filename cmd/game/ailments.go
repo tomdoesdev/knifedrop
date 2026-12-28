@@ -37,55 +37,43 @@ func (a *app) suffer(who *actor, auras []player.Aura) {
 	}
 }
 
-func (a *app) afflict(who *actor, has player.Aura) {
+// Reconcile the overlay without restarting it. Only an explicit gain should
+// reset its animation when a new view contains the same aura.
+func (a *app) afflict(who *actor, has player.Aura) *ailment {
 	effect, ok := a.kit.look.Wears(string(has.ID))
 	if !ok {
-		return
+		return nil
 	}
 	i := slices.IndexFunc(who.ails, func(o ailment) bool { return o.aura == has.ID })
 	if i < 0 {
 		i = len(who.ails)
 		who.ails = append(who.ails, ailment{Effect: effect, aura: has.ID, since: a.now})
 	}
-	who.ails[i].goal, who.ails[i].by = strength(effect, has.Stacks), has.By
+	visible := &who.ails[i]
+	visible.goal, visible.by = strength(effect, has.Stacks), has.By
+	return visible
 }
 
 // catches is someone getting an aura, before the screen's caught up with everything else.
-func (a *app) catches(e sim.Event) {
-	on := a.people[e.Who]
+func (a *app) catches(who sim.Subject, has player.Aura) {
+	on := a.people[who]
 	if on == nil || on.died != 0 || a.next == nil {
 		return
 	}
-	has := auraByID(aurasIn(*a.next, e.Who), e.Aura)
-	if has == nil {
-		return
+	if visible := a.afflict(on, has); visible != nil {
+		visible.since = a.now
 	}
-	a.afflict(on, *has)
-	on.starts(e.Aura, a.now)
 	if by := has.By; by != sim.You && a.people[by] != nil && a.guards(*a.next, by) {
 		a.people[by].settle("guard", a.now)
 	}
 }
 
-// loses is someone losing one, in the same way.
+// Fade the matching overlay, even if several auras share a display name.
 func (a *app) loses(e sim.Event) {
-	a.then(func() {
-		if on := a.people[e.Who]; on != nil {
-			on.getsOver(e.Aura)
+	if on := a.people[e.Who]; on != nil {
+		if visible := first(on.ails, func(o ailment) bool { return o.aura == e.Aura }); visible != nil {
+			visible.goal = 0
 		}
-	})
-}
-
-// starts is for them getting one, or more of it.
-func (a *actor) starts(from sim.AuraID, now float64) {
-	if i := slices.IndexFunc(a.ails, func(o ailment) bool { return o.aura == from }); i >= 0 {
-		a.ails[i].since = now
-	}
-}
-
-func (a *actor) getsOver(from sim.AuraID) {
-	if i := slices.IndexFunc(a.ails, func(o ailment) bool { return o.aura == from }); i >= 0 {
-		a.ails[i].goal = 0
 	}
 }
 

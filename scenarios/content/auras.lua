@@ -60,15 +60,15 @@ aura {
   text = "until you overexert", on_overexert = { use_up(), gain("debug_flat_footed"), add_to_hand("debug_blind") },
 }
 
--- The rules look for an effect with this name, to say that you've lost your footing. Nothing in
--- the game dodges like this any more, so it's only here.
+-- Keep a zero dodge allowance until Blind restores the active form.
 effect {
-  id = "flat_footed", name = "Flat-footed", bad = true, marker = true,
+  id = "debug_no_dodge", name = "Flat-footed", bad = true,
+  before_dodge = function() return 0 end,
   text = "you can't dodge",
   signs = { "no dodge" },
 }
 aura {
-  id = "debug_flat_footed", name = "Debug Flat-footed", effects = { flat_footed = true },
+  id = "debug_flat_footed", name = "Debug Flat-footed", effects = { debug_no_dodge = true },
   text = "until you Blind an enemy", on_blind = { use_up(), gain("debug_fleet_footed") },
 }
 

@@ -233,7 +233,7 @@ func (a *app) warnings(q pen, i int, c player.Card) {
 		q.symbol(sim.SignNo, 0, 150, 130, ink)
 		q.symbol(sim.SignNo, 0, 150, 118, red)
 	}
-	if (c.Overexerts || c.Repeats) && c.Playable {
+	if (c.Overexerts || c.RepeatSource != "") && c.Playable {
 		q.notched(-65, -16, 130, 32, 7, pick(c.Overexerts, blood, ink))
 		q.write(label, 19, 0, 0, pick(c.Overexerts, cream, q.kit.colour(sim.SignBonusCard, onDark)), middle, pick(c.Overexerts, pick(c.Item, "Overexert", "Overexert: twice"), "Happens twice"))
 	}
@@ -259,7 +259,7 @@ func (a *app) aboutCard(c player.Card) *tip {
 	if next := afterCard(c); c.Overexerts && next != nil {
 		t.line(true, haveLeft(*next), sim.Sign{Means: sim.SignBreathing})
 	}
-	t.line(c.Repeats, "An attack missed you, so this attack happens twice")
+	t.line(c.RepeatSource != "", "This attack happens twice because of "+c.RepeatSource)
 	t.line(c.Bonus > 0 && len(c.Words) == 0, "Extra damage it would do now", sim.Sign{Means: sim.SignDamaging, N: c.Bonus, Plus: true})
 	t.line(c.Then.Loses > 0, "Health you would lose, because this ends your turn", sim.Sign{Means: sim.SignHurting, N: c.Then.Loses})
 	t.line(c.Loud, "This is loud, so it adds threat", sim.Sign{Means: "loud"})

@@ -25,7 +25,7 @@ func TestRankMovement(t *testing.T) {
 	check.FatalIf(t, !slices.Contains(f.moved, a) || !slices.Contains(f.moved, b), "swap should record movement for both enemies")
 	checkDistances(t, lib, f, a, b)
 	card := made("debug_positions")[0]
-	if lost := f.Forecast(card, 0); lost[0] != 4 || f.whoIsAt(0) != a {
+	if lost := f.forecastLosses(card, 0); lost[0] != 4 || f.whoIsAt(0) != a {
 		t.Fatalf("forecast lost the target or changed the fight: %v", lost)
 	}
 	card.Kind().Play(f, 0)
@@ -39,7 +39,7 @@ func checkPair(t *testing.T, f *Fight, a, b Subject, first, second Rank) {
 }
 
 // Check both line boundaries, including an empty destination for a swap.
-func checkDistances(t *testing.T, lib *library, f *Fight, a, b Subject) {
+func checkDistances(t *testing.T, lib *Catalog, f *Fight, a, b Subject) {
 	t.Helper()
 	far, near := lib.cards["debug_far"], lib.cards["debug_near"]
 	if far.Description.String() != "Push back 4 ranks." || near.Description.String() != "Pull forward 3 ranks." {
@@ -76,7 +76,7 @@ func TestImmobileEndpoints(t *testing.T) {
 	check.FatalIf(t, f.checkTarget(lib.cards["debug_forced_pass"], 2) != ErrPinned, "the enemy exception must not let the player move")
 }
 
-func checkImmobile(t *testing.T, lib *library, status AuraID, at Rank) {
+func checkImmobile(t *testing.T, lib *Catalog, status AuraID, at Rank) {
 	t.Helper()
 	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 2))
 	f.SetAura(f.whoIsAt(at), AuraStack{Aura: status, Stacks: 1})
@@ -132,7 +132,7 @@ func TestSwapAttack(t *testing.T) {
 		f := fightWith(NewEnemy("debug_target", 0), NewEnemy("debug_target", 2))
 		f.Hand = made(id)
 		front, target := f.whoIsAt(0), f.whoIsAt(2)
-		check.FatalIf(t, !id.Kind().attack() || id.Kind().Shape() != Attack || f.Forecast(f.Hand[0], 2)[2] != 4, "%s: expected an attack on the selected enemy", id)
+		check.FatalIf(t, !id.Kind().attack() || id.Kind().Shape() != Attack || f.forecastLosses(f.Hand[0], 2)[2] != 4, "%s: expected an attack on the selected enemy", id)
 		mustApply(t, f, Command{Kind: PlayCard, Target: 2})
 		checkPair(t, f, target, front, 0, 2)
 		if f.attacks != 1 || f.Enemies[f.enemyAt(0)].Health != 96 || f.Enemies[f.enemyAt(2)].Health != 100 || f.Stacks(target, "immobilized") != 1 {
@@ -156,7 +156,7 @@ func TestMovementRequirement(t *testing.T) {
 	immobile := f.Copy(0)
 	immobile.SetAura(You, AuraStack{Aura: "immobilized", Stacks: 1})
 	checkBlockedCommands(t, f, immobile)
-	check.FatalIf(t, immobile.Forecast(immobile.Equipped[0], 2)[2] != 0, "preview predicted damage from a blocked activation")
+	check.FatalIf(t, immobile.forecastLosses(immobile.Equipped[0], 2)[2] != 0, "preview predicted damage from a blocked activation")
 	if err := immobile.Check(Command{Kind: PlayCard, Index: 2}); err != nil {
 		t.Fatal("equipping should still work", err)
 	}

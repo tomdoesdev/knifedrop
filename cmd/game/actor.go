@@ -44,8 +44,7 @@ type actor struct {
 	hit     float64 // when they were last hurt
 	came    float64
 	flight  flight
-	torn    bool // a finisher's about to tear them apart
-	gone    bool // and now there's nobody to draw
+	gone    bool // there's nobody left to draw
 
 	ails []ailment
 }

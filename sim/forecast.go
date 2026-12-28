@@ -7,73 +7,63 @@ import (
 
 // Copy is an exact copy, except for what future shuffles will do.
 func (f *Fight) Copy(seed uint64) *Fight {
+	g := f.copyVisible(seed)
+	g.Draw, g.Discard = slices.Clone(f.Draw), slices.Clone(f.Discard)
+	return g
+}
+
+// Predictions may spend the cards in hand, but cannot know what a draw or
+// reshuffle would bring. Don't copy piles we would only discard.
+func (f *Fight) copyVisible(seed uint64) *Fight {
 	c, you := *f, *f.Person // your deck is shared, because whatever changes it makes a new one
 	c.Person = &you
+	c.Draw, c.Discard = nil, nil
 	c.history = f.history.copy()
+	c.struck, c.chain = slices.Clone(f.struck), slices.Clone(f.chain)
 	c.pendingDraws = slices.Clone(f.pendingDraws)
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events, c.log, c.cast = nil, nil, slices.Clone(f.cast)
 	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
 	c.played, c.fallen, c.once, c.moved = slices.Clone(f.played), slices.Clone(f.fallen), slices.Clone(f.once), slices.Clone(f.moved)
-	for _, pile := range []*[]Card{&c.Equipped, &c.Hand, &c.Draw, &c.Discard, &c.Graveyard} {
+	for _, pile := range []*[]Card{&c.Equipped, &c.Hand, &c.Graveyard} {
 		*pile = slices.Clone(*pile)
 	}
 	return &c
 }
 
-// Equipped items use the movement requirement of their activation.
-// A drawn copy can still be equipped while Immobilized.
-func (f *Fight) blockedPreview(card Card) bool {
-	k := f.Kind(card)
-	if k.Item() && slices.Contains(f.Equipped, card) {
-		k = k.Gear.Active
-	}
-	return f.movementBlocked(k)
+// Prediction separates damage done by the command (including reactions)
+// from the player's outlook once any forced enemy turn has finished.
+type Prediction struct {
+	Losses map[Rank]int
+	Words  Description // direct hits only
+	Breaks bool
+	Then   Aftermath
 }
 
-// previewUse distinguishes using a piece you're wearing from a drawn copy.
-func (f *Fight) previewUse(card Card, at Rank) {
-	if f.blockedPreview(card) {
-		return
+// Predict follows the same checked command as Apply. Read the immediate
+// result before continuing that same fight through the end of the action.
+func (f *Fight) Predict(c Command) (Prediction, error) {
+	if err := f.Check(c); err != nil {
+		return Prediction{}, err
 	}
-	if card.Kind().Item() {
-		if slices.Contains(f.Equipped, card) {
-			f.activate(card, at)
+	g := f.copyVisible(0)
+	if c.Way == Find && c.Kind == PlayCard && f.Kind(f.Hand[c.Index]).Choose.Find > 0 {
+		// Preserve upgrades on the selected cards without exposing other draws.
+		draw := slices.Clone(f.Draw)
+		for _, id := range c.Find {
+			g.Draw = append(g.Draw, takeOut(&draw, indexOf(draw, id)))
 		}
-		return
 	}
-	if i := slices.Index(f.Hand, card); i >= 0 {
-		takeOut(&f.Hand, i)
+	left := g.resolve(c)
+	who := f.whoIsAt(c.Target)
+	p := Prediction{Losses: f.losses(g), Breaks: f.breakable(c.Target) && g.broke(who)}
+	if c.Kind == PlayCard {
+		card := f.Hand[c.Index]
+		p.Words = f.Kind(card).against(g.events, who, card)
 	}
-	over := f.WouldOverexert(card)
-	f.imbuing(card, func() { f.useUp(card, Command{Target: at}, over) })
-}
-
-// Forecast is how much health each enemy would lose to a card or item, before
-// anyone else acts. It's worked out by really doing it, to a copy.
-func (f *Fight) Forecast(card Card, target Rank) map[Rank]int {
-	return f.HealthChanges(f.withCard(card, target))
-}
-
-// A zero seed keeps previews independent of the next real shuffle.
-func (f *Fight) withCard(card Card, target Rank) *Fight {
-	g := f.Copy(0)
-	g.previewUse(card, target)
-	return g
-}
-
-// Preview describes only the card's own blows, while losses include reactions.
-func (f *Fight) Preview(card Card, target Rank) (map[Rank]int, Description) {
-	lost, words, _ := f.PreviewTarget(card, target)
-	return lost, words
-}
-
-// PreviewTarget resolves the card once for all the indicators over an enemy.
-// A break can wear off during the play, so look for the event on a survivor.
-func (f *Fight) PreviewTarget(card Card, target Rank) (map[Rank]int, Description, bool) {
-	g := f.withCard(card, target)
-	who := f.whoIsAt(target)
-	return f.HealthChanges(g), f.Kind(card).against(g.events, who, card), f.breakable(target) && g.broke(who)
+	g.finishAction(left)
+	p.Then = f.after(g)
+	return p, nil
 }
 
 func (f *Fight) breakable(target Rank) bool {
@@ -85,8 +75,8 @@ func (f *Fight) broke(who Subject) bool {
 	return f.enemyNumbered(who) >= 0 && slices.ContainsFunc(f.events, func(e Event) bool { return e.Kind == EnemyBroken && e.Who == who })
 }
 
-// HealthChanges reports losses by original rank, even after a swap.
-func (f *Fight) HealthChanges(g *Fight) map[Rank]int {
+// losses reports health changes by original rank, even after a swap.
+func (f *Fight) losses(g *Fight) map[Rank]int {
 	lost := map[Rank]int{}
 	for _, e := range f.Enemies {
 		if now := g.targetHealth(e.num); now < e.Health {
@@ -96,11 +86,6 @@ func (f *Fight) HealthChanges(g *Fight) map[Rank]int {
 	return lost
 }
 
-// WouldBreak says if a card or item would break what the enemy there is doing.
-func (f *Fight) WouldBreak(card Card, target Rank) bool {
-	return f.breakable(target) && f.withCard(card, target).broke(f.whoIsAt(target))
-}
-
 // TurnPreview is everything the player can predict about ending this turn.
 type TurnPreview struct {
 	Loses  int     `json:"loses"` // health
@@ -108,7 +93,8 @@ type TurnPreview struct {
 	Dodges Dodging `json:"dodges"`
 	Coming []int   `json:"coming"` // how hard they'd hit on each turn, from this one
 
-	next *Bar // your exertion once it's your turn again, unless the fight's over
+	NextBar int  `json:"-"` // projected exertion even if the fight ends
+	next    *Bar // your exertion once it's your turn again, unless the fight's over
 }
 
 // Bar is how much of your exertion you've used, and how much of it you can't.
@@ -132,27 +118,30 @@ func (f *Fight) barNow() *Bar {
 // reflect the same reactions. The enemies have already chosen their moves.
 func (f *Fight) PreviewTurn() TurnPreview {
 	t := TurnPreview{Coming: f.laterAttacks()}
-	if f.Outcome != Ongoing {
-		return t
+	if f.Outcome == Ongoing {
+		g := f.stop(0)
+		t.Loses, t.Dies, t.Dodges = max(0, f.Health-g.Health), g.Outcome == Lost, dodgedIn(g.events)
+		t.next = g.barNow()
+		if t.Dies {
+			// Show the full amount to block, even past the lethal blow.
+			g = f.stop(plenty)
+		}
+		t.Coming[0] = hurtIn(g.events)
 	}
-	g := f.Copy(0)
-	g.endTurn()
-	t.Loses, t.Dies, t.Dodges = max(0, f.Health-g.Health), g.Outcome == Lost, dodgedIn(g.events)
-	t.next = g.barNow()
-	if t.Dies {
-		// Show the full amount to block, even past the lethal blow.
-		g = f.Copy(0)
-		g.Health += plenty
-		g.endTurn()
+	if t.next != nil {
+		t.NextBar = t.next.Used
+	} else {
+		t.NextBar = max(0, f.Exertion-f.Recovery())
 	}
-	t.Coming[0] = hurtIn(g.events)
 	return t
 }
 
-// IfYouStop reports the actual loss up to the next chance to act.
-func (f *Fight) IfYouStop() (lost int, dies bool) {
-	t := f.PreviewTurn()
-	return t.Loses, t.Dies
+// stop runs the ordinary end-turn command without recording a public log.
+func (f *Fight) stop(extraHealth int) *Fight {
+	g := f.copyVisible(0)
+	g.Health += extraHealth
+	g.finishAction(g.resolve(Command{Kind: EndTurn}))
+	return g
 }
 
 // plenty is more health than any turn could take.
@@ -173,19 +162,8 @@ type Aftermath struct {
 	Next *Bar         `json:"next,omitempty"` // your exertion next turn, if you ended your turn then
 }
 
-// IfYouDo is what would come of a command, worked out by really doing it, to a copy. It can't
-// know what you'd draw, so there's nothing for the copy to draw.
-func (f *Fight) IfYouDo(c Command) Aftermath {
-	g := f.Copy(0)
-	g.Draw, g.Discard = nil, nil
-	if _, err := g.Apply(c); err != nil {
-		return Aftermath{}
-	}
-	return f.After(g)
-}
-
-// After reads the player's outcome from an already simulated command.
-func (f *Fight) After(g *Fight) Aftermath {
+// after describes what remains for the player once the command has resolved.
+func (f *Fight) after(g *Fight) Aftermath {
 	after := Aftermath{Dies: g.Outcome == Lost, Steadies: f.Footing().Flat && g.Footing().Fleet}
 	if after.Dies || g.Round > f.Round {
 		after.Loses, after.Next = max(0, f.Health-g.Health), g.barNow()
@@ -202,9 +180,6 @@ type Dodging struct {
 	Cost   int `json:"cost"`   // in exertion
 }
 
-// IfYouDodge reports damage avoided and exertion spent ending this turn.
-func (f *Fight) IfYouDodge() Dodging { return f.PreviewTurn().Dodges }
-
 // dodgedIn adds up what you dodged after your turn had ended.
 func dodgedIn(events []Event) Dodging {
 	var all Dodging
@@ -215,21 +190,4 @@ func dodgedIn(events []Event) Dodging {
 		}
 	}
 	return all
-}
-
-// NextBar is how full the bar would be next turn if you stopped now. Being hurt can
-// change it, so it's worked out by really stopping, in a copy.
-func (f *Fight) NextBar() int { return f.Copy(0).stop() }
-
-// stop ends your turn, and says how full the bar is afterwards. If that ends the
-// fight, it's how full it would have been.
-func (f *Fight) stop() int {
-	bar, next := max(0, f.Exertion-f.Recovery()), f.Round+1
-	if f.settle() {
-		return bar
-	}
-	if f.endTurn(); f.Outcome == Ongoing && f.Round == next {
-		return f.Exertion
-	}
-	return bar
 }

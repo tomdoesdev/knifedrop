@@ -8,6 +8,7 @@ import (
 
 	"knifedrop/internal/check"
 	"knifedrop/session"
+	"knifedrop/sim"
 )
 
 // fighting starts a fight with some cards in your hand.
@@ -141,4 +142,20 @@ func TestSkippingPutsTheCameraBack(t *testing.T) {
 	a := fighting(t, fmt.Sprintf(twoLeft, 1))
 	check.NoError(t, a.line(`{"play":"debug_hit","at":"r1"}`, true))
 	check.ErrorIf(t, a.camera != (camera{}), "it's still %+v", a.camera)
+}
+
+// The finisher starts at wind-up, even if an aura reacts before EnemyDied.
+func TestFinisherSurvivesAnInterveningReaction(t *testing.T) {
+	a := fighting(t, `"hand":["debug_hit"],"enemies":[{"id":"debug_rat","at":"r1"}]`)
+	foe, held := a.view.Enemies[0], a.view.Hand[0]
+	card := sim.Card{ID: held.ID, Num: held.Num}
+	line := a.planEvents([]sim.Event{
+		{Kind: sim.CardPlayed, Card: card, Target: foe.At},
+		{Kind: sim.EnemyHurt, Who: foe.Num, Card: card, Swing: 1, Lethal: true, Amount: foe.Health},
+		{Kind: sim.AuraEnded, Who: foe.Num, Aura: "debug_haloed"},
+		{Kind: sim.EnemyDied, Who: foe.Num},
+	})
+	check.ErrorIf(t, a.camera.on != nil || len(a.view.Hand) != 1, "planning changed the stage")
+	line.advance(0)
+	check.ErrorIf(t, a.camera.on != a.people[foe.Num], "the camera missed the lethal hit")
 }

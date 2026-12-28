@@ -59,16 +59,11 @@ func (f *Fight) useItem(c Command) {
 	used := cardEvent(ItemUsed, card)
 	used.Amount = card.UsesLeft()
 	f.emit(used)
-	f.activate(card, c.Target)
+	// Activations bypass attack and overexertion. Validation already
+	// established that this piece of equipment has an active effect.
+	active := card.Kind().Gear.Active
+	f.movedBefore = len(f.moved)
+	f.as(source{name: string(card.ID)}, func() { active.Play(f, c.Target) })
+	f.happens(You, onItem, moment{candidate: card, quickRole: active.actionRole()})
 	f.settle()
-}
-
-// activate bypasses attack and overexertion effects. Previews use this same path, even for
-// equipment you can't use.
-func (f *Fight) activate(card Card, target Rank) {
-	if play := card.Kind().Gear.Active.Play; play != nil {
-		f.movedBefore = len(f.moved)
-		f.as(source{name: string(card.ID)}, func() { play(f, target) })
-		f.notify(onItem, moment{candidate: card, quickRole: card.Kind().Gear.Active.actionRole()})
-	}
 }

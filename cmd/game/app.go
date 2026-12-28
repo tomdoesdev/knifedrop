@@ -150,7 +150,7 @@ func (a *app) carryOn() {
 // do sends a command, and starts playing back what came of it.
 func (a *app) do(c sim.Command) {
 	a.hurry()
-	a.ptr.quiet, a.aimed = true, c.Target
+	a.ptr.quiet = true
 	events, ok := a.send(c)
 	if !ok {
 		return
@@ -158,10 +158,7 @@ func (a *app) do(c sim.Command) {
 	if name := ordered[c.Kind]; name != "" {
 		a.hear(name)
 	}
-	a.direct(events)
-	if a.where() == "fight" && a.next.Between {
-		a.wait(620) // take in the last blow
-	}
+	a.timeline = a.planEvents(events)
 }
 
 // send does something in the rules, which finish straight away. It's false if it wasn't
@@ -276,19 +273,21 @@ func (a *app) fading() {
 }
 
 func (a *app) Update() error {
+	// Ebitengine may run several updates before drawing. Hold a scripted
+	// screenshot on the requested tick, even when a frame takes longer.
+	if a.script.capturing() {
+		return nil
+	}
 	a.dt = a.camera.passes(1000 / 60.0 * a.prefs.pace())
 	a.now += a.dt
-	a.in = a.read()
 	if a.quit {
 		return ebiten.Termination
 	}
-	if a.script != nil {
-		in, err := a.script.next(a)
-		if err != nil {
-			return err
-		}
-		a.in = in
+	in, err := a.read()
+	if err != nil {
+		return err
 	}
+	a.in = in
 	a.fading()
 	playing := a.next != nil || a.escaping() // even on the last tick, the player still sees the old controls
 	a.rolling()
@@ -404,7 +403,7 @@ func (a *app) Draw(screen *ebiten.Image) {
 
 // snap takes the picture that a script asked for.
 func (a *app) snap(screen *ebiten.Image) {
-	if a.script == nil || a.script.shot == "" {
+	if !a.script.capturing() {
 		return
 	}
 	if err := savePicture(a.script.shot, screen); err != nil {

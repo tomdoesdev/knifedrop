@@ -441,6 +441,11 @@ effect {
   on_moved = { apply("stunned", 1, { target = "moved" }), use_up() },
 }
 aura { id = "debug_whistle", name = "Debug Whistle", effects = { debug_whistle = true } }
+effect {
+  id = "debug_recoil", name = "Debug Recoil", text = "when a card moves an enemy, deal 3 damage to each enemy it moves",
+  on_moved = { damage(3, { target = "moved" }) },
+}
+aura { id = "debug_recoil", name = "Debug Recoil", effects = { debug_recoil = true } }
 
 item {
   id = "debug_gauntlet", name = "Debug Gauntlet",

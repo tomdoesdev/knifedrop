@@ -180,23 +180,23 @@ func (r *Run) winFight() []Event {
 	return r.takeEvents()
 }
 
-func loadText(text string) (*library, error) {
+func loadText(text string) (*Catalog, error) {
 	return loadLibrary(fstest.MapFS{"test.lua": {Data: []byte(text)}})
 }
 
 // loadDebug is for a card that nothing in the text gives you.
-func loadDebug(text string) (*library, error) {
+func loadDebug(text string) (*Catalog, error) {
 	return loadLibrary(fstest.MapFS{}, fstest.MapFS{"test.lua": {Data: []byte(text)}})
 }
 
 // withContent adds some made-up content to the real thing, until the test ends.
-func withContent(t *testing.T, text string) *library {
+func withContent(t *testing.T, text string) *Catalog {
 	t.Helper()
 	lib, err := loadDebug(text)
 	check.NoError(t, err)
 	real := loaded
 	t.Cleanup(func() { loaded = real })
-	both := *real
+	both := Catalog{content: real.content, version: real.version}
 	both.cards, both.enemies, both.auras = maps.Clone(real.cards), maps.Clone(real.enemies), maps.Clone(real.auras)
 	both.chains, both.classes = slices.Concat(real.chains, lib.chains), slices.Concat(real.classes, lib.classes)
 	both.effects, both.adventurers = slices.Concat(real.effects, lib.effects), slices.Concat(real.adventurers, lib.adventurers)
@@ -205,6 +205,7 @@ func withContent(t *testing.T, text string) *library {
 	maps.Copy(both.auras, lib.auras)
 	both.delveCards = maps.Clone(real.delveCards)
 	maps.Copy(both.delveCards, lib.delveCards)
+	both.observeHooks()
 	loaded = &both
 	return lib
 }
@@ -218,3 +219,18 @@ func (d *Delve) atCamp() {
 
 // sleepHere is what to do there. It's the first offer at a debug_camp.
 var sleepHere = Command{Kind: TakeOffer}
+
+// Put hypothetical cards in a real hand so fixtures exercise the public
+// prediction path, including validation and all post-play reactions.
+func (f *Fight) forecastLosses(card Card, target Rank) map[Rank]int {
+	c := Command{Kind: PlayCard, Index: slices.Index(f.Hand, card), Target: target}
+	if i := slices.Index(f.Equipped, card); i >= 0 {
+		c.Kind, c.Index = Activate, i
+	} else if c.Index < 0 {
+		f = f.Copy(0)
+		c.Index = len(f.Hand)
+		f.Hand = append(f.Hand, card)
+	}
+	p, _ := f.Predict(c) // an invalid play predicts no damage
+	return p.Losses
+}

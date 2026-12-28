@@ -82,21 +82,29 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		return nil, err
 	}
 	switch {
-	case c.Kind < Equip:
+	case c.Kind.combat():
 		r.events = append(r.events, r.Fight.applyChecked(c)...)
-		r.actions = append(r.actions, copyCommands([]Command{c})...)
-		r.catchUp()
 	case c.Kind == Cheating:
-		r.cheat(c)
+		between := r.Between()
+		cheats[c.Cheat.Do].do(r, *c.Cheat)
+		if between {
+			return r.takeEvents(), nil
+		}
+		r.Fight.settle()
+		r.events = append(r.events, r.Fight.takeEvents()...)
 	default:
 		betweenCommands[c.Kind].do(r, c)
+		return r.takeEvents(), nil
 	}
+	// Only commands applied inside the current fight belong to its replay.
+	r.actions = append(r.actions, c.clone())
+	r.catchUp()
 	return r.takeEvents(), nil
 }
 
 // Check says why a command isn't allowed, or returns nil if it is.
 func (r *Run) Check(c Command) error {
-	if c.Kind < Equip {
+	if c.Kind.combat() {
 		return r.Fight.Check(c)
 	}
 	switch {

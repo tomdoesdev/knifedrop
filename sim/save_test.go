@@ -36,6 +36,19 @@ func stateOf(r *Run) string {
 	return s
 }
 
+// Both sides of the save boundary own their commands, including edits
+// entered through the builder's playtest controls.
+func TestCombatReplayOwnsCommands(t *testing.T) {
+	r := twoFights(1, Setup{Health: 50, MaxHealth: 50, Deck: testDeck()})
+	change := &Cheat{Do: CheatHealth, To: 20}
+	mustDo(t, r, Command{Kind: Cheating, Cheat: change})
+	change.To = 9
+	s := mustSave(t, r)
+	check.FatalIf(t, comeBack(t, s).Health != 20, "client changed a recorded command")
+	s.Actions[0].Cheat.To = 3
+	check.FatalIf(t, comeBack(t, mustSave(t, r)).Health != 20, "save changed the live replay")
+}
+
 // Quitting at any moment and coming back has to leave you where the design
 // says: in the same turn, or wherever you were in the board. From there,
 // the same choices have to lead to the same place.

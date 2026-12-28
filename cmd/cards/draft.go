@@ -164,11 +164,11 @@ func listOf(all []deed) (string, error) {
 }
 
 func (d deed) lua() (string, error) {
-	w, ok := wayCalled(d.Name)
+	w, ok := waysByName[d.Name]
 	if !ok {
 		return "", fmt.Errorf("the form doesn't know %q", d.Name)
 	}
-	args := d.filledIn()
+	args := w.filledIn(d.Args)
 	if !w.fits(args) {
 		return "", fmt.Errorf("%q needs its boxes filled in", w.Label)
 	}
@@ -183,19 +183,21 @@ func (d deed) lua() (string, error) {
 	return d.Name + "(" + strings.Join(all, ", ") + ")", nil
 }
 
-// filledIn leaves out empty boxes at the end. One before that is 1, which is what it means in
-// Lua to leave out how many.
-func (d deed) filledIn() []any {
-	args := slices.Clone(withoutOptions(d.Args))
+// Omit blank trailing fields. A duration or damage type after a blank
+// count needs an explicit one to keep its positional meaning in Lua.
+func (w deedWay) filledIn(values []any) []any {
+	pos := withoutOptions(values)
+	args := slices.Clone(pos)
 	for len(args) > 0 && args[len(args)-1] == nil {
 		args = args[:len(args)-1]
 	}
 	for i, a := range args {
-		if a == nil && i > 0 {
+		arg := w.param(i)
+		if a == nil && arg.Optional && arg.Kind == "number" {
 			args[i] = 1.0
 		}
 	}
-	return append(args, d.Args[len(withoutOptions(d.Args)):]...)
+	return append(args, values[len(pos):]...)
 }
 
 // The rest read a value as Lua.
@@ -304,11 +306,11 @@ func deedFrom(e ast.Expr) (deed, bool) {
 		return deed{}, false
 	}
 	d := deed{Name: name.Value, Args: []any{}}
-	if !d.readArguments(call.Args) {
+	w, ok := waysByName[d.Name]
+	if !ok || !d.readArguments(w, call.Args) {
 		return deed{}, false
 	}
-	w, ok := wayCalled(d.Name)
-	return d, ok && w.fits(d.Args)
+	return d, w.fits(d.Args)
 }
 
 // literal is a number or a string, or nil if it's anything that has to be worked out.

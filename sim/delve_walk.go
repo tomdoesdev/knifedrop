@@ -10,7 +10,7 @@ func onBoard(check func(*Run, Command) error, do func(*delver, Command)) operati
 
 var selectSlot = onBoard((*Run).checkStair, func(v *delver, c Command) {
 	s := v.Delve.Stair
-	s.Picks = append(s.Picks, c)
+	s.Picks = append(s.Picks, c.clone())
 })
 
 var betweenCommands = map[CommandKind]operation[Run, Command]{
@@ -78,7 +78,7 @@ func (v *delver) last(id AuraID, n int, until Until, from string) {
 		v.Lasting = append(v.Lasting, Lasting{Aura: id, From: from, Until: until})
 	}
 	v.Lasting[i].Stacks = min(v.Lasting[i].Stacks+n, id.Kind().MaxStacks)
-	v.emit(Event{Kind: AuraGained, Text: id.Kind().Name})
+	v.emit(Event{Kind: AuraGained, Aura: id, Text: id.Kind().Name})
 }
 
 func (v *delver) wound(n int) {

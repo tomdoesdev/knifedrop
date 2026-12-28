@@ -41,7 +41,8 @@ func TestWhatLastsKnowsWhenItStarted(t *testing.T) {
 	a.next = &player.View{Auras: []player.Aura{{ID: "debug_haloed", Stacks: 1}}}
 	for _, later := range []float64{0, 500} {
 		a.now = now + later
-		a.catches(sim.Event{Who: sim.You, Aura: "debug_haloed"})
+		a.timeline = a.planEvents([]sim.Event{{Kind: sim.AuraGained, Who: sim.You, Aura: "debug_haloed", Text: "another label"}})
+		a.playOut()
 		check.FatalIf(t, len(you.ails) != 1 || you.ails[0].since != a.now || you.ails[0].goal != 1, "at %v it shows %+v", a.now, you.ails)
 	}
 	a.now += 50
@@ -50,4 +51,8 @@ func TestWhatLastsKnowsWhenItStarted(t *testing.T) {
 	you.ails[0].is = 1
 	a.Draw(ebiten.NewImage(wide, high))
 	check.ErrorIf(t, a.kit.mirror == nil, "it wasn't drawn on their picture")
+	a.next.Auras = nil
+	a.timeline = a.planEvents([]sim.Event{{Kind: sim.AuraEnded, Who: sim.You, Aura: "debug_haloed"}})
+	a.playOut()
+	check.ErrorIf(t, you.ails[0].goal != 0, "the overlay should fade when the aura ends")
 }
