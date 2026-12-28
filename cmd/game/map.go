@@ -13,15 +13,18 @@ import (
 	"knifedrop/sim"
 )
 
-// chart is choosing where to go next.
-func (a *app) chart(p pen) {
+type mapScene struct{ *app }
+
+func (a *mapScene) draw(p pen) {
 	a.caves(p, true)
 	a.carryingNow(p)
 	a.gearButton(p)
 	a.topBar(p)
 }
 
-func (a *app) lookAtMap(p pen) {
+type mapPanel struct{ *app }
+
+func (a *mapPanel) draw(p pen) {
 	if a.view.Row == nil {
 		return
 	}
@@ -91,7 +94,7 @@ func (a *app) caves(p pen, backdrop bool) {
 	m := a.view.Row.Map
 	g := layoutChart(m, pick(backdrop, a.spare(), 0))
 	lit := a.ways(m)
-	a.paths.paint(p, a.view.Row, a.over, func(q pen) {
+	a.paths.paint(p, a.view.Row, a.top(), func(q pen) {
 		if backdrop {
 			a.backdrop(q, "halls/stone", 8)
 		}
@@ -112,10 +115,10 @@ type pathLayer struct {
 	selecting, visible bool
 }
 
-func (l *pathLayer) paint(p pen, row *player.Row, panel string, draw func(pen)) {
+func (l *pathLayer) paint(p pen, row *player.Row, panel overlay, draw func(pen)) {
 	// During fades the individual strokes must blend with one another.
 	// The test menu can also change available paths without a new view.
-	if p.alpha < 1 || panel == "test" {
+	if _, debug := panel.(*testMenu); p.alpha < 1 || debug {
 		draw(p)
 		return
 	}
@@ -125,8 +128,8 @@ func (l *pathLayer) paint(p pen, row *player.Row, panel string, draw func(pen)) 
 		l.img = ebiten.NewImageWithOptions(bounds, &ebiten.NewImageOptions{Unmanaged: true})
 	}
 	l.visible = true
-	if l.row != row || l.transform != p.m || l.selecting != (panel == "") {
-		l.row, l.transform, l.selecting = row, p.m, panel == ""
+	if l.row != row || l.transform != p.m || l.selecting != (panel == nil) {
+		l.row, l.transform, l.selecting = row, p.m, panel == nil
 		q := p
 		q.on = l.img
 		q.on.Clear()
@@ -153,11 +156,11 @@ func (l *pathLayer) release() {
 // ways is every stop you could go to now.
 func (a *app) ways(m player.Map) map[int]*player.Choice {
 	lit := map[int]*player.Choice{}
-	if a.over == "test" {
-		return a.anyway(m)
+	if tests, ok := a.top().(*testMenu); ok {
+		return tests.anyway(m)
 	}
 	for i, c := range a.view.Choices {
-		if c.Command.Kind == sim.TakePath && a.over == "" {
+		if c.Command.Kind == sim.TakePath && a.top() == nil {
 			lit[c.Command.Num] = &a.view.Choices[i]
 		}
 	}
@@ -236,7 +239,7 @@ func (a *app) cave(p pen, g chartLayout, i int, way *player.Choice) {
 	a.caveName(q, s, past)
 	z := zone{id: id, x: x - 92*k, y: y + 70*k - 150*k, w: 184 * k, h: 200 * k, tip: func() *tip { return aboutStop(s) }}
 	if way != nil {
-		z.do = func() { a.over = ""; a.do(way.Command) }
+		z.do = func() { a.panels = nil; a.do(way.Command) }
 	}
 	a.zone(z)
 }
@@ -282,7 +285,7 @@ func stopSign(id sim.StopID) string {
 }
 
 // dawdle is how much something bobs about, for whatever's asking you to look at it.
-func (a *app) dawdle(by, pace float64) float64 {
+func (a *ui) dawdle(by, pace float64) float64 {
 	if a.prefs.Still {
 		return 0
 	}

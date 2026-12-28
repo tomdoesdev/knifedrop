@@ -26,12 +26,17 @@ func (a *app) gearButton(p pen) {
 		p.dot(x+220, y+8, 21, ink)
 		p.symbol(sim.SignStar, x+220, y+8, 30, lamp)
 	}
-	a.zone(zone{id: "gear", x: x, y: y, w: 228, h: 102, do: func() { a.gearPage = 0; a.opens("loadout")() }, tip: saying("Starting equipment", "Choose equipment to start every fight with. The rest stays in your deck.", more)})
+	a.zone(zone{id: "gear", x: x, y: y, w: 228, h: 102, do: func() { a.push(&loadoutPanel{app: a}) }, tip: saying("Starting equipment", "Choose equipment to start every fight with. The rest stays in your deck.", more)})
+}
+
+type loadoutPanel struct {
+	*app
+	gearPage int
 }
 
 // loadout is every piece you have, and how close it is to its next star. Paging leaves the active slots
 // visible while browsing even a large collection.
-func (a *app) loadout(p pen) {
+func (a *loadoutPanel) draw(p pen) {
 	v := a.view
 	a.backdrop(p, "halls/stone", 8)
 	a.veil(p, faint(ink, .68))
@@ -48,7 +53,7 @@ func (a *app) loadout(p pen) {
 }
 
 // slots are drawn closer together, and smaller, once there are too many to fit.
-func (a *app) slots(p pen) {
+func (a *loadoutPanel) slots(p pen) {
 	v := a.view
 	if v.Slots == 0 {
 		p.write(bold, 38, 960, 330, bone, middle, "You don't have any slots yet")
@@ -73,7 +78,7 @@ func (a *app) slots(p pen) {
 }
 
 // packPage clamps the page after the last card on it is equipped.
-func (a *app) packPage(p pen) {
+func (a *loadoutPanel) packPage(p pen) {
 	const size = 7
 	cards := a.view.Pack
 	last := max(0, (len(cards)-1)/size)
@@ -94,13 +99,13 @@ func (a *app) packPage(p pen) {
 	}
 }
 
-func (a *app) gearCard(p pen, id string, c player.Card, x, y, k float64, do func()) {
+func (a *loadoutPanel) gearCard(p pen, id string, c player.Card, x, y, k float64, do func()) {
 	a.gridCard(p, id, handFace(c), x, y, k, 1, saying(c.Name, c.Text, c.Copies.Describe()), do)
 	a.copies(p, id, c, x, y+cardHigh*k+20)
 }
 
 // copies is how many spares you have of a piece, or a way to merge them once you have enough.
-func (a *app) copies(p pen, id string, c player.Card, x, y float64) {
+func (a *loadoutPanel) copies(p pen, id string, c player.Card, x, y float64) {
 	switch {
 	case c.Copies.Can:
 		a.smallButton(p, "merge_"+id, x, y+4, "Merge", func() { a.do(sim.Command{Kind: sim.Merge, Num: c.Num}) },
@@ -110,22 +115,21 @@ func (a *app) copies(p pen, id string, c player.Card, x, y float64) {
 	}
 }
 
-// smallButton is for something about one card, just under it.
-func (a *app) smallButton(p pen, id string, x, y float64, words string, do func(), t func() *tip) {
-	const tall = 40.0
-	w := a.kit.width(bold, 24, words) + 36
-	p.notched(x-w/2, y-tall/2, w, tall, 9, pick(a.hot(id), pale, lamp))
-	p.write(bold, 24, x, y, ink, middle, words)
-	a.zone(zone{id: id, x: x - w/2, y: y - tall/2, w: w, h: tall, do: do, tip: t})
+type grantPanel struct {
+	*app
+	gearChoice player.Card
+	use        sim.Command
 }
 
+func (a *grantPanel) panelKeys() { a.onEnter("activate") }
+
 // grant shows what a piece of gear would give you, before you use it.
-func (a *app) grant(p pen) {
+func (a *grantPanel) draw(p pen) {
 	c := a.gearChoice
 	a.veil(p, faint(ink, .94))
 	p.write(bold, 50, 960, 134, lamp, middle, c.Name)
 	a.gridCard(p, "grant", deckFace(*c.Grant), 960, 218, 1.32, 1, saying(c.Grant.Name, c.Grant.Text), nil)
 	p.write(label, 29, 960, 694, bone, middle, fmt.Sprintf("Charges left: %d. Use 1 charge to get this card.", c.Uses))
-	a.bigButton(p, "activate", 960, 806, sim.SignQuickly, "Use", true, func() { a.over = ""; a.do(sim.Command{Kind: sim.Activate, Index: a.which}) })
+	a.bigButton(p, "activate", 960, 806, sim.SignQuickly, "Use", true, func() { a.pop(); a.do(a.use) })
 	a.bigButton(p, "cancelGear", 960, 967, sim.SignNo, "Cancel", false, a.back)
 }

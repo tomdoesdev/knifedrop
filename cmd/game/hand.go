@@ -35,7 +35,7 @@ func (s *sprite) send(a *app, x, y, k float64) {
 
 // Views replace the hand rather than editing its cards in place. Only
 // rematch sprites after a new hand arrives or a card has flown away.
-func (a *app) sameHand() bool {
+func (a *combatScene) sameHand() bool {
 	if len(a.sprites) != len(a.view.Hand) {
 		return false
 	}
@@ -53,7 +53,7 @@ func (s *sprite) matches(c player.Card) bool {
 
 // follow matches the cards on the screen to the ones in your hand. New ones come from the draw
 // pile, and any that are gone fly to the discard pile.
-func (a *app) follow() {
+func (a *combatScene) follow() {
 	old := a.sprites
 	a.sprites = make([]*sprite, len(a.view.Hand))
 	for i, c := range a.view.Hand {
@@ -68,13 +68,13 @@ func (a *app) follow() {
 	}
 	for _, s := range old {
 		if s.card != nil {
-			s.send(a, discX, pilesY+a.spare(), .1)
+			s.send(a.app, discX, pilesY+a.spare(), .1)
 		}
 	}
 }
 
 // hand is your cards, in a row.
-func (a *app) hand(p pen) {
+func (a *combatScene) hand(p pen) {
 	// Hit zones stay in hand order. Paint the single raised card last
 	// so it covers its neighbours without sorting or allocating a draw list.
 	up := -1
@@ -94,7 +94,7 @@ func (a *app) hand(p pen) {
 
 // handTags lets you point at the keywords of the card you're looking at, and see all of it. While you're dragging it,
 // they'd get in the way of whatever you drop it on.
-func (a *app) handTags(i int) {
+func (a *combatScene) handTags(i int) {
 	if a.ptr.dragging {
 		return
 	}
@@ -104,14 +104,14 @@ func (a *app) handTags(i int) {
 	a.tagZones(*z, a.view.Hand[i].Keywords, x, y-cardHigh*k, k)
 }
 
-func (a *app) raised(i int) bool {
+func (a *combatScene) raised(i int) bool {
 	return a.from == "hand" && a.which == i || a.from == "" && a.hot(cardZone(i))
 }
 
 func cardZone(i int) string { return fmt.Sprintf("card%d", i) }
 
 // inRow is where a card goes when nothing's happening to it, and how far it is to the next.
-func (a *app) inRow(i int) (x, y, turn, k, gap float64) {
+func (a *combatScene) inRow(i int) (x, y, turn, k, gap float64) {
 	const size, most = .88, 204.0 // most is how far apart they are when there's room
 	n := float64(len(a.view.Hand))
 	first, last := a.panelEnd()+20+cardWide*size/2, 1546-cardWide*size/2
@@ -121,19 +121,19 @@ func (a *app) inRow(i int) (x, y, turn, k, gap float64) {
 
 // handZone lists where a card can be pressed. That doesn't move when the card does, or it'd
 // flicker.
-func (a *app) handZone(i int) {
+func (a *combatScene) handZone(i int) {
 	x, y, _, k, gap := a.inRow(i)
 	top := y - cardHigh*k
 	a.zone(zone{id: cardZone(i), x: x - max(gap, 60)/2, y: top, w: max(gap, 60), h: high + a.spare() - top, do: func() { a.choose("hand", i) }, lift: func() { a.pickUp("hand", i) }, tip: func() *tip { return a.aboutCard(a.view.Hand[i]) }})
 }
 
 // place moves a card towards where it should be.
-func (a *app) place(i int) {
+func (a *combatScene) place(i int) {
 	x, y, turn, k := a.placeOf(i)
 	a.sprites[i].toward(x, y, turn, k, a.dt)
 }
 
-func (a *app) placeOf(i int) (x, y, turn, k float64) {
+func (a *combatScene) placeOf(i int) (x, y, turn, k float64) {
 	x, y, turn, k, _ = a.inRow(i)
 	switch {
 	case slices.Contains(a.giving, i):
@@ -153,19 +153,19 @@ func (a *app) placeOf(i int) (x, y, turn, k float64) {
 }
 
 // aimingCard is whether you're aiming something. The cards you aren't holding get out of the way.
-func (a *app) aimingCard() bool {
+func (a *combatScene) aimingCard() bool {
 	c := a.held()
 	return c != nil && c.Targeted && len(c.Targets) > 0
 }
 
 // dragged is whether a card's following the mouse. One that needs aiming stays where it is.
-func (a *app) dragged(i int) bool {
+func (a *combatScene) dragged(i int) bool {
 	return a.ptr.dragging && a.from == "hand" && a.which == i && !a.view.Hand[i].Targeted
 }
 
-func (a *app) handCard(p pen, i int) {
+func (a *combatScene) handCard(p pen, i int) {
 	c, s := a.view.Hand[i], a.sprites[i]
-	t := a.handTarget(i, c)
+	t := a.handTarget(i)
 	shown := s.face.preview(t, a.raised(i))
 	q := p.to(s.x, s.y).turned(s.turn).sized(s.k).to(0, -cardHigh)
 	q.faded(.4).to(0, 10).silhouette(s.face, 0, ink)
@@ -217,18 +217,19 @@ func (q pen) targetLoss(t *player.Target, tagged bool) {
 
 // handTarget follows both the mouse and the keyboard selection, just like
 // the enemy health preview. Never change another copy in the player's hand.
-func (a *app) handTarget(i int, c player.Card) *player.Target {
-	if a.from != "hand" || a.which != i || len(c.Targets) == 0 {
+func (a *combatScene) handTarget(i int) *player.Target {
+	if a.from != "hand" || a.which != i {
 		return nil
 	}
-	if a.ptr.hot == "" && a.aiming < len(c.Targets) {
+	c := a.view.Hand[i].Inspect()
+	if a.ptr.hot == "" && a.aiming >= 0 && a.aiming < len(c.Targets) {
 		return &c.Targets[a.aiming]
 	}
 	return a.selectedTarget()
 }
 
 // warnings is anything you should know before you play a card.
-func (a *app) warnings(q pen, i int, c player.Card) {
+func (a *combatScene) warnings(q pen, i int, c player.Card) {
 	if slices.Contains(a.giving, i) {
 		q.symbol(sim.SignNo, 0, 150, 130, ink)
 		q.symbol(sim.SignNo, 0, 150, 118, red)
@@ -242,7 +243,7 @@ func (a *app) warnings(q pen, i int, c player.Card) {
 	}
 }
 
-func (a *app) dull(i int) bool {
+func (a *combatScene) dull(i int) bool {
 	c := a.view.Hand[i]
 	if h := a.held(); h != nil && h.Clears && a.which != i {
 		return !c.Spare
@@ -250,7 +251,7 @@ func (a *app) dull(i int) bool {
 	return !c.Playable && !c.Clears
 }
 
-func (a *app) aboutCard(c player.Card) *tip {
+func (a *combatScene) aboutCard(c player.Card) *tip {
 	t := describing(c.Name, c.Text, c.Words, c.Notes, c.Super)
 	// Explain the shimmer before listing the costs of playing the card.
 	t.line(c.Timely && c.Continues, "It's next in your chain", sim.Sign{Means: sim.SignChaining})
@@ -268,10 +269,12 @@ func (a *app) aboutCard(c player.Card) *tip {
 
 // shimmers is whether a card stands out because now's the moment for it. None do while you're
 // choosing what to give up.
-func (a *app) shimmers(i int) bool { return a.view.Hand[i].Timely && !a.dull(i) && len(a.giving) == 0 }
+func (a *combatScene) shimmers(i int) bool {
+	return a.view.Hand[i].Timely && !a.dull(i) && len(a.giving) == 0
+}
 
 // costNow is what the card you're holding or pointing at would take.
-func (a *app) costNow() int {
+func (a *combatScene) costNow() int {
 	c := a.considering()
 	if c == nil || c.Quick || c.Negative && !c.Playable {
 		return 0
@@ -279,19 +282,19 @@ func (a *app) costNow() int {
 	return c.Cost
 }
 
-func (a *app) considering() *player.Card {
+func (a *combatScene) considering() *player.Card {
 	if c := a.held(); c != nil {
 		return c
 	}
 	for i := range a.view.Hand {
 		if a.hot(cardZone(i)) {
-			return &a.view.Hand[i]
+			return a.view.Hand[i].Inspect()
 		}
 	}
 	return nil
 }
 
-func (a *app) piles(p pen) {
+func (a *combatScene) piles(p pen) {
 	v := a.view
 	for _, each := range []struct {
 		id, means string
@@ -321,7 +324,7 @@ func countUp(names []string) string {
 }
 
 // waysToPlay is what you can choose to do with the card you're holding.
-func (a *app) waysToPlay(p pen) {
+func (a *combatScene) waysToPlay(p pen) {
 	c := a.held()
 	if c == nil || a.way != nil {
 		return
@@ -339,7 +342,7 @@ func (a *app) waysToPlay(p pen) {
 }
 
 // option is a labeled choice. It says how wide it was.
-func (a *app) option(p pen, x float64, id, words string, works bool, do func(), t func() *tip) float64 {
+func (a *combatScene) option(p pen, x float64, id, words string, works bool, do func(), t func() *tip) float64 {
 	const y, tall = 560.0, 92.0
 	w := a.kit.width(label, 28, words) + 76
 	c, on := pick(a.hot(id), pale, lamp), ink
@@ -354,7 +357,7 @@ func (a *app) option(p pen, x float64, id, words string, works bool, do func(), 
 }
 
 // searching is choosing cards from your draw pile.
-func (a *app) searching(p pen) {
+func (a *combatScene) searching(p pen) {
 	if a.way == nil {
 		return
 	}
@@ -370,36 +373,5 @@ func (a *app) searching(p pen) {
 		id := fmt.Sprintf("find%d", i)
 		x, y := gridAt(i, len(a.view.Search), 7, 262, 220, 300)
 		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, deckTip(c), pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
-	}
-}
-
-// gridAt is where one of several things goes in rows. x is the middle, and y is the top.
-func gridAt(i, n, across int, wideEach, top, tallEach float64) (x, y float64) {
-	inRow := min(across, n-i/across*across)
-	return wide/2 + (float64(i%across)-float64(inRow-1)/2)*wideEach, top + float64(i/across)*tallEach
-}
-
-// gridCard is a card you can press, with how many there are.
-func (a *app) gridCard(p pen, id string, f face, x, y, k float64, n int, t func() *tip, do func()) {
-	q := p.to(x, y).sized(k)
-	if n > 1 {
-		q.to(9, 9).faded(.6).card(f)
-	}
-	if do != nil && a.hot(id) {
-		q.silhouette(f, 10, lamp)
-	}
-	q.card(f)
-	if n < 1 {
-		q.silhouette(f, 0, faint(ink, .6))
-	}
-	if n > 1 {
-		q.box(68, 278, 56, 46, ink)
-		q.write(bold, 28, 96, 300, bone, middle, times(n))
-	}
-	z := zone{id: id, x: x - cardWide*k/2, y: y, w: cardWide * k, h: cardHigh * k, do: do, tip: t}
-	a.zone(z)
-	a.tagZones(z, f.Tags, x, y, k)
-	if a.hot(id) {
-		q.to(-cardWide/2, 0).tags(f, a.ptr.tag)
 	}
 }

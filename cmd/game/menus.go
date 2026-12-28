@@ -39,7 +39,7 @@ func readPrefs(dir string) prefs {
 	return p
 }
 
-func (a *app) keepPrefs() {
+func (a *ui) keepPrefs() {
 	b, err := json.Marshal(a.prefs)
 	if err == nil {
 		err = os.MkdirAll(a.dir, 0o750)
@@ -54,20 +54,24 @@ func (a *app) keepPrefs() {
 
 func (p prefs) pace() float64 { return []float64{.65, 1, 1.7}[max(0, min(2, p.Speed))] }
 
-// A click outside the panel dismisses it. Register the panel itself
-// above the backdrop so clicks between its controls stay inside.
-func (a *app) panel(p pen, b gridBox, shade, outer, inner float64, close func()) {
-	a.veil(p, faint(ink, shade))
-	a.everywhere("away", close)
-	p.notched(b.x-6, b.y-6, b.w+12, b.h+12, outer, shadow)
-	p.notched(b.x, b.y, b.w, b.h, inner, ink)
-	a.zone(zone{id: "panel", x: b.x, y: b.y, w: b.w, h: b.h})
+type settingsPanel struct {
+	*ui
+	leave func()
+	label string
 }
 
-// settings is how it looks and moves, and the way out.
-func (a *app) settings(p pen) {
+func (a *app) openSettings() {
+	a.letGo()
+	if a.session != nil {
+		a.push(&settingsPanel{&a.ui, a.toTitle, "Save and leave"})
+		return
+	}
+	a.push(&settingsPanel{&a.ui, func() { a.quit = true }, "Close the game"})
+}
+
+func (a *settingsPanel) draw(p pen) {
 	const x, y, w, h = 380.0, 150.0, 1160.0, 780.0
-	a.panel(p, gridBox{x, y, w, h}, .82, 24, 20, a.back)
+	a.panel(p, gridBox{x, y, w, h}, .82, 24, 20, a.pop)
 	p.write(bold, 50, x+52, y+70, bone, left, "Settings")
 	f := &a.prefs
 	a.setting(p, 0, sim.SignOverexerts, "Screen shake", f.Shake, func() { f.Shake = !f.Shake })
@@ -76,34 +80,19 @@ func (a *app) settings(p pen) {
 	a.level(p, 3, sim.SignLater, "Fight speed", &f.Speed, "Slow", "Normal", "Fast")
 	a.level(p, 4, "loud", "Sound", &f.Sound, "Off", "Quiet", "Normal", "Loud")
 	a.level(p, 5, "drum", "Music", &f.Music, "Off", "Quiet", "Normal", "Loud")
-	a.bigButton(p, "every", x+300, y+h-90, sim.SignAnyCard, "Every symbol", false, a.opens("symbols"))
-	if a.scene == "run" {
-		a.bigButton(p, "leave", x+w-320, y+h-90, "door", "Save and leave", false, a.leave)
-		return
-	}
-	a.bigButton(p, "leave", x+w-320, y+h-90, "door", "Close the game", false, func() { a.quit = true })
-}
-
-// leave goes back to the start. The run's already been saved.
-func (a *app) leave() {
-	a.turn(func() {
-		if err := a.close(); err != nil {
-			log.Printf("The recording might not be complete: %v", err)
-		}
-		a.session = nil
-		a.wakeAt("title")
-	})
+	a.bigButton(p, "every", x+300, y+h-90, sim.SignAnyCard, "Every symbol", false, func() { a.push(&symbolsPanel{a.ui}) })
+	a.bigButton(p, "leave", x+w-320, y+h-90, "door", a.label, false, a.leave)
 }
 
 func settingAt(i int) float64 { return 298 + float64(i)*86 }
 
-func (a *app) settingRow(p pen, y float64, means, name string) {
+func (a *settingsPanel) settingRow(p pen, y float64, means, name string) {
 	p.box(432, y+42, 1056, 3, stone)
 	p.symbol(means, 460, y, 46, a.kit.colour(means, onDark))
 	p.write(label, 32, 516, y, bone, left, name)
 }
 
-func (a *app) setting(p pen, i int, means, name string, on bool, change func()) {
+func (a *settingsPanel) setting(p pen, i int, means, name string, on bool, change func()) {
 	y, id := settingAt(i), fmt.Sprintf("setting%d", i)
 	a.settingRow(p, y, means, name)
 	p.arrowed(1356, y-24, 124, 48, 12, pick(on, lamp, pick(a.hot(id), fog, slate)))
@@ -112,7 +101,7 @@ func (a *app) setting(p pen, i int, means, name string, on bool, change func()) 
 }
 
 // level is a setting with a few steps, one of which is chosen.
-func (a *app) level(p pen, i int, means, name string, chosen *int, steps ...string) {
+func (a *settingsPanel) level(p pen, i int, means, name string, chosen *int, steps ...string) {
 	y := settingAt(i)
 	a.settingRow(p, y, means, name)
 	for n, step := range steps {
@@ -124,10 +113,11 @@ func (a *app) level(p pen, i int, means, name string, chosen *int, steps ...stri
 	}
 }
 
-// symbols is what every one of them means.
-func (a *app) symbols(p pen) {
+type symbolsPanel struct{ *ui }
+
+func (a *symbolsPanel) draw(p pen) {
 	a.veil(p, dusk)
-	a.everywhere("away", a.back)
+	a.everywhere("away", a.pop)
 	p.write(bold, 50, 60, 66, bone, left, "Every symbol")
 	all := sim.Meanings()
 	const across = 9
@@ -140,10 +130,11 @@ func (a *app) symbols(p pen) {
 	}
 }
 
-// deck is every card you have, and what's on your loadout.
-func (a *app) deck(p pen) {
+type deckPanel struct{ *app }
+
+func (a *deckPanel) draw(p pen) {
 	a.backdrop(p, "halls/stone", 8)
-	a.everywhere("away", a.back)
+	a.everywhere("away", a.pop)
 	cards := a.view.Deck
 	across := 6
 	for math.Ceil(float64(len(cards))/float64(across))*cardHigh*1.1*deckSize(across) > 900+2*a.spare() {
@@ -162,7 +153,7 @@ func (a *app) deck(p pen) {
 func deckSize(across int) float64 { return min(1, 1420/float64(across)/(cardWide+26)) }
 
 // pack is what you have equipped.
-func (a *app) pack(p pen) {
+func (a *deckPanel) pack(p pen) {
 	const x, w = 1510.0, 376.0
 	y, h := 104-a.spare(), 860+2*a.spare()
 	p.notched(x, y, w, h, 18, ink)
@@ -184,7 +175,7 @@ func (a *app) pack(p pen) {
 }
 
 // kinds is how many of your cards attack, and how many are bad.
-func (a *app) kinds() sim.Signs {
+func (a *deckPanel) kinds() sim.Signs {
 	attacks, bad := 0, 0
 	for _, c := range a.view.Deck {
 		attacks += pick(slices.Contains([]sim.Shape{sim.Attack}, c.Shape), c.Count, 0)

@@ -11,7 +11,8 @@ trap 'rm -rf "$work"' EXIT
 app="$work/Knifedrop.app"
 resources="$app/Contents/Resources"
 mkdir -p "$app/Contents/MacOS" "$resources"
-rsync -a --exclude='.*' assets "$resources/"
+rsync -a --exclude='.*' --exclude='/assets/look/' assets "$resources/"
+go run ./cmd/prepare "$resources/assets/look"
 
 # "shipped" turns off the test menu.
 echo "Building Windows x64"

@@ -57,14 +57,14 @@ func TestStairMotion(t *testing.T) {
 	c.prefs.Still = false
 	c.click(t, "slot2")
 	c.settle(t)
-	check.FatalIf(t, c.stair.slide == nil, "no slide")
+	check.FatalIf(t, c.scene.(*stairScene).stair.slide == nil, "no slide")
 	c.button(t, "slot4", false)
 	c.now += 300
 	c.frame(t, input{})
 	c.button(t, "slot4", true)
 	c.click(t, "undo")
 	c.settle(t)
-	check.FatalIf(t, c.stair.slide == nil || !c.stair.slide.reverse, "no reverse slide")
+	check.FatalIf(t, c.scene.(*stairScene).stair.slide == nil || !c.scene.(*stairScene).stair.slide.reverse, "no reverse slide")
 }
 
 func TestStairLayout(t *testing.T) {
@@ -104,7 +104,7 @@ func (c controls) checkLight(t *testing.T, when string, want ...float64) {
 		c.frame(t, input{x: c.ptr.x, y: c.ptr.y})
 	}
 	for i, light := range want {
-		if got := c.stair.lightAt(i + 1); got != light {
+		if got := c.scene.(*stairScene).stair.lightAt(i + 1); got != light {
 			t.Errorf("%s: room %d has %.2f light, want %.2f", when, i+1, got, light)
 		}
 	}

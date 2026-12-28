@@ -7,6 +7,7 @@ import (
 
 	"knifedrop/look"
 	"knifedrop/player"
+	"knifedrop/session"
 	"knifedrop/sim"
 )
 
@@ -15,19 +16,44 @@ var hanging = [][3]float64{{620, 250, 1.5}, {800, 170, 1.05}, {975, 330, 2.1}, {
 
 const ground850 = 856.0 // where the floor is on these screens
 
-func (a *app) cell(p pen, dark float64) {
+func (a *ui) cell(p pen, dark float64) {
 	a.backdrop(p, "halls/title", 8)
 	a.lamplight(p, 96, 262, 1)
 	a.veil(p, faint(ink, dark))
 }
 
 // posed is anyone standing about on a screen that isn't part of a run.
-func (a *app) posed(p pen, id string, x, floor, tall float64) {
+func (a *ui) posed(p pen, id string, x, floor, tall float64) {
 	p.puppet(a.kit.puppet(id), a.breathing(id, len(id)), x, floor, tall)
 }
 
-// title is the first thing you see.
-func (a *app) title(p pen) {
+// The title and door screens can request transitions but never run
+// simulation commands. These callbacks belong to the application.
+type titleScene struct {
+	*ui
+	saved                   bool
+	resume, start, settings func()
+}
+
+func (a *app) title() *titleScene {
+	return &titleScene{&a.ui, session.CanContinue(a.dir), a.carryOn, a.toCell, a.openSettings}
+}
+
+func (a *app) toCell() {
+	a.turn(func() { a.wakeAt(a.lockUp()) })
+}
+
+func (a *app) toDoors() {
+	a.turn(func() {
+		a.wakeAt(&doorScene{&a.ui, a.catalog.Delves(), a.toCell, a.chooseDungeon})
+	})
+}
+
+func (a *app) toTitle() {
+	a.turn(func() { a.wakeAt(a.title()) })
+}
+
+func (a *titleScene) draw(p pen) {
 	a.cell(p, .15)
 	for i, k := range hanging {
 		x, y, s := k[0], k[1], k[2]
@@ -43,38 +69,40 @@ func (a *app) title(p pen) {
 	p.write(bold, 236, 560, 626, bone, left, "Knifedrop")
 	x := 820.0
 	if a.saved {
-		a.bigButton(p, "go", 800, 856, sim.SignThen, "Continue", true, a.carryOn)
+		a.bigButton(p, "go", 800, 856, sim.SignThen, "Continue", true, a.resume)
 		x = 1230
 	}
-	a.bigButton(p, pick(x > 1000, "new", "go"), x, 856, sim.SignThen, "Wake up", x < 1000, a.to("who"))
+	a.bigButton(p, pick(x > 1000, "new", "go"), x, 856, sim.SignThen, "Wake up", x < 1000, a.start)
 	p.arrowed(x+230, 808, 130, 96, 21, pick(a.hot("menu"), slate, ink))
 	p.symbol("menu", x+295, 856, 46, bone)
-	a.zone(zone{id: "menu", x: x + 230, y: 808, w: 130, h: 96, do: a.opens("menu"), tip: saying("Settings")})
+	a.zone(zone{id: "menu", x: x + 230, y: 808, w: 130, h: 96, do: a.settings, tip: saying("Settings")})
 }
 
-func (a *app) to(scene string) func() {
-	return func() { a.turn(func() { a.wakeAt(scene) }) }
+type doorScene struct {
+	*ui
+	choices []sim.DelvePlan
+	back    func()
+	choose  func(sim.DelvePlan)
 }
 
-func (a *app) goBack(p pen, scene string) {
+func (a *ui) goBack(p pen, back func()) {
 	y := 960 + a.spare()
 	p.arrowed(34, y, 130, 86, 19, pick(a.hot("back"), slate, ink))
 	p.to(99, y+43).turned(180).symbol(sim.SignThen, 0, 0, 44, bone)
-	a.zone(zone{id: "back", x: 34, y: y, w: 130, h: 86, do: a.to(scene)})
+	a.zone(zone{id: "back", x: 34, y: y, w: 130, h: 86, do: back})
 }
 
-// doors is choosing a dungeon.
-func (a *app) doors(p pen) {
+func (a *doorScene) draw(p pen) {
 	a.backdrop(p, "halls/stone", 8)
-	all := a.catalog.Delves()
+	all := a.choices
 	step := min(580, (wide-100)/float64(len(all)))
 	for i, d := range all {
 		a.door(p, d, wide/2+(float64(i)-float64(len(all)-1)/2)*step)
 	}
-	a.goBack(p, "who")
+	a.goBack(p, a.back)
 }
 
-func (a *app) door(p pen, d sim.DelvePlan, x float64) {
+func (a *doorScene) door(p pen, d sim.DelvePlan, x float64) {
 	id := "door" + d.ID
 	lit := a.hot(id)
 	if lit {
@@ -91,7 +119,7 @@ func (a *app) door(p pen, d sim.DelvePlan, x float64) {
 	for i, room := range a.findsIn(d) {
 		a.room(p.to(x+(float64(i)-1)*146-66, 868), room, .33)
 	}
-	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.chooseDungeon(d) }, tip: saying(d.Name, d.Text)})
+	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.choose(d) }, tip: saying(d.Name, d.Text)})
 }
 
 // Use the door fade to decode the first map's possible leaders. The
@@ -112,14 +140,14 @@ func (a *app) chooseDungeon(d sim.DelvePlan) {
 }
 
 // room is a small picture of a place.
-func (a *app) room(p pen, id sim.DelveCardID, k float64) {
+func (a *ui) room(p pen, id sim.DelveCardID, k float64) {
 	q := p.sized(k)
 	q.picture(p.kit.picture("rooms/"+string(id.Kind(a.catalog).Kind)), 0, 0, roomWide, roomHigh)
 	q.picture(p.kit.picture("board/"+string(id)), 0, 0, roomWide, roomHigh)
 }
 
 // findsIn previews the visible prizes and rests in this dungeon.
-func (a *app) findsIn(d sim.DelvePlan) []sim.DelveCardID {
+func (a *ui) findsIn(d sim.DelvePlan) []sim.DelveCardID {
 	const most = 3
 	var all []sim.DelveCardID
 	seen := map[sim.DelveCardID]bool{}
@@ -134,13 +162,27 @@ func (a *app) findsIn(d sim.DelvePlan) []sim.DelveCardID {
 	return all
 }
 
-func (a *app) isFind(id sim.DelveCardID) bool {
+func (a *ui) isFind(id sim.DelveCardID) bool {
 	k := id.Kind(a.catalog)
 	return k.Kind == sim.Prize || k.Kind == sim.Happening
 }
 
+type endingScene struct {
+	roomScene
+	released bool
+}
+
+// The last cards can still be flying over the ending. Releasing their
+// faces early would rebuild the deck on the first frame of the scene.
+func (a *endingScene) tick() {
+	if !a.released && len(a.fliers) == 0 {
+		a.kit.retire(true)
+		a.released = true
+	}
+}
+
 // ending is how it all turned out.
-func (a *app) ending(p pen) {
+func (a *endingScene) draw(p pen) {
 	if a.view.Won {
 		a.gotOut(p)
 		return
@@ -148,7 +190,7 @@ func (a *app) ending(p pen) {
 	a.theEnd(p)
 }
 
-func (a *app) gotOut(p pen) {
+func (a *endingScene) gotOut(p pen) {
 	a.backdrop(p, "halls/won", 8)
 	who := a.you().puppet
 	walk := who.Moves.Clips["walk"]
@@ -161,7 +203,7 @@ func (a *app) gotOut(p pen) {
 	a.outcome(p, 90, "You\ngot out")
 }
 
-func (a *app) theEnd(p pen) {
+func (a *endingScene) theEnd(p pen) {
 	a.cell(p, .5)
 	p.glow(1010, 570, 450, 450, blood, .45)
 	if len(a.view.Enemies) > 0 {
@@ -174,7 +216,7 @@ func (a *app) theEnd(p pen) {
 }
 
 // outcome is what the run came to.
-func (a *app) outcome(p pen, x float64, words string) {
+func (a *endingScene) outcome(p pen, x float64, words string) {
 	v := a.view
 	p.paragraph(bold, 112, x, 130, 700, bone, left, words)
 	p.paragraph(plain, 26, x, 424, 600, faint(bone, .85), left, v.Ending)
@@ -194,7 +236,7 @@ func (a *app) outcome(p pen, x float64, words string) {
 		p.fitted(bold, 34, x+100, 760, 470, bone, left, name)
 		p.fitted(plain, 24, x+100, 800, 470, faint(bone, .85), left, rest)
 	}
-	a.bigButton(p, "go", x+280, 930, sim.SignThen, "Wake up again", true, a.to("who"))
+	a.bigButton(p, "go", x+280, 930, sim.SignThen, "Wake up again", true, a.toCell)
 }
 
 func countCards(deck []player.DeckCard) int {

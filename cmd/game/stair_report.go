@@ -10,7 +10,7 @@ import (
 
 // Show both the guaranteed price and the assumed-victory forecast. The
 // order matters: a rest or a prize cannot save a player killed before it.
-func (a *app) stairReport(p pen) {
+func (a *stairScene) stairReport(p pen) {
 	s := a.spare()
 	p.notched(1466, 84-s, 432, 836+2*s, 16, faint(ink, .91))
 	a.atTop(p, a.stairRoute)
@@ -18,7 +18,7 @@ func (a *app) stairReport(p pen) {
 }
 
 // stairRoute is where you'd go.
-func (a *app) stairRoute(p pen) {
+func (a *stairScene) stairRoute(p pen) {
 	r := a.view.Row
 	preview, scouting := a.stairAhead()
 	p.write(bold, 38, 1682, 131, pale, middle, "Hollow Stair")
@@ -32,7 +32,7 @@ func (a *app) stairRoute(p pen) {
 }
 
 // stairOutcome is how that would leave you, and setting off.
-func (a *app) stairOutcome(p pen) {
+func (a *stairScene) stairOutcome(p pen) {
 	preview, _ := a.stairAhead()
 	p.box(1494, 702, 376, 2, slate)
 	p.fitted(label, 24, 1682, 736, 388, bone, middle, fmt.Sprintf("Items %d    Health %+d", preview.Items, preview.Health))
@@ -42,7 +42,7 @@ func (a *app) stairOutcome(p pen) {
 	a.stairButton(p, "go", "Start", 1652, 246, sim.CommitLine)
 }
 
-func (a *app) stairHint(p pen, v player.Ahead) {
+func (a *stairScene) stairHint(p pen, v player.Ahead) {
 	r := a.view.Row
 	text := "Pick a lit card. Point at one, or use the arrow keys, to see where it leads."
 	switch {
@@ -58,7 +58,7 @@ func (a *app) stairHint(p pen, v player.Ahead) {
 	p.fittedParagraph(24, 1682, 815, 376, 94, pick(v.Keeper, rose, pale), text)
 }
 
-func (a *app) stairSteps(p pen, v player.Ahead) {
+func (a *stairScene) stairSteps(p pen, v player.Ahead) {
 	if len(v.Route) == 0 {
 		p.symbol("fang", 1682, 366, 65, lamp)
 		p.fittedParagraph(27, 1682, 432, 351, 178, bone, "Enemy cards that come one after another fight you in pairs. If a pair matches, it gains a level.")
@@ -98,7 +98,7 @@ func stepDetail(v player.Ahead, step sim.Passage, title string) (string, string,
 	return detail, sign, saying(title, detail)
 }
 
-func (a *app) stairButton(p pen, id, title string, x, w float64, kind sim.CommandKind) {
+func (a *stairScene) stairButton(p pen, id, title string, x, w float64, kind sim.CommandKind) {
 	z := zone{id: id, x: x, y: 942, w: w, h: 102}
 	edge, on := stone, fog
 	if c := a.offers(kind); c != nil && a.stair.slide == nil {

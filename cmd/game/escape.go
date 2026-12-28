@@ -43,11 +43,16 @@ func (s stroll) at(now float64) float64 {
 	return s.from + (s.to-s.from)*min(1, max(0, (now-s.since)/s.takes))
 }
 
-func (a *app) escaping() bool { return a.escape.stranger != nil }
+func (a *ui) escaping() bool {
+	s, ok := a.scene.(*cellScene)
+	return ok && s.escape.stranger != nil
+}
+
+func (a *app) skipEscape() { a.scene.(*cellScene).leaveCell() }
 
 // breakOut starts it. Nothing here changes the rules, so for anyone who'd rather nothing moved, it
 // goes straight to what's next.
-func (a *app) breakOut() {
+func (a *cellScene) breakOut() {
 	a.soonDoors()
 	i := slices.IndexFunc(a.prisoners, func(w *prisoner) bool { return w.id == a.choice.Adventurer })
 	if i < 0 || a.prefs.Still {
@@ -68,7 +73,7 @@ func (a *app) breakOut() {
 	a.timeline = p.finish()
 }
 
-func (a *app) strolls(from, to, takes float64) {
+func (a *cellScene) strolls(from, to, takes float64) {
 	a.escape.stroll = stroll{from, to, a.now, takes}
 	if from == strangerFrom {
 		a.escape.stranger.settle("walk", a.now)
@@ -76,7 +81,7 @@ func (a *app) strolls(from, to, takes float64) {
 }
 
 // does is the stranger doing something, and what it sounds like.
-func (a *app) does(clip, sound string) {
+func (a *cellScene) does(clip, sound string) {
 	a.escape.stranger.play(clip, a.now)
 	if sound != "" {
 		a.hear(sound)
@@ -84,7 +89,7 @@ func (a *app) does(clip, sound string) {
 }
 
 // letOut opens the gate, and your chain falls off by itself. Nobody says how.
-func (a *app) letOut() {
+func (a *cellScene) letOut() {
 	e := &a.escape
 	e.cuff = e.you.ankle()
 	e.opened = a.now
@@ -92,14 +97,14 @@ func (a *app) letOut() {
 	a.hear("chain")
 }
 
-func (a *app) makeARun() {
+func (a *cellScene) makeARun() {
 	a.escape.ran = a.now
 	a.escape.you.settle("run", a.now)
 	a.hear("run")
 }
 
 // moveEscape is the next moment of it.
-func (a *app) moveEscape() {
+func (a *cellScene) moveEscape() {
 	if !a.escaping() {
 		return
 	}
@@ -113,14 +118,14 @@ func (a *app) moveEscape() {
 }
 
 // leaveCell goes on to choosing a dungeon, however much of it you've seen.
-func (a *app) leaveCell() {
+func (a *cellScene) leaveCell() {
 	if a.fade == nil || a.fade.change == nil {
-		a.to("doors")()
+		a.doors()
 	}
 }
 
 // runner is where someone's got to, how big they look from there, and whether they're through the gate.
-func (a *app) runner(who *prisoner) (x, floor, tall float64, through bool) {
+func (a *cellScene) runner(who *prisoner) (x, floor, tall float64, through bool) {
 	e := a.escape
 	if e.you != who || e.ran == 0 {
 		return who.x, cellFloor, cellTall, false
@@ -131,7 +136,7 @@ func (a *app) runner(who *prisoner) (x, floor, tall float64, through bool) {
 }
 
 // body draws someone in the cell, or in the passage if that's where they've got to.
-func (a *app) body(p pen, who *prisoner, passage bool) {
+func (a *cellScene) body(p pen, who *prisoner, passage bool) {
 	x, floor, tall, through := a.runner(who)
 	if through != passage {
 		return
@@ -141,7 +146,7 @@ func (a *app) body(p pen, who *prisoner, passage bool) {
 }
 
 // passage is what's on the other side of the gate.
-func (a *app) passage(p pen) {
+func (a *cellScene) passage(p pen) {
 	p.picture(a.kit.picture("halls/passage"), 0, 0, wide, high)
 	p.glow(gateX, 470, 300*a.flicker(), 300*a.flicker(), candle, .14)
 	if !a.escaping() {
@@ -152,7 +157,7 @@ func (a *app) passage(p pen) {
 }
 
 // gate swings towards you, on hinges at the right.
-func (a *app) gate(p pen) {
+func (a *cellScene) gate(p pen) {
 	const hinge, ajar = 1068.0, .16
 	open := 0.0
 	if a.escape.opened > 0 {
@@ -164,7 +169,7 @@ func (a *app) gate(p pen) {
 }
 
 // chainEnd is where the end of someone's chain is. Once it's off, it drops to the floor.
-func (a *app) chainEnd(who *prisoner) look.Point {
+func (a *cellScene) chainEnd(who *prisoner) look.Point {
 	const falls = 230
 	e := a.escape
 	if e.you != who || e.opened == 0 {

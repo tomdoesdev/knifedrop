@@ -10,16 +10,22 @@ import (
 	"knifedrop/sim"
 )
 
+type stopScene struct{ roomScene }
+
+func (a *stopScene) tick() {
+	a.walkIn(pick(a.view.Row.Visit != nil, visitorAt, stopAt))
+}
+
 // staying is whether there's still something for you to do where you are.
-func (a *app) staying() bool {
-	if v := a.view.Row.Visit; v != nil {
+func staying(view player.View) bool {
+	if v := view.Row.Visit; v != nil {
 		return v.Left != 0
 	}
-	return a.offers(sim.OpenUp) != nil
+	return offered(view, sim.OpenUp) != nil
 }
 
 // stop is somewhere on the map that has something for you.
-func (a *app) stop(p pen) {
+func (a *stopScene) draw(p pen) {
 	a.hall(p)
 	if v := a.view.Row.Visit; v != nil {
 		a.visit(p, v)
@@ -30,10 +36,10 @@ func (a *app) stop(p pen) {
 	a.topBar(p)
 }
 
-func (a *app) leaveStop() { a.turn(func() { a.left = true }) }
+func (a *stopScene) leaveStop() { a.turn(func() { a.showScene(&mapScene{a.app}) }) }
 
 // closed is a vault, which is up to you to open.
-func (a *app) closed(p pen) {
+func (a *stopScene) closed(p pen) {
 	r := a.view.Row
 	here := r.Map.Stops[r.Map.From]
 	p.glow(1150, 480, 460, 430, candle, .45)
@@ -54,7 +60,7 @@ func (a *app) closed(p pen) {
 const visitX, visitWide = 800.0, 1080.0
 
 // visit is a stop that offers you things, such as a camp or a merchant.
-func (a *app) visit(p pen, v *player.Visit) {
+func (a *stopScene) visit(p pen, v *player.Visit) {
 	a.stopAround(p, v.ID)
 	a.standAt(p, visitorAt)
 	s := a.spare()
@@ -73,14 +79,14 @@ func (a *app) visit(p pen, v *player.Visit) {
 }
 
 // visiting is where you are, and what you have to spend.
-func (a *app) visiting(p pen) {
+func (a *stopScene) visiting(p pen) {
 	v := a.view.Row.Visit
 	p.fitted(bold, 54, visitX+8, 142, 700, lamp, left, v.Name)
 	p.signs(sim.Signs{{Means: sim.SignLearning, N: a.view.Memories}}, visitX+visitWide-16, 142, 50, right, onDark)
 	p.fitted(plain, 26, visitX+8, 194, visitWide-20, bone, left, sentence(v.Text))
 }
 
-func (a *app) stopAround(p pen, id sim.StopID) {
+func (a *stopScene) stopAround(p pen, id sim.StopID) {
 	if stopSign(id) == sim.SignCamping {
 		flicker := 1 + a.dawdle(.06, 110)
 		p.glow(240, 590, 500*flicker, 430*flicker, lamp, .6)
@@ -94,7 +100,7 @@ func (a *app) stopAround(p pen, id sim.StopID) {
 func priced(o player.Offer) sim.Signs { return sim.Signs{{Means: sim.SignLearning, N: o.Price}} }
 
 // wares is the cards and equipment it sells. It says where the rest can go.
-func (a *app) wares(p pen, cards []player.Offer) float64 {
+func (a *stopScene) wares(p pen, cards []player.Offer) float64 {
 	const k = .82
 	top := 226 - a.spare()
 	if len(cards) == 0 {
@@ -107,7 +113,7 @@ func (a *app) wares(p pen, cards []player.Offer) float64 {
 	return top + cardHigh*k + 74
 }
 
-func (a *app) ware(p pen, o player.Offer, x, y, k float64) {
+func (a *stopScene) ware(p pen, o player.Offer, x, y, k float64) {
 	c := *o.Card
 	do := pick(o.Can, func() { a.do(sim.Command{Kind: sim.TakeOffer, Index: o.Index}) }, nil)
 	why := pick(o.Can, "Click to buy it", o.Why)
@@ -115,12 +121,12 @@ func (a *app) ware(p pen, o player.Offer, x, y, k float64) {
 	beside := pick(o.CanSwap, 48., 0.)
 	p.plaque(priced(o), x-beside, y+cardHigh*k+30, 32, ink, pick(o.Can, onDark, onlyIn(fog)))
 	if o.CanSwap {
-		a.smallButton(p, fmt.Sprintf("swap%d", o.Index), x+beside, y+cardHigh*k+30, "Swap", func() { a.opens("swap")(); a.offered = o.Index }, saying("Swap spares", fmt.Sprintf("Give %d spare copies of other equipment for this, instead of paying", o.Swap)))
+		a.smallButton(p, fmt.Sprintf("swap%d", o.Index), x+beside, y+cardHigh*k+30, "Swap", func() { a.push(&swapPanel{cardPanel: cardPanel{app: a.app, offered: o.Index}}) }, saying("Swap spares", fmt.Sprintf("Give %d spare copies of other equipment for this, instead of paying", o.Swap)))
 	}
 }
 
 // deals is everything else you could do there, in two columns if there are a lot.
-func (a *app) deals(p pen, deals []player.Offer, y float64) {
+func (a *stopScene) deals(p pen, deals []player.Offer, y float64) {
 	across := pick(len(deals) > 3, 2, 1)
 	rows := math.Ceil(float64(len(deals)) / float64(across))
 	w, h := (visitWide-16*float64(across-1))/float64(across), min(190, (925+a.spare()-y)/max(1, rows)-16)
@@ -129,7 +135,7 @@ func (a *app) deals(p pen, deals []player.Offer, y float64) {
 	}
 }
 
-func (a *app) deal(p pen, o player.Offer, x, y, w, h float64) {
+func (a *stopScene) deal(p pen, o player.Offer, x, y, w, h float64) {
 	id := fmt.Sprintf("offer%d", o.Index)
 	q := p.faded(pick(o.Can, 1, .55))
 	q.notched(x, y, w, h, 16, pick(o.Can && a.hot(id), lamp, ridge))
@@ -149,17 +155,18 @@ func (a *app) deal(p pen, o player.Offer, x, y, w, h float64) {
 }
 
 // accept takes an offer, or asks what it's for first.
-func (a *app) accept(o player.Offer) {
+func (a *stopScene) accept(o player.Offer) {
 	if o.Needs == "" {
 		a.do(sim.Command{Kind: sim.TakeOffer, Index: o.Index})
 		return
 	}
-	a.opens("choose")()
-	a.offered, a.into, a.which = o.Index, 0, 0
+	a.push(&offerPanel{cardPanel{app: a.app, offered: o.Index}})
 }
 
-// choosing is which of your cards or fragments an offer is for. Nothing happens until you confirm it.
-func (a *app) choosing(p pen) {
+// A merchant offer previews the selected card or fragment before charging for it.
+type offerPanel struct{ cardPanel }
+
+func (a *offerPanel) draw(p pen) {
 	v := a.view.Row.Visit
 	if v == nil || a.offered >= len(v.Offers) {
 		return
@@ -179,7 +186,7 @@ func (a *app) choosing(p pen) {
 
 var visitGrid = gridBox{56, 190, 1380, 730}
 
-func (a *app) choosingCard(p pen, o player.Offer) {
+func (a *cardPanel) choosingCard(p pen, o player.Offer) {
 	a.grid(p, visitGrid, o.Cards, false)
 	if c := first(o.Cards, func(c player.ForCard) bool { return c.Num == a.into }); c != nil {
 		a.deciding(p, o, *c)
@@ -189,7 +196,7 @@ func (a *app) choosingCard(p pen, o player.Offer) {
 }
 
 // deciding shows what the card would turn into, before you pay for it.
-func (a *app) deciding(p pen, o player.Offer, c player.ForCard) {
+func (a *cardPanel) deciding(p pen, o player.Offer, c player.ForCard) {
 	const x = 1660.0
 	card := c.Now
 	if c.After != nil {
@@ -204,18 +211,18 @@ func (a *app) deciding(p pen, o player.Offer, c player.ForCard) {
 	a.confirming(p, x, c.Can, words, sim.Command{Kind: sim.TakeOffer, Index: o.Index, Num: c.Num})
 }
 
-func (a *app) confirming(p pen, x float64, can bool, words string, c sim.Command) {
+func (a *cardPanel) confirming(p pen, x float64, can bool, words string, c sim.Command) {
 	if !can {
 		p.write(plain, 28, x, 860, rose, middle, "You don't have enough memories")
 		return
 	}
 	a.bigButton(p, "confirm", x, 860, sim.SignLearning, words, true, func() {
-		a.over = ""
+		a.pop()
 		a.do(c)
 	})
 }
 
-func (a *app) choosingFragment(p pen, o player.Offer) {
+func (a *cardPanel) choosingFragment(p pen, o player.Offer) {
 	for i, f := range o.Fragments {
 		x, y := 78+float64(i%3)*600, 220+float64(i/3)*170
 		a.shard(p, fmt.Sprintf("copy%d", i), f.Fragment, x, y, 570, a.which == i+1, func() { a.which = i + 1 })
@@ -227,8 +234,16 @@ func (a *app) choosingFragment(p pen, o player.Offer) {
 	a.confirming(p, 1500, c.Can, "Copy "+c.Name, sim.Command{Kind: sim.TakeOffer, Index: o.Index, Fragment: c.ID})
 }
 
-// swapping is choosing which spares to give for something on sale. Each copy is by itself.
-func (a *app) swapping(p pen) {
+// A trade selects individual spare copies, including duplicates.
+type swapPanel struct {
+	cardPanel
+	giving []int
+}
+
+func (a *swapPanel) selected() bool  { return len(a.giving) > 0 }
+func (a *swapPanel) clearSelection() { a.giving = nil }
+
+func (a *swapPanel) draw(p pen) {
 	v := a.view.Row.Visit
 	if v == nil || a.offered >= len(v.Offers) || v.Offers[a.offered].Card == nil {
 		return
@@ -248,7 +263,7 @@ func (a *app) swapping(p pen) {
 }
 
 // sparesToGive draws every spare, and returns the ones you've chosen.
-func (a *app) sparesToGive(p pen, o player.Offer) (give []sim.CardID) {
+func (a *swapPanel) sparesToGive(p pen, o player.Offer) (give []sim.CardID) {
 	var all []player.DeckCard
 	for _, c := range o.Spares {
 		all = append(all, slices.Repeat([]player.DeckCard{c}, c.Count)...)

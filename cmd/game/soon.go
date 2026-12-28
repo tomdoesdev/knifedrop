@@ -11,29 +11,22 @@ import (
 // What's likely to be on the screen soon, so that its pictures can be read before then. It only
 // knows what the player does. Leaving something out is never wrong, only slower.
 
-// Entrance art is only reachable again after leaving the run. Retire
-// it at the scene transition, after the last frame that can show it.
-func (k *kit) leaveEntrance() {
-	for _, prefix := range []string{"halls/title", "halls/cell", "halls/passage", "doors/", "cell/"} {
-		k.forget(prefix)
-	}
-}
-
 // soonAt is for a screen that isn't part of a run, and the one after it.
-func (a *app) soonAt(scene string) {
+func (a *ui) soonAt(s scene) {
+	clear(a.kit.wanted)
 	a.kit.prepare("halls/title", "halls/cell", "halls/passage", "cell/gate", "stops/lamp", "cell/ring", "cell/link")
 	a.kit.prepare(a.kit.parts("stranger")...)
 	for _, one := range a.catalog.Adventurers() {
 		a.kit.prepare(a.kit.parts(string(one.ID))...)
 	}
-	if scene == "doors" {
+	if _, doors := s.(*doorScene); doors {
 		a.soonDoors()
 	}
 }
 
 // The escape animation gives the doors and keepers time to load.
 // Don't reserve that memory while choosing a prisoner.
-func (a *app) soonDoors() {
+func (a *ui) soonDoors() {
 	a.kit.prepare("halls/stone", "doors/lit", "map/cave")
 	for _, d := range a.catalog.Delves() {
 		a.kit.prepare("doors/" + d.ID)
@@ -55,17 +48,13 @@ func hallName(row *player.Row) string {
 // soon is for however things stand now.
 func (a *app) soon(v player.View) {
 	k := a.kit
-	// Prioritize the hall that's about to appear, including fights
-	// launched directly from a scenario without a dungeon row.
-	switch {
-	case v.Won:
-		k.prepare("halls/won")
-	case v.Ending != "":
-		k.prepare("halls/title")
-	default:
-		k.prepare(hallName(v.Row))
-	}
+	clear(k.wanted)
 	k.prepare(k.parts(a.whoYouAre())...)
+	if v.Ending != "" {
+		k.soonEnding(v)
+		return
+	}
+	k.prepare(hallName(v.Row))
 	k.prepare("halls/stone", "halls/rays", "stops/lamp", "lamp/tank", "lamp/flame", "lamp/smoke")
 	k.prepare(k.look.EffectPictures()...)
 	a.soonDealt(v.Deck)
@@ -78,6 +67,19 @@ func (a *app) soon(v player.View) {
 	}
 	if v.Row != nil {
 		a.soonOnBoard(v.Row)
+	}
+}
+
+// The ending uses the adventurer and at most one opponent. Loading the
+// board or deck again would pin the finished run's textures.
+func (k *kit) soonEnding(v player.View) {
+	if v.Won {
+		k.prepare("halls/won")
+		return
+	}
+	k.prepare("halls/title", "stops/lamp", "lamp/tank", "lamp/flame", "lamp/smoke")
+	if len(v.Enemies) > 0 {
+		k.prepare(k.parts(string(v.Enemies[0].ID))...)
 	}
 }
 

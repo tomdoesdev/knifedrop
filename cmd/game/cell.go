@@ -7,6 +7,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"knifedrop/headless"
 	"knifedrop/look"
 	"knifedrop/sim"
 )
@@ -29,8 +30,20 @@ type prisoner struct {
 	light float64 // how bright it is. 1 is all the way
 }
 
+// The cell owns both the selection and its escape animation. Skipping
+// the escape discards the entire timeline when the doors appear.
+type cellScene struct {
+	*ui
+	choice      *headless.Choice
+	back, doors func()
+	prisoners   []*prisoner
+	escape      escape
+	timeline
+}
+
 // lockUp puts everyone in the cell, asleep. If you've chosen someone already, they'll get up.
-func (a *app) lockUp() {
+func (game *app) lockUp() *cellScene {
+	a := &cellScene{ui: &game.ui, choice: &game.choice, back: game.toTitle, doors: game.toDoors}
 	everyone := a.catalog.Adventurers()
 	a.prisoners = make([]*prisoner, len(everyone))
 	for i, one := range everyone {
@@ -40,6 +53,7 @@ func (a *app) lockUp() {
 		who.from = who.pose
 		a.prisoners[i] = &prisoner{actor: who, id: one.ID}
 	}
+	return a
 }
 
 // cellAt is where someone sits. The first half are on the left of the gate, and the rest are on
@@ -59,8 +73,8 @@ func share(from, to float64, i, n int) float64 {
 
 func (w *prisoner) zone() string { return "who" + string(w.id) }
 
-// moveCell lights whoever you're pointing at, and gets up whoever you've chosen.
-func (a *app) moveCell() {
+// The lamp follows the pointer. The chosen prisoner stays lit through the escape.
+func (a *cellScene) tick() {
 	for _, who := range a.prisoners {
 		chosen := who.id == a.choice.Adventurer
 		if chosen != who.awake {
@@ -74,6 +88,7 @@ func (a *app) moveCell() {
 		who.move(a.now, a.dt, a.prefs.Still)
 		who.shine(a.dt, a.prefs.Still)
 	}
+	a.moveEscape()
 }
 
 // wake gets someone up, or lets them slump back down. They start from however they are now, so
@@ -98,7 +113,7 @@ func (w *prisoner) shine(dt float64, still bool) {
 
 // shown is who the words are about: whoever you're pointing at, or else whoever you've chosen. It's
 // nobody if you haven't done either.
-func (a *app) shown() sim.AdventurerID {
+func (a *cellScene) shown() sim.AdventurerID {
 	for _, who := range a.prisoners {
 		if a.hot(who.zone()) {
 			return who.id
@@ -107,8 +122,11 @@ func (a *app) shown() sim.AdventurerID {
 	return a.choice.Adventurer
 }
 
-// cellKeys chooses the next one along.
-func (a *app) cellKeys() {
+// The arrow keys select the next prisoner. Enter confirms the current choice.
+func (a *cellScene) keys() {
+	if a.onEnter("go") {
+		return
+	}
 	n := len(a.prisoners)
 	at := slices.IndexFunc(a.prisoners, func(w *prisoner) bool { return w.id == a.choice.Adventurer })
 	switch {
@@ -122,8 +140,7 @@ func (a *app) cellKeys() {
 	a.press1(a.prisoners[(at+n)%n].zone())
 }
 
-// who is choosing an adventurer.
-func (a *app) who(p pen) {
+func (a *cellScene) draw(p pen) {
 	a.passage(p)
 	a.backdrop(p, "halls/cell", 0)
 	a.gate(p)
@@ -139,11 +156,11 @@ func (a *app) who(p pen) {
 		return
 	}
 	a.atBottom(p, a.whoToBe)
-	a.goBack(p, "title")
+	a.goBack(p, a.back)
 }
 
 // whoToBe is about whoever you're pointing at, and going on as whoever you've chosen.
-func (a *app) whoToBe(p pen) {
+func (a *cellScene) whoToBe(p pen) {
 	a.aboutWho(p, a.shown())
 	if a.choice.Adventurer != "" {
 		a.bigButton(p, "go", 1706, 918, sim.SignThen, "Go on", true, a.breakOut)
@@ -151,7 +168,7 @@ func (a *app) whoToBe(p pen) {
 	p.arrowed(28, 954, 142, 98, 21, ridge) // or you can't see its edge on the dark floor
 }
 
-func (a *app) prisoner(p pen, who *prisoner) {
+func (a *cellScene) prisoner(p pen, who *prisoner) {
 	a.lantern(p, who.x, 172, .8, who.light)
 	q := p.shaded(.6 * (1 - who.light))
 	q.chain(look.Point{who.x - 200, cellFloor - 200}, a.chainEnd(who))
@@ -200,7 +217,7 @@ const (
 var aboutRoom = []float64{260, 240, 410}
 
 // aboutWho says what someone can do, along the bottom.
-func (a *app) aboutWho(p pen, id sim.AdventurerID) {
+func (a *cellScene) aboutWho(p pen, id sim.AdventurerID) {
 	p.notched(aboutX, aboutY, aboutWide, aboutHigh, 18, pick(id == "", shadow, lamp))
 	p.notched(aboutX+5, aboutY+5, aboutWide-10, aboutHigh-10, 16, ink)
 	if id == "" {

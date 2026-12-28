@@ -177,7 +177,14 @@ func TestMusicForWhereYouAre(t *testing.T) {
 		{"run", player.View{Ending: "You aren't"}, "died"},
 		{"who", player.View{}, "title"},
 	} {
-		a.scene, a.view = step.scene, step.view
+		a.view = step.view
+		if step.scene == "run" {
+			a.session = &session.Session{}
+			a.scene = a.destination(a.view, nil)
+		} else {
+			a.session = nil
+			a.scene = a.title()
+		}
 		if a.tune = a.tuneNow(); a.tune != step.want {
 			t.Errorf("it's playing %q, and not %q", a.tune, step.want)
 		}
@@ -231,11 +238,11 @@ func TestPickingThingsUpMakesASound(t *testing.T) {
 	c.finish(t)
 	c.cues = nil
 	c.before = c.state()
-	c.choose("hand", 0)
+	c.combat().choose("hand", 0)
 	c.notice()
 	c.letGo()
 	c.notice()
-	c.opens("menu")()
+	c.openSettings()
 	c.notice()
 	c.back()
 	c.notice()

@@ -22,7 +22,7 @@ const (
 )
 
 // yours is a panel with your exertion, and what you're carrying.
-func (a *app) yours(p pen) {
+func (a *combatScene) yours(p pen) {
 	p.studded(panelX, panelY, a.panelEnd()-panelX, panelTall)
 	a.lamp(p)
 	a.whatsLeft(p)
@@ -30,7 +30,7 @@ func (a *app) yours(p pen) {
 }
 
 // panelEnd is its right edge. It grows if you're carrying a lot, and your hand makes room.
-func (a *app) panelEnd() float64 { return a.abilityX() + gearSize + inPanel }
+func (a *combatScene) panelEnd() float64 { return a.abilityX() + gearSize + inPanel }
 
 // studded is two thin lines round something, with a stud on each corner.
 func (p pen) studded(x, y, w, h float64) {
@@ -50,7 +50,7 @@ func (p pen) said(h hand, size, x, y float64, c color.RGBA, s string) float64 {
 	return p.kit.width(h, size, s)
 }
 
-func (a *app) wouldOverexert() bool {
+func (a *combatScene) wouldOverexert() bool {
 	c := a.considering()
 	return c != nil && c.Overexerts && c.Playable
 }
@@ -61,13 +61,13 @@ func gearStep(n int) float64 { return min(gearSize+4, 370/float64(max(1, n))) }
 func gearX(i, n int) float64 { return gearFrom + gearStep(n)*float64(i) }
 
 // abilityX is where your ability is. It's always the last thing in the panel.
-func (a *app) abilityX() float64 {
+func (a *combatScene) abilityX() float64 {
 	n := len(a.view.Equipped)
 	return max(panelX+inPanel+264, gearX(n, n)+8)
 }
 
 // gear is what you're carrying, and what you can do yourself.
-func (a *app) gear(p pen) {
+func (a *combatScene) gear(p pen) {
 	v := a.view
 	for i := len(v.Equipped); i < v.Slots && gearX(i+1, i+1) < a.abilityX(); i++ {
 		p.slot(gearX(i, i+1), gearY, gearSize, panelLine)
@@ -80,11 +80,11 @@ func (a *app) gear(p pen) {
 }
 
 // hasItems is whether you're wearing anything you could use.
-func (a *app) hasItems() bool {
+func (a *combatScene) hasItems() bool {
 	return slices.ContainsFunc(a.view.Equipped, func(c player.Card) bool { return c.Quick })
 }
 
-func (a *app) item(p pen, i int) {
+func (a *combatScene) item(p pen, i int) {
 	it, id := a.view.Equipped[i], fmt.Sprintf("gear%d", i)
 	n := len(a.view.Equipped)
 	x, size := gearX(i, n), gearStep(n)-4
@@ -121,7 +121,7 @@ func (p pen) itemPicture(id string, x, y, size float64) {
 }
 
 // abilityButton says what it does when you point at it.
-func (a *app) abilityButton(p pen, x float64) {
+func (a *combatScene) abilityButton(p pen, x float64) {
 	who, q := a.view.Adventurer, p.faded(pick(a.view.CanAbility, 1, .35))
 	q.slot(x, gearY, gearSize, pick(a.hot("ability") || a.from == "ability", pale, lamp))
 	means := sim.SignResting
@@ -132,13 +132,13 @@ func (a *app) abilityButton(p pen, x float64) {
 	a.zone(zone{id: "ability", x: x, y: gearY, w: gearSize, h: gearSize, do: a.ability, tip: a.aboutAbility})
 }
 
-func (a *app) aboutAbility() *tip {
+func (a *combatScene) aboutAbility() *tip {
 	who := a.view.Adventurer
 	return describing(who.AbilityName, who.Ability, who.Description, a.catalog.Notes(who.Signs), fmt.Sprintf("Uses left this fight: %d. You can also use an item this turn.", a.view.AbilityLeft))
 }
 
 // endButton ends your turn. What that would cost is under it, as well as over your head and on your health bar.
-func (a *app) endButton(p pen) {
+func (a *combatScene) endButton(p pen) {
 	const half, top, low = 165.0, 886.0, 978.0
 	if a.view.Over {
 		return

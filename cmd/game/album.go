@@ -66,6 +66,15 @@ func (b *album[on]) drop(n int) {
 	}
 }
 
+// A new run starts with new physical copies. Release the composed art
+// and number labels together while the old scene is hidden.
+func (b *album[on]) clear() {
+	for _, p := range b.pages {
+		p.letGo()
+	}
+	clear(b.pages)
+}
+
 func (p *page) letGo() {
 	for _, img := range p.sizes {
 		img.Deallocate()

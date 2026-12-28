@@ -19,7 +19,7 @@ func opensTests(t *testing.T, a *app) controls {
 	a.in = input{keys: []ebiten.Key{ebiten.KeyBackquote}}
 	a.press(false)
 	a.in = input{}
-	check.FatalIf(t, a.over != "test" || a.session == nil, "the test menu didn't open: %q, %s", a.over, a.trouble)
+	check.FatalIf(t, !a.testing() || a.session == nil, "the test menu didn't open: %T, %s", a.top(), a.trouble)
 	c.Draw(c.screen)
 	return c
 }
@@ -30,7 +30,7 @@ func (c controls) presses(t *testing.T, ids ...string) {
 		c.now++
 		c.Draw(c.screen)
 		z := c.ptr.named(id)
-		check.FatalIf(t, z == nil || z.do == nil, "there's no %q to press on the %s page", id, c.page)
+		check.FatalIf(t, z == nil || z.do == nil, "there's no %q to press on the %s page", id, c.debug.page)
 		if z.do(); c.trouble != "" {
 			t.Fatalf("%s: %s", id, c.trouble)
 		}
@@ -61,7 +61,7 @@ func TestBuildingACharacterInTheTestMenu(t *testing.T) {
 	c.presses(t, "test debug_star_hit", "page Fragments", "page Effects", "page Your cards")
 	i := slices.IndexFunc(a.session.Run.Cards, func(card sim.Card) bool { return card.ID == "debug_star_hit" })
 	check.FatalIf(t, i < 0, "the card isn't in your deck")
-	a.about = a.session.Run.Cards[i].Num
+	a.debug.about = a.session.Run.Cards[i].Num
 	c.presses(t, "set 2")
 	r := a.session.Run
 	if got := r.Cards[i]; got.Stars() != 2 {
@@ -78,8 +78,8 @@ func TestTeleportingFromTheTestMenu(t *testing.T) {
 	c = opensTests(t, c.app)
 	c.presses(t, "page Map", "cave2")
 	c.finish(t)
-	if at := c.session.Run.Delve.Here().ID; at != "debug_vault" || c.over != "" {
-		t.Errorf("you're at %q with %q open", at, c.over)
+	if at := c.session.Run.Delve.Here().ID; at != "debug_vault" || c.top() != nil {
+		t.Errorf("you're at %q with %T open", at, c.top())
 	}
 }
 
@@ -89,7 +89,7 @@ func TestTheShippedGameHasNoTestMenu(t *testing.T) {
 	shipped = "yes"
 	defer func() { shipped = "" }()
 	a.in = input{keys: []ebiten.Key{ebiten.KeyBackquote}}
-	if a.press(false); a.over != "" || a.session != nil {
+	if a.press(false); a.top() != nil || a.session != nil {
 		t.Error("the test menu opened")
 	}
 }

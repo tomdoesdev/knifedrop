@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"runtime"
 	"runtime/pprof"
@@ -19,6 +20,7 @@ import (
 // its own does neither.
 type probe struct {
 	*app
+	art   string
 	dots  float64 // how many real dots wide the screen is
 	out   io.Writer
 	began time.Time
@@ -28,7 +30,7 @@ type probe struct {
 	updating time.Duration
 }
 
-const probeColumns = "ms,frame,updates,update,draw,scene,enemies,people,beats,floats,fliers,zones,cards,pictures,heapMB,allocMB,gcs,goroutines,gpuMB"
+const probeColumns = "ms,frame,updates,update,draw,scene,enemies,people,beats,floats,fliers,zones,cards,pictures,heapMB,allocMB,gcs,goroutines,gpuMB,textureMB,queued,art,content,panels"
 
 // probed plays the game while measuring it. It makes name.csv, name.cpu, and name.heap.
 func (a *app) probed(name string, dots float64) (err error) {
@@ -50,7 +52,8 @@ func (a *app) probed(name string, dots float64) (err error) {
 	ebiten.SetTPS(ebiten.DefaultTPS)
 	ebiten.SetVsyncEnabled(true)
 	now := time.Now()
-	p := &probe{app: a, dots: dots, out: table, began: now, last: now}
+	revision, _ := fs.ReadFile(a.kit.files, "revision.txt")
+	p := &probe{app: a, art: string(revision), dots: dots, out: table, began: now, last: now}
 	err = ebiten.RunGameWithOptions(p, &ebiten.RunGameOptions{InitUnfocused: true})
 	pprof.StopCPUProfile()
 	return errors.Join(err, keepHeap(name+".heap"))
@@ -94,10 +97,11 @@ func (p *probe) note(at time.Time, drawing time.Duration) {
 	var gpu ebiten.DebugInfo
 	ebiten.ReadDebugInfo(&gpu)
 	const mb = 1 << 20
-	_, err := fmt.Fprintf(p.out, "%.1f,%.2f,%d,%.2f,%.2f,%s,%d,%d,%d,%d,%d,%d,%d,%d,%.1f,%.1f,%d,%d,%.1f\n",
+	_, err := fmt.Fprintf(p.out, "%.1f,%.2f,%d,%.2f,%.2f,%s,%d,%d,%d,%d,%d,%d,%d,%d,%.1f,%.1f,%d,%d,%.1f,%.1f,%d,%s,%s,%d\n",
 		ms(at.Sub(p.began)), ms(at.Sub(p.last)), p.updates, ms(p.updating), ms(drawing), p.where(),
 		len(p.view.Enemies), len(p.people), len(p.beats), len(p.floats), len(p.fliers), len(p.ptr.last), len(p.kit.cards.pages), len(p.kit.ready),
-		float64(m.HeapAlloc)/mb, float64(m.TotalAlloc)/mb, m.NumGC, runtime.NumGoroutine(), float64(gpu.TotalGPUImageMemoryUsageInBytes)/mb)
+		float64(m.HeapAlloc)/mb, float64(m.TotalAlloc)/mb, m.NumGC, runtime.NumGoroutine(), float64(gpu.TotalGPUImageMemoryUsageInBytes)/mb,
+		float64(p.kit.resident)/mb, len(p.kit.coming), p.art, p.catalog.Version(), len(p.panels))
 	if err != nil {
 		p.quit = true
 	}

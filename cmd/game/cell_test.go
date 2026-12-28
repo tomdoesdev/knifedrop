@@ -13,12 +13,14 @@ import (
 	"knifedrop/sim"
 )
 
+func (c controls) chamber() *cellScene { return c.scene.(*cellScene) }
+
 func inTheCell(t *testing.T) controls {
 	t.Helper()
 	a := newTestApp(t)
 	a.w, a.h = wide, high
 	a.script = &script{manual: true}
-	a.wakeAt("who")
+	a.wakeAt(a.lockUp())
 	c := controls{a, ebiten.NewImage(wide, high)}
 	c.frame(t, nowhere)
 	return c
@@ -36,19 +38,19 @@ func (c controls) stay(t *testing.T, in input, frames int) {
 
 func TestPointingLightsSomeone(t *testing.T) {
 	c := inTheCell(t)
-	who := c.prisoners[0]
+	who := c.chamber().prisoners[0]
 	c.nobodyIsChosen(t)
 	who.is(t, "sit", 0)
 	c.stay(t, c.at(t, who.zone()), 60)
 	c.nobodyIsChosen(t) // pointing isn't choosing
 	who.is(t, "sit", 1)
-	if c.shown() != who.id {
-		t.Errorf("it's about %q, and not who you're pointing at", c.shown())
+	if c.chamber().shown() != who.id {
+		t.Errorf("it's about %q, and not who you're pointing at", c.chamber().shown())
 	}
 	c.stay(t, nowhere, 60)
 	who.is(t, "sit", 0)
-	if c.shown() != "" {
-		t.Errorf("it's still about %q", c.shown())
+	if c.chamber().shown() != "" {
+		t.Errorf("it's still about %q", c.chamber().shown())
 	}
 }
 
@@ -69,19 +71,19 @@ func (w *prisoner) is(t *testing.T, pose string, light float64) {
 
 func TestChoosingGetsSomeoneUp(t *testing.T) {
 	c := inTheCell(t)
-	who, other := c.prisoners[0], c.prisoners[1]
+	who, other := c.chamber().prisoners[0], c.chamber().prisoners[1]
 	c.click(t, who.zone())
 	c.stay(t, c.at(t, other.zone()), 60)
 	who.is(t, "idle", 1)
 	other.is(t, "sit", 1)
-	if c.shown() != other.id {
-		t.Errorf("it should be about the one you're pointing at, not %q", c.shown())
+	if c.chamber().shown() != other.id {
+		t.Errorf("it should be about the one you're pointing at, not %q", c.chamber().shown())
 	}
 	c.stay(t, nowhere, 60)
 	who.is(t, "idle", 1)
 	other.is(t, "sit", 0)
-	if c.shown() != who.id {
-		t.Errorf("it should be about the one you chose, not %q", c.shown())
+	if c.chamber().shown() != who.id {
+		t.Errorf("it should be about the one you chose, not %q", c.chamber().shown())
 	}
 	c.button(t, "go", true)
 	c.click(t, other.zone())
@@ -93,11 +95,11 @@ func TestChoosingGetsSomeoneUp(t *testing.T) {
 // Nobody jumps from one pose to another if you change your mind while they're getting up.
 func TestChangingYourMindHalfway(t *testing.T) {
 	c := inTheCell(t)
-	who := c.prisoners[0]
+	who := c.chamber().prisoners[0]
 	for _, frames := range []int{12, 7, 20, 3, 40} {
 		c.choice.Adventurer = who.id
 		c.smoothly(t, who, nowhere, frames)
-		c.choice.Adventurer = c.prisoners[1].id
+		c.choice.Adventurer = c.chamber().prisoners[1].id
 		c.smoothly(t, who, nowhere, frames)
 	}
 }
@@ -125,7 +127,7 @@ func apart(a, b look.Turns) float64 {
 func TestLessMovementInTheCell(t *testing.T) {
 	c := inTheCell(t)
 	c.prefs.Still = true
-	who := c.prisoners[0]
+	who := c.chamber().prisoners[0]
 	straightAway := func(pose string, light float64) {
 		t.Helper()
 		check.ErrorIf(t, who.light != light || apart(who.pose, who.puppet.Pose(pose)) > 0, "they should be in the pose %q straight away, with their lamp at %v", pose, light)
@@ -141,7 +143,7 @@ func TestLessMovementInTheCell(t *testing.T) {
 
 func TestChoosingWithTheArrows(t *testing.T) {
 	c := inTheCell(t)
-	last := len(c.prisoners) - 1
+	last := len(c.chamber().prisoners) - 1
 	for i, step := range []struct {
 		key  ebiten.Key
 		want int
@@ -149,7 +151,7 @@ func TestChoosingWithTheArrows(t *testing.T) {
 		{ebiten.KeyArrowLeft, last}, {ebiten.KeyArrowRight, 0}, {ebiten.KeyArrowRight, 1}, {ebiten.KeyArrowLeft, 0}, {ebiten.KeyArrowLeft, last},
 	} {
 		c.key(t, step.key)
-		if want := c.prisoners[step.want].id; c.choice.Adventurer != want {
+		if want := c.chamber().prisoners[step.want].id; c.choice.Adventurer != want {
 			t.Errorf("press %d chose %q, and not %q", i+1, c.choice.Adventurer, want)
 		}
 	}
@@ -171,8 +173,8 @@ func TestEveryoneHasRoomToSit(t *testing.T) {
 func TestHearingSomeoneWake(t *testing.T) {
 	a := newTestApp(t)
 	lib := newLibrary(t)
-	a.wakeAt("who")
-	who := a.prisoners[0].id
+	a.wakeAt(a.lockUp())
+	who := a.scene.(*cellScene).prisoners[0].id
 	for _, step := range []struct {
 		choice sim.AdventurerID
 		want   []cue
@@ -180,7 +182,7 @@ func TestHearingSomeoneWake(t *testing.T) {
 		{"", nil}, {who, []cue{{"chain"}, {"lantern"}}}, {who, nil}, {"", nil},
 	} {
 		a.cues, a.choice.Adventurer = nil, step.choice
-		a.moveCell()
+		a.scene.tick()
 		check.ErrorIf(t, !slices.EqualFunc(a.cues, step.want, slices.Equal[cue]), "choosing %q, you heard %q, and not %q", step.choice, a.cues, step.want)
 		a.checkCues(t, lib)
 	}
@@ -189,11 +191,11 @@ func TestHearingSomeoneWake(t *testing.T) {
 // Pointing only lights a lamp, so there's no chain to hear.
 func TestHearingALamp(t *testing.T) {
 	a := newTestApp(t)
-	a.wakeAt("who")
+	a.wakeAt(a.lockUp())
 	a.cues = nil
-	for _, on := range []string{a.prisoners[0].zone(), a.prisoners[0].zone(), ""} {
+	for _, on := range []string{a.scene.(*cellScene).prisoners[0].zone(), a.scene.(*cellScene).prisoners[0].zone(), ""} {
 		a.ptr.hot = on
-		a.moveCell()
+		a.scene.tick()
 	}
 	check.ErrorIf(t, !slices.EqualFunc(a.cues, []cue{{"lantern"}}, slices.Equal[cue]), "you heard %q", a.cues)
 }

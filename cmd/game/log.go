@@ -12,6 +12,7 @@ import (
 // logbook is what you're looking at in the combat log. It has two tabs, and starts at whatever
 // happened last.
 type logbook struct {
+	*app
 	did    bool // you're looking at what you did, and not at what happened to you
 	turned int  // how many lines back from the end you've turned
 }
@@ -29,13 +30,16 @@ const (
 )
 
 func (a *app) openLog() {
-	a.turned = 0
-	a.opens("log")()
+	if a.history == nil {
+		a.history = &logbook{app: a}
+	}
+	a.history.turned = 0
+	toggle(a, a.history)
 }
 
 // showTab goes to the end of one of the tabs.
-func (a *app) showTab(did bool) func() {
-	return func() { a.logbook = logbook{did: did} }
+func (a *logbook) showTab(did bool) func() {
+	return func() { a.did, a.turned = did, 0 }
 }
 
 // logRow is one line on the screen. A long one takes several.
@@ -46,7 +50,7 @@ type logRow struct {
 }
 
 // logRows is all of the tab you're on, cut to fit.
-func (a *app) logRows() []logRow {
+func (a *logbook) logRows() []logRow {
 	var rows []logRow
 	for _, r := range pick(a.did, a.view.Log.ByYou, a.view.Log.ToYou) {
 		rows = append(rows, logRow{text: fmt.Sprintf("Round %d", r.Round), round: true})
@@ -59,19 +63,15 @@ func (a *app) logRows() []logRow {
 	return rows
 }
 
-// turnLog is the mouse wheel.
-func (a *app) turnLog() {
-	if a.over == "log" && a.in.scroll != 0 {
-		a.lookBack(int(math.Copysign(math.Ceil(math.Abs(a.in.scroll)*logWheel), a.in.scroll)))
-	}
-}
-
 // lookBack turns back some lines, or forward again.
-func (a *app) lookBack(by int) {
+func (a *logbook) lookBack(by int) {
 	a.turned = max(0, min(len(a.logRows())-logRows, a.turned+by))
 }
 
-func (a *app) logKeys() {
+func (a *logbook) panelKeys() {
+	if a.in.scroll != 0 {
+		a.lookBack(int(math.Copysign(math.Ceil(math.Abs(a.in.scroll)*logWheel), a.in.scroll)))
+	}
 	a.shortcut([]shortcut{
 		{ebiten.KeyL, a.openLog}, {ebiten.KeyTab, a.showTab(!a.did)},
 		{ebiten.KeyArrowUp, func() { a.lookBack(1) }}, {ebiten.KeyArrowDown, func() { a.lookBack(-1) }},
@@ -80,7 +80,7 @@ func (a *app) logKeys() {
 }
 
 // log is what's happened in this fight. Click anywhere else to put it away.
-func (a *app) log(p pen) {
+func (a *logbook) draw(p pen) {
 	a.panel(p, gridBox{logX, logY, logWide, logHigh}, .5, 20, 17, a.openLog)
 	a.logTab(p, 0, sim.SignHurting, "What happened to you", false)
 	a.logTab(p, 1, sim.SignDamaging, "What you did", true)
@@ -96,7 +96,7 @@ func (a *app) log(p pen) {
 	a.logBar(p, first, len(rows))
 }
 
-func (a *app) logTab(p pen, i int, means, name string, did bool) {
+func (a *logbook) logTab(p pen, i int, means, name string, did bool) {
 	const w, h = 408.0, 60.0
 	x, y, id := logX+24+float64(i)*(w+16), logY+24, fmt.Sprintf("logtab%d", i)
 	on := a.did == did
@@ -122,7 +122,7 @@ func (p pen) logRow(row logRow, y float64) {
 }
 
 // logBar is how much of it you can see, and where you are.
-func (a *app) logBar(p pen, first, rows int) {
+func (a *logbook) logBar(p pen, first, rows int) {
 	if rows <= logRows {
 		return
 	}

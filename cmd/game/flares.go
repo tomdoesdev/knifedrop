@@ -222,6 +222,13 @@ func (a *app) struckBy(e sim.Event) string {
 	return a.kit.look.Shown(a.playing(e.Card.ID), max(0, e.Swing-1)).Target
 }
 
+func reactionOf(action sim.Action) uint32 {
+	if action.Stage == sim.Blow && action.Trigger != "" {
+		return action.Parent
+	}
+	return action.ID
+}
+
 // untilNext is how long to wait after a hit. What jumps from it follows quickly, and everything that
 // jumps from the same hit goes at once.
 func (p *planner) untilNext(hit sim.Event) float64 {
@@ -233,6 +240,8 @@ func (p *planner) untilNext(hit sim.Event) float64 {
 	if _, ok := a.kit.look.Hurts(next.ID); !ok {
 		return 170
 	}
-	same := hit.Cause.ID == next.ID && hit.Cause.About == next.About && hit.Cause.By == next.By
+	// Two copies can react to the same blow. Group contacts by the
+	// invocation that produced them, even when their Lua names match.
+	same := reactionOf(hit.Action) == reactionOf(p.rest[0].Action)
 	return pick(same, 0.0, 60)
 }

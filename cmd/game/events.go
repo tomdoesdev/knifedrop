@@ -107,7 +107,7 @@ func (a *app) planEvents(events []sim.Event) timeline {
 		p.rest = events[i+1:]
 		p.show(e)
 	}
-	if a.next != nil && a.where() == "fight" && a.next.Between {
+	if a.next != nil && a.fighting() && a.next.Between {
 		p.wait(620) // take in the last blow
 	}
 	return p.finish()

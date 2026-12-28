@@ -17,10 +17,10 @@ func TestTheLampKeepsItsWord(t *testing.T) {
 	c.commitFight(t)
 	c.settle(t)
 	for i, over := range []bool{false, true} {
-		left := c.oilNow().left
+		left := c.combat().oilNow().left
 		c.key(t, ebiten.Key1)
 		c.frame(t, c.at(t, rankID(sim.Rank(i)))) // someone new each time, so nobody's defeated
-		said := c.oilNow()
+		said := c.combat().oilNow()
 		check.FatalIf(t, said.over != over || said.left != left || said.next == nil, "holding a card, the lamp says %+v", said)
 		c.key(t, ebiten.KeyEnter)
 		c.settle(t)
@@ -45,7 +45,7 @@ func TestAKillingBlowDoesNotLock(t *testing.T) {
 	c.key(t, ebiten.Key1)
 	for i, locks := range []bool{false, true} {
 		c.frame(t, c.at(t, rankID(sim.Rank(i))))
-		o := c.oilNow()
+		o := c.combat().oilNow()
 		check.ErrorIf(t, !o.over || (o.locks > 0) != locks, "aiming at rank %d, the lamp says %+v", i, o)
 	}
 }

@@ -32,7 +32,7 @@ type oilNow struct {
 	next       *sim.Bar // if it's known
 }
 
-func (a *app) oilNow() oilNow {
+func (a *combatScene) oilNow() oilNow {
 	v := a.view
 	o := oilNow{left: v.Left(), locked: v.Locked, over: a.wouldOverexert(), next: a.nextTurn()}
 	o.then = pick(o.over, 0, max(0, o.left-a.costNow()))
@@ -45,7 +45,7 @@ func (a *app) oilNow() oilNow {
 
 // nextTurn is your exertion next turn, after whatever you're holding. Before you aim it, it's only known if it's
 // the same whoever you choose.
-func (a *app) nextTurn() *sim.Bar {
+func (a *combatScene) nextTurn() *sim.Bar {
 	c := a.considering()
 	if c == nil || !c.Playable {
 		next := a.view.Next()
@@ -75,7 +75,7 @@ func sameNext(targets []player.Target) *sim.Bar {
 	return same
 }
 
-func (a *app) lamp(p pen) {
+func (a *combatScene) lamp(p pen) {
 	o := a.oilNow()
 	p.box(tankX-under, tankY-under, tankWide+2*under, tankTall+2*under, glass)
 	a.oil(p, o)
@@ -97,7 +97,7 @@ func (a *app) lamp(p pen) {
 func oilLevel(n int) float64 { return tankY + tankTall - perOil*float64(n) }
 
 // oil is what's left. What a card would use is in stripes, and so is what dodging would use if you ended your turn.
-func (a *app) oil(p pen, o oilNow) {
+func (a *combatScene) oil(p pen, o oilNow) {
 	tilt := a.dawdle(1.4, 900)
 	p.oilTo(o.left, 0, tilt, oil)
 	switch dodge := min(o.left, a.view.Dodges.Cost); {
@@ -154,7 +154,7 @@ func (p pen) lockedOil(n int) {
 }
 
 // flame gets smaller as the oil goes down.
-func (a *app) flame(p pen, o oilNow) {
+func (a *combatScene) flame(p pen, o oilNow) {
 	if o.then == 0 {
 		p.to(flameX, flameY).turned(a.dawdle(3, 900)).picture(a.kit.picture("lamp/smoke"), -30, -78, 60, 84)
 		return
@@ -165,7 +165,7 @@ func (a *app) flame(p pen, o oilNow) {
 }
 
 // whatsLeft is the same in numbers, beside the lamp.
-func (a *app) whatsLeft(p pen) {
+func (a *combatScene) whatsLeft(p pen) {
 	o, end := a.oilNow(), a.panelEnd()-inPanel
 	if o.over {
 		p.fitted(bold, 27, besideX, panelY+34, end-besideX, losing, left, "You overexert")
@@ -181,7 +181,7 @@ func (a *app) whatsLeft(p pen) {
 	a.zone(zone{id: "left", x: besideX - 8, y: panelY + 16, w: end - besideX + 8, h: 154, tip: a.aboutExertion, clear: a.panelEdges(), between: underHealth})
 }
 
-func (a *app) bigNumber(p pen, o oilNow) {
+func (a *combatScene) bigNumber(p pen, o oilNow) {
 	const y, low = panelY + 86, panelY + 98
 	x, c := besideX, pick(o.over, losing, amber)
 	if o.then != o.left {
@@ -222,7 +222,7 @@ func (p pen) nextTurn(next *sim.Bar) {
 }
 
 // canStill is whether you can use an item or dodge this turn, beside your name. It says where it starts.
-func (a *app) canStill(p pen, x float64) float64 {
+func (a *combatScene) canStill(p pen, x float64) float64 {
 	const y = panelY + 34
 	if a.hasItems() {
 		c, n := pick(a.view.UsedItem, slate, lamp), times(pick(a.view.UsedItem, 0, 1))
@@ -249,7 +249,7 @@ func (a *app) canStill(p pen, x float64) float64 {
 }
 
 // overexerting is what going too far would do to you, instead of what you'd have next turn.
-func (a *app) overexerting(p pen, o oilNow, x, y, room float64) {
+func (a *combatScene) overexerting(p pen, o oilNow, x, y, room float64) {
 	type part struct{ means, says string }
 	parts := []part{{sim.SignEnding, "Ends turn"}}
 	if !a.considering().Item {
@@ -277,7 +277,7 @@ func (a *app) overexerting(p pen, o oilNow, x, y, room float64) {
 var underHealth = [2]float64{floor + 44, tipEnd}
 
 // panelEdges keep what explains your exertion off your exertion.
-func (a *app) panelEdges() [2]float64 { return [2]float64{panelX, a.panelEnd()} }
+func (a *combatScene) panelEdges() [2]float64 { return [2]float64{panelX, a.panelEnd()} }
 
 func haveLeft(next sim.Bar) string {
 	if next.Locked > 0 {
@@ -286,7 +286,7 @@ func haveLeft(next sim.Bar) string {
 	return fmt.Sprintf("Next turn you'd have %d left", next.Left())
 }
 
-func (a *app) aboutExertion() *tip {
+func (a *combatScene) aboutExertion() *tip {
 	v := a.view
 	t := says("Your exertion")
 	t.rows = append(t.rows,

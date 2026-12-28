@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"math"
-	"strings"
 
 	"knifedrop/player"
 	"knifedrop/sim"
@@ -14,8 +13,30 @@ func modulo(a, b float64) float64 { return math.Mod(a, b) }
 // How long you stand somewhere before you go on by yourself.
 const lookRound = 500.0
 
-// walk is going through the board, a room at a time.
-func (a *app) walk(p pen) {
+type walkScene struct {
+	roomScene
+	at int
+}
+
+// Each step is a new room, even if the two views have the same phase.
+func (a *app) walkTo(at int, from scene) *walkScene {
+	if here, ok := from.(*walkScene); ok && here.at == at {
+		return here
+	}
+	return &walkScene{roomScene{app: a}, at}
+}
+
+func (a *walkScene) arrivedHere() {
+	a.roomScene.arrivedHere()
+	a.hear("steps")
+}
+
+func (a *walkScene) tick() {
+	a.walkIn(walkAt)
+	a.goOn()
+}
+
+func (a *walkScene) draw(p pen) {
 	a.hall(p)
 	a.everywhere("stone", a.letGo)
 	r := a.view.Row
@@ -28,7 +49,7 @@ func (a *app) walk(p pen) {
 }
 
 // roomAround is what's in here with you. If it was monsters, you've beaten them.
-func (a *app) roomAround(p pen, c *player.RowCard) {
+func (a *walkScene) roomAround(p pen, c *player.RowCard) {
 	if c == nil {
 		p.symbol(sim.SignResting, 1120, 420, 150, faint(lamp, .55))
 		return
@@ -44,7 +65,7 @@ func (a *app) roomAround(p pen, c *player.RowCard) {
 const walkAt, stopAt, visitorAt = 480.0, 690.0, 596.0
 
 // walkIn is you coming in from the left.
-func (a *app) walkIn(x float64) {
+func (a *roomScene) walkIn(x float64) {
 	you := a.you()
 	since := a.now - a.since
 	you.goal = x
@@ -71,7 +92,7 @@ func (a *app) standAt(p pen, x float64) {
 
 // The strip uses the compiled encounters. Two selected rows can share
 // one fight, and Force can put two different stops on one row.
-func (a *app) strip(p pen) {
+func (a *walkScene) strip(p pen) {
 	r := a.view.Row
 	steps := r.Stair.Journey
 	dy := min(61., 800/float64(max(1, len(steps))))
@@ -107,12 +128,9 @@ func (a *app) offer(p pen, x float64, id string, line sim.Signs, main bool, do f
 	return w
 }
 
-// walking is whether you're in a room that you're only passing through.
-func (a *app) walking() bool { return a.scene == "run" && strings.HasPrefix(a.where(), "walk") }
-
 // goOn advances once per visible stop after its dwell, including after reload.
-func (a *app) goOn() {
-	if !a.walking() || a.next != nil || a.fade != nil || a.over != "" || a.now-a.since < lookRound || !a.onlyPassing(a.view) {
+func (a *walkScene) goOn() {
+	if a.next != nil || a.fade != nil || a.top() != nil || a.now-a.since < lookRound || !a.onlyPassing(a.view) {
 		return
 	}
 	a.do(sim.Command{Kind: sim.WalkOn})

@@ -73,7 +73,7 @@ type pointer struct {
 	x, y     float64
 }
 
-func (a *app) zone(z zone) {
+func (a *ui) zone(z zone) {
 	z.y += a.shift
 	if z.between != [2]float64{} {
 		z.between[0], z.between[1] = z.between[0]+a.shift, z.between[1]+a.shift
@@ -81,10 +81,16 @@ func (a *app) zone(z zone) {
 	a.ptr.last = append(a.ptr.last, z)
 }
 
-// cover stops anything drawn so far from being pressed.
-func (a *app) cover() { a.ptr.last = a.ptr.last[:0] }
+// Retire callbacks with their scene. Several updates can run before
+// the next Draw, so old hit zones must not activate a second time.
+func (ptr *pointer) retire() {
+	ptr.last, ptr.held, ptr.hot, ptr.tag, ptr.dragging = nil, "", "", "", false
+}
 
-func (a *app) hot(id string) bool { return a.ptr.hot == id }
+// cover stops anything drawn so far from being pressed.
+func (a *ui) cover() { a.ptr.last = a.ptr.last[:0] }
+
+func (a *ui) hot(id string) bool { return a.ptr.hot == id }
 
 func (ptr *pointer) under(x, y float64) *zone {
 	for i := len(ptr.last) - 1; i >= 0; i-- {
@@ -125,7 +131,7 @@ type shortcut struct {
 	do  func()
 }
 
-func (a *app) shortcut(actions []shortcut) bool {
+func (a *ui) shortcut(actions []shortcut) bool {
 	for _, action := range actions {
 		if a.pressed(action.key) {
 			action.do()
@@ -142,7 +148,7 @@ func (a *app) playbackInput() {
 	switch skip := a.in.pressed || a.pressed(ebiten.KeySpace); {
 	case a.escaping():
 		if skip || a.pressed(ebiten.KeyEnter) {
-			a.leaveCell()
+			a.skipEscape()
 		}
 	case skip:
 		a.hurry()
@@ -161,8 +167,8 @@ func (a *app) point() {
 	if hot != ptr.hot {
 		ptr.hot, ptr.since = hot, a.now
 	}
-	if moved {
-		a.aimByMouse()
+	if fight, ok := a.scene.(*combatScene); moved && ok {
+		fight.aimByMouse()
 	}
 	if in.pressed {
 		ptr.held, ptr.fromX, ptr.fromY, ptr.dragging = hot, in.x, in.y, false
@@ -213,7 +219,7 @@ func (a *app) release(z *zone) {
 	}
 }
 
-func (a *app) pressed(k ebiten.Key) bool {
+func (a *ui) pressed(k ebiten.Key) bool {
 	return slices.Contains(a.in.keys, k)
 }
 

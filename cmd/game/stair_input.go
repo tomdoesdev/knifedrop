@@ -10,6 +10,15 @@ import (
 	"knifedrop/sim"
 )
 
+type stairScene struct {
+	*app
+	stair    stairInput
+	carrying int // the card in hand, by copy number
+}
+
+func (a *stairScene) selected() bool  { return a.carrying != 0 }
+func (a *stairScene) clearSelection() { a.carrying = 0 }
+
 // Drafts live in the simulation. Only pointer intent, animation and a
 // disposable preview of the focused command belong to the screen.
 type stairInput struct {
@@ -33,7 +42,7 @@ func (s *stairInput) roomAt(n int) roomLight {
 }
 
 // lightRooms eases every room towards how it should look. The first time, they start there.
-func (a *app) lightRooms() {
+func (a *stairScene) lightRooms() {
 	by, places := min(1, a.dt/80), len(a.view.Row.Places)
 	if len(a.stair.rooms) != places || a.prefs.Still {
 		a.stair.rooms, by = make([]roomLight, places), 1
@@ -54,7 +63,7 @@ type stairSlide struct {
 
 // Compare accepted views rather than clicks. This also animates keyboard
 // picks and leaves restored games at rest, without replaying a transition.
-func (a *app) beginSlide(old *player.Row) {
+func (a *stairScene) beginSlide(old *player.Row) {
 	a.stair = stairInput{rooms: a.stair.rooms}
 	r := a.view.Row
 	before, after := len(old.Stair.Picks), len(r.Stair.Picks)
@@ -69,7 +78,7 @@ func (a *app) beginSlide(old *player.Row) {
 
 // Advance only on Update. A stale zone still carries the original slot,
 // which the simulation rejects if another pick was accepted first.
-func (a *app) moveStair() {
+func (a *stairScene) tick() {
 	a.lightRooms()
 	if m := a.stair.slide; m != nil {
 		t := min(1., (a.now-m.start)/230)
@@ -79,13 +88,13 @@ func (a *app) moveStair() {
 		}
 		return
 	}
-	if a.ptr.quiet || a.over != "" || a.next != nil {
+	if a.ptr.quiet || a.top() != nil || a.next != nil {
 		return
 	}
 	a.hoverStair()
 }
 
-func (a *app) hoverStair() {
+func (a *stairScene) hoverStair() {
 	for i := range a.view.Row.Places {
 		if a.hot(stairID(i + 1)) {
 			a.stair.focus = i + 1
@@ -99,7 +108,7 @@ func stairID(n int) string { return fmt.Sprintf("slot%d", n) }
 
 // Tab cycles the hand, including the empty selection. The same monster
 // can replace an open slot or force a locked one, never both on one slot.
-func (a *app) stairKeys() {
+func (a *stairScene) keys() {
 	if a.stair.slide != nil {
 		return
 	}
@@ -113,7 +122,7 @@ func (a *app) stairKeys() {
 	})
 }
 
-func (a *app) nextHand() {
+func (a *stairScene) nextHand() {
 	hand := a.view.Row.Hand
 	next := slices.IndexFunc(hand, func(c player.RowCard) bool { return c.Num == a.carrying }) + 1
 	a.carrying = 0
@@ -123,7 +132,7 @@ func (a *app) nextHand() {
 	a.focusSlot(1)
 }
 
-func (a *app) focusSlot(dir int) {
+func (a *stairScene) focusSlot(dir int) {
 	r := a.view.Row
 	a.ptr.quiet = true
 	first := len(r.Stair.Picks)*r.Wide + 1
@@ -143,7 +152,7 @@ func (a *app) focusSlot(dir int) {
 
 // Recompute on a changed target only. beginSlide invalidates this cache
 // for every accepted edit, including equipment and fragments.
-func (a *app) stairAhead() (player.Ahead, bool) {
+func (a *stairScene) stairAhead() (player.Ahead, bool) {
 	r := a.view.Row
 	c, ok := r.Stair.Action(a.stair.focus, a.carrying)
 	if !ok || a.next != nil || a.stair.slide != nil {

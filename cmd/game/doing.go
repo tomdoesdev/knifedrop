@@ -51,7 +51,7 @@ func (p *planner) reached(e sim.Event) (all []sim.Subject) {
 		if next.Kind == sim.CardPlayed || next.Kind == sim.ItemUsed {
 			break
 		}
-		if a.reaches(e.Card, next) && !slices.Contains(all, next.Who) {
+		if a.reaches(e.Action, next) && !slices.Contains(all, next.Who) {
 			all = append(all, next.Who)
 		}
 	}
@@ -59,9 +59,9 @@ func (p *planner) reached(e sim.Event) (all []sim.Subject) {
 }
 
 // reaches is whether that's a card doing something to an enemy, apart from hurting it.
-func (a *app) reaches(card sim.Card, e sim.Event) bool {
+func (a *app) reaches(played sim.Action, e sim.Event) bool {
 	theirs := e.Who != sim.You && a.people[e.Who] != nil
-	return theirs && e.Kind != sim.EnemyHurt && e.Cause.ID == string(card.ID)
+	return theirs && e.Kind != sim.EnemyHurt && e.Action.Direct(played)
 }
 
 // attacks is an enemy doing what it'd planned, up to the moment it reaches you. It comes over to do it,
@@ -178,7 +178,7 @@ func (a *app) tallOf(who sim.Subject) float64 {
 	switch {
 	case who != sim.You:
 		return foeTall
-	case a.where() == "fight":
+	case a.fighting():
 		return youTall
 	}
 	return strolling

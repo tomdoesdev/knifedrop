@@ -22,6 +22,7 @@ var shipped string
 
 // testMenu is where you are in the test menu.
 type testMenu struct {
+	*app
 	page   string
 	search string
 	stars  int  // that any card you add has
@@ -39,26 +40,26 @@ type testMenu struct {
 
 type testPage struct {
 	name string
-	show func(*app, pen)
+	show func(*testMenu, pen)
 }
 
 var testPages = []testPage{
-	{"Cards", (*app).testCards}, {"Equipment", (*app).testGear}, {"Fragments", (*app).testFragments}, {"Effects", (*app).testAuras},
-	{"Your cards", (*app).testOwn}, {"You", (*app).testYou}, {"Map", (*app).testMap},
+	{"Cards", (*testMenu).testCards}, {"Equipment", (*testMenu).testGear}, {"Fragments", (*testMenu).testFragments}, {"Effects", (*testMenu).testAuras},
+	{"Your cards", (*testMenu).testOwn}, {"You", (*testMenu).testYou}, {"Map", (*testMenu).testMap},
 }
 
 func (a *app) toggleTests() {
-	if a.scene != "run" || a.view.Ending != "" {
+	if a.session == nil || a.view.Ending != "" {
 		a.testRun()
 	}
-	if a.scene != "run" {
+	if a.session == nil {
 		return // it said why
 	}
-	a.opens("test")()
-	a.news, a.stars = "", max(1, a.stars)
-	if a.page == "" {
-		a.turnTo("Cards")
+	if a.debug == nil {
+		a.debug = &testMenu{app: a, stars: 1, page: "Cards"}
 	}
+	a.debug.news = ""
+	toggle(a, a.debug)
 }
 
 // testRun starts a run that's never saved, so your real one's still there afterwards.
@@ -71,10 +72,12 @@ func (a *app) testRun() {
 	a.startRun(session.New(a.catalog, a.dir, setup))
 }
 
-func (a *app) turnTo(page string) { a.page, a.search, a.news, a.first, a.about = page, "", "", 0, 0 }
+func (a *testMenu) turnTo(page string) {
+	a.page, a.search, a.news, a.first, a.about = page, "", "", 0, 0
+}
 
 // everything is only worked out again if you want a different number of stars.
-func (a *app) everything() player.Catalogue {
+func (a *testMenu) everything() player.Catalogue {
 	if a.allStars != a.stars {
 		a.all, a.allStars = player.Everything(a.catalog, a.stars), a.stars
 	}
@@ -82,7 +85,7 @@ func (a *app) everything() player.Catalogue {
 }
 
 // cheat does something straight away, and says so.
-func (a *app) cheat(c sim.Cheat, did string) {
+func (a *testMenu) cheat(c sim.Cheat, did string) {
 	if !a.session.Can(cheating(c)) {
 		_, err := a.session.Do(cheating(c))
 		a.complain(err)
@@ -95,8 +98,8 @@ func (a *app) cheat(c sim.Cheat, did string) {
 
 func cheating(c sim.Cheat) sim.Command { return sim.Command{Kind: sim.Cheating, Cheat: &c} }
 
-// testKeys is typing to search, and moving through a long page.
-func (a *app) testKeys() {
+// Keep search and scrolling local to the test panel.
+func (a *testMenu) panelKeys() {
 	if words := a.typing(a.search); words != a.search {
 		a.search, a.first = words, 0
 	}
@@ -111,7 +114,7 @@ func (a *app) testKeys() {
 }
 
 // typing is what some words become, with whatever you've just typed.
-func (a *app) typing(words string) string {
+func (a *testMenu) typing(words string) string {
 	letters := []rune(words)
 	for _, r := range a.in.typed {
 		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == ' ' {
@@ -124,17 +127,17 @@ func (a *app) typing(words string) string {
 	return string(letters)
 }
 
-func (a *app) keepInSight() { a.first = max(0, min(a.first, a.rows-a.fits)) }
+func (a *testMenu) keepInSight() { a.first = max(0, min(a.first, a.rows-a.fits)) }
 
 // matches is whether something has every word you're searching for.
-func (a *app) matches(about ...string) bool {
+func (a *testMenu) matches(about ...string) bool {
 	all := strings.ToLower(strings.Join(about, " "))
 	words := strings.Fields(strings.ToLower(a.search))
 	return !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(all, word) })
 }
 
 // tests is the whole menu.
-func (a *app) tests(p pen) {
+func (a *testMenu) draw(p pen) {
 	a.backdrop(p, "halls/stone", 8)
 	a.veil(p, faint(ink, .8))
 	x := 40.0
@@ -153,7 +156,7 @@ func (a *app) tests(p pen) {
 const testTall = 52.0
 
 // testButton is as wide as its words, and says how wide that is.
-func (a *app) testButton(p pen, id string, x, y float64, words string, on bool, do func()) float64 {
+func (a *testMenu) testButton(p pen, id string, x, y float64, words string, on bool, do func()) float64 {
 	w := a.kit.width(bold, 26, words) + 40
 	p.notched(x, y, w, testTall, 10, pick(on, lamp, pick(a.hot(id), fog, slate)))
 	p.write(bold, 26, x+w/2, y+testTall/2, pick(on, ink, bone), middle, words)
@@ -162,14 +165,14 @@ func (a *app) testButton(p pen, id string, x, y float64, words string, on bool, 
 }
 
 // testLine is what a page is for, and what you're searching for.
-func (a *app) testLine(p pen, words string) {
+func (a *testMenu) testLine(p pen, words string) {
 	p.write(plain, 26, 40, 116, pale, left, words)
 	p.notched(1400, 92, 480, 48, 10, ink)
 	p.fitted(label, 26, 1420, 116, 440, pick(a.search == "", fog, bone), left, pick(a.search == "", "Type to search", a.search+"_"))
 }
 
 // long is a page with more on it than fits. It draws the ones you can see.
-func (a *app) long(p pen, box gridBox, across int, tall float64, n int, draw func(i int, x, y float64)) {
+func (a *testMenu) long(p pen, box gridBox, across int, tall float64, n int, draw func(i int, x, y float64)) {
 	a.rows, a.fits = (n+across-1)/across, max(1, int(box.h/tall))
 	a.keepInSight()
 	for i := a.first * across; i < min(n, (a.first+a.fits)*across); i++ {
@@ -186,7 +189,7 @@ func (a *app) long(p pen, box gridBox, across int, tall float64, n int, draw fun
 }
 
 // anyway is every stop on the map, whether or not there's a path to it.
-func (a *app) anyway(m player.Map) map[int]*player.Choice {
+func (a *testMenu) anyway(m player.Map) map[int]*player.Choice {
 	all := map[int]*player.Choice{}
 	do := pick(a.climbs, sim.CheatSetOff, sim.CheatTeleport)
 	for i := range m.Stops {

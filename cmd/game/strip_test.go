@@ -14,7 +14,7 @@ import (
 func TestTheStripFits(t *testing.T) {
 	for gear := range 9 {
 		for _, cards := range []int{1, 5, 10} {
-			a := &app{}
+			a := &combatScene{app: &app{}}
 			a.view.Equipped, a.view.Hand = make([]player.Card, gear), make([]player.Card, cards)
 			if gear > 0 {
 				last := gearX(gear-1, gear) + gearStep(gear)
@@ -31,7 +31,7 @@ func TestTheStripFits(t *testing.T) {
 
 // Your health, and theirs, are always between the people and your cards.
 func TestCardsKeepOffHealth(t *testing.T) {
-	a := &app{scene: "run", w: wide, h: high}
+	a := &combatScene{app: &app{ui: ui{w: wide, h: high}}}
 	a.view.Hand = make([]player.Card, 5)
 	_, y, _, k, _ := a.inRow(0)
 	check.ErrorIf(t, y-cardHigh*k < coinsEnd-lift, "your cards start at %.0f, and what's stuck to people ends at %.0f", y-cardHigh*k, coinsEnd-lift)
@@ -42,14 +42,14 @@ func TestAimingShowsWhatWouldBeLeft(t *testing.T) {
 	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_dear_hit", "debug_block"}}, twoRats)
 	c.commitFight(t)
 	c.settle(t)
-	now, _ := c.wouldLose()
+	now, _ := c.combat().wouldLose()
 	check.FatalIf(t, now == 0 || now != c.view.Loses, "you'd lose %d, and the screen says %d", c.view.Loses, now)
 	for i, card := range c.view.Hand {
 		c.click(t, cardZone(i))
 		if card.Targeted {
 			c.frame(t, c.at(t, rankID(card.Targets[0].At)))
 		}
-		then, _ := c.wouldLose()
+		then, _ := c.combat().wouldLose()
 		check.ErrorIf(t, then >= now, "%s would leave you losing %d, and it's %d now", card.ID, then, now)
 		c.letGo()
 	}

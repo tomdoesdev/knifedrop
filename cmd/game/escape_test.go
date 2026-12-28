@@ -15,7 +15,7 @@ import (
 func chosen(t *testing.T, n int) controls {
 	t.Helper()
 	c := inTheCell(t)
-	c.click(t, c.prisoners[n].zone())
+	c.click(t, c.chamber().prisoners[n].zone())
 	c.stay(t, nowhere, 60)
 	return c
 }
@@ -24,7 +24,7 @@ func chosen(t *testing.T, n int) controls {
 func (c controls) watch(t *testing.T, look func()) int {
 	t.Helper()
 	for n := range 60 * 20 {
-		if c.scene != "who" {
+		if c.where() != "who" {
 			return n
 		}
 		c.frame(t, nowhere)
@@ -37,7 +37,7 @@ func (c controls) watch(t *testing.T, look func()) int {
 func TestTheStrangerLetsYouOut(t *testing.T) {
 	t.Run("from the left", func(t *testing.T) { letsYouOut(t, chosen(t, 0), 0, 1) })
 	t.Run("from the right", func(t *testing.T) {
-		last := len(inTheCell(t).prisoners) - 1
+		last := len(inTheCell(t).chamber().prisoners) - 1
 		t.Chdir("cmd/game") // where a test starts
 		letsYouOut(t, chosen(t, last), last, -1)
 	})
@@ -45,9 +45,9 @@ func TestTheStrangerLetsYouOut(t *testing.T) {
 
 func letsYouOut(t *testing.T, c controls, n int, way float64) {
 	t.Helper()
-	who := c.prisoners[n]
+	who := c.chamber().prisoners[n]
 	c.click(t, "go")
-	check.FatalIf(t, !c.escaping() || c.escape.stranger.puppet.ID != "stranger", "the stranger should be on their way")
+	check.FatalIf(t, !c.escaping() || c.chamber().escape.stranger.puppet.ID != "stranger", "the stranger should be on their way")
 	last := who.x
 	c.watch(t, func() {
 		if c.escaping() {
@@ -55,16 +55,16 @@ func letsYouOut(t *testing.T, c controls, n int, way float64) {
 		}
 	})
 	check.ErrorIf(t, (last-gateX)*way < outOfSight-20, "you only got as far as %v", last)
-	if c.scene != "doors" || c.escaping() || c.choice.Adventurer != who.id {
-		t.Errorf("you should be choosing a dungeon as %q, and not on %q as %q", who.id, c.scene, c.choice.Adventurer)
+	if c.where() != "doors" || c.escaping() || c.choice.Adventurer != who.id {
+		t.Errorf("you should be choosing a dungeon as %q, and not on %q as %q", who.id, c.where(), c.choice.Adventurer)
 	}
 }
 
 // oneStep makes sure that you only ever run towards the gate, once it's open, and never jump.
 func (c controls) oneStep(t *testing.T, who *prisoner, last, way float64) float64 {
 	t.Helper()
-	x, _, _, _ := c.runner(who)
-	check.FatalIf(t, x != who.x && c.escape.opened == 0, "you ran into the gate")
+	x, _, _, _ := c.chamber().runner(who)
+	check.FatalIf(t, x != who.x && c.chamber().escape.opened == 0, "you ran into the gate")
 	if far := (x - last) * way; far < 0 || far > 25 {
 		t.Fatalf("you went from %v to %v in one frame", last, x)
 	}
@@ -74,10 +74,10 @@ func (c controls) oneStep(t *testing.T, who *prisoner, last, way float64) float6
 // Whoever you didn't choose stays asleep in the dark, even if the mouse is over them.
 func TestNobodyElseWakes(t *testing.T) {
 	c := chosen(t, 0)
-	on := c.at(t, c.prisoners[1].zone())
+	on := c.at(t, c.chamber().prisoners[1].zone())
 	c.key(t, ebiten.KeyEnter)
 	c.stay(t, on, 90)
-	check.ErrorIf(t, !c.escaping() || c.prisoners[1].awake || c.prisoners[1].lit, "they should have slept through it")
+	check.ErrorIf(t, !c.escaping() || c.chamber().prisoners[1].awake || c.chamber().prisoners[1].lit, "they should have slept through it")
 }
 
 func TestSkippingTheEscape(t *testing.T) {
@@ -109,8 +109,8 @@ func TestTheEscapeHasSounds(t *testing.T) {
 	c := chosen(t, 0)
 	lib := newLibrary(t)
 	c.cues = nil
-	c.breakOut()
-	c.playOut()
+	c.chamber().breakOut()
+	c.chamber().playOut()
 	for _, want := range []string{"steps", "unlock", "gate", "chain", "run"} {
 		check.ErrorIf(t, !slices.ContainsFunc(c.cues, func(got cue) bool { return got[0] == want }), "you never heard %q", want)
 	}
@@ -120,13 +120,13 @@ func TestTheEscapeHasSounds(t *testing.T) {
 // Your chain stays behind, on the floor.
 func TestYourChainFallsOff(t *testing.T) {
 	c := chosen(t, 0)
-	who := c.prisoners[0]
-	check.ErrorIf(t, c.chainEnd(who) != who.ankle(), "it should be round your ankle")
+	who := c.chamber().prisoners[0]
+	check.ErrorIf(t, c.chamber().chainEnd(who) != who.ankle(), "it should be round your ankle")
 	c.click(t, "go")
 	var end look.Point
 	c.watch(t, func() {
 		if c.escaping() {
-			end = c.chainEnd(who)
+			end = c.chamber().chainEnd(who)
 		}
 	})
 	check.ErrorIf(t, math.Abs(end[0]-who.x) > 120 || math.Abs(end[1]-cellFloor) > 10, "it's at %v", end)

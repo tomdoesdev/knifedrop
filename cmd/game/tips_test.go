@@ -130,7 +130,7 @@ func (c controls) lowest(t *testing.T) float64 {
 	low := 0.0
 	for _, e := range c.view.Enemies {
 		check.FatalIf(t, len(e.Signs) == 0, "%s isn't doing anything", e.ID)
-		low = max(low, c.signsAt[e.Num]+c.planEnds(e)-c.rungY(e.Lands))
+		low = max(low, c.signsAt[e.Num]+c.combat().planEnds(e)-c.rungY(e.Lands))
 	}
 	return low
 }

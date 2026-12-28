@@ -32,7 +32,7 @@ func (g stairLayout) slot(n int) zone {
 		y: g.top + (float64(g.rows-row)-.5)*g.dy - g.h/2, w: g.w, h: g.h}
 }
 
-func (a *app) drawStair(p pen) {
+func (a *stairScene) draw(p pen) {
 	r := a.view.Row
 	g := layoutStair(r.Wide, r.Floors, a.spare())
 	a.backdrop(p, "halls/stone", 8)
@@ -54,7 +54,7 @@ func (a *app) drawStair(p pen) {
 
 // climbed is a line up through the rooms you've picked, as far as the row you're choosing from. It
 // stops there, so that it doesn't look like a way on.
-func (a *app) climbed(p pen, g stairLayout) {
+func (a *stairScene) climbed(p pen, g stairLayout) {
 	top := 123 - a.spare()
 	if done := len(a.view.Row.Stair.Picks); done < g.rows {
 		z := g.slot(done*g.cols + 1)
@@ -65,7 +65,7 @@ func (a *app) climbed(p pen, g stairLayout) {
 
 // Only the last edited row moves. On undo the displaced slot is restored
 // as the selected card returns from the centre.
-func (a *app) stairRow(p pen, g stairLayout, row int) {
+func (a *stairScene) stairRow(p pen, g stairLayout, row int) {
 	r := a.view.Row
 	if m := a.stair.slide; m != nil && m.row == row {
 		a.slidingRow(p, g, m)
@@ -81,7 +81,7 @@ func (a *app) stairRow(p pen, g stairLayout, row int) {
 }
 
 // slidingRow uses the accepted copy during the reverse transition too.
-func (a *app) slidingRow(p pen, g stairLayout, m *stairSlide) {
+func (a *stairScene) slidingRow(p pen, g stairLayout, m *stairSlide) {
 	row, r := m.row, a.view.Row
 	t := pick(m.reverse, 1-m.amount, m.amount)
 	for j := range g.cols {
@@ -95,7 +95,7 @@ func (a *app) slidingRow(p pen, g stairLayout, m *stairSlide) {
 	a.stairFace(p, z, m.card, slate, litOpen+(litRoute-litOpen)*t)
 }
 
-func (a *app) chosenRow(p pen, g stairLayout, row int) {
+func (a *stairScene) chosenRow(p pen, g stairLayout, row int) {
 	r := a.view.Row
 	n := r.Stair.Picks[row].Place
 	z, c := g.slot(n), *r.Places[n-1].Card
@@ -118,7 +118,7 @@ func (a *app) chosenRow(p pen, g stairLayout, row int) {
 }
 
 // pointed is the room you'd go to next if you picked now, or 0. A locked one doesn't count.
-func (a *app) pointed() int {
+func (a *stairScene) pointed() int {
 	if _, ok := a.view.Row.Stair.Action(a.stair.focus, a.carrying); ok {
 		return a.stair.focus
 	}
@@ -136,7 +136,7 @@ const (
 	litLocked = .14
 )
 
-func (a *app) lightOn(n int) float64 {
+func (a *stairScene) lightOn(n int) float64 {
 	r, at := a.view.Row, a.pointed()
 	if _, ok := r.Stair.Action(n, a.carrying); ok {
 		return pick(at == 0 || at == n, litOpen, litOther)
@@ -152,7 +152,7 @@ func (a *app) lightOn(n int) float64 {
 	return litBeyond
 }
 
-func (a *app) stairSlot(p pen, g stairLayout, n int) {
+func (a *stairScene) stairSlot(p pen, g stairLayout, n int) {
 	r := a.view.Row
 	c, z := *r.Places[n-1].Card, g.slot(n)
 	cmd, ok := r.Stair.Action(n, a.carrying)
@@ -182,7 +182,7 @@ func (a *app) stairSlot(p pen, g stairLayout, n int) {
 // Use the same room paintings and breathing combat puppets as the dungeon.
 // Keep the name outside the artwork so legibility survives a taller deal. The shadow goes over
 // all of it, because you could see through the joints of a puppet that was only faded.
-func (a *app) stairFace(p pen, z zone, c player.RowCard, edge color.RGBA, light float64) {
+func (a *stairScene) stairFace(p pen, z zone, c player.RowCard, edge color.RGBA, light float64) {
 	q := p.to(z.x, z.y)
 	bar := min(32., z.h*.26)
 	q.box(0, 0, z.w, z.h, ink)
@@ -201,14 +201,14 @@ func (a *app) stairFace(p pen, z zone, c player.RowCard, edge color.RGBA, light 
 	}
 }
 
-func (a *app) stairHand(p pen) {
+func (a *stairScene) stairHand(p pen) {
 	s := a.spare()
 	p.notched(16, 84-s, 248, 836+2*s, 16, faint(ink, .88))
 	a.atTop(p, a.stairCards)
 	a.atBottom(p, a.stairMoves)
 }
 
-func (a *app) stairCards(p pen) {
+func (a *stairScene) stairCards(p pen) {
 	r := a.view.Row
 	p.write(bold, 35, 140, 126, pale, middle, "Your hand")
 	p.write(label, 22, 140, 172, bone, middle, "Click, or press Tab")
@@ -229,7 +229,7 @@ func (a *app) stairCards(p pen) {
 }
 
 // stairMoves is what you can do with one of them.
-func (a *app) stairMoves(p pen) {
+func (a *stairScene) stairMoves(p pen) {
 	p.write(bold, 28, 140, 640, lamp, middle, "Replace")
 	p.fittedParagraph(23, 140, 666, 213, 73, bone, "Swap it with an open card. The paths stay the same.")
 	p.write(bold, 28, 140, 771, rose, middle, "Force")

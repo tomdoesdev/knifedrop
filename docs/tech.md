@@ -86,6 +86,10 @@ Find the first move where the result changed. If the rule changed on purpose, pl
 
 ## Who owns the rules
 
+The [original engine proposal](engine-proposal.md) records the design review as it was written. Its code links point to the revision under review.
+
+The [command registry](../sim/command.go) checks the recording fields and passes a typed selection to each handler. A fight keeps its board and history between commands. Each resolution gets its own temporary attack and reaction state. Events carry the action, parent and hit that caused them, including the source of a triggered Aura. Author effects and modifiers in [Lua](../assets/content/README.md).
+
 [`sim.Compile`](../sim/content.go) returns a catalog with its own Lua definitions and interpreter pool. A run uses the same catalog for its board, fights, predictions and UI. Pass it to the session when starting, replaying or resuming a run. Independent runs can share read-only definitions.
 
 The [builder](../cmd/cards/builder.go) compiles each draft separately and uses that catalog for previews, pricing and trials. Two drafts can give the same card or Aura different effects without changing a game in progress. Saves keep IDs and the program revision. [Resuming](../sim/save.go) resolves those IDs against the supplied catalog before replaying any commands.
@@ -96,7 +100,21 @@ The [builder](../cmd/cards/builder.go) compiles each draft separately and uses t
 
 [Predictions](../sim/forecast.go) resolve the same command as live combat on a copy with hidden piles removed. The player sees damage and reactions before the enemy turn, then the projected outcome of any forced turn. The [client](../cmd/game/events.go) schedules animation and sound from those combat events. Playing normally and skipping drain the same [timeline](../cmd/game/timeline.go).
 
+The graphical client uses `Session.Frame()` to defer extra target forecasts. Call `Card.Inspect()` on the hand entry before reading all its targets. It finishes the forecasts once against the public fight frozen for that frame. `Session.View()` returns the complete projection for scripts and the terminal.
+
+[Scenes](../cmd/game/scenes.go) own selections and animation updates. The top [panel](../cmd/game/panels.go) gets input first. Switching scenes retires the previous frame’s pointer callbacks.
+
 Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/save_test.go) replays accepted commands against the compiled Lua program. Changing that program can invalidate the save. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
+
+Save layout, simulation rules, compiled gameplay and prepared artwork have separate revisions. [Save migrations](../sim/save.go) can upgrade format 25 and recognize the equivalent rewrite of its shipped Aura definitions. A different gameplay revision still blocks replaying a fight with recorded actions. Recording headers track the rules version.
+
+## Measure the graphical client
+
+Run `mise run perf` on a machine with a display. The [benchmark](../tools/perf.js) plays a crowded fight, opens a large deck and speeds through a full dungeon. Each run creates a new `dist/perf-*` directory with frame samples, CPU and heap profiles, scripts and a report. Keep the same hardware and display settings when comparing runs.
+
+Pass an earlier report with `mise run perf -- dist/perf-ABC/report.json`. The task fails if a metric rises by more than 25% and clears its noise allowance. The allowances are 5 ms for the 99th percentile frame interval, 1 ms for the 95th percentile of update plus draw, and 8 MiB for memory. The accelerated dungeon stresses transitions much more often than normal play.
+
+The [gallery](../cmd/game/pictures.go) releases outgoing scene art after transitions and trims idle textures against a soft 128 MiB budget. This counts uploaded pictures and their smaller copies. The GPU figure also includes shared atlases, composed surfaces and engine buffers.
 
 ## Shipping the game [Decided]
 
@@ -104,5 +122,7 @@ Run `mise run build` on a Mac with the Xcode Command Line Tools installed. It cr
 
 - **Windows x64** — Open `Knifedrop.exe` from `Knifedrop-windows-amd64.zip`.
 - **macOS 13 or later** — Open `Knifedrop.app` from `Knifedrop-macos-universal.zip` on Apple silicon or Intel. The app saves to `~/Library/Application Support/Knifedrop/`. The build uses an ad hoc signature. It does not notarize the app.
+
+The [artwork build](../cmd/prepare/main.go) converts source PNGs to compressed, premultiplied textures and their smaller sizes in a fresh staging directory. Animation files are copied unchanged. The builder and development client still read the original PNGs.
 
 Ship the program with `assets/` beside it. The [loader](../session/assets.go) also supports running from the project root. [Ebitengine](https://ebitengine.org) draws the game. [Lint rules](../.golangci.yml) keep the simulation independent of graphics, input and the clock.

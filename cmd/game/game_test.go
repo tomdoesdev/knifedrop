@@ -81,7 +81,7 @@ func TestAnimationsUseOwnCatalog(t *testing.T) {
 		lua := fmt.Sprintf(`card { id = "debug_draft", name = "Draft", cost = 1, on_use = { %s } }`, action)
 		catalog, err := sim.Compile(os.DirFS("../../assets/content"), fstest.MapFS{"draft.lua": {Data: []byte(lua)}})
 		check.NoError(t, err)
-		return &app{kit: k, catalog: catalog}
+		return &app{ui: ui{kit: k, catalog: catalog}}
 	}
 	attack, guard := game("damage(3)"), game("block(3)")
 	usual := k.look.Usual()
@@ -151,11 +151,11 @@ func TestTheScreenCatchesUp(t *testing.T) {
 func (a *app) catchUpWith(t *testing.T, recorded *session.Session, i int, line string) {
 	t.Helper()
 	v := player.Look(recorded.Run)
-	a.over = "" // your cards open by themselves when you find a fragment
+	a.panels = nil // your cards open by themselves when you find a fragment
 	walked := play(t, recorded, line).Walk && a.onlyPassing(v)
 	if walked {
 		// Stair crossings are visible for one dwell before Update advances.
-		a.goOn()
+		a.scene.tick()
 		a.finish(t)
 		a.checkView(t)
 		a.now += 2 * lookRound
@@ -194,7 +194,7 @@ func beatRats(t *testing.T) controls {
 	}
 	for range 2 {
 		c.now += 2 * lookRound
-		c.goOn()
+		c.scene.tick()
 		c.finish(t)
 	}
 	return c
@@ -212,6 +212,11 @@ func TestWalkingStraightToTheNextFight(t *testing.T) {
 
 func (a *app) checkView(t *testing.T) {
 	t.Helper()
+	// Force all deferred targets so this also compares every prediction
+	// with the eager projection used by the terminal.
+	for i := range a.view.Hand {
+		a.view.Hand[i].Inspect()
+	}
 	check.FatalIf(t, !reflect.DeepEqual(a.view, player.Look(a.session.Run)), "round %d: the screen isn't showing how things stand", a.view.Round)
 }
 
@@ -271,7 +276,8 @@ func (a *app) moving() string {
 
 // Your hand gets to where it's going even if the screen's hardly ever drawn.
 func TestYourHandMovesWithoutBeingDrawn(t *testing.T) {
-	a := &app{scene: "run", dt: 1000.0 / 60}
+	a := &combatScene{app: &app{}}
+	a.dt, a.scene = 1000.0/60, a
 	a.view.Hand = []player.Card{{ID: "debug_chain_hit"}, {ID: "debug_blind"}, {ID: "debug_weave"}}
 	a.people = map[sim.Subject]*actor{}
 	for range 60 {
@@ -306,7 +312,7 @@ func TestSkippingShowsTheSame(t *testing.T) {
 }
 
 func TestCardsInYourHandKeepTheirPlace(t *testing.T) {
-	a := &app{}
+	a := &combatScene{app: &app{}}
 	hand := func(ids ...sim.CardID) {
 		a.view.Hand = nil
 		for i, id := range ids {
@@ -338,7 +344,7 @@ func TestScriptSteps(t *testing.T) {
 // Skipping sends both cards before a frame can rematch sprites. Each must
 // leave from its own position, even when all three have the same face.
 func TestSkippingSendsTheRightCopies(t *testing.T) {
-	a := &app{}
+	a := &combatScene{app: &app{}}
 	for i := 1; i <= 3; i++ {
 		a.view.Hand = append(a.view.Hand, player.Card{ID: "debug_block", Num: i})
 	}

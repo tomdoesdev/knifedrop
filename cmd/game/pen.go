@@ -7,6 +7,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"knifedrop/internal/picture"
 	"knifedrop/look"
 )
 
@@ -127,7 +128,7 @@ func (p pen) pasted(img *ebiten.Image, x, y, w, h float64, c color.RGBA, how ebi
 	size := img.Bounds().Size()
 	img = p.kit.sized(img, max(w*p.grain()/float64(size.X), h*p.tallness()/float64(size.Y)))
 	size = img.Bounds().Size()
-	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear, ColorScale: p.scale(c), Blend: how, DisableMipmaps: size.X < background}
+	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear, ColorScale: p.scale(c), Blend: how, DisableMipmaps: size.X < picture.Background}
 	op.GeoM.Scale(w/float64(size.X), h/float64(size.Y))
 	op.GeoM.Translate(x, y)
 	op.GeoM.Concat(p.m)

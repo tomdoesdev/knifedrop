@@ -3,7 +3,6 @@ package main
 import (
 	"cmp"
 	"fmt"
-	"math"
 	"slices"
 	"strings"
 
@@ -11,9 +10,19 @@ import (
 	"knifedrop/sim"
 )
 
-// own is who you are, the fragments you've found, and each of your cards. It's where you put a
-// fragment in a card.
-func (a *app) own(p pen) {
+// Browsing fragments and accepting a merchant's offer use the same
+// selection grid. No modal can change the combat hand underneath it.
+type cardPanel struct {
+	*app
+	offered     int
+	which, into int
+}
+
+func (a *cardPanel) panelKeys() { a.onEnter("confirm", "imbue") }
+
+// The fragment panel shares the merchant grid so both show the same
+// cards, in the same order, with only eligible copies selectable.
+func (a *cardPanel) draw(p pen) {
 	v := a.view
 	a.dusk(p, 300, 420)
 	a.everywhere("away", a.putFragmentBack)
@@ -37,7 +46,7 @@ func (a *app) own(p pen) {
 }
 
 // putFragmentBack is clicking on nothing. It only closes the screen if you haven't chosen a fragment.
-func (a *app) putFragmentBack() {
+func (a *cardPanel) putFragmentBack() {
 	if a.heldFragment() == nil {
 		a.back()
 	}
@@ -45,7 +54,7 @@ func (a *app) putFragmentBack() {
 }
 
 // whoYouWere is the class you started as. It says how far down it went.
-func (a *app) whoYouWere(p pen, c player.Class, y float64) float64 {
+func (a *cardPanel) whoYouWere(p pen, c player.Class, y float64) float64 {
 	p.write(label, 22, 44, y+12, fog, left, "Your class")
 	p.fitted(bold, 46, 44, y+52, 340, lamp, left, c.Name)
 	return y + 84 + p.paragraph(plain, 23, 44, y+84, 350, bone, left, sentence(cmp.Or(c.Always, c.Text)))
@@ -53,7 +62,7 @@ func (a *app) whoYouWere(p pen, c player.Class, y float64) float64 {
 
 // othersYouWere names every other class you have a fragment from. There can be any number, so it's only
 // their names.
-func (a *app) othersYouWere(p pen, all []player.Class, y float64) float64 {
+func (a *cardPanel) othersYouWere(p pen, all []player.Class, y float64) float64 {
 	p.write(label, 22, 44, y+12, fog, left, "You also have fragments from")
 	return y + 30 + p.paragraph(bold, 32, 44, y+30, 350, lamp, left, strings.Join(namesOf(all), ", "))
 }
@@ -67,7 +76,7 @@ func namesOf(all []player.Class) []string {
 }
 
 // imbueSlots is one for each fragment you could have in a card.
-func (a *app) imbueSlots(p pen, y float64) float64 {
+func (a *cardPanel) imbueSlots(p pen, y float64) float64 {
 	v := a.view
 	p.write(bold, 32, 44, y, bone, left, fmt.Sprintf("Imbue slots: %d of %d used", v.Imbued, v.ImbueSlots))
 	for i := range v.ImbueSlots {
@@ -81,7 +90,7 @@ func (a *app) imbueSlots(p pen, y float64) float64 {
 }
 
 // carried is each fragment you haven't used yet.
-func (a *app) carried(p pen, y float64) {
+func (a *cardPanel) carried(p pen, y float64) {
 	all := a.view.Fragments
 	if len(all) == 0 {
 		return
@@ -96,7 +105,7 @@ func (a *app) carried(p pen, y float64) {
 }
 
 // shard is one fragment on a list.
-func (a *app) shard(p pen, id string, f player.Fragment, x, y, w float64, chosen bool, do func()) {
+func (a *cardPanel) shard(p pen, id string, f player.Fragment, x, y, w float64, chosen bool, do func()) {
 	const h = 116.0
 	p.notched(x, y, w, h, 14, pick(chosen, lamp, pick(a.hot(id), pale, slate)))
 	p.notched(x+4, y+4, w-8, h-8, 12, ink)
@@ -108,15 +117,15 @@ func (a *app) shard(p pen, id string, f player.Fragment, x, y, w float64, chosen
 }
 
 // heldFragment is the one you've chosen from the ones you're carrying.
-func (a *app) heldFragment() *player.Carried {
-	if a.over != "own" || a.which < 1 || a.which > len(a.view.Fragments) {
+func (a *cardPanel) heldFragment() *player.Carried {
+	if a.which < 1 || a.which > len(a.view.Fragments) {
 		return nil
 	}
 	return &a.view.Fragments[a.which-1]
 }
 
 // imbuing asks you to be sure, because a fragment stays in its card until the run ends.
-func (a *app) imbuing(p pen, f *player.Carried) {
+func (a *cardPanel) imbuing(p pen, f *player.Carried) {
 	const x, y = 1260.0, 994.0
 	i := slices.IndexFunc(a.view.Own, func(c player.Own) bool { return c.Num == a.into })
 	switch {
@@ -143,17 +152,14 @@ func (a *app) offerImbue(old player.View) {
 	v := a.view
 	last := len(v.Fragments) - 1
 	more := len(v.Fragments) > len(old.Fragments) || v.ImbueSlots > old.ImbueSlots
-	if a.over == "test" || !more || !canImbue(v) || !v.Between || len(v.Row.FoundFragments) > 0 {
+	if a.testing() || !more || !canImbue(v) || !v.Between || len(v.Row.FoundFragments) > 0 {
 		return
 	}
-	a.opens("own")()
-	a.which, a.into = last+1, 0
+	a.push(&cardPanel{app: a, which: last + 1})
 }
 
-type gridBox struct{ x, y, w, h float64 }
-
 // grid presents owned cards for either imbue or merchant selection.
-func (a *app) grid(p pen, box gridBox, cards []player.ForCard, browsing bool) {
+func (a *cardPanel) grid(p pen, box gridBox, cards []player.ForCard, browsing bool) {
 	at := box.fit(len(cards))
 	for i, c := range cards {
 		x, y, k := at(p, i, !browsing && c.Num == a.into)
@@ -162,47 +168,9 @@ func (a *app) grid(p pen, box gridBox, cards []player.ForCard, browsing bool) {
 	}
 }
 
-// fit lays out a grid once. Single selections and spare copies use the
-// same spacing and highlight, regardless of how many can be selected.
-func (box gridBox) fit(n int) func(pen, int, bool) (float64, float64, float64) {
-	across := 4
-	var k, step float64
-	for {
-		step = box.w / float64(across)
-		k = min(1, (step-18)/cardWide)
-		if math.Ceil(float64(n)/float64(across))*(cardHigh*k+22) <= box.h {
-			break
-		}
-		across++
-	}
-	return func(p pen, i int, chosen bool) (x, y, scale float64) {
-		x, y = box.x+step*(float64(i%across)+.5), box.y+float64(i/across)*(cardHigh*k+22)
-		if chosen {
-			p.notched(x-cardWide*k/2-7, y-7, cardWide*k+14, cardHigh*k+14, 16, lamp)
-		}
-		return x, y, k
-	}
-}
-
 // dusk is the stone behind anything that isn't in the dungeon, with a light on it.
-func (a *app) dusk(p pen, x, y float64) {
+func (a *ui) dusk(p pen, x, y float64) {
 	a.veil(p, dusk)
 	p.picture(a.kit.picture("halls/rays"), x-2560, y-1440, 5120, 2880)
 	p.glow(x, y, 900, 760, ember, .28+a.dawdle(.03, 700))
-}
-
-// bigButton has words on it, with its middle at x, y.
-func (a *app) bigButton(p pen, id string, x, y float64, means, words string, main bool, do func()) {
-	const size, tall = 50.0, 96.0
-	w := a.kit.width(bold, size, words) + 190
-	c, on := pick(a.hot(id), slate, ink), bone
-	if main {
-		c, on = pick(a.hot(id), pale, lamp), ink
-	} else {
-		p.arrowed(x-w/2-6, y-tall/2-6, w+12, tall+12, 24, ridge)
-	}
-	p.arrowed(x-w/2, y-tall/2, w, tall, 21, c)
-	p.symbol(means, x-w/2+66, y, 48, on)
-	p.write(bold, size, x-w/2+112, y-1, on, left, words)
-	a.zone(zone{id: id, x: x - w/2, y: y - tall/2, w: w, h: tall, do: do})
 }

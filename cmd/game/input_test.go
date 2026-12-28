@@ -22,6 +22,8 @@ type controls struct {
 	screen *ebiten.Image
 }
 
+func (c controls) combat() *combatScene { return c.scene.(*combatScene) }
+
 func newControls(t *testing.T, bringing headless.Bringing) controls {
 	t.Helper()
 	return newBoard(t, bringing, oneFight("rats[debug_rat]"))
@@ -80,7 +82,7 @@ func camping(t *testing.T, bringing headless.Bringing, then ...string) controls 
 	for range 4 {
 		c.now += 2 * lookRound
 		c.script.manual = false
-		c.goOn()
+		c.scene.tick()
 		c.finish(t)
 	}
 	c.script.manual = true
@@ -168,7 +170,8 @@ func TestChoosingAFragment(t *testing.T) {
 	c.click(t, "found1")
 	c.settle(t)
 	c.settle(t)
-	check.ErrorIf(t, c.over != "own" || c.heldFragment() == nil || c.heldFragment().ID != want, "you should be putting %s in a card, and not at %q", want, c.over)
+	own, ok := c.top().(*cardPanel)
+	check.ErrorIf(t, !ok || own.heldFragment() == nil || own.heldFragment().ID != want, "expected to put %s in a card, got %T", want, c.top())
 }
 
 // endingTurn leaves an enemy animation playing over a disabled End Turn button.
@@ -262,17 +265,17 @@ func TestEnterHitsWhoYouSee(t *testing.T) {
 
 	c.frame(t, c.at(t, rankID(1)))
 	c.key(t, ebiten.Key1)
-	if c.aimedAt() != 1 {
-		t.Fatalf("aiming at %v, and not whoever the mouse is over", c.aimedAt())
+	if c.combat().aimedAt() != 1 {
+		t.Fatalf("aiming at %v, and not whoever the mouse is over", c.combat().aimedAt())
 	}
 	c.key(t, ebiten.KeyArrowLeft)
-	if _, aimed := c.aimingAt(1); aimed || c.aimedAt() != 0 {
+	if _, aimed := c.combat().aimingAt(1); aimed || c.combat().aimedAt() != 0 {
 		t.Fatal("the arrow keys should win over a mouse that hasn't moved")
 	}
 	c.frame(t, c.at(t, rankID(1)))
-	check.FatalIf(t, c.aimedAt() != 1, "moving the mouse should aim again")
+	check.FatalIf(t, c.combat().aimedAt() != 1, "moving the mouse should aim again")
 	c.frame(t, c.at(t, "you"))
-	check.FatalIf(t, c.aimedAt() != 1, "moving the mouse to something else shouldn't lose who you're aiming at")
+	check.FatalIf(t, c.combat().aimedAt() != 1, "moving the mouse to something else shouldn't lose who you're aiming at")
 	c.key(t, ebiten.KeyEnter)
 	if left := c.session.Run.Fight.Enemies; len(left) != 1 || left[0].Subject() != first {
 		t.Errorf("a hit kills a rat, and it should have been the second: %+v", left)
@@ -292,13 +295,13 @@ func TestPointingAtAKeyword(t *testing.T) {
 	z := c.ptr.last[i]
 	word := input{x: z.x + z.w/2, y: z.y + z.h/2}
 	c.frame(t, word)
-	if tip := c.ptr.pointedAt().tip(); !c.raised(0) || tip.title != "Ethereal" || tip.rows[0].text != sentence(sim.Ethereal.Explain()) {
-		t.Errorf("raised: %t, and it says %+v", c.raised(0), tip)
+	if tip := c.ptr.pointedAt().tip(); !c.combat().raised(0) || tip.title != "Ethereal" || tip.rows[0].text != sentence(sim.Ethereal.Explain()) {
+		t.Errorf("raised: %t, and it says %+v", c.combat().raised(0), tip)
 	}
 	c.frame(t, input{x: word.x, y: word.y, pressed: true})
 	c.frame(t, input{x: word.x, y: word.y - 40})
 	c.frame(t, input{x: word.x, y: word.y - 40})
-	if !c.dragged(0) || slices.ContainsFunc(c.ptr.last, func(z zone) bool { return z.tag != "" }) {
+	if !c.combat().dragged(0) || slices.ContainsFunc(c.ptr.last, func(z zone) bool { return z.tag != "" }) {
 		t.Error("you should be able to drag the card by its keyword, and then it shouldn't get in the way")
 	}
 }
@@ -309,9 +312,9 @@ func TestEnterShowsYouFirst(t *testing.T) {
 	c.commitFight(t)
 	c.settle(t)
 	c.click(t, cardZone(0))
-	check.FatalIf(t, c.aimedAt() != -1, "the mouse isn't over anyone")
+	check.FatalIf(t, c.combat().aimedAt() != -1, "the mouse isn't over anyone")
 	c.key(t, ebiten.KeyEnter)
-	check.FatalIf(t, c.next != nil || c.aimedAt() != 0, "Enter should aim at the first one, and not hit them yet")
+	check.FatalIf(t, c.next != nil || c.combat().aimedAt() != 0, "Enter should aim at the first one, and not hit them yet")
 	c.key(t, ebiten.KeyEnter)
 	check.ErrorIf(t, c.next == nil, "now it should hit them")
 }
@@ -362,14 +365,14 @@ func readingTheLog(t *testing.T) controls {
 // It opens at the end, and turns back no further than the start.
 func TestTurningBackTheLog(t *testing.T) {
 	c := readingTheLog(t)
-	hidden := len(c.logRows()) - logRows
+	hidden := len(c.history.logRows()) - logRows
 	check.FatalIf(t, hidden <= logWheel, "there should be more above, but there are only %d lines", hidden)
 	for _, turn := range []struct {
 		by   float64
 		want int
 	}{{0, 0}, {1, logWheel}, {1000, hidden}, {-1000, 0}} {
 		c.frame(t, input{scroll: turn.by})
-		check.ErrorIf(t, c.turned != turn.want, "after turning the wheel by %v, it's %d lines back, and not %d", turn.by, c.turned, turn.want)
+		check.ErrorIf(t, c.history.turned != turn.want, "after turning the wheel by %v, it's %d lines back, and not %d", turn.by, c.history.turned, turn.want)
 	}
 }
 
@@ -379,12 +382,12 @@ func TestPuttingTheLogAway(t *testing.T) {
 	round := c.view.Round
 	c.frame(t, input{scroll: 1})
 	c.click(t, "logtab1")
-	if want := (logbook{did: true}); c.logbook != want {
-		t.Errorf("it should be at the end of what you did: %+v", c.logbook)
+	if !c.history.did || c.history.turned != 0 {
+		t.Errorf("it should be at the end of what you did: %+v", c.history)
 	}
 	c.frame(t, input{keys: []ebiten.Key{ebiten.KeyE}})
 	c.frame(t, input{keys: []ebiten.Key{ebiten.KeyL}})
-	check.ErrorIf(t, c.over != "" || c.session.Run.Fight.Round != round, "L should only have put it away, but %q is open in round %d", c.over, c.session.Run.Fight.Round)
+	check.ErrorIf(t, c.top() != nil || c.session.Run.Fight.Round != round, "L should only have put it away, but %T is open in round %d", c.top(), c.session.Run.Fight.Round)
 }
 
 // Exercise the actual overlay buttons, including cancel and the second quick
@@ -461,6 +464,7 @@ func (c controls) swapFor(t *testing.T, spare sim.CardID) {
 	want := c.view.Row.Visit.Offers[i].Card.ID
 	c.click(t, fmt.Sprintf("swap%d", i))
 	c.click(t, "spare0")
+	check.ErrorIf(t, !c.holding(), "the first spare should be held until the trade is confirmed")
 	check.FatalIf(t, c.ptr.named("confirm") != nil, "1 spare isn't enough")
 	c.click(t, "spare1")
 	c.click(t, "confirm")
@@ -468,4 +472,35 @@ func (c controls) swapFor(t *testing.T, spare sim.CardID) {
 	if r := c.session.Run; r.SparesOf(spare) != 0 || r.Memories != 0 || !slices.ContainsFunc(r.Cards, func(c sim.Card) bool { return c.ID == want }) {
 		t.Fatalf("swapping for %s left you with %v and %v", want, r.Cards, r.Spares)
 	}
+}
+
+// A modal can open a second modal. Back restores each exact instance,
+// and no covered control can spend a card or end the turn.
+func TestBackRestoresPanels(t *testing.T) {
+	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}})
+	c.commitFight(t)
+	c.settle(t)
+	fight, round := c.combat(), c.view.Round
+	c.key(t, ebiten.KeyD)
+	deck := c.top()
+	c.click(t, "menu")
+	settings := c.top()
+	c.click(t, "every")
+	check.FatalIf(t, len(c.panels) != 3 || c.ptr.named("leave") != nil, "the symbol page must mask settings")
+	c.key(t, ebiten.KeyE)
+	for _, want := range []overlay{settings, deck, nil} {
+		c.key(t, ebiten.KeyEscape)
+		check.FatalIf(t, c.top() != want, "returned to %T, want %T", c.top(), want)
+	}
+	check.ErrorIf(t, c.scene != fight || c.next != nil || c.session.Run.Fight.Round != round, "the fight changed under a panel")
+}
+
+// A slow frame can contain several updates. Closing a panel before the
+// next redraw must retire all callbacks to that panel.
+func TestCloseBeforeRedraw(t *testing.T) {
+	a := newTestApp(t)
+	a.openSettings()
+	a.zone(zone{id: "leave", do: func() { t.Fatal("received a stale click") }})
+	a.back()
+	a.press1("leave")
 }

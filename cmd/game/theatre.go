@@ -27,6 +27,8 @@ type theatre struct {
 	flash   float64
 	snapped map[sim.Subject]float64 // when someone's plan was broken
 
+	struck   sim.Rank
+	struckAt float64
 	trouble  string
 	troubled float64
 }
@@ -74,7 +76,7 @@ const lift = 24.0
 
 // lowered is how far down the whole stage moves.
 func (a *app) lowered() float64 {
-	if a.where() != "fight" {
+	if !a.fighting() {
 		return 0
 	}
 	return a.spare() - lift
@@ -103,7 +105,7 @@ func (a *app) whoYouAre() string {
 
 // setTheStage makes everyone who should be here be here, and nobody else.
 func (a *app) setTheStage() {
-	if a.people == nil || a.where() != "fight" {
+	if a.people == nil || !a.fighting() {
 		a.people, a.signsAt, a.snapped = map[sim.Subject]*actor{}, map[sim.Subject]float64{}, map[sim.Subject]float64{}
 	}
 	if a.people[sim.You] == nil {
@@ -130,7 +132,7 @@ func (a *app) mood() string {
 	return pick(v.BarSize > 0 && v.Exertion*10 >= v.BarSize*8 || v.Winded, "tired", "idle")
 }
 
-func (a *app) newActor(id string, x float64, n int) *actor {
+func (a *ui) newActor(id string, x float64, n int) *actor {
 	return &actor{puppet: a.kit.puppet(id), usual: "idle", since: a.now - float64(n*370), x: x, goal: x, came: a.now}
 }
 
@@ -206,23 +208,10 @@ func (a *app) move() {
 	for _, e := range a.view.Enemies {
 		a.hang(e)
 	}
-	a.moveScreen()
+	a.scene.tick()
 }
 
-// moveScreen is whatever moves on only one screen. It's here, and not where the screen's drawn,
-// so that it takes as long however often that is.
-func (a *app) moveScreen() {
-	if a.scene != "run" {
-		a.moveCell()
-		a.moveEscape()
-		return
-	}
-	if move := a.runScreen().move; move != nil {
-		move(a)
-	}
-}
-
-func (a *app) moveFight() {
+func (a *combatScene) tick() {
 	a.camera.move(a.you(), a.dt)
 	if !a.sameHand() {
 		a.follow()
@@ -284,7 +273,7 @@ func (p pen) flier(f flier, now float64) {
 
 // tell floats up whatever's worth knowing from outside a fight.
 func (a *app) tell(events []sim.Event) {
-	if a.where() == "fight" {
+	if a.fighting() {
 		return
 	}
 	a.timeline = a.planEvents(events)

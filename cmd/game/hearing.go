@@ -22,14 +22,15 @@ type hearing struct {
 // state is what's in your hands, and in front of you. Picking things up and opening them makes a
 // sound however you did it, so it's noticed here, and not wherever you could do it from.
 type state struct {
-	over    string
+	over    overlay
+	depth   int
 	holding bool
 }
 
-func (a *app) state() state { return state{a.over, a.holding()} }
+func (a *ui) state() state { return state{a.top(), len(a.panels), a.holding()} }
 
 // hear plays a sound at the end of this tick.
-func (a *app) hear(names ...string) { a.cues = append(a.cues, names) }
+func (a *ui) hear(names ...string) { a.cues = append(a.cues, names) }
 
 // mostAtOnce is how many sounds can start together. Skipping to the end of a turn does everything
 // that's left at once, and nobody wants to hear all of that.
@@ -71,7 +72,7 @@ func (a *app) notice() {
 	a.before = now
 	switch {
 	case now.over != was.over:
-		a.hear(pick(now.over == "", "close", "open"))
+		a.hear(pick(now.depth < was.depth, "close", "open"))
 	case now.holding && !was.holding:
 		a.hear("lift")
 	case was.holding && !now.holding && a.next == nil: // you didn't do anything with it
@@ -92,7 +93,7 @@ func volume(chosen int) float64 { return []float64{0, .35, .7, 1}[max(0, min(3, 
 const musicLoud = .55
 
 // click is pressing something. If that didn't make a sound of its own, it's a tap.
-func (a *app) click(z *zone) {
+func (a *ui) click(z *zone) {
 	was, heard := a.state(), len(a.cues)
 	z.do()
 	if a.state() == was && len(a.cues) == heard && z.id != "stone" && z.id != "away" {
@@ -103,17 +104,17 @@ func (a *app) click(z *zone) {
 // tuneNow is the music for wherever you are. Walking and choosing don't have their own, so it
 // doesn't keep changing between one fight and the next.
 func (a *app) tuneNow() string {
-	if a.scene != "run" {
+	if a.session == nil {
 		return "title"
 	}
-	switch where := a.where(); where {
-	case "end":
+	switch a.scene.(type) {
+	case *endingScene:
 		return pick(a.view.Won, "escaped", "died")
-	case "fight":
+	case *combatScene:
 		return pick(a.tune == "keeper" || a.keeperHere(), "keeper", "fight")
-	case string(sim.Routing), string(sim.Placing):
+	case *mapScene, *stairScene:
 		return "stair"
-	case "stop":
+	case *stopScene:
 		return pick(a.camping(), "camp", "stair")
 	}
 	return pick(a.tune == "fight" || a.tune == "camp", a.tune, "stair")
@@ -155,7 +156,7 @@ func louder(name string) eventAction {
 }
 
 // hearIf keeps one-way transitions quiet on the way back, like a lamp going out.
-func (a *app) hearIf(yes bool, name string) {
+func (a *ui) hearIf(yes bool, name string) {
 	if yes {
 		a.hear(name)
 	}

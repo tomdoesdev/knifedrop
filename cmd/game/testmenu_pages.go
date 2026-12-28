@@ -11,12 +11,12 @@ import (
 var testBox = gridBox{40, 160, 1826, 860}
 
 // changeRun binds the displayed choice to the click that will record it.
-func (a *app) changeRun(c sim.Cheat, message string) func() {
+func (a *testMenu) changeRun(c sim.Cheat, message string) func() {
 	return func() { a.cheat(c, message) }
 }
 
 // testStars chooses how many stars a card you add has.
-func (a *app) testStars(p pen) {
+func (a *testMenu) testStars(p pen) {
 	x := 960.0
 	for n := 1; n <= sim.MostStars; n++ {
 		x += a.testButton(p, fmt.Sprintf("stars %d", n), x, 90, howMany(n, "star"), a.stars == n, func() { a.stars = n }) + 8
@@ -27,14 +27,14 @@ func howMany(n int, what string) string {
 	return fmt.Sprintf("%d %s%s", n, what, pick(n == 1, "", "s"))
 }
 
-func (a *app) testCards(p pen) {
+func (a *testMenu) testCards(p pen) {
 	where := pick(a.view.Between, "your deck", "your hand and your deck")
 	a.testLine(p, "Click a card to add it to "+where+".")
 	a.testStars(p)
 	a.testGrid(p, a.everything().Cards, a.addCard)
 }
 
-func (a *app) testGear(p pen) {
+func (a *testMenu) testGear(p pen) {
 	a.testLine(p, pick(a.view.Between, "Click a piece to add it. You put it on if you have a free slot.", "Click a piece to add it to your hand."))
 	a.testStars(p)
 	a.testGrid(p, a.everything().Gear, a.addGear)
@@ -42,12 +42,12 @@ func (a *app) testGear(p pen) {
 	p.write(label, 26, x, 986, bone, left, gearCount(a.view)+" used")
 }
 
-func (a *app) addCard(c player.DeckCard) {
+func (a *testMenu) addCard(c player.DeckCard) {
 	a.cheat(sim.Cheat{Do: sim.CheatCard, ID: string(c.ID), To: c.Stars}, "Added "+c.Name)
 }
 
 // addGear puts it on too, if you can.
-func (a *app) addGear(c player.DeckCard) {
+func (a *testMenu) addGear(c player.DeckCard) {
 	a.addCard(c)
 	if gear := first(a.view.Pack, func(piece player.Card) bool { return piece.ID == c.ID && piece.Playable }); gear != nil {
 		a.do(sim.Command{Kind: sim.Equip, Num: gear.Num})
@@ -56,7 +56,7 @@ func (a *app) addGear(c player.DeckCard) {
 }
 
 // testGrid is every card that matches your search.
-func (a *app) testGrid(p pen, all []player.DeckCard, do func(player.DeckCard)) {
+func (a *testMenu) testGrid(p pen, all []player.DeckCard, do func(player.DeckCard)) {
 	const across, k = 9, .8
 	some := slices.DeleteFunc(slices.Clone(all), func(c player.DeckCard) bool { return !a.matches(c.Name, c.Text, c.From, string(c.ID)) })
 	a.long(p, testBox, across, cardHigh*k+30, len(some), func(i int, x, y float64) {
@@ -73,7 +73,7 @@ type testRow struct {
 	do                   func()
 }
 
-func (a *app) testRow(p pen, r testRow, x, y, w, h float64) {
+func (a *testMenu) testRow(p pen, r testRow, x, y, w, h float64) {
 	p.notched(x, y, w, h, 12, pick(r.on, lamp, pick(a.hot(r.id), pale, slate)))
 	p.notched(x+4, y+4, w-8, h-8, 10, ink)
 	p.signs(sim.Signs{r.sign}, x+20, y+h/2, 42, left, onDark)
@@ -84,13 +84,13 @@ func (a *app) testRow(p pen, r testRow, x, y, w, h float64) {
 }
 
 // testList is a page of those, in columns.
-func (a *app) testList(p pen, box gridBox, across int, rows []testRow) {
+func (a *testMenu) testList(p pen, box gridBox, across int, rows []testRow) {
 	const tall = 106
 	w := box.w/float64(across) - 14
 	a.long(p, box, across, tall, len(rows), func(i int, x, y float64) { a.testRow(p, rows[i], x, y, w, tall-12) })
 }
 
-func (a *app) testFragments(p pen) {
+func (a *testMenu) testFragments(p pen) {
 	a.testLine(p, "Click a memory fragment to carry it. To put one in a card, go to Your cards.")
 	var rows []testRow
 	for _, f := range a.everything().Fragments {
@@ -103,7 +103,7 @@ func (a *app) testFragments(p pen) {
 	a.testList(p, testBox, 3, rows)
 }
 
-func (a *app) carries(id sim.FragmentID) int {
+func (a *testMenu) carries(id sim.FragmentID) int {
 	n := 0
 	for _, f := range a.view.Fragments {
 		n += pick(f.ID == id, 1, 0)
@@ -111,7 +111,7 @@ func (a *app) carries(id sim.FragmentID) int {
 	return n
 }
 
-func (a *app) testAuras(p pen) {
+func (a *testMenu) testAuras(p pen) {
 	a.testLine(p, pick(a.view.Between, "Click an effect to have it for the rest of the run.", "Click an effect to have it now."))
 	x := 960.0
 	x += a.testButton(p, "more", x, 90, "Add 1", !a.sheds, func() { a.sheds = false }) + 8
@@ -129,7 +129,7 @@ func (a *app) testAuras(p pen) {
 	a.testList(p, testBox, 3, rows)
 }
 
-func (a *app) has(id sim.AuraID) (have bool, stacks int) {
+func (a *testMenu) has(id sim.AuraID) (have bool, stacks int) {
 	if aura := auraByID(a.view.Auras, id); aura != nil {
 		return true, aura.Stacks
 	}
@@ -137,7 +137,7 @@ func (a *app) has(id sim.AuraID) (have bool, stacks int) {
 }
 
 // testOwn changes the cards you have.
-func (a *app) testOwn(p pen) {
+func (a *testMenu) testOwn(p pen) {
 	const k = .72
 	a.testLine(p, pick(a.view.Between, "Click one of your cards to change it.", "You can only change your cards between fights."))
 	some := slices.DeleteFunc(slices.Concat(a.view.Own, a.view.Extra), func(c player.Own) bool { return !a.matches(c.Name, c.Text, c.From) })
@@ -154,7 +154,7 @@ func (a *app) testOwn(p pen) {
 }
 
 // changing is everything you could do to one card.
-func (a *app) changing(p pen, c player.Own) {
+func (a *testMenu) changing(p pen, c player.Own) {
 	const left0 = 1280.0
 	p.fitted(bold, 36, left0, 184, 590, lamp, left, c.Name)
 	x := left0
@@ -174,7 +174,7 @@ func (a *app) changing(p pen, c player.Own) {
 }
 
 // imbuings is every fragment that could go in a card. Clicking the one it has takes it out.
-func (a *app) imbuings(p pen, c player.Own, box gridBox) {
+func (a *testMenu) imbuings(p pen, c player.Own, box gridBox) {
 	var can []player.Fragment
 	for _, f := range a.everything().Fragments {
 		if a.session.Can(cheating(sim.Cheat{Do: sim.CheatImbue, ID: string(f.ID), Num: c.Num})) {
@@ -196,7 +196,7 @@ func (a *app) imbuings(p pen, c player.Own, box gridBox) {
 }
 
 // smallRow leaves what it does for when you point at it.
-func (a *app) smallRow(p pen, r testRow, x, y, w, h float64) {
+func (a *testMenu) smallRow(p pen, r testRow, x, y, w, h float64) {
 	p.notched(x, y, w, h, 8, pick(r.on, lamp, pick(a.hot(r.id), fog, slate)))
 	p.fitted(bold, 23, x+14, y+h/2, w-120, pick(r.on, ink, bone), left, r.name)
 	p.fitted(label, 18, x+w-12, y+h/2, 88, pick(r.on, ink, pale), right, r.side)
@@ -204,7 +204,7 @@ func (a *app) smallRow(p pen, r testRow, x, y, w, h float64) {
 }
 
 // testYou is who you are, and everything about you that's a number.
-func (a *app) testYou(p pen) {
+func (a *testMenu) testYou(p pen) {
 	v := a.view
 	for i, n := range []struct {
 		name string
@@ -220,7 +220,7 @@ func (a *app) testYou(p pen) {
 	a.testWho(p)
 }
 
-func (a *app) testNumber(p pen, name string, do sim.CheatKind, now int, y float64) {
+func (a *testMenu) testNumber(p pen, name string, do sim.CheatKind, now int, y float64) {
 	p.write(label, 30, 40, y+26, bone, left, name)
 	p.write(bold, 36, 560, y+26, lamp, middle, fmt.Sprint(now))
 	for _, b := range []struct {
@@ -232,7 +232,7 @@ func (a *app) testNumber(p pen, name string, do sim.CheatKind, now int, y float6
 }
 
 // testFight is what you can only do in one.
-func (a *app) testFight(p pen, y float64) {
+func (a *testMenu) testFight(p pen, y float64) {
 	if a.view.Between {
 		return
 	}
@@ -241,12 +241,12 @@ func (a *app) testFight(p pen, y float64) {
 	a.testButton(p, "win", x, y+30, "Win it", false, a.winNow)
 }
 
-func (a *app) winNow() {
-	a.over = ""
+func (a *testMenu) winNow() {
+	a.pop()
 	a.do(cheating(sim.Cheat{Do: sim.CheatWin}))
 }
 
-func (a *app) testWho(p pen) {
+func (a *testMenu) testWho(p pen) {
 	const x = 900.0
 	p.write(bold, 32, x, 170, lamp, left, "Adventurer")
 	at := x
@@ -269,13 +269,13 @@ func (a *app) testWho(p pen) {
 }
 
 // become swaps who's on the screen too.
-func (a *app) become(who player.Adventurer) {
+func (a *testMenu) become(who player.Adventurer) {
 	a.cheat(sim.Cheat{Do: sim.CheatAdventurer, ID: string(who.ID)}, "You're "+who.Name)
 	a.people = nil
 	a.setTheStage()
 }
 
-func (a *app) testMap(p pen) {
+func (a *testMenu) testMap(p pen) {
 	if a.view.Row == nil {
 		p.write(label, 32, 960, 500, bone, middle, "There's no map, because this is only a fight")
 		return

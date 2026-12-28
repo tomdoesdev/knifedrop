@@ -9,16 +9,6 @@ import (
 	"knifedrop/sim"
 )
 
-// intermission is everything that's only about the time between fights.
-type intermission struct {
-	stair    stairInput
-	since    float64
-	carrying int  // the card you're holding, by its number, or 0
-	left     bool // you've walked away from what's at this stop
-	offered  int  // which offer you're choosing a card or a fragment for
-	into     int  // that card, by its number, or 0 until you've chosen it
-}
-
 // Native room paintings and puppet poses share this coordinate space.
 // The layout scales the paintings into the available slot rectangles.
 const roomWide, roomHigh = 400., 206.
@@ -33,7 +23,7 @@ func (a *app) inside(p pen, c player.RowCard) {
 }
 
 // breathing is someone standing about. Everyone's at a different moment.
-func (a *app) breathing(id string, n int) look.Turns {
+func (a *ui) breathing(id string, n int) look.Turns {
 	who := a.kit.puppet(id)
 	clip := who.Moves.Clips["idle"]
 	if len(clip) == 0 {

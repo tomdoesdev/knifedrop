@@ -1,11 +1,9 @@
 package main
 
 import (
+	"cmp"
 	"errors"
-	"fmt"
 	"image"
-	"image/draw"
-	_ "image/png" // what the pictures are
 	"io/fs"
 	"log"
 	"runtime"
@@ -15,6 +13,8 @@ import (
 	"sync/atomic"
 
 	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/internal/picture"
 )
 
 // gallery is the pictures from assets/look. Reading a big one takes longer than a frame, so
@@ -25,13 +25,21 @@ import (
 // puts each one in whatever texture it can find. One small symbol can then keep a texture of 4 MB
 // from ever being let go.
 type gallery struct {
-	files   fs.FS
-	ready   map[string]*ebiten.Image // by file, or nothing if there isn't one
-	opaque  map[string]bool          // which backdrops can hide a whole scene
-	smaller map[*ebiten.Image][]*ebiten.Image
-	coming  map[string]*reading
-	order   []string      // that they were asked for
-	readers chan struct{} // as many as can be read at once
+	files    fs.FS
+	ready    map[string]*texture
+	wanted   map[string]bool // includes the incoming scene while the old one fades
+	resident int             // bytes of uploaded source pixels, including reduced copies
+	frame    int
+	opaque   map[string]bool // which backdrops can hide a whole scene
+	smaller  map[*ebiten.Image][]*ebiten.Image
+	coming   map[string]*reading
+	order    []string      // that they were asked for
+	readers  chan struct{} // as many as can be read at once
+}
+
+type texture struct {
+	img         *ebiten.Image
+	bytes, used int
 }
 
 // reading is a picture on its way. Whoever asks for it first reads it, and anyone else waits.
@@ -43,7 +51,7 @@ type reading struct {
 
 func newGallery(files fs.FS) gallery {
 	return gallery{
-		files: files, opaque: map[string]bool{}, ready: map[string]*ebiten.Image{}, smaller: map[*ebiten.Image][]*ebiten.Image{},
+		files: files, opaque: map[string]bool{}, ready: map[string]*texture{}, wanted: map[string]bool{}, smaller: map[*ebiten.Image][]*ebiten.Image{},
 		coming: map[string]*reading{}, readers: make(chan struct{}, min(4, max(1, runtime.GOMAXPROCS(0)-1))),
 	}
 }
@@ -51,6 +59,7 @@ func newGallery(files fs.FS) gallery {
 // prepare starts reading pictures that'll be needed soon.
 func (g *gallery) prepare(names ...string) {
 	for _, name := range names {
+		g.wanted[name] = true
 		_, ready := g.ready[name]
 		if ready || g.coming[name] != nil {
 			continue
@@ -69,11 +78,11 @@ func (g *gallery) reading(name string) *reading {
 	files, r := g.files, &reading{}
 	r.sizes = sync.OnceValue(func() []*image.RGBA {
 		defer r.done.Store(true)
-		sizes, err := readPicture(files, name+".png")
+		sizes, err := picture.Read(files, name)
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			log.Print(err)
 		}
-		if len(sizes) > 0 && sizes[0].Rect.Dx() >= background {
+		if len(sizes) > 0 && sizes[0].Rect.Dx() >= picture.Background {
 			r.opaque = sizes[0].Opaque()
 		}
 		return sizes
@@ -83,15 +92,16 @@ func (g *gallery) reading(name string) *reading {
 
 // find is a picture, or nothing if nobody's drawn it. The game works either way.
 func (g *gallery) find(name string) *ebiten.Image {
-	if img, ok := g.ready[name]; ok {
-		return img
+	if t := g.ready[name]; t != nil {
+		t.used = g.frame
+		return t.img
 	}
 	r := g.coming[name]
 	if r == nil {
 		r = g.reading(name)
 	}
 	g.hang(name, r)
-	return g.ready[name]
+	return g.ready[name].img
 }
 
 // hangSome gives the engine whatever's been read, but only a little each time, because that's
@@ -121,38 +131,96 @@ func (g *gallery) hang(name string, r *reading) {
 		delete(g.coming, name)
 		g.order = slices.DeleteFunc(g.order, func(each string) bool { return each == name })
 	}
-	g.ready[name] = nil
+	t := &texture{used: g.frame}
+	g.ready[name] = t
 	if len(sizes) == 0 {
 		return
 	}
-	// A hall can grow the shared atlas by hundreds of megabytes, then
-	// a single icon can keep that texture alive after leaving the hall.
+	// Keep large art out of the shared atlas. A single persistent icon
+	// can otherwise pin an entire atlas after its scene has gone.
 	img := ebiten.NewImageFromImageWithOptions(sizes[0], &ebiten.NewImageFromImageOptions{
-		Unmanaged: sizes[0].Rect.Dx() > 1024,
+		Unmanaged: max(sizes[0].Rect.Dx(), sizes[0].Rect.Dy()) > 512,
 	})
-	g.ready[name] = img
+	t.img = img
+	for _, size := range sizes {
+		t.bytes += len(size.Pix)
+	}
+	g.resident += t.bytes
 	for _, each := range sizes[1:] {
 		g.smaller[img] = append(g.smaller[img], ebiten.NewImageFromImage(each))
 	}
 }
 
-// forget releases a scene's textures together with their smaller copies.
-// A reader already decoding one may finish, but cannot upload it later.
-func (g *gallery) forget(prefix string) {
-	for name, img := range g.ready {
-		if strings.HasPrefix(name, prefix) {
-			delete(g.ready, name)
-			delete(g.opaque, name)
-			g.release(img)
+// Retire scene and encounter art only once the outgoing screen has
+// finished drawing. Reuse shared actors and any already requested art.
+// A cancelled decode cannot put a stale texture back in the gallery.
+func (k *kit) retire(leaveRun bool) {
+	if leaveRun {
+		k.cards.clear()
+		k.edged.clear()
+	}
+	g := &k.gallery
+	for name := range g.ready {
+		if g.expired(name, leaveRun) {
+			g.drop(name)
 		}
 	}
 	g.order = slices.DeleteFunc(g.order, func(name string) bool {
-		if !strings.HasPrefix(name, prefix) {
+		if !g.expired(name, leaveRun) {
 			return false
 		}
 		delete(g.coming, name)
 		return true
 	})
+}
+
+func (g *gallery) expired(name string, leaveRun bool) bool {
+	if g.wanted[name] {
+		return false
+	}
+	group, _, _ := strings.Cut(name, "/")
+	switch group {
+	case "symbols":
+		return false
+	case "halls", "doors", "cell", "stops", "rooms", "people", "board", "placed", "map":
+		return true
+	}
+	return leaveRun
+}
+
+// Keep the active scene, recently drawn effects and imminent uploads.
+// A large visible hand can exceed the budget until it leaves the screen.
+const textureBudget = 128 << 20
+
+func (g *gallery) tidy(budget int) {
+	if g.resident > budget {
+		g.evict(budget)
+	}
+	g.frame++
+}
+
+func (g *gallery) evict(budget int) {
+	var away []string
+	for name, t := range g.ready {
+		if !g.wanted[name] && t.used < g.frame {
+			away = append(away, name)
+		}
+	}
+	slices.SortFunc(away, func(a, b string) int { return cmp.Compare(g.ready[a].used, g.ready[b].used) })
+	for _, name := range away {
+		g.drop(name)
+		if g.resident <= budget {
+			break
+		}
+	}
+}
+
+func (g *gallery) drop(name string) {
+	t := g.ready[name]
+	delete(g.ready, name)
+	delete(g.opaque, name)
+	g.resident -= t.bytes
+	g.release(t.img)
 }
 
 func (g *gallery) release(img *ebiten.Image) {
@@ -176,75 +244,4 @@ func (g *gallery) sized(img *ebiten.Image, scale float64) *ebiten.Image {
 		img, scale = each, scale*2
 	}
 	return img
-}
-
-// Backgrounds this wide are hardly ever drawn small enough to need a smaller copy, and it'd be big.
-const background = 2000
-
-func readPicture(files fs.FS, name string) ([]*image.RGBA, error) {
-	file, err := files.Open(name)
-	if err != nil {
-		return nil, err
-	}
-	from, _, decodeErr := image.Decode(file)
-	err = errors.Join(decodeErr, file.Close())
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", name, err)
-	}
-	img := premultiply(from)
-	if img.Rect.Dx() >= background {
-		return []*image.RGBA{img}, nil
-	}
-	return shrunk(img), nil
-}
-
-// premultiply takes ownership of the decoder's pixels. PNGs normally
-// arrive in one of these two four-byte formats. Reuse that buffer even
-// when alpha needs converting, saving a full-size copy per background.
-func premultiply(from image.Image) *image.RGBA {
-	var dst *image.RGBA
-	switch src := from.(type) {
-	case *image.RGBA:
-		return src
-	case *image.NRGBA:
-		dst = &image.RGBA{Pix: src.Pix, Stride: src.Stride, Rect: src.Rect}
-	default:
-		dst = image.NewRGBA(from.Bounds())
-	}
-	draw.Draw(dst, dst.Rect, from, from.Bounds().Min, draw.Src)
-	return dst
-}
-
-// shrunk is a picture, and copies of it that are each half as big as the last.
-func shrunk(img *image.RGBA) []*image.RGBA {
-	const copies, smallest = 3, 8
-	sizes := []*image.RGBA{img}
-	for range copies {
-		if min(img.Rect.Dx(), img.Rect.Dy()) < 2*smallest {
-			break
-		}
-		img = halved(img)
-		sizes = append(sizes, img)
-	}
-	return sizes
-}
-
-// halved makes one dot from every four.
-func halved(img *image.RGBA) *image.RGBA {
-	half := image.NewRGBA(image.Rect(0, 0, img.Rect.Dx()/2, img.Rect.Dy()/2))
-	// Walk adjacent pixel pairs in each row. Width and height round
-	// down, so neither an odd edge nor row padding enters the average.
-	for y := range half.Rect.Dy() {
-		top := img.Pix[2*y*img.Stride:]
-		bottom := top[img.Stride:]
-		row := half.Pix[y*half.Stride:]
-		for x := range half.Rect.Dx() {
-			a, b := top[x*8:][:8], bottom[x*8:][:8]
-			for i := range 4 {
-				sum := int(a[i]) + int(a[i+4]) + int(b[i]) + int(b[i+4])
-				row[x*4+i] = uint8((sum + 2) / 4)
-			}
-		}
-	}
-	return half
 }

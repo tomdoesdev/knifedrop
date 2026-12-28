@@ -55,7 +55,7 @@ func (p pen) tags(f face, at sim.Keyword) {
 
 // tagZones lets you point at the keywords of a card with its top middle at x, y. Each one is part of
 // the card's own zone, so you can still press or drag the card there.
-func (a *app) tagZones(card zone, words []sim.Keyword, x, y, k float64) {
+func (a *ui) tagZones(card zone, words []sim.Keyword, x, y, k float64) {
 	for _, box := range a.kit.tagBoxes(words) {
 		z := card
 		z.tag = box.word

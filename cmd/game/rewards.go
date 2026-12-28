@@ -9,8 +9,10 @@ import (
 	"knifedrop/sim"
 )
 
-// reward is choosing a card or a memory fragment to keep.
-func (a *app) reward(p pen) {
+// Rewards animate in sequence from the time this offer becomes visible.
+type rewardScene struct{ roomScene }
+
+func (a *rewardScene) draw(p pen) {
 	a.hall(p)
 	a.veil(p, faint(ink, .72))
 	if len(a.view.Row.FoundFragments) > 0 {
@@ -22,7 +24,7 @@ func (a *app) reward(p pen) {
 }
 
 // foundCards shows each one before it can go in your deck for good.
-func (a *app) foundCards(p pen) {
+func (a *rewardScene) foundCards(p pen) {
 	r := a.view.Row
 	p.glow(960, 250, 420, 330, shard, .42)
 	title, note := "Take a card", strings.Join(r.Of, " and ")
@@ -52,15 +54,15 @@ func sideBySide(i, n int, step float64) float64 {
 }
 
 // arrived is how far each thing has got to being there, one after another.
-func (a *app) arrived(i int) float64 {
+func (a *rewardScene) arrived(i int) float64 {
 	return look.Ease(max(0, min(1, (a.now-a.since-float64(i)*110)/360)))
 }
 
-func (a *app) takes(num int) func() {
+func (a *rewardScene) takes(num int) func() {
 	return func() { a.do(sim.Command{Kind: sim.PickCard, Num: num}) }
 }
 
-func (a *app) declining(p pen) {
+func (a *rewardScene) declining(p pen) {
 	if n := a.view.Row.Decline; n > 0 {
 		a.bigButton(p, "skip", 960, 940, sim.SignLearning, fmt.Sprintf("Take %d memories instead", n), false, a.takes(0))
 		return
@@ -69,7 +71,7 @@ func (a *app) declining(p pen) {
 }
 
 // fragments is the best thing an elite can give you, so it's the only thing on the screen.
-func (a *app) fragments(p pen) {
+func (a *rewardScene) fragments(p pen) {
 	r := a.view.Row
 	in := look.Ease(min(1, (a.now-a.since)/700))
 	p.to(960, 520).turned(a.dawdle(2.5, 2400)).sized(.6+.4*in).faded(in).picture(a.kit.picture("halls/rays"), -2560, -1440, 5120, 2880)
@@ -89,7 +91,7 @@ func (a *app) fragments(p pen) {
 
 const tabletWide, tabletHigh = 440.0, 560.0
 
-func (a *app) fragment(p pen, i, of int, f player.Fragment) {
+func (a *rewardScene) fragment(p pen, i, of int, f player.Fragment) {
 	id, in := fmt.Sprintf("found%d", i), a.arrived(i+2)
 	x := sideBySide(i, of, tabletWide+50)
 	y := 300 + (1-in)*90 + a.dawdle(5, 520+float64(i)*70)

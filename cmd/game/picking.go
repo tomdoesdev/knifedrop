@@ -9,38 +9,31 @@ import (
 	"knifedrop/sim"
 )
 
-// picking is what you're in the middle of choosing in a fight. None of it has happened yet.
-type picking struct {
-	gearChoice player.Card
-	gearPage   int
-	from       string // "hand", "gear", or "placed", or nothing
-	which      int
-	giving     []int // cards in your hand you'd give up
-	way        *player.Way
-	found      []sim.CardID // so far, if you're finding some
-	aiming     int          // which target you're on, while you're aiming with the keyboard
-	keyed      bool         // you are, so it doesn't matter where the mouse was left
-
-	struck   sim.Rank
-	struckAt float64
+// Combat input is disposable. A new fight cannot inherit a selection
+// or pending target from its predecessor.
+type combatScene struct {
+	*app
+	from   string // "hand", "gear", or "placed", or nothing
+	which  int
+	giving []int // cards in your hand you'd give up
+	way    *player.Way
+	found  []sim.CardID // so far, if you're finding some
+	aiming int          // which target you're on, while you're aiming with the keyboard
+	keyed  bool         // you are, so it doesn't matter where the mouse was left
 }
 
-// letGo puts down whatever you're holding.
-func (a *app) letGo() {
-	a.from, a.which, a.giving, a.way, a.found, a.aiming, a.keyed = "", 0, nil, nil, nil, 0, false
-	a.carrying = 0
-}
+func (a *combatScene) clearSelection() { *a = combatScene{app: a.app} }
 
-func (a *app) holding() bool { return a.from != "" || a.carrying != 0 || len(a.giving) > 0 }
+func (a *combatScene) selected() bool { return a.from != "" || len(a.giving) > 0 }
 
 // held is the card you've picked up, or nothing. Something you've put in the line is aimed
 // like a card too.
-func (a *app) held() *player.Card {
+func (a *combatScene) held() *player.Card {
 	switch {
 	case a.from == "ability":
 		return &player.Card{Name: a.view.Adventurer.AbilityName, Text: a.view.Adventurer.Ability, Targets: a.view.AbilityTargets, Targeted: true, Quick: true, Playable: true, Item: true}
 	case a.from == "hand" && a.which < len(a.view.Hand):
-		return &a.view.Hand[a.which]
+		return a.view.Hand[a.which].Inspect()
 	case a.from == "gear" && a.which < len(a.view.Equipped):
 		return &a.view.Equipped[a.which]
 	case a.from == "placed" && a.which < len(a.view.Placed):
@@ -54,7 +47,7 @@ func (a *app) held() *player.Card {
 	return nil
 }
 
-func (a *app) targetAt(at sim.Rank) *player.Target {
+func (a *combatScene) targetAt(at sim.Rank) *player.Target {
 	c := a.held()
 	if c == nil {
 		return nil
@@ -63,13 +56,13 @@ func (a *app) targetAt(at sim.Rank) *player.Target {
 }
 
 // pickUp takes hold of something, to aim it or drop it.
-func (a *app) pickUp(from string, i int) {
+func (a *combatScene) pickUp(from string, i int) {
 	a.letGo()
 	a.from, a.which = from, i
 }
 
 // use does whatever you're holding.
-func (a *app) use(at sim.Rank, way sim.Way, find []sim.CardID) {
+func (a *combatScene) use(at sim.Rank, way sim.Way, find []sim.CardID) {
 	c := sim.Command{Kind: sim.PlayCard, Index: a.which, Target: at, Way: way, Find: find}
 	switch a.from {
 	case "ability":
@@ -80,16 +73,14 @@ func (a *app) use(at sim.Rank, way sim.Way, find []sim.CardID) {
 		c = sim.Command{Kind: sim.Shift, Index: a.view.Placed[a.which].Num, Target: at}
 	}
 	if held := a.held(); held != nil && held.Playable && held.Quick && held.Grant != nil {
-		a.gearChoice = *held
-		a.over = "grant"
-		a.opened = a.now
+		a.push(&grantPanel{a.app, *held, c})
 		return
 	}
 	a.do(c)
 }
 
 // choose is clicking a card.
-func (a *app) choose(from string, i int) {
+func (a *combatScene) choose(from string, i int) {
 	if from == "hand" && a.gives(i) {
 		return
 	}
@@ -111,7 +102,7 @@ func (a *app) choose(from string, i int) {
 }
 
 // gives is choosing a card to give up, if that's what you're doing.
-func (a *app) gives(i int) bool {
+func (a *combatScene) gives(i int) bool {
 	c := a.held()
 	if c == nil || !c.Clears || a.from == "hand" && a.which == i {
 		return false
@@ -122,12 +113,12 @@ func (a *app) gives(i int) bool {
 	return true
 }
 
-func (a *app) clearIt() {
+func (a *combatScene) clearIt() {
 	a.do(sim.Command{Kind: sim.ClearCard, Index: a.which, Discard: a.giving})
 }
 
 // dropped is letting go of a card in the middle of the screen.
-func (a *app) dropped() {
+func (a *combatScene) dropped() {
 	c := a.held()
 	if c == nil || c.Targeted || c.Clears || len(c.Ways) > 0 || !c.Playable {
 		return
@@ -136,7 +127,7 @@ func (a *app) dropped() {
 }
 
 // choosesWay is one of the things a card can do. Finding cards asks which ones.
-func (a *app) choosesWay(w player.Way) {
+func (a *combatScene) choosesWay(w player.Way) {
 	if w.Finds > 0 {
 		a.way, a.found = &w, nil
 		return
@@ -144,20 +135,20 @@ func (a *app) choosesWay(w player.Way) {
 	a.use(0, w.Way, nil)
 }
 
-func (a *app) finds(id sim.CardID) {
+func (a *combatScene) finds(id sim.CardID) {
 	a.found = append(a.found, id)
 	if len(a.found) >= a.way.Finds {
 		a.use(0, a.way.Way, a.found)
 	}
 }
 
-func (a *app) endTurn() { a.do(sim.Command{Kind: sim.EndTurn}) }
+func (a *combatScene) endTurn() { a.do(sim.Command{Kind: sim.EndTurn}) }
 
 var numberKeys = []ebiten.Key{ebiten.Key1, ebiten.Key2, ebiten.Key3, ebiten.Key4, ebiten.Key5, ebiten.Key6, ebiten.Key7, ebiten.Key8, ebiten.Key9}
 var gearKeys = []ebiten.Key{ebiten.KeyZ, ebiten.KeyX, ebiten.KeyC, ebiten.KeyV, ebiten.KeyB}
 
-// fightKeys is playing without a mouse.
-func (a *app) fightKeys() {
+// Try cards and equipment before handling movement and turn shortcuts.
+func (a *combatScene) keys() {
 	if a.chooseKey("hand", numberKeys, len(a.view.Hand)) || a.chooseKey("gear", gearKeys, len(a.view.Equipped)) {
 		return
 	}
@@ -168,7 +159,7 @@ func (a *app) fightKeys() {
 }
 
 // Both hands and equipment start keyboard aiming after selection.
-func (a *app) chooseKey(from string, keys []ebiten.Key, count int) bool {
+func (a *combatScene) chooseKey(from string, keys []ebiten.Key, count int) bool {
 	if i := slices.IndexFunc(keys, a.pressed); i >= 0 && i < count {
 		a.choose(from, i)
 		a.aimByKeys(0)
@@ -177,7 +168,7 @@ func (a *app) chooseKey(from string, keys []ebiten.Key, count int) bool {
 	return false
 }
 
-func (a *app) ability() {
+func (a *combatScene) ability() {
 	switch {
 	case !a.view.CanAbility:
 	case len(a.view.AbilityTargets) > 0:
@@ -188,7 +179,7 @@ func (a *app) ability() {
 }
 
 // aimByKeys moves along from whoever you're aiming at. If that's nobody, it starts with the first.
-func (a *app) aimByKeys(by int) {
+func (a *combatScene) aimByKeys(by int) {
 	c := a.held()
 	if c == nil || len(c.Targets) == 0 {
 		return
@@ -200,20 +191,20 @@ func (a *app) aimByKeys(by int) {
 }
 
 // Mouse movement updates the starting point for the next arrow key.
-func (a *app) aimByMouse() {
+func (a *combatScene) aimByMouse() {
 	if at := a.pointedTarget(a.held()); at >= 0 {
 		a.aiming = at
 	}
 }
 
-func (a *app) pointedTarget(c *player.Card) int {
+func (a *combatScene) pointedTarget(c *player.Card) int {
 	if c == nil {
 		return -1
 	}
 	return slices.IndexFunc(c.Targets, func(t player.Target) bool { return a.hot(rankID(t.At)) })
 }
 
-func (a *app) aimedIndex(c *player.Card) int {
+func (a *combatScene) aimedIndex(c *player.Card) int {
 	if a.keyed {
 		return a.aiming
 	}
@@ -221,7 +212,7 @@ func (a *app) aimedIndex(c *player.Card) int {
 }
 
 // The card, rank, enemy and Enter key all follow the same selection.
-func (a *app) selectedTarget() *player.Target {
+func (a *combatScene) selectedTarget() *player.Target {
 	c := a.held()
 	if i := a.aimedIndex(c); c != nil && i >= 0 && i < len(c.Targets) {
 		return &c.Targets[i]
@@ -229,7 +220,7 @@ func (a *app) selectedTarget() *player.Target {
 	return nil
 }
 
-func (a *app) confirm() {
+func (a *combatScene) confirm() {
 	c := a.held()
 	t := a.selectedTarget()
 	switch {

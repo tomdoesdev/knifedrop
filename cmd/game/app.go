@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"image"
 	"log"
 	"math"
@@ -17,56 +16,54 @@ import (
 	"knifedrop/sim"
 )
 
-// app is the game. The rules live in the session, and everything here is about showing them.
-type app struct {
-	catalog *sim.Catalog // shared by the menus, runs and animation planner in this game
+// ui is shared by scenes and panels. Entrance screens and settings only
+// receive this part of the client, so they cannot reach a live run.
+type ui struct {
+	catalog *sim.Catalog
 	kit     *kit
 	dir     string
-	seed    uint64
-	session *session.Session
+	now, dt float64 // milliseconds
+	w, h    float64 // render target in pixels
+	in      input
+	ptr     pointer
+	shift   float64 // how far down the current drawing moved
+	prefs   prefs
+	fade    *fade
+	hearing
+	scene  scene
+	panels []panel
+}
 
-	view player.View  // what's on the screen
-	next *player.View // how things really stand, while the screen catches up
-
-	now, dt  float64 // milliseconds
-	w, h     float64 // render target, in pixels
-	maxWidth int     // zero follows the display
+// app connects the window, session and presentation. Each scene owns its
+// controls and transient state until the next scene takes the stage.
+type app struct {
+	ui
+	seed     uint64
+	session  *session.Session
+	view     player.View  // what's on the screen
+	next     *player.View // what the session sees while the screen catches up
+	choice   headless.Choice
+	maxWidth int
 	painted  painting
 	paths    pathLayer
 	script   *script
-	in       input
-	ptr      pointer
-	shift    float64 // how far down whatever's being drawn has moved
-	prefs    prefs
-
-	scene  string // "title", "who", "doors", or "run"
-	saved  bool   // there's a run to carry on with
-	over   string // something open on top of it
-	opened float64
-	quit   bool
-	fade   *fade
-	choice headless.Choice
-
-	prisoners []*prisoner // everyone you could be, while you're choosing
-	escape    escape
-
+	quit     bool
 	theatre
-	picking
-	intermission
-	logbook
-	hearing
-	testMenu
+	debug   *testMenu
+	history *logbook
 }
 
 func newApp(catalog *sim.Catalog, k *kit, dir string, seed uint64) *app {
-	return &app{catalog: catalog, kit: k, dir: dir, seed: seed, prefs: readPrefs(dir), scene: "title", saved: session.CanContinue(dir)}
+	a := &app{ui: ui{catalog: catalog, kit: k, dir: dir, prefs: readPrefs(dir)}, seed: seed}
+	a.showScene(a.title())
+	return a
 }
 
 func (a *app) replay(name string) error {
 	if name == "" {
 		// A replay goes straight to its first scene. Don't decode the
 		// title and cell pictures in competition with the first hand.
-		a.soonAt("title")
+		a.soonAt(a.scene)
 		return nil
 	}
 	file, err := os.Open(name)
@@ -89,12 +86,12 @@ func (a *app) enter(s *session.Session) {
 	if err := a.close(); err != nil {
 		log.Printf("The recording of your last run might not be complete: %v", err)
 	}
-	a.kit.leaveEntrance()
-	a.session, a.scene, a.over = s, "run", ""
+	a.session, a.panels, a.history = s, nil, nil
 	a.theatre = theatre{}
-	a.picking, a.intermission = picking{}, intermission{}
-	a.view, a.next = s.View(), nil
+	a.view, a.next = s.Frame(), nil
+	a.showScene(a.destination(a.view, nil))
 	a.soon(a.view)
+	a.kit.retire(true)
 	a.setTheStage()
 	a.tell(s.Opening)
 }
@@ -106,18 +103,19 @@ func (a *app) close() error {
 	return a.session.Close()
 }
 
-// wakeAt goes to a screen that isn't part of a run.
-func (a *app) wakeAt(scene string) {
-	if a.scene == "run" {
-		a.kit.forget("halls/")
-		a.kit.forget("stops/")
+// wakeAt retires the last run before revealing the entrance. Its
+// controls and any interrupted animations must not survive a restart.
+func (a *app) wakeAt(s scene) {
+	if a.session != nil {
+		if err := a.close(); err != nil {
+			log.Printf("The recording might not be complete: %v", err)
+		}
+		a.session, a.view, a.next, a.theatre = nil, player.View{}, nil, theatre{}
 	}
-	a.scene, a.over, a.escape = scene, "", escape{}
-	a.soonAt(scene)
-	if scene == "who" {
-		a.lockUp()
-	}
-	a.saved = session.CanContinue(a.dir)
+	a.panels = nil
+	a.showScene(s)
+	a.soonAt(a.scene)
+	a.kit.retire(true)
 }
 
 // begin starts a new run.
@@ -145,7 +143,7 @@ func (a *app) carryOn() {
 	if aside, moved := session.SetAside(a.dir); moved == nil {
 		log.Printf("Your last run can't be carried on, so it's been kept in %s", aside)
 	}
-	a.saved = session.CanContinue(a.dir)
+	a.showScene(a.title())
 }
 
 // do sends a command, and starts playing back what came of it.
@@ -173,7 +171,7 @@ func (a *app) send(c sim.Command) ([]sim.Event, bool) {
 	if err != nil && !errors.Is(err, session.ErrUnsaved) {
 		return nil, false
 	}
-	v := a.session.View()
+	v := a.session.Frame()
 	a.next = &v
 	a.soon(v)
 	return events, true
@@ -184,24 +182,34 @@ func (a *app) arrive() {
 	if a.next == nil {
 		return
 	}
-	old, was := a.view, a.where()
-	a.view, a.next = *a.next, nil
-	if moved(old.Row, a.view.Row) {
-		a.left = false // or you'd walk straight past what's here
-	} else if a.where() == was {
-		a.stayed(old, was)
+	old, now := a.view, *a.next
+	a.next = nil
+	from := a.scene
+	if moved(old.Row, now.Row) {
+		from = nil // reaching the same kind of stop still starts a new visit
+	}
+	to := a.destination(now, from)
+	if to == a.scene {
+		a.view = now
+		switch s := to.(type) {
+		case *stairScene:
+			s.beginSlide(old.Row)
+		case *rewardScene:
+			s.since = a.now
+		}
+		a.setTheStage()
+		a.offerImbue(old)
 		return
 	}
-	now := a.view
-	a.view = old // it stays until it's dark
 	a.turn(func() {
 		a.view = now
-		a.intermission = intermission{since: a.now}
+		a.showScene(to)
+		a.kit.retire(false)
+		if room, ok := to.(interface{ arrivedHere() }); ok {
+			room.arrivedHere()
+		}
 		a.people, a.camera, a.remains, a.flares = nil, camera{}, nil, nil
 		a.setTheStage()
-		if a.walking() {
-			a.hear("steps")
-		}
 		a.offerImbue(old)
 	})
 }
@@ -209,34 +217,6 @@ func (a *app) arrive() {
 // moved is whether you've reached another stop on the map.
 func moved(old, now *player.Row) bool {
 	return old != nil && now != nil && (old.Map.From != now.Map.From || old.Level != now.Level)
-}
-
-// stayed is for when it's the same screen, with something different on it.
-func (a *app) stayed(old player.View, where string) {
-	switch where {
-	case string(sim.Placing):
-		a.beginSlide(old.Row)
-	case string(sim.Choosing):
-		a.since = a.now
-	}
-	a.setTheStage()
-	a.offerImbue(old)
-}
-
-// where is which screen the run is on.
-func (a *app) where() string {
-	v := a.view
-	switch {
-	case v.Ending != "":
-		return "end"
-	case !v.Between || v.Row == nil:
-		return "fight"
-	case v.Row.Phase == sim.Walking:
-		return fmt.Sprintf("walk %d", v.Row.At)
-	case v.Row.Phase == sim.Routing && !a.left && a.staying():
-		return "stop"
-	}
-	return string(v.Row.Phase)
 }
 
 // offers is how you'd do something between fights, or nothing if you can't.
@@ -254,7 +234,7 @@ type fade struct {
 
 const fadeTakes = 190.0
 
-func (a *app) turn(change func()) {
+func (a *ui) turn(change func()) {
 	if a.fade != nil && a.fade.change != nil {
 		a.fade.change()
 	}
@@ -296,7 +276,6 @@ func (a *app) Update() error {
 		a.press(playing)
 	}
 	a.move()
-	a.goOn()
 	a.listen()
 	return nil
 }
@@ -307,7 +286,7 @@ func (a *app) press(playing bool) {
 		a.back()
 		return
 	}
-	if a.pressed(ebiten.KeyF) && a.over != "test" { // you could be typing there
+	if a.pressed(ebiten.KeyF) && !a.testing() { // you could be typing there
 		a.prefs.Full = !a.prefs.Full
 		a.keepPrefs()
 		ebiten.SetFullscreen(a.prefs.Full)
@@ -321,9 +300,8 @@ func (a *app) press(playing bool) {
 		return
 	}
 	a.point()
-	a.turnLog()
 	if a.next == nil {
-		a.keys()
+		a.handleKeys()
 	}
 }
 
@@ -331,16 +309,13 @@ func (a *app) press(playing bool) {
 func (a *app) back() {
 	switch {
 	case a.escaping():
-		a.leaveCell()
-	case a.over == "grant":
-		a.over = ""
-		a.letGo()
-	case a.over != "":
-		a.over = ""
+		a.skipEscape()
+	case a.top() != nil:
+		a.pop()
 	case a.holding():
 		a.letGo()
-	case a.scene == "run":
-		a.over = "menu"
+	case a.session != nil:
+		a.openSettings()
 	}
 }
 
@@ -365,7 +340,7 @@ func (a *app) resolution(w, h float64) (int, int) {
 }
 
 // fit is how big the picture is in the window, and how far from the left and top.
-func (a *app) fit() (scale, x, y float64) {
+func (a *ui) fit() (scale, x, y float64) {
 	scale = min(a.w/wide, a.h/high)
 	return scale, math.Floor((a.w - wide*scale) / 2), math.Floor((a.h - high*scale) / 2)
 }
@@ -388,7 +363,7 @@ func (a *app) Draw(screen *ebiten.Image) {
 	// A slow machine may run several updates before presenting. Give
 	// background uploads a single budget for the whole frame. Decode
 	// during the door fade, but reuse the doors' texture space for the map.
-	if a.scene != "doors" || a.fade == nil || a.fade.change == nil {
+	if _, doors := a.scene.(*doorScene); !doors || a.fade == nil || a.fade.change == nil {
 		a.kit.hangSome()
 	}
 	k, x, y := a.fit()
@@ -397,6 +372,7 @@ func (a *app) Draw(screen *ebiten.Image) {
 	on := screen.SubImage(inside).(*ebiten.Image)
 	a.paint(pen{on: on, alpha: 1, kit: a.kit}.to(x, y).sized(k))
 	a.paths.tidy()
+	a.kit.gallery.tidy(textureBudget)
 	a.kit.cards.tidy()
 	a.kit.edged.tidy()
 	a.snap(on)
@@ -413,70 +389,18 @@ func (a *app) snap(screen *ebiten.Image) {
 	a.script.shot = ""
 }
 
-// A screen owns its drawing, per-tick movement and local shortcuts.
-// Keep drawing separate from movement so redraws never advance playback.
-type screen struct {
-	draw       func(*app, pen)
-	move, keys func(*app)
-}
-
-// Most screens advance through the same button as a mouse click.
-func advance(a *app) { a.onEnter("go") }
-
-var runScreens = map[string]screen{
-	"end":                {(*app).ending, nil, advance},
-	"fight":              {(*app).fight, (*app).moveFight, (*app).fightKeys},
-	"stop":               {(*app).stop, func(a *app) { a.walkIn(pick(a.view.Row.Visit != nil, visitorAt, stopAt)) }, advance},
-	string(sim.Routing):  {(*app).chart, nil, advance},
-	string(sim.Placing):  {(*app).drawStair, (*app).moveStair, (*app).stairKeys},
-	string(sim.Choosing): {(*app).reward, nil, advance},
-}
-
-// Each step has a different transition name, but they share a screen.
-func (a *app) runScreen() screen {
-	if s, ok := runScreens[a.where()]; ok {
-		return s
-	}
-	return screen{(*app).walk, func(a *app) { a.walkIn(walkAt) }, advance}
-}
-
-// Paint both sides of a fade, but don't submit the dungeon behind
-// a fully opaque panel. Updates and animation clocks continue normally.
-func (a *app) covered() bool {
-	if a.now-a.opened < panelFade || !a.kit.opaque["halls/stone"] {
-		return false
-	}
-	switch a.over {
-	case "deck", "loadout", "test":
-		return true
-	case "map":
-		return a.view.Row != nil
-	}
-	return false
-}
-
+// Overlays can hide an expensive dungeon without stopping its clocks.
 func (a *app) paint(p pen) {
 	if !a.covered() {
-		a.paintScene(p)
+		a.scene.draw(p)
+		if a.session != nil {
+			a.rising(p)
+		}
 	}
 	a.overlay(p)
 	a.complaint(p)
 	a.explain(p)
 	a.dark(p)
-}
-
-func (a *app) paintScene(p pen) {
-	switch a.scene {
-	case "title":
-		a.title(p)
-	case "who":
-		a.who(p)
-	case "doors":
-		a.doors(p)
-	default:
-		a.runScreen().draw(a, p)
-		a.rising(p)
-	}
 }
 
 func (a *app) dark(p pen) {
@@ -509,4 +433,4 @@ func (a *app) complaint(p pen) {
 	q.fitted(label, 28, wide/2, 121, w-60, ink, middle, a.trouble)
 }
 
-func (a *app) path(name string) string { return filepath.Join(a.dir, name) }
+func (a *ui) path(name string) string { return filepath.Join(a.dir, name) }

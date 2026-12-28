@@ -25,7 +25,7 @@ func (c controls) edges() (top, bottom float64) { return -c.spare(), high + c.sp
 
 func TestOnlyATallWindowHasSpareRoom(t *testing.T) {
 	for _, tc := range []struct{ w, h, want float64 }{{1920, 1080, 0}, {2560, 1080, 0}, {1920, 1200, 60}, {960, 600, 60}, {1440, 1080, 180}} {
-		a := app{w: tc.w, h: tc.h}
+		a := ui{w: tc.w, h: tc.h}
 		check.ErrorIf(t, a.spare() != tc.want, "%v by %v has %v spare, not %v", tc.w, tc.h, a.spare(), tc.want)
 	}
 }
@@ -39,12 +39,13 @@ func TestATallScreenIsUsed(t *testing.T) {
 	check.ErrorIf(t, c.ptr.named("menu").y-top != menu.y, "the menu isn't at the top: %+v", c.ptr.named("menu"))
 	check.ErrorIf(t, bottom-c.ptr.named("gear").y != high-gear.y, "your equipment isn't at the bottom: %+v", c.ptr.named("gear"))
 	c.click(t, "menu")
-	check.FatalIf(t, c.over != "menu", "clicking the menu opened %q", c.over)
+	_, settings := c.top().(*settingsPanel)
+	check.FatalIf(t, !settings, "clicking the menu opened %T", c.top())
 	c.now += panelFade
 	c.frame(t, input{})
 	c.frame(t, input{x: 20, y: top + 1, pressed: true})
 	c.frame(t, input{x: 20, y: top + 1, released: true})
-	check.ErrorIf(t, c.over != "", "clicking above the stage didn't close the menu")
+	check.ErrorIf(t, c.top() != nil, "clicking above the stage didn't close the menu")
 	c.click(t, "go")
 	c.finish(t)
 	check.ErrorIf(t, c.where() != "map", "leaving went to %q", c.where())
