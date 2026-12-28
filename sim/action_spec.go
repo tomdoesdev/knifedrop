@@ -13,7 +13,7 @@ type ActionSpec struct {
 	timing                When
 	needsSize, needsEnemy bool
 	requiresHook          bool
-	Sign                  string      `json:"sign,omitempty"`
+	delays                bool        // it can say how many turns, and which kind of move
 	Args                  []ActionArg `json:"args"`
 	Target                string      `json:"target,omitempty"` // "selected" accepts a target override
 	Discount              bool        `json:"discount,omitempty"`
@@ -29,12 +29,6 @@ type ActionArg struct {
 	Scale    bool   `json:"scale,omitempty"`
 }
 
-// The Lua word, its syntax and its implementation live in one registry.
-type deedBuilder struct {
-	ActionSpec
-	build func(*given) deed
-}
-
 // DescribeAction returns an independent copy so an editor can prepare a
 // draft without changing the grammar of subsequent content loads.
 func DescribeAction(name string) (ActionSpec, bool) {
@@ -46,32 +40,6 @@ func DescribeAction(name string) (ActionSpec, bool) {
 	spec.owners = slices.Clone(spec.owners)
 	spec.Args = append([]ActionArg{}, spec.Args...)
 	return spec, true
-}
-
-// A price refers to the Lua operation even when its symbol has a shorter
-// name. Declare the mapping at registration to keep the tools in sync.
-func (s ActionSpec) shows(sign string) ActionSpec {
-	s.Sign = sign
-	return s
-}
-
-var actionBySign = func() map[string]string {
-	names := map[string]string{}
-	for name, op := range deeds {
-		if op.Sign != "" {
-			names[op.Sign] = name
-		}
-	}
-	return names
-}()
-
-// ActionName identifies a symbol's operation, or keeps the authored name
-// for an aura or a symbol without a corresponding combat action.
-func (s Sign) ActionName() string {
-	if name, ok := actionBySign[s.Means]; ok && !s.Coin {
-		return name
-	}
-	return s.Means
 }
 
 func (s ActionSpec) canScale() bool {
@@ -119,7 +87,7 @@ func (s ActionSpec) inHook() ActionSpec {
 	return s
 }
 
-func (op *deedBuilder) on(when When) *deedBuilder {
+func (op *deedKind) on(when When) *deedKind {
 	op.timing = when
 	return op
 }

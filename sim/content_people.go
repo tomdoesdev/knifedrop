@@ -78,9 +78,9 @@ func (d *definition) worth() int {
 }
 
 // readDeath is what comes of beating someone.
-func (in *interpreter) readDeath(d *definition) (hook, []deed) {
+func (in *interpreter) readDeath(d *definition) (hook, []Deed) {
 	h, all := in.readHook(d, momentKind{when: onDeath}, aMove)
-	d.refuse(onDeath, all, func(do deed) bool { return do.lands == nil })
+	d.refuse(onDeath, all, func(do Deed) wording { return do.kind().lands })
 	d.reject(h != nil && all == nil, "on_death has to be a list, so the player can be told what it does")
 	return h, all
 }
@@ -137,8 +137,8 @@ func (in *interpreter) readOutcome(step *definition, m *Move) {
 		landing.size = ""
 	}
 	m.onLand, m.lands = in.readHook(step, landing, aMove)
-	step.refuse(onHurting, m.hits, func(do deed) bool { return do.hits == nil })
-	step.refuse(onLand, m.lands, func(do deed) bool { return do.lands == nil })
+	step.refuse(onHurting, m.hits, func(do Deed) wording { return do.kind().hits })
+	step.refuse(onLand, m.lands, func(do Deed) wording { return do.kind().lands })
 	if m.scripted() {
 		step.need("text")
 	} else if m.text != "" {
@@ -147,9 +147,9 @@ func (in *interpreter) readOutcome(step *definition, m *Move) {
 }
 
 // refuse is for deeds that an enemy's plan has no way of saying.
-func (d *definition) refuse(when When, all []deed, unsaid func(deed) bool) {
-	if do, found := find(all, unsaid); found {
-		d.fail("%s: %s can't be used here", when, do.name)
+func (d *definition) refuse(when When, all []Deed, say func(Deed) wording) {
+	if do, found := find(all, func(do Deed) bool { return !do.planned(say(do)) }); found {
+		d.fail("%s: %s can't be used here", when, do.Do)
 	}
 }
 
@@ -198,8 +198,8 @@ func (in *interpreter) checkPlan(k enemyKind) error {
 }
 
 // Enemy plans can refer to definitions in later files.
-func (in *interpreter) checkNamesOf(all []deed) error {
-	return checkEach(all, func(do deed) error { return do.checkNames(&in.content) })
+func (in *interpreter) checkNamesOf(all []Deed) error {
+	return checkEach(all, func(do Deed) error { return do.checkNames(&in.content) })
 }
 
 func (in *interpreter) checkAlways(k enemyKind) error {

@@ -372,7 +372,7 @@ func (f *Fight) summon(id EnemyID) bool {
 
 // Only a get_up in the death reaction can return an enemy next turn.
 func (p part) revives() bool {
-	return slices.ContainsFunc(p.does[onDeath], func(d deed) bool { return d.rises })
+	return slices.ContainsFunc(p.does[onDeath], func(d Deed) bool { return d.kind().rises })
 }
 
 // GettingUp is everyone who'll get back up as your next turn starts, unless you beat

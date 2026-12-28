@@ -21,13 +21,10 @@ type written struct {
 type given struct {
 	written
 	spec    *ActionSpec
-	allow   bool
-	change  handChange
 	L       *lua.LState
 	read    int // how many of them it's looked at
 	options *definition
-	calc    *Rule
-	uses    []relative // the ones that depend on the moment
+	formula *Rule
 }
 
 // fail is a mistake on the line that the deed is on.
@@ -57,7 +54,7 @@ func (in *interpreter) deedWords() map[string]lua.LValue {
 	means["exertion"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.Exertion }}, Metatable: number}
 	means["attacks"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.attacks }}, Metatable: number}
 	for _, r := range []relative{byStrength, bySize} {
-		means[string(r)] = &lua.LUserData{Value: quantity{fixed: 1, by: []relative{r}}, Metatable: number}
+		means[string(r)] = &lua.LUserData{Value: quantity{Fixed: 1, By: []relative{r}}, Metatable: number}
 	}
 	for _, name := range slices.Concat(slices.Collect(maps.Keys(deeds)), slices.Collect(maps.Keys(rowDeeds))) {
 		means[name] = in.L.NewFunction(func(L *lua.LState) int {
@@ -75,8 +72,8 @@ func (in *interpreter) deedWords() map[string]lua.LValue {
 func multiply(number *lua.LTable) lua.LGFunction {
 	return func(L *lua.LState) int {
 		a, b := quantityIn(L.Get(1)), quantityIn(L.Get(2))
-		if a.fixed > 0 && b.fixed > 0 {
-			return answer(L, &lua.LUserData{Value: quantity{fixed: a.fixed * b.fixed, by: slices.Concat(a.by, b.by)}, Metatable: number})
+		if a.Fixed > 0 && b.Fixed > 0 {
+			return answer(L, &lua.LUserData{Value: quantity{Fixed: a.Fixed * b.Fixed, By: slices.Concat(a.By, b.By)}, Metatable: number})
 		}
 		x, y := modifierIn(L.Get(1)), modifierIn(L.Get(2))
 		if x.read == nil || y.read == nil {
@@ -93,7 +90,7 @@ func quantityIn(v lua.LValue) quantity {
 	switch v := v.(type) {
 	case lua.LNumber:
 		if n, ok := whole(v); ok {
-			return quantity{fixed: n}
+			return quantity{Fixed: n}
 		}
 	case *lua.LUserData:
 		q, _ := v.Value.(quantity)
@@ -112,58 +109,92 @@ func (g *given) next() lua.LValue {
 
 func (g *given) more() bool { return len(g.args) > g.read }
 
-// Optional quantities default to one. A formula still requires an explicit
-// multiplier so that a missing quantity cannot attach it to a later argument.
-func (g *given) amount() quantity {
-	arg := g.spec.Args[g.read]
-	if arg.Optional && !g.more() {
-		return quantity{fixed: 1}
+// fill reads the next argument. What kind it is says where it goes, so a new deed only has
+// to list what it's given.
+func (g *given) fill(d *Deed, arg ActionArg) {
+	switch arg.Kind {
+	case "number":
+		g.fillNumber(d, arg)
+	case "rank":
+		g.fillRank(d, arg)
+	case "aura":
+		d.Aura = AuraID(g.id("an aura"))
+	case "card":
+		d.Card = CardID(g.id("a card of yours"))
+	case "negative_card":
+		d.Card = CardID(g.id("a negative card"))
+	case "effect":
+		d.Effect = EffectID(g.id("an effect"))
+	case "enemy":
+		d.Enemy = EnemyID(g.id("an enemy"))
+	case "term":
+		d.Term = g.term()
+	case "damage_type":
+		d.Type = g.ofType()
+	default:
+		g.fail("%s can't be given a %s", g.name, arg.Kind)
 	}
-	what := arg.Key
-	if what == "times" {
-		what = "how many times"
+}
+
+func (g *given) fillNumber(d *Deed, arg ActionArg) {
+	switch arg.Key {
+	case "times":
+		d.Times = g.times(arg)
+	case "distance":
+		d.Distance = g.distance(arg, d.Allow)
+	case "first_rank", "second_rank":
+		g.fillRank(d, arg)
+	default:
+		d.Amount = g.amount(arg)
+	}
+}
+
+// amount is one if it's optional and left out. A formula still requires an explicit
+// multiplier so that a missing quantity cannot attach it to a later argument.
+func (g *given) amount(arg ActionArg) quantity {
+	if arg.Optional && !g.more() {
+		return quantity{Fixed: 1}
 	}
 	q := quantityIn(g.next())
-	g.reject(q.fixed < 1, "%s needs %s: a whole number, 1 or more", g.name, what)
-	if g.calc != nil && arg.Scale {
-		g.reject(len(q.by) > 0 || q.fixed > 1000, "use a multiplier from 1 to 1000")
-		g.calc.Times = q.fixed
-		q.calc = g.calc
-		g.calc = nil
+	g.reject(q.Fixed < 1, "%s needs %s: a whole number, 1 or more", g.name, pick(arg.Key == "times", "how many times", arg.Key))
+	if g.formula != nil && arg.Scale {
+		g.reject(len(q.By) > 0 || q.Fixed > 1000, "use a multiplier from 1 to 1000")
+		g.formula.Times = q.Fixed
+		q.Formula, g.formula = g.formula, nil
 	}
-	g.uses = append(g.uses, q.by...)
+	if len(q.By) > 0 && g.name == "shuffle_in" {
+		g.fail("shuffle_in can't use %s, because it happens once for every stack", q.By[0])
+	}
 	return q
 }
 
 // times is once, if it's left out. A type of damage could come next instead.
-func (g *given) times() int {
+func (g *given) times(arg ActionArg) int {
 	if !g.more() || g.args[g.read].Type() == lua.LTString {
 		return 1
 	}
-	q := g.amount()
-	if len(q.by) > 0 {
-		g.fail("%s can't happen %s times. It has to be a number", g.name, q.by[0])
+	q := g.amount(arg)
+	if len(q.By) > 0 {
+		g.fail("%s can't happen %s times. It has to be a number", g.name, q.By[0])
 	}
-	g.reject(q.fixed > 100, "use at most 100 hits")
-	return q.fixed
+	g.reject(q.Fixed > 100, "use at most 100 hits")
+	return q.Fixed
+}
+
+// distance is a number of ranks, and not which one. The original push() doesn't need one.
+func (g *given) distance(arg ActionArg, allow bool) Rank {
+	if arg.Optional && !g.more() && !allow {
+		return 0
+	}
+	q := quantityIn(g.next())
+	g.reject(len(q.By) > 0 || q.Fixed < 1 || q.Fixed >= Ranks, "%s needs a distance from 1 to %d ranks", g.name, Ranks-1)
+	return Rank(q.Fixed)
 }
 
 func (g *given) id(what string) string {
 	s, ok := g.next().(lua.LString)
 	g.reject(!ok, "%s needs the name of %s", g.name, what)
 	return string(s)
-}
-
-// gift is an aura that a deed gives someone: which one, how much of it, and for how long.
-type gift struct {
-	aura AuraID
-	n    quantity
-	term Term
-}
-
-// gift is one stack, for as long as it usually lasts, if the rest is left out.
-func (g *given) gift() gift {
-	return gift{aura: AuraID(g.id("an aura")), n: g.amount(), term: g.term()}
 }
 
 // term is a number of turns, or the name of something else that ends it.
@@ -197,8 +228,8 @@ func (g *given) ofType() DamageType {
 }
 
 // readDeeds reads a list of things to do in a fight.
-func (in *interpreter) readDeeds(d *definition, field string) []deed {
-	var all []deed
+func (in *interpreter) readDeeds(d *definition, field string) []Deed {
+	var all []Deed
 	for _, w := range d.writtenIn(d.get(field, lua.LTTable), field) {
 		op, ok := deeds[w.name]
 		if !ok {
@@ -212,18 +243,26 @@ func (in *interpreter) readDeeds(d *definition, field string) []deed {
 
 // Strip options before reading positional arguments. In particular, a
 // movement exception can occupy the slot of an omitted second rank.
-func (op *deedBuilder) bind(L *lua.LState, w written) deed {
-	g := &given{written: w, L: L, spec: &op.ActionSpec}
+func (k *deedKind) bind(L *lua.LState, w written) Deed {
+	g := &given{written: w, L: L, spec: &k.ActionSpec}
 	g.readOptions()
-	g.allow = op.Movement && g.allowImmobilized()
-	if op.Discount {
-		g.change = g.handChange()
+	d := Deed{Do: w.name}
+	d.Allow = k.Movement && g.allowImmobilized()
+	if k.Discount {
+		d.Discount = g.readDiscount()
 	}
-	do := op.build(g)
-	g.configure(&do)
+	if k.delays {
+		d.Delay = g.readDelay()
+	}
+	if k.ActionSpec.Target == "all" {
+		d.Ranks = everyRank
+	}
+	for _, arg := range k.Args {
+		g.fill(&d, arg)
+	}
+	g.configure(&d)
 	g.finish()
-	do.name, do.uses = g.name, g.uses
-	return do
+	return d
 }
 
 // writtenIn is every deed in a list, if there is one.
@@ -256,7 +295,7 @@ func deedIn(v lua.LValue) (written, bool) {
 
 // readHook reads what something of someone's does at a moment: a list of deeds, or a
 // script. It also returns the deeds, so that whatever they name can be checked.
-func (in *interpreter) readHook(d *definition, k momentKind, of owner) (hook, []deed) {
+func (in *interpreter) readHook(d *definition, k momentKind, of owner) (hook, []Deed) {
 	field := string(k.when)
 	switch d.fields.RawGetString(field).(type) {
 	case *lua.LNilType:
@@ -287,17 +326,17 @@ func (f *Fight) seen(who Subject) any {
 }
 
 // fits looks for a deed that needs something this moment doesn't have.
-func (d deed) fits(k momentKind, of owner) error {
-	if err := deeds[d.name].scope(d.name, k, of); err != nil {
+func (d Deed) fits(k momentKind, of owner) error {
+	if err := d.kind().scope(d.Do, k, of); err != nil {
 		return err
 	}
 	switch {
-	case d.to == toThem && k.nobody:
-		return fmt.Errorf("%s needs an enemy, and this isn't about one", d.name)
-	case k.size == "" && slices.Contains(d.uses, bySize):
-		return fmt.Errorf("%s can't use size, because this doesn't have one", d.name)
-	case of != anAura && of != aStop && slices.Contains(d.uses, byStrength):
-		return fmt.Errorf("%s can't use n, because only an effect has a strength", d.name)
+	case d.to() == toThem && k.nobody:
+		return fmt.Errorf("%s needs an enemy, and this isn't about one", d.Do)
+	case k.size == "" && slices.Contains(d.uses(), bySize):
+		return fmt.Errorf("%s can't use size, because this doesn't have one", d.Do)
+	case of != anAura && of != aStop && slices.Contains(d.uses(), byStrength):
+		return fmt.Errorf("%s can't use n, because only an effect has a strength", d.Do)
 	}
 	return d.checkValues(k, of)
 }
@@ -305,10 +344,10 @@ func (d deed) fits(k momentKind, of owner) error {
 // promise is a deed that can name something from a file that hasn't been read yet.
 type promise struct {
 	kind, id string
-	deed     deed
+	deed     Deed
 }
 
-func (in *interpreter) promise(d *definition, all []deed) {
+func (in *interpreter) promise(d *definition, all []Deed) {
 	for _, do := range all {
 		in.promised = append(in.promised, promise{d.kind, d.id, do})
 	}
@@ -319,7 +358,7 @@ func (in *interpreter) checkPromises() error {
 		if err := p.deed.checkNames(&in.content); err != nil {
 			return in.wrong(p.kind, p.id, ": %v", err)
 		}
-		in.hand(p.deed.deals)
+		in.hand(p.deed.deals())
 	}
 	return nil
 }
@@ -333,11 +372,11 @@ func (in *interpreter) hand(id CardID) {
 }
 
 // onCard makes sure a card can do some deeds. Everything they name has been read by now.
-func (in *interpreter) onCard(d *definition, all []deed) []deed {
+func (in *interpreter) onCard(d *definition, all []Deed) []Deed {
 	in.promise(d, all)
 	for _, do := range all {
-		if len(do.uses) > 0 {
-			d.fail("%s can't use %s, because that's for effects", do.name, do.uses[0])
+		if uses := do.uses(); len(uses) > 0 {
+			d.fail("%s can't use %s, because that's for effects", do.Do, uses[0])
 		}
 		if err := do.fits(momentKind{when: onUse}, aUse); err != nil {
 			d.fail("%v", err)
@@ -350,11 +389,11 @@ func (in *interpreter) onCard(d *definition, all []deed) []deed {
 }
 
 // tell joins what each deed says. Any that says nothing can't be there.
-func tell(d *definition, all []deed, say func(deed) (string, bool)) string {
+func tell(d *definition, all []Deed, say func(Deed) (string, bool)) string {
 	var text []string
 	for _, do := range all {
 		words, ok := say(do)
-		d.reject(!ok, "%s can't be used here", do.name)
+		d.reject(!ok, "%s can't be used here", do.Do)
 		text = append(text, words)
 	}
 	return strings.Join(text, ", ")

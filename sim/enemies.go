@@ -39,8 +39,8 @@ type Move struct {
 	name      string // for enemies that choose
 	onHurting hook   // anything else it does if damage gets through, or nil
 	onLand    hook   // and what it does either way
-	hits      []deed // what those are made of, for its plan
-	lands     []deed
+	hits      []Deed // what those are made of, for its plan
+	lands     []Deed
 	text      string // what its scripts do, for the player
 
 	outOfPlace bool // it has to move first, because the real move doesn't work from there
@@ -54,7 +54,7 @@ type enemyKind struct {
 	choose     func(*Fight, Enemy) int // picks a step from the plan, instead of repeating it
 	auras      []AuraStack             // it always has these
 	onDeath    hook                    // what comes of it dying, or nil
-	leaves     []deed                  // and what that's made of
+	leaves     []Deed                  // and what that's made of
 	debug      bool                    // it's only for tests
 	worth      int                     // how much the others want to guard it. Nobody guards it at 0
 }
@@ -94,7 +94,7 @@ func (e Enemy) MaxHealth() int { return e.kind().health }
 
 // Leaves is what comes of it dying, or nothing.
 func (e Enemy) Leaves() string {
-	return strings.Join(project(e.kind().leaves, func(do deed) string { return do.lands(&e.catalog.content) }), ", ")
+	return strings.Join(project(e.kind().leaves, func(do Deed) string { return do.lands(&e.catalog.content) }), ", ")
 }
 
 // move is what's on its clock.

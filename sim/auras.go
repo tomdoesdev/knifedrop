@@ -247,7 +247,7 @@ func (a Aura) shuffled() []CardID {
 	var all []CardID
 	for _, p := range a.parts {
 		for _, d := range p.does[beforeFight] {
-			all = append(all, d.shuffles...)
+			all = append(all, d.shuffled()...)
 		}
 	}
 	return all

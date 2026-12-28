@@ -71,6 +71,7 @@ type CardKind struct {
 	Name        string
 	Text        string
 	Signs       []Signs                     // the same, without words. signs.go explains them
+	Acts        []Act                       // the same, for adding up what it's worth. acts.go explains them
 	Cost        int                         // exertion
 	Range       []Rank                      // where it's super effective, or nil. super.go explains it
 	Super       string                      // what else it does there

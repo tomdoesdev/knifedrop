@@ -7,7 +7,7 @@ import (
 
 // use is what a card, item, or ability does: some deeds in order, or a script.
 type use struct {
-	deeds  []deed
+	deeds  []Deed
 	script script
 	near   zone // what else it does to someone in range
 }
@@ -26,7 +26,7 @@ func (u use) happen(f *Fight, target Rank) {
 	m.run(f, You, u.near.deeds)
 }
 
-func (u use) any(is func(deed) bool) bool {
+func (u use) any(is func(Deed) bool) bool {
 	return slices.ContainsFunc(u.deeds, is) || slices.ContainsFunc(u.near.deeds, is)
 }
 
@@ -34,25 +34,20 @@ func (u use) any(is func(deed) bool) bool {
 func (u use) reach() int {
 	most := 0
 	for _, d := range slices.Concat(u.deeds, u.near.deeds) {
-		most = max(most, d.reach)
+		most = max(most, d.Reach())
 	}
 	return most
 }
 
 // aimedAt is everyone it hits when you aim it at a rank.
 func (u use) aimedAt(f *Fight, target Rank) []Subject {
-	sweeps := u.any(func(d deed) bool { return d.sweeps })
+	sweeps := u.any(func(d Deed) bool { return d.kind().sweeps })
 	return collect(f.Enemies, func(e Enemy) (Subject, bool) { return e.num, e.At == target || sweeps && target.swept(e.At) })
 }
 
 // describe says what it does.
 func (u use) describe(d *definition, in *content, c CardKind) string {
-	text := tell(d, u.deeds, func(do deed) (string, bool) {
-		if do.say == nil {
-			return "", false
-		}
-		return do.say(in, c), true
-	})
+	text := tell(d, u.deeds, func(do Deed) (string, bool) { return do.says(in) })
 	if c.Charges > 0 {
 		text += fmt.Sprintf(". You can use it %d times each fight", c.Charges)
 	}

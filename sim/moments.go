@@ -213,7 +213,7 @@ type hooks struct {
 	asks          map[When]question[int]
 	onlyIf        question[bool] // false means that none of the rest happens this time
 	on            map[When]hook
-	does          map[When][]deed // what those are made of, unless they're scripts
+	does          map[When][]Deed // what those are made of, unless they're scripts
 }
 
 // A question reads state without modifying it, even during a forecast.

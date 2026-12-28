@@ -23,6 +23,7 @@ func copyRows[S ~[]E, E any](rows []S) []S { return project(rows, slices.Clone[S
 func (c CardKind) copy() CardKind {
 	c.Description, c.Critical = slices.Clone(c.Description), slices.Clone(c.Critical)
 	c.Signs, c.Range, c.Keywords = copyRows(c.Signs), slices.Clone(c.Range), slices.Clone(c.Keywords)
+	c.Acts = slices.Clone(c.Acts)
 	if c.Gear != nil {
 		gear := *c.Gear
 		gear.Active = gear.Active.copy()

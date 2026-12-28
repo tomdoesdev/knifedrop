@@ -115,10 +115,12 @@ If I started again, I’d keep the shape and change these parts. You can also re
 
 This is the change I’d make first.
 
-[`deed`](../sim/deeds.go) is a Go function plus more than 20 hand-set facts about it: whether it’s a blow, guards, draws, sweeps, makes noise, and so on. Code can run a function, but it can’t ask what the function does. So other parts of the game find out indirectly:
+**Done for fights.** A [`Deed`](../sim/deed.go) is now plain data. Running it, saying it, drawing its symbols and pricing it all read the same value, and a test saves and reloads every kind. [Actions on the board](../sim/content_delve_deeds.go) are still functions. The rest of this section describes how it was before.
+
+`deed` is a Go function plus more than 20 hand-set facts about it: whether it’s a blow, guards, draws, sweeps, makes noise, and so on. Code can run a function, but it can’t ask what the function does. So other parts of the game find out indirectly:
 
 - [Pricing](../budget/score.go) works out what a card does by reading the **symbols drawn on it**.
-- [`ActionName`](../sim/action_spec.go) turns a symbol back into the action that drew it.
+- `ActionName` turns a symbol back into the action that drew it.
 - The card builder keeps its own forms, and a test checks that they cover the actions.
 
 A display choice can therefore change a card’s price. That’s the wrong way round.
@@ -219,7 +221,7 @@ These counts come from a text search. Chains have a whole system and no cards. S
 1. **Make it safe to play.** Fixes 1 and 2, then the small tests in 4 and 5.
 2. **Play it.** Time full runs and try two mixes of classes, as [the plan](plan.md) says. Write down which choices were interesting.
 3. **Cut.** Remove whatever the playtests and your next cards don’t need. Every later step gets smaller.
-4. **Turn actions into data.** Move one group at a time, starting with damage and block. The scenarios will show whether anything changed.
+4. **Turn actions into data.** Done for fights, before step 3.
 5. **Split `sim`,** starting with the words.
 
 Do step 3 before step 4. Otherwise you’d convert actions that you’re about to remove.

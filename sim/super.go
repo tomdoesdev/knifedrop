@@ -13,7 +13,7 @@ import (
 // zone is the ranks a card is super effective in, and what else it does there.
 type zone struct {
 	ranks []Rank
-	deeds []deed
+	deeds []Deed
 }
 
 const inRange = "in_range" // what a card also does to someone in its range
@@ -75,7 +75,7 @@ func (in *interpreter) sayZone(d *definition, z zone, c *CardKind) {
 	c.Range = z.ranks
 	c.Super = fmt.Sprintf("In %s: %s", z.name(), use{deeds: z.deeds}.describe(d, &in.content, CardKind{}))
 	extra := in.signing().when(means(SignSuper), z.deeds)
-	c.Signs = append(c.Signs, extra...)
+	c.Signs, c.Acts = append(c.Signs, extra...), append(c.Acts, in.signing().acts(SignSuper, z.deeds)...)
 	if d.has("critical") {
 		// Bind the lower caption to in_range alone. The same effect can
 		// appear in both halves with different values.

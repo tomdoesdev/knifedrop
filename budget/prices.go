@@ -3,6 +3,7 @@
 package budget
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -95,17 +96,39 @@ func Read(cat *sim.Catalog, files fs.FS, name string) (*Prices, error) {
 // effectNames is everything that could have a price.
 func effectNames() []string {
 	names := []string{discount, loud}
+	for _, do := range sim.ActionNames() {
+		names = append(names, priceOf(do))
+	}
 	for _, sign := range sim.Meanings() {
-		names = append(names, nameOf(sim.Sign{Means: sign}))
+		names = append(names, signPrice(sim.Sign{Means: sign}))
 	}
 	return names
 }
 
-func nameOf(s sim.Sign) string {
+// samePrice is for the deeds that are another one, done to someone else or from somewhere else. How many
+// enemies it reaches is counted separately.
+var samePrice = map[string]string{
+	"damage_all": "damage", "damage_ranks": "damage",
+	"counter": "damage", "damage_next": "damage", "damage_behind": "damage", "spill": "damage",
+	"push_one": "push", "pull": "drag", "pull_one": "drag", "swap": "step_past",
+	"add_to_hand": "draw_bonus",
+	"mend":        "heal", "leech": "heal",
+}
+
+// priceOf is which price a deed uses.
+func priceOf(do string) string { return cmp.Or(samePrice[do], do) }
+
+// signNames is for a script, which can only say what it does in signs. The rest have the same name as
+// the deed that does the same thing.
+var signNames = map[string]string{
+	sim.SignBreathing: "recover", sim.SignExerting: "tire", sim.SignSwapping: "step_past", sim.SignBonusCard: "draw_bonus",
+}
+
+func signPrice(s sim.Sign) string {
 	if s.Means == sim.SignExerting && s.N < 0 {
 		return discount
 	}
-	return s.ActionName()
+	return cmp.Or(signNames[s.Means], s.Means)
 }
 
 func oneOf(names []string) func(string) bool {

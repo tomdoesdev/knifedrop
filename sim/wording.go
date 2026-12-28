@@ -274,7 +274,7 @@ func (m Move) preparing(cat *Catalog) string {
 
 // landing is what else it does, whether or not it gets past your block.
 func (m Move) landing(cat *Catalog) []string {
-	does := project(m.lands, func(do deed) string { return do.lands(&cat.content) })
+	does := project(m.lands, func(do Deed) string { return do.lands(&cat.content) })
 	if m.text != "" {
 		does = append(does, m.text)
 	}
@@ -284,7 +284,7 @@ func (m Move) landing(cat *Catalog) []string {
 func (m Move) hitting(cat *Catalog, damage int) string {
 	plan := fmt.Sprintf("hits for %d", damage)
 	for _, do := range m.hits {
-		plan += do.hits(&cat.content)
+		plan += do.hurts(&cat.content)
 	}
 	for _, does := range m.landing(cat) {
 		plan += ", " + does
@@ -305,9 +305,6 @@ func counted(name string, stacks int) string {
 func (a Aura) named(stacks int, t Term) string {
 	return counted(a.Name, stacks) + Term{Turns: t.or(a.usual).Turns}.words()
 }
-
-// named is how a card says that it gives someone an aura.
-func (it gift) named(c *content) string { return c.auras[it.aura].named(it.n.fixed, it.term) }
 
 // clearCost explains what it takes to clear a negative card.
 func (c CardKind) clearCost() error {
