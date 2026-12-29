@@ -19,6 +19,7 @@ func (f *Fight) Locks() int {
 // just filled. If you've killed someone, or nothing tires you, they're empty instead.
 func (f *Fight) tireOut(killed bool) {
 	f.Exertion = max(0, f.Limit()-lockSize)
+	f.temporaryExertion = min(f.temporaryExertion, f.Exertion)
 	switch {
 	case killed:
 		f.emit(Event{Kind: BreathKept, Text: "You defeated an enemy, so you don't tire"})
@@ -37,10 +38,36 @@ func (f *Fight) lock(n int) {
 	f.emit(Event{Kind: PipsLocked, Amount: n, Blocked: f.Limit()})
 }
 
+// tireForTurn tracks only the points that fit. A full bar leaves no
+// room for a new penalty and should earn no extra recovery next turn.
+func (f *Fight) tireForTurn(n int) {
+	before := f.Exertion
+	f.tire(n)
+	f.temporaryExertion += f.Exertion - before
+}
+
+// Return temporary exertion before new turn effects need the space.
+// Ordinary recovery still happens after those effects.
+func (f *Fight) expireTemporaryExertion() {
+	if f.temporaryExertion > 0 {
+		f.recoverExertion(f.temporaryExertion)
+		f.temporaryExertion = 0
+	}
+}
+
+// recoverExertion restores ordinary spending first. Once the bar falls
+// into the temporary portion, later spending can't bring that cost back.
+func (f *Fight) recoverExertion(n int) int {
+	n = min(n, f.Exertion)
+	f.history.record(func(t *TurnFacts) { t.Recovered += n })
+	f.Exertion -= n
+	f.temporaryExertion = min(f.temporaryExertion, f.Exertion)
+	return n
+}
+
 // recoverBar is the breath you get back as a turn starts. After a turn you lost, it's all of it.
 func (f *Fight) recoverBar() {
-	f.history.record(func(t *TurnFacts) { t.Recovered += min(f.Exertion, f.breath) })
-	f.Exertion = max(0, f.Exertion-f.breath)
+	f.recoverExertion(f.breath)
 	if back := f.Locked - f.NextLocked(); back > 0 {
 		f.Locked -= back
 		f.eased++

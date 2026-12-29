@@ -13,6 +13,7 @@ func (d *definition) levels(field string) Levels {
 	if !ok {
 		return Levels{}
 	}
+	d.checkList(t, field)
 	var all Levels
 	if t.Len() != len(all) {
 		d.fail("%s needs a number for each of %d levels", field, len(all))
@@ -32,6 +33,17 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 		gains: in.readGains(d),
 		Items: d.levels("items"), Collars: d.levels("collars"),
 		StandsFor: CardID(d.text("stands_for")), Classes: ids[ClassID](d.list("classes")), debug: d.debug,
+	}
+	// Build the reverse mapping in declaration order. Two board results
+	// for one standing card would make replays depend on map iteration.
+	if id := k.StandsFor; id != "" {
+		if in.standingCards == nil {
+			in.standingCards = map[CardID]DelveCardID{}
+		}
+		if prior, ok := in.standingCards[id]; ok {
+			d.fail("stands_for %q already belongs to %q", id, prior)
+		}
+		in.standingCards[id] = k.ID
 	}
 	d.need("kind")
 	d.reject(!slices.Contains(delveKinds, k.Kind), "there's no kind called %q", k.Kind)
@@ -101,7 +113,11 @@ func (k StopKind) checkStop(d *definition) {
 func (in *interpreter) readPair(d *definition) Pair {
 	d.need("cards", "on", "gives")
 	p := Pair{id: d.id, Name: d.text("name"), Cards: ids[DelveCardID](d.list("cards")), On: DelveCardID(d.text("on"))}
-	for _, r := range in.readRowList(d, "gives", func(r rowDeed) bool { return r.on != theyHave || r.leader }) {
+	grants := in.readRowList(d, "gives", func(r rowDeed) bool { return r.on != theyHave || r.leader })
+	d.reject(len(grants) != 1, "gives needs exactly one apply grant")
+	if len(grants) == 1 {
+		r := grants[0]
+		d.reject(r.n.At(1) == 0, "gives needs a positive grant at level 1")
 		p.Gives = r.gives(r.n.At(1), p.Name)
 	}
 	d.reject(len(p.Cards) != 2 || !slices.Contains(p.Cards, p.On), "cards should be two, and on should be one of them")
@@ -111,7 +127,7 @@ func (in *interpreter) readPair(d *definition) Pair {
 // readLoot reads what equipment there is, and how you make it better.
 func readLoot(d *definition) Loot {
 	var l Loot
-	for _, t := range d.tables("equipment", "equipment") {
+	if t := d.record("equipment"); t != nil {
 		t.need("finds", "choices", "owned", "copies", "salvage")
 		l = Loot{Finds: ids[CardID](t.list("finds")), Choices: t.number("choices", 1), Owned: t.number("owned", 0), Copies: t.number("copies", 2), Salvage: t.number("salvage", 0)}
 		t.finish()
@@ -123,10 +139,10 @@ func (in *interpreter) readDelve(d *definition) DelvePlan {
 	d.need("text", "keeper", "equipment", "levels", "on_win", "on_notice")
 	p := DelvePlan{ID: d.id, Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")),
 		Loot: readLoot(d), Fights: in.readFights(d), debug: d.debug, onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
-	for _, level := range d.tables("levels", "level") {
+	for _, level := range d.records("levels", "level") {
 		level.need("deck", "map")
 		read := DelveLevel{Deck: ids[DelveCardID](level.list("deck"))}
-		for _, m := range level.tables("map", "map") {
+		if m := level.record("map"); m != nil {
 			read.Map = readMapPlan(m)
 			m.finish()
 		}

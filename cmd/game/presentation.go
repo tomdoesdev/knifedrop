@@ -116,7 +116,9 @@ func (a *app) die(who sim.Subject) {
 		return
 	}
 	on.died = a.now
-	a.suffer(on, nil)
+	for i := range on.ails {
+		on.ails[i].fades(a.waits(on.ails[i]))
+	}
 	on.play("die", a.now)
 	a.shake += 8
 	a.riseOver(who, 58, sim.Sign{Means: sim.SignDying})

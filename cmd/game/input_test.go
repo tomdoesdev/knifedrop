@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"slices"
@@ -567,4 +568,42 @@ func TestFindSeparatesUpgrades(t *testing.T) {
 	if h := c.view.Hand; len(h) != 2 || h[0].Stars != 3 || h[1].Stars != 1 {
 		t.Fatalf("found the wrong copies: %v", h)
 	}
+}
+
+func TestLeaveRetriesCheckpoint(t *testing.T) {
+	a := newTestApp(t)
+	s, err := session.Start(a.catalog, a.dir, 7, headless.Choice{Adventurer: "debug_marta"})
+	check.NoError(t, err)
+	a.enter(s)
+	temp := a.path("save.json.new")
+	check.NoError(t, os.Mkdir(temp, 0755))
+	a.do(player.Look(s.Run).Choices[0].Command)
+	a.finish(t)
+	// Compare the entire playable checkpoint. Two adjacent positions
+	// can have the same number of available moves.
+	want := savedPosition(t, s.Run)
+	a.openSettings()
+	a.top().(*settingsPanel).leave()
+	if _, ok := a.top().(*saveFailure); !ok || a.session == nil {
+		t.Fatal("left while unsaved")
+	}
+	a.pop()
+	check.NoError(t, os.Remove(temp))
+	a.top().(*settingsPanel).leave()
+	a.finish(t)
+	resumed, err := session.Continue(a.catalog, a.dir)
+	check.NoError(t, err)
+	defer func() { check.NoError(t, resumed.Close()) }()
+	if s.Unsaved() || savedPosition(t, resumed.Run) != want {
+		t.Fatal("last move missing")
+	}
+}
+
+func savedPosition(t *testing.T, run *sim.Run) string {
+	t.Helper()
+	save, err := run.Save()
+	check.NoError(t, err)
+	b, err := json.Marshal(save)
+	check.NoError(t, err)
+	return string(b)
 }

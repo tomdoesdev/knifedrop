@@ -110,10 +110,52 @@ func (p *Puppet) group() string {
 }
 
 func (p *Puppet) check() error {
+	if p.Scale <= 0 || math.IsNaN(p.Scale) || math.IsInf(p.Scale, 0) {
+		return fmt.Errorf("%s: scale must be finite and positive", p.ID)
+	}
+	if err := p.checkBones(); err != nil {
+		return err
+	}
 	for _, part := range p.Parts {
 		if _, ok := p.Bones[part.Bone]; !ok {
 			return fmt.Errorf("%s: %s is pinned to %s, which it hasn't got", p.ID, part.File, part.Bone)
 		}
+	}
+	return nil
+}
+
+// StandInto follows parents recursively every frame. Validate each
+// parent chain once, before an invalid rig can reach the renderer.
+func (p *Puppet) checkBones() error {
+	done := map[string]bool{}
+	for name := range p.Bones {
+		if name == "" {
+			return fmt.Errorf("%s: an empty bone name is reserved for the root", p.ID)
+		}
+		if err := p.checkParents(name, done); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// A visited but incomplete parent is a cycle in this chain.
+func (p *Puppet) checkParents(start string, done map[string]bool) error {
+	var chain []string
+	for bone := start; bone != "" && !done[bone]; {
+		parent, ok := p.Bones[bone]
+		if !ok {
+			return fmt.Errorf("%s: %s has missing parent %s", p.ID, start, bone)
+		}
+		if _, seen := done[bone]; seen {
+			return fmt.Errorf("%s: bone cycle through %s", p.ID, bone)
+		}
+		done[bone] = false
+		chain = append(chain, bone)
+		bone = parent.On
+	}
+	for _, bone := range chain {
+		done[bone] = true
 	}
 	return nil
 }

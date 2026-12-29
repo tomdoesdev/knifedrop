@@ -41,7 +41,11 @@ func (c content) class(id ClassID) (Class, bool) {
 // Cards is every card that a class can offer you, in order. Without a class, there aren't any. The ones
 // that are only for tests come up only for classes that are too.
 func (id ClassID) Cards(cat *Catalog) []CardID {
-	return slices.DeleteFunc(every(cat.cards), func(card CardID) bool { return id == "" || cat.cards[card].Class != id })
+	c, _ := cat.class(id)
+	return slices.DeleteFunc(every(cat.cards), func(card CardID) bool {
+		k := cat.cards[card]
+		return id == "" || k.Class != id || k.debug && !c.debug
+	})
 }
 
 // Signs is what it always does, without words.
@@ -57,7 +61,7 @@ func (c Class) Signs(cat *Catalog) []Signs {
 func (in *interpreter) readClass(d *definition) Class {
 	d.need("text")
 	c := Class{ID: ClassID(d.id), Name: d.text("name"), Text: d.text("text"), Deck: ids[CardID](d.list("deck")), debug: d.debug}
-	for _, always := range d.tables("always", "always") {
+	if always := d.record("always"); always != nil {
 		a := in.passive(d, always, c.Name)
 		always.finish()
 		d.reject(a.parts == nil, "always does nothing")

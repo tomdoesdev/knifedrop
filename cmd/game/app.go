@@ -473,13 +473,18 @@ func (a *app) complain(err error) {
 func (a *app) complaint(p pen) {
 	const takes = 3200
 	since := a.now - a.troubled
-	if a.trouble == "" || since > takes {
-		return
+	message := a.trouble
+	if message == "" || since > takes {
+		if a.session == nil || !a.session.Unsaved() {
+			return
+		}
+		message = "Unsaved progress · retry in Settings"
+		since = 0
 	}
 	q := p.faded((takes - since) / 400)
-	w := min(1200, a.kit.width(label, 28, a.trouble)+80)
+	w := min(1200, a.kit.width(label, 28, message)+80)
 	q.notched(wide/2-w/2, 92, w, 58, 12, bone)
-	q.fitted(label, 28, wide/2, 121, w-60, ink, middle, a.trouble)
+	q.fitted(label, 28, wide/2, 121, w-60, ink, middle, message)
 }
 
 func (a *ui) path(name string) string { return filepath.Join(a.dir, name) }

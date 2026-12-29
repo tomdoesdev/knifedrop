@@ -19,6 +19,7 @@ type statusDraft struct {
 	Hidden         bool
 	Effects        []strength
 	Inline         bool      // derived from compiled hooks, never trusted on write
+	Paired         bool      // its name belongs to both entries and its strength is fixed
 	EffectsLocked  bool      // a calculated or ambiguous Lua table
 	Effect         string    `json:",omitempty"` // single-effect drafts before Studio's list editor
 	Strength       int       `json:",omitempty"`
@@ -26,18 +27,38 @@ type statusDraft struct {
 	Ends           sim.Until // preserve special endings written in Lua
 }
 
+// A shorthand status shares its name and revision with the outer effect.
+// Only its nested settings belong to the aura editor.
+func (b block) pairedAura() bool { return strings.HasPrefix(b.text, "effect") && b.value("aura") != "" }
+
+func (b block) auraSettings() (block, bool) {
+	if !b.pairedAura() {
+		return b, true
+	}
+	body := b.value("aura")
+	if !literalTable(b, "aura") {
+		return block{}, false
+	}
+	inner := again(table + body)
+	return inner, inner.plainKeys()
+}
+
 // Read the effective values, including defaults, so opening and resaving
 // a handwritten definition doesn't materialize its omitted fields.
 func auraEntry(cat *sim.Catalog, id string, b block) effectEntry {
 	a := sim.AuraID(id).Kind(cat)
 	status := &statusDraft{
-		ID: id, Tags: a.Tags(), Role: string(a.Role), Max: a.MaxStacks, Turns: a.Usual().Turns,
+		ID: id, Paired: b.pairedAura(), Tags: a.Tags(), Role: string(a.Role), Max: a.MaxStacks, Turns: a.Usual().Turns,
 		More: a.Reapplication(), Hidden: a.Hidden, Marker: a.Marker(), Ends: a.Usual().Until,
 	}
-	status.Effects, status.Inline, status.EffectsLocked = auraEffects(a, b)
+	settings, ok := b.auraSettings()
+	status.Effects, status.Inline, status.EffectsLocked = auraEffects(a, settings)
+	status.EffectsLocked = status.Paired || status.EffectsLocked
 	e := effectEntry{File: b.file, Lua: b.text, effectDraft: effectDraft{ID: "aura:" + id, Name: a.Name, Text: a.Text, Status: status}}
-	e.TagsLocked = !editableTags(b, status.Tags)
-	if _, err := roleIn(b.value("role")); err != nil {
+	e.TagsLocked = !ok || !editableTags(settings, status.Tags)
+	if !ok {
+		e.Locked = "These aura settings are computed in Lua."
+	} else if _, err := roleIn(settings.value("role")); err != nil {
 		e.Locked = "This role is computed in Lua."
 	}
 	return e
@@ -58,7 +79,7 @@ func (w effectWorkspace) planAura(req workshopRequest) (string, error) {
 		return "", err
 	}
 	b, ok := all[s.ID]
-	if !ok || b.text != req.Original {
+	if !ok || !sim.AuraID(s.ID).Known(w.catalog) || b.text != req.Original {
 		return "", errMoved
 	}
 	old := auraEntry(w.catalog, s.ID, b)
@@ -163,6 +184,9 @@ func (s statusDraft) write(name string, old effectEntry) (string, error) {
 	if err := s.validate(name, *old.Status); err != nil {
 		return "", err
 	}
+	if b := again(old.Lua); b.pairedAura() {
+		return s.writePaired(name, old, b)
+	}
 	text, err := s.patch(name, old)
 	if err != nil {
 		return "", err
@@ -172,6 +196,32 @@ func (s statusDraft) write(name string, old effectEntry) (string, error) {
 		return "", err
 	}
 	return patchAuraEffects(text, old.Status.Effects, s.Effects)
+}
+
+// Patch the two scopes separately so a change to aura tags or lifetime
+// cannot replace the effect's tags, hook or comments.
+func (s statusDraft) writePaired(name string, old effectEntry, b block) (string, error) {
+	settings, ok := b.auraSettings()
+	if !ok {
+		return "", errCode
+	}
+	text := b.text
+	if name != old.Name {
+		if !simpleFieldKey(b, "name") || unquoted(b.value("name")) != old.Name {
+			return "", errCode
+		}
+		text = set(text, "name", quote(name), "id", " ")
+	}
+	old.Lua = settings.text
+	body, err := s.patch(old.Name, old)
+	if err != nil {
+		return "", err
+	}
+	body, err = patchTags(body, old.Status.Tags, s.Tags)
+	if err != nil {
+		return "", err
+	}
+	return set(text, "aura", strings.TrimPrefix(body, table), "name", " "), nil
 }
 
 // Preserve omitted defaults and neighboring Lua exactly, including the

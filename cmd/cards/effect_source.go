@@ -31,38 +31,73 @@ type effectEntry struct {
 	effectDraft
 	File, Lua, Locked string
 	TagsLocked        bool
+	ConsumesOwnStacks bool
 	Uses              []string
 }
 
 var effectID = regexp.MustCompile("^[a-z][a-z0-9_]*$")
-var plainGain = regexp.MustCompile(`^\{\s*gain\(\s*"([a-z][a-z0-9_]*)"\s*,\s*n\s*,\s*([1-9][0-9]?)\s*\)\s*,?\s*\}$`)
-var plainAmount = regexp.MustCompile(`^\{\s*(block|recover|heal|draw|tire)\(\s*n\s*\)\s*,?\s*\}$`)
 
-// Simple hooks such as Hard to Hurt already have a compact, lossless Lua
-// representation. Recognize their shape without depending on a specific ID.
+// Parse the same action syntax as the list editor. Only a single strength
+// argument, with an optional aura and numeric duration, fits this rule.
+// Other settings stay in their native editor, including timed applications.
 func simpleRule(w sim.When, text string) (sim.Rule, bool) {
-	r := sim.Rule{When: w, Value: "strength", Times: 1, Divide: 1, Cap: 10000}
-	if m := plainGain.FindStringSubmatch(text); m != nil {
-		r.Do = "gain"
-		r.Aura = sim.AuraID(m[1])
-		r.Turns, _ = strconv.Atoi(m[2])
-	} else if m := plainAmount.FindStringSubmatch(text); m != nil {
-		r.Do = m[1]
-	} else {
+	list, err := deedsIn(text)
+	if err != nil || len(list) != 1 {
 		return sim.Rule{}, false
 	}
-	return r, r.Validate() == nil
+	a := list[0]
+	args := withoutOptions(a.Args)
+	if len(args) == len(a.Args) || a.Name == "apply" {
+		return sim.Rule{}, false
+	}
+	options := a.Args[len(args)].(map[string]any)
+	if len(options) != 1 || options["value"] != "strength" {
+		return sim.Rule{}, false
+	}
+	r := sim.Rule{When: w, Do: a.Name, Formula: sim.Formula{Value: "strength", Times: 1, Divide: 1, Cap: 10000}}
+	ok := ruleArguments(&r, args) && r.Validate() == nil
+	return r, ok
+}
+
+// Use the simulator's parameter schema to distinguish an amount from a
+// duration. A named ending (such as "hit") must remain a native action.
+func ruleArguments(r *sim.Rule, args []any) bool {
+	way := waysByName[r.Do]
+	for i, v := range args {
+		switch arg := way.param(i); {
+		case arg.Scale && v == 1.0:
+		case arg.Kind == "aura":
+			r.Aura = sim.AuraID(v.(string))
+		case arg.Kind == "term":
+			n, ok := v.(float64)
+			r.Turns = int(n)
+			return ok && n >= 1 && float64(r.Turns) == n
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func readEntry(cat *sim.Catalog, id string, b block) effectEntry {
 	e := effectEntry{File: b.file, Lua: b.text, effectDraft: effectDraft{ID: id, Name: unquoted(b.value("name")), Text: unquoted(b.value("text")), Once: b.value("once_a_turn") == "true"}}
 	e.Tags = sim.EffectID(id).Tags(cat)
 	e.TagsLocked = !editableTags(b, e.Tags)
+	if !b.plainKeys() || !literalFields(b, "name", "text", "once_a_turn", "bad", "adds", "only") {
+		e.Locked = "Computed or duplicate fields must be edited in Lua."
+		return e
+	}
+	return e.readBehavior(cat, b)
+}
+
+// Metadata and nested aura options survive either representation. A
+// second reaction always belongs in the ordered action editor.
+func (e effectEntry) readBehavior(cat *sim.Catalog, b block) effectEntry {
 	for _, f := range b.fields {
-		if slices.Contains([]string{"id", "name", "text", "once_a_turn", "after", "tags"}, f.key) {
+		if slices.Contains([]string{"id", "name", "text", "once_a_turn", "after", "tags", "aura"}, f.key) {
 			continue
 		}
-		r, ok := ruleFrom(cat, id, b, f.key)
+		r, ok := ruleFrom(cat, e.ID, b, f.key)
 		if !ok || e.Rule.When != "" || strings.Contains(b.value(f.key), "--") {
 			return e.readNative(b)
 		}
@@ -72,6 +107,11 @@ func readEntry(cat *sim.Catalog, id string, b block) effectEntry {
 		e.Locked = "This effect has no editable reaction."
 	}
 	return e
+}
+
+// A compiled value alone cannot distinguish a constant from an expression.
+func literalFields(b block, keys ...string) bool {
+	return !slices.ContainsFunc(keys, func(key string) bool { return !editableLiteral(b.value(key)) })
 }
 
 func (e effectEntry) readNative(b block) effectEntry {
@@ -108,12 +148,27 @@ func dataOnly(node ast.Expr) bool {
 	return false
 }
 
+// Only implicit list indices and unique literal keys can be rewritten
+// without hiding an earlier field or changing table construction order.
 func plainFields(v *ast.TableExpr) bool {
+	seen := map[string]bool{}
 	for _, f := range v.Fields {
-		if !dataOnly(f.Value) || f.Key != nil && !dataOnly(f.Key) {
+		if !dataOnly(f.Value) || !uniqueKey(seen, f.Key) {
 			return false
 		}
 	}
+	return true
+}
+
+func uniqueKey(seen map[string]bool, key ast.Expr) bool {
+	if key == nil {
+		return true
+	}
+	name, ok := key.(*ast.StringExpr)
+	if !ok || seen[name.Value] {
+		return false
+	}
+	seen[name.Value] = true
 	return true
 }
 
@@ -168,11 +223,14 @@ func (d effectDraft) validateResult(debug bool) error {
 
 // Keep a simple reaction in its native notation whenever it is equivalent.
 func simpleLua(r sim.Rule) string {
-	call := r.Do + "(n)"
-	if r.Do == "gain" {
-		call = fmt.Sprintf("gain(%s, n, %d)", quote(string(r.Aura)), r.Turns)
+	args := []string{"n"}
+	if r.Aura != "" {
+		args = []string{quote(string(r.Aura)), "n"}
+		if r.Turns > 0 {
+			args = append(args, strconv.Itoa(r.Turns))
+		}
 	}
-	text := "{ " + call + " }"
+	text := "{ " + actionCall(r.Do, args) + " }"
 	back, ok := simpleRule(r.When, text)
 	if ok && sameRule(r, back) {
 		return text
@@ -207,16 +265,25 @@ func ruleLua(r sim.Rule) string {
 	if r.Any {
 		parts = append(parts, "any = true")
 	}
-	if len(r.Conditions) > 0 {
+	switch len(r.Conditions) {
+	case 0:
+	case 1:
+		parts = append(parts, "check = "+comparisonLua(r.Conditions[0]))
+	default:
 		parts = append(parts, "conditions = "+conditionsLua(r.Conditions))
 	}
 	return "{ " + strings.Join(parts, ", ") + " }"
 }
 
+// Action options and rule tables share one comparison spelling.
+func comparisonLua(c sim.RuleCondition) string {
+	return fmt.Sprintf("{ value = %s, op = %s, number = %d }", quote(c.Value), quote(c.Op), c.Number)
+}
+
 func conditionsLua(conditions []sim.RuleCondition) string {
 	var all []string
 	for _, c := range conditions {
-		all = append(all, fmt.Sprintf("{ value = %s, op = %s, number = %d }", quote(c.Value), quote(c.Op), c.Number))
+		all = append(all, comparisonLua(c))
 	}
 	return "{ " + strings.Join(all, ", ") + " }"
 }
@@ -265,7 +332,9 @@ func (d effectDraft) metadata(was effectEntry) string {
 
 func changeRule(text string, old, r sim.Rule) string {
 	key, body := "rule", ruleLua(r)
-	if simple := simpleLua(r); simple != "" {
+	// A structured rule gates the player before spending its turn limit.
+	// Keep that gate when a later edit simplifies the calculation.
+	if simple := simpleLua(r); simple != "" && again(text).value("rule") == "" {
 		key, body = string(r.When), simple
 	}
 	prior := "rule"

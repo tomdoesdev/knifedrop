@@ -9,4 +9,4 @@
 {"walk":true}
 {"pick":"none"}
 {"walk":true}
-{"go":2,"expect":{"run":{"delve":{"round":2,"offer":0}}}}
+{"go":2,"expect":{"run":{"cards":["debug_hit","debug_sword"],"delve":{"round":2,"offer":0}}}}

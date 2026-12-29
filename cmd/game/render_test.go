@@ -40,7 +40,13 @@ func TestOnlyOpaquePanelsHideTheScene(t *testing.T) {
 	check.ErrorIf(t, a.covered(), "the deck is fading in")
 	a.now += panelFade
 	a.openMap()
+	if _, deck := a.top().(*deckPanel); !deck {
+		t.Fatal("missing map replaced the deck")
+	}
+	a.view.Row = &player.Row{}
+	a.openMap()
 	a.now += panelFade
+	a.view.Row = nil
 	check.ErrorIf(t, a.covered(), "there's no map to show")
 	a.view.Row = &player.Row{}
 	check.ErrorIf(t, !a.covered(), "the map covers the scene")

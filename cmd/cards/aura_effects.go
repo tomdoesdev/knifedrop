@@ -33,27 +33,6 @@ func auraEffects(a sim.Aura, b block) (list []strength, inline, locked bool) {
 	return list, inline, true
 }
 
-// A computed top-level key may also assign the field. Refuse to insert
-// a duplicate even if the compiled value happens to be an empty table.
-func simpleFieldKey(b block, key string) bool {
-	words := tokens(b.text)
-	if len(words) < 3 {
-		return false
-	}
-	inside := words[2 : len(words)-1]
-	count := 0
-	for len(inside) > 0 {
-		if b.text[inside[0].from] == '[' {
-			return false
-		}
-		if b.text[inside[0].from:inside[0].to] == key {
-			count++
-		}
-		inside = inside[fieldSize(b.text, inside):]
-	}
-	return count <= 1
-}
-
 type effectField struct {
 	strength
 	words []token // key, equals, strength and optional separator

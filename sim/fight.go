@@ -22,7 +22,8 @@ const (
 
 // These are for working out what a deck can do, without playing it.
 const (
-	CardsATurn = drawSize
+	CardsATurn   = drawSize
+	OpeningLimit = mostHeld // maximum first draw, even for all-Innate decks
 )
 
 type Outcome string
@@ -56,6 +57,8 @@ type fightState struct {
 	KeptBlock int     // block that doesn't. Damage only gets to it once the rest is gone
 	Enemies   []Enemy // only the living ones, in the order they act
 	Outcome   Outcome
+
+	temporaryExertion int // portion of Exertion that expires when the next turn starts
 
 	Exertion  int  // how many pips are full
 	Locked    int  // how many pips you can't use, from overexerting
@@ -109,6 +112,8 @@ type resolver struct {
 	attackContext
 	reactionContext
 	movedBefore int  // prefix of this turn's moves made by previous commands
+	defeated    bool // a defeat during this command survives an immediate replacement
+	discarded   bool // the cleanup this turn has already run
 	away        bool // enemy turn
 	stopping    bool // the action ends your turn
 	tooFar      bool // overexertion forces the turn to end
@@ -116,14 +121,15 @@ type resolver struct {
 }
 
 var (
-	ErrFightOver  = errors.New("the fight is over")
-	ErrNoCard     = errors.New("there's no card there")
-	ErrUnplayable = errors.New("that card can't be played")
-	ErrNoTarget   = errors.New("there's no enemy there")
-	ErrTooFar     = errors.New("you can't reach that rank with this")
-	ErrWinded     = errors.New("all of your exertion is locked, so you can only use an item or your ability, or end your turn")
-	ErrNotClear   = errors.New("that card doesn't need clearing")
-	ErrBadDiscard = errors.New("you can only discard other cards from your deck that you could play")
+	ErrFightOver   = errors.New("the fight is over")
+	ErrNoCard      = errors.New("there's no card there")
+	ErrUnplayable  = errors.New("that card can't be played")
+	ErrNoTarget    = errors.New("there's no enemy there")
+	ErrTooFar      = errors.New("you can't reach that rank with this")
+	ErrWrongTarget = errors.New("you can't use this on that enemy now")
+	ErrWinded      = errors.New("all of your exertion is locked, so you can only use an item or your ability, or end your turn")
+	ErrNotClear    = errors.New("that card doesn't need clearing")
+	ErrBadDiscard  = errors.New("you can only discard other cards from your deck that you could play")
 )
 
 // Setup is who you are, and what you bring.
@@ -169,7 +175,11 @@ func (f *Fight) openFight(o OpeningAuras) {
 	// sources contributed to one aura. Only report what happens afterwards.
 	before := len(f.events)
 	f.happens(You, onFightStart, moment{})
-	f.events = f.events[:before]
+	// Preserve the cause of a terminal opening. Ordinary starting grants
+	// are already described once in the opening log.
+	if f.Health > 0 && len(f.Enemies) > 0 {
+		f.events = f.events[:before]
+	}
 	f.logOpening()
 }
 
@@ -202,7 +212,7 @@ type Trial struct {
 
 func (t Trial) Fight(cat *Catalog, seed uint64, s Setup, enemies []Enemy) *Fight {
 	f, _ := openBattle(seed, newPerson(cat, s), enemies, t.Opening, t.Exertion, t.Trace)
-	if t.Grant != "" {
+	if t.Grant != "" && f.Outcome == Ongoing {
 		who := Subject(You)
 		if t.EnemyHolder && len(f.Enemies) > 0 {
 			who = f.Enemies[0].num
@@ -354,15 +364,15 @@ func (f *Fight) resolve(c Command, preview func()) []Event {
 
 // playCommand includes the cost of the action and any exhaustion it caused.
 func (f *Fight) playCommand(c Command) (rest, bool) {
-	enemies := len(f.Enemies)
 	fightCommands[c.Kind].do(f, c)
 	f.playResult = nil // a forced turn belongs to a different action
-	if f.Outcome != Ongoing || !f.ending() {
+	// Clears and chain rewards can be lethal even after the card settled.
+	if f.Outcome != Ongoing || f.settle() || !f.ending() {
 		return rest{}, false
 	}
 	left := f.resting() // Count unplayed cards before changing Winded.
 	if f.tooFar {
-		f.tireOut(len(f.Enemies) < enemies)
+		f.tireOut(f.defeated)
 	} else {
 		f.Winded = false
 	}
@@ -383,6 +393,18 @@ func (f *Fight) Check(c Command) error {
 	return fmt.Errorf("unknown command %d", c.Kind)
 }
 
+// A condition, delivery or placed card can decide the fight before
+// handing control back. Never draw or run the next phase after that.
+func (f *Fight) advanceAurasAndCards() bool {
+	for _, step := range []func(){f.aurasPass, f.deliver, f.placedAct} {
+		step()
+		if f.Outcome != Ongoing {
+			return true
+		}
+	}
+	return false
+}
+
 func (f *Fight) startTurn(opening *OpeningAuras) {
 	defer f.leave(f.enter(StartingTurn))
 	f.Round++
@@ -393,18 +415,18 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.wasHurt, f.once, f.stopping, f.tooFar = false, nil, false, false
 	f.UsedItem, f.UsedAbility, f.moved, f.movedBefore = false, false, nil, 0
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
+	f.expireTemporaryExertion()
 	f.blockFades()
 	f.getUp()
-	// Any start-of-turn effect can end the fight before you draw.
-	for _, step := range []func(){f.aurasPass, f.deliver, f.placedAct} {
-		step()
-		if f.Outcome != Ongoing {
-			return
-		}
+	if f.advanceAurasAndCards() {
+		return
 	}
 	f.away = false
 	if opening != nil {
 		f.openFight(*opening)
+		if f.settle() {
+			return
+		}
 	}
 	if f.Winded {
 		f.enemiesChoose()
@@ -521,21 +543,34 @@ func (f *Fight) enemiesAct(left rest) {
 	f.stillHolding()
 	f.endChains()
 	f.discardHand()
+	f.discarded = true
+	if f.settle() {
+		return
+	}
 
+	if f.resolveEnemyMoves() {
+		return
+	}
+	if !f.wasHurt {
+		f.happens(You, onUnhurt, moment{})
+	}
+	if !f.settle() {
+		f.startTurn(nil)
+	}
+}
+
+func (f *Fight) resolveEnemyMoves() bool {
 	f.noteIdle()
 	for _, e := range f.inOrder() { // an aura could kill one of them on the way
 		if i := f.enemyNumbered(e.num); i >= 0 {
 			f.enemyActs(&f.Enemies[i])
 		}
 		if f.settle() {
-			return
+			return true
 		}
 	}
 	f.allRecover()
-	if !f.wasHurt {
-		f.happens(You, onUnhurt, moment{})
-	}
-	f.startTurn(nil)
+	return false
 }
 
 // settle ends the fight if anything has decided it, and says whether it's over.

@@ -23,6 +23,16 @@ aura {
   effects = { helpless = true },
 }
 
+-- An interrupt cuts off something they do for the others, and leaves their own turn alone. For now that's only guarding,
+-- which is what a taunt does. To make it stop something else, add that moment to this effect.
+effect {
+  id = "cut_off", name = "Cut Off", bad = true,
+  text = "it loses any guard it’s holding, and can’t guard anyone",
+  before_guard = { stop() },
+  signs = { "no others > block" },
+}
+aura { id = "interrupted", name = "Interrupted", lasts = 1, effects = { cut_off = true } }
+
 -- Reapplying extends the time left. Stability prevents this status.
 effect {
   id = "pinned", name = "Immobilized", bad = true,

@@ -8,10 +8,32 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
+// matchingAura expands just the association. The normal aura pass still
+// handles ordering, hidden grants, references and collisions. Copy options
+// because Lua may reuse the same settings table for several effects.
+func (d *definition) matchingAura() *definition {
+	fields := d.L.NewTable()
+	d.each("aura", func(k, v lua.LValue) {
+		switch k.String() {
+		case "max_stacks", "lasts", "ends", "more", "hidden", "bad", "role", "tags":
+			fields.RawSet(k, v)
+		default:
+			d.fail("aura cannot set %q here, use a separate aura for custom effects", k)
+		}
+	})
+	id := d.fields.RawGetString("id")
+	effects := d.L.NewTable()
+	effects.RawSetString(id.String(), lua.LNumber(1))
+	fields.RawSetString("effects", effects)
+	fields.RawSetString("id", id)
+	fields.RawSetString("name", d.fields.RawGetString("name"))
+	return &definition{L: d.L, fields: fields, read: map[string]lua.LValueType{}, kind: "aura", where: d.where, debug: d.debug}
+}
+
 // readEffect reads one thing an aura can do. Its numbers come from the aura.
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
-	e := Effect{definitionTags: d.readTags(), ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
+	e := Effect{debug: d.debug, consumesOwnStacks: d.flag("consumes_own_stacks"), definitionTags: d.readTags(), ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
 		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), lightsUp: in.yesOrNo(d, "lights_up"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d),
 		keepsUp: AuraID(d.text("keeps_up")), howMuch: in.howMuch(d, "how_much"), rewords: readRewordings(d)}
 	d.reject(d.has("adds") && !slices.Contains(stats, e.adds), "there's nothing called %q to add to", e.adds)
@@ -119,7 +141,7 @@ func (in *interpreter) readAura(d *definition) Aura {
 // passive registers an optional aura under its owner's ID. An owner
 // without any effects (e.g. a keyword-only fragment) needs no aura.
 func (in *interpreter) passive(d, effects *definition, name string) Aura {
-	a := Aura{ID: AuraID(d.id), Name: name, MaxStacks: 1, private: d.kind != "adventurer"}
+	a := Aura{ID: AuraID(d.id), Name: name, MaxStacks: 1, Passive: true, private: d.kind != "adventurer"}
 	in.readParts(effects, &a)
 	if a.parts == nil {
 		return a
@@ -142,6 +164,9 @@ func (in *interpreter) readParts(d *definition, a *Aura) {
 	strengths := in.readStrengths(d)
 	a.parts = collect(in.effects, func(e Effect) (part, bool) {
 		n := strengths[e.ID]
+		// A script that spends stacks by source ID cannot safely be scaled
+		// or share a lifetime with another effect.
+		d.reject(e.consumesOwnStacks && n > 0 && (a.Passive || string(a.ID) != string(e.ID) || n != 1 || len(strengths) != 1), "%s spends its own stacks and must be the only effect on its matching aura at strength 1", e.ID)
 		return part{e, n}, n > 0
 	})
 	own := in.readHooks(d)
@@ -268,6 +293,9 @@ func (in *interpreter) howMuch(d *definition, field string) question[int] {
 	case *lua.LNilType:
 		return nil
 	case *lua.LFunction:
+		if field == string(beforeCost) { // less than 0 makes the card cost more
+			return readQuestion(in, d, field, "a whole number", whole)
+		}
 		return readQuestion(in, d, field, "a whole number, 0 or more", func(v lua.LValue) (int, bool) { n, ok := whole(v); return n, ok && n >= 0 })
 	}
 	d.read[field] = v.Type()

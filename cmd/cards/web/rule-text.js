@@ -10,7 +10,7 @@ const labels = {
   before_dodge: "Damage dodged per exertion", before_dodge_room: "Dodge budget for the turn", before_dodge_cost: "Dodge cost limit per attack",
   before_shift: "Move a placed card", before_absorb: "Recover exertion by absorbing a strike",
   before_hurt: "Prevent incoming hit", before_hurting: "Make enemy miss", before_act: "Stop enemy clock",
-  before_step: "Stop enemy step", before_moved: "Prevent displacement", before_reeling: "Prevent reeling",
+  before_step: "Stop enemy step", before_moved: "Prevent displacement", before_guard: "Stop enemy guarding others", before_reeling: "Prevent reeling",
   before_lock: "Prevent locked exertion", before_again: "Replace overexertion repeat",
   before_waiting: "Skip strike delay", before_fade: "Keep block", before_trampled: "Prevent trampling",
   before_attack: "Calculate attack damage", before_scale: "Add a percentage to attack damage", on_guarded: "Block or Protection stops damage", on_moved: "A card moves an enemy", before_blow: "Calculate a hit", before_cost: "Calculate card cost",

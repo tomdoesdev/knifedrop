@@ -36,11 +36,12 @@ func shippedDefinitions(t *testing.T) []*definition {
 var contentFacts = map[string][]string{
 	"placeholder": {"times", "divide", "add", "minimum", "cap", "round_up", "reveal"},
 	"adventurer":  {"slots", "recovery"},
+	"ability":     {"charges", "targeted"},
 	"aura":        {"bad", "hidden", "lasts", "max_stacks"},
-	"card":        {"cost", "targeted"},
+	"card":        {"cost", "targeted", "suits"},
 	"chain":       {"consecutive"},
 	"delve_stop":  {"quiet", "picks"}, // where it is, and how many of its offers you can take
-	"effect":      {"bad", "once_a_turn", "marker"},
+	"effect":      {"bad", "once_a_turn", "marker", "consumes_own_stacks"},
 	"enemy":       {"fixed_start", "health", "worth"},
 	"item":        {"cost", "charges", "targeted"},
 }
@@ -48,8 +49,27 @@ var contentFacts = map[string][]string{
 func TestContentUsesHooks(t *testing.T) {
 	for _, d := range shippedDefinitions(t) {
 		checkFacts(t, d)
+		checkScriptRoles(t, d.where, d.fields, map[*lua.LTable]bool{})
 		check.ErrorIf(t, d.kind == "effect" && d.flag("marker"), "%s: describe shipping effects with hooks instead of markers", d.where)
 	}
+}
+
+// New shipped scripts must choose their role, including starred item
+// activations. Keep sign inference available to older external libraries.
+func checkScriptRoles(t *testing.T, where string, fields *lua.LTable, seen map[*lua.LTable]bool) {
+	t.Helper()
+	if seen[fields] {
+		return
+	}
+	seen[fields] = true
+	if fields.RawGetString(onUse).Type() == lua.LTFunction {
+		check.ErrorIf(t, fields.RawGetString("role").String() == "" || fields.RawGetString("role") == lua.LNil, "%s: give scripted on_use an explicit role", where)
+	}
+	fields.ForEach(func(_, v lua.LValue) {
+		if child, ok := v.(*lua.LTable); ok {
+			checkScriptRoles(t, where, child, seen)
+		}
+	})
 }
 
 // Inspect the reader's requested types as well as the authored data. Even

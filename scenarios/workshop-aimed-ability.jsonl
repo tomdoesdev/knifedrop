@@ -1,8 +1,8 @@
 {"note":"You can use an ability once a turn, even if it has two charges. Only the selected enemy takes both hits and the delay."}
-{"setup":{"seed":4,"adventurer":"debug_marksman","class":"debug_workshop","health":50,"hand":["debug_tap","debug_pause"],"enemies":[{"id":"debug_target","at":"r1"},{"id":"debug_target","at":"r2"}]}}
-{"ability":true,"at":"r2","expect":{"ability":false,"enemies":[{"at":"r1","health":100},{"at":"r2","health":96,"in":3}]}}
-{"ability":true,"at":"r1","fails":"already used your ability this turn"}
-{"end":true}
-{"ability":true,"at":"r1","expect":{"enemies":[{"at":"r1","health":96},{"at":"r2","health":96}]}}
-{"end":true}
-{"ability":true,"at":"r2","fails":"already used your ability"}
+{"setup":{"seed":4,"adventurer":"debug_marksman","class":"debug_workshop","health":50,"hand":["debug_tap","debug_pause"],"enemies":[{"id":"debug_target","at":"r1"},{"id":"debug_target","at":"r2"}]},"expect":{"ability_left":2}}
+{"ability":true,"at":"r2","expect":{"ability":false,"enemies":[{"at":"r1","health":100},{"at":"r2","health":96,"in":3}],"ability_left":1}}
+{"ability":true,"at":"r1","fails":"already used your ability this turn","expect":{"ability_left":1,"quiet":true}}
+{"end":true,"expect":{"ability_left":1}}
+{"ability":true,"at":"r1","expect":{"enemies":[{"at":"r1","health":96},{"at":"r2","health":96}],"ability_left":0}}
+{"end":true,"expect":{"ability_left":0}}
+{"ability":true,"at":"r2","fails":"already used your ability","expect":{"ability_left":0,"quiet":true}}

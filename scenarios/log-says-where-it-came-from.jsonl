@@ -1,6 +1,6 @@
 {"note":"The log says what caused each thing, in two halves: what happened to you, and what you did. Damage from an aura says who gave it out. If there are two the same, it says which one."}
 {"setup":{"seed":1,"health":50,"hand":["debug_chain_hit","debug_block"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1},{"id":"debug_cutthroat","at":"r2"},{"id":"debug_skeleton","at":"r3","step":1}],"equipped":["debug_gauntlet"]}}
-{"expect":{"log":{}}}
+{"expect":{"log":{"to_you":["You start with Debug Kindled (Debug Gauntlet).","You start with Fierce (Debug Gauntlet)."],"by_you":[]}}}
 {"play":"debug_fire"}
 {"play":"debug_chain_hit","at":"r1"}
 {"play":"debug_block","expect":{"log":{"to_you":["You gain 4 block from Debug Block."],"by_you":["The Debug Skeleton in rank 1 gets Burning 2 from Debug Fire.","The Debug Cutthroat gets Burning 2 from Debug Fire.","The Debug Skeleton in rank 1 takes 5 damage from Debug Chain Hit (4, +1 Fierce)."]}}}

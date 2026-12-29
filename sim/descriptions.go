@@ -43,6 +43,11 @@ func (in *interpreter) readDescription(d *definition, c *CardKind) {
 	d.reject(d.has("critical") && len(c.Range) == 0, "critical needs range and in_range")
 	if d.has("description") {
 		c.Description = in.caption(d, "description", c)
+		// The compiled spans include spoken units and image alternatives.
+		// Keep an authored short version when the two surfaces differ.
+		if c.Negative() && !d.has("text") {
+			c.Text = c.Description.String()
+		}
 	}
 }
 
@@ -153,7 +158,7 @@ func (in *content) dodgeCost(c *CardKind) int {
 		if !s.Coin {
 			continue
 		}
-		if cost := in.auras[AuraID(s.Means)].strengthOf(beforeDodgeCost); cost > 0 {
+		if cost := in.auras[AuraID(s.Means)].strengthOf(beforeDodgeCost, youHave); cost > 0 {
 			return cost
 		}
 	}
@@ -286,6 +291,7 @@ func (words Description) modified(first, later int, each func(base, bonus int, t
 		if words[i].hits > 0 {
 			base, kind := words[i].base, words[i].kind
 			words[i].damage(each(base, first, kind)-base, each(base, later, kind)-base)
+			first = later
 		}
 		if words[i].timing && immediate {
 			words[i].Text = "now"

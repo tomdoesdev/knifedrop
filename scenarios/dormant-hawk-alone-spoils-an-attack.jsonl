@@ -1,0 +1,6 @@
+{"note": "With no other hex to spread, the Hawk still makes the next attack weaker. Then it comes home."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_send_hawk"], "enemies": [{"id": "debug_tough_brute", "at": "r1"}]}}
+{"play": "debug_send_hawk", "expect": {"auras": {"debug_dormant": 1, "debug_bear": 1, "protection": 1, "debug_wolf": 1, "fierce": 1}, "enemies": [{"id": "debug_tough_brute", "at": "r1", "auras": {"debug_sent_hawk": 1, "debug_hawk_inside": 1}}], "coming": [0, 0, 12, 0]}}
+{"end": true}
+{"end": true}
+{"end": true, "expect": {"health": 38, "auras": {"debug_dormant": 1, "debug_bear": 1, "protection": 1, "debug_wolf": 1, "fierce": 1, "debug_hawk": 1, "alacrity": 1}}}

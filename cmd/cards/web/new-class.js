@@ -3,6 +3,7 @@
 import { deckCard } from "./decks.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
+import { sure } from "./question.js";
 
 const suggestions = [
   ["Guard", "block", 2, "gain 2 block"],
@@ -81,9 +82,9 @@ export function starterDeck(state, deck, change, openCard) {
       })),
     ],
     "",
-    (id) => {
+    async (id) => {
       if (!id) return;
-      if (!deck.length || confirm("Replace this draft’s starting cards with a copy of " + sources[id].name + "?")) {
+      if (!deck.length || (await sure("Replace the starting cards?", "They’ll become a copy of " + sources[id].name + ".", "Replace cards"))) {
         update([...sources[id].cards]);
       } else change(() => {});
     }

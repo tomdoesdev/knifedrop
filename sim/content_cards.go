@@ -27,7 +27,7 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 		in.readNegative(d, &c)
 		return c
 	}
-	c.suits = in.callback(d, "suits")
+	c.suits = in.memoryWeight(d)
 	c.onPlay, deeds = in.readHook(d, momentKind{when: onPlay, nobody: true}, aPlay)
 	c.Loud = slices.ContainsFunc(deeds, func(do Deed) bool { return do.kind().noisy })
 	c.onWait, _ = in.readHook(d, momentKind{when: onWait, nobody: true}, aHeld)
@@ -50,15 +50,35 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 	return c
 }
 
+// memoryWeight keeps a declared zero distinct from a missing source.
+// Only dynamic weights enter Lua. Preserve the old numeric conversion for
+// callbacks, including ignoring a nonnumeric answer.
+func (in *interpreter) memoryWeight(d *definition) func(*Person) int {
+	if !d.has("suits") {
+		return nil
+	}
+	if d.fields.RawGetString("suits").Type() == lua.LTFunction {
+		ask := in.callback(d, "suits")
+		return func(p *Person) int {
+			n, _ := ask(p).(lua.LNumber)
+			return int(n)
+		}
+	}
+	n := d.number("suits", 0)
+	return func(*Person) int { return n }
+}
+
 // readNegative reads how a card gets in your way, and what clears it, if anything does.
 func (in *interpreter) readNegative(d *definition, c *CardKind) {
-	d.need("text")
+	if !d.has("description") {
+		d.need("text")
+	}
 	c.Text, c.stuck, c.beforeBreath = d.text("text"), !d.has("clear"), in.howMuch(d, string(beforeBreath))
 	c.Keywords = inOrder(append(c.Keywords, Unplayable))
 	var deeds []Deed
 	c.onClear, _ = in.readHook(d, momentKind{when: onClear, nobody: true}, aCard)
 	c.onWait, deeds = in.readHook(d, momentKind{when: onWait, nobody: true}, aHeld)
-	for _, clear := range d.tables("clear", "clear") {
+	if clear := d.record("clear"); clear != nil {
 		c.clearCards, c.clearAttacks = clear.number("cards", 1), clear.number("attacks", 1)
 		ways := min(c.clearCards, 1) + min(c.clearAttacks, 1)
 		if clear.finish(); ways != 1 {
@@ -83,7 +103,7 @@ func (c CardKind) inTheWay() []Signs {
 
 // readChoices reads a card that does one of several things.
 func readChoices(d *definition, c *CardKind) {
-	for _, choose := range d.tables("choose", "choose") {
+	if choose := d.record("choose"); choose != nil {
 		c.Choose = Choices{Find: choose.number("find", 1), Heal: choose.number("heal", 1)}
 		choose.finish()
 	}
@@ -113,13 +133,16 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	defer func() {
 		in.sayZone(d, near, c)
 		readOnlyRanks(d, c)
+		in.readCanTarget(d, c)
 	}()
 	if _, ok := d.fields.RawGetString(onUse).(*lua.LFunction); ok {
 		d.need("text")
 		u := use{script: in.script(d, onUse, acts), near: near}
 		c.Text, c.Targeted, c.Play, c.Signs = d.text("text"), d.flag("targeted"), u.happen, d.signsIn("signs").at(0)
 		c.Acts = actsIn(c.Signs)
-		c.hits = shows(c.Signs, SignDamaging) // a script can't be looked into, but its signs can
+		// A declared role is authoritative even when the artwork changes.
+		// Older scripts used a damage sign to choose the attack frame.
+		c.hits = c.Role.includes(Offensive) || c.Role == "" && shows(c.Signs, SignDamaging)
 		return
 	}
 	d.reject(!d.has(onUse), "does nothing")
@@ -155,7 +178,7 @@ func (in *interpreter) sortOut(u use, c *CardKind) {
 	// what makes a guarded manoeuvre defensive.
 	c.guards = u.any(func(do Deed) bool {
 		a := in.auras[do.Aura]
-		return do.kind().guards || a.answers(beforeDodgeCost) || c.swaps && do.Do == "gain" && a.adds(DamageStopped) > 0
+		return do.kind().guards || a.strengthOf(beforeDodgeCost, youHave) > 0 || c.swaps && do.Do == "gain" && a.addsFor(DamageStopped, youHave) > 0
 	})
 	c.passes = u.any(func(do Deed) bool { return do.kind().passes })
 	c.timed = u.any(func(do Deed) bool { return do.timed(&in.content) })

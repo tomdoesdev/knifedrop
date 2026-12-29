@@ -77,7 +77,13 @@ func (l Line) check() error {
 	case l.Fails != "" && !l.IsCommand():
 		return errors.New(`"fails" only goes with a command`)
 	}
-	return l.checkArguments()
+	if err := l.checkArguments(); err != nil {
+		return err
+	}
+	if l.Expect != nil {
+		return l.Expect.validate()
+	}
+	return nil
 }
 
 // checkArguments rejects modifiers that would otherwise be silently ignored.
@@ -295,7 +301,7 @@ func (l Line) aim(f *sim.Fight, kind sim.CommandKind, card sim.Card) (sim.Comman
 		c.Target = *l.At
 	case targeted(f, card, kind) && c.Way != sim.Absorb && len(f.Enemies) > 1:
 		return c, fmt.Errorf(`%s needs a target, such as "at":"r1"`, card.ID)
-	case len(f.Enemies) == 1:
+	case len(f.Enemies) == 1 && targeted(f, card, kind) && c.Way != sim.Absorb:
 		c.Target = f.Enemies[0].At
 	}
 	return c, nil

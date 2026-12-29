@@ -85,7 +85,7 @@ func TestTaggedSubjectsAndVisibility(t *testing.T) {
 
 func checkTagCaption(t *testing.T, f *Fight) {
 	t.Helper()
-	p := Placeholder{Value: "effect_tag_strength:all:frost"}
+	p := Placeholder{Formula: Formula{Value: "effect_tag_strength:all:frost"}}
 	if p.read(f, moment{}) != 0 {
 		t.Fatal("implicit caption exposed a hidden grant")
 	}
@@ -111,7 +111,7 @@ func checkTaggedLine(t *testing.T, f *Fight) {
 
 func TestTagScriptQueries(t *testing.T) {
 	cat := withContent(t, taggedContent+`
-    card { id="debug_tag_script",name="Tagged script",cost=0,text="Test",on_use=function(game,target)
+    card { id="debug_tag_script",name="Tagged script",targeted=true,cost=0,text="Test",on_use=function(game,target)
       if game:aura_tagged("debug_ward","shell") and not game:aura_tagged("debug_ward","frost")
         and game:effect_tagged("debug_ward","frost") and game:has_aura_tag(game.you,"primed")
         and game:has_effect_tag(target,"armed") then

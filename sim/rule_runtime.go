@@ -265,12 +265,12 @@ func (f *Fight) roleValue(c Card, role CombatRole, key string) int {
 }
 
 // Show the actual comparison for action lists and whole-effect checks alike.
-func (c RuleCondition) matches(f *Fight, m moment, r Rule) bool {
+func (c RuleCondition) matches(f *Fight, m moment, when When) bool {
 	n := f.ruleValue(c.Value, m)
 	compare := comparisons[c.Op]
 	ok := compare != nil && compare(n, c.Number)
 	if f.trace != nil {
-		f.explain(m, r.When, "condition", "%s", c.explanation(f.Catalog, n, ok))
+		f.explain(m, when, "condition", "%s", c.explanation(f.Catalog, n, ok))
 	}
 	return ok
 }
@@ -316,7 +316,7 @@ func (r Rule) matches(f *Fight, who Subject, m moment) bool {
 		return false
 	}
 	for _, c := range r.Conditions {
-		ok := c.matches(f, m, r)
+		ok := c.matches(f, m, r.When)
 		if ok == r.Any {
 			return ok
 		}
@@ -324,25 +324,8 @@ func (r Rule) matches(f *Fight, who Subject, m moment) bool {
 	return len(r.Conditions) == 0 || !r.Any
 }
 
-// A value beyond this bound already reaches the maximum possible cap
-// even at the largest divisor and negative offset. Bound before multiplying.
-func amountInput(n int) int { return min(20000000, max(0, n)) }
-
 func (r Rule) amount(f *Fight, m moment) int {
-	n := amountInput(f.ruleValue(r.Value, m))
-	result := r.calculate(n)
-	f.explain(m, r.When, "amount", "%s (%d) × %d ÷ %d, offset %+d, range %d–%d → %d %s", r.Value, n, r.Times, r.Divide, r.Add, r.Minimum, r.Cap, result, r.Do)
-	return result
-}
-
-// Display formulas use the same rounding and limits without logging
-// a gameplay calculation or invoking any effect hooks.
-func (r Rule) calculate(n int) int {
-	q := int64(n) * int64(r.Times)
-	if r.RoundUp {
-		q += int64(r.Divide - 1)
-	}
-	return int(max(int64(r.Minimum), min(int64(r.Cap), q/int64(r.Divide)+int64(r.Add))))
+	return r.Formula.resolve(f, m, r.When, r.Do)
 }
 
 func (r Rule) modify(f *Fight, _ Subject, m moment) int {

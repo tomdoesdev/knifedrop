@@ -235,7 +235,11 @@ func blowsOf(what string) symbols {
 // coin is for a deed that gives out an aura.
 func coin(on holder) symbols {
 	return func(s signing, d Deed) []Signs {
-		coin := s.auras[d.Aura].Sign(max(1, s.amount(d.Amount)), d.Term)
+		n := s.amount(d.Amount)
+		if d.Amount.Formula != nil {
+			n = d.Amount.Formula.Times // for each of whatever it counts, which is what the words say too
+		}
+		coin := s.auras[d.Aura].Sign(max(1, n), d.Term)
 		coin.On = on
 		return []Signs{{coin}}
 	}
@@ -311,6 +315,21 @@ func (w *signWriter) add(line Signs, joins bool) {
 		w.lines = append(w.lines, line)
 	}
 	w.open = joins
+}
+
+// mostLines is as many as fit on a card.
+const mostLines = 3
+
+// fitted puts coins that are next to each other on the same line, if there are more lines than fit.
+func fitted(lines []Signs) []Signs {
+	if len(lines) <= mostLines {
+		return lines
+	}
+	var w signWriter
+	for _, line := range lines {
+		w.add(line, line.hasCoin())
+	}
+	return w.lines
 }
 
 func (line Signs) hasCoin() bool {

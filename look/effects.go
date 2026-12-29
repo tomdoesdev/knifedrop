@@ -38,6 +38,7 @@ type Effect struct {
 	Skin    bool     `json:"skin"`    // it's on their own picture, so it never goes past their edge
 	Hovers  Hover    `json:"hovers"`  // where its picture floats, if it lasts. It's a halo if this is left out
 	Colours []string `json:"colours"` // for a picture that hovers, its colour for each stack. After the last, it stays the same
+	Crosses float64  `json:"crosses"` // how long that picture takes to come from whoever's just lost it. It appears by itself if this is left out
 	Link    Link     `json:"link"`
 	Full    int      `json:"full"` // for one that lasts, how many stacks of an aura it takes to look its strongest
 }
@@ -143,7 +144,7 @@ func (e Effect) checkPicture() error {
 }
 
 func (e Effect) checkHovers() error {
-	if e.Hovers == "" && len(e.Colours) == 0 {
+	if e.Hovers == "" && len(e.Colours) == 0 && e.Crosses == 0 {
 		return nil
 	}
 	if !slices.Contains([]Hover{HoversHigh, HoversMiddle, HoversLow, HoversOver}, e.Hovers) {

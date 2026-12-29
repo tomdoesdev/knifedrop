@@ -89,3 +89,17 @@ func TestAuraRoles(t *testing.T) {
 	}
 	check.FatalIf(t, f.forecastLosses(made("debug_test_ward")[0], 1)[1] != 4, "missing aura role in the damage calculation")
 }
+
+// Explicit script roles must survive an art-only edit in either direction.
+// Older scripts still use the damage sign for their frame.
+func TestScriptArtworkAndRole(t *testing.T) {
+	for _, role := range []CombatRole{Neutral, Offensive, Defensive, Both, ""} {
+		for _, icon := range []string{"damage", "block"} {
+			cat, err := loadDebug(`card{id="x",name="X",cost=1,targeted=true,role="` + string(role) + `",signs={"` + icon + `"},text="?",on_use=function() end}`)
+			check.NoError(t, err)
+			k := cat.cards["x"]
+			want := role.includes(Offensive) || role == "" && icon == "damage"
+			check.ErrorIf(t, k.hits != want || (k.Shape() == Attack) != want || k.attack() != (role == "" || role.includes(Offensive)), "%s %s: %s", role, icon, k.Shape())
+		}
+	}
+}

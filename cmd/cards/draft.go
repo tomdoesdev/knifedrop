@@ -45,7 +45,7 @@ func (b block) mainField() string {
 func (b block) draft() (draft, error) {
 	first, err := details{Keywords: []sim.Keyword{}}.read(b, b.mainField())
 	d := draft{ID: unquoted(b.value("id")), Name: unquoted(b.value("name")), details: first}
-	if err != nil {
+	if err != nil || !literalFields(b, "name") {
 		return d, errors.New("some of this card is written as code, so you can only change it in its file")
 	}
 	if d.Does == nil {
@@ -180,7 +180,12 @@ func (d deed) lua() (string, error) {
 		}
 		all = append(all, v)
 	}
-	return d.Name + "(" + strings.Join(all, ", ") + ")", nil
+	return actionCall(d.Name, all), nil
+}
+
+// Both compact strength hooks and ordinary lists use positional Lua calls.
+func actionCall(name string, args []string) string {
+	return name + "(" + strings.Join(args, ", ") + ")"
 }
 
 // Omit blank trailing fields. A duration or damage type after a blank
@@ -207,7 +212,14 @@ func expression(text string) (ast.Expr, error) {
 	if err != nil {
 		return nil, err
 	}
-	return chunk[0].(*ast.ReturnStmt).Exprs[0], nil
+	if len(chunk) != 1 {
+		return nil, errCode
+	}
+	stmt, ok := chunk[0].(*ast.ReturnStmt)
+	if !ok || len(stmt.Exprs) != 1 {
+		return nil, errCode
+	}
+	return stmt.Exprs[0], nil
 }
 
 func unquoted(text string) string {
@@ -284,6 +296,10 @@ func keywordsIn(text string) ([]sim.Keyword, error) {
 }
 
 func deedsIn(text string) ([]deed, error) {
+	// Regenerating a list would erase comments between calls.
+	if strings.Contains(text, "--") {
+		return nil, errCode
+	}
 	items, err := itemsIn(text)
 	var all []deed
 	for _, item := range items {

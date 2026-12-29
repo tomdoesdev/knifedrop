@@ -42,7 +42,11 @@ func (id FragmentID) Known(cat *Catalog) bool { _, ok := cat.fragments[id]; retu
 func (id ClassID) Fragments(cat *Catalog) []FragmentID { return cat.fragmentsOf(id) }
 
 func (c content) fragmentsOf(id ClassID) []FragmentID {
-	return slices.DeleteFunc(every(c.fragments), func(f FragmentID) bool { return c.fragments[f].Class != id })
+	class, _ := c.class(id)
+	return slices.DeleteFunc(every(c.fragments), func(f FragmentID) bool {
+		k := c.fragments[f]
+		return k.Class != id || k.debug && !class.debug
+	})
 }
 
 // readFragment reads a memory fragment. It's written like an aura, but only for moments that can come

@@ -196,9 +196,8 @@ effect {
   signs = { "bad_card > n damage" },
 }
 
-aura { id = "debug_all_in", name = "Debug All in", max_stacks = 1, effects = { debug_all_in = true } }
 effect {
-  id = "debug_all_in", name = "Debug All in",
+  id = "debug_all_in", name = "Debug All in", aura = { max_stacks = 1 },
   text = "when an attack overexerts you, it happens again to every enemy",
   before_again = { stop(), at_everyone() },
   signs = { "overexert > others damage" },
@@ -457,6 +456,19 @@ effect {
 }
 aura { id = "taunting", name = "Taunting", effects = { sheltering = 75 } }
 
+-- An interrupt stops someone from guarding or taunting. Unlike Stun, it leaves their turn and their attack alone.
+effect {
+  id = "debug_cut_off", name = "Cut Off", bad = true, text = "it can't guard anyone", signs = { "no others > block" },
+  before_guard = { stop() },
+}
+aura { id = "debug_interrupted", name = "Debug Interrupted", lasts = 1, effects = { debug_cut_off = true } }
+card {
+  id = "debug_interrupt", name = "Debug Interrupt", cost = 1, on_use = { damage(1), apply("debug_interrupted") },
+}
+card {
+  id = "debug_interrupt_all", name = "Debug Interrupt All", cost = 1, on_use = { apply_all("debug_interrupted"), damage(8) },
+}
+
 -- How tough a fight is. The debug dungeon called debug_uneven gives these out.
 effect { id = "debug_hardy", name = "Debug Hardy", text = "{n}% more health", only = "them", adds = "max_health_gained" }
 effect { id = "debug_sickly", name = "Debug Sickly", bad = true, text = "{n}% less health", only = "them", adds = "max_health_lost" }
@@ -471,3 +483,10 @@ aura { id = "debug_boss", name = "Debug Boss", effects = { debug_hardy = 25, deb
 -- The opposite of Fierce. It works on you and on enemies.
 effect { id = "debug_feeble", name = "Debug Feeble", bad = true, text = "hits do {n} less damage, but always at least 1 damage", adds = "damage_lost" }
 aura { id = "debug_feeble", name = "Debug Feeble", max_stacks = 99, lasts = 1, effects = { debug_feeble = 1 } }
+
+-- A script can say how long a condition lasts.
+card {
+  id = "debug_long_weaken", name = "Debug Long Weaken", cost = 1, targeted = true,
+  text = "the target gets Weaken 3 for 2 turns", signs = { "-3 damage 2 later" },
+  on_use = function(game, target) game:apply(target, "weaken", 3, 2) end,
+}

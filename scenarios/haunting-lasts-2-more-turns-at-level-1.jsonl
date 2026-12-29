@@ -1,0 +1,6 @@
+{"note": "A new hex goes off as it lands, and on your next 2 turns, at level 1 each time. Then it ends."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_haunt_with_wolf"], "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 60}]}}
+{"play": "debug_haunt_with_wolf", "at": "r1", "expect": {"enemies": [{"at": "r1", "health": 54, "auras": {"debug_haunt_wolf": 1, "debug_haunt_wolf_new": 1, "bleeding": 1}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 49, "auras": {"debug_haunt_wolf": 1, "bleeding": 1}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 44, "auras": {"bleeding": 1}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 43, "auras": {}}]}}

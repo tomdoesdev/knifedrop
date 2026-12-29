@@ -296,16 +296,23 @@ func canForget(_ *Delve, p *Person, c purchase) error {
 	return nil
 }
 
+// Permanent removal returns the owned fragment exactly once. A temporary
+// combat copy may have the same type but never owns another fragment.
+func (p *Person) removeCard(i int) {
+	card := p.Cards[i]
+	p.Cards = slices.Delete(slices.Clone(p.Cards), i, i+1)
+	if card.Fragment != "" {
+		p.Fragments = append(slices.Clone(p.Fragments), card.Fragment)
+	}
+}
+
 // forgetCard takes a card out of your deck. If it held a fragment, you get that back. Forgetting
 // equipment takes its spares too.
 func (v *delver) forgetCard(m passing) {
 	i := v.ownCard(m.chose.Num)
 	card := v.Cards[i]
-	v.Cards = slices.Delete(slices.Clone(v.Cards), i, i+1)
+	v.removeCard(i)
 	v.Spares = slices.DeleteFunc(slices.Clone(v.Spares), func(id CardID) bool { return id == card.ID })
-	if card.Fragment != "" {
-		v.Fragments = append(slices.Clone(v.Fragments), card.Fragment)
-	}
 	v.emit(cardEvent(v.Catalog, CardForgotten, card))
 }
 
@@ -350,7 +357,7 @@ func (v *delver) healLost(percent int) {
 // readOffers reads what a stop has for you.
 func (in *interpreter) readOffers(d *definition) []Offer {
 	var all []Offer
-	for i, t := range d.tables("offers", "offer") {
+	for i, t := range d.records("offers", "offer") {
 		t.need("name")
 		t.id = d.id + "." + lua.LNumber(i+1).String()
 		o := Offer{Name: t.text("name"), most: 1, limit: t.number("limit", 1), stock: t.text("stock")}

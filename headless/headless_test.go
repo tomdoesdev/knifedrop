@@ -3,6 +3,8 @@ package headless
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -15,10 +17,12 @@ import (
 	"knifedrop/sim"
 )
 
-// Each test can share one set of definitions across its runs.
-func testCatalog(t testing.TB) *sim.Catalog {
+// Put case-specific definitions after the common debug fixtures so
+// replay tests can share stable opponents without changing the deck pool.
+func testCatalog(t testing.TB, extra ...fs.FS) *sim.Catalog {
 	t.Helper()
-	cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"))
+	debug := append([]fs.FS{os.DirFS("../scenarios/content")}, extra...)
+	cat, err := sim.Compile(os.DirFS("../assets/content"), debug...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +49,9 @@ func runScenario(t *testing.T, cat *sim.Catalog, name string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkScenario(t, b)
+	if line, err := checkScenarioEnd(b); err != nil {
+		t.Fatalf("%s:%d: %v", name, line, err)
+	}
 	if strings.HasPrefix(filepath.Base(name), "whole-run-") && r.Outcome == sim.Ongoing {
 		t.Error("whole-run recording ended before a win or loss")
 	}
@@ -55,15 +61,17 @@ func runScenario(t *testing.T, cat *sim.Catalog, name string) {
 func TestTakingAnUnknownMemory(t *testing.T) {
 	const name = "../scenarios/unknown-memory-choosing.jsonl"
 	file, err := os.Open(name)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	defer func() { _ = file.Close() }()
 	p, err := Play(testCatalog(t), name, file)
-	if err != nil {
-		t.Fatal(err)
+	check.NoError(t, err)
+	// The same file doubles as a playable example. If its stopping
+	// point moves, report which offer this continuation needs.
+	d := p.Run.Delve
+	if d == nil || len(d.Found) == 0 || len(d.Found[0].Cards) == 0 {
+		t.Fatalf("%s must stop at a card offer", name)
 	}
-	card := p.Run.Delve.Found[0].Cards[0]
+	card := d.Found[0].Cards[0]
 	for _, line := range []string{`{"pick":"` + string(card) + `"}`, `{"walk":true}`, `{"go":2,"expect":{"run":{"delve":{"round":2,"offer":0}}}}`} {
 		if err := p.line([]byte(line)); err != nil {
 			t.Fatal(err)
@@ -74,35 +82,25 @@ func TestTakingAnUnknownMemory(t *testing.T) {
 	}
 }
 
-// A recording can stop anywhere. A checked-in scenario must say what it
-// proves. Empty slices and pointers to zero are real expectations.
-func checkScenario(t *testing.T, data []byte) {
-	t.Helper()
-	checked := false
-	for n, raw := range bytes.Split(data, []byte("\n")) {
-		if asserts(t, n+1, raw) {
-			checked = true
+// A recording can stop anywhere. Checked-in scenarios should prove
+// what happened after their last command. Replay has already validated
+// all expectations, so inspect only the tail, ignoring notes and blanks.
+func checkScenarioEnd(data []byte) (int, error) {
+	for n, raw := range slices.Backward(bytes.Split(data, []byte("\n"))) {
+		if len(bytes.TrimSpace(raw)) == 0 {
+			continue
+		}
+		line, err := Parse(raw)
+		switch {
+		case err != nil:
+			return n + 1, err
+		case line.Expect != nil || line.Fails != "":
+			return n + 1, nil
+		case line.IsCommand() || line.starts() > 0:
+			return n + 1, errors.New("finish the scenario with an expect or fails assertion")
 		}
 	}
-	if !checked {
-		t.Error("add an expect or fails assertion to the scenario")
-	}
-}
-
-// Parse with the production decoder so a misspelling cannot count as a check.
-func asserts(t *testing.T, n int, raw []byte) bool {
-	t.Helper()
-	if len(bytes.TrimSpace(raw)) == 0 {
-		return false
-	}
-	line, err := Parse(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if line.Expect != nil && reflect.ValueOf(*line.Expect).IsZero() {
-		t.Errorf("line %d: empty expect checks nothing", n)
-	}
-	return line.Expect != nil || line.Fails != ""
+	return 1, errors.New("no setup")
 }
 
 // A runner that lets mistakes through is worse than none, so check it complains.

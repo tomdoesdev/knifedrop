@@ -13,6 +13,7 @@ const types = {
     "aura",
     "M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0M12 2v1m0 18v1M2 12h1m18 0h1M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
   ],
+  abilities: ["Abilities", "ability", "M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM4 3v4M2 5h4M19 17v4M17 19h4"],
   decks: ["Decks", "deck", "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"],
   classes: ["Classes", "class", "M12 2 4 5v6q0 7 8 11 8-4 8-11V5z M9 11l2 2 4-4"],
   placeholders: ["Placeholders","placeholder","M8 3H6v7l-3 2 3 2v7h2M16 3h2v7l3 2-3 2v7h-2M10 12h4"],
@@ -59,7 +60,7 @@ const title = (node, name) => {
 const button = (onclick, ...children) => make("button", { type: "button", onclick }, ...children);
 const pressed = (node, value) => node.setAttribute("aria-pressed", String(value));
 const entries = Object.keys(types);
-const creatable = ["cards", "effects", "auras", "decks", "classes", "placeholders"];
+const creatable = ["cards", "effects", "auras", "abilities", "decks", "classes", "placeholders"];
 const dirtyDot = () => make("i", { class: "dirty", "aria-label": "Unsaved", role: "img" });
 const image = (id) => make("img", { alt: "", loading: "lazy", src: "/pictures/cards/" + encodeURIComponent(id) });
 const text = (item, query) => {
@@ -150,7 +151,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
     });
   const records = () => new Map(catalog().map((doc) => [doc.key, doc]));
   const chosen = () => records().get(active);
-  const scoped = (type) => type === "effects" || type === "auras";
+  const scoped = (type) => ["effects","auras","abilities"].includes(type);
   const theme = (light) => {
     document.documentElement.dataset.theme = light ? "light" : "dark";
     title($("theme"), "Switch to " + (light ? "dark" : "light") + " mode");
@@ -372,7 +373,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
       .replaceChildren(icon("list"), make("span", {}, "Open tabs"), tabs.length, icon("down", 14));
     fit();
   }
-  // Only effects and auras have a debug workspace. Show the destination
+  // Workshop entries have a debug workspace. Show the destination
   // on every New choice and inherit it from the open rule or gallery.
   function newSpace(type) {
     if (!scoped(type)) return "";
@@ -401,6 +402,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
         placeholders: "Inline icons and combat values",
         auras: "Status or hidden marker",
         effects: "Given, When, Then",
+        abilities: "Adventurer action in combat",
       }[type];
       const item = button(
         () => create(type, dest),
@@ -551,7 +553,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
       );
       const owners = new Set(
         catalog()
-          .filter((d) => d.space === space)
+          .filter((d) => d.space === space && d.type === "effects")
           .flatMap((d) => d.uses ?? [])
           .map((u) => u.split(" ")[0])
       );
@@ -565,7 +567,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
       filters.append(filter("Editing", "editing", { "": "All entries", editable: "Editable", lua: "Lua only" }));
       const tags = catalog().filter(d => d.type === kind && d.space === space).flatMap(d => d.labels ?? []);
       const options = [...new Set(tags)].sort().map(tag => [tag, tag]);
-      filters.append(filter("Filter by tag", "tag", {"": "All tags", "-": "Untagged", ...Object.fromEntries(options)}));
+      if (kind !== "abilities") filters.append(filter("Filter by tag", "tag", {"": "All tags", "-": "Untagged", ...Object.fromEntries(options)}));
     }
     const base = {
       cards: {
@@ -577,7 +579,8 @@ export function studio({ catalog, mount, leave, create, issue }) {
         junk: "Junk",
         item: "Items",
       },
-      effects: { "": "All effects", rule: "Rules", quick: "Items & abilities" },
+      effects: { "": "All effects", rule: "Rules", quick: "Equipment actions" },
+      abilities: { "": "All abilities", assigned: "Assigned", free: "Unassigned" },
       auras: { "": "All auras", hidden: "Hidden", visible: "Visible", marker: "Markers" },
       decks: { "": "All decks", mine: "My decks", game: "In the game" },
       classes: { "": "All classes" },
@@ -597,7 +600,14 @@ export function studio({ catalog, mount, leave, create, issue }) {
     list();
   }
   for (const type of entries) {
-    const node = button(() => (type === "prices" ? open("prices") : browse(type)), icon(type), types[type][0]);
+    // Show the playable roster on first entry from Cards. Keep explicit
+    // debug choices and the current workspace when navigating between rules.
+    function select() {
+      if (type === "prices") return open("prices");
+      const firstVisit = !shelves["abilities:game"] && !shelves["abilities:debug"];
+      browse(type, type === "abilities" && firstVisit && !scoped(kind) ? "game" : space);
+    }
+    const node = button(select, icon(type), types[type][0]);
     node.id = type + "-tab";
     $("types").append(node);
   }
@@ -708,7 +718,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
       $("switcher").close();
   };
   document.addEventListener("keydown", (e) => {
-    if (e.defaultPrevented || document.body.inert || $("close-draft").open || $("strip").hidden) return;
+    if (e.defaultPrevented || document.body.inert || document.querySelector("dialog[open]:not(#switcher)") || $("strip").hidden) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       return jump();

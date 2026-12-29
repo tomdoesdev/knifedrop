@@ -19,6 +19,15 @@ type Deck struct {
 	Cards      []sim.CardID     `json:"cards"`
 }
 
+// EffectiveClass resolves a blank selection for the simulation and its
+// cache key. Keep the saved deck blank so it follows future class changes.
+func (d Deck) EffectiveClass(cat *sim.Catalog) sim.ClassID {
+	if d.Class != "" {
+		return d.Class
+	}
+	return d.Adventurer.Kind(cat).Class
+}
+
 // DeckScore is what a deck can do in a turn, once a fight's going.
 type DeckScore struct {
 	Verdict Verdict  `json:"verdict"`
@@ -115,11 +124,11 @@ func (p *Prices) turnBudget(recovery int) float64 {
 	return p.EachExertion * float64(recovery+sim.CardsATurn-usualPlays)
 }
 
-// scorable leaves out any card with something that has no price. The page says which.
+// scorable leaves out cards without a fixed score. The page says which.
 func (p *Prices) scorable(ids []sim.CardID) []Score {
 	var all []Score
 	for _, id := range ids {
-		if s := p.Score(id); len(s.Missing) == 0 {
+		if s := p.Score(id); s.Scorable() {
 			all = append(all, s)
 		}
 	}
@@ -133,7 +142,7 @@ func (p *Prices) ScoreDeck(d Deck, r Rules) DeckScore {
 	turn := paceOf(cards, recovery)
 	s := DeckScore{
 		Size: len(d.Cards), Cost: turn.cost, Draw: turn.draw, Plays: turn.plays,
-		Points: turn.points(), Budget: p.turnBudget(recovery), Combos: p.combos(d.Cards),
+		Points: turn.points(), Budget: p.turnBudget(recovery),
 	}
 	if s.Verdict = Unknown; len(cards) > 0 {
 		s.Percent = new(100 * s.Points / s.Budget)
@@ -157,19 +166,51 @@ func short(cost float64, recovery int) string {
 	return ""
 }
 
-// balance is how many cards attack and defend, and how likely you are to start without one.
-func (s *DeckScore) balance(cat *sim.Catalog, cards []sim.CardID, r Rules) {
+type openingCards struct {
+	ids          []sim.CardID
+	hits, guards int
+}
+
+func (p *openingCards) add(id sim.CardID, k sim.CardKind) {
+	p.ids = append(p.ids, id)
+	if k.CountsAs(sim.Attack) {
+		p.hits++
+	}
+	if k.CountsAs(sim.Defend) {
+		p.guards++
+	}
+}
+
+func openingPools(cat *sim.Catalog, cards []sim.CardID) (innate, ordinary openingCards) {
 	for _, id := range cards {
 		k := id.Kind(cat)
-		if k.CountsAs(sim.Attack) {
-			s.Attack++
-		}
-		if k.CountsAs(sim.Defend) {
-			s.Defend++
+		if k.Has(sim.Innate) {
+			innate.add(id, k)
+		} else {
+			ordinary.add(id, k)
 		}
 	}
+	return innate, ordinary
+}
+
+// balance is how many cards attack and defend, and how likely you are to start without one.
+func (s *DeckScore) balance(cat *sim.Catalog, cards []sim.CardID, r Rules) {
+	innate, ordinary := openingPools(cat, cards)
+	s.Attack, s.Defend = innate.hits+ordinary.hits, innate.guards+ordinary.guards
 	s.Lean = lean(s.Attack, s.Defend, r.Lopsided)
-	s.NoHit, s.NoGuard = chanceOfNone(s.Size, s.Attack), chanceOfNone(s.Size, s.Defend)
+	// Reserve the guaranteed cards, then sample the unfilled slots.
+	// Above the hand limit the sample comes from Innate cards alone.
+	draws := min(len(ordinary.ids), max(0, sim.CardsATurn-len(innate.ids)))
+	if len(innate.ids) > sim.OpeningLimit {
+		ordinary, innate, draws = innate, openingCards{}, sim.OpeningLimit
+	}
+	if innate.hits == 0 {
+		s.NoHit = chanceOfNone(len(ordinary.ids), ordinary.hits, draws)
+	}
+	if innate.guards == 0 {
+		s.NoGuard = chanceOfNone(len(ordinary.ids), ordinary.guards, draws)
+	}
+	s.Combos = combos(cat, ordinary.ids, innate.ids, draws)
 	s.Dud = s.Size > 0 && max(s.NoHit, s.NoGuard) > r.DudAbove
 }
 
@@ -193,7 +234,7 @@ func (p *Prices) links(d Deck, r Rules) []Link {
 			continue
 		}
 		l := Link{ID: id, Count: 1}
-		if len(p.Score(id).Missing) == 0 && len(d.Cards) > 1 {
+		if p.Score(id).Scorable() && len(d.Cards) > 1 {
 			l.Less = p.Since(d, d.with(slices.Delete(slices.Clone(d.Cards), i, i+1)))
 			l.Weak = l.Less != nil && l.Less.By >= r.WeakLink
 		}
@@ -209,7 +250,7 @@ func (d Deck) with(cards []sim.CardID) Deck {
 
 // More is what 1 more of a card does to a deck's score, or nothing if it can't be scored.
 func (p *Prices) More(d Deck, id sim.CardID) *Shift {
-	if len(p.Score(id).Missing) > 0 {
+	if !p.Score(id).Scorable() {
 		return nil
 	}
 	return p.Since(d, d.with(append(slices.Clone(d.Cards), id)))
@@ -247,25 +288,35 @@ func shift(was, is pace, budget float64) Shift {
 }
 
 // combos is every chain a deck can finish.
-func (p *Prices) combos(cards []sim.CardID) []Combo {
+func combos(cat *sim.Catalog, cards, guaranteed []sim.CardID, draws int) []Combo {
 	all := []Combo{}
-	for _, chain := range p.Catalog.EveryChain() {
-		if chance := chanceOfAll(cards, chain.Cards); chance > 0 {
+	for _, chain := range cat.EveryChain() {
+		want := missingCards(chain.Cards, guaranteed)
+		if chance := chanceOfAll(cards, want, draws); chance > 0 {
 			all = append(all, Combo{chain.Cards, chain.Earns, chance})
 		}
 	}
 	return all
 }
 
+// One guaranteed copy fills one chain slot, even for repeated cards.
+func missingCards(chain, held []sim.CardID) []sim.CardID {
+	want := slices.Clone(chain)
+	for _, id := range held {
+		if i := slices.Index(want, id); i >= 0 {
+			want = slices.Delete(want, i, i+1)
+		}
+	}
+	return want
+}
+
 // chanceOfNone is how often a first hand has none of some cards, in percent.
-func chanceOfNone(size, some int) float64 {
-	hand := min(sim.CardsATurn, size)
+func chanceOfNone(size, some, hand int) float64 {
 	return 100 * ways(size-some, hand) / ways(size, hand)
 }
 
 // chanceOfAll is how often a first hand has all of some cards, in percent.
-func chanceOfAll(deck, want []sim.CardID) float64 {
-	hand := min(sim.CardsATurn, len(deck))
+func chanceOfAll(deck, want []sim.CardID, hand int) float64 {
 	return 100 * waysToHave(deck, want, hand) / ways(len(deck), hand)
 }
 

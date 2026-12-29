@@ -221,6 +221,7 @@ func (c CardKind) CanLendAction() bool {
 }
 
 func (k *CardKind) borrowAction(c CardKind) {
+	k.OnlyRanks, k.canTarget = c.OnlyRanks, c.canTarget
 	k.Play, k.Targeted, k.Cost, k.Role = c.Play, c.Targeted, c.Cost, c.Role
 	k.wide, k.reach, k.swaps, k.draws, k.hits, k.guards = c.wide, c.reach, c.swaps, c.draws, c.hits, c.guards
 	k.timed, k.passes, k.step = c.timed, c.passes, c.step
@@ -234,10 +235,16 @@ func (k *CardKind) borrowAction(c CardKind) {
 func (f *Fight) rewordings() []rewording {
 	var all []rewording
 	for _, g := range f.grants {
-		if g.on != You {
-			continue
+		if g.on == You && !f.paused(g) {
+			all = g.aura.Kind(f.Catalog).rewordings(all)
 		}
-		for _, p := range g.aura.Kind(f.Catalog).parts {
+	}
+	return all
+}
+
+func (a Aura) rewordings(all []rewording) []rewording {
+	for _, p := range a.parts {
+		if p.only.counts(youHave) {
 			all = append(all, p.rewords...)
 		}
 	}

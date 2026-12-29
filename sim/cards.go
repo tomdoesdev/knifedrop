@@ -74,6 +74,7 @@ type CardKind struct {
 	Acts        []Act                       // the same, for adding up what it's worth. acts.go explains them
 	Cost        int                         // exertion
 	OnlyRanks   []Rank                      // the only ones it can be aimed at, or nil for all of them
+	canTarget   func(*Fight, Rank) bool     // whether it can be aimed at whoever's there, or nil for anyone
 	Range       []Rank                      // where it's super effective, or nil. super.go explains it
 	Super       string                      // what else it does there
 	Role        CombatRole                  // optional override for rules and card filters
@@ -96,12 +97,12 @@ type CardKind struct {
 	// Cards you can put in the line have one of these. placed.go explains them.
 	strikes, stands *blow
 
-	handed bool     // something puts it in your hand
-	debug  bool     // it's only for testing, so there's no way to get it
-	Class  ClassID  // whose card it is, so you can be offered it, or nothing if it isn't anyone's
-	taught bool     // a class starts with it
-	suits  callback // how likely you are to find it in an unknown memory, or nil if you never do
-	earned bool     // you only get it from a chain, for the rest of the turn. chains.go explains them
+	handed bool              // something puts it in your hand
+	debug  bool              // it's only for testing, so there's no way to get it
+	Class  ClassID           // whose card it is, so you can be offered it, or nothing if it isn't anyone's
+	taught bool              // a class starts with it
+	suits  func(*Person) int // nil outside the memory pool, zero when ineligible
+	earned bool              // you only get it from a chain, for the rest of the turn. chains.go explains them
 
 	better []CardKind // what it is with 2 stars, and then 3. growth.go explains them
 	own    AuraID     // what it changes about everything it does, or nothing. It's an aura you have while you use it

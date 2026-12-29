@@ -106,6 +106,7 @@ func (in *interpreter) readStars(d *definition, c *CardKind, read func(*definiti
 		d.fail("stars should be a list of 1 to %d tables, for the second star and then the third", MostStars-1)
 		return
 	}
+	d.checkList(t, "stars")
 	fields := d.fields
 	for i := range t.Len() {
 		changes, ok := t.RawGetInt(i + 1).(*lua.LTable)
@@ -141,8 +142,16 @@ func withChanges(l *lua.LState, fields, changes *lua.LTable) *lua.LTable {
 // readCardAura gives each star level a private aura. Equipment counts
 // copies separately, while a card's aura lasts only for its play.
 func (in *interpreter) readCardAura(d *definition, c *CardKind, field string) {
-	for _, own := range d.tables(field, field) {
-		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 1, private: true, worn: field == "while_worn"}
+	// Worn equipment can supply several permanent grants. A played card
+	// has only one private aura slot.
+	var owners []*definition
+	if field == "while_worn" {
+		owners = d.records(field, field)
+	} else if own := d.record(field); own != nil {
+		owners = []*definition{own}
+	}
+	for _, own := range owners {
+		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 1, Passive: true, private: true, worn: field == "while_worn"}
 		in.readParts(own, &a)
 		own.finish()
 		switch {
@@ -159,7 +168,7 @@ func (in *interpreter) readCardAura(d *definition, c *CardKind, field string) {
 		}
 		a.Text = a.words(1, youHave)
 		in.auras[a.ID] = a
-		c.Signs = append(c.Signs, a.signs(&in.content, 1, youHave)...)
+		c.Signs = fitted(append(c.Signs, a.signs(&in.content, 1, youHave)...))
 		c.Acts = append(c.Acts, a.acts(&in.content, 1, youHave)...)
 		c.attach(a)
 	}
@@ -212,6 +221,9 @@ func (f *Fight) imbuing(card Card, do func()) {
 	for _, id := range auras {
 		f.grants = append(f.grants, grant{on: You, aura: id, from: source{name: string(id), using: card.Num + 1}, stacks: 1})
 	}
-	defer func() { f.grants = slices.DeleteFunc(f.grants, mine) }()
+	// A derived grant lives exactly as long as its temporary source, even
+	// when this scope is just pricing a card or simulating a hit.
+	f.keepUp()
+	defer func() { f.grants = slices.DeleteFunc(f.grants, mine); f.keepUp() }()
 	do()
 }

@@ -15,6 +15,7 @@ const (
 	beforeAct     When = "before_act"     // an enemy's clock is about to move
 	beforeStep    When = "before_step"    // they're about to move themselves
 	beforeMoved   When = "before_moved"   // you're about to move them
+	beforeGuard   When = "before_guard"   // they're about to guard another enemy, or go on guarding them
 	beforeReeling When = "before_reeling" // you've broken their attack, so they're about to reel
 
 	// These are only for you.
@@ -25,13 +26,19 @@ const (
 	beforeTrampled When = "before_trampled" // an enemy's about to step where you've put something
 )
 
-var stoppable = []When{beforeHurting, beforeHurt, beforeAct, beforeStep, beforeMoved, beforeReeling, beforeLock, beforeAgain, beforeWaiting, beforeFade, beforeTrampled}
+var stoppable = []When{beforeHurting, beforeHurt, beforeAct, beforeStep, beforeMoved, beforeGuard, beforeReeling, beforeLock, beforeAgain, beforeWaiting, beforeFade, beforeTrampled}
 
 // The loader requires stop() in every interception, so the same hook
 // lookup works for both planning and execution.
-func (a Aura) listens(when When) bool {
-	return slices.ContainsFunc(a.parts, func(p part) bool { return p.on[when] != nil })
+func (a Aura) listens(when When) bool { return a.listensFor(when, "") }
+
+// Definitions can be validated without a holder. Combat hints must match
+// the same side as dispatch, even for mixed grants on a single aura.
+func (a Aura) listensFor(when When, on holder) bool {
+	return slices.ContainsFunc(a.parts, func(p part) bool { return p.only.counts(on) && p.on[when] != nil })
 }
+
+func (a AuraOn) listens(when When) bool { return a.Aura.listensFor(when, a.on) }
 
 // The first eligible source in grant order wins. Return its prepared
 // moment so execution never repeats a Lua condition or pays twice.

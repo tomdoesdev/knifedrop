@@ -141,12 +141,12 @@ const CARD_ART = {
 
   // The Shaman's. The colours mean what they do in a fight: pale for a spirit you call, orange for one you spend, and
   // purple for one that haunts somebody.
-  claw: ['attack', d => { head(d, 'wolf', 128, 74, .5, PALE); claws(d, 52, 78, .8) }],
   thick_hide: ['defend', d => head(d, 'bear', 103, 78, .56, PALE)],
   keen_eye: ['trick', d => head(d, 'hawk', 104, 74, .62, PALE)],
+  hawks_cry: ['trick', d => { head(d, 'hawk', 74, 78, .56, PALE, .5); for (const [x, tall] of [[132, 24], [152, 38], [174, 54]]) d.ink(`${x - 8},${78 - tall} ${x + 6},78 ${x - 8},${78 + tall}`, 8, { free: true, colour: FLASH }) }],
+  feeding_frenzy: ['attack', (d, back, pose) => { someone(d.g, pose('skeleton', {}), 'head', 102, 92, .5); head(d, 'wolf', 48, 66, .5, HAUNTS); head(d, 'bear', 158, 64, .5, HAUNTS); claws(d, 104, 84, 1) }],
   rend: ['attack', d => { head(d, 'wolf', 112, 76, .6, SPENT); claws(d, 86, 74, 1.25) }],
   snap: ['attack', (d, back) => { trails(back, [[70, 50, 80, 7], [62, 82, 70, 7], [74, 112, 74, 6]]); head(d, 'wolf', 120, 76, .54, SPENT) }],
-  maul: ['attack', d => { head(d, 'bear', 116, 74, .56, SPENT); claws(d, 58, 78, 1.1) }],
   shelter: ['defend', (d, back, pose) => { head(d, 'bear', 142, 66, .54, SPENT); someone(d.g, pose('pip', 'idle'), 'head', 62, 76, .5) }],
   swoop: ['attack', (d, back) => { trails(back, [[86, 28, 100, 7], [70, 58, 90, 8], [64, 92, 80, 7]]); head(d, 'hawk', 126, 82, .56, SPENT, .5) }],
   stand_together: ['defend', d => { head(d, 'wolf', 60, 74, .44, SPENT); head(d, 'bear', 146, 76, .46, SPENT) }],

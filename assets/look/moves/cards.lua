@@ -28,19 +28,19 @@ card { id = "hunker", moves = { "brace" }, self = "dust_low" }
 
 -- Shaman
 
-card { id = "claw", moves = { "strike" }, target = "gust", between = "water_bolt" }
 card { id = "thick_hide", moves = { "brace" } }
 card { id = "keen_eye", moves = { "call" } }
 card { id = "rend", moves = { "smash" }, target = "blade" }
 card { id = "snap", moves = { "jab" }, target = "blade" }
-card { id = "maul", moves = { "smash" }, target = "crush" }
 card { id = "shelter", moves = { "tackle" } }
+card { id = "feeding_frenzy", moves = { "call" }, target = "blade" }
+card { id = "hawks_cry", moves = { "call" }, target = "gust" }
 card { id = "swoop", moves = { "thrust" }, target = "gust" }
 card { id = "stand_together", moves = { "tackle" }, target = "crush" }
 card { id = "wild_hunt", moves = { "call" }, target = "blade" }
-card { id = "bears_grip", moves = { "call" }, target = "dark" }
-card { id = "wolf_at_the_door", moves = { "call" }, target = "dark" }
-card { id = "hawks_shadow", moves = { "call" }, target = "dark" }
+card { id = "bears_grip", moves = { "call" }, target = "possessed" }
+card { id = "wolf_at_the_door", moves = { "call" }, target = "possessed" }
+card { id = "hawks_shadow", moves = { "call" }, target = "possessed" }
 card { id = "call_back", moves = { "grab" } }
 
 -- Storms
@@ -75,3 +75,4 @@ item { id = "shepherds_crook", moves = { "grab" }, self = "gleam" }
 
 ability { id = "marta", moves = { "rest" } }
 ability { id = "pip", moves = { "focus" }, self = "sigil" }
+card { id = "spirit_bolt", moves = { "drain" } }

@@ -42,9 +42,9 @@ func (f *Fight) play(c playInput) {
 	}
 	card := takeOut(&f.Hand, cardIndex(f.Hand, c.Num))
 	played := cardEvent(f.Catalog, CardPlayed, card)
-	f.beginPlay(played, c.Target)
 	target := f.playedTarget(card, c.Target)
-	cost := f.Cost(card)
+	f.beginPlay(played, c.Target, target)
+	cost := f.costOn(card, target)
 	overexerted := f.overexerts(cost)
 	f.tooFar = overexerted
 	if f.trace != nil {
@@ -79,9 +79,9 @@ type PlayResult struct {
 
 // Freeze the intended target before movement. The event owns the result
 // so later consumers can read it without scanning a second time.
-func (f *Fight) beginPlay(e Event, at Rank) {
+func (f *Fight) beginPlay(e Event, at Rank, target Subject) {
 	e.Target = at
-	e.Play = &PlayResult{action: f.action, Aim: f.whoIsAt(at)}
+	e.Play = &PlayResult{action: f.action, Aim: target}
 	f.emit(e)
 	f.playResult = e.Play
 }
@@ -121,7 +121,9 @@ func (f *Fight) useUp(card Card, c playInput, target Subject) {
 	if do := card.kind(f.Catalog).onPlay; do != nil {
 		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 	}
-	f.happens(You, onPlay, moment{candidate: card, them: target, isAttack: f.kind(card).attack()})
+	m := f.about(target, 0)
+	m.candidate, m.isAttack = card, f.kind(card).attack()
+	f.happens(You, onPlay, m)
 }
 
 // pushTooFar puts a Strain in your deck. Locked pips are what it costs you now, so this is for later.
@@ -140,7 +142,9 @@ func (f *Fight) putAway(card Card) {
 	k := f.kind(card)
 	card = card.afterHolding()
 	if k.Has(Purge) {
-		f.Cards = slices.DeleteFunc(slices.Clone(f.Cards), func(c Card) bool { return c.Num == card.Num })
+		if i := f.ownCard(card.Num); i >= 0 {
+			f.removeCard(i)
+		}
 	}
 	if k.Has(Expend) || k.Has(Purge) || card.Fleeting(f.Catalog) {
 		f.Graveyard = append(f.Graveyard, card)
@@ -154,6 +158,8 @@ func (f *Fight) putAway(card Card) {
 type attackContext struct {
 	chosen      playInput // selections are meaningful only during this play
 	repeated    bool
+	hitOnce     bool // a sweep is one simultaneous blow, even across several ranks
+	subsequent  Sum
 	using       Card
 	bonus       Sum // bonus for the current damage source
 	usingBonus  Sum // restored for direct hits inside a reaction
@@ -216,7 +222,7 @@ func (f *Fight) Ready(card Card) bool {
 		a := id.Kind(f.Catalog)
 		return slices.ContainsFunc(a.parts, func(p part) bool {
 			m := reaction{aura: &a, part: &p}.told(moment{candidate: card, stacks: 1})
-			return p.lightsUp != nil && p.lightsUp(f, You, m)
+			return p.only.counts(youHave) && p.lightsUp != nil && p.lightsUp(f, You, m)
 		})
 	})
 }
@@ -226,7 +232,13 @@ func (f *Fight) Ready(card Card) bool {
 func (f *Fight) playFromHand(card Card, c playInput) {
 	parent := f.attackContext
 	defer func() { f.attackContext = parent }()
-	f.attackContext = attackContext{using: card, chosen: c, usingBonus: f.attackBonus(card), swinging: f.kind(card).attack()}
+	swinging := f.kind(card).attack()
+	var lasting, first Sum
+	if swinging {
+		lasting = f.cardBonus(card)
+		first = lasting.with(f.fleetingBonus()...)
+	}
+	f.attackContext = attackContext{using: card, chosen: c, usingBonus: first, subsequent: lasting, swinging: swinging}
 	f.scaling, f.movedBefore = f.attackScaling(card), len(f.moved)
 	f.bonus = f.usingBonus
 	f.as(source{name: string(card.ID)}, func() {
@@ -364,24 +376,63 @@ func (f *Fight) Strains() int {
 	return countOf(Strain, f.Hand, f.Draw, f.Discard)
 }
 
-// WouldOverexert says whether playing a card now would fill what you can use of the bar. One that
-// costs nothing never does, even if the bar's already full.
+// WouldOverexert says whether playing a card now would fill what you can use of the bar, whoever you aim it at.
+// One that costs nothing never does, even if the bar's already full.
 func (f *Fight) WouldOverexert(card Card) bool {
 	return f.overexerts(f.Cost(card))
+}
+
+// WouldOverexertAt is the same if you aim it at a rank.
+func (f *Fight) WouldOverexertAt(card Card, at Rank) bool {
+	return f.overexerts(f.CostAt(card, at))
 }
 
 func (f *Fight) overexerts(cost int) bool {
 	return cost > 0 && f.Exertion+cost >= f.Limit()
 }
 
-// Cost is how much exertion a card adds, whoever you aim it at. Equipment is always free.
+// Cost is how much exertion a card adds. If that depends on who you aim it at, this is the least it could be.
 func (f *Fight) Cost(card Card) int {
+	least, _ := f.costs(card)
+	return least
+}
+
+// CostAt is how much exertion a card adds if you aim it at a rank.
+func (f *Fight) CostAt(card Card, at Rank) int { return f.costOn(card, f.playedTarget(card, at)) }
+
+// CostVaries is whether what a card costs depends on who you aim it at now.
+func (f *Fight) CostVaries(card Card) bool {
+	least, most := f.costs(card)
+	return least != most
+}
+
+// costs is the least and the most that a card could cost now.
+func (f *Fight) costs(card Card) (least, most int) {
+	priced := false
+	f.imbuing(card, func() { priced = f.answered(beforeCost) })
+	if !priced || !f.kind(card).Targeted || len(f.Enemies) == 0 {
+		cost := f.costOn(card, You)
+		return cost, cost
+	}
+	kind := f.kind(card)
+	able := slices.DeleteFunc(slices.Clone(f.Enemies), func(e Enemy) bool { return f.checkTarget(kind, e.At) != nil })
+	if len(able) == 0 {
+		able = f.Enemies // you can't play it now, so say what it would cost
+	}
+	all := project(able, func(e Enemy) int { return f.costOn(card, e.Subject()) })
+	return slices.Min(all), slices.Max(all)
+}
+
+// costOn is what a card costs if you aim it at someone, or at nobody. Equipment is always free.
+func (f *Fight) costOn(card Card, target Subject) int {
 	kind := f.kind(card)
 	if kind.Item() {
 		return 0 // whatever anything else costs
 	}
 	cheaper := 0
-	f.imbuing(card, func() { cheaper = f.asks(You, beforeCost, moment{isAttack: kind.attack(), candidate: card}).total() })
+	m := f.about(target, 0)
+	m.isAttack, m.candidate = kind.attack(), card
+	f.imbuing(card, func() { cheaper = f.asks(You, beforeCost, m).total() })
 	return max(kind.leastCost(), kind.Cost-cheaper)
 }
 
@@ -427,5 +478,5 @@ func (f *Fight) fleetingBonus() Sum {
 // fleeting is how much of an aura's damage is only for one attack.
 func (f *Fight) fleeting(id AuraID) int {
 	stacks := sumOf(f.grants, func(g grant) int { return countIf(g.on == You && g.aura == id && g.until == untilAttack, g.stacks) })
-	return stacks * id.Kind(f.Catalog).adds(DamageDealt)
+	return stacks * id.Kind(f.Catalog).addsFor(DamageDealt, youHave)
 }

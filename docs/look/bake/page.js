@@ -54,12 +54,12 @@ const OURS = 'heart loud vault crypt chest event memory keepsake bag tool door s
 const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')
 
 const COINS = {
-  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', immobilized: 'knot', vulnerability: 'tilt', weaken: 'dull',
+  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', interrupted: 'crack', howling: 'loud', immobilized: 'knot', vulnerability: 'tilt', weaken: 'dull',
   fierce: 'sword', mending: 'needle', aegis: 'aegis', alacrity: 'haste', protection: 'plate', stability: 'anchor', leech: 'leech', thorns: 'thorns',
   one_two: 'twice',
   exhausted: 'heart', guard: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held',
   caught_breath: 'sun', arriving_tired: 'pip',
-  wolf: 'wolf', bear: 'bear', hawk: 'hawk', gripped: 'bear', bitten: 'wolf', shadowed: 'hawk', bear_back: 'bear', wolf_back: 'wolf', hawk_back: 'hawk',
+  wolf: 'wolf', bear: 'bear', hawk: 'hawk', gripped: 'bear', bitten: 'wolf', shadowed: 'hawk', gripped_copy: 'bear', bitten_copy: 'wolf', bear_back: 'bear', wolf_back: 'wolf', hawk_back: 'hawk',
   desperate: 'spark', bedraggled: 'crack', unleashed: 'eye',
   barbed: 'knuckles', weathered: 'cloak', steadfast: 'shield', dread: 'horn', terror: 'horn', weighty: 'bracers', grudging: 'cuirass', grudge: 'fist', bottling: 'cuirass', bottled: 'pouch', herding: 'crook', round_up: 'group',
 }

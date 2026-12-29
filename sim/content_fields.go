@@ -87,7 +87,12 @@ func (d *definition) list(field string) []string {
 // lists reads a list of lists of names.
 func (d *definition) lists(field string) [][]string {
 	var all [][]string
-	d.each(field, func(_, v lua.LValue) {
+	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
+	if !ok {
+		return nil
+	}
+	d.checkList(t, field)
+	t.ForEach(func(_, v lua.LValue) {
 		inside, ok := v.(*lua.LTable)
 		if !ok {
 			d.fail("%s should be a list of lists", field)
@@ -104,6 +109,7 @@ func (d *definition) namesIn(t *lua.LTable, field string, nested bool) []string 
 	if nested {
 		invalid, empty = "%s should be a list of lists of names", "%s has an empty list in it"
 	}
+	d.checkList(t, field)
 	var names []string
 	t.ForEach(func(_, v lua.LValue) {
 		name, ok := v.(lua.LString)
@@ -114,29 +120,65 @@ func (d *definition) namesIn(t *lua.LTable, field string, nested bool) []string 
 	return names
 }
 
-// tables reads either one table of fields, or a list of them. Finish each one.
-func (d *definition) tables(field, each string) []*definition {
+// record also accepts an old one-element wrapper. Reject extra records
+// before any of their scripts can overwrite the first one's behavior.
+func (d *definition) record(field string) *definition {
+	all := d.records(field, field)
+	if len(all) != 1 {
+		d.reject(len(all) > 1, "%s needs a single record", field)
+		return nil
+	}
+	return all[0]
+}
+
+// records keeps the shorthand for a single step or offer. A Lua table can
+// hold both named fields and array entries, which has no unambiguous order.
+func (d *definition) records(field, each string) []*definition {
 	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
 	if !ok {
 		return nil
 	}
-	inside := func(fields *lua.LTable, id, what string) *definition { // each needs its own id, because scripts are kept by it
-		return &definition{L: d.L, fields: fields, read: map[string]lua.LValueType{}, kind: d.kind, id: d.id + "." + id, what: d.what + ", " + what, where: d.where}
-	}
 	if t.Len() == 0 {
-		return []*definition{inside(t, field, each)}
+		t.ForEach(func(k, _ lua.LValue) {
+			d.reject(k.Type() != lua.LTString, "%s needs named fields or a dense list", field)
+		})
+		return []*definition{d.nested(t, field, each)}
 	}
+	d.checkList(t, field)
 	var all []*definition
-	t.ForEach(func(k, v lua.LValue) {
-		fields, ok := v.(*lua.LTable)
+	for i := range t.Len() {
+		fields, ok := t.RawGetInt(i + 1).(*lua.LTable)
 		if !ok {
 			d.fail("%s should be a list of tables", field)
-			return
+			return nil
 		}
-		what := fmt.Sprintf("%s %v", each, k)
-		all = append(all, inside(fields, what, what))
-	})
+		what := fmt.Sprintf("%s %d", each, i+1)
+		all = append(all, d.nested(fields, what, what))
+	}
 	return all
+}
+
+// Each nested script needs its own stable lookup key in every interpreter.
+func (d *definition) nested(fields *lua.LTable, id, what string) *definition {
+	return &definition{L: d.L, fields: fields, read: map[string]lua.LValueType{}, kind: d.kind,
+		id: d.id + "." + id, what: d.what + ", " + what, where: d.where, debug: d.debug}
+}
+
+// Lua's length skips named keys and can include holes. Check the keys as
+// well so a list cannot silently lose entries or depend on hash order.
+func (d *definition) checkList(t *lua.LTable, field string) {
+	d.reject(!denseList(t), "%s needs a dense list without named fields or gaps", field)
+}
+
+func denseList(t *lua.LTable) bool {
+	length, count := t.Len(), 0
+	valid := true
+	t.ForEach(func(k, _ lua.LValue) {
+		i, ok := whole(k)
+		valid = valid && ok && i >= 1 && i <= length
+		count++
+	})
+	return valid && count == length
 }
 
 // blank is whether there's nothing in it at all.

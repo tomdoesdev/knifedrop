@@ -7,6 +7,7 @@ import { amountWords, conditionWords, hiddenMetric, words } from "./rule-text.js
 
 const targeting = {
   selected: ["The target", "Follow the selected enemy, even after it moves."],
+  aimed: ["Original sweep group", "Keep the enemies in the initial aim, even if they move or the sweep is skipped."],
   original: ["Original rank", "Affect whoever is now at the rank originally selected."],
   area: ["Target and neighbours", "Include the occupied rank on each side."],
   neighbours: ["Neighbours only", "Skip the target. Empty ranks stay empty."],
@@ -59,11 +60,11 @@ export function optionsFor(kinds, deed, forms, list, key, when, replace) {
   const { ways } = kindOf(kinds, name);
   const base = ways.find(w => w.target === "selected").name;
   const options = forms.options.Targets.filter(t => hasTarget || !t.NeedsEnemy)
+    .filter(t => t.ID !== "aimed" || (base === "apply" && !when))
     .map(({ ID }) => [ID, ...(targeting[ID] ?? [words(ID)])]);
   if (base === "apply") options.unshift(["gain", "You", waysHelp.gain]);
   const legacy = name === "apply" && !when && !o.target && (forms.sweep ?? list.some(x => x.name === "sweep"));
-  if (legacy) options.push(["legacy", "Original sweep group", "Keeps this card’s existing shared aim."]);
-  const value = o.target ?? (legacy ? "legacy" : target);
+  const value = o.target ?? (legacy ? "aimed" : target);
   const way = choice("Who to", options, value, v => replace(next => {
     // Prefer a short Lua call when the game already defines one.
     const dest = ways.find(w => w.target === v)?.name ?? base;
@@ -72,7 +73,6 @@ export function optionsFor(kinds, deed, forms, list, key, when, replace) {
     delete opt.target; delete opt.first; delete opt.last;
     if (dest === base && (v !== "selected" || base === "apply")) opt.target = v;
     if (opt.target === "ranks") opt.first = opt.last = 1;
-    if (v === "legacy") delete opt.target;
     if (Object.keys(opt).length) changed.args.push(opt);
     return changed;
   }));

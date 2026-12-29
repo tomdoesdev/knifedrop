@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/yuin/gopher-lua/ast"
+
 	"knifedrop/sim"
 )
 
@@ -35,6 +37,7 @@ type star struct {
 type written struct{ cost, role, keywords, description, critical, does, ranks, inRange string }
 
 func (d details) lua() (written, error) {
+	d = d.withTargets("selected")
 	does, wrong := listOf(d.Does)
 	inRange, worse := listOf(d.InRange)
 	return written{strconv.Itoa(d.Cost), quote(d.Role), keywordList(d.Keywords), quote(d.Description), quote(d.Critical), does, ranks(d.Range), inRange}, errors.Join(wrong, worse, known(d.Keywords))
@@ -42,6 +45,9 @@ func (d details) lua() (written, error) {
 
 // read changes whatever's written in a card, or in one of its stars. A part that's false is gone.
 func (d details) read(b block, main string) (details, error) {
+	if !b.plainKeys() || !literalFields(b, "description", "critical") {
+		return d, errCode
+	}
 	var wrong [6]error
 	value := func(key string, set func(string) error) error {
 		text := b.value(key)
@@ -61,7 +67,7 @@ func (d details) read(b block, main string) (details, error) {
 	wrong[5] = value("role", func(s string) (err error) { d.Role, err = roleIn(s); return err })
 	_ = value("description", func(s string) error { d.Description = unquoted(s); return nil })
 	_ = value("critical", func(s string) error { d.Critical = unquoted(s); return nil })
-	return d, errors.Join(wrong[:]...)
+	return d.withTargets("aimed"), errors.Join(wrong[:]...)
 }
 
 const starKind = "star "
@@ -99,6 +105,12 @@ func tablesIn(list string) []string {
 var errStars = errors.New("what one of its stars does is written as code, so you can only change it in its file")
 
 func (b block) stars(first details) ([]star, error) {
+	// Splitting the source at table boundaries is only safe for a
+	// literal list of records. A factory call may supply several stars.
+	items, err := itemsIn(b.value("stars"))
+	if err != nil || slices.ContainsFunc(items, func(e ast.Expr) bool { _, ok := e.(*ast.TableExpr); return !ok }) {
+		return nil, errStars
+	}
 	all, now := []star{}, first
 	for _, one := range b.starBlocks() {
 		next, err := now.read(one, b.mainField())
@@ -132,7 +144,16 @@ func (b block) changeStars(text string, was, is draft) (string, error) {
 		rebuilt = append(rebuilt, bare(changed))
 		before, now = old, next.details
 	}
-	if len(rebuilt) != len(blocks) {
+	return b.finishStars(text, list, rebuilt, len(blocks))
+}
+
+// Growing or shrinking rebuilds the surrounding list. Keep handwritten
+// comments between records safe when the editor cannot place them.
+func (b block) finishStars(text, list string, rebuilt []string, previous int) (string, error) {
+	if len(rebuilt) != previous {
+		if strings.Contains(list, "--") {
+			return "", errStars
+		}
 		list = "{\n    " + strings.Join(rebuilt, ",\n    ") + ",\n  }"
 	}
 	return b.withStars(text, list, len(rebuilt)), nil

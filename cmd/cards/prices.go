@@ -150,6 +150,9 @@ func (p newPrice) put(text string) (string, error) {
 	if p.Value == nil {
 		return "", fmt.Errorf("%s needs a number", p.Name)
 	}
+	if !isWord(p.Name) {
+		return "", fmt.Errorf("%q isn't a price name", p.Name)
+	}
 	part, ok := p.part(text)
 	if !ok {
 		return "", fmt.Errorf("can't find %s in %s", p.Group, budget.File)
@@ -158,9 +161,11 @@ func (p newPrice) put(text string) (string, error) {
 		return "", fmt.Errorf("%s %w", p.Name, errPriceMoved)
 	}
 	value := plainNumber(*p.Value)
-	changed := part.withNew(p.Name, value)
+	var changed string
 	if f, ok := part.field(p.Name); ok {
 		changed = part.text[:f.valueFrom] + value + part.text[f.valueTo:]
+	} else {
+		changed = part.withNew(priceKey(p.Name), value)
 	}
 	return text[:part.from] + changed + text[part.to:], nil
 }
@@ -188,11 +193,24 @@ func (p newPrice) fresh(part block) bool {
 	return err == nil && is == *p.Was
 }
 
+// A real scoring key can also be a Lua keyword (notably the "or"
+// choice sign). Keep ordinary identifiers readable and quote the rest.
+func priceKey(name string) string {
+	switch name {
+	case "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if", "in", "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while":
+		return "[" + quote(name) + "]"
+	}
+	if name[0] >= '0' && name[0] <= '9' {
+		return "[" + quote(name) + "]"
+	}
+	return name
+}
+
 // withNew adds a line at the end, so it can't come between another price and its comment.
 func (b block) withNew(name, value string) string {
 	text := b.text
 	if n := len(b.fields); n > 0 {
-		if last := b.fields[n-1]; !strings.HasSuffix(text[:last.to], ",") {
+		if last := b.fields[n-1]; last.valueTo == last.to {
 			text = text[:last.to] + "," + text[last.to:]
 		}
 	}

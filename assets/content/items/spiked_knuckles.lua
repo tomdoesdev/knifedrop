@@ -9,7 +9,7 @@ item {
   stars = {
     { auras = { barbed = 2 } },
     {
-      charges = 1, targeted = true,
+      charges = 1, targeted = true, role = "offensive",
       text = "deal all of the target's Bleeding damage now",
       signs = { "hurt > damage" },
       on_use = function(game, target)

@@ -16,7 +16,7 @@ type FightKind struct {
 
 func (in *interpreter) readFights(d *definition) []FightKind {
 	var all []FightKind
-	for _, t := range d.tables("fights", "fight") {
+	for _, t := range d.records("fights", "fight") {
 		if t.blank() { // an empty list, such as when every setting is turned off
 			continue
 		}

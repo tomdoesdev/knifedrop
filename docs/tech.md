@@ -52,7 +52,7 @@ Cheats are recorded like any other move, so you can replay a run that used them.
 
 Run `mise run check` for vet, lint and tests, including [scenario replay](../headless/headless_test.go). Run `mise run fix` for formatting. To run checks before each commit and push, install the optional hooks with `mise run hooks`. They check unstaged changes too.
 
-To run one scenario, use `mise run headless -- scenarios/stair-fork.jsonl`. Exact dungeon scenarios need a Stair shape or links. The game rejects placement layouts and incompatible save or recording versions before play.
+Use `mise run headless` to replay all scenarios or `mise run headless -- scenarios/stair-fork.jsonl` to trace a failure to its file and line. Run `go test ./headless -run "^TestScenarios$" -count=1` to check the suite’s conventions too. Exact dungeon scenarios need a Stair shape or links. The game rejects placement layouts and incompatible save or recording versions before play.
 
 ## Runs as files
 
@@ -60,7 +60,22 @@ A recording can double as a test. Start with a [fight](../scenarios/fumble.jsonl
 
 A combat command names each physical card by its number. In a scenario, use an ID such as `debug_star_hit` or a numbered reference such as `debug_star_hit#4` to select a specific copy. The same notation works in `play`, `clear`, `discard`, `activate` and `find`. A repeated Find only takes copies still in the draw pile.
 
-Use `expect` to check the result. Omit a field to skip that check. An empty hand list, `"hand":[]`, checks that the hand is empty. Use `fails` with part of the expected error message to check a refusal.
+Use `expect` to check the result. A checked-in scenario ends with a check on or after the last action. Add a short `note` explaining why the case matters. A playable starting position can check the setup itself. Ordinary recordings can stop at any command.
+
+- Omit fields you do not need. Empty groups such as `"log":{}` make no comparison and are rejected. An empty list of cards checks that the pile is empty. An empty aura map checks that there are no auras.
+- Use `enemies` for every living enemy. Include each rank once. A rank alone checks occupancy. Add an ID, health, plan or auras for the behavior you are testing.
+- Use `fails` with part of the error message. Include an `expect` on the same line to show what stayed unchanged. See [using Set Off before and after sending a Wolf](../scenarios/haunting-setting-off-a-new-hex.jsonl).
+- `said` checks the last command’s messages in order. `"quiet":true` or `"said":[]` checks silence. In the [combat log](../scenarios/log-says-where-it-came-from.jsonl), `"by_you":[]` checks that your half is empty even when the other half has entries.
+- `ability` checks whether the turn’s ability action is unused. `ability_left` checks remaining charges in the fight. [Marta](../scenarios/abilities-come-back.jsonl) spends her only charge, waits a turn, then gets it back in the next fight.
+
+For example, this checks that a refused play leaves the card in hand and spends no exertion.
+
+```jsonl
+{"setup":{"seed":1,"hand":["debug_locked"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"play":"debug_locked","fails":"can't be played","expect":{"hand":["debug_locked"],"exertion":0,"quiet":true}}
+```
+
+Before moving or combining a scenario, check its name and IDs in docs, Go tests and tools. [Stair start](../scenarios/stair-start.jsonl) supplies the scouting test. [Unknown memory](../scenarios/unknown-memory-choosing.jsonl) stops at a choice for a Go test to continue. The full run also drives graphics and performance checks. For a manual artwork check use `mise run game -- -replay scenarios/try-crowded-fight.jsonl`. Its [opening position](../scenarios/try-crowded-fight.jsonl) uses the game’s actual cards and enemies to fill the screen.
 
 Scenarios and tests must not rely on anything in [the game's own content](../assets/content/), because it changes all the time. Use debug content instead:
 
@@ -69,7 +84,7 @@ Scenarios and tests must not rely on anything in [the game's own content](../ass
 - [The debug dungeon](../scenarios/content/dungeon.lua) has its own stops, elites and prices.
 - [Debug monsters](../scenarios/content/monsters.lua) are named after the real ones, such as `debug_ogre`. Their health and damage stay the same when you tune the real ones.
 
-If nothing there does what you need, add something. Don't change what's there. It isn't in `assets/`, so players never get it. Only tests and scenarios load it, and a recording that names it. Most scenarios still use the real conditions and board, because there are no debug ones yet. That includes the whole run, which meets whoever is on the real stair. So record it again after you tune the monsters.
+Add a fixture when you need a new behavior. Keep existing fixture semantics stable. Debug Lua loads alongside the game for scenarios and stays outside the shipped revision. Some older files and the whole run also use real board cards, conditions and negative cards. Review those dependencies when tuning content. Follow [recorded runs](#recorded-runs) if a change breaks a full run.
 
 Use the real content only to check the content itself, such as whether a card's text fits. No test checks that a real card or fragment does what you meant, so play it.
 
@@ -111,6 +126,8 @@ The graphical client uses `Session.Frame()` to defer extra target forecasts. Cal
 If a rule breaks during a preview, a [guard](../player/guard.go) shows that result as unknown and keeps the rest of the view. The session prints each problem once. If you then play the card and it breaks for real, the session stops and keeps the save from before that move. `player.Look` and `player.Frame` have no guard, so tests and scenarios still fail on a broken rule.
 
 [Scenes](../cmd/game/scenes.go) own selections and animation updates. The top [panel](../cmd/game/panels.go) gets input first. Switching scenes retires the previous frame’s pointer callbacks.
+
+If saving a move fails, **Save and leave** retries the latest position. A session that has fallen behind another writer cannot replace that writer's save. Keep playing, or save a separate copy in the `recovered-…` folder shown by the game. To continue that copy in the terminal with the same game version and content, use `mise run play -- -continue -dir "/path/to/recovered-…"`. Leaving without saving discards progress since the last successful checkpoint.
 
 Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/save_test.go) replays accepted commands against the compiled Lua program. Changing that program stops you from resuming that fight. Between fights there are no moves to replay, so you can carry on as long as everything in the save still exists. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
 

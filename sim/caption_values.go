@@ -97,7 +97,7 @@ func (p Placeholder) available(f *Fight, m moment) bool {
 
 func (p Placeholder) number(f *Fight, m moment) string {
 	n := p.read(f, m)
-	return strconv.Itoa(p.formula().calculate(amountInput(n)))
+	return strconv.Itoa(p.calculate(amountInput(n)))
 }
 
 func (p Placeholder) read(f *Fight, m moment) int {

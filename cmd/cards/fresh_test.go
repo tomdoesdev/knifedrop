@@ -51,6 +51,9 @@ func TestChangingANewCard(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := cardsOf(t, b)["test_new"]
+	if !strings.Contains(c.Lua, "suits = 2,") {
+		t.Fatal(c.Lua)
+	}
 	if same, err := again(c.Lua).change(c.Draft); c.Locked != "" || err != nil || same != c.Lua {
 		t.Errorf("%s %v\n%s", c.Locked, err, same)
 	}

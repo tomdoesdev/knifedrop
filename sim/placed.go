@@ -88,7 +88,13 @@ func (f *Fight) checkTarget(card CardKind, at Rank) error {
 	if !card.Targeted {
 		return nil
 	}
-	return f.checkAim(card, at)
+	if err := f.checkAim(card, at); err != nil {
+		return err
+	}
+	if card.OnlyRanks != nil && !slices.Contains(card.OnlyRanks, at) {
+		return ErrTooFar
+	}
+	return errorIf(card.canTarget != nil && !card.canTarget(f, at), ErrWrongTarget)
 }
 
 // A pass always involves moving the user. Other actions opt in
@@ -109,7 +115,7 @@ func (f *Fight) checkAim(card CardKind, at Rank) error {
 	case !f.canAim(at) && (!card.Sets() || !f.canSet(at)):
 		return ErrNoTarget
 	}
-	return errorIf(card.OnlyRanks != nil && !slices.Contains(card.OnlyRanks, at), ErrTooFar)
+	return nil
 }
 
 // set puts the card you're playing in a rank, if there's room.

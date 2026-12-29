@@ -78,7 +78,7 @@ func (cat *Catalog) TagChoices() map[string][]string {
 // policy and suspended grants as combat. An inline hook has no effect ID.
 // Never use owner-private passives as a way to discover a hidden source.
 func (f *Fight) tagged(who Subject, kind, tag string, includeHidden bool) int {
-	holder := pick(who == You, youHave, theyHave)
+	holder := who.side()
 	total := 0
 	for _, id := range f.activeAuras(who) {
 		a := id.Kind(f.Catalog)

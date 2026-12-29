@@ -18,6 +18,7 @@ import (
 	"testing/fstest"
 
 	"knifedrop/headless"
+	"knifedrop/internal/check"
 	"knifedrop/look"
 	"knifedrop/player"
 	"knifedrop/sim"
@@ -550,4 +551,32 @@ func TestCarryingOnAfterContentChanges(t *testing.T) {
 			t.Errorf("%s from other content: got %v, want it refused", what, err)
 		}
 	}
+}
+
+func TestStaleCheckpoint(t *testing.T) {
+	dir := t.TempDir()
+	a := start(t, dir, 1, marta)
+	defer mustClose(t, a)
+	b := start(t, dir, 2, marta)
+	defer mustClose(t, b)
+	if _, err := a.Do(fightMove(a)); !errors.Is(err, ErrUnsaved) || !a.Unsaved() {
+		t.Fatalf("stale writer: %v", err)
+	}
+	if err := a.RetrySave(); err == nil {
+		t.Fatal("retry replaced another game")
+	}
+	dirCopy, err := a.SaveCopy()
+	check.NoError(t, err)
+	back, err := Continue(a.Catalog(), dirCopy)
+	check.NoError(t, err)
+	defer mustClose(t, back)
+	check.FatalIf(t, back.Seed != 1, "saved the wrong game")
+	a.Run.Outcome = sim.Lost
+	if err := a.RetrySave(); err == nil {
+		t.Fatal("deleted another game")
+	}
+	resumed, err := Continue(b.Catalog(), dir)
+	check.NoError(t, err)
+	defer mustClose(t, resumed)
+	check.FatalIf(t, resumed.Seed != 2, "lost newer run")
 }

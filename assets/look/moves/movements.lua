@@ -45,6 +45,7 @@ movement { id = "shoot", name = "Shoot", group = "From far away", says = "Aim, a
 movement { id = "toss", name = "Toss", group = "From far away", says = "Something small, with a flick.", stays = true, clips = { you = "toss", foe = "toss" }, between = "pebble", target = "dust" }
 movement { id = "cast", name = "Cast", group = "From far away", says = "Draw power in, and push it out.", stays = true, clips = { you = "cast", foe = "hex" }, self = "sigil" }
 movement { id = "call", name = "Call", group = "From far away", says = "Both arms up, for something from above or below.", stays = true, clips = { you = "call", foe = "call" }, self = "sigil" }
+movement { id = "drain", name = "Drain", group = "From far away", says = "Reach out, hold on, and draw something back.", stays = true, clips = { you = "drain", foe = "hex" }, between = "soul_drain", target = "dark" }
 
 -- Not a blow
 

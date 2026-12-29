@@ -151,8 +151,12 @@ type attacking struct {
 	slow         bool // it takes an enemy more than a turn
 }
 
+type finalShare struct{ worn, stacks int }
+
 // moment is what a reaction gets to know.
 type moment struct {
+	aimedCard             CardID // a death on the chosen target, not collateral damage
+	removed               []finalShare
 	endBar                *int // frozen before end-turn reactions can change it
 	damage                DamageType
 	fromAura, preparation bool
@@ -276,14 +280,18 @@ func (f *Fight) reactions(who Subject, when When) []reaction {
 	return all
 }
 
+func (f *Fight) orderedReactions(who Subject, when When) []reaction {
+	all := f.reactions(who, when)
+	slices.SortStableFunc(all, func(a, b reaction) int { return cmp.Compare(a.part.order, b.part.order) })
+	return all
+}
+
 // Broadcasts run in declaration order. Ties keep the original order of
 // grants. Resolve each source against the state left by the previous one.
 func (f *Fight) happens(who Subject, when When, m moment) {
 	f.caption.observe(f, when, m)
 	m.stacks = 0 // only lifecycle hooks use a frozen stack count
-	all := f.reactions(who, when)
-	slices.SortStableFunc(all, func(a, b reaction) int { return cmp.Compare(a.part.order, b.part.order) })
-	for _, r := range all {
+	for _, r := range f.orderedReactions(who, when) {
 		reactionStep{when, who, r}.trigger(f, m)
 	}
 }
@@ -301,18 +309,40 @@ func (f *Fight) react(who Subject, id AuraID, when When, m moment) {
 		f.caption.observe(f, when, event)
 	}
 	for _, handler := range f.Catalog.listeners[when][id] {
-		for _, r := range f.appendSources(nil, who, handler) {
-			reactionStep{when, who, r}.trigger(f, m)
-		}
+		reactionStep{when, who, handler}.lifecycle(f, m)
 	}
+}
+
+func (s reactionStep) lifecycle(f *Fight, m moment) {
+	if m.removed != nil && s.perCopy() {
+		for _, share := range m.removed {
+			s.worn, m.stacks = share.worn, share.stacks
+			s.trigger(f, m)
+		}
+		return
+	}
+	for _, r := range f.appendSources(nil, s.who, s.reaction) {
+		reactionStep{s.when, s.who, r}.trigger(f, m)
+	}
+}
+
+func (s reactionStep) currentStacks(f *Fight, m moment) int {
+	if m.removed != nil {
+		return m.stacks
+	}
+	if m.stacks == 0 || s.perCopy() {
+		return f.stacksFor(s.who, s.reaction)
+	}
+	return m.stacks
 }
 
 // Modifiers, interceptions and broadcasts share one read-only check.
 // A preview can stop here without spending a once-per-turn activation.
 func (s reactionStep) prepare(f *Fight, m moment) (moment, bool) {
-	if m.stacks == 0 || s.perCopy() {
-		m.stacks = f.stacksFor(s.who, s.reaction)
+	if !s.part.only.counts(s.who.side()) {
+		return m, false
 	}
+	m.stacks = s.currentStacks(f, m)
 	m = s.told(m)
 	m.holder = s.who
 	switch {
@@ -441,17 +471,21 @@ func (s reactionStep) fire(f *Fight, m moment) {
 func (f *Fight) refuses(who Subject, a Aura, stacks int) bool {
 	for i := range a.parts {
 		p := &a.parts[i]
-		if p.beforeApplied == nil {
+		if p.beforeApplied == nil || !p.only.counts(who.side()) {
 			continue
 		}
 		m := reaction{aura: &a, part: p}.told(moment{stacks: stacks, giver: f.source.enemy, holder: who})
 		ok := p.beforeApplied(f, who, m)
-		if f.trace != nil {
-			f.explain(m, "before_applied", "condition", "%s · allowed %t", p.Name, ok)
-		}
+		f.traceApplication(m, p.Name, ok)
 		if !ok {
 			return true
 		}
 	}
 	return false
+}
+
+func (f *Fight) traceApplication(m moment, name string, ok bool) {
+	if f.trace != nil {
+		f.explain(m, "before_applied", "condition", "%s · allowed %t", name, ok)
+	}
 }

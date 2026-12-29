@@ -12,16 +12,17 @@ import (
 
 // Score is what a card's worth, and what it should be.
 type Score struct {
-	ID      sim.CardID
-	Card    sim.CardKind
-	Parts   []Part
-	Missing []Price // whatever has no price, so the points can't be right
-	Points  float64
-	Budget  float64
-	Hits    int     // how many times equipment would add something
-	Geared  float64 // the points with that added
-	Why     string  // it's meant to break the budget, if this isn't empty
-	Verdict Verdict
+	ID              sim.CardID
+	Card            sim.CardKind
+	Parts           []Part
+	Missing         []Price // actual price keys an author can supply
+	CombatDependent bool    // a static price cannot stand in for a live combat rule
+	Points          float64
+	Budget          float64
+	Hits            int     // how many times equipment would add something
+	Geared          float64 // the points with that added
+	Why             string  // it's meant to break the budget, if this isn't empty
+	Verdict         Verdict
 }
 
 // Part is one thing a card does.
@@ -33,16 +34,29 @@ type Part struct {
 // Percent is how much of a card's budget some points are.
 func (s Score) Percent(points float64) float64 { return 100 * points / s.Budget }
 
-// Note is anything else there is to say about it.
+// Scorable requires both a complete price list and a known quantity.
+// Keep this decision shared by reports, deck comparisons and Studio.
+func (s Score) Scorable() bool {
+	return !s.CombatDependent && len(s.Missing) == 0
+}
+
+// Note explains why the fixed parts alone might not add up to a score.
 func (s Score) Note() string {
-	if s.Why != "" || len(s.Missing) == 0 {
+	if s.Why != "" {
 		return s.Why
 	}
-	var names []string
-	for _, price := range s.Missing {
-		names = append(names, price.Name)
+	var notes []string
+	if s.CombatDependent {
+		notes = append(notes, "The result depends on combat conditions and has no fixed score")
 	}
-	return "no price for " + strings.Join(names, ", ")
+	if len(s.Missing) > 0 {
+		var names []string
+		for _, price := range s.Missing {
+			names = append(names, price.Name)
+		}
+		notes = append(notes, "no price for "+strings.Join(names, ", "))
+	}
+	return strings.Join(notes, ". ")
 }
 
 // Counts is whether it's a card you'd choose to play. The dungeon gives you the others.
@@ -78,7 +92,7 @@ func (p *Prices) ScoreAt(id sim.CardID, stars int) Score {
 		s.add(word.Name(), p, Price{Keywords, string(word)}, 1)
 	}
 	if k.HasRule(p.Catalog) {
-		s.Missing = append(s.Missing, Price{Effects, "combat-dependent effect"})
+		s.CombatDependent = true
 		s.Why = ""
 	}
 	s.Geared = s.Points + p.EachHit*float64(s.Hits)
@@ -227,7 +241,7 @@ func (p *Prices) verdict(s Score) Verdict {
 	switch {
 	case s.Why != "":
 		return OnPurpose
-	case len(s.Missing) > 0:
+	case !s.Scorable():
 		return Unknown
 	}
 	return p.band(s.Percent(s.Points))

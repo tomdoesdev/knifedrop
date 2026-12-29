@@ -11,12 +11,11 @@ import (
 // Placeholder is shared by every card using its ID. Images are relative
 // to the artwork library. The simulator never reads files to describe a card.
 type Placeholder struct {
-	ID, Name, Fallback, Image        string
-	When                             When
-	Effect                           EffectID
-	Value                            string
-	Times, Divide, Add, Minimum, Cap int
-	RoundUp, Reveal                  bool
+	ID, Name, Fallback, Image string
+	When                      When
+	Effect                    EffectID
+	Formula
+	Reveal bool
 }
 
 func (cat *Catalog) Placeholders() []Placeholder {
@@ -52,19 +51,22 @@ func validLabel(text string) bool {
 }
 
 func (p *Placeholder) readValue(d *definition) {
-	p.Value, p.When, p.Effect = d.text("value"), When(d.text("when")), EffectID(d.text("effect"))
-	p.Times, p.Divide, p.Cap = cmp.Or(d.number("times", 1), 1), cmp.Or(d.number("divide", 1), 1), cmp.Or(d.number("cap", 1), 10000)
-	p.Add, p.Minimum = d.number("add", -10000), d.number("minimum", 0)
-	p.RoundUp, p.Reveal = d.flag("round_up"), d.flag("reveal")
-}
-
-func (p Placeholder) formula() Rule {
-	return Rule{When: p.When, Value: p.Value, Times: p.Times, Divide: p.Divide, Add: p.Add, Minimum: p.Minimum, Cap: p.Cap, RoundUp: p.RoundUp}
+	p.When, p.Effect = When(d.text("when")), EffectID(d.text("effect"))
+	p.Formula = d.formula(cmp.Or(d.number("times", 1), 1))
+	p.Reveal = d.flag("reveal")
 }
 
 // Reuse the actual hook schemas, including future measures. The hand has
 // a candidate card and optionally an aim, but no reacting effect or event.
 func PlaceholderTimings() []Trigger {
+	// Legacy definitions can still render their fallback. Only offer
+	// moments reachable within the forecast of playing a card.
+	return slices.DeleteFunc(placeholderSchemas(), func(t Trigger) bool {
+		return t.When == onAbility || t.When == onItem || t.When == onFightStart
+	})
+}
+
+func placeholderSchemas() []Trigger {
 	now := slices.DeleteFunc(slices.Concat(ruleFacts, streaks, targetFacts), func(s string) bool { return s == "strength" })
 	all := []Trigger{{Values: now, Actions: []string{}}}
 	for _, k := range moments {
@@ -80,14 +82,14 @@ func PlaceholderTimings() []Trigger {
 }
 
 func (in *interpreter) checkPlaceholder(p Placeholder) error {
-	t, ok := find(PlaceholderTimings(), func(t Trigger) bool { return t.When == p.When })
+	t, ok := find(placeholderSchemas(), func(t Trigger) bool { return t.When == p.When })
 	if !ok || !t.supports(p.Value) {
 		return fmt.Errorf("cannot read %q at this time", p.Value)
 	}
 	if err := in.checkBasis(p.Value); err != nil {
 		return err
 	}
-	if err := p.formula().bounds(); err != nil {
+	if err := p.bounds(); err != nil {
 		return err
 	}
 	return in.checkDisclosure(p)

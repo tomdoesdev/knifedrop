@@ -177,7 +177,7 @@ func (f *Fight) previewTurn(health int) TurnPreview {
 	if t.next != nil {
 		t.NextBar = t.next.Used
 	} else {
-		t.NextBar = max(0, f.Exertion-f.Recovery())
+		t.NextBar = max(0, f.Exertion-f.temporaryExertion-f.Recovery())
 	}
 	return t
 }
@@ -210,6 +210,11 @@ type Aftermath struct {
 
 // after describes what remains for the player once the command has resolved.
 func (f *Fight) after(g *Fight, events []Event, coming []int) Aftermath {
+	// A forced response can depend on a hidden draw (e.g. a held-card
+	// shield). Even an already simulated death is speculative in that case.
+	if g.uncertain {
+		return Aftermath{Uncertain: true}
+	}
 	after := Aftermath{Dies: g.Outcome == Lost, Steadies: f.Footing().Flat && g.Footing().Fleet}
 	if coming != nil {
 		after.Loses, after.Next = max(0, f.Health-g.Health), g.barNow()
@@ -217,8 +222,6 @@ func (f *Fight) after(g *Fight, events []Event, coming []int) Aftermath {
 		// turn or reuse the damage from passing without playing this card.
 		coming[0] = hurtIn(events)
 		after.Turn = &TurnPreview{Loses: after.Loses, Dies: after.Dies, Coming: coming, Dodges: dodgedIn(events), NextBar: g.Exertion, next: after.Next}
-	} else if g.uncertain {
-		after.Uncertain = true
 	} else {
 		turn := g.previewTurn(f.Health)
 		after.Turn, after.Next = &turn, turn.next

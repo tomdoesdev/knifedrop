@@ -15,7 +15,7 @@ Your class gives you 3 things:
 | Class | How it fights | Where you’ll find it |
 |---|---|---|
 | Pugilist | Hits often, breaks slow attacks, and stays safe by attacking | [Marta](character.md) starts as one. The Champion teaches it. |
-| Shaman | Calls spirits that help it, then spends them to strike or [hex](shaman.md#hexes-direction) enemies | [Pip](character.md) starts as one. The Stormcaller teaches it. |
+| Shaman | Has spirits that help it, and sends them away to strike or [hex](shaman.md#hexes-direction) enemies | [Pip](character.md) starts as one. The Stormcaller teaches it. |
 | Berserker | Hits harder the worse things get | Only as fragments. The Red Butcher teaches it. |
 | Trapper | Decides where enemies stand, and how long they last | Only as fragments. The Poacher teaches it. |
 

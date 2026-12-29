@@ -30,13 +30,13 @@ func (g *given) readOptions() {
 
 // A deed's ordinary number becomes its multiplier. Use the same bounded,
 // integer arithmetic as the effects editor, including rounding and caps.
-func (g *given) readFormula(opt *definition) *Rule {
-	r := &Rule{Value: opt.text("value"), Times: 1, Divide: cmp.Or(opt.number("divide", 1), 1), RoundUp: opt.flag("round_up"), Add: opt.number("add", -10000), Minimum: opt.number("minimum", 0), Cap: cmp.Or(opt.number("cap", 1), 10000)}
+func (g *given) readFormula(opt *definition) *Formula {
+	r := opt.formula(1)
 	if err := r.bounds(); err != nil {
 		g.fail("%v", err)
 	}
 	g.reject(r.Value == "", "a measure needs a name")
-	return r
+	return &r
 }
 
 // Validate formulas in their actual event context. A health-loss event
@@ -88,10 +88,14 @@ func (g *given) configure(d *Deed) {
 
 func (g *given) readCheck(d *Deed) {
 	o := g.options
-	o.need("op", "threshold")
-	c := RuleCondition{Value: o.text("check"), Op: o.text("op"), Number: o.number("threshold", 0)}
-	g.reject(comparisons[c.Op] == nil || c.Number > 1000000, "invalid comparison on %s", c.Value)
-	g.reject(c.Value == "", "a measure needs a name")
+	var c RuleCondition
+	if _, legacy := o.fields.RawGetString("check").(lua.LString); legacy {
+		o.need("op", "threshold")
+		c = RuleCondition{Value: o.text("check"), Op: o.text("op"), Number: o.number("threshold", 0)}
+	} else {
+		c = o.readCheck()
+	}
+	g.reject(!c.valid(), "invalid comparison on %s", c.Value)
 	d.Check, d.Instead = c, o.number("instead", 1)
 	g.reject(d.Instead > 10000 || d.Instead > 0 && !g.spec.canScale(), "choose an alternative amount between 1 and 10000 for an action with an amount")
 }
@@ -147,6 +151,7 @@ type ActionTarget struct {
 var aims = []ActionTarget{
 	{"selected", true, "selected enemy"},
 	{"original", true, "original rank"},
+	{"aimed", true, "original sweep group"},
 	{"area", true, "target and neighbours"},
 	{"neighbours", true, "neighbouring enemies"},
 	{"next", true, "next enemy behind"},

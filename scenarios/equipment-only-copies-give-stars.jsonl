@@ -3,5 +3,5 @@
 {"select":1}
 {"commit":true}
 {"walk":true}
-{"take":"debug_star","on":"debug_shield","fails":"needs more copies"}
-{"take":"debug_star","on":"debug_star_hit"}
+{"take":"debug_star","on":"debug_shield","fails":"needs more copies","expect":{"run":{"stars":{},"memories":30}}}
+{"take":"debug_star","on":"debug_star_hit","expect":{"run":{"stars":{"debug_star_hit":2},"memories":25}}}

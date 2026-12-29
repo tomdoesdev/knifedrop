@@ -1,22 +1,31 @@
--- The cards that call spirits, and the ones that spend them to hit, block or draw. hexes.lua has the ones that send
+-- The cards that wake and call spirits, and the ones that spend them to hit, block or draw. hexes.lua has the ones that send
 -- them to haunt an enemy. You can be offered any of these after a fight. For now, they're the cards from the test
 -- version, so they aren't balanced. All names and numbers are examples.
 
--- Cards that call.
+-- Cards that wake or call spirits. Waking brings home every spirit that's resting, so you can use it now. Calling gives
+-- you one more, even if you have some already.
 
-card {
-  id = "claw", class = "shaman", name = "Claw", cost = 2,
-  description = "Deal {damage}. Call a Wolf.",
-  on_use = { damage(4), gain("wolf") },
+local function wake(game, spirit) game:apply(game.you, spirit, game:spend_all(game.you, spirit .. "_back")) end
+
+effect {
+  id = "waking", name = "Waking", signs = { "held" }, text = "wake every dormant spirit, so it's ready now",
+  lights_up = function(game)
+    return game:stacks(game.you, "bear_back") + game:stacks(game.you, "wolf_back") + game:stacks(game.you, "hawk_back") > 0
+  end,
+  on_play = function(game)
+    wake(game, "bear")
+    wake(game, "wolf")
+    wake(game, "hawk")
+  end,
 }
 
 card {
   id = "thick_hide", class = "shaman", name = "Thick Hide", cost = 2, role = "defensive",
-  description = "Gain {block}\nGain {bear} {bear_spirit}",
-  on_use = { block(7), gain("bear") },
+  description = "Gain {block}.",
+  on_use = { block(8) },
   stars = {
-    { on_use = { block(11), gain("bear", 2) } },
-    { keywords = { "retain" }, on_use = { block(15), gain("bear", 3) } },
+    { on_use = { block(12) } },
+    { keywords = { "retain" }, on_use = { block(16) } },
   },
 }
 
@@ -24,6 +33,33 @@ card {
   id = "keen_eye", class = "shaman", name = "Keen Eye", cost = 1,
   description = "Apply Vulnerability {vulnerability}. Call a Hawk.",
   on_use = { apply("vulnerability", 2, "hit"), gain("hawk") },
+}
+
+-- A card that's cheaper while a Hawk is with you. It doesn't spend the Hawk. It interrupts everyone before it hits, so
+-- nobody's guarding whoever you aim it at.
+effect {
+  id = "circling", name = "Circling", text = "it costs 1 less if you have a Hawk with you", signs = { "held > -1 exertion" },
+  lights_up = function(game) return game:stacks(game.you, "hawk") > 0 end,
+  before_cost = function(game) return game:stacks(game.you, "hawk") > 0 and 1 or 0 end,
+}
+card {
+  id = "hawks_cry", class = "shaman", name = "Hawk’s Cry", cost = 2,
+  description = "Interrupt every enemy, so they can’t guard each other. Then deal {damage}. Costs 1 less if you have a Hawk.",
+  on_use = { apply_all("interrupted"), damage(4) }, while_used = { effects = { circling = true } },
+}
+
+-- Rend follows up on a Wolf. It hits harder for each Bleeding on whoever it lands on, and leaves the Bleeding there.
+local damage_for_each = 1
+effect {
+  id = "rending", name = "Rending", text = "deal " .. damage_for_each .. " more damage for each Bleeding on the target",
+  signs = { "hurt > +" .. damage_for_each .. " damage" },
+  lights_up = function(game) return game:enemy_stacks("bleeding") > 0 end,
+  before_blow = function(game, me, hit) return damage_for_each * game:stacks(hit.target, "bleeding") end,
+}
+card {
+  id = "rend", class = "shaman", name = "Rend", cost = 2,
+  description = "Deal {damage}, and 1 more for each Bleeding on it.",
+  on_use = { damage(8) }, while_used = { effects = { rending = true } },
 }
 
 -- Cards that spend spirits.
@@ -40,9 +76,9 @@ local function level(count, one, two, three)
   return three
 end
 
+-- Unleashing tires a spirit out. It comes back next turn, but only as one, however many you spent.
 local function spend_all(game, spirit)
-  local count = game:stacks(game.you, spirit)
-  if count > 0 then game:spend(game.you, spirit, count) end
+  if game:spend_all(game.you, spirit) > 0 then game:apply(game.you, spirit .. "_back", 1) end
 end
 
 local function gain_block(game, n)
@@ -87,20 +123,6 @@ card {
   on_use = { damage(3) }, while_used = { effects = { swooping = true } },
 }
 
-wolves_hit("rending", "Rending", 5, 12, 21)
-card {
-  id = "rend", class = "shaman", name = "Rend", cost = 2,
-  description = "Deal {damage}. Spend every Wolf to add 5, 12 or 21.",
-  on_use = { damage(5) }, while_used = { effects = { rending = true } },
-}
-
-bears_block("mauling", "Mauling", 5, 12, 21)
-card {
-  id = "maul", class = "shaman", name = "Maul", cost = 3,
-  description = "Deal {damage}. Spend every Bear: gain 5, 12 or 21 block.",
-  on_use = { damage(8) }, while_used = { effects = { mauling = true } },
-}
-
 local hunting = 5
 effect {
   id = "hunting", name = "Hunting", signs = { "held > +" .. hunting .. " damage " .. hunting .. " block draw" },
@@ -125,7 +147,7 @@ card {
   on_use = { damage(8) }, while_used = { effects = { hunting = true } },
 }
 
--- Snap and Shelter are cheap, so they're best when you only have one or two. Rend and Maul are best with 3.
+-- Snap and Shelter are cheap, so they're best when you only have one or two.
 
 wolves_hit("snapping", "Snapping", 5, 8, 11)
 card {

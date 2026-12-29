@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -91,7 +92,11 @@ func TestFragmentWithCollision(t *testing.T) {
 }
 
 func TestUnsafeActionOptions(t *testing.T) {
-	for _, s := range []string{`{damage(2,{target=compute()})}`, `{heal(1,{value=key})}`, `{block(1,{value="health",value="spent"})}`} {
+	for _, s := range []string{`{damage(2,{target=compute()})}`, `{heal(1,{value=key})}`, `{block(1,{value="health",value="spent"})}`,
+		`{block(1,{check={value=metric,op=">",number=0}})}`,
+		`{block(1,{check={value="health",op=">",number=1,number=2}})}`,
+		`{block(1,{op="=",check={value="health",op=">",number=0}})}`,
+	} {
 		if _, err := deedsIn(s); err == nil {
 			t.Error("editable expression", s)
 		}
@@ -193,5 +198,54 @@ func TestSampleCalculations(t *testing.T) {
 	got := appendCalculations([]string{"Rank 3 · 6 damage"}, steps)
 	if !slices.Equal(got, []string{"Rank 3 · 6 damage", "Hit #2 · 2 x 3"}) {
 		t.Fatal(got)
+	}
+}
+
+// Reopen through the full card builder. An old group must not quietly
+// narrow to the selected enemy when its amount or condition changes.
+func TestSweepSourceRoundTrip(t *testing.T) {
+	b := tryOut(t)
+	const source = `card{id="test_group",name="Test group",suits=2,cost=1,description="Mark.",
+  on_use={sweep(1),apply("test_glow",2,{check="block",op=">",threshold=1})},
+  range={1,2},in_range={apply("test_glow",1)}}
+`
+	put(t, filepath.Join(b.folder, "cards/group.lua"), source)
+	c := cardsOf(t, b)["test_group"]
+	if c.Locked != "" {
+		t.Fatal(c.Locked)
+	}
+	checkUnchangedSweep(t, c)
+	c.Draft.Does[1].Args[1] = 3.0
+	c.Draft.InRange[0].Args[1] = 2.0
+	if _, err := b.save(c.Draft, c.Lua); err != nil {
+		t.Fatal(err)
+	}
+	after := cardsOf(t, b)["test_group"]
+	if strings.Count(after.Lua, `target = "aimed"`) != 2 || !strings.Contains(after.Lua, `check = { value = "block", op = ">", number = 1 }`) {
+		t.Fatal(after.Lua)
+	}
+	checkUnchangedSweep(t, after)
+}
+
+func checkUnchangedSweep(t *testing.T, after card) {
+	t.Helper()
+	if s, err := again(after.Lua).change(after.Draft); err != nil || s != after.Lua {
+		t.Fatal(s, err)
+	}
+}
+
+func TestNewSweepSource(t *testing.T) {
+	b := tryOut(t)
+	d := draft{Name: "New sweep", details: details{Description: "Mark.", Does: []deed{
+		{"sweep", []any{2.0}},
+		{"apply", []any{"test_glow"}},
+		{"apply", []any{"test_glow", map[string]any{"target": "hit"}}},
+	}}}
+	if _, err := b.saveNew(d, source{Suits: 2}); err != nil {
+		t.Fatal(err)
+	}
+	after := cardsOf(t, b)["new_sweep"]
+	if after.Locked != "" || !strings.Contains(after.Lua, `target = "selected"`) || !strings.Contains(after.Lua, `target = "hit"`) {
+		t.Fatal(after)
 	}
 }

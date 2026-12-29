@@ -31,7 +31,11 @@ The deck builder says which reason it is when you choose a card or change a deck
 | **Will the first hand let you down?** | It works out the chance of starting with no attack, or no defense. | Above 10%, add 1 more of what’s missing, or make the deck smaller. |
 | **Do its cards work together?** | It shows how often you start with a whole [chain](combat.md#chains), and plays the same test fights with this deck and another one. | Trust the fights over the points if they disagree. Then play it yourself. |
 
+The first-hand odds deal Innate cards before filling the remaining spaces from the rest of the deck. An all-Innate opening can grow to ten. If more than ten qualify, the game draws ten from those cards. The same rule applies to chain odds.
+
 ## How far to trust the test fights
+
+The auto-player starts at the normal 50 health, so health-based attacks, healing and low-health effects work as they do in play. Wins count actual victories. If a deck leaves its class blank, the fights use the adventurer’s starting class. Two losing decks can both lose all 50 health.
 
 An auto-player plays them with the real rules. It can’t see what you’ll draw next. It looks 1 turn ahead, and uses your prices to guess what an aura is worth. That’s enough to compare 2 decks, but it won’t find a clever plan. A person might do better with a deck that needs one.
 

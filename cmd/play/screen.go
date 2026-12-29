@@ -273,6 +273,9 @@ func (s screen) card(verb, name string, c player.Card) {
 	typed, about := verb+" "+name, c.Name+". "
 	if !c.Quick && !c.Negative {
 		about += costing(c.Item, c.Cost)
+		if c.CostVaries {
+			about = strings.TrimSuffix(about, ". ") + " or more, depending on who you aim it at. "
+		}
 	}
 	about += withCritical(c.Text, c.Super)
 	if c.Quick {
@@ -335,7 +338,10 @@ func (s screen) targets(typed string, c player.Card) {
 		} else if t.Sets {
 			does = "places it there"
 		}
-		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+losses(t.Others)+super(t)+over(c.Overexerts)+after(t.Then)+s.still(t.Then.Turn))
+		if c.CostVaries {
+			does = fmt.Sprintf("costs %d, ", t.Cost) + does
+		}
+		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+losses(t.Others)+super(t)+over(c.Aimed(&t).Overexerts)+after(t.Then)+s.still(t.Then.Turn))
 	}
 	if c.Absorbs > 0 {
 		s.row(fmt.Sprintf("%s choose %s", typed, sim.Absorb), fmt.Sprintf("use it on yourself, to recover %d exertion", c.Absorbs))

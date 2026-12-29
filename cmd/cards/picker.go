@@ -42,6 +42,16 @@ func negativeOptions(cat *sim.Catalog) []pickerOption {
 	return options
 }
 
+// auraOption also describes a hidden marker, which does nothing by itself, so
+// the game has no words for it.
+func auraOption(a sim.Aura) pickerOption {
+	says := a.Text
+	if says == "" && a.Hidden {
+		says = "a marker for rules to count. Players never see it"
+	}
+	return pickerOption{string(a.ID), a.Name, says}
+}
+
 // Owners come from editable files, but their wording can depend on effects
 // defined elsewhere in the active workspace.
 func ownerOption(cat *sim.Catalog, kind, id string) pickerOption {
@@ -56,8 +66,7 @@ func ownerOption(cat *sim.Catalog, kind, id string) pickerOption {
 		f := sim.FragmentID(id).Kind(cat)
 		return pickerOption{id, f.Name, f.Text}
 	case "aura":
-		a := sim.AuraID(id).Kind(cat)
-		return pickerOption{id, a.Name, a.Text}
+		return auraOption(sim.AuraID(id).Kind(cat))
 	default:
 		panic("unknown effect owner " + kind)
 	}

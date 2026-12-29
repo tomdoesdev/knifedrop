@@ -3,5 +3,5 @@
 {"select":1}
 {"commit":true}
 {"walk":true}
-{"take":"debug_forget","on":"debug_hit","fails":"last attack"}
-{"take":"debug_forget","on":"debug_block","expect":{"said":["You forget Debug Block"]}}
+{"take":"debug_forget","on":"debug_hit","fails":"last attack","expect":{"run":{"cards":["debug_hit","debug_block"],"imbued":{"debug_block":"debug_steadying"},"fragments":[]}}}
+{"take":"debug_forget","on":"debug_block","expect":{"said":["You forget Debug Block"],"run":{"cards":["debug_hit"],"imbued":{},"fragments":["debug_steadying"]}}}

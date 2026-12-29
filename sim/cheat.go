@@ -276,6 +276,7 @@ func (v *delver) leaveStair() {
 
 // refresh is as if you hadn't done anything tiring yet.
 func (f *Fight) refresh() {
+	f.temporaryExertion = 0
 	f.Exertion, f.Locked, f.Winded, f.tooFar = 0, 0, false, false
 	f.abilitySpent, f.AbilityUsed, f.UsedAbility, f.UsedItem = 0, false, false, false
 	f.Equipped = slices.Clone(f.Equipped)

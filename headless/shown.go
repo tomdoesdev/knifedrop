@@ -23,8 +23,13 @@ func (m *mismatches) said(events []sim.Event, want Expect) {
 	m.inOrder("what it said", got, want.Said)
 }
 
-// inOrder looks for part of some lines, one after another.
+// Omitted lists skip the check. An explicit empty list requires
+// silence, including when checking just one half of the log.
 func (m *mismatches) inOrder(what string, got, want []string) {
+	if want != nil && len(want) == 0 && len(got) > 0 {
+		m.add(what, got, "nothing")
+		return
+	}
 	left := got
 	for _, text := range want {
 		i := slices.IndexFunc(left, func(line string) bool { return strings.Contains(line, text) })

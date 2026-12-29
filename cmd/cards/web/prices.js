@@ -45,6 +45,9 @@ const keyOf = ({ group, name }) => `${group}.${name}`;
 export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, openCard, changed, saved }) {
   const drafts = new Map(); // what you've changed
   const added = new Set(); // auras you've chosen to price
+  // Older drafts may include a diagnostic that looked like an effect price.
+  // Preserve its value for review, but never send it to Lua or block real edits.
+  let obsolete = null;
   let trial = null;
   let message = "";
 
@@ -155,6 +158,18 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
     }));
   }
 
+  function recoveryNote() {
+    if (!obsolete) return "";
+    const value = obsolete.value == null ? "blank" : String(obsolete.value);
+    return make("div", { class: "row" },
+      make("p", {}, `An earlier version offered “Combat-dependent effect” as a price. Your draft value was ${value}. It has no fixed price and will be left out when you save.`),
+      make("button", {type:"button", onclick: () => {
+        obsolete = null;
+        show();
+        changed();
+      }}, "Remove obsolete entry"));
+  }
+
   // Filter the mounted rows so searches never discard a partly typed price.
   let category = "", search = "";
   function show(key) {
@@ -162,9 +177,13 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
     const wanted = needs();
     const needed = new Set(wanted.map(keyOf));
     const first = wanted.length && priceGroup("missing", "Needed to score cards",
-      make("p", { class: "quiet small" }, "These cards need a price before they can be scored."),
+      make("p", { class: "quiet small" }, "These prices are missing from the card budget."),
       ...wanted.map(price => row(price, usedBy(price))));
     const sections = [first, ...groups.map(group => section(group, needed))].filter(Boolean);
+    const variable = everyCard().filter(c => c.face.combatDependent).map(c => c.name);
+    const combat = formSection("Combat-dependent effects",
+      make("p", {class:"quiet"}, "These cards depend on combat conditions and have no fixed score. Use the card preview to try them in a fight."),
+      make("p", {}, variable.join(", ")));
     const form = document.getElementById("form");
     const none = make("p", { class: "quiet" }, "No matching prices.");
     const links = make("ul", { class: "list" });
@@ -189,13 +208,14 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
         if (add) add.hidden = !!query || (!!category && category !== "auras");
         section.hidden = !visible && (!add || add.hidden);
       }
-      none.hidden = sections.some(section => !section.hidden);
+      combat.hidden = !variable.length || (category && category !== "effects") || !combat.textContent.toLowerCase().includes(query);
+      none.hidden = !combat.hidden || sections.some(section => !section.hidden);
       repaint(links, ...options.map(({ id, title }) => make("li", {}, make("button", {
         type: "button", "data-field": "category-" + id, "aria-current": id === category && "true", onclick: () => { category = id; filter(); },
       }, make("span", {}, title), make("span", { class: "quiet number" }, counts.get(id) ?? 0)))));
     }
     const filters = make("div", {id:"price-list"}, find, links);
-    repaint(form, make("h2", {}, "Prices"), make("p", { class: "quiet" }, "1 point is worth 1 damage to 1 enemy."), filters, ...sections, none);
+    repaint(form, make("h2", {}, "Prices"), make("p", { class: "quiet" }, "1 point is worth 1 damage to 1 enemy."), recoveryNote(), filters, ...sections, combat, none);
     filter();
     if (key) focusField(form.querySelector(`[data-price="${key}"]`));
   }
@@ -240,6 +260,7 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
   function forget() {
     attempts++;
     drafts.clear();
+    obsolete = null;
     added.clear();
     trial = null;
     message = "";
@@ -261,11 +282,15 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
     show, result, attempt, forget,
     invalidate() {queue.cancel(); attempts++; trial=null;},
     stale: () => [...drafts.values()].some(d => (savedPrice(d)?.value ?? null) !== d.was),
-    size: () => drafts.size,
-    keep: () => [...drafts.values()],
+    size: () => drafts.size + Number(!!obsolete),
+    keep: () => obsolete ? [...drafts.values(), obsolete] : [...drafts.values()],
 
     bringBack(kept) {
       for (const draft of kept) {
+        if (keyOf(draft) === "effects.combat-dependent effect") {
+          obsolete = draft;
+          continue;
+        }
         drafts.set(keyOf(draft), draft);
         if (draft.group === "auras" && draft.was === null) added.add(draft.name);
       }

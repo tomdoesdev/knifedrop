@@ -60,7 +60,7 @@ func noFight(you *Person) *Fight {
 
 // SingleFight wraps a fight that's already set up, as a run with nothing after it.
 func SingleFight(f *Fight) *Run {
-	return &Run{Person: f.Person, Number: 1, Fight: f, Outcome: Ongoing}
+	return &Run{Person: f.Person, Number: 1, Fight: f, Outcome: f.Outcome}
 }
 
 // Between says whether you're free to move on, because you aren't in a
@@ -188,6 +188,11 @@ func (r *Run) meet(c Clash) {
 	f, events := startFight(r.fightSeed(), r.Person, c.Enemies, c.OpeningAuras)
 	r.Fight = f
 	r.events = append(r.events, events...)
+	// The command that starts an encounter is a board action. No combat
+	// command will come along to resolve a lethal opening for us.
+	if f.Outcome != Ongoing {
+		r.catchUp()
+	}
 }
 
 // catchUp sees whether what happened in the fight changes anything for the run.

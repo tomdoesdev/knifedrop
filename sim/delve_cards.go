@@ -100,6 +100,12 @@ func (cat *Catalog) Delves() []DelvePlan {
 	return collect(cat.delves, func(p DelvePlan) (DelvePlan, bool) { return p.copy(), !p.debug })
 }
 
+// IsKeeper answers the soundtrack's per-frame query without copying
+// every dungeon, level and map into the renderer.
+func (cat *Catalog) IsKeeper(id EnemyID) bool {
+	return slices.ContainsFunc(cat.delves, func(d DelvePlan) bool { return !d.debug && d.Keeper == DelveCardID(id) })
+}
+
 // FindDelve looks up a dungeon by its ID.
 func (cat *Catalog) FindDelve(id string) (DelvePlan, bool) {
 	p, ok := cat.findDelve(id)
@@ -117,12 +123,8 @@ func (cat *Catalog) DelveCards() []DelveCardKind {
 
 // standing is what something you left in the line becomes in the board.
 func (c content) standing(id CardID) (DelveCardID, bool) {
-	for _, k := range c.delveCards {
-		if k.StandsFor == id {
-			return k.ID, true
-		}
-	}
-	return "", false
+	kind, ok := c.standingCards[id]
+	return kind, ok
 }
 
 func (id DelveCardID) kind(cat *Catalog) DelveCardKind {

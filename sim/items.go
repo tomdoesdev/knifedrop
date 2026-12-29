@@ -60,12 +60,17 @@ func (f *Fight) useItem(c aimInput) {
 	card := f.Equipped[i]
 	used := cardEvent(f.Catalog, ItemUsed, card)
 	used.Amount = card.UsesLeft(f.Catalog)
-	f.beginPlay(used, c.Target)
+
 	// Activations bypass attack and overexertion. Validation already
 	// established that this piece of equipment has an active effect.
 	active := card.kind(f.Catalog).Gear.Active
+	target := Subject(You)
+	if active.Targeted {
+		target = f.whoIsAt(c.Target)
+	}
+	f.beginPlay(used, c.Target, target)
 	f.movedBefore = len(f.moved)
-	f.as(source{name: string(card.ID)}, func() { active.Play(f, c.Target) })
+	f.as(source{name: string(card.ID)}, func() { active.playAt(f, c.Target) })
 	f.happens(You, onItem, moment{candidate: card, quickRole: active.actionRole()})
 	f.settle()
 }

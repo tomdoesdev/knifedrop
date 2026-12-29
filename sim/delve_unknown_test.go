@@ -7,6 +7,22 @@ import (
 	"knifedrop/internal/check"
 )
 
+// Static and scripted weights feed the same ordered lottery. An explicit
+// zero still declares a source even though this person cannot draw it.
+func TestMemoryWeights(t *testing.T) {
+	cat, err := loadText(taught + `
+		card{id="x",name="Absent",cost=1,on_use={block(1)}}
+		card{id="zero",name="Zero",suits=0,cost=1,on_use={block(1)}}
+		card{id="fixed",name="Fixed",suits=2,cost=1,on_use={block(1)}}
+		card{id="script",name="Script",suits=function(you) return you.health end,cost=1,on_use={block(1)}}`)
+	check.NoError(t, err)
+	p := &Person{Catalog: cat, Health: 2}
+	check.ErrorIf(t, cat.cards["x"].suits != nil || cat.cards["zero"].suits == nil, "lost the source distinction")
+	check.ErrorIf(t, !slices.Equal(p.suited(), []weighted{{"fixed", 2}, {"script", 2}}), "weights: %v", p.suited())
+	p.Health = 0
+	check.ErrorIf(t, !slices.Equal(p.suited(), []weighted{{"fixed", 2}}), "weights: %v", p.suited())
+}
+
 // However unlucky you are, there's something in there for you, and nothing twice.
 func TestUnknownMemoriesSuitYou(t *testing.T) {
 	offered := map[CardID]int{}

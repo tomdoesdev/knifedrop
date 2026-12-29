@@ -38,6 +38,7 @@ card { id = "test_stand", name = "Stand", cost = 1, on_turn = { damage(5) } }
 card { id = "test_each", name = "Each", cost = 1, on_use = { damage(1, 3) }, while_used = { text = "each hit gives the enemy Burning 1", on_blow = { apply("burning", 1, 2) } } }
 card { id = "test_move", name = "Move", cost = 1, on_use = { push(3), pull(5), swap(1, 3) } }
 card { id = "test_mixed", name = "Mixed", cost = 1, on_use = { damage(6), apply_all("vulnerability", 1, 1) } }
+card { id = "test_variable", name = "Variable", cost = 1, on_use = { damage(1, {value="health"}), push() } }
 card { id = "test_push", name = "Push", cost = 1, on_use = { damage(9), push() } }
 `
 
@@ -155,5 +156,29 @@ func checkNamed(t *testing.T, all, names []string) {
 		if !slices.Contains(all, name) {
 			t.Errorf("there's nothing called %q to price", name)
 		}
+	}
+}
+
+func TestCombatConditionsAreNotPrices(t *testing.T) {
+	cat := loadCards(t)
+	checkVariableCard(t, cat, testPrices, []Price{{Effects, "push"}})
+	checkVariableCard(t, cat, testPrices+"\neffects { push = 1 }", nil)
+}
+
+func checkVariableCard(t *testing.T, cat *sim.Catalog, text string, want []Price) {
+	t.Helper()
+	p, err := read(cat, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := p.Score("test_variable")
+	if s.Scorable() || !s.CombatDependent || s.Verdict != Unknown || !strings.Contains(s.Note(), "combat conditions") {
+		t.Fatalf("combat-dependent card got a fixed score: %s, %s", s.Verdict, s.Note())
+	}
+	if !slices.Equal(s.Missing, want) {
+		t.Fatalf("expected only editable prices %v, got %v", want, s.Missing)
+	}
+	if cards := p.scorable([]sim.CardID{"test_variable", "test_blows"}); len(cards) != 1 || cards[0].ID != "test_blows" {
+		t.Fatal("variable card included in fixed deck score")
 	}
 }

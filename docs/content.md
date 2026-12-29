@@ -12,6 +12,7 @@ Keep each enemy or item in the same file as its own cards and effects. A class h
 
 | To add | Write | Where to register it |
 |---|---|---|
+| A player ability | An `ability` with `on_use`, or an inline table | Set an adventurer’s `ability` to its ID in [adventurers.lua](../assets/content/adventurers.lua) |
 | A card for a class | A `card` with a `class`, in the class’s `cards.lua` | Nothing, or the class’s `deck` to start with it |
 | A star | An entry in the card’s `stars`, with only what’s different | Nothing |
 | A memory fragment | A `fragment` with a `class`, in the class’s `fragments.lua` | Nothing |
@@ -41,14 +42,20 @@ Run `mise run fields` to list the top-level Lua fields and types the game checks
 | Chains | [Chains](../sim/content_chains.go) | [A debug chain](../scenarios/content/debug.lua) |
 | Adventurers and enemy plans | [People](../sim/content_people.go) | [Adventurers](../assets/content/adventurers.lua), [Rats](../assets/content/monsters/rats.lua) |
 
+Each `ability` slot, `map`, `equipment`, `always`, `while_used`, `clear`, `choose` and `rule` takes one record. A one-record wrapper still works. An ability can also name a shared definition. For plans, levels, offers and lists of actions, keep entries in order without gaps or named fields alongside the entries.
+
+For an unknown memory, set a fixed weight with `suits = 2`. Use a callback for a weight that changes with the person. Studio writes a number for new memories and leaves existing functions in place. An explicit zero never wins a draw. Omitting the field leaves the card outside this pool.
+
 ### Card descriptions
+
+A negative card can use its description as its plain text. A separate `text` overrides that summary. For a custom `on_use` function, give the card, ability or equipment activation an explicit `role`. That keeps combat and deck filters independent of the artwork. Older libraries without roles retain the previous sign fallback.
 
 Use a placeholder for both the value and the unit. For example, `Deal {damage}.` shows the damage the attack would deal. If the card gives a bonus in certain ranks, use `critical` for the extra line or `{range}` in the main sentence.
 
 If a card gives out an aura, let its words read the numbers from that aura. Then you only change each number in one place.
 
-* `{gripped.mauled}` is how strong the effect `mauled` is in the aura `gripped`, for 1 stack.
-* `{bitten.lasts}` is how many turns the aura `bitten` lasts.
+* `{gripped.gripped_home}` is how strong the effect `gripped_home` is in the aura `gripped`, for 1 stack.
+* `{weaken.lasts}` is how many turns the aura `weaken` lasts.
 
 This works in a card’s `description` and `critical`, and in an effect’s `text` and `signs`. The number is the one in the Lua file, so it doesn’t change during a fight. If the aura doesn’t have that effect, the game won’t load, and Studio won’t save. [How it works](../sim/strength_words.go) · [Tests](../sim/strength_words_test.go) · [Example hexes](../assets/content/classes/shaman/hexes.lua)
 
@@ -100,9 +107,11 @@ The **New** button creates another document of the selected type. Its arrow open
 
 Choose “New card” to make one. Every card has to come from somewhere, so say whether an unknown memory offers it or it belongs to a class. A class can start with some copies too. The builder works out its ID from its name. Until you [draw its picture](look/building.md#change-a-picture), the game shows a placeholder. To put a new card in a chain, edit the Lua.
 
-Use **Prices** to search for a price, browse a category or show only what **Needs a price**. If a card can’t be scored, choose “Set a price” on that card. The tab shows which scores would change before you save. Prices don’t change the rules, so recorded runs still work.
+Use **Prices** to search for a price, browse a category or show only what **Needs a price**. If a card is missing a price, choose “Set a price” on that card. Combat-dependent effects have no fixed score. Try those cards in a fight preview to see how their conditions affect the result. You can still set prices for their ordinary actions. The tab shows which scores would change before you save. Prices don’t change the rules, so recorded runs still work.
 
 A dot on a document tab marks unsaved edits. Open several new cards, auras, effects, decks or classes at once. **Open tabs** lists them all when space runs out. **Keep draft & close** removes the tab and keeps the draft in Browse and quick search. The **Unsaved** filter finds it again. Look changes have their own save button.
+
+When two windows edit the same project, the second writer keeps a separate recovery copy. Its address includes `#recovery=` and a copy ID. A reload restores that window’s work. After reopening Studio, use **Recovery…** on the tab strip to switch between copies by date. When a quick action or aura has changed on disk, review keeps independent edits and asks which version to use for conflicting fields. The list of actions counts as one field.
 
 The builder remembers tabs, drafts, theme and trial settings for each project. If another save changes the source of a draft, the builder keeps the draft for comparison. **Review on latest version** is available for compatible changes. For a rule, **Recover a copy** keeps the edit under a new ID. Review its attachment before saving. **Discard draft** removes the local edit.
 
@@ -120,15 +129,15 @@ Choose **Action list** to combine triggers. For a trigger such as **Calculate at
 
 The choices under **Add action** depend on the trigger. **Leech health** needs an event amount, **Revive on death** needs a death and **Shuffle in negative cards** happens before the opening shuffle. An action on a health loss can check the damage type. The same check on a turn start would have no damage to inspect.
 
-The builder only lists definitions that are written out in full. It can’t see an aura or effect that a helper function makes, or change a number that comes from a variable. Type the numbers into the aura’s `effects` instead. [Example hexes](../assets/content/classes/shaman/hexes.lua).
+Studio edits literal fields and action lists. It preserves computed or commented logic in the Lua file. You can inspect generated effects and use them in other definitions. Write separate aura strengths in `effects` when you need to tune them individually. [Example hexes](../assets/content/classes/shaman/hexes.lua).
 
 The builder leaves custom scripts and hand-written signs in Lua. Review the wording and signs when changing the amount or action.
 
 Choose **Add action** on a card, fragment, effect, item or ability. Steps run from top to bottom. Use **Move up** to change the order.
 
-- **Who to** applies to one step. For example, deal fire damage to the target and its neighbours, then give a status to **The target** alone. Use **Enemies hit earlier** to follow the enemies you hit even if they moved.
+- **Who to** applies to one step. For example, deal fire damage to the target and its neighbours, then give a status to **The target** alone. **Original rank** uses whoever stands there now. **Original sweep group** follows the enemies in the initial aim, even if a check skips the sweep. **Enemies hit earlier** counts each surviving enemy actually hit once. Opening and saving an old sweep preserves its original source. Editing the list makes its shared aim explicit.
 - **Times** repeats damage. To repeat all the actions on an attack, use the **Repeat an attack** effect.
-- **Use a calculated amount** lets you count status stacks, health lost or exertion spent. Set a multiplier, divisor, rounding and limits. **Add a condition** checks the current value before that step.
+- **Use a calculated amount** lets you count status stacks, health lost or exertion spent. Set a multiplier, divisor, rounding and limits. **Add a condition** checks the current value before that step. A failed step leaves the next step free to run. Under **Given**, a failed check leaves a once-per-turn trigger available. Both use [the same comparison format](../assets/content/README.md#set-targets-and-calculate-amounts) and [bounded calculation](../sim/formula.go).
 - **Draw cards** takes cards from the deck. **Create cards** adds new copies. You can discount those cards for this turn or while held, and limit the discount to one type.
 - **Delay a move** adjusts the enemy’s countdown. Choose how many turns and whether to delay attacks, preparations or both.
 
@@ -156,21 +165,35 @@ Under **Effects**, filter by **Editable** or **Lua only**. The rule form reads f
 
 To track a temporary condition, open **Browse → Auras**. Choose **Game content** to make the aura available on cards, or **Debug only** to keep it in test fights. Select **New aura**. Give it a name and check the Lua ID before saving. The ID stays fixed when you rename it. Leave the **Effects** list empty and **Hidden from players** checked. The default marker lasts one turn, has one stack and refreshes when gained again. You can also choose **New status** under **Attach** when writing an effect.
 
+The Effects list includes definitions generated by Lua helpers. You can link these effects and inspect them in Studio. Edit the helper in Lua to change a generated definition. Open the granting aura to change its artwork. An aura without artwork uses the memory coin until you choose an image.
+
+Bleeding consumes its own stacks. It must be the only named effect on its matching aura, at strength one. Use an action that gives Bleeding to apply it from a different source. A holder restriction such as `only = "them"` applies to behavior, tag queries and wording.
+
 Open any aura to see **Effects**. **Add effect** attaches a named effect. Each row has its own **Strength** per stack. For example, **Barbed** grants **Barbs ×1**, so two stacks supply a strength of two to Barbs. Add other effects in separate rows. Use the picker in a row to replace that effect, or **Remove** to detach it. A visible aura needs at least one effect or its own Lua behavior.
 
 **Open effect** takes you to the shared definition in its own tab. Editing that definition can affect every owner. Changing a strength or removing a row on the aura only changes that aura. The test fight uses the saved versions of linked effects. Save a definition before testing its changes from another tab. Custom hooks stay in Lua. When Lua calculates the list, you can inspect the resulting effects and strengths but must change that mapping in the file.
 
 After saving, pick the aura in **Give an aura** on a card or in a rule’s **Then** section. In another rule, use **Given → Add condition → Has aura** for a **Yes** or **No** check, or **Status stacks** for a count. Open **Starting conditions** in the test fight to put an aura on either side. The trial shows hidden stacks and timers. Open **Why?** to inspect a move. Choose **End turn** to check expiry. **Turn statistics** shows plays, hits and health changes.
 
-For more than one result, start from **Action list** or choose **Use an action list** on a compatible immediate result. Add actions under one trigger, or add a second trigger. Update the in-game description after changing a list. **Edit an item or ability** changes an adventurer’s ability or an item’s active action, including uses per fight. You can use 1 item and your ability each turn.
+For more than one result, start from **Action list** or choose **Use an action list** on a compatible immediate result. Add actions under one trigger, or add a second trigger. Update the in-game description after changing a list. **Browse → Effects → Equipment actions** edits what an item does when activated.
 
 Open **How it works** to check the calculation or **Edit wording** to write your own description. **Undo** reverses one edit. **Reset** returns to the rule and attachment you started with.
 
-**How it looks** is on saved cards, visible auras and memory fragments. For a card, choose a movement for each blow, and the effects on you, on whoever it reaches, and in between. The preview shows how anyone in the game would do it. You can only see effects in the game itself. A look has its own save button, because it never changes the rules or a recorded run. To change how an item, an ability or an enemy looks, or to make a new movement or effect, [edit the Lua](look/building.md#how-everyone-moves).
+**How it looks** is on saved cards, assigned abilities, visible auras and memory fragments. For a card, choose a movement for each blow, and the effects on you, on whoever it reaches, and in between. The preview shows how anyone in the game would do it. You can only see effects in the game itself. A look has its own save button, because it never changes the rules or a recorded run. To change how an item or an enemy looks, or to make a new movement or effect, [edit the Lua](look/building.md#how-everyone-moves).
 
 Run `mise run cards-ui` to test the builder in a temporary project with Bun and Chrome. Outside macOS, set `CHROME` to the browser executable.
 
 Define a new combat action in the [list of deeds](../sim/deeds.go): what it’s given, what it does, how to say it and which symbols show it. The loader reads its arguments from [the same list the builder uses](../sim/action_spec.go), so you don’t write a reader. If it needs something no other deed has, add a field to [`Deed`](../sim/deed.go). Keep that plain data, with no functions, so that pricing and previews can read it. If it should share another deed’s price, say so in [the budget](../budget/prices.go). To offer it in the builder, add its labels to the [builder’s list](../cmd/cards/deeds.go). The editor reads valid triggers, targets, damage types, durations and formula inputs from the simulation. The [metric definitions](../sim/metrics.go) also decide which subjects each formula can read. A test checks that every combat action has an editor or an explicit reason to stay in Lua. Run `mise run cards-ui` to check authoring against a temporary project.
+
+### Player abilities
+
+Open **Browse → Abilities** in `mise run cards`, or search for a name or adventurer with **⌘K**. Pick **Game content** for playable adventurers. **Debug only** edits the scenario overlay. Each adventurer has one active ability independent of class, passive and equipment. You may use it once per turn and spend one of its 1–99 uses per fight. You can still use an item that turn.
+
+* Choose **New ability**, give it a name and check its suggested Lua ID. Edit the starter block action or replace it with **Add action**. To make an extra draw, choose **Draw cards → Bonus cards** and set the amount to 1. Remove the starter action if you only want the draw. Actions run in order and determine whether the player needs a target.
+* Leave the description blank for automatic wording. **Insert placeholder** offers numbers from the actions and project icons. A custom sentence stays as written when you edit the actions. In **Test fight**, choose **Use ability**, then **End turn** to test additional charges. Unassigned abilities use the test adventurer.
+* Choose **Keep unassigned** to store a new ability in `editor_abilities.lua`. Choose **Give to** and save to replace one adventurer’s ability. The old ability stays in the library. Studio lifts an inline definition into a named entry beside its adventurer the first time you replace it. To switch back, open that entry and assign it again.
+* Assign the same library entry to another adventurer to share future edits. **Duplicate** makes an independent copy, including from an inline ability. **Remove ability** is available for unassigned entries. Custom Lua and commented action lists stay protected. Save or reset a pending edit before replacing its slot.
+* After saving, open the ability to edit each adventurer’s movement and self effect. The look belongs to that adventurer’s slot and is saved separately. Launch the updated game and start a new run as the recipient to try the change. Saving game rules changes the content revision and can invalidate earlier saves or replays.
 
 ### Deck builder
 
@@ -217,6 +240,8 @@ Use `plan` for a repeating sequence of moves. Use `choose` when the enemy needs 
 
 Give an [aura](auras.md) to someone who gains an ability or condition for a time. An effect says what it does. The aura groups effects and sets how they combine. Each source specifies how much it gives and for how long.
 
+For a single matching effect at strength 1, put `aura = { max_stacks = 99 }` inside `effect`. [Fierce, Mending and Aegis](../assets/content/conditions/boons.lua) show three uses. Studio gives you both an effect entry and an aura entry. Editing the name changes both. Edit a reaction on the effect and the duration or stack limit on the aura. Each has its own tags. For other strengths or additional links, move the nested settings into a separate `aura` with its own `id`, `name` and `effects`.
+
 Set `hidden = true` on an aura to keep it out of player status lists, signs, tooltips and logs. Hidden auras need no artwork. Only hidden auras can omit all effects and hooks. For a one-stack marker, omit `max_stacks`, set `lasts = 1` and use `more = "starts_again"` to refresh it. Omit `lasts` to keep it for the fight. A grant can override the duration.
 
 Rules can read `has:you:<id>` or `stacks:target:<id>` with the same subjects as visible auras. Generated wording omits the hidden name. Review custom descriptions and existing wording when changing visibility. Describe the outcome players can see.
@@ -249,7 +274,7 @@ For a [move you can stop](../assets/content/README.md#stop-something), use a lis
 
 ## The board
 
-A level deck can contain ordinary monsters, prizes and events. [The loader](../sim/content_delve.go) checks that the Stair can deal a hand and link each row at every alert level. Keepers, elites, loot and surviving summons enter separately.
+Each `delve_pair` needs exactly one `apply` in `gives`. The pair stores one grant for the enemy group. A level deck can contain ordinary monsters, prizes and events. [The loader](../sim/content_delve.go) checks that the Stair can deal a hand and link each row at every alert level. Keepers, elites, loot and surviving summons enter separately.
 
 [Board cards, stops and teams](../sim/content_delve.go) · [Arrival rules](../sim/delve_rules.go) · [Board actions in Lua](../sim/scripts_row.go)
 

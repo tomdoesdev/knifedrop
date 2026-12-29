@@ -1,2 +1,2 @@
-{"note": "Play this to try the new Shaman with only 2 kinds of spirit, in a short fight. Change the seed to draw your cards in another order. docs/shaman.md says what to look out for."}
-{"setup": {"seed": 1, "adventurer": "debug_pack_caller", "class": "debug_two_spirits", "enemies": [{"id": "debug_tough_brute", "at": "r1"}, {"id": "debug_tough_archer", "at": "r5"}]}, "expect": {"round": 1, "health": 50, "auras": {}, "coming": [6, 0, 17, 0]}}
+{"note": "Try the two-spirit prototype with Bears and Wolves against two enemies. Change the seed to shuffle your deck. See docs/shaman.md for the differences."}
+{"setup": {"seed": 1, "adventurer": "debug_pack_caller", "class": "debug_two_spirits", "enemies": [{"id": "debug_tough_brute", "at": "r1"}, {"id": "debug_tough_archer", "at": "r5"}]}, "expect": {"round": 1, "health": 50, "auras": {}, "coming": [6, 0, 17, 0], "ability_left": 1}}

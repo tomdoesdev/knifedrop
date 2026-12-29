@@ -1,0 +1,6 @@
+{"note": "A hex at 3 can’t get any stronger, so it does its call back part instead. The Bear stays where it is."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_send_bear", "debug_channel", "debug_channel", "debug_channel"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
+{"play": "debug_send_bear"}
+{"play": "debug_channel"}
+{"play": "debug_channel", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {"debug_sent_bear": 3, "debug_bear_inside": 1}}]}}
+{"play": "debug_channel", "expect": {"auras": {"debug_dormant": 1, "debug_wolf": 1, "fierce": 1, "debug_hawk": 1, "alacrity": 1, "debug_channelled": 3}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {"debug_sent_bear": 3, "bleeding": 9, "debug_bear_inside": 1}}]}}

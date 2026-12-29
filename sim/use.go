@@ -18,7 +18,11 @@ func (u use) happen(f *Fight, target Rank) {
 	m := moment{card: true, them: f.whoIsAt(target), at: target, hit: u.aimedAt(f, target)}
 	m.run(f, You, u.deeds)
 	if u.script != nil {
-		u.script(f, target)
+		if target == nowhere {
+			u.script(f)
+		} else {
+			u.script(f, target)
+		}
 	}
 	if !u.near.has(target) {
 		return
@@ -39,7 +43,8 @@ func (u use) reach() int {
 	return most
 }
 
-// aimedAt is everyone it hits when you aim it at a rank.
+// aimedAt snapshots the original subjects before movement or checks.
+// A skipped sweep still has an aim. Only actual hits populate m.struck.
 func (u use) aimedAt(f *Fight, target Rank) []Subject {
 	sweeps := u.any(func(d Deed) bool { return d.kind().sweeps })
 	return collect(f.Enemies, func(e Enemy) (Subject, bool) { return e.num, e.At == target || sweeps && target.swept(e.At) })
@@ -57,17 +62,22 @@ func (u use) describe(d *definition, in *content, c CardKind) string {
 // One-use bonuses are spent on the first hit, even in a repeated sweep.
 func (f *Fight) multiHit(times int, direct bool, hit func()) {
 	first := f.bonus
-	later := first
-	if direct && times > 1 {
-		later = f.laterBonus(f.using, first)
-	}
-	for i := range times {
-		if i > 0 {
-			f.bonus = later
+	defer func() { f.bonus = first }()
+	for range times {
+		if direct && f.using.ID != "" {
+			f.nextHitBonus()
 		}
 		hit()
 	}
-	f.bonus = first
+}
+
+// A repeat or a second damage deed shares this play's first hit.
+// Placed strikes have their own bonus and never consume the card's.
+func (f *Fight) nextHitBonus() {
+	if f.hitOnce {
+		f.bonus = f.subsequent
+	}
+	f.hitOnce = true
 }
 
 // laterBonus is shared with the card face so a one-hit effect can never
@@ -86,10 +96,19 @@ func (f *Fight) attacked() {
 	f.spendAll(func(g grant) bool { return g.until == untilAttack && !g.fresh }, true)
 }
 
+// An unused command rank must not leak into a condition, a script or
+// a reaction. Rank zero is a real target, so normalize to nowhere.
+func (kind CardKind) playAt(f *Fight, target Rank) {
+	if !kind.Targeted {
+		target = nowhere
+	}
+	kind.Play(f, target)
+}
+
 // perform plays a card on someone, along with anything that always comes with it.
 func (f *Fight) perform(card Card, target Rank) {
-	kind, who := f.kind(card), f.whoIsAt(target)
-	kind.Play(f, target)
+	kind, who := f.kind(card), f.playedTarget(card, target)
+	kind.playAt(f, target)
 	if kind.attack() {
 		f.happens(You, onAttack, f.about(who, 0))
 	}

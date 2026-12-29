@@ -1,14 +1,10 @@
 package sim
 
-import (
-	"slices"
-
-	lua "github.com/yuin/gopher-lua"
-)
+import "slices"
 
 // An unknown memory is one that isn't quite yours. You choose a card from it, and it's in
 // your deck for the rest of the run. Which cards you're offered is luck, but it leans
-// towards ones that suit you. Each says how well in its own "suits" hook.
+// towards ones that suit you. Each card gives a fixed weight or computes one for you.
 
 // UnknownMemory is where the deck says those cards came from.
 const UnknownMemory = "An unknown memory"
@@ -18,17 +14,20 @@ const offered = 3
 
 type weighted = weightedID[CardID]
 
+// Unknown memories draw from every class. Filter before running Lua so
+// a scenario-only hook cannot influence a regular run or consume luck.
+func (c CardKind) offerableMemory() bool { return !c.debug && c.suits != nil }
+
 // suited is every card you could find, by how well each suits you.
 func (p *Person) suited() []weighted {
 	var all []weighted
 	for _, id := range every(p.Catalog.cards) {
-		suits := p.Catalog.cards[id].suits
-		if suits == nil {
+		card := p.Catalog.cards[id]
+		if !card.offerableMemory() {
 			continue
 		}
-		n, _ := suits(p).(lua.LNumber)
-		if n >= 1 {
-			all = append(all, weighted{id, int(n)})
+		if n := card.suits(p); n >= 1 {
+			all = append(all, weighted{id, n})
 		}
 	}
 	return all

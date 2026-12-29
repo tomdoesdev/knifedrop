@@ -303,3 +303,15 @@ func TestAnswers(t *testing.T) {
 		}
 	}
 }
+
+// A successful compile cannot tell the form how to reconstruct a
+// computed value or which of two identical keys the author intended.
+func TestCardPreservesCustomFields(t *testing.T) {
+	const card = `card{id="custom",name="Custom",cost=0,on_use={block(1)},`
+	for _, source := range []string{`description=words()`, `cost=2`, `stars=upgrades`,
+		`stars={boost()}`, `stars={{critical=word}}`, `on_use={block(2)}`} {
+		if _, err := again(card + source + "}").draft(); err == nil {
+			t.Errorf("allowed replacing %s", source)
+		}
+	}
+}

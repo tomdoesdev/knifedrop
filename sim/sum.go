@@ -79,7 +79,7 @@ func (f *Fight) adding(who Subject, s Stat) Sum {
 	var all Sum
 	for _, id := range f.activeAuras(who) {
 		a := id.Kind(f.Catalog)
-		if n := a.adds(s); n != 0 {
+		if n := a.addsFor(s, who.side()); n != 0 {
 			stacks := f.Stacks(who, id)
 			all = all.and(Part{n * stacks, a.label()})
 			if f.trace != nil && s == DamageReturned {

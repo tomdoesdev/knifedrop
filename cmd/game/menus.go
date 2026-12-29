@@ -6,6 +6,7 @@ import (
 	"log"
 	"math"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -62,11 +63,60 @@ type settingsPanel struct {
 func (a *app) openSettings() {
 	a.letGo()
 	if a.session != nil {
-		a.push(&settingsPanel{&a.ui, a.toTitle, "Save and leave"})
+		a.push(&settingsPanel{ui: &a.ui, label: "Save and leave", leave: a.saveAndLeave})
 		return
 	}
 	a.push(&settingsPanel{&a.ui, func() { a.quit = true }, "Close the game"})
 }
+
+// Retry the checkpoint rather than the action, which has already been
+// applied to the run and its recording.
+func (a *app) saveAndLeave() {
+	if err := a.session.RetrySave(); err != nil {
+		a.complain(err)
+		panel := &saveFailure{ui: &a.ui, discard: a.toTitle}
+		if a.session.CanSaveCopy() {
+			panel.copyRun = func() { a.saveSeparateGame(panel) }
+		}
+		a.push(panel)
+		return
+	}
+	a.toTitle()
+}
+
+func (a *app) saveSeparateGame(panel *saveFailure) {
+	dir, err := a.session.SaveCopy()
+	if err != nil {
+		a.complain(err)
+		return
+	}
+	log.Printf("Saved a separate game in %s", dir)
+	panel.saved = filepath.Base(dir)
+	panel.copyRun = nil
+}
+
+// Leave the live run intact on a failed retry. Escape returns to Settings.
+type saveFailure struct {
+	*ui
+	discard, copyRun func()
+	saved            string
+}
+
+func (a *saveFailure) draw(p pen) {
+	a.panel(p, gridBox{310, 280, 1300, 520}, .85, 24, 20, a.pop)
+	title, message, leave := "Changes are still unsaved", "Leaving will lose progress since the last successful save.", "Leave unsaved"
+	if a.saved != "" {
+		title, message, leave = "Copy saved in "+a.saved, "Continue still opens the shared game. The copy is in your saves folder.", "Leave"
+	}
+	p.write(bold, 46, 960, 385, bone, middle, title)
+	p.write(plain, 30, 960, 466, bone, middle, message)
+	if a.copyRun != nil {
+		a.smallButton(p, "saveCopy", 960, 552, "Save a separate copy", a.copyRun, nil)
+	}
+	a.bigButton(p, "stay", 665, 674, "door", "Stay in game", true, a.pop)
+	a.bigButton(p, "discard", 1255, 674, "door", leave, false, a.discard)
+}
+func (a *saveFailure) panelKeys() { a.onEnter("stay") }
 
 func (a *settingsPanel) draw(p pen) {
 	const x, y, w, h = 380.0, 150.0, 1160.0, 780.0

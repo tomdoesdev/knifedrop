@@ -32,16 +32,18 @@ type content struct {
 	fragments    map[FragmentID]Fragment
 	chains       []Chain
 	adventurers  []Adventurer
+	abilities    []ability
 	enemies      map[EnemyID]enemyKind
 	auras        map[AuraID]Aura
 	effects      []Effect // in the order they happen, which putInOrder works out
 
 	// These are for the board.
-	delveCards map[DelveCardID]DelveCardKind
-	stops      map[StopID]StopKind
-	pairs      []Pair
-	delves     []DelvePlan
-	rules      map[string][]rowDeed // what every fight starts with, by when. delve_rules.go has them
+	delveCards    map[DelveCardID]DelveCardKind
+	standingCards map[CardID]DelveCardID
+	stops         map[StopID]StopKind
+	pairs         []Pair
+	delves        []DelvePlan
+	rules         map[string][]rowDeed // what every fight starts with, by when. delve_rules.go has them
 }
 
 // Version identifies the shipped Lua program used for saves and recordings.
@@ -98,7 +100,7 @@ func (c content) checkChoices() error {
 		return fmt.Errorf("class %q needs at least %d fragments, so that there's always something to choose", class.ID, offered)
 	}
 	for _, card := range c.cards {
-		if card.suits != nil {
+		if card.offerableMemory() {
 			return nil
 		}
 	}
@@ -323,6 +325,7 @@ func (in *interpreter) kinds() map[string]func(*definition) {
 		"class":       func(d *definition) { in.classes = append(in.classes, in.readClass(d)) },
 		"fragment":    func(d *definition) { in.fragments[FragmentID(d.id)] = in.readFragment(d) },
 		"chain":       func(d *definition) { in.chains = append(in.chains, readChain(d)) },
+		"ability":     func(d *definition) { in.abilities = append(in.abilities, in.readAbility(d, d.id)) },
 		"adventurer":  func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) },
 		"enemy":       func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) },
 		"delve_card":  func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) },
@@ -347,19 +350,30 @@ func (in *interpreter) addDefinitions() {
 	}
 }
 
-// readAll reads what the files defined. Auras are made of effects, and everything else can
-// use auras, so those go first, wherever they were written. Equipment says what's on the cards
-// it gives you, so it goes last.
-func (in *interpreter) readAll() error {
+// groupDefinitions expands paired statuses in source order. The extra
+// declaration then participates in every normal aura validation pass.
+func (in *interpreter) groupDefinitions() map[string][]*definition {
 	groups := map[string][]*definition{}
 	for _, d := range in.written {
 		group := "the rest"
-		if slices.Contains([]string{"effect", "aura", "placeholder", "item"}, d.kind) {
+		if slices.Contains([]string{"effect", "aura", "placeholder", "ability", "adventurer", "item"}, d.kind) {
 			group = d.kind
 		}
 		groups[group] = append(groups[group], d)
+		if d.kind == "effect" && d.has("aura") {
+			groups["aura"] = append(groups["aura"], d.matchingAura())
+		}
 	}
 	in.written = nil
+	return groups
+}
+
+// readAll reads what the files defined. Auras are made of effects, and everything else can
+// use auras, so those go first, wherever they were written. Equipment and
+// abilities can name cards when generating their wording. Resolve those
+// after cards, then fill each adventurer's slot in roster order.
+func (in *interpreter) readAll() error {
+	groups := in.groupDefinitions()
 	taken := map[string]bool{}
 	if err := in.readEach(groups["effect"], taken); err != nil {
 		return err
@@ -374,7 +388,7 @@ func (in *interpreter) readAll() error {
 	if err := in.fillEffects(); err != nil {
 		return err
 	}
-	return in.readEach(slices.Concat(groups["placeholder"], groups["the rest"], groups["item"]), taken)
+	return in.readEach(slices.Concat(groups["placeholder"], groups["the rest"], groups["item"], groups["ability"], groups["adventurer"]), taken)
 }
 
 // readEach reads some definitions, and remembers which IDs are taken. It's a call from Lua,

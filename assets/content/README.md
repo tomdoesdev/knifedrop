@@ -16,7 +16,9 @@ Everything a card, item, fragment, enemy, or board card can do, to look up while
 | You want | Write | Example |
 |---|---|---|
 | Something simple | A list | `on_use = { damage(3), apply("stunned") }` |
-| A number that depends on something | A script | `on_use = function(game, target) game:damage(target, game.exertion) end` |
+| An amount based on the fight | A calculated action | `on_use = { damage(1, { value = "exertion" }) }` |
+| A fixed unknown memory weight | A whole number | `suits = 2` |
+| A choice that needs custom logic | A script | See the [Shaman’s hexes](classes/shaman/hexes.lua) |
 
 **Lists and scripts don't share functions.** `damage(4)` only works in a list, and `game:damage(target, 4)` only works in a script.
 
@@ -29,6 +31,12 @@ card {
 ```
 
 A list happens in order. Something has to give you the card too: [Adding an ability](../../docs/content.md#adding-an-ability) says what.
+
+For unknown memories, leave out `suits` to keep a card out of the pool. A weight of zero declares a source but gives the card no chance of appearing. Use a nonnegative whole number for a fixed weight. Use a function such as `suits = function(you) return 2 + you.strains end` when the answer depends on the person.
+
+For a scripted `on_use`, set `role` to `"offensive"`, `"defensive"`, `"both"` or `"neutral"`. This keeps the role stable when you change signs. Older scripts without a role still use the damage sign for the attack frame. Lists infer the role from their actions unless you set it yourself.
+
+Negative cards can give just a `description` alongside their clearing rules. The game reads it aloud with the words for any icons. Add `text` if a short summary should differ. See [Daze and Fumble](cards/in_your_way.lua).
 
 ## Things that happen in a fight
 
@@ -97,13 +105,14 @@ An optional last table changes one action. Use `target` with `damage`, `apply` o
 |---|---|
 | `target="selected"` | The same enemy, even after it moves |
 | `target="original"` | Whoever now occupies the rank you chose |
+| `target="aimed"` | For `apply` on a card, item or ability. The original target and, with a sweep, its original neighbours. The group stays the same through movement and skipped hits |
 | `target="area"`, `target="neighbours"` | The target and adjacent ranks, or just the adjacent ranks |
 | `target="next"`, `target="behind"` | The next occupied rank behind the target, or all enemies behind it |
 | `target="hit"` | Each surviving enemy hit earlier in the sequence, once |
 | `target="moved"` | Each surviving enemy that what you're using has moved, once. A swap moves 2 |
 | `target="all"`, `target="ranks"` | Every enemy, or the inclusive range from `first` to `last` |
 
-An old card with `sweep` and a plain `apply` keeps its shared targets. Here only the selected enemy gets Bleeding, then every enemy hit gets Poison.
+The game takes the original aim before any steps run, including sweeps in `in_range`. A plain `apply` keeps this shared aim. The amount is calculated once. A one-turn Blind retains its special timing against the chosen enemy. Use `hit` to count only enemies actually hit so far. Here only the selected enemy gets Bleeding, then every enemy hit gets Poison.
 
 ```lua
 on_use = {
@@ -118,7 +127,7 @@ For a calculated amount, the ordinary number is the multiplier. The game multipl
 ```lua
 on_use = {
   apply("bleeding", 1, {target="selected", value="stacks:target:bleeding", divide=2, round_up=true}),
-  block(2, {check="stacks:target:bleeding", op=">=", threshold=5}),
+  block(2, {check={value="stacks:target:bleeding", op=">=", number=5}}),
 }
 ```
 
@@ -127,10 +136,27 @@ With three stacks, the first step adds two. The second sees five and grants two 
 To change the amount of a single hit, add `instead` to a condition. This deals 3 damage normally or 8 against a Burning target.
 
 ```lua
-damage(3, {check="has:target:burning", op="=", threshold=1, instead=8})
+damage(3, {check={value="has:target:burning", op="=", number=1}, instead=8})
 ```
 
 The `has` check returns 1 for yes or 0 for no. Choose `you`, `target`, `any` or `all`. The last two check enemies in the line. Neither matches an empty line. Use the same values in a rule’s conditions.
+
+Use the same `check` inside an effect’s `rule`. A failed rule check leaves `once_a_turn` available. A failed step skips just that step, unless `instead` supplies the amount to use on success. Checks see the changes made by earlier steps.
+
+```lua
+effect {
+  id = "low_guard", name = "Low Guard", text = "gain 3 block after playing a card at low health",
+  once_a_turn = true,
+  rule = {
+    when = "on_play", action = "block", value = "one", times = 3, divide = 1, cap = 3,
+    check = { value = "health", op = "<", number = 8 },
+  },
+}
+```
+
+Compare with `=`, `!=`, `<`, `<=`, `>` or `>=` and a whole number from 0 to 1,000,000. For several checks on a rule, use `conditions = { { value = "health", op = "<", number = 8 }, { value = "block", op = "=", number = 0 } }`. All must pass unless you add `any = true`. Choose either `conditions` or `check`. Old action options such as `{ check = "health", op = "<", threshold = 8 }` still work.
+
+Actions, live placeholders and rules share the same calculation. Multiply and divide by 1 to 1,000, add from −10,000 to 10,000 and clamp to a minimum of at least zero and a cap of 1 to 10,000. Rules require `times`, `divide` and `cap`. Live words default to 1, 1 and 10,000. Actions take the multiplier in the call. A delayed rule remembers its result when the check passes.
 
 ### Only in effects
 
@@ -166,6 +192,8 @@ Put these in an `effect`, at one of [its moments](#when-things-happen).
 | Anything from the lists above | `in_range` | What else happens to someone in the card's `range` |
 
 To limit where a card can be aimed at all, add `only_ranks = { 1, 2 }`, and say `{only_ranks}` in its description.
+
+If a card only works on some enemies, add `can_target = function(game, target) … end`, and return `true` or `false`. You can’t aim the card at an enemy that it returns `false` for. Say who it works on in the description.
 
 ### On an enemy's move
 
@@ -290,6 +318,19 @@ Streaks count earlier plays this turn. Repeats and extra hits do not add plays. 
 
 ## Conditions
 
+When one effect gives a status its name and behavior, put its aura settings on the effect. Both IDs here are `fierce`. Each stack gives strength 1.
+
+```lua
+effect {
+  id = "fierce", name = "Fierce", text = "hits do {n} more damage",
+  adds = "damage_dealt", aura = { max_stacks = 99 },
+}
+```
+
+Use `aura = {}` for defaults. The nested table accepts `max_stacks`, `lasts`, `ends`, `more`, `hidden`, `bad`, `role` and `tags`. Tags on the effect and aura are independent. You can still grant the aura with `gain("fierce", 2)` or reuse the effect in another aura’s `effects`. Keep a separate aura for a different name, another strength, several effects like Poison, or the aura’s own hooks. Remove the old matching aura when converting a pair.
+
+For a maintained aura whose amount is the effect strength, use `keeps_up = "protection", how_much = n`. A callback that just gives block on recall can use `on_called_back = { block(n) }`. Keep scripts when the amount depends on custom decisions.
+
 **Stunning and burning aren't functions.** They're conditions, and you give one by name:
 
 ```lua
@@ -357,13 +398,16 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 
 `size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, `on_swing`, `on_guarded`, `on_wait`, `on_enemy_move`, `on_health_loss` and `on_enemy_loss`. [Moments](../../docs/content.md#moments) says what it is for each.
 
+`consumes_own_stacks = true` restricts a script like Bleeding to its own single-effect aura at strength one. Other attachments would spend the wrong stacks.
 `once_a_turn = true` makes it happen only the first time each turn. `only_if` is a script that says whether it happens at all.
 
 `lights_up` is a script that says whether a card stands out in your hand. Use it in an effect that a card has in `while_used`, when the card asks for something you might not have. It’s asked before you play the card, so it can’t look at a target. It never changes what the card does.
 
 ### Stop something
 
-A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_fade`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains the list requirement.
+A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_guard`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_fade`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains the list requirement.
+
+`before_guard` stops an enemy from guarding or taunting. It loses any guard it’s holding, but it keeps its turn. `before_act` stops its whole turn, so that ends a guard too.
 
 ### Change a number
 
@@ -386,6 +430,8 @@ before_repeat = 1                   -- repeat the attack once
 | Dodging | `before_dodge`, `before_dodge_cost`, `before_dodge_room` |
 | The rest | `before_heal`, `before_absorb`, `before_shift` |
 
+`before_cost` says how much less a card costs. A number below 0 makes it cost more.
+
 `before_hit_behind` is only asked of an enemy that can act. One that's off balance or Stunned can't protect anyone.
 
 `before_applied` is one too, but it returns `true` or `false`: can they be given this? [Questions](../../sim/moments.go) explains them all.
@@ -407,14 +453,18 @@ before_repeat = 1                   -- repeat the attack once
 |---|---|
 | `game:damage(target, n)`, `game:sweep(target, n)` | Damage. A type can come last, such as `"fire"` |
 | `game:push(target)`, `game:drag(target)`, `game:delay(target)` | The same as in a list |
-| `game:apply(who, "burning", n)` | Gives a condition. **It can't say how long,** so use a list for that |
+| `game:apply(who, "burning", n)`, `game:apply(who, "weaken", n, 2)` | Gives a condition. The last number is how many turns it lasts. Without one, it lasts as long as that condition usually does |
+| `game:spend_all(who, "wolf")` | Removes every grant, even above the stack cap. Returns the usable stack count. |
 | `game:spend(who, "bleeding", n)` | Uses up stacks, and returns how many there were |
 | `game:call_back(who, "gripped")` | Ends an aura early, runs its `on_called_back`, and returns how many stacks there were |
+| `game:go_off(who, "bitten")` | Makes it do what it does each turn, now. If it loses a stack each turn, it loses one now too. Returns how many stacks there were |
+| `game:as_if_called_back(who, "gripped")` | Runs its `on_called_back` without ending it, and returns how many stacks there are |
 | `game:cure(who, "burning")` | Ends every aura with that effect |
 | `game:mend(who, n)` | Heals anyone |
 | `game:hurt(who, n)` | Damage that isn't a hit. Only in an effect or an aura |
 | `game:gain_block(n)` | Block. It isn't called `block`, because `game.block` is how much you have |
 | `game:heal(n)`, `game:recover(n)`, `game:tire(n)`, `game:draw(n)` | The same as in a list |
+| `game:tire_for_turn(n)` | Uses up to `n` exertion until the next turn starts. Only the part still used comes back, before other turn effects. [Tired arrival](board/arriving.lua) uses `lasts = 1` to end the status at the same time. |
 | `game:add_card("daze")` | Puts a bad card in your discard pile |
 | `game:summon("skeleton")` | Someone new joins. It returns `false` if there's no room. Only for an enemy's move |
 
@@ -446,17 +496,20 @@ Every script can use these.
 | Write | What it is |
 |---|---|
 | `me.health`, `me.max_health`, `me.in_front`, `me.last` | Only when `me` is an enemy. `last` is the name of its last step |
+| `aura.aimed_card` | On death, the card aimed at the dying enemy, or an empty string. A lethal Call Back returns spirits immediately. Ordinary kills return them later. |
 | `aura.amount`, `aura.stacks`, `aura.size` | The strength for every stack, how many stacks, and how big the moment was |
 | `aura.target`, `aura.behind` | The enemy it’s about, and the rank behind them. Use either as a target. Each can be `nil`, such as when they’ve just died, so check first |
 | `aura.in_front`, `aura.moved` | Whether the enemy is in the front two ranks, and whether they moved this turn |
 | `aura.from`, `aura.why` | Who's giving it, for `before_applied`, and why it's ending, when it's being removed |
 | `aura.health`, `aura.max_health`, `aura.slow` | About an attack, for `before_attack` |
-| `aura.is_attack` | Whether the card is an attack, for `before_cost` |
+| `aura.is_attack` | Whether the card is an attack, for `before_cost`. That can also use `aura.target`, so a card can cost more or less depending on who you aim it at |
 | `aura.item` | Which item you used, for `on_item` |
 
 You can call it anything. The files often use `hit`, `attack`, or `card`.
 
 ## The board
+
+A `delve_pair` gives exactly one grant, for example `gives = { apply("fierce", 2) }`. The pair always reads the first level. Use one record for `equipment` and one `map` per level. Lists of levels and offers use consecutive positions starting at 1. Keep named fields inside each record.
 
 Board cards have their own list, even where a name is the same. **A list of three is for levels 1, 2, and 3,** such as `hurt { 4, 6, 8 }`. [The board](../../docs/content.md#the-board) has the hooks, such as `on_reach`.
 

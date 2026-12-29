@@ -95,11 +95,11 @@ func (f *Fight) afterBlow(who Subject, n int) func() {
 }
 
 // sweep hits whoever's in a rank, and in the ones on either side.
-func (f *Fight) sweep(target Rank, n int, t DamageType) {
+func (f *Fight) sweep(target Rank, n int, t DamageType, direct bool) {
 	// A hit can kill an enemy, so freeze the affected ranks first.
 	hit := collect(f.Enemies, func(e Enemy) (Rank, bool) { return e.At, target.swept(e.At) })
 	for _, at := range hit {
-		f.damage(at, n, t)
+		f.resolveBlow(at, Sum{{N: n}}, t, direct)
 	}
 }
 
@@ -197,10 +197,15 @@ func (f *Fight) kill(i int) { f.killWith(i, 0) }
 
 // killWith takes an enemy out of the fight, with everything it was keeping up.
 func (f *Fight) killWith(i, left int) {
+	f.defeated = true
 	e := f.Enemies[i]
 	f.tell(e.num, Event{Kind: EnemyDied, Target: e.At})
 	f.Enemies = slices.Delete(f.Enemies, i, i+1)
-	f.happens(e.num, onDeath, moment{them: e.num, at: e.At})
+	m := moment{them: e.num, at: e.At}
+	if f.playResult != nil && f.playResult.Aim == e.num {
+		m.aimedCard = f.using.ID
+	}
+	f.happens(e.num, onDeath, m)
 	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })
 	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && (g.until == untilDeath || g.until == untilGuard) })
 	if do := e.kind().onDeath; do != nil {
@@ -253,7 +258,7 @@ func (f *Fight) takeHit(by Subject, hit Event) {
 // hold puts a bonus card in your hand. It isn't part of your deck, so it's gone after the fight.
 func (f *Fight) hold(id CardID) {
 	card := f.newCard(id)
-	card.Given, card.fresh = true, f.ending()
+	card.Given, card.fresh = true, f.ending() && !f.discarded
 	f.Hand = append(f.Hand, card)
 	f.emit(cardEvent(f.Catalog, CardGiven, card))
 }
@@ -311,10 +316,7 @@ func (f *Fight) mend(who Subject, n int) {
 }
 
 func (f *Fight) calm(n int) {
-	n = min(n, f.Exertion)
-	f.history.record(func(t *TurnFacts) { t.Recovered += n })
-	f.Exertion -= n
-	f.emit(Event{Kind: ExertionLowered, Amount: n})
+	f.emit(Event{Kind: ExertionLowered, Amount: f.recoverExertion(n)})
 }
 
 // tire raises your exertion, but never past the end of the bar.

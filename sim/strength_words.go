@@ -9,8 +9,8 @@ import (
 )
 
 // Something that gives out an aura often has to say how strong it is. Words can read that from the aura, so that
-// each number is only written in one place: {gripped.mauled} is how strong the effect "mauled" is in the aura
-// "gripped", for one stack. {bitten.lasts} is how many turns "bitten" lasts.
+// each number is only written in one place: {gripped.gripped_home} is how strong the effect "gripped_home" is in the aura
+// "gripped", for one stack. {weaken.lasts} is how many turns "weaken" lasts.
 //
 // It's the number in the Lua file, so it never changes in a fight. A Placeholder is for something that does.
 

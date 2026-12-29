@@ -1,0 +1,3 @@
+{"note": "The first part defeats it, so the rest doesn’t happen, and only 1 Wolf comes home."}
+{"setup": {"seed": 1, "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_set_off"], "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 12, "auras": {"debug_haunt_wolf": 3}}, {"id": "debug_tough_ogre", "at": "r2"}]}}
+{"play": "debug_set_off", "at": "r1", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r2"}], "auras": {"alacrity": 1, "debug_bear": 1, "debug_dormant": 1, "debug_hawk": 1, "debug_howl": 6, "debug_wolf": 1, "debug_wolf_back": 1, "fierce": 1, "protection": 1}, "said": ["takes 12 damage from gnaws", "Tough Ogre dies", "You get Wolf Coming Back"]}}

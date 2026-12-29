@@ -72,14 +72,14 @@ func table(to io.Writer, v budget.Verdict, all []budget.Score) {
 }
 
 func shown(s budget.Score) string {
-	if len(s.Missing) > 0 {
+	if !s.Scorable() {
 		return "?"
 	}
 	return fmt.Sprintf("%.0f%%", s.Percent(s.Points))
 }
 
 func shownGeared(s budget.Score) string {
-	if s.Hits == 0 || len(s.Missing) > 0 {
+	if s.Hits == 0 || !s.Scorable() {
 		return "-"
 	}
 	return fmt.Sprintf("%.0f%%", s.Percent(s.Geared))

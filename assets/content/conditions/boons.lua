@@ -1,7 +1,6 @@
 -- Conditions that help whoever has them. They're shared words, like the ones in harm.lua.
 
-effect { id = "fierce", name = "Fierce", text = "hits do {n} more damage", adds = "damage_dealt" }
-aura { id = "fierce", name = "Fierce", max_stacks = 99, effects = { fierce = 1 } }
+effect { id = "fierce", name = "Fierce", text = "hits do {n} more damage", adds = "damage_dealt", aura = { max_stacks = 99 } }
 
 -- It heals last, so what hurts them each turn can still kill them.
 effect {
@@ -9,10 +8,7 @@ effect {
   text = "heals {n} health each turn",
   on_turn = { mend(n) },
   after = { "bleeding", "burning", "poison", "torment" },
-}
-aura {
-  id = "mending", name = "Mending", max_stacks = 99, more = "lasts_longer",
-  effects = { mending = 1 },
+  aura = { max_stacks = 99, more = "lasts_longer" },
 }
 
 -- One stack for each attack it stops.
@@ -21,8 +17,8 @@ effect {
   text = "the next attack that hits has no effect",
   before_hurt = { stop(), use_up() },
   signs = { "no hurt" },
+  aura = { max_stacks = 9 },
 }
-aura { id = "aegis", name = "Aegis", max_stacks = 9, effects = { aegis = true } }
 
 effect {
   id = "quicker", name = "Quicker", only = "them",
