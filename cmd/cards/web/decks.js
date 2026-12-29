@@ -1,20 +1,37 @@
 // The Decks tab. It puts decks together from your cards, scores them, and plays test fights. You
 // can change any deck to see what happens. Yours are saved apart from the game.
-import { actionBar, formSection, markDraft, previewQueue } from "./editor.js";
+import { actionBar, formSection, previewQueue } from "./editor.js";
 import { exporting, fights, report, without, withOneMore } from "./deck-report.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
 
-const NEW = "new deck";
+
 const $ = (id) => document.getElementById(id);
 const groups = [["attack", "Attacks"], ["defend", "Defenses"], ["", "Others"]];
 const without1 = (list, item) => list.toSpliced(list.indexOf(item), 1);
 
+// Both Decks and New class edit a list of card IDs. Share the copy
+// controls, but let each document manage its own undo and preview.
+export function deckCard(cards, id, card, name, update, openCard) {
+  const n = cards.filter((card) => card === id).length;
+  const step = (sign, label, edit) => {
+    const key = `${sign === "+" ? "more" : "less"}-${id}`;
+    return make("button", { id: key, type: "button", "aria-label": `${label} ${name}`, onclick: () => update(edit(), key) }, sign);
+  };
+  return make("div", { class: "deck-card" }, make("span", { class: "quiet number" }, String(card?.draft.cost ?? "")),
+    make("button", { type: "button", class: "plain", onclick: () => card && openCard(id) }, name),
+    make("span", { class: "small", "data-less": id }),
+    make("span", { class: "row" }, step("−", "1 fewer", () => without1(cards, id)), make("span", { class: "number" }, String(n)),
+      step("+", "1 more", () => cards.toSpliced(cards.lastIndexOf(id) + 1, 0, id))));
+}
+
 // deckTab gets what it needs from the page: its state, how to ask the Go half something, and
 // where to go when you choose a card or a price.
-export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCard, openPrices, loaded, difference }) {
+export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCard, openPrices, replaced, difference }) {
   const drafts = new Map(); // what you've changed, by where it came from
   const tests = new Map(); // how decks did in the test fights
+  const originals = new Map(), comparisons = new Map();
+  let generation = 0;
   let open = "";
   let score = null; // of the deck that's open, or a problem
   let message = "";
@@ -48,11 +65,13 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
   // save over it.
   const queue = previewQueue();
   function change(edit, focus) {
+    leave();
+    if (!originals.has(open)) originals.set(open, source(open));
     const before = deck();
     const after = structuredClone(before);
     edit(after);
     const was = saved(open);
-    if (was && (same(after, was) || (!find(open).mine && focus !== undefined && same({ ...after, name: was.name }, was)))) drafts.delete(open);
+    if (was && (same(after, was) || (!find(open).mine && focus !== undefined && same({ ...after, name: was.name }, was)))) discard(open);
     else drafts.set(open, open.startsWith("game ") && after.name === was.name ? { ...after, name: unused(was.name) } : after);
     message = "";
     removing = false;
@@ -72,29 +91,24 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
       score = result ?? { problem: error };
     }
     if (state.view !== "decks") return;
-    list();
     links();
     adder();
     result();
   }
 
-  // The list
+  // Prices, exports and card saves can replace the catalog behind an open
+  // deck. Only the source at first edit can authorize overwriting that deck.
+  const source = key => ({ was: saved(key), lua: find(key)?.deck.was });
+  function discard(key) {
+    drafts.delete(key);
+    originals.delete(key);
+  }
 
-  function list() {
-    markDraft("decks", drafts.size);
-    const row = ({ key, deck: d }) => {
-      const now = drafts.get(key);
-      const face = key === open && score?.verdict ? score : now ? { verdict: "", percent: null } : d;
-      return make("li", {}, make("button", { type: "button", "aria-current": key === open && "true", onclick: () => show(key) },
-        make("span", { class: "quiet number" }, String((now ?? d).cards.length)),
-        make("span", {}, d.name, now ? make("span", { class: "quiet small" }, key === NEW ? " not saved" : " changed") : ""),
-        make("span", { class: `number ${toneOf(face)}` }, percent(face.percent))));
-    };
-    const heading = (text) => make("li", { class: "quiet small group" }, text);
-    const fresh = drafts.has(NEW) ? [{ key: NEW, deck: { ...drafts.get(NEW), percent: null } }] : [];
-    const mine = [...fresh, ...all().filter((entry) => entry.mine)];
-    $("decks").replaceChildren(heading("In the game"), ...all().filter((entry) => !entry.mine).map(row),
-      heading("Yours"), ...(mine.length > 0 ? mine.map(row) : [make("li", { class: "quiet small group" }, "None yet. Change a deck and save it, or make a new one.")]));
+  function leave() {
+    generation++;
+    queue.cancel();
+    testing = "";
+    if (open) comparisons.set(open, other);
   }
 
   // The form
@@ -104,13 +118,12 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     open = drafts.has(key) || find(key) ? key : first();
     score = null;
     message = "";
-    other = "";
+    other = comparisons.get(open) ?? "";
     removing = false;
     plan = null;
-    list();
     form();
     result();
-    attempt();
+    queue.run(attempt);
   }
 
   function form(focus) {
@@ -141,24 +154,12 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
 
   function cards(d) {
     if (d.cards.length === 0) return [make("p", { class: "quiet" }, "Nothing yet. Most starting decks have 10 to 14 cards.")];
+    const update = (cards, key) => change(next => { next.cards = cards; }, key);
     return groups.flatMap(([shape, title]) => {
       const kinds = [...new Set(d.cards)].filter((id) => shapeOf(id) === shape);
       const total = d.cards.filter((id) => shapeOf(id) === shape).length;
-      return kinds.length === 0 ? [] : [make("p", { class: "quiet small group" }, `${title} (${total})`), ...kinds.map((id) => cardRow(d, id))];
+      return kinds.length === 0 ? [] : [make("p", { class: "quiet small group" }, `${title} (${total})`), ...kinds.map((id) => deckCard(d.cards, id, cardOf(id), nameOf(id), update, openCard))];
     });
-  }
-
-  function cardRow(d, id) {
-    const n = d.cards.filter((card) => card === id).length;
-    const step = (sign, label, edit) => {
-      const key = `${sign === "+" ? "more" : "less"}-${id}`;
-      return make("button", { id: key, type: "button", "aria-label": `${label} ${nameOf(id)}`, onclick: () => change(edit, key) }, sign);
-    };
-    return make("div", { class: "deck-card" }, make("span", { class: "quiet number" }, String(cardOf(id)?.draft.cost ?? "")),
-      make("button", { type: "button", class: "plain", onclick: () => cardOf(id) && openCard(id) }, nameOf(id)),
-      make("span", { class: "small", "data-less": id }),
-      make("span", { class: "row" }, step("−", "1 fewer", (next) => { next.cards = without1(next.cards, id); }), make("span", { class: "number" }, String(n)),
-        step("+", "1 more", (next) => { next.cards = next.cards.toSpliced(next.cards.lastIndexOf(id) + 1, 0, id); })));
   }
 
   const unscored = (id) => cardOf(id)?.faces[0].percent === null;
@@ -246,6 +247,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     });
     const choose = picker("Compare with", choices, rival.key, key => {
       other = key;
+      comparisons.set(open,key);
       result();
       $("rival")?.focus();
     });
@@ -260,9 +262,11 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
   }
 
   async function play(d, rival, key) {
+    const token = generation;
     testing = "Playing the fights…";
     result();
     const { result: answer, error } = await ask({ do: "fight", deck: { ...d, name: "A deck" }, other: rival.deck });
+    if (generation !== token) return;
     testing = "";
     if (answer) tests.set(key, answer);
     else message = sentence(error);
@@ -272,6 +276,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
   // playEach takes out 1 of each card in turn, and stops if you change the deck.
   async function playEach(d) {
     const key = `each ${fightKey(d)}`;
+    const token = generation;
     const kinds = [...new Set(d.cards)];
     const done = [];
     for (const [i, id] of kinds.entries()) {
@@ -279,6 +284,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
       testing = `Testing card ${i + 1} of ${kinds.length}…`;
       if (state.view === "decks") result();
       const { result: answer, error } = await ask({ do: "fight", deck: { ...d, name: "A deck", cards: without1(d.cards, id) }, other: { ...d, name: "A deck" } });
+      if (token !== generation) return;
       if (!answer) { message = sentence(error); break; }
       done.push({ id, saves: answer.saves });
       tests.set(key, done);
@@ -298,9 +304,14 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
       return [make("div", { class: "row buttons" }, button("Change the game", () => putIn(d), "main"), button("Cancel", () => { plan = null; result(); }))];
     }
     const buttons = [
-      ready ? button(entry?.mine ? "Save deck" : "Save as my deck", () => store({ do: "save deck", deck: d, was: entry?.mine ? entry.deck.was : "" }, `mine ${d.name}`, "Saved with your decks. It’s not in the game until you put it there."), "main") : "",
+      ready ? button(entry?.mine ? "Save deck" : "Save as my deck", () => store({ do: "save deck", deck: d, was: entry?.mine ? originals.get(open).lua : "" }, `mine ${d.name}`, "Saved with your decks. It’s not in the game until you put it there."), "main") : "",
       d.cards.length > 0 && !inGame(d) ? button("Put it in the game", () => look(d)) : "",
-      changed ? button(entry ? "Undo changes" : "Throw it away", () => { drafts.delete(open); show(); }) : "",
+      changed ? button(entry ? "Undo changes" : "Throw it away", () => {
+        if (!entry && !confirm("Discard this new deck?")) return;
+        discard(open);
+        leave();
+        if (entry) show(); else replaced("");
+      }) : "",
       entry?.mine && !changed ? button(removing ? "Yes, delete it" : "Delete deck", remove) : "",
       removing ? button("Keep it", () => { removing = false; result(); }) : "",
     ].filter(Boolean);
@@ -317,8 +328,9 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
   }
 
   async function look(d) {
+    const token = generation;
     const { result: answer, error } = await ask({ do: "plan export", deck: { ...d, name: d.name || "A deck" } });
-    if (state.view !== "decks" || (deck() !== d && !same(deck(), d))) return; // you've changed it since
+    if (token !== generation || state.view !== "decks" || (deck() !== d && !same(deck(), d))) return; // you've changed it since
     plan = answer ?? null;
     message = error ? `This can’t go in the game yet: ${sentence(plainly(error))}` : "";
     result();
@@ -326,16 +338,16 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
 
   // putIn keeps your own copy, unless it was only a change to the game's.
   async function putIn(d) {
-    const { result: page, error } = await ask({ do: "export", deck: { ...d, name: d.name || "A deck" }, was: plan.was });
+    const { error } = await ask({ do: "export", deck: { ...d, name: d.name || "A deck" }, was: plan.was });
     plan = null;
     if (error) {
       message = `This didn’t go in the game: ${sentence(plainly(error))}`;
       result();
       return;
     }
-    if (open.startsWith("game ")) drafts.delete(open);
-    loaded(page);
-    show(open);
+    if (open.startsWith("game ")) discard(open);
+    leave();
+    replaced(open);
     message = "It’s in the game now. This changes the rules, so run mise run check. Recorded runs and saved fights may no longer work.";
     result();
   }
@@ -346,15 +358,16 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
       result();
       return;
     }
-    const { result: page, error } = await ask(question);
+    const { error } = await ask(question);
     if (error) {
       message = `This wasn’t saved: ${sentence(plainly(error))}`;
       result();
       return;
     }
-    drafts.delete(open);
-    loaded(page);
-    show(next);
+    discard(open);
+    leave();
+    if (question.do === "remove deck") return replaced("");
+    replaced(next);
     message = says;
     result();
   }
@@ -369,20 +382,17 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
   }
 
   return {
-    show, list,
-    start() {
-      if (!drafts.has(NEW)) drafts.set(NEW, empty());
-      show(NEW);
-      $("deck-name").select();
-    },
-    size: () => drafts.size,
-    forgetFights: () => tests.clear(), // because a card or a price has changed
-    keep: () => ({ open, drafts: [...drafts].map(([key, draft]) => ({ key, draft, was: saved(key) })) }),
-    // bringBack leaves out any deck that's changed in the file since.
+    show, all, drafts, leave, discard,
+    start(key) { drafts.set(key, empty()); originals.set(key, source(key)); },
+    stale: key => drafts.has(key) && !same(originals.get(key), source(key)),
+    forgetFights: () => tests.clear(),
+    keep: () => ({ open, comparisons: [...comparisons], drafts: [...drafts].map(([key, draft]) => ({ key, draft, ...originals.get(key) })) }),
     bringBack(kept) {
-      open = kept.open;
-      for (const { key, draft, was } of kept.drafts) {
-        if (same(saved(key), was)) drafts.set(key, draft);
+      if (!kept) return;
+      for (const [key, rival] of kept.comparisons ?? []) comparisons.set(key, rival);
+      for (const { key, draft, was, lua } of kept.drafts) {
+        drafts.set(key, draft);
+        originals.set(key, {was, lua: lua ?? find(key)?.deck.was});
       }
     },
   };

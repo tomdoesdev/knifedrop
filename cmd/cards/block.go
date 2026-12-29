@@ -185,8 +185,8 @@ func (b block) newField(text string, words []token) (field, bool) {
 
 // again reads some changed text, so that more can be changed.
 func again(text string) block {
-	kind, _, _ := strings.Cut(text, " ")
-	return blocksIn("", text, kind)[0]
+	size, _ := next(text)
+	return blocksIn("", text, text[:size])[0]
 }
 
 // set changes a field, or adds it after another one.

@@ -201,11 +201,20 @@ func (d Deed) uses() []relative {
 
 func (d Deed) readsTarget() bool { return slices.ContainsFunc(d.measures(), requiresTarget) }
 
+// hidden leaves the deed in the action list for targeting, pricing and play.
+// Omit the whole phrase or sign group, including any targets or joiners.
+func (d Deed) hidden(c *content) bool {
+	return d.Aura != "" && c.auras[d.Aura].Hidden
+}
+
 // says is how a card says it. The ones that only happen at a moment have nothing to say.
 func (d Deed) says(c *content) (string, bool) {
 	say := d.kind().say
 	if say == nil {
 		return "", false
+	}
+	if d.hidden(c) {
+		return "", true
 	}
 	text := say(c, d)
 	if aim, aimed := d.aim(); aimed {
@@ -217,7 +226,7 @@ func (d Deed) says(c *content) (string, bool) {
 // signs is how anything says it without words. It's usually one line, and nothing if there's
 // nothing worth saying.
 func (d Deed) signs(s signing) []Signs {
-	if show := d.kind().show; show != nil {
+	if show := d.kind().show; show != nil && !d.hidden(s.content) {
 		return show(s, d)
 	}
 	return nil
@@ -254,8 +263,8 @@ func (d Deed) checkNames(c *content) error {
 // namedBy is how to look for each kind of thing that a deed can name.
 var namedBy = map[string]func(*content, Deed) error{
 	"aura": func(c *content, d Deed) error {
-		_, ok := c.auras[d.Aura]
-		return invalidIf(!ok, "there's no aura called %q", d.Aura)
+		a, ok := c.auras[d.Aura]
+		return invalidIf(!ok || a.private, "there's no aura called %q", d.Aura)
 	},
 	"negative_card": func(c *content, d Deed) error {
 		return invalidIf(!c.cards[d.Card].Negative(), "there's no negative card called %q", d.Card)

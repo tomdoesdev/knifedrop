@@ -14,7 +14,8 @@ type source struct {
 	worn  int // the number of the equipment, if you have it because you're wearing that
 	using int // 1 more than the number of the card you're using, if you only have it until that's done
 
-	keeps bool // it's an aura that's keeping up another, which keeping.go explains
+	hidden bool // a hidden reaction can share its ID with a visible card
+	keeps  bool // it's an aura that's keeping up another, which keeping.go explains
 }
 
 // grant is one source's part in an aura. They're all kept apart, so using up
@@ -120,12 +121,13 @@ func (a *AuraOn) include(g grant) {
 // called is how to say what a source is, or nothing if that says nothing new.
 func (s source) called(cat *Catalog, gave AuraID) string {
 	switch {
-	case s.name == string(gave):
+	case s.hidden || s.name == string(gave):
 		return ""
 	case CardID(s.name).Known(cat):
 		return CardID(s.name).kind(cat).Name
 	case AuraID(s.name).Known(cat):
-		return AuraID(s.name).Kind(cat).Name
+		a := AuraID(s.name).Kind(cat)
+		return pick(a.Hidden, "", a.Name)
 	case AdventurerID(s.name).Known(cat):
 		return AdventurerID(s.name).kind(cat).AbilityName
 	}

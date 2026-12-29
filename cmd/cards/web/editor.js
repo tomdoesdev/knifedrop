@@ -6,24 +6,12 @@ export function formSection(title, ...children) {
   return make("section", { class: "form-section", "aria-label": title }, make("h3", {}, title), ...children);
 }
 
-// An unsaved marker must not resize a tab and move its neighbours while
-// typing. Keep the button name stable and expose the state separately.
-export function markDraft(view, changed) {
-  const tab = document.getElementById(view + "-tab");
-  if (changed) {
-    tab.title = "Unsaved changes";
-    tab.setAttribute("aria-description", tab.title);
-  } else {
-    tab.removeAttribute("title");
-    tab.removeAttribute("aria-description");
-  }
-}
-
-// Each tab owns the footer only while it's visible. Keep it outside both
+// Only the mounted document owns the toolbar. Keep it outside both
 // scrolling panels, including when the preview grows taller than the form.
 export function actionBar(label = "", ...actions) {
   const bar = document.getElementById("actions");
   bar.hidden = !label;
+  bar.dispatchEvent(new Event("document-change"));
   bar.replaceChildren(make("span", { class: "quiet small", role: "status" }, label), ...actions);
 }
 

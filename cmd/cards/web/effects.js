@@ -1,12 +1,13 @@
 // The simulation supplies legal combinations and evaluates every draft. This
 // view owns selection and presentation only, including the trial's command list.
+import { auraEffects, auraSummary, mergeEffects, restoreStatus } from "./aura-effects.js";
 import { actionRows, switchTrigger, modifierFields } from "./actions.js";
 import { metricFields, available, presence, isFlag } from "./metrics.js";
-import { actionBar, formSection, markDraft, previewQueue } from "./editor.js";
+import { actionBar, formSection, previewQueue } from "./editor.js";
 import { make as el } from "./make.js";
 import { words, measure, comparisons, describe, calculation } from "./rule-text.js";
 import * as hints from "./hints.js";
-import { choice, combatRole, picker, segments, statusChoice, searchText } from "./picker.js";
+import { choice, combatRole, picker, segments, statusChoice } from "./picker.js";
 
 const $ = id => document.getElementById(id);
 const button = (label, run, primary = false) => el("button", { type: "button", class: primary ? "main" : "", onclick: run }, label);
@@ -69,11 +70,11 @@ const fixture = () => ({ Health: 50, TargetHealth: 100, Exertion: 0, Enemy: "deb
   Hand: ["debug_tap", "debug_tap", "debug_tap", "debug_volley", "debug_pause"], Steps: [] });
 const noOwner = () => ({ Kind: "", ID: "", Strength: 1 });
 
-export function effectTab({ looks, state, ask, difference, loaded, termChoices }) {
+export function effectTab({ looks, state, ask, difference, savedEffect, openEffect, copyEffect, reuseEffect, discardEffect, reload, termChoices }) {
   let space = "debug", shelf, original, draft, owner = noOwner(), trial = fixture(), dirty = false;
-  let status = {}, baseline, undo, pending, templateKey = "", mode = "";
+  let status = {}, baseline, undo, pending, templateKey = "";
   const queue = previewQueue();
-  let revision = 0, search = "", filter = "", notice = "";
+  let revision = 0, notice = "";
   const active = () => state.view === "effects";
   const trigger = () => shelf.Triggers.find(t => t.When === draft?.Rule.When);
   const request = () => ({ Workspace: space, Revision: shelf.Revision, Original: original?.Lua ?? "", Draft: draft, Attach: owner, Trial: trial, Status: status });
@@ -81,6 +82,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
   const stateOfRule = () => structuredClone({ draft, owner, status, templateKey, dirty });
   function applySnapshot(snapshot) {
     ({ draft, owner, status, templateKey, dirty } = structuredClone(snapshot));
+    if (draft.Status) draft.Status = restoreStatus(draft.Status,original?.Status);
   }
 
   // Persist data only. A fresh library must validate the original source before
@@ -88,7 +90,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
   function keep() {
     if (pending) return pending;
     if (!draft || !shelf) return null;
-    return { space, revision: shelf.Revision, id: original?.ID, baseline, trial, ...stateOfRule() };
+    return { space, revision: shelf.Revision, id: original?.ID, baseline, trial, undo, ...stateOfRule() };
   }
 
   function leave() {
@@ -96,65 +98,58 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     ++revision;
   }
 
-  async function library(id, attachment = noOwner()) {
-    leave();
-    const token = revision;
-    actionBar();
-    $("effect-list").replaceChildren();
-    $("form").replaceChildren(small("Loading effects…"));
-    $("result").replaceChildren();
-    const { result, error } = await ask({ do: "effects", Workshop: { Workspace: space } });
-    if (!active() || token !== revision) return;
-    if (error) {
-      $("form").replaceChildren(el("p", { class: "problem" }, error), button("Reload", () => library(id, attachment)));
-      return;
-    }
-    shelf = result;
-    shelf.Entries = [...(shelf.Entries ?? []), ...(shelf.Quick ?? []), ...(shelf.Statuses ?? [])];
-    search = filter = mode = "";
-    if (pending) return recover();
-    const entry = shelf.Entries.find(e => e.ID === id);
-    if (entry) choose(entry);
-    else create(attachment.Kind === "item" ? "jacket" : attachment.Kind === "card" ? "streak" : "guard", attachment);
-  }
-
   function recover() {
     const saved = pending;
     const entry = shelf.Entries.find(e => e.ID === saved.id);
     if (saved.revision !== shelf.Revision && !saved.dirty && saved.id) {
       pending = null;
-      return entry ? choose(entry) : create("guard");
+      return choose(entry);
     }
-    if (saved.revision !== shelf.Revision) {
+    // An unsaved new aura has no block to merge. Reload its draft and let
+    // the usual ID and effect checks validate it against the new shelf.
+    if (saved.revision !== shelf.Revision && (saved.id || !saved.draft.Status)) {
       const part = saved.draft.Status ? "Status" : saved.draft.Quick ? "Quick" : "";
+      const merged = part === "Status" ? mergeEffects(saved.baseline?.draft.Status, saved.draft.Status, entry?.Status) : undefined;
       // Keep the recovery offer across tab switches and reloads until the
       // designer decides. A copy must never silently overwrite the new file.
       $("form").replaceChildren(el("h2", {}, "Recover " + saved.draft.Name),
         el("p", {}, part ? "This definition changed on disk. Review your draft before merging it into the current version." : "The source changed. Recover your draft as a new effect and review where to attach it."),
         part ? el("pre",{},JSON.stringify(saved.draft[part],null,2)) : null,
-        part && entry && !entry.Locked ? button("Review on latest version", () => {
+        merged === null ? el("p",{class:"problem"},"Both versions changed the same effect, or the mapping now uses custom Lua. The draft is kept separately.") : null,
+        part && entry && !entry.Locked && merged !== null ? button("Review on latest version", () => {
           pending = null;
           choose(entry);
           const before = stateOfRule();
-          draft[part] = saved.draft[part];
+          if (part === "Status") {
+            // Keep unrelated edits on disk, including the special ending
+            // and whether someone attached an effect to this marker.
+            const initial = saved.baseline.draft;
+            draft.Status.Effects = merged;
+            if (saved.draft.Name !== initial.Name) draft.Name = saved.draft.Name;
+            for (const key of ["Role", "Hidden", "More", "Max", "Turns"]) {
+              if (saved.draft.Status[key] !== initial.Status[key]) draft.Status[key] = saved.draft.Status[key];
+            }
+          } else draft[part] = saved.draft[part];
           undo = before;
           dirty = true;
           refresh();
         }) : null,
         row(!part ? button("Recover a copy", () => {
-          applySnapshot(saved);
-          pending = null;
-          duplicate(saved.trial);
+          copyEffect(saved,true);
         }, true) : null, button("Discard draft", () => {
           pending = null;
-          if (entry) choose(entry); else create("guard");
+          if (entry) choose(entry); else discardEffect();
         })));
       return;
     }
     pending = null;
     original = entry ?? null;
     applySnapshot(saved);
-    start(saved.trial, saved.baseline);
+    // A migrated draft may be edited again, then meet a later disk
+    // conflict. Keep the original strengths as its three-way merge base.
+    const initial = saved.baseline?.draft;
+    if (initial?.Status) initial.Status = restoreStatus(initial.Status,original?.Status);
+    start(saved.trial, saved.baseline, saved.undo);
   }
 
   function duplicate(setup = fixture()) {
@@ -166,30 +161,6 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     if (owner.Kind !== "new_status") owner = noOwner();
     dirty = true;
     start(setup);
-  }
-
-  function list() {
-    const ul = el("ul", { class: "list rules" });
-    const paint = () => {
-      const category = e => e.Status ? "Aura · " + words(e.Status.Role || "neutral") : e.Quick ? (e.Quick.Kind === "item" ? "Equipment action" : "Adventurer ability") : e.Adds ? "Stat modifier" : words(e.Rule.When || e.Groups?.[0]?.when || "Reaction");
-      const entries = shelf.Entries.filter(e => (!mode || (mode === "lua") === !!e.Locked) && searchText(e.Name + " " + e.ID + " " + e.Text + " " + (e.Locked ? "" : category(e))).includes(searchText(search)) &&
-        (!filter || e.Uses?.some(use => use.startsWith(filter + " "))));
-      ul.replaceChildren(...entries.map(e => el("li", {}, el("button", { type: "button", "aria-current": original?.ID === e.ID && "true",
-        onclick: () => { if (safe()) choose(e, compatible(e, owner) ? owner : noOwner()); } }, el("span", {}, e.Name), small(e.Locked ? "Lua only" : category(e))))));
-      if (!entries.length) ul.append(small("No matching effects."));
-    };
-    $("effect-list").replaceChildren(el("header", {}, el("h1", {}, "Effects"), button("New", () => { if (safe()) create("guard"); })),
-      segments("Workspace", [["debug", "Debug only"], ["game", "Game content"]], space, value => {
-        if (!safe()) return list();
-        space = value; draft = null; library();
-      }), small(space === "debug" ? "Experiments stay out of release builds." : "Changes here affect the shipped game."),
-      picker("Edit an item or ability", [{ id:"",name:"Adventurer or equipment" }, ...(shelf.Quick ?? []).map(e => ({ id:e.ID, name:e.Name, says:e.Text,group:words(e.Quick.Kind) }))], draft?.Quick?.Kind ? draft.ID : "", id => {
-        if (id && safe()) choose(shelf.Quick.find(e => e.ID === id)); else list();
-      }),
-      box("Find", el("input", { type: "search", value: search, oninput: e => { search = e.target.value; paint(); } })),
-      segments("Editing", [["", "All"], ["editable", "Editable"], ["lua", "Lua only"]], mode, value => { mode = value; paint(); }),
-      choice("Used by", [["", "All effects", "Include effects with no attachments."], ...kinds()], filter, value => { filter = value; paint(); }), ul);
-    paint();
   }
 
   function kinds() {
@@ -219,9 +190,22 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     }));
     return picker("Use existing rule", [{ id: "", name: "Choose a compatible effect" }, ...options], "", id => {
       if (!id) return;
-      if (!safe()) return refresh();
-      choose(shelf.Entries.find(e => e.ID === id), owner);
+      reuseEffect(space,id,owner);
     });
+  }
+
+  // A one-turn marker needs no effect, artwork or extra attachment.
+  // Use the same namespaced key as saved entries, even for recovered drafts.
+  function createAura() {
+    original = null;
+    owner = noOwner();
+    status = {};
+    templateKey = "";
+    dirty = false;
+    const id = suggestedID("New aura");
+    draft = { ID: "aura:" + id, Name: "New aura", Text: "", Rule: { When: "", Conditions: [] },
+      Status: { ID: id, Max: 1, Turns: 1, More: "starts_again", Hidden: true, Role: "", Effects: [] } };
+    start();
   }
 
   function create(key, attachment = noOwner()) {
@@ -271,11 +255,14 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     schedule(!!typing);
   }
 
+  // Quick actions and aura entries are not effects, even in the debug overlay.
+  const effectChoices = () => space === "game" ? state.effects : [...state.effects,
+    ...(shelf.Entries.filter(e => !e.Status && !e.Quick).map(e => ({ id: e.ID, name: e.Name, says: e.Text })))];
+
   function actions(list, id, when) {
     const forms = { hooks: state.hooks, options: state.options, auraChoices: () => shelf.Auras.map(statusChoice), termChoices,
       negatives: () => shelf.Negatives, cards: () => shelf.Owners.filter(o => o.Kind === "card"),
-      effects: () => space === "game" ? state.effects : [...state.effects,
-        ...shelf.Entries.map(e => ({ id: e.ID, name: e.Name, says: e.Text }))] };
+      effects: effectChoices };
     return actionRows(state.deeds, forms, list, id, (apply, redraw, typing) => editList(() => apply(list), redraw, typing), when);
   }
 
@@ -312,7 +299,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
         small("You can use 1 item and your ability each turn. You can’t use movement actions while Immobilized."),
         ...actions(quick.Does,"active"), quick.Kind === "adventurer" ? box("Ability description",el("textarea",{oninput:e => change(quick,"Description",e.target.value,false,true)},quick.Description)) : "")
     ] : [
-      original ? button("Duplicate",() => duplicate()) : template,
+      original ? button("Duplicate",() => copyEffect(keep())) : template,
       row(field("Name","Name","effect-name"),field("Lua ID","ID","effect-id",!!original)),
       formSection("While active",row(
         choice("Applies to",[["","Any holder"],["you","Player"],["them","Enemy"]],draft.Only ?? "",v => change(draft,"Only",v)),
@@ -329,7 +316,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     $("form").replaceChildren(head,...parts,el("p",{id:"effect-summary",hidden:!!quick,class:"rule-summary"}),looking(),el("div",{id:"effect-source"}));
   }
 
-  function choose(entry, attachment = noOwner()) {
+  function choose(entry, attachment = noOwner(), setup) {
     original = entry;
     templateKey = "";
     const { ID, Name, Text, Once, Rule, Groups, Adds, PlayAs, Only, Bad, Quick, Status } = entry;
@@ -338,17 +325,17 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     owner = attachment;
     status = {};
     dirty = !!attachment.Kind;
-    start({...fixture(),EnemyHolder:draft.Only === "them" || draft.Groups?.some(g => g.when === "on_hurting")});
+    start(setup ?? {...fixture(),EnemyHolder:draft.Only === "them" || draft.Groups?.some(g => g.when === "on_hurting")});
   }
 
-  function start(setup = fixture(), initial = stateOfRule()) {
+  function start(setup = fixture(), initial = stateOfRule(), previous = null) {
     leave();
     baseline = initial;
-    undo = null;
+    undo = previous;
     trial = setup;
     $("result").replaceChildren();
     $("form").replaceChildren();
-    list(); draw(); $("form").scrollTop = 0;
+    draw(); $("form").scrollTop = 0;
     schedule();
   }
 
@@ -365,17 +352,28 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     refresh();
   }
 
+  const suggestedID = name => (space === "debug" ? "debug_" : "") + name.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+
   // Preserve authored descriptions until the designer requests generated text.
   const wording = () => draft.Rule.When ? describe(draft, shelf.Auras) : null;
 
   function change(object, key, value, redraw = false, typing = false) {
     undo = stateOfRule();
     const auto = draft.Text === wording();
-    object[key] = value;
-    if (object === draft && key === "Name" && !original) {
-      draft.ID = (space === "debug" ? "debug_" : "") + value.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
-      $("effect-id").value = draft.ID;
+    // A new rule starts with one turn of Protection. When picking a
+    // marker, use its own timer instead of inheriting that template value.
+    if (key === "Aura" && !original && object.Aura === "protection" && object.Turns === 1 &&
+        shelf.Auras.some(a => a.id === value && a.hidden)) {
+      object.Turns = 0;
+      redraw = true;
     }
+    if (object === draft && key === "Name" && !original && (!draft.Status || draft.Status.ID === suggestedID(draft.Name))) {
+      const id = suggestedID(value);
+      (draft.Status ?? draft).ID = id;
+      $("effect-id").value = id;
+    }
+    object[key] = value;
+    if (draft.Status) draft.ID = "aura:" + draft.Status.ID;
     if (auto && key !== "Text") draft.Text = wording();
     dirty = true;
     if (redraw) draw();
@@ -447,52 +445,86 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
 
   function draw() {
     const r = draft.Rule;
-    const head = el("div", { class: "row" }, el("h2", {}, original ? original.Name : "New effect"),
+    const head = el("div", { class: "row" }, el("h2", {}, original ? original.Name : draft.Status ? "New aura" : "New effect"),
       el("span", { class: "badge" }, space === "debug" ? "Debug only" : "Game content"));
     if (original?.Locked) {
-      markDraft("effects", false);
       actionBar();
       $("form").replaceChildren(head, el("p", { class: "rule-summary" }, original.Text.replaceAll("{n}", "1") || "Custom effect"),
-        small(original.Locked), looking(), el("details", { class: "changes" }, el("summary", {}, "Lua source · " + original.File), el("pre", {}, original.Lua)));
+        small(original.Locked), draft.Status ? links(draft.Status,true) : null, looking(), el("details", { class: "changes" }, el("summary", {}, "Lua source · " + original.File), el("pre", {}, original.Lua)));
       $("result").replaceChildren(el("h2", {}, "Used by"), small(original.Uses?.join(", ") || "No direct attachments found"));
       return;
     }
-    if (draft.Status) {
-      $("form").replaceChildren(head, formSection("Aura",
-        el("p",{ id:"effect-summary",class:"rule-summary" }),
-        combatRole(draft.Status.Role, v => change(draft.Status, "Role", v), true),
-        small("Checks for an offensive or defensive aura use this role. It does not change what the aura does.")),
-        looking(), el("div",{id:"effect-source"}));
-      return;
-    }
-    const field = (label, key, id, disabled) => box(label, el("input", { id, disabled, value: draft[key], oninput: e => change(draft, key, e.target.value, false, true) }));
+    const field = (label, key, id, disabled, obj = draft) => box(label, el("input", { id, disabled, value: obj[key], oninput: e => change(obj, key, e.target.value, false, true) }));
+    if (draft.Status) return drawAura(head, field);
     const template = picker("Start from", Object.entries(templates).map(([id, t]) => ({ id, ...t })), templateKey, key => {
       if (key === templateKey) return;
       if (safe()) create(key, owner); else refresh();
     });
     if (!r.When) return drawActions(head, field, template);
     const repeatable = !r.When.startsWith("before_");
-    const tools = original ? button("Duplicate", () => duplicate()) : "";
+    const tools = original ? button("Duplicate", () => copyEffect(keep())) : "";
     $("form").replaceChildren(el("div", { class: "effect-heading" }, head, tools),
       original?.Uses?.length ? small("Shared by " + original.Uses.join(", ")) : "",
       !original ? row(template, reuse()) : "",
       row(field("Name", "Name", "effect-name"), field("Lua ID", "ID", "effect-id", !!original)),
+      formSection("Given", r.Conditions.length ? "" : small("Optional. Without conditions, every trigger qualifies."), ...conditions(r)),
       formSection("When",
         row(fieldPicker("Trigger", shelf.Triggers.map(t => t.When), r.When, w => configure(w, r.Do), hints.triggers, triggerGroups),
-          repeatable ? check("Once per turn", draft.Once, v => change(draft, "Once", v)) : null),
-        ...conditions(r)),
-      formSection("Result", outcome(r), amount(r),
+          repeatable ? check("Once per turn", draft.Once, v => change(draft, "Once", v)) : null)),
+      formSection("Then", outcome(r), amount(r),
         repeatable && r.When !== "on_fight_end" ? segments("Deliver", [["", "Immediately"], ["next", "Next turn"], ["playable", "Next playable turn"]], r.Delay, v => change(r, "Delay", v)) : "", expandResult(r)),
       el("section", { class: "rule-summary" }, el("p", { id: "effect-summary" }),
-        el("details", { open: $("how")?.open, id: "how" }, el("summary", {}, "How it works"), small(calculation(draft))),
+        el("details", { open: $("how")?.open, id: "how" }, el("summary", {}, "How it works"), small(calculation(draft, shelf.Auras))),
         el("details", { open: $("edit-words")?.open, id: "edit-words" }, el("summary", {}, "Edit wording"),
           box("In-game description", el("textarea", { id: "effect-text", rows: 3, oninput: e => change(draft, "Text", e.target.value, false, true) }, draft.Text)),
           button("Use generated wording", () => change(draft, "Text", wording(), true)))),
       formSection("Attach", attachments()), looking(), el("div", { id: "effect-source" }));
   }
 
-  // Looks are only for the game's own effects. Debug ones never ship, so they have none.
-  const looking = () => space === "game" && original && !original.Quick ? looks.section("aura", original.ID) : "";
+  // Hidden statuses have no coin or motion. An effect may share its ID
+  // with an aura, while the library entry itself uses the "aura:" prefix.
+  function looking() {
+    if (space !== "game" || !original || original.Quick) return "";
+    const id = draft.Status?.ID ?? original.ID;
+    const hidden = draft.Status?.Hidden ?? shelf.Auras.find(a => a.id === id)?.hidden;
+    return hidden ? "" : looks.section("aura", id);
+  }
+
+  function links(status,locked=false) {
+    const options = effectChoices();
+    const section = auraEffects(locked ? {...status,EffectsLocked:true} : status, options,
+      {change,numeric,open:id=>openEffect(space,id)});
+    if (locked) section.querySelector("#effect-summary").textContent=auraSummary(status,options);
+    return section;
+  }
+
+  function drawAura(head, field) {
+    const s = draft.Status;
+    $("form").replaceChildren(head, formSection("Aura",
+      row(field("Name", "Name", "effect-name"), field("Lua ID", "ID", "effect-id", !!original, s))),
+      links(s),
+      formSection("Visibility and duration",...auraSettings(s)),
+      looking(), el("div", { id: "effect-source" }));
+  }
+
+  // The timer and stacking policy belong to the aura regardless of where
+  // the designer creates it. Special Lua endings remain in the source.
+  function auraSettings(s) {
+    return [
+      row(check("Hidden from players", s.Hidden, v => change(s, "Hidden", v, true))),
+      small("Hidden auras appear in the builder and test fights only. They need no artwork."),
+      row(numeric("Max stacks", s, "Max", 1, Math.max(99, s.Max)),
+        numeric(s.Ends ? "Turns · 0 uses ending" : "Turns · 0 lasts all fight", s, "Turns", 0, Math.max(99, s.Turns))),
+      s.Ends ? small("Also ends as defined in Lua · " + state.options.Endings[s.Ends]) : "",
+      choice("When gained again", [
+        ["", "Each grant expires separately", "Each set of stacks keeps its own timer."],
+        ["starts_again", "Refresh all stacks", "The newest timer applies to all stacks."],
+        ["lasts_longer", "Extend duration", "Add the durations and use the strongest grant."],
+      ], s.More, more => change(s, "More", more)),
+      combatRole(s.Role, v => change(s, "Role", v), true),
+      small("Checks for an offensive or defensive aura use this role. It does not change what the aura does."),
+    ];
+  }
 
   // Action, status and duration describe one outcome. Other actions omit
   // both status fields, including from the keyboard navigation order.
@@ -549,13 +581,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     }
     return el("div", {}, row(target, strength),
       small("Creates a status with this name and ID. Other effects can grant it after you save."),
-      combatRole(status.Role, v => change(status, "Role", v), true),
-      row(numeric("Max stacks", status, "Max", 1, 99), numeric("Turns · 0 lasts all fight", status, "Turns", 0, 99)),
-      choice("When gained again", [
-        ["", "Each grant expires separately", "Each set of stacks keeps its own timer."],
-        ["starts_again", "Refresh all stacks", "The newest timer applies to all stacks."],
-        ["lasts_longer", "Extend duration", "Add the durations and use the strongest grant."],
-      ], status.More, more => change(status, "More", more)));
+      ...auraSettings(status));
   }
 
   function restart(typing = false) { trial.Steps = []; schedule(typing); }
@@ -566,14 +592,20 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     const back = button("Undo", undoChange);
     back.disabled = !undo;
     const destination = space === "debug" ? "Debug only" : "Game content";
-    actionBar(destination + " · " + state, back, button("Reset", reset), button("Try", () => schedule()), store);
+    actionBar(destination + " · " + state, !original ? button("Discard", () => { if (safe()) discardEffect(); }) : "", back, button("Reset", reset), button("Try", () => schedule()), store);
+  }
+
+  // Author summaries always show what happened, even for silent grants.
+  function summary() {
+    const s = draft.Status;
+    if (s) return auraSummary(s,effectChoices());
+    return draft.Text.replaceAll("{n}", String(owner.Strength)) || (draft.Rule.When ? calculation(draft, shelf.Auras) : "No player wording");
   }
 
   function schedule(typing = false) {
     if (!active() || original?.Locked) return;
-    markDraft("effects", dirty);
-    $("effect-summary").textContent = draft.Text.replaceAll("{n}", String(owner.Strength));
-    if ($("how")) $("how").querySelector("p").textContent = calculation(draft);
+    $("effect-summary").textContent = summary();
+    if ($("how")) $("how").querySelector("p").textContent = calculation(draft, shelf.Auras);
     if ($("effect-text") && $("effect-text").value !== draft.Text) $("effect-text").value = draft.Text;
     $("effect-source").replaceChildren();
     controls("Checking…");
@@ -593,10 +625,14 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
       controls("Check the draft");
       $("trial-info").replaceChildren();
       $("trial-result").replaceChildren(el("p", { class: "problem" }, error), button("Restart trial", () => restart()),
-        button("Reload", () => { pending = keep(); library(); }));
+        button("Reload", reload));
       return;
     }
     const diffs = result.Changes ?? [];
+    if (draft.Status?.Inline && result.AuraText) {
+      $("effect-summary").append(el("p",{},result.AuraText));
+    }
+    if (original && !diffs.length) dirty = false;
     controls(diffs.length ? "Unsaved" : "No changes", !!diffs.length);
     $("effect-source").replaceChildren(el("details", {}, el("summary", {}, "Generated Lua"), el("pre", {}, result.Lua)),
       ...diffs.map(c => el("details", {}, el("summary", {}, c.file), difference(c.was, c.lua))),
@@ -609,9 +645,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     if (space === "game" && !confirm("Save these changes to the game? This can affect saved fights.")) return;
     const token = ++revision;
     controls("Saving…");
-    document.body.inert = true;
     const { error } = await ask({ do: "save effect", Workshop: request() });
-    document.body.inert = false;
     if (error) {
       if (active() && token === revision) {
         controls("Save failed", true);
@@ -619,11 +653,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
       }
       return;
     }
-    const page = await ask({ do: "cards" });
-    if (page.result) loaded(page.result);
-    if (!active() || token !== revision) return;
-    notice = "Saved and reopened " + draft.Name;
-    await library(draft.ID);
+    if (active() && token === revision) savedEffect(space, draft.ID, draft.Name);
   }
 
   // Refresh only the results. Replacing the setup would close a search or
@@ -636,13 +666,23 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
       numeric("Enemy health · up to its maximum", trial, "TargetHealth", 1, 100),
       !draft.Quick ? check("Test this status on the enemy",trial.EnemyHolder,set("EnemyHolder")) : null,
       row(picker("Starting status", [{ id: "", name: "None", says: "Start without an extra status." }, ...shelf.Auras.map(statusChoice)], trial.Status, set("Status")), numeric("Stacks", trial, "Stacks", 1, 99)),
+      check("Give starting status to the enemy", trial.EnemyStatus, set("EnemyStatus")),
       ...trial.Hand.map((v,i) => picker("Opening deck " + (i + 1), shelf.TrialCards ?? [], v, id => { trial.Hand[i] = id; restart(); })));
     $("result").replaceChildren(el("h2", {}, "Test fight"), el("div", { id: "trial-info" }),
       group, el("div", { id: "trial-result" }));
   }
 
   function trace(steps) {
-    return (steps ?? []).map(s => small([s.Action?.Hit ? "Hit #" + s.Action.Hit : "", words(s.When), s.Source === "debug_effect_trial" ? draft.Name : words(s.Source), words(s.Stage), s.Detail].filter(Boolean).join(" · ")));
+    return (steps ?? []).map(s => {
+      const hit = s.Action?.Hit ? "Hit #" + s.Action.Hit : "";
+      // Hidden lifecycle entries already include the holder, the current
+      // name and the event. Avoid repeating the original ID after a rename.
+      if (s.Hidden && ["gained", "ended", "prevented"].includes(s.Stage)) {
+        return small([hit, s.Detail].filter(Boolean).join(" · "));
+      }
+      const source = s.Source === "debug_effect_trial" ? draft.Name : words(s.Source);
+      return small([hit, words(s.When), source, words(s.Stage), s.Detail].filter(Boolean).join(" · "));
+    });
   }
 
   function showFight(v) {
@@ -662,7 +702,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     const back = button("Back", () => { trial.Steps.pop(); schedule(); });
     back.disabled = trial.Steps.length === 0;
     $("trial-info").replaceChildren(notice ? el("p", { class: "fine" }, notice) : "",
-      small((owner.Kind ? "Saving to " + (owner.Kind === "new_status" ? draft.Name : ownerName(owner)) : "Definition only") +
+      small((draft.Status ? "Aura" : owner.Kind ? "Saving to " + (owner.Kind === "new_status" ? draft.Name : ownerName(owner)) : "Definition only") +
         " · Testing on " + v.Testing + " (debug)"),
     );
     $("trial-result").replaceChildren(
@@ -670,6 +710,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
         el("div", { class: "row" }, el("h3", {}, "Turn " + v.Round + " · " + v.Outcome), back, button("Restart", () => restart())),
         el("p", {}, v.Health + " health · " + v.Block + " block · " + v.Protection + " Protection"),
         el("p", {}, v.Enemy + " enemy health"),
+        ...(v.Hidden ?? []).map(small),
         el("p", {}, v.Exertion + " on bar · " + (f.CardsPaid + f.DodgePaid) + " spent"),
         el("details", { id: "turn-stats", open: $("turn-stats")?.open }, el("summary", {}, "Turn statistics"),
           small(count(f.Plays, "play") + " · " + count(f.Attacks, "attack") + " · " + count(f.Hits, "hit")),
@@ -680,20 +721,27 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
     notice = "";
   }
 
-  function open(kind, id) {
-    if (kind && safe()) {
-      pending = null; draft = null; dirty = false;
-      space = "game";
-      return library(null, { Kind: kind, ID: id, Strength: 1 });
-    }
-    if (pending) { space = pending.space; return library(); }
-    if (shelf && draft) { list(); refresh(); return; }
-    library();
-  }
-  function restore(saved) {
+  // The page fetches both revisioned catalogs. Mount synchronously so a
+  // slow network response can never select a different document.
+  function open(catalog, doc, saved, options = {}) {
+    leave();
+    space = doc.space;
+    shelf = catalog;
     pending = saved;
-    markDraft("effects", saved?.dirty);
+    original = draft = baseline = undo = null;
+    dirty = false;
+    notice = options.notice || "";
+    if (options.copy) {
+      applySnapshot(options.copy);
+      return duplicate(options.copy.trial);
+    }
+    if (pending) return recover();
+    const entry = shelf.Entries.find(e => e.ID === doc.id);
+    const attachment = options.owner ?? noOwner();
+    if (entry) return choose(entry,attachment,options.trial);
+    if (doc.type === "auras") return createAura();
+    create(attachment.Kind === "item" ? "jacket" : attachment.Kind === "card" ? "streak" : "guard",attachment);
   }
 
-  return { open, leave, keep, restore };
+  return { open, leave, keep };
 }

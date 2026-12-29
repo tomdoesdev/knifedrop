@@ -168,7 +168,7 @@ func (c Cause) words(to Subject) string {
 
 // causeNow is whatever's making things happen at the moment.
 func (f *Fight) causeNow() Cause {
-	return Cause{What: f.source.called(f.Catalog, ""), By: f.source.enemy, Who: f.which(f.source.enemy), ID: f.source.name, About: f.reactsTo}
+	return Cause{What: f.source.called(f.Catalog, ""), By: f.source.enemy, Who: f.which(f.source.enemy), ID: pick(f.source.hidden, "", f.source.name), About: f.reactsTo}
 }
 
 // which is an enemy's name, and where they are if there's another like them. It still knows
@@ -209,7 +209,7 @@ func (f *Fight) giversOf(who Subject, id AuraID) string {
 func (f *Fight) logOpening() {
 	for _, g := range f.grants {
 		from := g.from.called(f.Catalog, g.aura)
-		if from == "" {
+		if from == "" || g.aura.Kind(f.Catalog).Hidden {
 			continue
 		}
 		f.log = append(f.log, Event{

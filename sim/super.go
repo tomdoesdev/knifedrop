@@ -72,8 +72,13 @@ func (in *interpreter) sayZone(d *definition, z zone, c *CardKind) {
 		return
 	}
 	d.reject(!c.Targeted, "range needs something to aim at")
-	c.Range = z.ranks
-	c.Super = fmt.Sprintf("In %s: %s", z.name(), use{deeds: z.deeds}.describe(d, &in.content, CardKind{}))
+	// The play closure keeps the real zone. Only advertise ranks with
+	// a visible bonus, otherwise aiming would give away a hidden grant.
+	text := (use{deeds: z.deeds}).describe(d, &in.content, CardKind{})
+	if text != "" || d.has("critical") {
+		c.Range = z.ranks
+		c.Super = fmt.Sprintf("In %s: %s", z.name(), text)
+	}
 	extra := in.signing().when(means(SignSuper), z.deeds)
 	c.Signs, c.Acts = append(c.Signs, extra...), append(c.Acts, in.signing().acts(SignSuper, z.deeds)...)
 	if d.has("critical") {

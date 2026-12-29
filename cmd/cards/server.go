@@ -127,5 +127,9 @@ func (s *server) keepWork(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
+	// Unlike net/http, the macOS Wails scheme replies 501 if the handler
+	// returns without writing anything. Acknowledge the completed rename.
+	w.WriteHeader(http.StatusOK)
 }

@@ -47,7 +47,7 @@ try {
     await Bun.sleep(50);
   }
   await page.goto(url);
-  try { await exercise(page); } catch (error) { console.error(await page.locator("#result").innerText()); throw error; }
+  try { await exercise(page); } catch (error) { console.error((await page.locator("body").innerText()).slice(0,1100)); throw error; }
   assert.deepEqual(errors, []);
   console.log("Card builder browser checks passed.");
 } finally {
@@ -58,7 +58,25 @@ try {
 }
 
 async function exercise(page) {
-  const tab = id => page.locator("#" + id + "-tab").click();
+  async function tab(id) {
+    await page.locator("#browse").click();
+    await page.locator("#" + id + "-tab").click();
+    if (id==="decks" || id==="classes") await page.locator("#list button").first().click();
+  }
+  async function fresh(kind) {
+    await page.locator('[aria-controls="create-menu"]').click();
+    await page.getByRole("menuitem", {name:"New "+kind,exact:true}).click();
+  }
+  async function find(type,text) {
+    await tab(type);
+    await page.locator("#find").fill(text);
+    await page.locator("#list button").filter({hasText:text}).first().click();
+  }
+  async function jump(text) {
+    await page.keyboard.press("Meta+k");
+    await page.locator("#query").fill(text);
+    await page.locator("#query").press("Enter");
+  }
   const button = name => page.getByRole("button", { name, exact: true });
   const field = name => page.getByLabel(name, { exact: true }).first();
   const pick = async (label, search, root = page) => {
@@ -77,7 +95,7 @@ async function exercise(page) {
     }
     assert.fail("The draft did not reach the recovery file");
   }
-  const savedDraft = matches => savedWork(work => matches(work?.effects));
+  const savedDraft = matches => savedWork(work => matches(work?.rules?.find(([key])=>key===work.studio.active)?.[1]));
   // A look has its own file and its own save. It must survive a reload before that, must never
   // mark the card as changed, and can only offer effects that fit.
   async function checkLooks() {
@@ -101,25 +119,137 @@ async function exercise(page) {
     await looks.getByRole("button", { name: "Save how it looks" }).click();
     await looks.getByText(/^Saved\./).waitFor();
     assert.equal(await file(), before.trimEnd() + '\ncard { id = "test_slip", moves = { "bonk", "uppercut" }, target = "crush" }\n');
-    const drawn = await looks.locator("canvas").evaluate(c => c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(Boolean));
-    assert.ok(drawn, "nobody was drawn");
+    // Saving replaces the canvas. Its first frame waits for the movement
+    // and images, so the save confirmation alone doesn't mean it has painted.
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector(".look canvas");
+      return canvas?.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean);
+    }, null, { polling: 100 });
     if (process.env.SHOTS) await looks.screenshot({ path: join(process.env.SHOTS, "look-card.png") });
-    await tab("effects");
-    await button("Discard draft").click(); // it's from the checks above, before the files changed
+    await tab("auras");
     await choose("Workspace", "Game content");
-    await page.locator("#effect-list button").filter({ hasText: /^Bleeding/ }).first().click();
+    await find("auras","Bleeding");
     await looks.getByText("On whoever has it").waitFor();
     if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "look-aura.png") });
   }
   const name = page.locator("#effect-name");
   const checked = () => page.locator("#trial-result:not([aria-busy]) h3").first().waitFor();
+  await page.locator("#list .painting img").first().waitFor();
+  if (process.env.SHOTS) {
+    // Use real saved documents for the reference captures. The checks
+    // below will create and modify their own isolated test definitions.
+    await page.setViewportSize({width:1440,height:900});
+    for (const term of ["Flurry of Blows","aura:bleeding","Hard to hurt","Pugilist deck"]) await jump(term);
+    await page.locator("#browse").click();
+    await page.screenshot({path:join(process.env.SHOTS,"browse.png")});
+    await jump("Flurry of Blows");
+    await page.screenshot({path:join(process.env.SHOTS,"editor.png")});
+    await page.setViewportSize({width:1280,height:800});
+  }
+  await checkNewClass(page,{jump,button,pick,field,fresh,savedWork});
+  await checkAuraEffects(page,{jump,button,pick,field,fresh,checked,savedWork});
   await tab("effects");
+  await fresh("effect");
+  // Save an independent marker in the disposable overlay. Verify the
+  // author-only diagnostics alongside the actual wording that ships.
+  async function checkHiddenAura() {
+    await fresh("aura");
+    await name.fill("Trial flag");
+    assert.equal(await field("Lua ID").inputValue(), "debug_trial_flag");
+    assert.ok(await field("Hidden from players").isChecked());
+    assert.equal(await field("Max stacks").inputValue(), "1");
+    assert.equal(await field("Turns · 0 lasts all fight").inputValue(), "1");
+    await page.getByRole("button", { name: "When gained again Refresh all stacks" }).waitFor();
+    await checked();
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "hidden-aura.png") });
+    await button("Save in debug").click();
+    await page.getByText("Saved and reopened Trial flag").waitFor();
+    await page.getByText("No file changes.", { exact: true }).waitFor();
+    assert.ok(await field("Lua ID").isDisabled());
+    await name.fill("Trial signal");
+    await field("Turns · 0 lasts all fight").fill("2");
+    await button("Save in debug").click();
+    await page.getByText("Saved and reopened Trial signal").waitFor();
+    assert.equal(await field("Lua ID").inputValue(), "debug_trial_flag");
+    assert.equal(await field("Turns · 0 lasts all fight").inputValue(), "2");
+    const turn = page.locator("#trial-result .turn");
+    await turn.getByText(/You · Trial signal × 1 · for 2 turns/).waitFor();
+    await page.locator("#trial-setup summary").click();
+    await field("Test this status on the enemy").check();
+    await turn.getByText(/Rank 1 · Trial signal/).waitFor();
+    await button("End turn").click();
+    await turn.getByText(/Rank 1 · Trial signal × 1 · for 1 turn/).waitFor();
+    await button("End turn").click();
+    await page.locator("#trial-result").getByText(/Trial signal ended/).waitFor();
+    assert.doesNotMatch(await turn.innerText(), /Trial signal/);
+
+    await fresh("effect");
+    await name.fill("Trial grant");
+    await pick("Status", "Trial signal");
+    assert.equal(await field("Turns · 0 uses default").inputValue(), "0");
+    await checked();
+    assert.match(await page.locator("#effect-summary").innerText(), /Gain Trial signal/);
+    assert.equal(await page.locator("#effect-text").inputValue(), "");
+    await button("Save in debug").click();
+    await page.getByText("Saved and reopened Trial grant").waitFor();
+    await page.getByRole("button", { name: "Status Trial signal · Hidden" }).waitFor();
+    await page.locator(".rule-move button").filter({ hasText: "Test tap" }).first().click();
+    await turn.getByText(/Trial signal × 1 · for 2 turns/).waitFor();
+
+    await fresh("effect");
+    await name.fill("Trial check");
+    await button("Add condition").click();
+    await pick("Check", "Has aura");
+    await pick("Who", "You");
+    await pick("Aura", "Trial signal");
+    await page.getByRole("radio", { name: "No", exact: true }).check();
+    await button("Add condition").click();
+    await region("Given").getByRole("radio", { name: "Any condition" }).check();
+    await checked();
+    assert.doesNotMatch(await page.locator("#effect-text").inputValue(), /signal|flag|debug/i);
+    await button("Save in debug").click();
+    await page.getByText("Saved and reopened Trial check").waitFor();
+    assert.ok(await region("Given").getByRole("radio", { name: "Any condition" }).isChecked());
+    assert.ok(await region("Given").getByRole("radio", { name: "No", exact: true }).isChecked());
+    await region("Given").getByRole("button", { name: "Aura Trial signal · Hidden" }).waitFor();
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "hidden-rule.png") });
+
+    // Switch the saved rule to a modifier. Its surviving condition
+    // should affect all three blows in both preview and play.
+    await region("Given").getByRole("button", { name: "Remove" }).last().click();
+    await region("Given").getByRole("radio", { name: "Yes", exact: true }).check();
+    page.once("dialog", d => d.accept());
+    await pick("Trigger", "Calculate attack damage");
+    await region("Then").getByText("Add damage to each blow", { exact: true }).waitFor();
+    await pick("Amount based on", "Constant 1");
+    await region("Then").getByText("Adjust amount and limits").click();
+    await field("Multiply by").fill("2");
+    await checked();
+    const volley = page.locator(".rule-move").filter({ hasText: "Test volley" });
+    await volley.getByText("3 damage", { exact: true }).waitFor();
+    await page.locator("#trial-setup summary").click();
+    await pick("Starting status", "Trial signal");
+    await volley.getByText("9 damage", { exact: true }).waitFor();
+    await volley.getByRole("button").click();
+    await turn.getByText("91 enemy health").waitFor();
+    await button("Reset").click();
+    await checked();
+  }
+
   // A status and its duration belong to the action. A different action
   // must remove both controls without losing the amount picker.
   const outcome = page.getByRole("group", { name: "Action details" });
   const status = outcome.getByRole("button", { name: "Status Protection" });
   const duration = outcome.getByLabel("Turns · 0 uses default");
   await checked();
+  const region = name => page.getByRole("region", { name, exact: true });
+  assert.deepEqual(await page.locator("#form .form-section h3").allTextContents(), ["Given", "When", "Then", "Attach"]);
+  await region("Given").getByRole("button", { name: "Add condition" }).waitFor();
+  await region("When").getByText("Trigger", { exact: true }).waitFor();
+  await region("When").getByLabel("Once per turn").waitFor();
+  for (const label of ["Action", "Amount based on", "Deliver"]) {
+    await region("Then").getByText(label, { exact: true }).waitFor();
+  }
   assert.equal(await duration.inputValue(), "1");
   const action = outcome.getByRole("button", { name: "Action Gain a status" });
   const basis = page.getByRole("button", { name: /^Amount based on / });
@@ -134,10 +264,10 @@ async function exercise(page) {
   assert.equal(await duration.count(), 0);
   assert.equal(await status.count(), 0);
   assert.ok(await basis.isVisible());
-  assert.equal(await page.locator("#effects-tab").getAttribute("aria-description"), "Unsaved changes");
+  assert.equal(await page.locator("#documents [aria-selected=true]").getAttribute("aria-description"), "Unsaved changes");
   await button("Undo").click();
   await status.waitFor();
-  assert.equal(await page.locator("#effects-tab").getAttribute("aria-description"), null);
+  assert.ok(await button("Undo").isDisabled()); // the new document itself remains unsaved
   await button("Use an action list").click();
   await checked();
   await page.getByRole("region",{name:"Trigger 1"}).getByText("Protection",{exact:true}).first().waitFor();
@@ -187,7 +317,7 @@ async function exercise(page) {
   assert.equal(await third.getByLabel("For every").inputValue(), "3");
   assert.equal(await fourth.getByLabel("Health", { exact:true }).inputValue(), "3");
   await page.getByRole("button", {name:"Play negative cards as Debug Toss"}).waitFor();
-  await pick("Edit an item or ability","Test focus");
+  await find("effects","Test focus");
   const role = name => page.getByRole("group", {name: "Combat role"}).getByRole("radio", {name, exact:true});
   await field("Uses per fight").fill("2");
   await role("Both").check();
@@ -202,13 +332,14 @@ async function exercise(page) {
   assert.ok(await role("Both").isChecked());
   assert.ok(await field("Movement action").isChecked());
   assert.equal(await field("Times").inputValue(),"2");
-  await page.locator(".rules button").filter({hasText: "Debug Striker"}).first().click();
+  await find("auras","Debug Striker");
   await role("Defensive").check();
   await checked();
   await button("Save in debug").click();
   await page.getByText("Saved and reopened Debug Striker").waitFor();
   assert.ok(await role("Defensive").isChecked());
-  await button("New").click();
+  await checkHiddenAura();
+  await fresh("effect");
   await checked();
   await pick("Start from", "Next-turn protection");
   await name.fill("Test recovery");
@@ -221,7 +352,7 @@ async function exercise(page) {
   assert.equal(await name.inputValue(), "Test recovery");
   await checked();
   assert.match(await page.locator("#trial-result").innerText(), /37 health/);
-  await page.locator("#trial-setup summary").click();
+  assert.ok(await page.locator("#trial-setup").evaluate(el=>el.open));
   assert.equal(await page.locator("#trial-setup .picker").filter({ hasText: "Starting status" }).locator("button").innerText(), "Harrying");
   await button("Reset").click();
   assert.equal(await name.inputValue(), "Next-turn protection");
@@ -238,11 +369,10 @@ async function exercise(page) {
   // Switch before the typing delay expires. A late callback used to replace
   // the card preview and save controls with a half-mounted test fight.
   await name.fill("Leave quickly");
-  await tab("cards");
+  await find("cards","Test slip");
   await page.waitForTimeout(450);
   assert.equal(await page.locator("#result .card").count(), 1);
   assert.equal(await page.locator("#trial-setup").count(), 0);
-  page.once("dialog", d => d.accept());
   await button("Add triggered effect").click();
   await checked();
   page.once("dialog", d => d.accept());
@@ -277,10 +407,13 @@ async function exercise(page) {
   assert.equal(await info.innerText(), destination);
   assert.equal(await name.inputValue(), "Hard to hurt");
   assert.ok((await button("Save to game").boundingBox()).y < 760);
-  await page.getByRole("radio", { name: "Editable", exact: true }).check();
-  assert.equal(await page.locator(".rules button").filter({ hasText: "Lua only" }).count(), 0);
-  await page.getByRole("radio", { name: "Lua only", exact: true }).check();
-  await page.locator(".rules button").first().waitFor();
+  await page.locator("#crumb").click();
+  await page.locator("#find").fill("");
+  await page.locator("#criteria select[aria-label=Editing]").selectOption("editable");
+  assert.equal(await page.locator("#list button").filter({ hasText: "Lua only" }).count(), 0);
+  await page.locator("#criteria select[aria-label=Editing]").selectOption("lua");
+  await page.locator("#list button").first().waitFor();
+  await jump("Hard to hurt");
   await savedDraft(s => s?.id === "hard_to_hurt" && s.owner.Kind === "card");
   await page.reload();
   await checked();
@@ -294,7 +427,7 @@ async function exercise(page) {
   assert.equal(await name.inputValue(), "Hard to hurt copy");
   assert.match(await info.innerText(), /Definition only/);
   assert.notEqual(await page.locator("#effect-id").inputValue(), "hard_to_hurt");
-  await tab("cards");
+  await find("cards","Test slip");
   let previews = 0;
   page.on("request", request => {
     if (request.url().endsWith("/ask") && request.postDataJSON().do === "try") previews++;
@@ -339,6 +472,7 @@ async function exercise(page) {
   await button("Save to the game").click();
   await page.locator("#form h2").getByText("Test movement").waitFor();
   assert.ok(await allowed.isChecked());
+  await tab("cards");
   await page.locator("#find").fill("Test slip");
   await page.locator("#list button").filter({ hasText: "Test slip" }).click();
   assert.ok(await field("Requires player movement").isChecked());
@@ -364,6 +498,7 @@ async function exercise(page) {
   await page.locator("#star-2").click();
   assert.equal(await page.locator("#form .deed").count(), 2);
   assert.doesNotMatch(await field("Wording").inputValue(), /Immobilized|damage/);
+  await tab("cards");
   await page.locator("#find").fill("Test movement");
   await page.locator("#list button").filter({ hasText: "Test movement" }).click();
   assert.ok(await allowed.isChecked());
@@ -400,7 +535,7 @@ async function exercise(page) {
   await button("Save to the game").click();
   await page.locator("#form h2").getByText("Test flexible sweep").waitFor();
   assert.equal(await field("Divide by").inputValue(),"2");
-  await page.getByText("Try against three enemies").click();
+  assert.ok(await page.locator("#card-sample").evaluate(el=>el.open));
   await button("Test this card").click();
   await page.locator(".sample").getByText(/countdown/).waitFor();
   assert.equal(await page.locator(".sample").getByText(/fire damage/).count(),6);
@@ -437,6 +572,27 @@ async function exercise(page) {
   await choose("Swap", "3");
   await page.getByText("No target needed. Both ranks must be occupied.").waitFor();
   await checkLooks();
+  // This is the disposable game's workspace. A newly saved aura should
+  // immediately appear in the card builder without reloading the page.
+  await fresh("aura");
+  await name.fill("Quiet signal");
+  await checked();
+  page.once("dialog", d => d.accept());
+  await button("Save to game").click();
+  await page.getByText("Saved and reopened Quiet signal").waitFor();
+  assert.equal(await page.locator("#form .look").count(), 0);
+  await tab("cards");
+  await button("New card").click();
+  await field("Name").fill("Test signal");
+  await pick("Add action", "Deal damage");
+  await pick("Add action", "Give an aura");
+  await pick("Aura", "Quiet signal", page.locator(".deed").last());
+  await page.waitForFunction(() => document.querySelector("#result .changes")?.textContent.includes('apply("quiet_signal"'));
+  assert.doesNotMatch(await page.locator("#wording-description textarea").inputValue(), /signal/i);
+  await page.getByText("Try against three enemies").click();
+  await button("Test this card").click();
+  await sample.getByText(/Rank 2 · Quiet signal × 1 · for 1 turn/).waitFor();
+  await sample.getByText(/Rank 2 · Quiet signal gained/).waitFor();
   await tab("prices");
   await field("Find a price").fill("damage");
   const price = page.locator(".price:visible input").first();
@@ -450,4 +606,417 @@ async function exercise(page) {
   await page.getByRole("button", { name: /^1 more / }).first().click();
   await button("Save as my deck").waitFor();
   await button("Undo changes").click();
+  await checkStudio(page,{field,button,tab,fresh,jump,pick,savedWork,checked});
+}
+
+// Test the shell against the same server as the editors. These checks make
+// several real writes to the temporary project and simulate one outside edit.
+async function checkStudio(page, {field, button, tab, fresh, jump, pick, savedWork, checked}) {
+  const $ = selector => page.locator(selector);
+  const active = $("#documents [aria-selected=true]");
+  const documents = $("#documents [role=tab]");
+  const draft = name => page.getByRole("tab",{name:new RegExp("^"+name+" · ")});
+  const more = $('[aria-controls="create-menu"]');
+  const menu = $("#create-menu");
+  const gallery = $("#list");
+  const screen = async (name) => {
+    if (process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS,name+".png")});
+  };
+  // Check each scrolling panel as well as the window. Overflow on a
+  // hidden parent can otherwise conceal a truncated toolbar.
+  async function fits() {
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    const overflow = await page.evaluate(() => {
+      const blocks = [document.body,...document.querySelectorAll(".app-bar,#strip,#documents,#library,#types,#filters,#criteria,#workspace,#toolbar,#actions,#form,#result")];
+      return blocks.filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+1).map(el=>[el.id,el.clientWidth,el.scrollWidth]);
+    });
+    assert.deepEqual(overflow,[]);
+    assert.equal((await $("#strip").boundingBox()).height,44);
+  }
+  await tab("cards");
+  await $("#find").fill("");
+  await $("#theme").click();
+  assert.equal(await $("html").getAttribute("data-theme"),"light");
+  await $("#theme").click();
+  await $("#find").fill("a");
+  await gallery.evaluate(el=>el.scrollTop=145);
+  const y = await gallery.evaluate(el=>el.scrollTop);
+  assert.ok(y>0);
+  await more.click();
+  const trigger = await more.boundingBox(), panel = await menu.boundingBox();
+  assert.ok(panel.y>=trigger.y+trigger.height && panel.y<trigger.y+trigger.height+12);
+  assert.equal(await $("dialog[open]").count(),0);
+  await $("#find").click();
+  assert.ok(await menu.isHidden());
+  await more.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await $("#create-menu :focus").getAttribute("aria-label"),"New effect");
+  await page.keyboard.press("Escape");
+  assert.ok(await menu.isHidden());
+  await page.keyboard.press("Control+k");
+  await $("#query").fill("card");
+  await $("#query").press("ArrowDown");
+  assert.equal(await $("#query").getAttribute("aria-activedescendant"),"match-1");
+  await $("#query").press("Escape");
+  await jump("Flurry of Blows");
+  assert.equal(await field("Name").inputValue(),"Flurry of Blows");
+  await $("#browse").click();
+  assert.equal(await $("#find").inputValue(),"a");
+  assert.equal(await gallery.evaluate(el=>el.scrollTop),y);
+  await $("#find").fill("");
+  await $("#list button").filter({hasText:"Flurry of Blows"}).first().click();
+  assert.equal(await documents.filter({hasText:"Flurry of Blows"}).count(),1);
+  await fits();
+  await screen("overflow");
+
+  await button("New card").click();
+  await field("Name").fill("Studio first");
+  await pick("Add action","Gain block");
+  await field("Block").fill("7");
+  await fresh("aura");
+  await field("Name").fill("Studio marker");
+  assert.ok(await field("Hidden from players").isChecked());
+  await field("Turns · 0 lasts all fight").fill("2");
+  await checked();
+  await $("#trial-setup summary").click();
+  await field("Health").fill("41");
+  await checked();
+  await fresh("card");
+  await field("Name").fill("Studio second");
+  await pick("Add action","Deal damage");
+  await draft("Studio first").click();
+  assert.equal(await field("Block").inputValue(),"7");
+  await button("Save to the game").click();
+  await $("#form h2").getByText("Studio first").waitFor();
+  assert.equal(await active.getAttribute("aria-description"),null);
+  await jump("Studio marker");
+  await checked();
+  assert.equal(await field("Health").inputValue(),"41");
+  assert.equal(await field("Turns · 0 lasts all fight").inputValue(),"2");
+  page.once("dialog", d=>d.accept());
+  await button("Save to game").click();
+  await page.getByText("Saved and reopened Studio marker").waitFor();
+  await jump("Studio second");
+  assert.equal(await active.getAttribute("aria-description"),"Unsaved changes");
+  await button("Close Studio second").click();
+  await button("Cancel").click();
+  assert.equal(await field("Name").inputValue(),"Studio second");
+  await button("Close Studio second").click();
+  await button("Keep draft & close").click();
+  await draft("Studio second").waitFor({state:"detached"});
+  await jump("Studio second");
+  assert.equal(await field("Name").inputValue(),"Studio second");
+
+  await fresh("deck");
+  await $("#deck-name").fill("Studio deck");
+  await button("New deck").click();
+  await $("#deck-name").fill("Studio rival");
+  await savedWork(work=>work.decks.drafts.some(d=>d.draft.name==="Studio rival") && work.studio.active.startsWith("decks:"));
+  await page.reload();
+  await $("#deck-name").waitFor();
+  assert.equal(await $("#deck-name").inputValue(),"Studio rival");
+  await jump("Studio deck");
+  assert.equal(await $("#deck-name").inputValue(),"Studio deck");
+  await jump("Studio first");
+  assert.equal(await field("Block").inputValue(),"7");
+  await jump("Studio second");
+  await page.locator("#actions .main:enabled").waitFor();
+  await jump("Studio marker");
+  await checked();
+  for(const width of [1140,980,920,700]) {
+    await page.setViewportSize({width,height:540});
+    await fits();
+  }
+  await button("Preview").click();
+  assert.ok(await $("#result").isVisible());
+  await button("Edit").click();
+  await more.click();
+  assert.ok((await menu.boundingBox()).x+panel.width<=700);
+  await page.keyboard.press("Escape");
+  await screen("compact");
+  await $("#all-tabs>button").click();
+  assert.equal(await $("#tab-menu button").count(),await documents.count());
+  await $("#tab-menu button").filter({hasText:"Studio second"}).click();
+  await fits();
+  await tab("cards");
+  await fits();
+  assert.ok(await $("#list .tile-info div small").evaluateAll(scores =>
+    scores.length>0 && scores.every(el=>el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)))));
+  await tab("effects");
+  await fits();
+  await fresh("effect");
+  await fits();
+  await button("Preview").click();
+  await checked();
+  await fits();
+  await page.setViewportSize({width:1280,height:800});
+
+  // A stale card must still be stale after an unrelated tab saves and
+  // refreshes the catalog. Keep its recovery entry through a second reload.
+  await jump("Test slip");
+  await field("Name").fill("Local slip");
+  const file = join(dir,"assets/content/cards/test_slip.lua");
+  const previous = await readFile(file,"utf8");
+  assert.match(previous,/Test slip/);
+  await writeFile(file,previous.replace("Test slip","Outside slip"));
+  await jump("Studio second");
+  await button("Save to the game").click();
+  await $("#form h2").getByText("Studio second").waitFor();
+  await jump("Local slip");
+  await $("#form h2").getByText("Recover Local slip").waitFor();
+  assert.equal(await button("Save to the game").count(),0);
+  await savedWork(work=>work.studio.active==="cards:test_slip" && work.drafts.some(d=>d.draft.name==="Local slip" && d.lua.includes("Test slip")));
+  await page.reload();
+  await $("#form h2").getByText("Recover Local slip").waitFor();
+  assert.match(await readFile(file,"utf8"),/Outside slip/);
+  assert.equal(await button("Review on latest version").count(),0);
+  // Keeping the name on disk but changing an independent field allows
+  // an explicit merge. Review still requires a separate validated save.
+  await writeFile(file,previous.replace(/cost = \d+/, "cost = 8"));
+  await page.reload();
+  await button("Review on latest version").click();
+  assert.equal(await field("Name").inputValue(),"Local slip");
+  assert.equal(await field("Cost").inputValue(),"8");
+  assert.doesNotMatch(await readFile(file,"utf8"),/Local slip/);
+}
+
+// Exercise the shared Barbs source and the Barbed aura independently.
+// Read the disposable file back to catch accidental edits to a definition.
+async function checkAuraEffects(page,{jump,button,pick,field,fresh,checked,savedWork}) {
+  const file = join(dir,"assets/content/items/spiked_knuckles.lua");
+  const read = () => readFile(file,"utf8");
+  const before = await read();
+  const rows = page.locator(".aura-link");
+  const amount = index => rows.nth(index).getByLabel("Strength",{exact:true});
+  const summary = page.locator("#effect-summary");
+  const save = async name => {
+    page.once("dialog", d=>d.accept());
+    await button("Save to game").click();
+    await page.getByText("Saved and reopened "+name).waitFor();
+    await checked();
+  };
+  await jump("aura:barbed");
+  await checked();
+  await button("Open Barbs").click();
+  await page.locator("#form h2").getByText("Barbs",{exact:true}).waitFor();
+  await jump("aura:barbed");
+  await checked();
+  assert.equal(await amount(0).inputValue(),"1");
+  assert.match(await summary.innerText(),/Barbs ×1.*Bleeding 1/);
+  if(process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS,"barbed.png")});
+  await amount(0).fill("2");
+  await pick("Add effect","fierce");
+  await amount(1).fill("3");
+  assert.match(await summary.innerText(),/Barbs ×2.*Bleeding 2\nFierce ×3.*3 more damage/);
+  await checked();
+  const tap=page.locator(".rule-move").filter({hasText:"Test tap"}).first();
+  await tap.getByText("6 damage",{exact:true}).waitFor();
+  await button("Open Barbs").click();
+  await page.locator('[data-key="effect:game:aura:barbed"][role=tab]').click();
+  assert.equal(await page.locator('[data-key="effect:game:barbs"][role=tab]').count(),1);
+  assert.equal(await amount(1).inputValue(),"3");
+  await savedWork(work=>work.studio.active==="effect:game:aura:barbed" &&
+    work.rules.some(([key,s])=>key===work.studio.active && s.draft.Status.Effects?.[1]?.n===3));
+  await page.reload();
+  await checked();
+  assert.equal(await amount(1).inputValue(),"3");
+  await button("Undo").click();
+  assert.equal(await amount(1).inputValue(),"1");
+  await button("Reset").click();
+  assert.equal(await rows.count(),1);
+  assert.equal(await amount(0).inputValue(),"1");
+  await button("Undo").click();
+  await amount(1).fill("3");
+  await checked();
+  await save("Barbed");
+  assert.equal(await read(),before.replace("barbs = 1","barbs = 2, fierce = 3"));
+  await tap.getByText("6 damage",{exact:true}).waitFor();
+  if(process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS,"multiple-effects.png")});
+  await page.setViewportSize({width:700,height:480});
+  assert.ok(await rows.evaluateAll(elements=>elements.every(e=>e.scrollWidth<=e.clientWidth)));
+  await page.setViewportSize({width:1280,height:800});
+  await pick("Effect","Mending",rows.nth(1));
+  await button("Open Mending").waitFor();
+  assert.equal(await amount(1).inputValue(),"3");
+  await button("Remove Mending").click();
+  await button("Remove Barbs").click();
+  await page.locator("#trial-result .problem").waitFor();
+  assert.ok(await button("Save to game").isDisabled());
+  await button("Undo").click();
+  await amount(0).fill("1");
+  await save("Barbed");
+  assert.equal(await read(),before);
+
+  await fresh("aura");
+  await field("Name").fill("Test linked marker");
+  await pick("Add effect","barbs");
+  await pick("Add effect","fierce");
+  await amount(1).fill("2");
+  await save("Test linked marker");
+  await tap.getByText("5 damage",{exact:true}).waitFor();
+  await button("Remove Barbs").click();
+  await button("Remove Fierce").click();
+  await save("Test linked marker");
+  assert.equal(await rows.count(),0);
+  assert.match(await summary.innerText(),/Marker only/);
+  await tap.getByText("3 damage",{exact:true}).waitFor();
+
+  // Simulate the previous editor's snapshot: the saved definition only
+  // carries the stack limit edit, because links weren't editable in that version.
+  await jump("aura:barbed");
+  const key="effect:game:aura:barbed";
+  const savedBarbed = test => savedWork(work=>work.studio.active===key &&
+    test(work.rules.find(([id])=>id===key)?.[1]));
+  await field("Max stacks").fill("3");
+  await savedBarbed(s=>s?.draft.Status.Max===3);
+  const old = await page.evaluate(async ()=>(await fetch("/work")).json());
+  const snapshot=old.rules.find(([id])=>id===key)[1];
+  for(const item of [snapshot,snapshot.baseline,snapshot.undo]) {
+    if(item) delete item.draft.Status.Effects;
+  }
+  await page.route("**/work", async route=>{
+    if(route.request().method()!=="GET") return route.continue();
+    await route.fulfill({json:old});
+  });
+  await page.reload();
+  await checked();
+  await page.unroute("**/work");
+  assert.equal(await amount(0).inputValue(),"1");
+  assert.equal(await field("Max stacks").inputValue(),"3");
+
+  // Independent edits can be reviewed together. Clashing strengths must
+  // never overwrite each other or be automatically rebased on the next save.
+  await amount(0).fill("4");
+  await savedBarbed(s=>s?.draft.Status.Effects?.[0].n===4);
+  await writeFile(file,before.replace("barbs = 1","barbs = 1, fierce = 2"));
+  await page.reload();
+  await button("Review on latest version").click();
+  await checked();
+  assert.equal(await amount(0).inputValue(),"4");
+  assert.equal(await amount(1).inputValue(),"2");
+  await savedBarbed(s=>s?.draft.Status.Effects?.length===2);
+  const outside = before.replace("barbs = 1","barbs = 7, fierce = 2");
+  await writeFile(file,outside);
+  await page.reload();
+  await page.locator("#form").getByText(/Both versions changed/).waitFor();
+  assert.equal(await button("Review on latest version").count(),0);
+  assert.equal(await read(),outside);
+  await button("Discard draft").click();
+  await checked();
+  assert.equal(await amount(0).inputValue(),"7");
+  await amount(0).fill("1");
+  await button("Remove Fierce").click();
+  await save("Barbed");
+  assert.equal(await read(),before);
+}
+
+// Exercise both creation routes with two independent unsaved classes.
+// All saves below use the disposable content and recovery folder.
+async function checkNewClass(page,{jump,button,pick,field,fresh,savedWork}) {
+  const $ = selector => page.locator(selector);
+  const name = $("#class-name"), id = $("#class-id"), about = $("#class-text");
+  const save = button("Save to the game");
+  const ready = () => $("#actions button.main:enabled").waitFor();
+  const issue = async text => {
+    await $("#class-issue").filter({hasText:text}).waitFor();
+    assert.ok(await save.isDisabled());
+  };
+  const file = join(dir,"assets/content/classes/trail_warden/class.lua");
+  const source = join(dir,"assets/content/classes/pugilist/class.lua");
+  const before = await readFile(source,"utf8");
+  await $("#browse").click();
+  await $("#classes-tab").click();
+  await button("New class").click();
+  await name.fill("Trail Warden");
+  assert.equal(await id.inputValue(),"trail_warden");
+  await about.fill("Hold the line and turn defence into momentum.");
+  await id.fill("../unsafe");
+  await issue("lowercase");
+  await id.fill("pugilist");
+  await issue("already");
+  await id.fill("trail_warden");
+  await ready();
+  await button("Delete Trail Warden Insight").click();
+  await issue("at least 3");
+  await button("Undo").click();
+  await button("Change Trail Warden Insight").click();
+  await page.locator('[id="fragment-name-starter draw"]').fill("Trail Warden Instinct");
+  await button("Finish changing Trail Warden Instinct").click();
+  await pick("Copy a saved deck","Pugilist");
+  await pick("Add an effect that’s in the game","Hard to hurt");
+  await ready();
+  assert.ok((await $("#result .changes").textContent()).includes("trail_warden_instinct"));
+  await assert.rejects(readFile(file),{code:"ENOENT"});
+  if (process.env.SHOTS) {
+    await page.setViewportSize({width:1440,height:960});
+    await $("#form").evaluate(el=>el.scrollTop=0);
+    await page.screenshot({path:join(process.env.SHOTS,"new-class.png")});
+    await page.setViewportSize({width:1280,height:800});
+  }
+  await pick("Add a card","Test slip");
+  await button("1 more Test slip").click();
+  await button("1 fewer Test slip").click();
+  await fresh("class");
+  await name.fill("Second Warden");
+  await about.fill("Keep this draft separate.");
+  await id.fill("reserve_custom");
+  await name.fill("Reserve Warden");
+  assert.equal(await id.inputValue(),"reserve_custom");
+  await savedWork(w=>w.classes?.drafts.filter(e=>e.draft.new).length===2 &&
+    w.classes.drafts.some(e=>e.draft.name==="Reserve Warden"));
+  await page.reload();
+  await name.waitFor();
+  assert.equal(await name.inputValue(),"Reserve Warden");
+  await jump("trail_warden");
+  await ready();
+  assert.equal(await name.inputValue(),"Trail Warden");
+  assert.equal(await $("#form .deck-card").filter({hasText:"Test slip"}).count(),1);
+  await page.setViewportSize({width:700,height:480});
+  assert.ok(await $("#toolbar").evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await button("Preview").click();
+  await $("#result .starter-gallery").waitFor();
+  await button("Edit").click();
+  await page.setViewportSize({width:1280,height:800});
+  // An external edit after preview must not be silently accepted.
+  await appendFile(source,"\n-- revised after preview\n");
+  await save.click();
+  await issue("changed since");
+  await assert.rejects(readFile(file),{code:"ENOENT"});
+  await writeFile(source,before);
+  await jump("Reserve Warden");
+  await jump("Trail Warden");
+  await ready();
+  await save.click();
+  await button("Open it in Decks").waitFor();
+  assert.equal(await $("#documents [data-key='classes:trail_warden']").count(),1);
+  assert.ok(await id.evaluate(el=>el.readOnly));
+  assert.match(await readFile(file,"utf8"),/test_slip/);
+  assert.equal(await readFile(source,"utf8"),before);
+  await jump("Reserve Warden");
+  assert.equal(await about.inputValue(),"Keep this draft separate.");
+  await id.fill("trail_warden");
+  await issue("already");
+  page.once("dialog",d=>d.accept());
+  await button("Discard draft").click();
+  await $("#browse").click();
+  await $("#classes-tab").click();
+  await $("#list [data-key='classes:trail_warden']").click();
+  await about.fill("Guard the path.");
+  await ready();
+  await save.click();
+  await $("#result").getByText(/Saved\./).first().waitFor();
+  await savedWork(w=>w.studio.active==="classes:trail_warden"&&!w.classes.drafts.some(e=>e.draft.id==="trail_warden"));
+  await page.reload();
+  await about.waitFor();
+  assert.equal(await about.inputValue(),"Guard the path.");
+  await button("New card for this class").click();
+  assert.equal(await $(".origin .picker button").innerText(),"Trail Warden");
+  await $("#browse").click();
+  await $("#classes-tab").click();
+  await $("#list [data-key='classes:trail_warden']").click();
+  await button("Open it in Decks").click();
+  assert.equal(await $("#deck-name").inputValue(),"Trail Warden");
+  await fresh("card");
+  await pick("From","Trail Warden");
+  assert.equal(await field("How many you start with").inputValue(),"0");
 }

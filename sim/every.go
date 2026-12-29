@@ -11,11 +11,25 @@ import (
 // EveryCard is every fight card and item there is, in order.
 func (cat *Catalog) EveryCard() []CardID { return every(cat.cards) }
 
-// EveryAura is every aura you could see on someone, in order. A class works like one, and
-// so does an adventurer's passive, but they're shown somewhere else.
+// StartingCards uses the same ownership rule as the class loader. Once
+// chains have been linked, their rewards are excluded from this list too.
+func (cat *Catalog) StartingCards() []CardID {
+	return slices.DeleteFunc(cat.EveryCard(), func(id CardID) bool {
+		k := cat.cards[id]
+		return k.debug || !k.yours()
+	})
+}
+
+// EveryAura is the player and artwork catalog. Markers need no coins.
 func (cat *Catalog) EveryAura() []AuraID {
+	return slices.DeleteFunc(cat.AuthorableAuras(), func(id AuraID) bool { return cat.auras[id].Hidden })
+}
+
+// AuthorableAuras includes hidden statuses but excludes owner passives.
+// Visibility never changes which statuses a designer can grant or check.
+func (cat *Catalog) AuthorableAuras() []AuraID {
 	return slices.DeleteFunc(every(cat.auras), func(id AuraID) bool {
-		return cat.auras[id].hidden || AdventurerID(id).Known(cat)
+		return cat.auras[id].private || AdventurerID(id).Known(cat)
 	})
 }
 

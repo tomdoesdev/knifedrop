@@ -36,25 +36,29 @@ export const words = key => labels[key] ?? key.replace(/^on_/, "").replaceAll("_
 
 // Name the subject explicitly. A false "every enemy" test means at
 // least one enemy lacks the status, which differs from "no enemy".
-export function conditionWords(key, op, n) {
+export function conditionWords(key, op, n, auras) {
   if (/^(has|offensive|defensive):/.test(key) && op === "=" && (n === 0 || n === 1)) {
     const [kind, subject, aura] = key.split(":");
     const yes = {you:"you have",target:"the target has",any:"at least one enemy has",all:"every enemy has"};
     const no = {you:"you lack",target:"the target lacks",any:"no enemy has",all:"not every enemy has"};
-    return (n ? yes : no)[subject] + " " + (aura ? words(aura) : kind === "offensive" ? "an offensive aura" : "a defensive aura");
+    return (n ? yes : no)[subject] + " " + (aura ? auraName(aura, auras) : kind === "offensive" ? "an offensive aura" : "a defensive aura");
   }
   if (["is_attack", "is_defensive"].includes(key) && op === "=" && [0,1].includes(n)) {
     return "the action is " + (n ? "" : "not ") + (key === "is_attack" ? "offensive" : "defensive");
   }
-  return measure(key).toLowerCase() + " is " + comparisons.find(([id]) => op === id)[2].toLowerCase() + " " + n;
+  return measure(key, auras).toLowerCase() + " is " + comparisons.find(([id]) => op === id)[2].toLowerCase() + " " + n;
 }
 
-export function measure(key) {
+// The author calculation should follow renames even though the stored
+// condition uses a stable ID. Generated player wording omits hidden keys.
+const auraName = (id, auras) => auras?.find(a => a.id === id)?.name ?? words(id);
+
+export function measure(key, auras) {
   if (!key.includes(":")) return key === "block" ? "Current block" : words(key);
   const [fact, subject, id] = key.split(":");
-  if (["has","offensive","defensive"].includes(fact)) return conditionWords(key, "=", 1) + " (1 or 0)";
+  if (["has","offensive","defensive"].includes(fact)) return conditionWords(key, "=", 1, auras) + " (1 or 0)";
   const at = {you:"you",target:"the target",all:"all enemies"}[subject] ?? "rank " + subject;
-  return (id ? words(id) + " stacks on " : fact === "lost" ? "Health lost by " : "Health of ") + at;
+  return (id ? auraName(id, auras) + " stacks on " : fact === "lost" ? "Health lost by " : "Health of ") + at;
 }
 
 export const comparisons = [
@@ -84,9 +88,17 @@ function duration(r) {
   return r.Turns ? " for " + r.Turns + (r.Turns === 1 ? " turn" : " turns") : "";
 }
 
+// The editor and trial show the actual key. Public prose must not
+// expose it through either the condition or the amount calculation.
+export function hiddenMetric(key, auras) {
+  const id = key?.split(":")[2];
+  return id && auras?.some(a => a.id === id && a.hidden);
+}
+
 // Leave the strength placeholder in the saved description. A particular
 // attachment supplies its own strength when the game displays it.
-export function amountWords(r) {
+export function amountWords(r, auras) {
+  if (hiddenMetric(r.Value, auras)) return "a variable amount";
   const amount = r.Value === "strength" ? "{n}" : r.Value === "one" ? "1" : measure(r.Value).toLowerCase();
   let n = (r.Times === 1 ? "" : r.Times + " times ") + amount;
   if (r.Divide !== 1) n += " divided by " + r.Divide + (r.RoundUp ? " rounded up" : " rounded down");
@@ -94,9 +106,9 @@ export function amountWords(r) {
   return n;
 }
 
-function result(r, status) {
+function result(r, status, auras) {
   const fixed = ["strength", "one"].includes(r.Value) && r.Divide === 1 && !r.Add;
-  const n = amountWords(r);
+  const n = amountWords(r, auras);
   const quantity = noun => fixed ? n + " " + noun : noun + " equal to " + n;
   const bonus = r.Value === "same" && r.Times === 1 && r.Divide === 1 && !r.Add ?
     "1 for each consecutive prior play of this card" : n;
@@ -114,20 +126,25 @@ function result(r, status) {
 }
 
 export function describe({ Rule: r, Once }, auras) {
-  const status = auras.find(a => a.id === r.Aura)?.name ?? r.Aura;
-  const tests = r.Conditions.map(c => conditionWords(c.Value,c.Op,c.Number));
+  const status = auras.find(a => a.id === r.Aura);
+  if (status?.hidden) return "";
+  const visible = r.Conditions.filter(c => !hiddenMetric(c.Value, auras));
+  const conditional = visible.length !== r.Conditions.length;
+  // An omitted alternative can satisfy Any by itself. Don't claim the
+  // remaining checks are necessary, or promise an unconditional bonus.
+  const tests = conditional && r.Any ? [] : visible.map(c => conditionWords(c.Value,c.Op,c.Number));
   const limits = (r.Minimum ? ", at least " + r.Minimum : "") + (r.Cap < 10000 ? ", up to " + r.Cap : "");
   return (timing[r.When] ?? words(r.When)) + (tests.length ? ", if " + tests.join(r.Any ? " or " : " and ") : "") +
-    ", " + result(r, status) + duration(r) + limits + (r.Delay ? " on your " + words(r.Delay).toLowerCase() : "") + "." +
+    (conditional ? ", you may " : ", ") + result(r, status?.name ?? r.Aura, auras) + duration(r) + limits + (r.Delay ? " on your " + words(r.Delay).toLowerCase() : "") + "." +
     (Once ? " Once per turn." : "");
 }
 
 // Keep the exact arithmetic available even for a hand-written description.
-export function calculation({ Rule: r, Once }) {
-  const action = r.Aura ? (r.Do === "gain" ? "Gain " : "Give target ") + words(r.Aura) : words(r.Do);
-  const conditions = r.Conditions.map(c => conditionWords(c.Value,c.Op,c.Number));
+export function calculation({ Rule: r, Once }, auras) {
+  const action = r.Aura ? (r.Do === "gain" ? "Gain " : "Give target ") + auraName(r.Aura, auras) : words(r.Do);
+  const conditions = r.Conditions.map(c => conditionWords(c.Value, c.Op, c.Number, auras));
   const test = conditions.length ? " if " + conditions.join(r.Any ? " or " : " and ") : "";
-  const amount = measure(r.Value) + (r.Times !== 1 ? " × " + r.Times : "") +
+  const amount = measure(r.Value, auras) + (r.Times !== 1 ? " × " + r.Times : "") +
     (r.Divide !== 1 ? " ÷ " + r.Divide + (r.RoundUp ? " rounded up" : " rounded down") : "") +
     (r.Add ? " + (" + r.Add + ")" : "");
   return words(r.When) + test + " → " + action + duration(r) + " · " + amount + " (range " + r.Minimum + "–" + r.Cap + ")" +

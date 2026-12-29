@@ -1,22 +1,30 @@
-// The card builder's page. It keeps a draft of each card you change, and asks the Go half what
-// the game would make of it. Nothing's written to a file until you save.
-
+// The card builder's page. Documents own drafts. The catalog is a read-only
+// view of saved data plus those drafts, shared by Browse, tabs and search.
 import { actionRows, actionText } from "./actions.js";
-import { actionBar, formSection, markDraft, previewQueue } from "./editor.js";
-import { effectTab } from "./effects.js";
+import { actionBar, formSection, previewQueue } from "./editor.js";
+import { workshopLibrary } from "./workshop.js";
+import { studio } from "./studio.js";
 import { classTab } from "./classes.js";
 import { deckTab } from "./decks.js";
 import { argOf, settingsOf, newDeed, upToDate, wayOf } from "./deeds.js";
 import { lookForms } from "./looks.js";
 import { make } from "./make.js";
-import { choice, combatRole, picker, segments, statusChoice, tagPicker } from "./picker.js";
+import { combatRole, picker, segments, statusChoice, tagPicker } from "./picker.js";
 import { priceTab } from "./prices.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { cards: [], deeds: [], auras: [], drafts: new Map(), trials: new Map(), from: [], prices: {}, decks: {}, classes: [], effects: [], keywords: [], open: "", star: 1, saved: "", source: null, view: "cards" };
-let look;
+const state = { cards: [], drafts: new Map(), trials: new Map(), open: "", star: 1, saved: "", view: "browse" };
+const originals = new Map(), sources = new Map(), stars = new Map(), samples = new Map();
+const testSetups = new Map();
+let look, serial = 0;
 
-async function ask(question) {
+// Spaces can't occur in a Lua ID. A persisted counter also distinguishes
+// unnamed documents which survive closing the app.
+const temporary = kind => "new " + kind + " " + (++serial);
+const isNew = id => id.startsWith("new card");
+const staleCard = id => isChanged(id) && !isNew(id) && cardOf(id)?.lua !== originals.get(id)?.lua;
+
+async function request(question) {
   try {
     const response = await fetch("/ask", { method: "POST", body: JSON.stringify(question) });
     if (!response.ok) return { error: await response.text() };
@@ -26,18 +34,51 @@ async function ask(question) {
   }
 }
 
-// NEW stands in for the ID of the card you're making, which doesn't have one yet.
-const NEW = "new card";
+// A write may change multiple files and the options available in every
+// editor. Hold navigation until the writer can adopt the new catalog. Live
+// previews never take this lock and still have per-document cancellation.
+let writing = false;
+async function ask(question) {
+  if (!/^(save\b|export$|remove deck$)/.test(question.do)) return request(question);
+  if (writing) return {error:"Another save is in progress"};
+  writing = document.body.inert = true;
+  $("sync").textContent = "Saving…";
+  try {
+    const answer = await request(question);
+    if (answer.error || question.do === "save look") return answer;
+    const [page] = await Promise.all([
+      question.do === "save effect" ? request({do:"cards"}) : answer,
+      workshop.load(),
+    ]);
+    if (page.error) alert("Saved, but the card list needs a reload. " + page.error);
+    else {
+      setCards(page.result);
+      classes.invalidate();
+      prices.invalidate();
+      for (const queue of queues.values()) queue.cancel();
+      state.trials.clear();
+      samples.clear();
+      // The writer removes its own draft synchronously upon return.
+      setTimeout(validateDrafts, 0);
+    }
+    return answer;
+  } finally {
+    writing = document.body.inert = false;
+    $("sync").textContent = "";
+    setTimeout(keep, 0);
+  }
+}
+
 const blank = {
   draft: { id: "", name: "", cost: 1, role: "", description: "", critical: "", keywords: [], range: [], does: [], in_range: [], stars: [] },
   when: "on_use", others: [], lua: "", faces: [{ verdict: "", percent: null, geared: null, points: 0, budget: 0 }],
 };
 
-const cardOf = (id) => (id === NEW ? blank : state.cards.find((card) => card.draft.id === id));
+const cardOf = (id) => (isNew(id) ? blank : state.cards.find((card) => card.draft.id === id));
 const isChanged = (id) => state.drafts.has(id);
 const draftOf = (id) => state.drafts.get(id) ?? cardOf(id).draft;
 // faceNow is how a card is with your changes, or as it's saved if they don't work.
-const faceNow = (card, star = 1) => (state.trials.get(card.draft.id || NEW)?.faces ?? card.faces)[star - 1] ?? card.faces.at(-1);
+const faceNow = (card, star = 1, id = card.draft.id || state.open) => (state.trials.get(id)?.faces ?? card.faces)[star - 1] ?? card.faces.at(-1);
 
 // atStar is what a card does with some stars. With 1, that's the card itself.
 const atStar = (draft, star = state.star) => (star === 1 ? draft : draft.stars[star - 2]);
@@ -56,139 +97,185 @@ function setCards({ cards, deeds, hooks, modifiers, auras, from, prices, decks: 
   decks.forgetFights();
 }
 
-// everyCard is as you've changed them, with the one you're making first. The question asks how
-// it would score if it's not saved yet.
-function everyCard() {
-  return [...(isChanged(NEW) ? [blank] : []), ...state.cards].map((card) => {
-    const id = card.draft.id || NEW;
-    return { id, name: draftOf(id).name || "New card", face: faceNow(card), question: isChanged(id) && question("try", id) };
-  });
-}
-
+const openCard = id => ui.open("cards:" + id);
+const openPrices = key => ui.open("prices", key);
+const openEffects = (Kind, ID) => workshop.create("effects", "game", {owner:{Kind,ID,Strength:1}});
 const prices = priceTab({
-  state, ask, everyCard, percent, toneOf, sentence, openCard: (id) => openCard(id),
-  changed: () => { showList(); showResult(); },
-  saved: (page) => {
-    setCards(page);
-    for (const id of state.drafts.keys()) tryDraft(id);
-    openPrices();
-  },
+  state, ask, everyCard, percent, toneOf, sentence, openCard,
+  changed: () => { if (state.view === "prices") prices.result(); },
+  saved: () => openPrices(),
 });
-
 const decks = deckTab({
-  state, ask, percent, toneOf, sentence, plainly: (error) => plainly(error), openCard: (id) => openCard(id), openPrices: (key) => openPrices(key), loaded: (page) => setCards(page), difference,
+  state, ask, percent, toneOf, sentence, plainly: error => plainly(error), openCard, openPrices,
+  replaced: key => ui.replace(key && "decks:" + key), difference,
 });
-
 const looks = lookForms({ ask, sentence });
-
-const workshop = effectTab({ looks, state, ask, difference, loaded: setCards, termChoices });
-
-// A view owns its preview and footer. Cancel callbacks before another view
-// starts drawing into the shared containers.
-function switchTo(view) {
-  if (state.view === "effects") workshop.leave();
-  state.view = view;
-  actionBar();
-  $("result").scrollTop = 0;
-  $("form").scrollTop = 0;
-}
-
-function openEffects(kind, id) {
-  switchTo("effects");
-  showList();
-  workshop.open(kind, id);
-}
-
+const workshop = workshopLibrary({ looks, state, ask, difference, termChoices, navigation: () => ui, temporary, reload });
 const forms = {
   get hooks() { return state.hooks; }, get options() { return state.options; },
   effects: () => state.effects, negatives: () => state.negatives, auraChoices, termChoices,
   cards: () => state.cards.map(({ draft, faces }) => ({ id: draft.id, name: draft.name, says: faces[0].aloud })) };
 const classes = classTab({
-  looks,
-  openEffects,
-  state, ask, percent, toneOf, sentence, plainly: (error) => plainly(error), openCard: (id) => openCard(id), difference,
-  openPrices: (key) => openPrices(key),
-  openDeck: (key) => { openDecks(); decks.show(key); },
-  forms,
-  loaded: (page) => {
-    setCards(page);
-    for (const id of state.drafts.keys()) tryDraft(id);
-  },
+  looks, openEffects, state, ask, percent, toneOf, sentence, plainly: error => plainly(error),
+  startCard, replaced: id => ui.replace(id && "classes:" + id),
+  openCard, difference, openPrices, openDeck: key => ui.open("decks:" + key), forms,
 });
 
-function openClasses() {
-  switchTo("classes");
-  showList();
-  classes.show();
+function everyCard() {
+  return [...new Set([...state.cards.map(c => c.draft.id), ...state.drafts.keys()])].map(id => ({
+    id, name: draftOf(id).name || "New card", face: faceNow(cardOf(id) ?? blank,1,id),
+    question: isChanged(id) && !staleCard(id) && question("try", id),
+  }));
 }
 
-function openDecks() {
-  switchTo("decks");
-  showList();
-  decks.show();
-}
-
-function openPrices(key) {
-  switchTo("prices");
-  showList();
-  prices.show(key);
-  showResult();
-}
-
-// The list
-
-// orders go by what's saved, so a card doesn't jump away while you're changing it.
-let order = "weakest";
-const orders = {
-  weakest: (a, b) => (a.faces[0].percent ?? Infinity) - (b.faces[0].percent ?? Infinity),
-  strongest: (a, b) => (b.faces[0].percent ?? -Infinity) - (a.faces[0].percent ?? -Infinity),
-  name: (a, b) => a.draft.name.localeCompare(b.draft.name),
-  cost: (a, b) => a.draft.cost - b.draft.cost,
-};
-
-function showList() {
-  for (const view of ["cards", "classes", "decks", "prices", "effects"]) {
-    $(`${view}-tab`).setAttribute("aria-current", String(state.view === view));
+function catalog() {
+  const cards = everyCard().map(({id, name, face}) => {
+    const draft = draftOf(id);
+    return {type:"cards", key:"cards:"+id, id, name, cost:draft.cost, art:draft.id || "new",
+      dirty:isChanged(id) || looks.changed("card",id), score:percent(face.percent), percent:face.percent,
+      tone:toneOf(face), tags:[face.shape], detail:face.aloud || draft.description || "New card",
+      meta:[face.shape,"Cost "+draft.cost, draft.stars.length ? "★".repeat(draft.stars.length+1) : ""].filter(Boolean).join(" · "),
+      search:[cardOf(id)?.file,draft.keywords].join(" ")};
+  });
+  const rows = new Map(decks.all().map(d => [d.key,d.deck]));
+  const packs = [...new Set([...rows.keys(), ...decks.drafts.keys()])].map(id => {
+    const saved = rows.get(id), deck = decks.drafts.get(id) ?? saved;
+    const game = id.startsWith("game ");
+    return {type:"decks",key:"decks:"+id,id,name:deck.name || "New deck",tags:[game?"game":"mine"],
+      meta:game?"Game deck":"My decks",detail:deck.cards.length+" cards · "+(deck.class || deck.adventurer),
+      score:saved && !decks.drafts.has(id) ? percent(saved.percent) : "",tone:saved && toneOf(saved),
+      dirty:decks.drafts.has(id),search:deck.cards.join(" ")};
+  });
+  const roles = new Map(state.classes.map(c => [c.draft.id,c]));
+  const people = [...new Set([...roles.keys(),...classes.drafts.keys()])].map(id => {
+    const saved = roles.get(id), edit = classes.drafts.get(id)?.draft, draft = edit ?? saved.draft;
+    const fragments = edit ? [...edit.fragments, ...(saved?.fragments ?? []).filter(f=>f.locked)] : saved.fragments;
+    return {type:"classes",key:"classes:"+id,id,name:draft.name || "New class",detail:draft.text || saved?.always || "New class",
+      meta:fragments.length+" fragments",search:[draft.id,...fragments.map(f=>f.name+" "+f.id)].join(" "),
+      dirty:classes.drafts.has(id) || fragments.some(f=>looks.changed("aura",f.id))};
+  });
+  const docs = [...cards,...workshop.catalog(),...packs,...people,
+    {type:"prices",key:"prices",name:"Prices",meta:"Card budget",dirty:prices.size()>0}];
+  // Distinguish simultaneously open untitled drafts without changing their
+  // actual names, suggested IDs or generated descriptions.
+  const seen = new Map();
+  for (const doc of docs) {
+    const key=[doc.type,doc.space,doc.name].join(":");
+    const n=(seen.get(key) ?? 0)+1;
+    seen.set(key,n);
+    if(n>1) doc.name += " ("+n+")";
   }
-  markDraft("cards", state.drafts.size);
-  markDraft("prices", prices.size());
-  $("effect-list").hidden = state.view !== "effects";
-  $("deck-list").hidden = state.view !== "decks";
-  $("class-list").hidden = state.view !== "classes";
-  $("price-list").hidden = state.view !== "prices";
-  $("card-list").hidden = state.view !== "cards";
-  if (state.view !== "cards") return;
-  const wanted = $("find").value.trim().toLowerCase();
-  const cards = state.cards.filter((card) => card.draft.name.toLowerCase().includes(wanted)).sort(orders[order]);
-  $("list").replaceChildren(...cards.map(listRow));
-  if (isChanged(NEW)) $("list").prepend(listRow(blank));
-  else if (cards.length === 0) $("list").append(make("li", { class: "quiet" }, "No cards have that name."));
+  return docs;
 }
 
-function listRow(card) {
-  const id = card.draft.id || NEW;
-  const draft = draftOf(id);
-  const face = faceNow(card);
-  const stars = draft.stars.length + 1;
-  const name = make("span", {}, draft.name || "New card", stars > 1 ? make("span", { class: "quiet small", role: "img", "aria-label": `, up to ${starWords(stars)}` }, ` ${"★".repeat(stars)}`) : "", isChanged(id) ? make("span", { class: "quiet small" }, id === NEW ? " not saved" : " changed") : "");
-  return make("li", {}, make("button", { type: "button", "aria-current": id === state.open && "true", onclick: () => openCard(id) },
-    make("span", { class: "quiet number" }, String(draft.cost ?? "")), name,
-    make("span", { class: `number ${toneOf(face)}` }, percent(face.percent))));
+function create(type,space) {
+  if (type==="cards") return startCard();
+  if (type==="classes") {
+    const key = temporary("class");
+    classes.start(key);
+    ui.open("classes:"+key);
+    return $("class-name").focus();
+  }
+  if (type==="decks") {
+    const key = temporary("deck");
+    decks.start(key);
+    ui.open("decks:"+key);
+    return $("deck-name").select();
+  }
+  workshop.create(type,space);
 }
 
-function openCard(id) {
-  switchTo("cards");
-  if (state.open !== id) state.star = 1;
-  state.open = id;
-  state.saved = "";
-  showList();
-  try {
-    showForm();
-    showResult();
-  } catch (error) {
-    cannotShow(cardOf(id), error);
+// Source mismatches must outlive navigation. Keep the user's version
+// available for comparison without enabling a save against different Lua.
+function conflict(doc,draft,discard) {
+  $("form").append(make("h2",{},"Recover "+doc.name),
+    make("p",{class:"problem"},"The source changed on disk. Your draft is kept below. Compare it with the current file before discarding it."),
+    make("pre",{},JSON.stringify(draft,null,2)));
+  const undo = make("button",{onclick:()=>{
+    if (!confirm("Discard the recovered draft of "+doc.name+"?")) return;
+    discard();
+    ui.replace(catalog().some(d=>d.key===doc.key) ? doc.key : "");
+  }},"Discard draft");
+  actionBar("Source changed",undo);
+}
+
+// Saving an attachment can change a card with another edit in progress.
+// Offer a review only for disjoint fields. Treat lists (including stars)
+// as a whole, since two edits can move the same action to different rows.
+function recoverCard(doc) {
+  const {id}=doc, latest=cardOf(id), draft=draftOf(id), original=originals.get(id);
+  conflict(doc,draft,()=>forget(id));
+  if (!latest) return;
+  $("result").append(make("h2",{},"Changes on disk"), difference(original.lua,latest.lua));
+  if (latest.locked || !original.draft) return;
+  const merged=structuredClone(latest.draft);
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  for (const key of Object.keys(draft)) {
+    if (same(draft[key],original.draft[key])) continue;
+    if (!same(latest.draft[key],original.draft[key]) && !same(latest.draft[key],draft[key])) {
+      $("result").append(make("p",{class:"problem"},"Both versions changed "+key+". Your draft is kept separately."));
+      return;
+    }
+    merged[key]=draft[key];
+  }
+  const review=make("button",{class:"main",onclick:()=>{
+    originals.set(id,latest);
+    state.drafts.set(id,merged);
+    ui.replace(doc.key);
+    tryDraft(id);
+  }},"Review on latest version");
+  $("result").append(make("p",{},"These edits affect different fields. Review them together before saving."),review);
+}
+
+function mount(doc,target) {
+  actionBar();
+  const {id,type} = doc;
+  state.view = type==="auras" ? "effects" : type;
+  switch (state.view) {
+    case "effects": return workshop.open(doc,target);
+    case "classes": {
+      const saved = state.classes.find(c => c.draft.id===id);
+      const edit = classes.drafts.get(id);
+      if (edit && !edit.draft.new && (saved?.was!==edit.was || edit.draft.fragments.some(f=>f.was && !saved.fragments.some(a=>a.id===f.id && a.lua===f.was)))) {
+        return conflict(doc,edit,()=>classes.discard(id));
+      }
+      return classes.show(id);
+    }
+    case "decks":
+      if (decks.stale(id)) return conflict(doc,decks.drafts.get(id),()=>decks.discard(id));
+      return decks.show(id);
+    case "prices":
+      if (prices.stale()) return conflict(doc,prices.keep(),prices.forget);
+      prices.show(target);
+      prices.result();
+      return prices.attempt();
+    case "cards":
+      state.open=id;
+      state.star=stars.get(id) ?? 1;
+      state.saved="";
+      if(staleCard(id)) return recoverCard(doc);
+      try {
+        showForm();
+        showResult();
+      } catch (error) {
+        cannotShow(cardOf(id), error);
+      }
   }
 }
+
+function leave() {
+  switch (state.view) {
+    case "effects": workshop.leave(); break;
+    case "cards": stars.set(state.open,state.star); break;
+    case "decks": decks.leave(); break;
+    case "classes": classes.leave(); break;
+    case "prices": prices.invalidate(); break;
+  }
+  state.view="browse";
+}
+
+const ui = studio({catalog,mount,leave,create,issue:workshop.issue});
+$("actions").addEventListener("document-change",()=>queueMicrotask(ui.refresh));
 
 // cannotShow is for a mistake in the builder. The page opens the last card you looked at, so
 // without this, 1 card could stop it opening at all.
@@ -212,8 +299,12 @@ function changeCard(edit, redraw = false, typing = false) {
   const draft = structuredClone(draftOf(id));
   edit(draft);
   follow(draftOf(id), draft);
-  if (id !== NEW && JSON.stringify(draft) === JSON.stringify(cardOf(id).draft)) forget(id);
-  else state.drafts.set(id, draft);
+  if (!isNew(id) && JSON.stringify(draft) === JSON.stringify(cardOf(id).draft)) forget(id);
+  else {
+    if (!isChanged(id)) originals.set(id,cardOf(id));
+    state.drafts.set(id, draft);
+  }
+  samples.delete(id);
   state.saved = "";
   if (redraw) showForm();
   tryDraft(id, typing);
@@ -238,6 +329,10 @@ function follow(was, is) {
 
 function forget(id) {
   queues.get(id)?.cancel();
+  queues.delete(id);
+  sources.delete(id);
+  originals.delete(id);
+  samples.delete(id);
   state.drafts.delete(id);
   state.trials.delete(id);
 }
@@ -245,18 +340,22 @@ function forget(id) {
 // question is about a card you've changed, or a new one.
 function question(what, id) {
   const card = state.drafts.get(id);
-  if (id === NEW) return { do: `${what} new`, card, from: state.source };
-  return { do: what, card, was: cardOf(id).lua };
+  if (isNew(id)) return { do: `${what} new`, card, from: sources.get(id) };
+  return { do: what, card, was: originals.get(id)?.lua ?? cardOf(id).lua };
 }
 
-function startCard() {
-  if (!isChanged(NEW)) {
-    state.source = { class: "", copies: 0, suits: 2 };
-    state.drafts.set(NEW, structuredClone(blank.draft));
-  }
-  openCard(NEW);
+const newSource = () => ({class:"",copies:0,suits:2});
+function startCard(role = "") {
+  const id = temporary("card");
+  sources.set(id,{...newSource(),class:role});
+  state.drafts.set(id,structuredClone(blank.draft));
+  openCard(id);
   $("form").querySelector("input").focus();
-  tryDraft(NEW);
+  tryDraft(id);
+}
+
+function validateDrafts() {
+  for(const id of state.drafts.keys()) if(!staleCard(id)) tryDraft(id);
 }
 
 // A card can have a pending draft while the designer edits another card.
@@ -272,8 +371,7 @@ function tryDraft(id, typing = false) {
       if (!current() || state.drafts.get(id) !== draft) return;
       state.trials.set(id, result ?? { problem: error });
     }
-    showList();
-    if (state.open === id || state.view === "prices") showResult();
+    if (state.view === "cards" && state.open === id) showResult();
   }, typing);
 }
 
@@ -303,8 +401,11 @@ function showForm() {
   const card = cardOf(state.open);
   const fresh = card === blank;
   const add = fresh ? null : make("button", { type: "button", onclick: () => openEffects("card", card.draft.id) }, "Add triggered effect");
+  const related = fresh ? [] : workshop.attached("card",card.draft.id).map(item =>
+    make("button",{class:"plain",onclick:()=>ui.open(item.key)},item.name));
   const top = [make("div", { class: "effect-heading" }, make("h2", {}, card.draft.name || "New card"), add),
-    fresh ? "" : make("p", { class: "quiet small" }, `assets/content/${card.file}`)];
+    fresh ? "" : make("p", { class: "quiet small" }, `assets/content/${card.file}`),
+    related.length ? make("div",{class:"row buttons"},"Triggered effects",...related) : ""];
   if (card.locked) {
     $("form").replaceChildren(...top, make("p", { class: "problem" }, `${sentence(card.locked)}`), looking(card), make("pre", {}, card.lua));
     return;
@@ -358,11 +459,11 @@ function keywords(draft) {
 
 // origin is where a new card comes from. Every card needs that.
 function origin() {
-  const { source } = state;
+  const id = state.open, source = sources.get(id);
   const update = (key, value, typing = false) => {
     source[key] = value;
-    state.drafts.set(NEW, { ...draftOf(NEW) }); // so an answer about the old one doesn't count
-    tryDraft(NEW, typing);
+    state.drafts.set(id, { ...draftOf(id) }); // so an answer about the old one doesn't count
+    tryDraft(id, typing);
   };
   const choices = [{ id: "", name: "An unknown memory", says: "It’s one of the cards you might be offered" },
     ...state.from.map(({ id, name, says }) => ({ id, name, says, group: "Classes" }))];
@@ -433,8 +534,8 @@ function wording(label, text, key, deeds) {
 }
 
 function suggestion(deeds) {
-  const says = (deed) => actionText(state.deeds, deed).replace("{aura}", () => auraWords(deed));
-  return deeds.map(says).join(" ");
+  const says = (deed) => actionText(state.deeds, deed, state.auras).replace("{aura}", () => auraWords(deed));
+  return deeds.map(says).filter(Boolean).join(" ");
 }
 
 function auraWords(deed) {
@@ -462,11 +563,6 @@ function left(others) {
 // The preview and budget
 
 function showResult() {
-  if (["decks", "classes", "effects"].includes(state.view)) return; // they look after themselves
-  if (state.view === "prices") {
-    prices.result();
-    return;
-  }
   const card = cardOf(state.open);
   const id = state.open;
   const trial = state.trials.get(id);
@@ -481,8 +577,17 @@ function showResult() {
 // new card, another star or the save controls of a different tab.
 function sample(card, draft) {
   if (card.locked || card.when !== "on_use") return "";
+  // Reuse the live test controls for this exact card and star. Any edit
+  // retires them, so a slow sample can only update its own detached output.
+  if (!samples.has(state.open)) samples.set(state.open,new Map());
+  const tests=samples.get(state.open);
+  if (tests.has(state.star)) return tests.get(state.star);
   const output = make("div", { role: "status", class:"small" });
-  const setup = { Rank:2, StartAura:"", Holder:"target" };
+  // Test inputs are cheap to restore even after a catalog save has
+  // invalidated every result and the set of available auras.
+  const key=state.open+":"+state.star;
+  const setup=testSetups.get(key) ?? {Rank:2,StartAura:"",Holder:"target"};
+  testSetups.set(key,setup);
   let revision = 0;
   const update = key => value => {
     setup[key] = value;
@@ -491,7 +596,7 @@ function sample(card, draft) {
     holder.hidden = !setup.StartAura;
   };
   const holder = segments("Starts on", [["you","You"],["target","Target"],["all","All enemies"]],setup.Holder,update("Holder"));
-  holder.hidden = true;
+  holder.hidden = !setup.StartAura;
   const run = make("button", { type:"button", onclick:async () => {
     run.disabled = true;
     output.textContent = "Resolving…";
@@ -502,15 +607,18 @@ function sample(card, draft) {
     if (error) output.textContent = error;
     else output.replaceChildren(...(result ?? []).map(line => make("p",{},line)));
   } }, "Test this card");
-  return make("details",{class:"sample"},make("summary",{},"Try against three enemies"),
+  const test = make("details",{class:"sample"},make("summary",{},"Try against three enemies"),
     make("p",{class:"small quiet"},"Three test enemies with 100 health each. A single play uses your current draft."),
     segments("Aim at rank", state.options.rankChoices.slice(0,3), setup.Rank, update("Rank")),
     picker("Starting aura", [{id:"",name:"None"},...auraChoices()], setup.StartAura, update("StartAura")),
     holder, run, output);
+  test.id="card-sample";
+  tests.set(state.star,test);
+  return test;
 }
 function preview(draft, face) {
   const art = make("img", { src: `/pictures/cards/${draft.id || "new"}`, alt: "" }); // or a placeholder, if it isn't drawn yet
-  return make("div", { class: "card" }, make("header", {}, make("span", {}, draft.name || "New card", state.star > 1 ? make("span", { role: "img", "aria-label": `, ${starWords(state.star)}` }, ` ${"★".repeat(state.star)}`) : ""), make("span", {}, String(draft.cost ?? ""), icon("exertion"))),
+  return make("div", { class: "card" }, make("h3", {class:"preview-title"}, "Card preview"), make("header", {}, make("span", {}, draft.name || "New card", state.star > 1 ? make("span", { role: "img", "aria-label": `, ${starWords(state.star)}` }, ` ${"★".repeat(state.star)}`) : ""), make("span", {}, String(draft.cost ?? ""), icon("exertion"))),
     make("div", { class: "picture" }, art, tags(draft)), make("p", { class: "words" }, ...spans(face.words)),
     face.critical ? make("p", { class: "words bonus" }, make("span", { class: "quiet small" }, `${rankWords(draft.range)}: `), ...spans(face.critical)) : "");
 }
@@ -570,7 +678,11 @@ function sums(face) {
 function cardActions(trial) {
   const id = state.open;
   if (!isChanged(id)) return actionBar();
-  const undo = make("button", { type: "button", onclick: () => { forget(id); openCard(id === NEW ? weakest() : id); } }, id === NEW ? "Throw it away" : "Undo changes");
+  const undo = make("button", { type: "button", onclick: () => {
+    if (isNew(id) && !confirm("Discard this new card?")) return;
+    forget(id);
+    ui.replace(isNew(id) ? "" : "cards:"+id);
+  } }, isNew(id) ? "Throw it away" : "Undo changes");
   const save = make("button", { type: "button", class: "main", disabled: !trial?.faces, onclick: () => saveCard(id) }, "Save to the game");
   actionBar("Game card · " + (trial ? "Unsaved" : "Checking…"), undo, save);
 }
@@ -578,14 +690,14 @@ function cardActions(trial) {
 function saving(card, trial) {
   if (state.saved) return [make("p", { class: "end" }, state.saved)];
   if (!isChanged(state.open) || !trial?.lua) return [];
-  const fresh = state.open === NEW;
+  const fresh = isNew(state.open);
   return [make("details", { class: "changes" }, make("summary", {}, fresh ? "What will be added to the game" : "What will change in the game"),
     fresh && trial.file ? make("p", { class: "quiet small" }, `In assets/content/${trial.file}.${givesWords()}`) : "", difference(card.lua, trial.lua))];
 }
 
 // givesWords is what else changes, if a class starts with the card.
 function givesWords() {
-  const { class: id, copies } = state.source;
+  const { class: id, copies } = sources.get(state.open);
   if (!id || !copies) return "";
   const { name } = state.from.find((one) => one.id === id);
   return ` Everyone who starts as the ${name} will also have ${copies === 1 ? "1 copy" : `${copies} copies`} of it.`;
@@ -607,15 +719,19 @@ async function saveCard(id) {
     return;
   }
   forget(id);
-  setCards(result);
-  prices.attempt();
-  openCard(result.added ?? state.open);
+  if (result.added) {
+    for (let n=1; n<=mostStars; n++) {
+      const key=id+":"+n;
+      if (testSetups.has(key)) testSetups.set(result.added+":"+n,testSetups.get(key));
+      testSetups.delete(key);
+    }
+  }
+  stars.set(result.added ?? id,state.star);
+  ui.replace("cards:"+(result.added ?? id));
   state.saved = `Saved. It’s in the game now. This changes the rules, so run mise run check. Recorded runs and saved fights may no longer work.${
     result.needs ? ` It has a placeholder picture until you add one at ${result.needs}.` : ""}`;
   showResult();
 }
-
-const weakest = () => [...state.cards].sort(orders.weakest)[0].draft.id;
 
 // plainly leaves out where in a file a problem is.
 const plainly = (error) => error.replace(/^\S+\.lua:(\d+:)? /, "");
@@ -625,88 +741,98 @@ function sentence(text) {
   return /[.!?]$/.test(whole) ? whole : `${whole}.`;
 }
 
-// Your unsaved work is kept outside the page, so it's still there after you close the window. A
-// card only comes back if it's still the same in its file.
-const work = () => ({
-  drafts: [...state.drafts].map(([id, draft]) => ({ id, draft, lua: cardOf(id).lua })),
-  source: state.source, open: state.open, view: state.view, prices: prices.keep(), decks: decks.keep(), classes: classes.keep(), effects: workshop.keep(), looks: looks.keep(),
-});
+// Keep each draft's actual starting revision alongside it. Serializing the
+// current catalog here would silently bless a stale draft after another save.
+function work() {
+  if (state.view==="cards") stars.set(state.open,state.star);
+  return {serial,studio:ui.keep(),stars:[...stars],testSetups:[...testSetups],
+    drafts:[...state.drafts].map(([id,draft])=>({id,draft,lua:originals.get(id)?.lua ?? "",base:originals.get(id)?.draft,source:sources.get(id)})),
+    rules:workshop.keep(), prices:prices.keep(), decks:decks.keep(), classes:classes.keep(), looks:looks.keep()};
+}
 
-// keep sends your work if it's changed since the last time.
-let kept = "";
+// Serialize recovery writes so an older request can't win a race with a
+// newer snapshot. Failed writes remain eligible for the next retry.
+let kept="", savingWork;
 async function keep() {
-  const now = JSON.stringify(work());
-  if (now === kept) return;
-  const last = kept;
-  kept = now;
+  while(savingWork) await savingWork;
+  if(writing) return;
+  const now=JSON.stringify(work());
+  if(now===kept) return true;
+  savingWork=saveWork(now);
+  return savingWork;
+}
+async function saveWork(now) {
   try {
-    const response = await fetch("/work", { method: "PUT", body: now, keepalive: now.length < 60000 }); // browsers won't finish a bigger one after you leave
-    if (!response.ok) throw new Error(await response.text());
+    const response=await fetch("/work",{method:"PUT",body:now,keepalive:new Blob([now]).size<60000});
+    if(!response.ok) throw new Error();
+    kept=now;
+    if(!writing) $("sync").textContent="";
+    return true;
   } catch {
-    kept = last; // so it tries again
+    $("sync").textContent="Recovery failed";
+    return false;
+  } finally {
+    savingWork=null;
   }
 }
-
-function bringBack({ drafts, source, open, view, prices: keptPrices, decks: keptDecks, classes: keptClasses, effects, looks: keptLooks }) {
-  state.source = source && "class" in source ? source : { class: "", copies: 0, suits: 2 };
-  looks.bringBack(keptLooks);
-  for (const { id, draft, lua } of drafts) {
-    if (cardOf(id)?.lua !== lua) continue;
-    state.drafts.set(id, { ...draft, does: draft.does.map(upToDate), in_range: draft.in_range.map(upToDate), stars: draft.stars ?? cardOf(id).draft.stars }); // it could be from before cards had stars
-  }
-  openCard(isChanged(open) || (open !== NEW && cardOf(open)) ? open : weakest());
-  prices.bringBack(keptPrices);
-  decks.bringBack(keptDecks);
-  classes.bringBack(keptClasses);
-  workshop.restore(effects);
-  markDraft("classes", classes.size());
-  markDraft("decks", decks.size());
-  markDraft("prices", prices.size());
-  if (view === "effects") openEffects();
-  if (view === "prices") openPrices();
-  if (view === "decks") openDecks();
-  if (view === "classes") openClasses();
-  for (const id of state.drafts.keys()) tryDraft(id);
+async function reload() {
+  if(await keep()) location.reload();
 }
 
-$("find").addEventListener("input", showList);
-$("order").append(choice("Order", [
-  ["weakest", "Weakest first", "Lowest share of the card budget first."],
-  ["strongest", "Strongest first", "Highest share of the card budget first."],
-  ["name", "Name", "Alphabetical order from A to Z."],
-  ["cost", "Cost", "Lowest exertion cost first."],
-], order, key => { order = key; showList(); }));
-$("start").addEventListener("click", startCard);
-$("cards-tab").addEventListener("click", () => openCard(state.open));
-$("effects-tab").addEventListener("click", () => openEffects());
-$("classes-tab").addEventListener("click", openClasses);
-$("decks-tab").addEventListener("click", openDecks);
-$("start-deck").addEventListener("click", () => decks.start());
-$("prices-tab").addEventListener("click", () => openPrices());
+// Migrate the previous one-new-card and one-workshop format in memory.
+// Never start writing recovery data until the whole file has been read.
+function bringBack(before) {
+  serial=before.serial ?? 0;
+  for(const [key,setup] of before.testSetups ?? []) testSetups.set(key,setup);
+  for(const [id,star] of before.stars ?? []) stars.set(id,star);
+  looks.bringBack(before.looks);
+  for(const {id,draft,lua,base,source} of before.drafts ?? []) {
+    if(isNew(id)) sources.set(id,source ?? (before.source?.class!==undefined ? before.source : newSource()));
+    else originals.set(id,{lua,draft:base ?? (cardOf(id)?.lua===lua ? cardOf(id).draft : undefined)});
+    state.drafts.set(id,{...draft,does:draft.does.map(upToDate),in_range:draft.in_range.map(upToDate),
+      stars:draft.stars ?? cardOf(id)?.draft.stars ?? []});
+  }
+  prices.bringBack(before.prices ?? []);
+  decks.bringBack(before.decks);
+  classes.bringBack(before.classes);
+  const effect=workshop.restore(before);
+  const legacy={effects:effect,cards:"cards:"+before.open,prices:"prices",decks:"decks:"+before.decks?.open,classes:"classes:"+before.classes?.open};
+  ui.restore(before.studio,legacy[before.view]);
+  validateDrafts();
+}
 
 async function start() {
-  const { result, error, lost } = await ask({ do: "cards" });
-  if (error) {
-    const choose = lost && make("button", { type: "button", onclick: chooseProject }, "Choose the folder");
-    $("form").replaceChildren(make("p", { class: "problem" }, `The cards won’t load: ${sentence(error)}`), choose || "");
+  const {result,error,lost}=await ask({do:"cards"});
+  if(error) {
+    const choose=lost && make("button",{type:"button",onclick:chooseProject},"Choose the folder");
+    $("form").replaceChildren(make("p",{class:"problem"},"The cards won’t load: "+sentence(error)),choose || "");
     return;
   }
-  look = await (await fetch("/look.json")).json();
-  await looks.load();
   setCards(result);
-  document.querySelector(".app-bar").inert = false;
-  document.querySelector("nav").inert = false;
-  const before = await (await fetch("/work")).json();
-  if (before) bringBack(before);
-  else openCard(weakest());
-  setInterval(keep, 500); // not before now, or it would replace your work with nothing
-  addEventListener("pagehide", keep);
+  const [theme,recovery]=await Promise.all([fetch("/look.json"),fetch("/work"),looks.load(),workshop.load()]);
+  look=await theme.json();
+  if(!recovery.ok) throw new Error("Couldn’t read the recovery file");
+  bringBack(await recovery.json() ?? {});
+  // Flush soon after direct edits. The slower timer also covers changes
+  // made by picker callbacks, asynchronous saves and keyboard shortcuts.
+  let timer;
+  const soon=()=>{ clearTimeout(timer); timer=setTimeout(keep,100); };
+  document.addEventListener("input",soon);
+  document.addEventListener("click",soon);
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) keep(); });
+  setInterval(keep,500);
+  addEventListener("pagehide",keep);
 }
 
 async function chooseProject() {
-  const { error, lost } = await ask({ do: "choose" });
-  if (error) $("form").querySelector("p").textContent = sentence(error);
-  else if (!lost) start();
+  const {error,lost}=await ask({do:"choose"});
+  if(error) $("form").querySelector("p").textContent=sentence(error);
+  else if(!lost) start().catch(startFailed);
 }
 
-start();
+function startFailed(error) {
+  console.error(error);
+  $("old").hidden=false;
+  $("old").textContent="Couldn’t finish loading the builder. Recovery is paused to protect your drafts. "+error.message;
+}
+start().catch(startFailed);

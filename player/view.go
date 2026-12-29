@@ -573,14 +573,21 @@ func (c *Card) addPlacements(h handView, use sim.Command) {
 	}
 }
 
+// Filter at the player boundary. Combat and trials still need the full
+// set of statuses on both sides, including hidden stacks and durations.
 func aurasOf(auras []sim.AuraOn) []Aura {
-	return list(auras, func(a sim.AuraOn) Aura {
+	visible := make([]Aura, 0, len(auras))
+	for _, a := range auras {
+		if a.Hidden {
+			continue
+		}
 		v := Aura{ID: a.ID, Name: a.Name, Text: a.Explain(), Sign: a.Sign(a.Stacks, sim.Term{}), Stacks: a.Stacks, Left: a.Left, Lasts: a.Lasts(), By: a.By}
 		if a.MaxStacks == 1 {
 			v.Stacks = 0
 		}
-		return v
-	})
+		visible = append(visible, v)
+	}
+	return visible
 }
 
 func (d display) viewDeck(e sim.DeckEntry) DeckCard {

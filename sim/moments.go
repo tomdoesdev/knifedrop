@@ -352,7 +352,7 @@ func (f *Fight) asks(who Subject, when When, m moment) Sum {
 		if f.trace != nil && r.part.rule == nil {
 			f.explain(ready, when, "modifier", "%s · %+d", r.part.Name, n)
 		}
-		all = all.with(Part{n, r.aura.Name})
+		all = all.with(Part{n, r.aura.label()})
 	}
 	return all
 }
@@ -413,7 +413,7 @@ func (s reactionStep) fire(f *Fight, m moment) {
 		panic("aura chain never stops: " + strings.Join(path, " -> "))
 	}
 	f.reactionContext = reactionContext{
-		source: source{name: string(s.aura.ID), enemy: s.who},
+		source: source{name: string(s.aura.ID), enemy: s.who, hidden: s.aura.Hidden},
 		cause:  s.part.Name, reactsTo: m.them,
 	}
 	if f.trace != nil && s.part.rule == nil {

@@ -17,6 +17,7 @@ import (
 // in place, so the original bytes remain available for rollback.
 type luaEdit struct {
 	dir, scope, revision string
+	newDir               string // an entire new folder reserved for this edit only
 	before, files        fstest.MapFS
 }
 
@@ -105,13 +106,50 @@ func (b *builder) commit(e luaEdit) (err error) {
 	if now != e.revision {
 		return errMoved
 	}
+	if err := e.writeChanges(root); err != nil {
+		return err
+	}
+	b.played.Clear()
+	return nil
+}
+
+func (e luaEdit) writeChanges(root *os.Root) error {
 	changes := e.diff()
+	if e.newDir != "" {
+		return e.createFolder(root, changes)
+	}
 	for i, c := range changes {
 		if err := writeLua(root, c.File, c.Lua); err != nil {
 			return errors.Join(err, e.rollback(root, changes[:i]))
 		}
 	}
-	b.played.Clear()
+	return nil
+}
+
+// New class files never replace existing data, even if another editor
+// creates a path after validation. On failure only unlink our files and
+// the now-empty directory. A concurrent addition must survive rollback.
+func (e luaEdit) createFolder(root *os.Root, changes []rewritten) error {
+	if err := root.Mkdir(e.newDir, 0o755); err != nil {
+		return err
+	}
+	for i, c := range changes {
+		if err := createLua(root, c); err != nil {
+			return errors.Join(err, e.rollback(root, changes[:i]), root.Remove(e.newDir))
+		}
+	}
+	return nil
+}
+
+func createLua(root *os.Root, c rewritten) error {
+	f, err := root.OpenFile(c.File, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(c.Lua)
+	if err = errors.Join(err, f.Close()); err != nil {
+		return errors.Join(err, root.Remove(c.File))
+	}
 	return nil
 }
 

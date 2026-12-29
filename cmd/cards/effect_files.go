@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -32,6 +33,8 @@ type attachment struct {
 type effectOwner struct {
 	Kind    string
 	CanLend bool
+	// A local save can advance the shelf revision without changing the attachment target.
+	Source string
 	pickerOption
 }
 
@@ -134,7 +137,7 @@ func (p *effectShelf) collectOwners(cat *sim.Catalog, kind string, blocks map[st
 			p.Quick = append(p.Quick, quickEntry(cat, kind, id, b))
 		}
 		canLend := kind == "card" && sim.CardID(id).Kind(cat).CanLendAction()
-		p.Owners = append(p.Owners, effectOwner{kind, canLend, ownerOption(cat, kind, id)})
+		p.Owners = append(p.Owners, effectOwner{Kind: kind, CanLend: canLend, Source: fmt.Sprintf("%x", sha256.Sum256([]byte(b.text))), pickerOption: ownerOption(cat, kind, id)})
 		list, _ := attached(b, kind)
 		for _, s := range list {
 			uses[s.ID] = append(uses[s.ID], kind+" · "+id)
@@ -222,7 +225,7 @@ func substitute(files fstest.MapFS, b block, text string) {
 // replace only the affected block in its original file.
 func (w effectWorkspace) plan(req workshopRequest) (string, error) {
 	if req.Draft.Status != nil {
-		return w.planAuraRole(req)
+		return w.planAura(req)
 	}
 	if req.Draft.Quick != nil {
 		return w.planQuick(req)
@@ -232,7 +235,7 @@ func (w effectWorkspace) plan(req workshopRequest) (string, error) {
 
 func (w effectWorkspace) planEffect(req workshopRequest) (string, error) {
 	d := req.Draft
-	if err := d.validate(w.debug); err != nil {
+	if err := d.validate(w.debug, w.catalog); err != nil {
 		return "", err
 	}
 	all, err := findBlocks(w.files, "effect")
@@ -259,33 +262,14 @@ func (w effectWorkspace) planEffect(req workshopRequest) (string, error) {
 	return text, w.linkEffect(req)
 }
 
-// A reusable buff is a regular aura. Its stack policy belongs to that aura
-// wherever a card, passive or item grants it later.
-type statusDraft struct {
-	Max, Turns int
-	More, Role string
-}
-
 func (w effectWorkspace) linkEffect(req workshopRequest) error {
 	d, a, s := req.Draft, req.Attach, req.Status
 	if a.Kind != "new_status" {
 		return attach(w.files, a, d.ID)
 	}
-	if s.Max < 1 || s.Max > 99 || s.Turns < 0 || s.Turns > 99 || a.Strength < 1 || a.Strength > 99 {
-		return errors.New("use 1 to 99 stacks and strength, and 0 to 99 turns")
-	}
-	text := fmt.Sprintf("aura { id = %s, name = %s, max_stacks = %d, effects = { %s = %d }", quote(d.ID), quote(d.Name), s.Max, d.ID, a.Strength)
-	if s.Turns > 0 {
-		text += fmt.Sprintf(", lasts = %d", s.Turns)
-	}
-	if s.Role != "" {
-		text += ", role = " + quote(s.Role)
-	}
-	if s.More != "" {
-		text += ", more = " + quote(s.More)
-	}
-	appendDefinition(w.files, "editor_effects.lua", text+" }")
-	return nil
+	s.ID, s.Effects = d.ID, []strength{{d.ID, a.Strength}}
+	_, err := w.newAura(s, d.Name)
+	return err
 }
 
 func appendDefinition(files fstest.MapFS, name, text string) {
@@ -296,9 +280,10 @@ func appendDefinition(files fstest.MapFS, name, text string) {
 }
 
 type workshopResult struct {
-	Lua     string
-	Changes []rewritten
-	Trial   *trialView
+	AuraText string
+	Lua      string
+	Changes  []rewritten
+	Trial    *trialView
 }
 
 func (w effectWorkspace) edit(b *builder, op string, req workshopRequest) (*workshopResult, error) {
@@ -309,10 +294,14 @@ func (w effectWorkspace) edit(b *builder, op string, req workshopRequest) (*work
 	if err != nil {
 		return nil, err
 	}
-	if _, err := w.compile(); err != nil {
+	staged, err := w.compile()
+	if err != nil {
 		return nil, err
 	}
 	result := &workshopResult{Lua: lua, Changes: w.diff()}
+	if s := req.Draft.Status; s != nil {
+		result.AuraText = sim.AuraID(s.ID).Kind(staged).Text
+	}
 	if op == "try effect" {
 		result.Trial, err = w.try(b, req)
 		return result, err

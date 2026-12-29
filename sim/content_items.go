@@ -30,7 +30,9 @@ func (in *interpreter) itemRules(d *definition) CardKind {
 		in.readQuickUse(d, &g.Active)
 		g.Grants = g.Active.deals
 		c.Signs, c.Acts = append(c.Signs, g.Active.Signs...), append(c.Acts, g.Active.Acts...)
-		full += fmt.Sprintf(" Use, %s: %s", plural("charge")(c.Charges), g.Active.Text)
+		if g.Active.Text != "" {
+			full += fmt.Sprintf(" Use, %s: %s", plural("charge")(c.Charges), g.Active.Text)
+		}
 	}
 	c.Description = Description{{Text: full}}
 	return c
@@ -57,7 +59,12 @@ func (in *interpreter) worn(g *Equipment) (string, []Signs) {
 	var lines []Signs
 	for _, w := range g.auras {
 		a := in.auras[w.Aura]
-		text = append(text, capital(a.words(w.Stacks, youHave))+".")
+		if a.Hidden {
+			continue
+		}
+		if words := a.words(w.Stacks, youHave); words != "" {
+			text = append(text, capital(words)+".")
+		}
 		coin := a.Sign(w.Stacks, Term{})
 		coin.On = youHave
 		lines = append(lines, Signs{coin})

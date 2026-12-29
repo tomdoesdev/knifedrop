@@ -10,7 +10,9 @@ func (f *Fight) PlanSigns(e Enemy) []Signs {
 	}
 	var lines []Signs
 	if r, loses := f.losesTurn(e); loses {
-		lines = append(lines, Signs{r.aura.Sign(f.turnsLost(e), Term{})})
+		if !r.aura.Hidden {
+			lines = append(lines, Signs{r.aura.Sign(f.turnsLost(e), Term{})})
+		}
 	} else if e.Next().outOfPlace {
 		lines = append(lines, means(e.heading()))
 	}

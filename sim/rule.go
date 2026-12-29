@@ -238,6 +238,9 @@ func (r Rule) signs(c *content, strength int) []Signs {
 		result = c.auras[r.Aura].Sign(1, Term{Turns: r.Turns})
 		result.N = 0
 	}
+	if result.Means == "" {
+		return nil // no trigger or duration without a visible outcome
+	}
 	if r.Value == "strength" || r.Value == "one" {
 		result.N = r.amount(&Fight{}, moment{amount: strength})
 	}

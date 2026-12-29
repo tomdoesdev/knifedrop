@@ -322,7 +322,9 @@ func (m *muster) standingAuras() {
 	for _, c := range m.d.Stair.Echoes {
 		for _, r := range c.kind(m.d.Catalog).onNextFight {
 			m.AllEnemies = append(m.AllEnemies, r.gives(r.n.At(c.Level), c.Name(m.d.Catalog)))
-			m.because("%s affects the next fight", c.Name(m.d.Catalog))
+			if !r.aura.Kind(m.d.Catalog).Hidden {
+				m.because("%s affects the next fight", c.Name(m.d.Catalog))
+			}
 		}
 	}
 }

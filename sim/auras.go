@@ -159,6 +159,7 @@ type Aura struct {
 	Name string
 	Text string // what it does, but not for how long
 
+	Hidden    bool // authored status with no player-facing name, coin or lifecycle events
 	MaxStacks int
 	usual     Term // how long it lasts, unless whatever gives it out says
 
@@ -167,8 +168,26 @@ type Aura struct {
 	more  stacking // what getting more of it does
 	harms bool     // it's bad for whoever has it, whatever its effects are
 
-	worn   bool // private to each equipped copy
-	hidden bool // it belongs to a card, a fragment or a class, so it's shown there instead
+	worn    bool // private to each equipped copy
+	private bool // a passive owned by a card, fragment or class, unavailable to other rules
+}
+
+// label keeps the numeric contribution of a hidden modifier in damage
+// breakdowns without revealing its source. Repeat checks also need a nonempty reason.
+func (a Aura) label() string {
+	return pick(a.Hidden, "effect", a.Name)
+}
+
+// Reapplication is the Lua stacking policy, including the empty default.
+func (a Aura) Reapplication() string { return string(a.more) }
+
+// Marker reports whether this status only records state for other rules.
+func (a Aura) Marker() bool { return len(a.parts) == 0 }
+
+// ReactsOnGain tells trials when installing a status at fight setup would
+// skip its eligibility test or its immediate effects.
+func (a Aura) ReactsOnGain() bool {
+	return a.listens(onApplied) || slices.ContainsFunc(a.parts, func(p part) bool { return p.beforeApplied != nil })
 }
 
 // stacking is what happens when someone gets more of an aura. It depends on the aura, and
@@ -180,6 +199,21 @@ const (
 	startsAgain stacking = "starts_again" // it all counts, and it all lasts as long as the newest
 	lastsLonger stacking = "lasts_longer" // the turns add up, and the strongest goes first
 )
+
+// EffectStrengths returns a detached snapshot of the named effects per
+// stack. Inline hooks have no effect ID and must stay in the aura's Lua,
+// even if an editor removes every named effect.
+func (a Aura) EffectStrengths() (named map[EffectID]int, inline bool) {
+	named = make(map[EffectID]int)
+	for _, p := range a.parts {
+		if p.ID == "" {
+			inline = true
+		} else {
+			named[p.ID] = p.strength
+		}
+	}
+	return named, inline
+}
 
 // part is an effect and how strong it is. An aura's own hooks are one too.
 type part struct {

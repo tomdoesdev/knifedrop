@@ -365,6 +365,7 @@ func (in *interpreter) readAll() error {
 	if err := in.putInOrder(); err != nil {
 		return err
 	}
+	in.hideGrantDescriptions(groups["aura"])
 	return in.readEach(slices.Concat(groups["aura"], groups["the rest"], groups["item"]), taken)
 }
 

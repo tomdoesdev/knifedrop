@@ -114,7 +114,7 @@ func (f *Fight) loseTurn(who Subject) bool {
 	if s.part == nil {
 		return false
 	}
-	f.tell(who, Event{Kind: EnemyLostTurn, Text: s.aura.Name})
+	f.tell(who, Event{Kind: EnemyLostTurn, Text: pick(s.aura.Hidden, "", s.aura.Name)})
 	m.quiet = true
 	s.fire(f, m)
 	return true

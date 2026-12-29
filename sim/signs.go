@@ -244,7 +244,7 @@ func coin(on holder) symbols {
 // curing is getting rid of whatever has an effect. It shows the aura that's named after it.
 func curing(s signing, d Deed) []Signs {
 	a, named := s.auras[AuraID(d.Effect)]
-	if !named {
+	if !named || a.Hidden {
 		return []Signs{means(SignClearing)}
 	}
 	return []Signs{{{Means: SignNo}, {Means: string(a.ID), Coin: true, Good: !a.bad()}}}
@@ -253,6 +253,9 @@ func curing(s signing, d Deed) []Signs {
 // Sign is an aura as a coin. Its number is the first of its effects to have one, with every
 // stack counted. It says how long it's for, or how long it usually is if you don't.
 func (a Aura) Sign(stacks int, t Term) Sign {
+	if a.Hidden {
+		return Sign{}
+	}
 	t = a.Lasts(t)
 	return Sign{Means: string(a.ID), Coin: true, Good: !a.bad(), N: a.Strength(stacks), Turns: t.Turns, Until: t.Until}
 }
@@ -389,7 +392,7 @@ func (p part) steady(s signing, on holder) []Signs {
 	if add, ok := statSigns[p.adds]; ok {
 		lines = append(lines, add(s.strength))
 	}
-	if p.keepsUp != "" { // how much depends on the fight, so it isn't known yet
+	if p.keepsUp != "" && !s.auras[p.keepsUp].Hidden { // how much depends on the fight, so it isn't known yet
 		coin := s.auras[p.keepsUp].Sign(1, Term{})
 		coin.N, coin.On = 0, on
 		lines = append(lines, Signs{coin})
@@ -413,6 +416,9 @@ func (p part) atMoments(s signing) []Signs {
 
 // signs is what an aura does, spelled out. Sign is only its name.
 func (a Aura) signs(c *content, stacks int, on holder) []Signs {
+	if a.Hidden {
+		return nil
+	}
 	var lines []Signs
 	for _, p := range a.parts {
 		lines = append(lines, p.signs(c, min(stacks, a.MaxStacks), on)...)

@@ -141,6 +141,18 @@ func (r rowDeed) meaning(cat *Catalog, n int) string {
 	return fmt.Sprintf("%s: %s", a.named(n, r.term), a.explained(n, r.on, Term{Until: r.term.or(a.usual).Until}))
 }
 
+// shownAtLevel is the presentation subset of atLevel. Gameplay and the
+// opening setup still use the complete list, including hidden grants.
+func (cat *Catalog) shownAtLevel(all []rowDeed, level int) iter.Seq2[rowDeed, int] {
+	return func(yield func(rowDeed, int) bool) {
+		for r, n := range atLevel(all, level) {
+			if (r.aura == "" || !r.aura.Kind(cat).Hidden) && !yield(r, n) {
+				return
+			}
+		}
+	}
+}
+
 // atLevel skips zero entries in a Lua list for play, icons and descriptions.
 // Yield in declaration order so a fatal effect can stop the list immediately.
 func atLevel(all []rowDeed, level int) iter.Seq2[rowDeed, int] {

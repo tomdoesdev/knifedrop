@@ -3,7 +3,7 @@ import { choice, segments } from "./picker.js";
 import { make } from "./make.js";
 import { scaling } from "./metrics.js";
 import { waysHelp } from "./hints.js";
-import { amountWords, conditionWords, words } from "./rule-text.js";
+import { amountWords, conditionWords, hiddenMetric, words } from "./rule-text.js";
 
 const targeting = {
   selected: ["The target", "Follow the selected enemy, even after it moves."],
@@ -98,13 +98,13 @@ function discount(o, set, key, allowed) {
 
 // Describe non-default settings without inserting unevaluated placeholder
 // numbers. The game evaluates dynamic values when it resolves the action.
-export function actionWords(deed, text, arg, literal) {
+export function actionWords(deed, text, arg, literal, auras) {
   const o = settingsOf(deed) ?? {};
   const target = targeting[o.target]?.[0];
   const count = arg("number") ?? 1;
   const type = arg("damage_type");
   const repeats = arg("times");
-  const n = o.value ? amountWords({Value:o.value, Times:count, Divide:o.divide ?? 1, RoundUp:o.round_up, Add:o.add}) : count;
+  const n = o.value ? amountWords({Value:o.value, Times:count, Divide:o.divide ?? 1, RoundUp:o.round_up, Add:o.add}, auras) : count;
   if (deed.name === "delay") {
     const turns = o.turns ?? 1;
     text = "Delay " + (o.move ? "the " + o.move : "the move") + " by " + turns + (turns === 1 ? " turn." : " turns.");
@@ -126,7 +126,10 @@ export function actionWords(deed, text, arg, literal) {
     text = text.slice(0,-1) + " · " + scope + ".";
   }
   if (o.discount) text += " " + (filters[o.filter ?? ""] ?? "Cards") + " cost " + o.discount + " less " + (o.this_turn ? "this turn." : "while held.");
-  if (o.check) {
+  if (hiddenMetric(o.check, auras)) {
+    if (o.instead != null) text = text.slice(0,-1) + ", or " + o.instead + ".";
+    else text = "You may " + text[0].toLowerCase() + text.slice(1);
+  } else if (o.check) {
     const test = conditionWords(o.check, o.op, o.threshold);
     if (o.instead != null) text = text.slice(0,-1) + ", or " + o.instead + " if " + test + ".";
     else text = "If " + test + ", " + text[0].toLowerCase() + text.slice(1);

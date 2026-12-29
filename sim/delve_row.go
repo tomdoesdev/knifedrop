@@ -34,7 +34,9 @@ func (m *muster) arrive() {
 func (m *muster) start(rule, why string) {
 	if auras := ruled(m.d.Catalog, rule, 1, ""); auras != nil {
 		m.Yours = append(m.Yours, auras...)
-		m.because("%s. You %s", why, does(m.d.Catalog, auras, youHave))
+		if text := does(m.d.Catalog, auras, youHave); text != "" {
+			m.because("%s. You %s", why, text)
+		}
 	}
 }
 
@@ -67,7 +69,9 @@ func (s *side) bringTeam(cat *Catalog, team []EnemyID) {
 		n := r.n.At(s.card.Level)
 		if r.leader {
 			led = append(led, r.gives(n, theirLevel))
-			s.because("%s: one enemy is %s, because of its level", s.card.Name(cat), strings.ToLower(r.aura.Kind(cat).Name))
+			if a := r.aura.Kind(cat); !a.Hidden {
+				s.because("%s: one enemy is %s, because of its level", s.card.Name(cat), strings.ToLower(a.Name))
+			}
 			continue
 		}
 		s.give(cat, r.gives(n, theirLevel), "their level")
@@ -103,7 +107,9 @@ type side struct {
 func (s *side) give(cat *Catalog, a AuraStack, why string) {
 	if a.Aura != "" && a.Stacks > 0 {
 		s.auras = append(s.auras, a)
-		s.because("%s: %s, because of %s", s.card.Name(cat), a.Aura.stacked(cat, a.Stacks), why)
+		if !a.Aura.Kind(cat).Hidden {
+			s.because("%s: %s, because of %s", s.card.Name(cat), a.Aura.stacked(cat, a.Stacks), why)
+		}
 	}
 }
 

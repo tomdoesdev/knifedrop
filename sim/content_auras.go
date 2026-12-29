@@ -65,11 +65,52 @@ func (h hooks) canBeOnce() bool {
 	return h.reacts() && len(h.asks) == oneIf(h.asks[beforeBlow] != nil)
 }
 
+// An effect's saved wording can predate a visibility change. Omit it
+// when all the effect does is grant hidden auras. Read the flags before
+// assembling any owners so the order of aura declarations doesn't matter.
+// The builder still reads the original wording from the source.
+func (in *interpreter) hideGrantDescriptions(auras []*definition) {
+	hidden := map[AuraID]bool{}
+	for _, d := range auras {
+		if d.fields.RawGetString("hidden") == lua.LTrue {
+			hidden[AuraID(d.fields.RawGetString("id").String())] = true
+		}
+	}
+	if len(hidden) == 0 {
+		return
+	}
+	for i, e := range in.effects {
+		if e.onlyHiddenGrants(hidden) {
+			in.effects[i].text, in.effects[i].own = "", nil
+		}
+	}
+}
+
+// The builder can store a grant as a rule or as native actions. Keep
+// mixed actions and opaque Lua hooks intact for the author's own wording.
+func (e Effect) onlyHiddenGrants(hidden map[AuraID]bool) bool {
+	if e.rule != nil {
+		return hidden[e.rule.Aura]
+	}
+	if e.adds != "" || e.keepsUp != "" || e.rewords != nil || e.beforeApplied != nil || len(e.asks) > 0 {
+		return false
+	}
+	for when := range e.on {
+		deeds := e.does[when]
+		if len(deeds) == 0 || slices.ContainsFunc(deeds, func(d Deed) bool { return !hidden[d.Aura] }) {
+			return false
+		}
+	}
+	return len(e.on) > 0
+}
+
 func (in *interpreter) readAura(d *definition) Aura {
 	a := Aura{ID: AuraID(d.id), Role: readRole(d), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), usual: Term{d.number("lasts", 1), Until(d.text("ends"))},
-		more: stacking(d.text("more")), harms: d.flag("bad")}
+		more: stacking(d.text("more")), harms: d.flag("bad"), Hidden: d.flag("hidden")}
 	in.readParts(d, &a)
-	d.reject(a.parts == nil, "does nothing")
+	// Hidden is an explicit opt-in to state-only markers. Keep catching
+	// accidentally empty visible auras, which would have no tooltip.
+	d.reject(a.Marker() && !a.Hidden, "does nothing")
 	checkEndings(d, a)
 	a.Text = a.words(1, "")
 	return a
@@ -78,7 +119,7 @@ func (in *interpreter) readAura(d *definition) Aura {
 // passive registers an optional aura under its owner's ID. An owner
 // without any effects (e.g. a keyword-only fragment) needs no aura.
 func (in *interpreter) passive(d, effects *definition, name string) Aura {
-	a := Aura{ID: AuraID(d.id), Name: name, MaxStacks: 1, hidden: d.kind != "adventurer"}
+	a := Aura{ID: AuraID(d.id), Name: name, MaxStacks: 1, private: d.kind != "adventurer"}
 	in.readParts(effects, &a)
 	if a.parts == nil {
 		return a

@@ -57,11 +57,11 @@ func (c *content) checkBasis(key string) error {
 		return nil
 	}
 	a, found := c.auras[m.status]
-	return invalidIf(!found || a.hidden, "unknown or private status %q", m.status)
+	return invalidIf(!found || a.private, "unknown or private status %q", m.status)
 }
 
 func (c *content) checkMetrics(r Rule) error {
-	if a, ok := c.auras[r.Aura]; r.Aura != "" && (!ok || a.hidden) {
+	if a, ok := c.auras[r.Aura]; r.Aura != "" && (!ok || a.private) {
 		return fmt.Errorf("unknown or private aura %q", r.Aura)
 	}
 	keys := project(r.Conditions, func(cond RuleCondition) string { return cond.Value })

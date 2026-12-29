@@ -343,7 +343,7 @@ func damageBeside(f *Fight, _ Subject, m moment, _ Deed, percent int) {
 	n := m.size * percent / 100
 	for _, who := range m.near {
 		if i := f.enemyNumbered(who); i >= 0 && n > 0 {
-			f.blow(f.Enemies[i].At, Sum{{n, m.aura.Kind(f.Catalog).Name}}, Physical)
+			f.blow(f.Enemies[i].At, Sum{{n, m.aura.Kind(f.Catalog).label()}}, Physical)
 		}
 	}
 }

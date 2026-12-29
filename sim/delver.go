@@ -25,7 +25,12 @@ func newDelver(you *Person, d *Delve, seed uint64) *delver {
 	return &delver{Person: you, Delve: d, seed: seed, outcome: Ongoing}
 }
 
-func (v *delver) emit(e Event) { v.events = append(v.events, e) }
+// Lasting statuses can also arrive or expire between fights.
+func (v *delver) emit(e Event) {
+	if e.Aura == "" || !e.Aura.Kind(v.Catalog).Hidden {
+		v.events = append(v.events, e)
+	}
+}
 
 func (v *delver) count(kind EventKind) int {
 	return countWhere(v.events, func(e Event) bool { return e.Kind == kind })

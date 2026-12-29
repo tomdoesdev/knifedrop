@@ -63,11 +63,14 @@ export function lookForms({ ask, sentence }) {
     function draw() {
       const focus = document.activeElement?.closest?.("[data-part]")?.dataset.part;
       const changed = drafts.has(keyOf(kind, id));
+      const stale = changed && !same(tidy(savedLook(kind,id)), tidy(drafts.get(keyOf(kind,id)).was));
+      document.getElementById("actions").dispatchEvent(new Event("document-change"));
       inside.replaceChildren(
         ...(kind === "card" ? movements(now(), usual, change) : []),
         make("div", { class: "parameters" }, ...parts[kind].map((part) => effect(part, now(), usual, change))),
+        stale ? make("p",{class:"problem"},"This look changed on disk. Your changes are kept separately. Undo to load the current look.") : "",
         changed ? make("div", { class: "row" },
-          make("button", { type: "button", class: "main", "data-part": "save", onclick: save }, "Save how it looks"),
+          make("button", { type: "button", class: "main", disabled:stale, "data-part": "save", onclick: save }, "Save how it looks"),
           make("button", { type: "button", onclick: () => { drafts.delete(keyOf(kind, id)); message = ""; draw(); } }, "Undo")) : "",
         message);
       if (focus) inside.querySelector(`[data-part="${focus}"] button, button[data-part="${focus}"]`)?.focus();
@@ -178,14 +181,13 @@ export function lookForms({ ask, sentence }) {
 
   const usualFor = (shape) => (page ? page.usual[{ attack: "attack", defend: "defend" }[shape] ?? "other"] : "");
 
-  // keep and bringBack are for your unsaved work. A look only comes back if it's still the same in its file.
+  // Retain the original style for conflict checks, even if the saved look changed.
   const keep = () => [...drafts];
   function bringBack(kept) {
     for (const [key, draft] of kept ?? []) {
-      const [kind, id] = key.split(" ");
-      if (page && same(tidy(savedLook(kind, id)), tidy(draft.was))) drafts.set(key, draft);
+      drafts.set(key, draft);
     }
   }
 
-  return { load, section, usualFor, keep, bringBack };
+  return { load, section, usualFor, keep, bringBack, changed: (kind,id) => drafts.has(keyOf(kind,id)) };
 }

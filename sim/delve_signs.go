@@ -25,7 +25,7 @@ func (c *DelveCard) Signs(cat *Catalog) []Signs {
 // showsOf is a line for each thing that happens at a level.
 func showsOf(cat *Catalog, all []rowDeed, level int) []Signs {
 	var lines []Signs
-	for r, n := range atLevel(all, level) {
+	for r, n := range cat.shownAtLevel(all, level) {
 		lines = append(lines, r.show(cat, n))
 	}
 	return lines
