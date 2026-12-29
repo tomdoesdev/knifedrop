@@ -43,6 +43,10 @@ run = "go run ./cmd/cards"
 description = "The same, but in your browser. Tests use this"
 run = "go run -tags server ./cmd/cards"
 
+[tasks.cards-editor]
+description = "Rebuild Studio's bundled Lua editor and license notices with Bun"
+run = "cd tools/lua-editor && bun install --frozen-lockfile --ignore-scripts && bun build.js"
+
 [tasks.cards-ui]
 description = "Test the card builder in a temporary project with Bun and Chrome (set CHROME for a custom executable)"
 run = "bun tools/cards-ui.js"

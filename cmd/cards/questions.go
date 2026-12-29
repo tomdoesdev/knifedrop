@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 
 	"knifedrop/budget"
@@ -13,6 +14,7 @@ type question struct {
 	Rank              int
 	StartAura, Holder string
 	Workshop          workshopRequest
+	Lua               luaSource
 	Look              lookChange  `json:"look"`
 	Shown             string      `json:"shown"` // who shows you a movement
 	Do                string      `json:"do"`
@@ -27,6 +29,7 @@ type question struct {
 
 type answer struct {
 	Error  string `json:"error,omitempty"`
+	Moved  bool   `json:"moved,omitempty"`
 	Lost   bool   `json:"lost,omitempty"` // it doesn't know where the project is
 	Result any    `json:"result,omitempty"`
 }
@@ -34,13 +37,15 @@ type answer struct {
 func (b *builder) answer(q question) answer {
 	result, err := b.do(q)
 	if err != nil {
-		return answer{Error: err.Error()}
+		return answer{Error: err.Error(), Moved: errors.Is(err, errMoved)}
 	}
 	return answer{Result: result}
 }
 
 func (b *builder) do(q question) (any, error) {
 	switch q.Do {
+	case "open lua", "check lua", "save lua":
+		return b.editLua(q.Do, q.Lua)
 	case "effects", "try effect", "save effect":
 		return b.workshop(q)
 	case "sample", "sample new":

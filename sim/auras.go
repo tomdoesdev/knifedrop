@@ -108,6 +108,7 @@ type Effect struct {
 	ID   EffectID
 	Name string
 
+	where     string // Lua registration site, including effects created by helper functions
 	text      string // with {n} for how strong it is
 	adds      Stat
 	onceATurn bool           // what it does at a moment, it only does the first time each turn

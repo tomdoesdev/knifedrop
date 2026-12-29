@@ -10,7 +10,10 @@ import { join } from "node:path";
 // The builder only lists the game's own cards, and those change all the time. Add a test card to
 // the disposable copy, so that changing a real card can't break these checks. The game refuses
 // a debug_ ID in this folder, so it can't have one.
-const testCard = `card {
+const testCard = `-- An author’s notes should stay here.
+local times = 2
+
+card {
   id = "test_slip", class = "pugilist", name = "Test slip", cost = 1,
   description = "Swap the target with the front enemy. Gain Protection {protection}.",
   on_use = { step_past(), gain("protection", 2, 1) },
@@ -59,6 +62,13 @@ try {
     if (await fetch(url).then(r => r.ok, () => false)) break;
     await Bun.sleep(50);
   }
+  // The desktop build serves exactly these assets from Go. No editor
+  // script, stylesheet or font may depend on a public CDN.
+  page.on("request", req => {
+    if (!["script", "stylesheet", "font"].includes(req.resourceType())) return;
+    const location = new URL(req.url());
+    if (location.protocol !== "data:" && location.origin !== url) errors.push(location.origin);
+  });
   await page.goto(url);
   try { await exercise(page); } catch (error) { console.error((await page.locator("body").innerText()).slice(0,1100)); throw error; }
   assert.deepEqual(errors, []);
@@ -171,6 +181,7 @@ async function exercise(page) {
     await page.screenshot({path:join(process.env.SHOTS,"editor.png")});
     await page.setViewportSize({width:1280,height:800});
   }
+  await checkLua(page,{jump,field,savedWork});
   await checkPlaceholders(page,{jump,button,pick,field,fresh,savedWork});
   await checkNewClass(page,{jump,button,pick,field,fresh,savedWork});
   await checkAuraEffects(page,{jump,button,pick,field,fresh,checked,savedWork});
@@ -1718,4 +1729,141 @@ async function checkAbilities(page,{tab,button,field,fresh,jump,pick,checked,sav
   await button("Remove ability").waitFor({state:"detached"});
   assert.doesNotMatch(await readFile(join(dir,"assets/content/editor_abilities.lua"),"utf8"),/second_wind/);
   await page.setViewportSize({width:1280,height:800});
+}
+
+// Drive the real editor in the temporary checkout. A valid preview is
+// still only a draft, and a later disk change must invalidate that preview.
+async function checkLua(page, {jump,field,savedWork}) {
+  const $ = selector => page.locator(selector);
+  const file = "assets/content/cards/test_slip.lua", debug = "scenarios/content/test_tags.lua";
+  const read = name => readFile(join(dir,name),"utf8");
+  const editor = $("#lua-code .cm-content"), menu = $("#lua-file");
+  const open = async () => {
+    await $("#form .edit-lua").first().click();
+    await editor.waitFor();
+  };
+  const replace = async text => {
+    await editor.focus();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.insertText(text);
+    await $("#lua-dirty").waitFor();
+  };
+  const validate = async () => {
+    await $("#lua-check").click();
+    await $("#lua-message").filter({hasText:/^Valid\./}).or($("#lua-message.problem")).waitFor();
+    assert.ok(await $("#lua-save").isEnabled(),await $("#lua-message").innerText());
+  };
+  const save = async () => {
+    await $("#lua-save").click();
+    await agree(page);
+  };
+  const close = async () => {
+    await $("#lua-close").click();
+    await $("#lua-dialog").waitFor({state:"hidden"});
+  };
+  await jump("Test slip");
+  await open();
+  assert.equal(await menu.inputValue(), file);
+  await page.setViewportSize({width:700,height:480});
+  assert.ok(await $("#lua-dialog").evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+  if (process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS,"lua-small.png")});
+  await page.setViewportSize({width:1280,height:800});
+  await $("#lua-position").filter({hasText:"Ln 4 "}).waitFor();
+  await editor.focus();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  assert.equal(await editor.evaluate(el=>el===document.activeElement),false);
+  await $("#lua-find").click();
+  await $(".cm-search input[name=search]").fill("times");
+  await page.keyboard.press("Escape");
+  await editor.waitFor();
+  await replace("local value = }");
+  await page.keyboard.press("ControlOrMeta+s");
+  await $("#lua-message button").click();
+  assert.ok(await $("#lua-save").isDisabled());
+  assert.equal(await read(file), testCard);
+  await $("#lua-undo").click();
+  await $("#lua-dirty").waitFor({state:"hidden"});
+  await $("#lua-redo").click();
+  await $("#lua-dirty").waitFor();
+  await $("#lua-reset").click();
+  await agree(page);
+  await $("#lua-dirty").waitFor({state:"hidden"});
+  const changed = testCard.replace("Test slip","Lua slip");
+  await replace(changed);
+  await validate();
+  await $("#lua-diff").getByText(/Lua slip/).waitFor();
+  assert.equal(await read(file), testCard);
+  if (process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS,"lua.png")});
+  await savedWork(work => work.lua?.Text === changed);
+  await page.reload();
+  await editor.waitFor();
+  assert.ok(await $("#lua-save").isDisabled());
+  await menu.selectOption(debug);
+  await cancel(page);
+  assert.equal(await menu.inputValue(),file);
+  await validate();
+  await save();
+  await $("#lua-dialog").waitFor({state:"hidden"});
+  assert.equal(await read(file),changed);
+  assert.equal(await field("Name").inputValue(),"Lua slip");
+  await open();
+  assert.match(await editor.innerText(), /Lua slip/);
+  await replace(testCard);
+  await validate();
+  await writeFile(join(dir,file),changed+"-- outside\n");
+  await save();
+  await $("#lua-message").filter({hasText:"changed on disk"}).waitFor();
+  assert.match(await editor.innerText(), /Test slip/);
+  assert.match(await $("#lua-diff").innerText(), /outside/);
+  assert.equal(await read(file),changed+"-- outside\n");
+  // Restore the original dependency. A reload keeps the pending edit
+  // when there is no longer a conflict with the opened file.
+  await writeFile(join(dir,file),changed);
+  await $("#lua-reload").click();
+  await validate();
+  await save();
+  await $("#lua-dialog").waitFor({state:"hidden"});
+  assert.equal(await read(file),testCard);
+
+  // Editing a Lua-only debug effect must leave a game form draft intact.
+  await field("Name").fill("Still typing");
+  await jump("Briar mantle");
+  const before = await read(debug);
+  await open();
+  assert.equal(await menu.inputValue(),debug);
+  assert.equal(await $("#lua-space").innerText(),"Debug");
+  await $("#lua-notice").waitFor();
+  await editor.focus();
+  await page.keyboard.insertText("-- saved from Studio\n");
+  await validate();
+  await save();
+  await $("#lua-dialog").waitFor({state:"hidden"});
+  assert.equal(await read(debug),"-- saved from Studio\n"+before);
+  await open();
+  await $("#lua-position").filter({hasText:"Ln 2 "}).waitFor();
+  await close();
+  await jump("Still typing");
+  assert.equal(await field("Name").inputValue(),"Still typing");
+  await field("Name").fill("Test slip");
+  await $("#browse").click();
+  await $("#open-lua").click();
+  await editor.waitFor();
+  await menu.selectOption(debug);
+  await $("#lua-space").filter({hasText:"Debug"}).waitFor();
+  await close();
+
+  // A broken game file on disk prevents ordinary forms from starting.
+  // Fix the file through the same source editor without loading a catalog.
+  await savedWork(work => !work.lua && !work.drafts.length);
+  await writeFile(join(dir,file), "local incomplete = }");
+  await page.reload();
+  await $("#form").getByRole("button", { name:"Edit Lua" }).click();
+  await editor.waitFor();
+  assert.equal(await menu.inputValue(),file);
+  await replace(testCard);
+  await validate();
+  await save();
+  await $("#browse").waitFor();
+  assert.equal(await read(file),testCard);
 }

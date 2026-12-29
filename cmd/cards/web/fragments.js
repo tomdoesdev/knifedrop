@@ -19,7 +19,7 @@ const fits = [
   ["storm", "Cards that you call down", "Strikes and cards you place in the line."],
 ];
 
-export function fragmentForms({ looks, state, saved, change, button, textBox, sentence, forms, openPrices }) {
+export function fragmentForms({ editLua, looks, state, saved, change, button, textBox, sentence, forms, openPrices }) {
   // Unsaved fragments have temporary row IDs such as "new 1". Scope
   // expanded rows to their class so another draft can reuse those IDs.
   const expanded = new Map();
@@ -50,7 +50,7 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
   function locked(one) {
     return make("div", { class: "fragment" }, make("b", {}, one.name), make("span", { class: "quiet small" }, ` ${fitsWords(one.fits)}`), make("p", { class: "says" }, sentence(one.says)), worth(one),
       make("details", {}, make("summary", {}, "How it looks"), looks.section("aura", one.id)),
-      make("p", { class: "quiet small" }, `To change this one, edit assets/content/${one.file}. Some of it is written as code.`));
+      make("p", { class: "quiet small" }, `assets/content/${one.file} `, editLua(one, "game", "Edit fragment in Lua")));
   }
 
   function start() {

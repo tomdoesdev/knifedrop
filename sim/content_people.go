@@ -53,7 +53,7 @@ func (in *interpreter) readAbility(d *definition, id string) ability {
 	d.need("name")
 	var c CardKind
 	in.readQuickUse(d, &c)
-	info := AbilityInfo{ID: id, Name: d.text("name"), Charges: cmp.Or(d.number("charges", 1), 1), Targeted: c.Targeted}
+	info := AbilityInfo{Where: d.where, ID: id, Name: d.text("name"), Charges: cmp.Or(d.number("charges", 1), 1), Targeted: c.Targeted}
 	d.reject(info.Charges > 99, "an ability can have at most 99 charges")
 	if c.Text != "" {
 		info.Text = capital(c.Text)

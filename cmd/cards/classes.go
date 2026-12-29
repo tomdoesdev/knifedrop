@@ -22,6 +22,7 @@ type class struct {
 	Draft     classDraft   `json:"draft"`
 	Fragments []fragment   `json:"fragments"`
 	File      string       `json:"file"`
+	Lua       string       `json:"lua"`              // just the class block, without its fragments
 	Always    string       `json:"always"`           // what's always true of you, in the game's words
 	Locked    string       `json:"locked,omitempty"` // why the form can't change that
 	Cards     []sim.CardID `json:"cards"`            // the ones it could offer you
@@ -83,7 +84,7 @@ func classes(files fs.FS, cat *sim.Catalog) ([]class, error) {
 func (b block) class(cat *sim.Catalog, c sim.Class) class {
 	one := class{
 		Draft:     classDraft{ID: string(c.ID), Name: c.Name, Text: c.Text, Always: []strength{}, Fragments: []fragmentDraft{}, Gone: []string{}},
-		Fragments: []fragment{}, File: b.file, Always: c.Always, Cards: append([]sim.CardID{}, c.ID.Cards(cat)...), Elites: elitesOf(cat, c.ID), Was: b.text,
+		Fragments: []fragment{}, File: b.file, Lua: b.text, Always: c.Always, Cards: append([]sim.CardID{}, c.ID.Cards(cat)...), Elites: elitesOf(cat, c.ID), Was: b.text,
 	}
 	always, err := b.always()
 	if err != nil {

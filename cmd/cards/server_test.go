@@ -37,6 +37,7 @@ func send(s *server, method, address, body string) *httptest.ResponseRecorder {
 func TestAddresses(t *testing.T) {
 	s := serve(t)
 	for address, want := range map[string]int{
+		"/lua.js": 200, "/lua.css": 200, "/codemirror.js": 200, "/codemirror-LICENSE.txt": 200,
 		"/": 200, "/page.js": 200, "/look.json": 200, "/pictures/cards/test_drawn": 200, "/pictures/coins/test_drawn": 200,
 		"/people/skeleton/07-head.png": 200, "/people/skeleton/puppet.json": 404, "/people/..%2f../07-head.png": 404,
 		"/pictures/symbols/nobody": 404, "/pictures/other/test_drawn": 404, "/pictures/cards/..%2f..%2f..%2fgo": 400, "/ask": 404,

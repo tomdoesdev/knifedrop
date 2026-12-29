@@ -30,9 +30,17 @@ func beginLua(dir, scope string) (e luaEdit, err error) {
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
 	e.dir, e.scope = dir, scope
-	e.before, e.revision, err = snapshotLua(root, scope)
-	e.files = maps.Clone(e.before)
+	err = e.read(root)
 	return e, err
+}
+
+// Keep the original file pointers for diff and rollback. Edits replace
+// map entries, so a shallow copy is enough.
+func (e *luaEdit) read(root *os.Root) error {
+	var err error
+	e.before, e.revision, err = snapshotLua(root, e.scope)
+	e.files = maps.Clone(e.before)
+	return err
 }
 
 // Snapshot every Lua file so validation, the diff and the write all refer to
@@ -44,10 +52,7 @@ func snapshotLua(root *os.Root, scope string) (fstest.MapFS, string, error) {
 		if err != nil || e.IsDir() || path.Ext(name) != ".lua" {
 			return err
 		}
-		if e.Type()&fs.ModeSymlink != 0 {
-			return fmt.Errorf("cannot edit through the link %s", name)
-		}
-		b, err := root.ReadFile(name)
+		b, err := readRegularLua(root, name, e)
 		if err != nil {
 			return err
 		}
@@ -57,6 +62,17 @@ func snapshotLua(root *os.Root, scope string) (fstest.MapFS, string, error) {
 		return nil
 	})
 	return files, fmt.Sprintf("%x", hash.Sum(nil)), err
+}
+
+// A link could redirect a save and reading a pipe could block Studio.
+func readRegularLua(root *os.Root, name string, e fs.DirEntry) ([]byte, error) {
+	if e.Type()&fs.ModeSymlink != 0 {
+		return nil, fmt.Errorf("cannot edit through the link %s", name)
+	}
+	if !e.Type().IsRegular() {
+		return nil, fmt.Errorf("cannot edit special file %s", name)
+	}
+	return root.ReadFile(name)
 }
 
 // Open serves the staged subtree, while allowing look.Load to read the
@@ -99,12 +115,25 @@ func (b *builder) commit(e luaEdit) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
+	return b.commitAt(root, e)
+}
+
+// Verify against the same open directory used for the write. Full-file
+// edits also verify the other catalog that participated in validation.
+func (e luaEdit) verify(root *os.Root) error {
 	_, now, err := snapshotLua(root, e.scope)
 	if err != nil {
 		return err
 	}
 	if now != e.revision {
 		return errMoved
+	}
+	return nil
+}
+
+func (b *builder) commitAt(root *os.Root, e luaEdit) error {
+	if err := e.verify(root); err != nil {
+		return err
 	}
 	if err := e.writeChanges(root); err != nil {
 		return err

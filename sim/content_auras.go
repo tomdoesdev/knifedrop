@@ -33,7 +33,7 @@ func (d *definition) matchingAura() *definition {
 // readEffect reads one thing an aura can do. Its numbers come from the aura.
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
-	e := Effect{debug: d.debug, consumesOwnStacks: d.flag("consumes_own_stacks"), definitionTags: d.readTags(), ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
+	e := Effect{where: d.where, debug: d.debug, consumesOwnStacks: d.flag("consumes_own_stacks"), definitionTags: d.readTags(), ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
 		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), lightsUp: in.yesOrNo(d, "lights_up"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d),
 		keepsUp: AuraID(d.text("keeps_up")), howMuch: in.howMuch(d, "how_much"), rewords: readRewordings(d)}
 	d.reject(d.has("adds") && !slices.Contains(stats, e.adds), "there's nothing called %q to add to", e.adds)

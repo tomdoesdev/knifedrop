@@ -22,9 +22,9 @@ type wordLibrary struct {
 }
 
 type wordEntry struct {
-	Word   sim.Placeholder
-	Was    string
-	Locked bool
+	Word      sim.Placeholder
+	Was, File string
+	Locked    bool
 }
 
 type wordChange struct {
@@ -40,7 +40,7 @@ func (b *builder) wordLibrary(files fs.FS, cat *sim.Catalog) (wordLibrary, error
 	blocks, err := findBlocks(files, "placeholder")
 	for _, p := range cat.Placeholders() {
 		block := blocks[p.ID]
-		lib.Entries = append(lib.Entries, wordEntry{p, block.text, block.file != wordFile || wordLua(p) != block.text})
+		lib.Entries = append(lib.Entries, wordEntry{p, block.text, block.file, block.file != wordFile || wordLua(p) != block.text})
 	}
 	return lib, err
 }

@@ -117,7 +117,7 @@ const fixture = () => ({ Health: 50, TargetHealth: 100, Exertion: 0, Enemy: "deb
   Hand: ["debug_tap", "debug_tap", "debug_tap", "debug_volley", "debug_pause"], Steps: [] });
 const noOwner = () => ({ Kind: "", ID: "", Strength: 1 });
 
-export function effectTab({ looks, state, ask, difference, hasDraft, savedEffect, openEffect, copyEffect, reuseEffect, discardEffect, reload, termChoices }) {
+export function effectTab({ editLua, looks, state, ask, difference, hasDraft, savedEffect, openEffect, copyEffect, reuseEffect, discardEffect, reload, termChoices }) {
   let space = "debug", shelf, original, draft, owner = noOwner(), trial = fixture(), dirty = false;
   let status = {}, baseline, undo, pending, templateKey = "";
   const queue = previewQueue();
@@ -612,7 +612,8 @@ export function effectTab({ looks, state, ask, difference, hasDraft, savedEffect
   function draw() {
     const r = draft.Rule;
     const head = el("div", { class: "row" }, el("h2", {}, original ? original.Name : draft.Status ? "New aura" : isAbility() ? "New ability" : "New effect"),
-      el("span", { class: "badge" }, space === "debug" ? "Debug only" : "Game content"));
+      el("span", { class: "badge" }, space === "debug" ? "Debug only" : "Game content"),
+      original && editLua({file:original.File, lua:original.Lua, where:original.Where}, space));
     if (original?.Locked) {
       actionBar();
       repaint($("form"), head, el("p", { class: "rule-summary" }, original.Text.replaceAll("{n}", "1") || "Custom effect"),

@@ -111,6 +111,10 @@ The [command registry](../sim/command.go) checks the recording fields and passes
 
 [`sim.Compile`](../sim/content.go) returns a catalog with its own Lua definitions and interpreter pool. A run uses the same catalog for its board, fights, predictions and UI. Pass it to the session when starting, replaying or resuming a run. Independent runs can share read-only definitions. Public lookups return detached descriptions, signs, gear and encounter lists. The resolver borrows the catalog’s internal definitions.
 
+Studio’s [Lua editor](../cmd/cards/web/lua.js) opens an existing file from a [server snapshot](../cmd/cards/lua_source.go). The server checks both content directories and uses the game's sandbox. Only a save request enters the write transaction. The visual forms keep their own restricted serializers and draft revisions.
+
+CodeMirror 6 and its Lua mode ship as a local module with [license notices](../cmd/cards/web/codemirror-LICENSE.txt). Go embeds both alongside the page for the browser and Wails. A normal build needs no JavaScript tools or downloads for the editor. To update it, edit the [CodeMirror integration](../tools/lua-editor/editor.js) or the pinned dependencies in `tools/lua-editor`. For dependency changes, regenerate `bun.lock` there with `bun install --ignore-scripts`. Run `mise run cards-editor` from the project root with Bun 1.4.2. Keep the generated module and license file together. Run `mise run cards-ui` to verify editing, recovery and saving in a temporary project.
+
 The [builder](../cmd/cards/builder.go) stages Lua changes in a [shared transaction](../cmd/cards/transaction.go). It validates the draft, rechecks the original files just before writing and restores earlier files if a later write fails. It compiles each draft separately and uses that catalog for previews, pricing and trials. Two drafts can give the same card or Aura different effects without changing a game in progress. Saves keep IDs and the program revision. [Resuming](../sim/save.go) resolves those IDs against the supplied catalog before replaying any commands.
 
 ## What the player knows

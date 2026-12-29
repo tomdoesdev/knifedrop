@@ -2,6 +2,8 @@
 
 Everything a card, item, fragment, enemy, or board card can do, to look up while you write one. [Content in Lua](../../docs/content.md) links to the readers for each field.
 
+Run `mise run cards` and choose [**Edit Lua**](../../docs/content.md#edit-lua-in-studio) on a saved definition or **Lua files** in the top bar. Choose **Validate** to check and review an edit before saving.
+
 - [Which kind do I need?](#which-kind-do-i-need)
 - [Things that happen in a fight](#things-that-happen-in-a-fight): damage, block, moving enemies, cards
 - [Keywords](#keywords): Retain, Expend, and the rest
