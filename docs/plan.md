@@ -25,6 +25,7 @@ Check whether they choose different paths, cards and equipment. Watch how often 
 
 ## Decisions to revisit [Open]
 
+- **[Fight toughness](board.md#how-tough-a-fight-is-example).** Do small fights matter now, without dragging on? Does the Keeper feel hard but fair? The auto-player wins fewer runs than before.
 - **Elites.** How many should there be? It’s [1 number for each level](dungeon.md#what-every-map-promises), so try a few. With too many, they feel normal.
 - **Deck size.** Do players turn cards down? If they take one every time, they rarely see the card they changed.
 - **Memories.** Do they run out before players have bought everything they want? The auto-player finishes with about 40.

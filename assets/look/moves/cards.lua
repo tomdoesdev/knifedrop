@@ -28,6 +28,23 @@ card { id = "hunker", moves = { "brace" }, self = "dust_low" }
 
 -- Shaman
 
+card { id = "claw", moves = { "strike" }, target = "blade" }
+card { id = "thick_hide", moves = { "brace" } }
+card { id = "keen_eye", moves = { "call" } }
+card { id = "rend", moves = { "smash" }, target = "blade" }
+card { id = "snap", moves = { "jab" }, target = "blade" }
+card { id = "maul", moves = { "smash" }, target = "crush" }
+card { id = "shelter", moves = { "tackle" } }
+card { id = "swoop", moves = { "thrust" }, target = "gust" }
+card { id = "stand_together", moves = { "tackle" }, target = "crush" }
+card { id = "wild_hunt", moves = { "call" }, target = "blade" }
+card { id = "bears_grip", moves = { "call" }, target = "dark" }
+card { id = "wolf_at_the_door", moves = { "call" }, target = "dark" }
+card { id = "hawks_shadow", moves = { "call" }, target = "dark" }
+card { id = "call_back", moves = { "grab" } }
+
+-- Storms
+
 card { id = "lightning", moves = { "call" }, target = "lightning" }
 card { id = "totem", moves = { "plant" }, target = "shock" }
 card { id = "rain", moves = { "call" }, target = "rain" }

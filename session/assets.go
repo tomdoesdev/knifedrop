@@ -2,10 +2,13 @@ package session
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"knifedrop/sim"
 )
@@ -49,17 +52,65 @@ const debugContent = "scenarios/content"
 // LoadContentFor is for carrying on from a file, or from nothing. Only a file that needs debug
 // cards gets them, so a run that someone's playing never has any.
 func LoadContentFor(name string) (*sim.Catalog, error) {
-	if name == "" {
-		return LoadContent()
-	}
-	text, err := os.ReadFile(name)
+	debug, err := needsDebug(name)
 	if err != nil {
 		return nil, err
 	}
-	if bytes.Contains(text, []byte(`"debug_`)) {
+	if debug {
 		return LoadDebugContent()
 	}
 	return LoadContent()
+}
+
+// LookFor is every picture and movement, for carrying on from a file, or from nothing. Debug cards
+// have a few pictures of their own, which don't ship with the game either.
+func LookFor(name string) (fs.FS, error) {
+	files, err := Assets("look")
+	if err != nil {
+		return nil, err
+	}
+	debug, err := needsDebug(name)
+	if err != nil || !debug {
+		return files, err
+	}
+	return withExtra{files, os.DirFS(debugLook)}, nil
+}
+
+const debugLook = "scenarios/look"
+
+// withExtra is some files, and a few more that aren't in the same folder.
+type withExtra struct {
+	fs.FS
+	extra fs.FS
+}
+
+func (w withExtra) Open(name string) (fs.File, error) {
+	f, err := w.FS.Open(name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return w.extra.Open(name)
+	}
+	return f, err
+}
+
+// ReadDir is what's in a folder in either place.
+func (w withExtra) ReadDir(name string) ([]fs.DirEntry, error) {
+	all, err := fs.ReadDir(w.FS, name)
+	more, extraErr := fs.ReadDir(w.extra, name)
+	if err != nil && extraErr != nil {
+		return nil, err
+	}
+	all = append(all, more...)
+	slices.SortFunc(all, func(a, b fs.DirEntry) int { return strings.Compare(a.Name(), b.Name()) })
+	return all, nil
+}
+
+// needsDebug is whether a file uses anything that only tests and scenarios do.
+func needsDebug(name string) (bool, error) {
+	if name == "" {
+		return false, nil
+	}
+	text, err := os.ReadFile(name)
+	return bytes.Contains(text, []byte(`"debug_`)), err
 }
 
 func load(debug ...fs.FS) (*sim.Catalog, error) {

@@ -115,6 +115,9 @@ func (f *Fight) useUp(card Card, c playInput, target Subject) {
 	if f.kind(card).attack() {
 		f.attacked() // charge footwork only once, even for a repeated sweep
 	}
+	for i := range f.grants {
+		f.grants[i].fresh = false
+	}
 	if do := card.kind(f.Catalog).onPlay; do != nil {
 		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 	}
@@ -204,6 +207,18 @@ func (f *Fight) repeatSource(card Card) string {
 		return answers.names()
 	}
 	return ""
+}
+
+// Ready is whether you have what a card asks for, so it would do more if you played it now. Only
+// an effect of its own can tell, by answering lights_up.
+func (f *Fight) Ready(card Card) bool {
+	return slices.ContainsFunc(card.whileUsed(f.Catalog, card.ID), func(id AuraID) bool {
+		a := id.Kind(f.Catalog)
+		return slices.ContainsFunc(a.parts, func(p part) bool {
+			m := reaction{aura: &a, part: &p}.told(moment{candidate: card, stacks: 1})
+			return p.lightsUp != nil && p.lightsUp(f, You, m)
+		})
+	})
 }
 
 // playFromHand scopes choices and damage bonuses to the play. Its temporary

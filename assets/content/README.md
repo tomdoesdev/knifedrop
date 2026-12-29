@@ -165,6 +165,8 @@ Put these in an `effect`, at one of [its moments](#when-things-happen).
 | Anything done to your target | `on_strike`, `on_turn` | What a strike or totem does to its target |
 | Anything from the lists above | `in_range` | What else happens to someone in the card's `range` |
 
+To limit where a card can be aimed at all, add `only_ranks = { 1, 2 }`, and say `{only_ranks}` in its description.
+
 ### On an enemy's move
 
 An attack's own damage goes in `damage = 5`. These are for what comes with it.
@@ -334,11 +336,13 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 | You, after using an ability or an item | `on_ability`, `on_item` |
 | You, after an enemy resolves a move | `on_enemy_move` |
 | You, after actual health loss, including conditions | `on_health_loss` (you), `on_enemy_loss` (an enemy) |
-| An enemy | `on_hurting`, `on_miss`, `on_death` |
+| An enemy | `on_hurting`, `on_miss`, `on_swing` (its attack is over, whatever happened), `on_death` |
 
-`size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, `on_guarded`, `on_wait`, `on_enemy_move`, `on_health_loss` and `on_enemy_loss`. [Moments](../../docs/content.md#moments) says what it is for each.
+`size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, `on_swing`, `on_guarded`, `on_wait`, `on_enemy_move`, `on_health_loss` and `on_enemy_loss`. [Moments](../../docs/content.md#moments) says what it is for each.
 
 `once_a_turn = true` makes it happen only the first time each turn. `only_if` is a script that says whether it happens at all.
+
+`lights_up` is a script that says whether a card stands out in your hand. Use it in an effect that a card has in `while_used`, when the card asks for something you might not have. It’s asked before you play the card, so it can’t look at a target. It never changes what the card does.
 
 ### Stop something
 
@@ -346,7 +350,7 @@ A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `befor
 
 ### Change a number
 
-**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `breath_gained`, `breath_lost`, `max_health_lost`.
+**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_lost`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `breath_gained`, `breath_lost`, `max_health_lost`, `max_health_gained`. The last two are percentages. Only an enemy can gain health this way.
 
 **Answer a question** with a nonnegative whole number or a formula. Use `n` for strength times stacks, `size` for the event amount, `attacks` for attacks already played this turn and `exertion` for the current bar. A division rounds down where you write it. Use a positive whole number for its divisor.
 
@@ -419,7 +423,8 @@ Every script can use these.
 |---|---|
 | `me.health`, `me.max_health`, `me.in_front`, `me.last` | Only when `me` is an enemy. `last` is the name of its last step |
 | `aura.amount`, `aura.stacks`, `aura.size` | The strength for every stack, how many stacks, and how big the moment was |
-| `aura.in_front`, `aura.moved`, `aura.behind` | About the enemy: in the front two ranks, moved this turn, and the rank behind them as a target, or `nil` |
+| `aura.target`, `aura.behind` | The enemy it’s about, and the rank behind them. Use either as a target. Each can be `nil`, such as when they’ve just died, so check first |
+| `aura.in_front`, `aura.moved` | Whether the enemy is in the front two ranks, and whether they moved this turn |
 | `aura.from`, `aura.why` | Who's giving it, for `before_applied`, and why it's ending, when it's being removed |
 | `aura.health`, `aura.max_health`, `aura.slow` | About an attack, for `before_attack` |
 | `aura.is_attack` | Whether the card is an attack, for `before_cost` |

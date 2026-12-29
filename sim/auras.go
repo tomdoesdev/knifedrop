@@ -106,13 +106,14 @@ type Effect struct {
 
 	text      string // with {n} for how strong it is
 	adds      Stat
-	onceATurn bool       // what it does at a moment, it only does the first time each turn
-	after     []EffectID // the ones it has to come after
-	order     int        // effects happen in this order, which putInOrder works out
-	harms     bool       // it's bad for whoever has it
-	only      holder     // whose it does anything for, or nothing if it's the same for anyone
-	own       ownSigns   // what it does in signs, if they can't be worked out
-	keepsUp   AuraID     // another aura that you have because of it. keeping.go explains it
+	onceATurn bool           // what it does at a moment, it only does the first time each turn
+	lightsUp  question[bool] // whether a card that has it stands out in your hand now
+	after     []EffectID     // the ones it has to come after
+	order     int            // effects happen in this order, which putInOrder works out
+	harms     bool           // it's bad for whoever has it
+	only      holder         // whose it does anything for, or nothing if it's the same for anyone
+	own       ownSigns       // what it does in signs, if they can't be worked out
+	keepsUp   AuraID         // another aura that you have because of it. keeping.go explains it
 	howMuch   question[int]
 	rewords   []rewording // what it does to the keywords on your cards
 	hooks
@@ -123,6 +124,7 @@ type Stat string
 
 const (
 	DamageDealt Stat = "damage_dealt"
+	DamageLost  Stat = "damage_lost" // the opposite
 	DamageTaken Stat = "damage_taken"
 
 	DamageStopped  Stat = "damage_stopped"  // from each hit
@@ -131,13 +133,15 @@ const (
 	ExtraTurns Stat = "extra_turns" // extra time for a slow attack, without delay debt
 	FewerTurns Stat = "fewer_turns" // the opposite
 
+	MaxHealthLost   Stat = "max_health_lost"   // a percentage
+	MaxHealthGained Stat = "max_health_gained" // the same, and only an enemy's
+
 	// These are only yours, and not an enemy's.
-	BreathLost    Stat = "breath_lost"
-	BreathGained  Stat = "breath_gained"
-	MaxHealthLost Stat = "max_health_lost" // a percentage
+	BreathLost   Stat = "breath_lost"
+	BreathGained Stat = "breath_gained"
 )
 
-var stats = []Stat{DamageDealt, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, ExtraTurns, BreathLost, MaxHealthLost}
+var stats = []Stat{DamageDealt, DamageLost, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, ExtraTurns, BreathLost, MaxHealthLost, MaxHealthGained}
 
 // ending is why an aura went away.
 type ending string

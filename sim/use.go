@@ -80,10 +80,10 @@ func (f *Fight) laterBonus(card Card, first Sum) Sum {
 }
 
 // attacked is after you play an attack. It makes the next one easier, and uses up
-// anything that was only for this one.
+// anything that was only for this one, whoever has it. What this one gave is for the next.
 func (f *Fight) attacked() {
 	f.attacks++
-	f.endsWith(You, untilAttack)
+	f.spendAll(func(g grant) bool { return g.until == untilAttack && !g.fresh }, true)
 }
 
 // perform plays a card on someone, along with anything that always comes with it.

@@ -41,6 +41,6 @@ A run had about 15 fights. It ended with about 66 threat, 32 cards, 5 or 6 imbue
 
 - A wider set of cards for the Pugilist
 - Stars for any card outside the Pugilist’s starting deck
-- Cards for the Berserker and the Trapper, and more for the Shaman
+- Cards for the Berserker and the Trapper, and a balanced deck for the Shaman
 - Things you keep between runs, such as more chances to look for fragments
 - A stronger elite at the end of level 1

@@ -22,6 +22,7 @@ Keep each enemy or item in the same file as its own cards and effects. A class h
 | Equipment | A file in `items/` | `finds`, under `equipment` in `dungeons.lua` |
 | An enemy | An `enemy`, in the file for its kind | The monster card’s `teams` for the stair and `enemies` for other encounters |
 | A card on the board | A `delve_card`, in `monsters/` or `board/` | A `deck` in `dungeons.lua` |
+| [A tougher kind of fight](board.md#how-tough-a-fight-is-example) | An `aura`, in `dungeons.lua` | `fights` in `dungeons.lua` |
 
 See [how to animate a swing or finisher](look/building.md#how-everyone-moves).
 
@@ -43,6 +44,8 @@ Run `mise run fields` to list the top-level Lua fields and types the game checks
 ### Card descriptions
 
 Use a placeholder for both the value and the unit. For example, `Deal {damage}.` shows the damage the attack would deal. If the card gives a bonus in certain ranks, use `critical` for the extra line or `{range}` in the main sentence.
+
+If a card can only be aimed at certain ranks, give the first and last, such as `only_ranks = { 1, 2 }`. Its description has to say `{only_ranks}`. The card builder keeps this field, but you can only change it in the card’s file.
 
 [Example cards](../assets/content/classes/pugilist/cards.lua) · [How the game fills in values](../sim/descriptions.go) · [Preview tests](../sim/descriptions_test.go) · [Writing for players](writing.md)
 
@@ -208,9 +211,11 @@ The game works out symbols from deeds when it can. Otherwise supply `signs`, one
 
 A hook runs when an event happens. Check the [list of moments](../sim/moments.go) for the event and what its amount means. If no hook fits, add one that other content can use. Keep rules for a single item in Lua.
 
+`on_swing` runs when an enemy’s attack is over, even if it missed or you blocked it all. `on_hurting` only runs if some of it got through.
+
 [Example] `on_dodge` runs when a Blinded enemy misses. [Dodging with exertion](../sim/dodging.go) can prevent damage without triggering that hook.
 
-[Example] `on_guarded` runs when your block or Protection stops damage, and its amount is how much. `on_moved` runs once for each card that moves an enemy, after you’ve paid for the card. `before_scale` adds a percentage to every hit, after your other bonuses.
+[Example] `on_guarded` runs when your block or Protection stops damage, and its amount is how much. `on_moved` runs once for each card that moves an enemy, after you’ve paid for the card. `before_scale` adds a percentage to every hit, after any other bonuses. It works for enemies too.
 
 The loader compiles [numeric modifiers](../assets/content/README.md#change-a-number) once. For example, `before_attack = n * (exertion / 4)` gives a bonus for each complete group of four exertion. At seven exertion and strength three this adds three damage to each hit.
 

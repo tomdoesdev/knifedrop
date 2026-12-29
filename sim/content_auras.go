@@ -12,7 +12,7 @@ import (
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
 	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
-		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d),
+		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), lightsUp: in.yesOrNo(d, "lights_up"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d),
 		keepsUp: AuraID(d.text("keeps_up")), howMuch: in.howMuch(d, "how_much"), rewords: readRewordings(d)}
 	d.reject(d.has("adds") && !slices.Contains(stats, e.adds), "there's nothing called %q to add to", e.adds)
 	d.reject(!slices.Contains([]holder{"", youHave, theyHave}, e.only), "only should be %q or %q", youHave, theyHave)

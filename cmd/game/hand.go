@@ -263,8 +263,9 @@ func (a *combatScene) dull(i int) bool {
 func (a *combatScene) aboutCard(c player.Card) *tip {
 	t := describing(c.Name, c.Text, c.Words, c.Notes, c.Super)
 	// Explain the shimmer before listing the costs of playing the card.
+	t.line(c.Timely && c.Ready, "You have what it asks for", sim.Sign{Means: sim.SignHoldingOn})
 	t.line(c.Timely && c.Continues, "It's next in your chain", sim.Sign{Means: sim.SignChaining})
-	t.line(c.Timely && !c.Continues && c.Steadies(), "You could dodge again", sim.Sign{Means: sim.SignDodged})
+	t.line(c.Timely && !c.Overexerts && !c.Continues && c.Steadies(), "You could dodge again", sim.Sign{Means: sim.SignDodged})
 	t.line(c.Overexerts, pick(c.Item, "This overexerts you. You equip it, get a Strain, and your turn ends", "This overexerts you. The card happens twice, you get a Strain, and your turn ends"), sim.Sign{Means: sim.SignOverexerts})
 	if next := afterCard(c); c.Overexerts && next != nil {
 		t.line(true, haveLeft(*next), sim.Sign{Means: sim.SignBreathing})

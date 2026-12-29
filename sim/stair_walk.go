@@ -309,6 +309,7 @@ func (m *muster) stairOpening() {
 	if m.Keeper {
 		m.addLate()
 	}
+	m.toughen()
 	m.arrive()
 	m.standingAuras()
 	m.AllEnemies = append(m.AllEnemies, ruled(m.d.Catalog, onDeeper, d.Level-1, "Your level of the dungeon")...)

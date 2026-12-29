@@ -53,6 +53,9 @@ card { id = "debug_block", moves = { "brace" }, self = "debug_shine" }
 aura { id = "debug_cleaving", hurts = "debug_jump" }
 aura { id = "debug_guarded", lasts = "debug_guarded" }
 aura { id = "debug_haloed", lasts = "debug_halo" }
+effect { id = "debug_hovering", picture = "halo", hovers = "high", colours = { "#ffffff", "#ffff00", "#ff0000" }, colour = "#ffffff", takes = 1000, size = 100, full = 1 }
+aura { id = "debug_hovers", lasts = "debug_hovering" }
+aura { id = "debug_hovers_too", lasts = "debug_hovering" }
 enemy { id = "debug_rat", attack = { moves = { "bite" }, target = "debug_blade" } }
 enemy { id = "debug_goblin", attack = { moves = { "shoot" }, between = "debug_arrow", target = "debug_blade" } }
 enemy { id = "debug_drummer", prepare = { moves = { "drum" }, self = "debug_shout" } }

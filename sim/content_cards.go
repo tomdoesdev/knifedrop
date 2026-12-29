@@ -110,7 +110,10 @@ func (in *interpreter) readQuickUse(d *definition, c *CardKind) {
 // to come with its own text.
 func (in *interpreter) readUse(d *definition, c *CardKind) {
 	near := in.readZone(d)
-	defer func() { in.sayZone(d, near, c) }()
+	defer func() {
+		in.sayZone(d, near, c)
+		readOnlyRanks(d, c)
+	}()
 	if _, ok := d.fields.RawGetString(onUse).(*lua.LFunction); ok {
 		d.need("text")
 		u := use{script: in.script(d, onUse, acts), near: near}

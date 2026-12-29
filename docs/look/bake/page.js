@@ -54,13 +54,20 @@ const OURS = 'heart loud vault crypt chest event memory keepsake bag tool door s
 const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')
 
 const COINS = {
-  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', immobilized: 'knot', vulnerability: 'tilt',
+  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', immobilized: 'knot', vulnerability: 'tilt', weaken: 'dull',
   fierce: 'sword', mending: 'needle', aegis: 'aegis', alacrity: 'haste', protection: 'plate', stability: 'anchor', leech: 'leech', thorns: 'thorns',
   one_two: 'twice',
   exhausted: 'heart', guard: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held',
   caught_breath: 'sun', arriving_tired: 'pip',
+  wolf: 'wolf', bear: 'bear', hawk: 'hawk', gripped: 'bear', bitten: 'wolf', shadowed: 'hawk', bear_back: 'bear', wolf_back: 'wolf', hawk_back: 'hawk',
+  desperate: 'spark', bedraggled: 'crack', unleashed: 'eye',
   barbed: 'knuckles', weathered: 'cloak', steadfast: 'shield', dread: 'horn', terror: 'horn', weighty: 'bracers', grudging: 'cuirass', grudge: 'fist', bottling: 'cuirass', bottled: 'pouch', herding: 'crook', round_up: 'group',
 }
+
+// Auras that players never get. These go in scenarios/look, so they don't ship with the game.
+const DEBUG_COINS = { debug_wolf: 'wolf', debug_bear: 'bear', debug_hawk: 'hawk',
+  debug_gripped: 'bear', debug_bitten: 'wolf', debug_shadowed: 'hawk',
+  debug_bear_back: 'bear', debug_wolf_back: 'wolf', debug_hawk_back: 'hawk' }
 
 // Frames, from the outlines in kit.css.
 const FRAMES = { attack: 'attack', defend: 'defend', trick: 'trick', storm: 'storm', junk: 'junk', item: 'tool', monster: 'monster', keeper: 'monster', prize: 'prize', treasure: 'prize', event: 'happening', tool: 'tool' }
@@ -154,6 +161,12 @@ const JOBS = {
     for (const id of new Set([...SAME.split(' '), ...OURS.split(' ')])) await mask(`symbols/${id}.png`, ICONS[id])
     await mask('symbols/menu.png', MENU)
     for (const [aura, id] of Object.entries(COINS)) await mask(`coins/${aura}.png`, ICONS[id])
+  },
+  // The heads that hover near a Shaman, and over whoever they haunt.
+  async spirits() { await each(async name => save(`effects/${name}.png`, spiritArt(name)), Object.keys(SPIRIT_ART)) },
+  async debug() {
+    for (const [aura, id] of Object.entries(DEBUG_COINS)) await mask(`debug/coins/${aura}.png`, ICONS[id])
+    await each(async name => save(`debug/effects/debug_${name}.png`, spiritArt(name)), Object.keys(SPIRIT_ART))
   },
   async cards() {
     for (const kind of Object.keys(FRAMES)) await frame(kind)

@@ -59,6 +59,17 @@ const cloud = d => d.part('-10,-20* 216,-20* 216,34 196,48* 176,40 158,54* 132,4
 // Breath, from a mouth at x and y.
 const breath = (d, x, y, scale) => put(d, x, y, scale, 0, () => { for (const [a, b, r] of [[10, 2, 5], [27, -4, 9], [54, -13, 16]]) d.part(Array.from({ length: 9 }, (_, i) => `${a + Math.cos(i * .698) * r * (i % 2 ? 1.1 : .92)},${b + Math.sin(i * .698) * r * (i % 2 ? .95 : .82)}`).join(' '), '#cfdcd8', { black: .1, line: 3 }) })
 
+// A spirit's head, with the middle of it at x and y, in a colour. The dark lines stay dark.
+const PALE = '#e6f1f6', SPENT = '#ff8a3c', HAUNTS = '#a45cf2'
+function head(d, name, x, y, scale, colour, turn = 0) {
+  const art = spiritArt(name), w = art.width, h = art.height, c = new OffscreenCanvas(w, h), g = c.getContext('2d')
+  g.drawImage(art, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = colour; g.fillRect(0, 0, w, h)
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(art, 0, 0)
+  d.g.save(); d.g.translate(x, y); d.g.rotate(turn); d.g.scale(scale / 2, scale / 2); d.g.imageSmoothingQuality = 'high'; d.g.drawImage(c, -w / 2, -h / 2); d.g.restore()
+}
+// Three marks from a claw.
+const claws = (d, x, y, scale) => put(d, x, y, scale, .3, () => { for (const [a, l] of [[-24, 40], [0, 50], [24, 40]]) d.part(`${a - 2},${-l}* ${a + 8},0 ${a - 2},${l}* ${a - 7},0`, HOT, { black: .16, line: 5 }) })
+
 // Marta, in poses made for a card. They turn each bone from how the old drawing held it, as in assets/look/moves.
 const CARD_POSES = {
   hurl: { hips: [44, 8], chest: 26, head: -14, arm_b: -116, fist_b: 86, arm_a: -45, fist_a: 59, thigh_a: 16.3, shin_a: 4.3, thigh_b: -10.9, shin_b: 28.5, scarf: 54 },
@@ -128,7 +139,24 @@ const CARD_ART = {
   strain: ['junk', d => { d.moved({ dy: -4 }, () => d.part('103,8* 164,70* 103,134* 42,70*', '#d08a1e', { black: .42, line: 6 }).ink('100,24 60,68', 6, { colour: '#f6d48a' }).blot('112,2* 96,44* 116,58* 92,84* 106,96* 98,140* 112,104* 128,90* 108,84* 134,56* 112,42*', { free: true })) }],
   worn_out: ['junk', (d, back, pose) => { someone(d.g, pose('marta', 'tired'), 'head', 92, 58, .84); for (const [x, y] of [[156, 26], [170, 48], [154, 66]]) d.part(`${x + 3},${y - 13}* ${x + 5},${y + 2} ${x},${y + 7} ${x - 6},${y + 2}`, '#8fc4d8', { black: .2, line: 3 }) }],
 
-  // Pip's
+  // The Shaman's. The colours mean what they do in a fight: pale for a spirit you call, orange for one you spend, and
+  // purple for one that haunts somebody.
+  claw: ['attack', d => { head(d, 'wolf', 128, 74, .5, PALE); claws(d, 52, 78, .8) }],
+  thick_hide: ['defend', d => head(d, 'bear', 103, 78, .56, PALE)],
+  keen_eye: ['trick', d => head(d, 'hawk', 104, 74, .62, PALE)],
+  rend: ['attack', d => { head(d, 'wolf', 112, 76, .6, SPENT); claws(d, 86, 74, 1.25) }],
+  snap: ['attack', (d, back) => { trails(back, [[70, 50, 80, 7], [62, 82, 70, 7], [74, 112, 74, 6]]); head(d, 'wolf', 120, 76, .54, SPENT) }],
+  maul: ['attack', d => { head(d, 'bear', 116, 74, .56, SPENT); claws(d, 58, 78, 1.1) }],
+  shelter: ['defend', (d, back, pose) => { head(d, 'bear', 142, 66, .54, SPENT); someone(d.g, pose('pip', 'idle'), 'head', 62, 76, .5) }],
+  swoop: ['attack', (d, back) => { trails(back, [[86, 28, 100, 7], [70, 58, 90, 8], [64, 92, 80, 7]]); head(d, 'hawk', 126, 82, .56, SPENT, .5) }],
+  stand_together: ['defend', d => { head(d, 'wolf', 60, 74, .44, SPENT); head(d, 'bear', 146, 76, .46, SPENT) }],
+  wild_hunt: ['attack', d => { head(d, 'hawk', 112, 38, .36, SPENT); head(d, 'wolf', 54, 92, .38, SPENT); head(d, 'bear', 154, 94, .38, SPENT) }],
+  bears_grip: ['storm', (d, back, pose) => { head(d, 'bear', 138, 60, .56, HAUNTS); someone(d.g, pose('skeleton', {}), 'head', 66, 72, .5) }],
+  wolf_at_the_door: ['storm', (d, back, pose) => { head(d, 'wolf', 136, 62, .54, HAUNTS); someone(d.g, pose('skeleton', {}), 'head', 62, 74, .5) }],
+  hawks_shadow: ['storm', (d, back, pose) => { head(d, 'hawk', 132, 54, .54, HAUNTS); someone(d.g, pose('skeleton', {}), 'head', 70, 84, .5) }],
+  call_back: ['trick', (d, back, pose) => { trails(back, [[176, 30, -90, 6], [186, 66, -90, 7], [176, 104, -90, 6]]); head(d, 'wolf', 142, 72, .44, HAUNTS); someone(d.g, pose('pip', 'idle'), 'head', 56, 74, .5) }],
+
+  // Storms
   lightning: ['storm', d => { ground(d, 124, '#3a4a4a'); burst(d.g, 92, 120, 26, 9); d.part('112,22* 148,24* 118,68* 140,66* 86,128* 102,82* 78,84*', '#ffe08a', { black: .1, line: 6 }); cloud(d) }],
   rain: ['storm', d => { ground(d, 126, '#3a4a4a'); for (const [x, y] of [[26, 66], [58, 80], [90, 64], [122, 82], [154, 66], [186, 78], [40, 104], [74, 110], [108, 102], [140, 114], [172, 106]]) d.part(`${x + 6},${y - 14}* ${x + 6},${y + 4} ${x},${y + 10} ${x - 6},${y + 3}`, '#8fd6de', { black: .24, line: 3 }); cloud(d) }],
   totem: ['storm', d => {

@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 )
@@ -12,6 +13,7 @@ type Enemy struct {
 	ID      EnemyID
 	At      Rank
 	Health  int
+	full    int     // the most health it can have, if its auras change that
 	step    int     // where it is in its plan
 	num     Subject // to tell it apart from others like it, once a fight starts
 	stepSet bool    // its first step was chosen, not rolled
@@ -90,7 +92,8 @@ func (e Enemy) Subject() Subject { return e.num }
 
 func (e Enemy) Name() string { return e.kind().name }
 
-func (e Enemy) MaxHealth() int { return e.kind().health }
+// MaxHealth counts whatever its auras add or take away.
+func (e Enemy) MaxHealth() int { return cmp.Or(e.full, e.kind().health) }
 
 // Leaves is what comes of it dying, or nothing.
 func (e Enemy) Leaves() string {

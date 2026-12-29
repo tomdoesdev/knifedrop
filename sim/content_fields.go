@@ -139,6 +139,12 @@ func (d *definition) tables(field, each string) []*definition {
 	return all
 }
 
+// blank is whether there's nothing in it at all.
+func (d *definition) blank() bool {
+	k, _ := d.fields.Next(lua.LNil)
+	return k == lua.LNil
+}
+
 // finish reports the first problem. Fields nobody asked for come before
 // anything else, because they're usually spelling mistakes.
 func (d *definition) finish() {

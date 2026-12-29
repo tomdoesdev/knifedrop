@@ -1,0 +1,4 @@
+{"note": "A card lights up while you have any spirit it would spend. Once they're spent, it stops."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "hand": ["debug_claw", "debug_rend", "debug_maul", "debug_wild_hunt"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}, "expect": {"timely": []}}
+{"play": "debug_claw", "expect": {"timely": ["debug_rend", "debug_wild_hunt"]}}
+{"play": "debug_rend", "expect": {"auras": {}, "timely": []}}

@@ -456,3 +456,18 @@ effect {
   signs = { "others > block" },
 }
 aura { id = "taunting", name = "Taunting", effects = { sheltering = 75 } }
+
+-- How tough a fight is. The debug dungeon called debug_uneven gives these out.
+effect { id = "debug_hardy", name = "Debug Hardy", text = "{n}% more health", only = "them", adds = "max_health_gained" }
+effect { id = "debug_sickly", name = "Debug Sickly", bad = true, text = "{n}% less health", only = "them", adds = "max_health_lost" }
+effect {
+  id = "debug_savage", name = "Debug Savage", text = "attacks do {n}% more damage", only = "them",
+  before_scale = n, signs = { "damage > n grow" },
+}
+aura { id = "debug_small", name = "Debug Small", effects = { debug_hardy = 50, debug_savage = 100 } }
+aura { id = "debug_big", name = "Debug Big", effects = { debug_sickly = 50 } }
+aura { id = "debug_boss", name = "Debug Boss", effects = { debug_hardy = 25, debug_savage = 50 } }
+
+-- The opposite of Fierce. It works on you and on enemies.
+effect { id = "debug_feeble", name = "Debug Feeble", bad = true, text = "hits do {n} less damage, but always at least 1 damage", adds = "damage_lost" }
+aura { id = "debug_feeble", name = "Debug Feeble", max_stacks = 99, lasts = 1, effects = { debug_feeble = 1 } }

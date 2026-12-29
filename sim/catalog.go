@@ -23,6 +23,7 @@ func copyRows[S ~[]E, E any](rows []S) []S { return project(rows, slices.Clone[S
 func (c CardKind) copy() CardKind {
 	c.Description, c.Critical = slices.Clone(c.Description), slices.Clone(c.Critical)
 	c.Signs, c.Range, c.Keywords = copyRows(c.Signs), slices.Clone(c.Range), slices.Clone(c.Keywords)
+	c.OnlyRanks = slices.Clone(c.OnlyRanks)
 	c.Acts = slices.Clone(c.Acts)
 	if c.Gear != nil {
 		gear := *c.Gear
@@ -65,7 +66,7 @@ func (c DelveCardKind) copy() DelveCardKind {
 // Levels are shared between seeds, including the map's weighted choices.
 func (p DelvePlan) copy() DelvePlan {
 	p.Loot.Finds = slices.Clone(p.Loot.Finds)
-	p.Levels = slices.Clone(p.Levels)
+	p.Levels, p.Fights = slices.Clone(p.Levels), slices.Clone(p.Fights)
 	for i := range p.Levels {
 		level := &p.Levels[i]
 		level.Deck = slices.Clone(level.Deck)

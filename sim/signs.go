@@ -333,7 +333,7 @@ func (s signing) when(moment Signs, all []Deed) []Signs {
 // someone has the aura, or are too rare to have a sign.
 var momentSigns = map[When]Signs{
 	onApplied: means(SignStarting), onTurn: means(SignEachTurn), onTimeUp: means(SignLater),
-	onDeath: means(SignDying), onHurting: means(SignThrough), onMiss: means(SignMissing), onLand: nil,
+	onDeath: means(SignDying), onHurting: means(SignThrough), onMiss: means(SignMissing), onSwing: means(SignLater), onLand: nil,
 	onFightStart: means(SignStarting), onAttack: means(SignAttackCard), onBlow: means(SignDamaging), onBreak: means(SignBreaking),
 	onBlind: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),
 	onGuarded: means(SignBlocking), onMoved: means(SignStepping),
@@ -343,15 +343,17 @@ var momentSigns = map[When]Signs{
 
 // statSigns is how to say that something adds to a number in the rules.
 var statSigns = map[Stat]func(n int) Signs{
-	DamageDealt:    plus(nil, SignDamaging),
-	DamageTaken:    plus(nil, SignHurting),
-	DamageStopped:  func(n int) Signs { return Signs{{Means: SignHurting, N: -n}} },
-	DamageReturned: plus(means(SignHurting), SignDamaging),
-	ExtraTurns:     plus(nil, SignDelaying),
-	FewerTurns:     func(n int) Signs { return Signs{{Means: SignDelaying, N: -n}} },
-	BreathGained:   plus(nil, SignBreathing),
-	BreathLost:     func(n int) Signs { return Signs{{Means: SignBreathing, N: -n}} },
-	MaxHealthLost:  func(n int) Signs { return Signs{{Means: SignHealing, N: -n}} },
+	DamageDealt:     plus(nil, SignDamaging),
+	DamageLost:      func(n int) Signs { return Signs{{Means: SignDamaging, N: -n}} },
+	DamageTaken:     plus(nil, SignHurting),
+	DamageStopped:   func(n int) Signs { return Signs{{Means: SignHurting, N: -n}} },
+	DamageReturned:  plus(means(SignHurting), SignDamaging),
+	ExtraTurns:      plus(nil, SignDelaying),
+	FewerTurns:      func(n int) Signs { return Signs{{Means: SignDelaying, N: -n}} },
+	BreathGained:    plus(nil, SignBreathing),
+	BreathLost:      func(n int) Signs { return Signs{{Means: SignBreathing, N: -n}} },
+	MaxHealthLost:   func(n int) Signs { return Signs{{Means: SignHealing, N: -n}} },
+	MaxHealthGained: plus(nil, SignHealing),
 }
 
 // plus is so much more of something, whenever something else is true.

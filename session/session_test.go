@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -17,6 +18,7 @@ import (
 	"testing/fstest"
 
 	"knifedrop/headless"
+	"knifedrop/look"
 	"knifedrop/player"
 	"knifedrop/sim"
 )
@@ -367,6 +369,41 @@ func TestDebugCardsStayOutOfTheGame(t *testing.T) {
 	if _, err := LoadContentFor("nobody"); err == nil {
 		t.Error("there's no such file")
 	}
+}
+
+// The same goes for the pictures of them, and how they move. The game's own are always there.
+func TestDebugPicturesStayOutOfTheGame(t *testing.T) {
+	t.Chdir("..")
+	debug := filepath.Join(t.TempDir(), "debug")
+	mustLoad(t, os.WriteFile(debug, []byte(`{"play":"debug_hit"}`), 0o644))
+	extra := []string{"coins/debug_wolf.png", "effects/debug_wolf.png", "moves/spirits.lua"}
+	for file, want := range map[string]bool{"": false, debug: true} {
+		files, err := LookFor(file)
+		mustLoad(t, err)
+		_, err = look.Load(files)
+		mustLoad(t, err)
+		all := namesIn(t, files, "coins", "effects", "moves")
+		if !slices.Contains(all, "moves/effects.lua") {
+			t.Errorf("%q: the game's own files are missing", file)
+		}
+		if got := slices.ContainsFunc(extra, func(name string) bool { return slices.Contains(all, name) }); got != want {
+			t.Errorf("%q: there are debug pictures: %v", file, got)
+		}
+	}
+	if _, err := LookFor("nobody"); err == nil {
+		t.Error("there's no such file")
+	}
+}
+
+func namesIn(t *testing.T, files fs.FS, folders ...string) []string {
+	t.Helper()
+	var all []string
+	for _, folder := range folders {
+		names, err := fs.Glob(files, folder+"/*")
+		mustLoad(t, err)
+		all = append(all, names...)
+	}
+	return all
 }
 
 func isDebug(id sim.CardID) bool { return strings.HasPrefix(string(id), "debug_") }

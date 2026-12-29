@@ -33,7 +33,7 @@ func (f *Fight) resolveBlow(target Rank, why Sum, t DamageType, notify bool) {
 	defer f.leave(f.enter(Blow))
 	var hit moment
 	if notify {
-		hit = f.about(f.Enemies[i].num, f.scaled(f.bonus.with(why...)).total())
+		hit = f.about(f.Enemies[i].num, f.scaled(f.bonus.with(why...), t).total())
 	}
 	if !f.stops(f.Enemies[i].num) {
 		f.landBlow(i, why, t)
@@ -47,7 +47,7 @@ func (f *Fight) resolveBlow(target Rank, why Sum, t DamageType, notify bool) {
 // before health loss, then on_blow, then on_hit in the enclosing scope.
 func (f *Fight) landBlow(i int, why Sum, t DamageType) {
 	e := &f.Enemies[i]
-	outgoing := f.scaled(why.with(f.bonus...).with(f.againstThem(e.num)...))
+	outgoing := f.scaled(why.with(f.bonus...).with(f.againstThem(e.num)...), t)
 	f.traceHit(e.num, "outgoing", outgoing)
 	hit, _ := f.incoming(e.num, outgoing, t)
 	why = f.sheltered(*e, hit)

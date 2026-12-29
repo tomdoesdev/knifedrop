@@ -24,6 +24,7 @@ See [how to read a scenario](tech.md#runs-as-files) or [how to play a run](core.
 | What can I change on the stair? | [Try the fork](board.md#try-the-fork-example), [swap, force and undo](../scenarios/stair-fork.jsonl), [pairs](../scenarios/stair-mixed-pairs.jsonl) |
 | What starts the next fight? | [Enemy teams](../assets/content/monsters/), [arrival effects](../assets/content/board/arriving.lua), [who joins](../sim/stair_walk.go) |
 | Which rewards will I get? | [Prize amounts](../assets/content/board/prizes.lua), [eligible cards](../assets/content/cards/unknown_memories.lua), [payment and Keeper interruptions](../sim/stair_test.go) |
+| Why do these enemies have more health? | [Small, big and Keeper fights](board.md#how-tough-a-fight-is-example) |
 | What do I get for a win? | [Cards or memories](../scenarios/fight-rewards.jsonl), [amounts](../assets/content/dungeons.lua) |
 | What does an elite teach me? | [A fragment and a slot](../scenarios/elite.jsonl), [mixing 3 classes](../scenarios/elite-from-a-third-class.jsonl), [which card it changes](../scenarios/fragment-only-its-own-card.jsonl), [copying one](../scenarios/event-copying-a-fragment.jsonl) |
 | What can I do at a camp? | [Sleep](../scenarios/camp-sleeping.jsonl), [add a star](../scenarios/camp-adding-a-star.jsonl), [forget a card](../scenarios/camp-forgetting-a-card.jsonl) |

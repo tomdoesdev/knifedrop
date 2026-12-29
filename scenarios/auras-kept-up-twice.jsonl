@@ -1,0 +1,3 @@
+{"note": "One aura can keep up the same boon for 2 reasons, and they add up. Protection 1 and 2 make 3."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_twice_braced": 1}, "hand": [], "enemies": [{"id": "debug_tough_archer", "at": "r5"}]}, "expect": {"auras": {"debug_twice_braced": 1, "protection": 3}, "coming": [3, 0, 0, 0]}}
+{"end": true, "expect": {"health": 47}}

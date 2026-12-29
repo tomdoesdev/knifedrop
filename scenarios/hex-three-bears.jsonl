@@ -1,0 +1,6 @@
+{"note": "A hex spends every spirit of its kind, and each makes it stronger. With 3 Bears, the attack deals 24 less and the enemy takes 24."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_hexer", "class": "debug_hexes", "auras": {"debug_bear": 3}, "hand": ["debug_bears_grip"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}, "expect": {"coming": [0, 0, 25, 0]}}
+{"play": "debug_bears_grip", "expect": {"auras": {"debug_hexes": 1}, "coming": [0, 0, 4, 0], "enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {"debug_gripped": 3, "weaken": 2}}]}}
+{"end": true}
+{"end": true}
+{"end": true, "expect": {"health": 46, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 42, "auras": {}}]}}

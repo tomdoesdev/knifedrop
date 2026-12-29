@@ -1,0 +1,6 @@
+{"note": "The next attack deals 8 less and the enemy takes 8. Then the hex is gone."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_hexer", "class": "debug_hexes", "auras": {"debug_bear": 1}, "hand": ["debug_bears_grip"], "enemies": [{"id": "debug_tough_brute", "at": "r1"}]}, "expect": {"timely": ["debug_bears_grip"], "coming": [0, 0, 16, 0]}}
+{"play": "debug_bears_grip", "expect": {"auras": {"debug_hexes": 1}, "coming": [0, 0, 9, 0]}}
+{"end": true}
+{"end": true}
+{"end": true, "expect": {"health": 41, "auras": {"debug_hexes": 1}, "enemies": [{"id": "debug_tough_brute", "at": "r1", "health": 16, "auras": {}}]}}

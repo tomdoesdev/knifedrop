@@ -156,6 +156,7 @@ type Card struct {
 	BonusCard    bool             `json:"bonusCard"` // it doesn't count towards how many you can hold
 	Cheaper      int              `json:"cheaper"`   // how much less it costs than usual, which Cost already counts
 	Continues    bool             `json:"continues"` // a chain you've started
+	Ready        bool             `json:"ready"`     // you have what it asks for, so it would do more
 	Timely       bool             `json:"timely"`    // now's the moment for it. timely.go says when that is
 	Targeted     bool             `json:"targeted"`
 	Playable     bool             `json:"playable"`
@@ -463,7 +464,7 @@ func (h handView) described(held sim.Card, card sim.CardKind, use sim.Command) C
 	d := display{f.Catalog}
 	c := Card{
 		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: d.grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held),
-		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(f.Catalog), BonusCard: held.Bonus(f.Catalog), Cheaper: held.Cheaper, Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(),
+		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(f.Catalog), BonusCard: held.Bonus(f.Catalog), Cheaper: held.Cheaper, Continues: f.Continues(held), Ready: f.Ready(held), Targeted: card.Targeted, Item: card.Item(),
 		RepeatSource: f.RepeatSource(held), Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:   f.AttackBonus(held),
 		Targets: []Target{}, Absorbs: f.Absorbs(held), Strikes: f.DelayedStrike(card), Ways: []Way{},

@@ -24,7 +24,7 @@ const triggerGroups = {
   "Cost and damage": ["before_cost", "before_attack", "before_scale", "before_blow"],
   "Attacks": ["on_attack", "on_blow", "on_hit", "on_kill", "on_break", "on_push", "on_moved", "on_collide", "on_strike", "on_act"],
   "Health and defence": ["on_health_loss", "on_enemy_loss", "on_hurt", "on_unhurt", "on_guarded", "on_dodge", "on_blind", "on_blind_early"],
-  "Enemy moves": ["on_landing", "on_enemy_move","on_hurting","on_miss","on_death"],
+  "Enemy moves": ["on_landing", "on_enemy_move","on_hurting","on_miss","on_swing","on_death"],
   "Status lifecycle": ["on_applied","before_removed","on_time_up","after_removed","on_giver_died"],
 };
 const valueGroups = {
@@ -288,8 +288,8 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
 
   function drawActions(head, field, template) {
     const quick = draft.Quick;
-    const statLabels = { damage_stopped: "Damage prevented per hit", fewer_turns: "Shorter wind-up", extra_turns: "Longer wind-up",
-      breath_gained: "Extra recovery", breath_lost: "Reduced recovery", max_health_lost: "Max health lost (%)" };
+    const statLabels = { damage_lost: "Less damage dealt per hit", damage_stopped: "Damage prevented per hit", fewer_turns: "Shorter wind-up", extra_turns: "Longer wind-up",
+      breath_gained: "Extra recovery", breath_lost: "Reduced recovery", max_health_lost: "Max health lost (%)", max_health_gained: "Enemy max health gained (%)" };
     const stats = [["", "None"], ...state.options.Stats.map(id => [id, statLabels[id] ?? words(id)])];
     const parts = quick ? [
       formSection(quick.Kind === "item" ? "Using this equipment" : "Adventurer ability",

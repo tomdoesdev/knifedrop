@@ -50,6 +50,12 @@ var momentFields = map[string]func(moment) lua.LValue{
 	},
 	"moved":    func(m moment) lua.LValue { return lua.LBool(m.moved) },
 	"in_front": func(m moment) lua.LValue { return lua.LBool(m.them != You && m.at.Front()) },
+	"target": func(m moment) lua.LValue { // the enemy it's about, or nil
+		if m.them == You {
+			return lua.LNil
+		}
+		return &lua.LUserData{Value: m.at, Metatable: lua.LNil}
+	},
 	"behind": func(m moment) lua.LValue { // the rank right behind them, even if they've just died, or nil
 		if m.them == You || (m.at + 1).Waiting() {
 			return lua.LNil

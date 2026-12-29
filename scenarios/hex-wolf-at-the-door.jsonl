@@ -1,0 +1,5 @@
+{"note": "It bites for 5 as each of your next 2 turns starts. The card also gives it Bleeding, which deals 1 each turn."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_hexer", "class": "debug_hexes", "auras": {"debug_wolf": 1}, "hand": ["debug_wolf_at_the_door"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
+{"play": "debug_wolf_at_the_door"}
+{"end": true, "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 60}]}}
+{"end": true, "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 54, "auras": {}}]}}

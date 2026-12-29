@@ -89,6 +89,11 @@ func (f *Fight) Attack(e Enemy) int {
 	if e.reeling || f.willMiss(e) {
 		return 0
 	}
+	return f.whenItLands(e)
+}
+
+// whenItLands is how hard a move will hit, with whatever everyone will still have by then.
+func (f *Fight) whenItLands(e Enemy) int {
 	return f.lookingAhead(max(0, f.Lands(e)-1), func() int { return f.damageFrom(e, e.move()) })
 }
 

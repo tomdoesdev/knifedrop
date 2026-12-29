@@ -22,6 +22,9 @@ func (f *Fight) helpless(e Enemy) int {
 
 // paused is whether an aura does nothing for now, because the enemy who's giving it can't help.
 func (f *Fight) paused(g grant) bool {
+	if g.left > 0 && g.left <= f.ahead { // it'll have run out by then
+		return true
+	}
 	if g.until != untilDeath || g.on == You || g.on == g.from.enemy {
 		return false
 	}
@@ -33,7 +36,7 @@ func (f *Fight) paused(g grant) bool {
 func (f *Fight) holds(h heldAura) bool { return slices.ContainsFunc(f.grants, h.keptBy) }
 
 // lookingAhead works something out as it'll be in some turns from now, when some enemies will be
-// able to help again.
+// able to help again, and some auras will have run out.
 func (f *Fight) lookingAhead(turns int, do func() int) int {
 	was := f.ahead
 	f.ahead = turns

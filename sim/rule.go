@@ -52,7 +52,7 @@ var comparisons = map[string]func(int, int) bool{
 // or cancellation semantics beyond the single-action Rule form.
 func scriptOnly(w When) string {
 	switch w {
-	case onDeath, onGiverDied, onHurting, onMiss:
+	case onDeath, onGiverDied, onHurting, onMiss, onSwing:
 		return "requires an enemy holder"
 	case onApplied, beforeRemoved, afterRemoved, onTimeUp:
 		return "requires aura lifecycle context"

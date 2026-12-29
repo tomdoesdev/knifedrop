@@ -15,13 +15,25 @@ Your class gives you 3 things:
 | Class | How it fights | Where you’ll find it |
 |---|---|---|
 | Pugilist | Hits often, breaks slow attacks, and stays safe by attacking | [Marta](character.md) starts as one. The Champion teaches it. |
-| Shaman | Places magic in the enemy line, then moves enemies into it | [Pip](character.md) starts as one. The Stormcaller teaches it. |
+| Shaman | Calls spirits that help it, then spends them to strike or [hex](shaman.md#hexes-direction) enemies | [Pip](character.md) starts as one. The Stormcaller teaches it. |
 | Berserker | Hits harder the worse things get | Only as fragments. The Red Butcher teaches it. |
 | Trapper | Decides where enemies stand, and how long they last | Only as fragments. The Poacher teaches it. |
 
 **You can mix fragments from any number of classes [Decided].** Your [imbue slots](#imbue-slots) are the only limit on how many you can use. A merchant also sells cards from every class you have a fragment from.
 
-[Open] The Berserker and the Trapper have no cards of their own yet, only fragments. The Shaman has a small set of cards. What does each one need before you’d start a run as it?
+**The Shaman’s cards are temporary [Example].** It has the cards from its test version, until we design a balanced deck. See the [Shaman design](shaman.md).
+
+[Open] The Berserker and the Trapper have no cards of their own yet, only fragments. What does each one need before you’d start a run as it?
+
+### Future classes [Idea]
+
+These aren’t in the game. Each one needs a clear reason to play it before it needs any cards.
+
+| Class | How it might fight | What’s different about it |
+|---|---|---|
+| Stormcaller | Reads the sky, and sets up storms that land later | The [Shaman](shaman.md) gathers spirits, and chooses what to spend them on. The Stormcaller commits to a place and a time, and makes sure enemies are there. The Shaman’s Lightning, Totem and Rain could start this class. |
+
+[Open] An elite is already [called the Stormcaller](../assets/content/monsters/elites.lua), and teaches the Shaman’s fragments. It could teach this class instead.
 
 ## Memory fragments [Decided]
 
@@ -71,6 +83,6 @@ A card starts with 1 star. Each upgrade adds a star to that copy, and 3 is the m
 
 The second star should make a card better at its job. The third should change how you use it. Add a star when you dream at a camp, or pay a merchant for one. The third costs more.
 
-A card that has no second star yet can’t be upgraded. The Pugilist’s starting cards all have 3. You can [add stars to others](content.md#card-builder) in the card builder.
+Not every card has 3 stars. Some are powerful from the start and don’t get better, so they have fewer upgrades or none. Stars are optional, and you can [add them](content.md#card-builder) in the card builder.
 
 [Add a star](../scenarios/camp-adding-a-star.jsonl) · [What stars change](../scenarios/stars.jsonl) · [The rules](../sim/growth.go)

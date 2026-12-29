@@ -81,6 +81,7 @@ type DelvePlan struct {
 	Keeper         DelveCardID
 	Loot           Loot
 	Levels         []DelveLevel
+	Fights         []FightKind // how tough some of them are
 
 	// These are its hooks. Each is told about the board, and can change it.
 	onWin    callback // you win a fight

@@ -269,7 +269,7 @@ func (f *Fight) doing(e Enemy) string {
 	if m.Prepares != "" {
 		return looks + m.preparing(f.Catalog)
 	}
-	return looks + m.hitting(f.Catalog, f.damageFrom(e, m))
+	return looks + m.hitting(f.Catalog, f.whenItLands(e))
 }
 
 // when is how long is left, unless it lands as soon as it can.

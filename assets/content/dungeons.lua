@@ -23,6 +23,44 @@ local function learn(row, fight)
   row:offer_cards(3, 3 + fight.danger)
 end
 
+-- How tough each kind of fight is. Every number is an example, so change them to suit how it plays.
+--
+-- "health" and "damage" are percentages, and 0 leaves that alone. Health can go down too, such as -20.
+-- Every enemy that's there at the start of the fight gets them, as an aura the player can see.
+--
+-- A small fight is worth up to "danger", and a big one is worth that much or more. Danger is the levels of
+-- the monster cards added up, and 1 more for a pair. Neither is ever the Keeper's fight.
+local small  = { danger = 1, health = 40, damage = 50 }
+local big    = { danger = 5, health = -20, damage = 0 }
+local keeper = { health = 25, damage = 15 }
+
+effect { id = "hardy", name = "Hardy", text = "{n}% more health", only = "them", adds = "max_health_gained" }
+effect { id = "ragged", name = "Ragged", bad = true, text = "{n}% less health", only = "them", adds = "max_health_lost" }
+effect {
+  id = "savage", name = "Savage", text = "attacks do {n}% more damage", only = "them",
+  before_scale = n, signs = { "damage > n grow" },
+}
+
+-- Adds one kind of fight to the list, unless it's set to change nothing.
+local fights = {}
+local function tough(id, name, change, which)
+  if change.health == 0 and change.damage == 0 then return end
+  aura {
+    id = id, name = name,
+    effects = {
+      hardy = change.health > 0 and change.health or nil,
+      ragged = change.health < 0 and -change.health or nil,
+      savage = change.damage > 0 and change.damage or nil,
+    },
+  }
+  which.gives = { apply(id) }
+  fights[#fights + 1] = which
+end
+
+tough("desperate", "Desperate", small, { name = "Small fight", up_to = small.danger })
+tough("bedraggled", "Bedraggled", big, { name = "Big fight", from = big.danger })
+tough("unleashed", "Unleashed", keeper, { name = "The Keeper", keeper = true })
+
 -- What a level's map looks like. To change how many elites you meet, change the number in "levels"
 -- below. Everyone meets that many on the level, whichever way they go.
 --
@@ -42,7 +80,7 @@ end
 
 delve {
   id = "crown", name = "The Bone King", text = "Skeletons and archers. He keeps bringing them back from the dead",
-  keeper = "bone_king", equipment = equipment, on_win = learn,
+  keeper = "bone_king", equipment = equipment, on_win = learn, fights = fights,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
     row:shuffle_in("skeletons", 2)
@@ -57,7 +95,7 @@ delve {
 
 delve {
   id = "chapel", name = "The Drowned Abbess", text = "Hounds and the undead. She adds Strain cards to your deck",
-  keeper = "abbess", equipment = equipment, on_win = learn,
+  keeper = "abbess", equipment = equipment, on_win = learn, fights = fights,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
   end,
@@ -71,7 +109,7 @@ delve {
 
 delve {
   id = "forge", name = "The Furnace", text = "Ghouls and Ogres. It makes 1 huge attack every 3 turns",
-  keeper = "furnace", equipment = equipment, on_win = learn,
+  keeper = "furnace", equipment = equipment, on_win = learn, fights = fights,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
   end,
