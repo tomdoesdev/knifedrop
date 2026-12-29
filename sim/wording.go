@@ -269,7 +269,7 @@ func (f *Fight) doing(e Enemy) string {
 	if m.Prepares != "" {
 		return looks + m.preparing(f.Catalog)
 	}
-	return looks + m.hitting(f.Catalog, f.damageFrom(e, m))
+	return looks + m.hitting(f.Catalog, f.whenItLands(e))
 }
 
 // when is how long is left, unless it lands as soon as it can.
@@ -285,8 +285,8 @@ func (m Move) preparing(cat *Catalog) string {
 }
 
 // landings omits hidden grants before joining a move or death description.
-func (cat *Catalog) landings(deeds []deed) []string {
-	return collect(deeds, func(d deed) (string, bool) {
+func (cat *Catalog) landings(deeds []Deed) []string {
+	return collect(deeds, func(d Deed) (string, bool) {
 		return d.lands(&cat.content), !d.hidden(&cat.content)
 	})
 }
@@ -304,7 +304,7 @@ func (m Move) hitting(cat *Catalog, damage int) string {
 	plan := fmt.Sprintf("hits for %d", damage)
 	for _, do := range m.hits {
 		if !do.hidden(&cat.content) {
-			plan += do.hits(&cat.content)
+			plan += do.hurts(&cat.content)
 		}
 	}
 	for _, does := range m.landing(cat) {
@@ -326,9 +326,6 @@ func counted(name string, stacks int) string {
 func (a Aura) named(stacks int, t Term) string {
 	return counted(a.Name, stacks) + Term{Turns: t.or(a.usual).Turns}.words()
 }
-
-// named is how a card says that it gives someone an aura.
-func (it gift) named(c *content) string { return c.auras[it.aura].named(it.n.fixed, it.term) }
 
 // clearCost explains what it takes to clear a negative card.
 func (c CardKind) clearCost() error {

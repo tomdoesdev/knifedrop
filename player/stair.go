@@ -73,11 +73,8 @@ func (v *Row) showForks(r *sim.Run) {
 	}
 }
 
-// Scout is deliberately outside the command stream. Only the focused fork
-// needs an assumed-victory preview, even on a large board.
-func Scout(r *sim.Run, c sim.Command) Ahead {
-	return aheadOf(r.Delve, r.PreviewSlot(c))
-}
+// Scout is the same as a Guard's, for anywhere that a broken rule should panic.
+func Scout(r *sim.Run, c sim.Command) Ahead { return (*Guard)(nil).Scout(r, c) }
 
 // StepLabel makes interruptions, extras and a possible next pairing explicit
 // in both the keyboard forecast and the graphical one.

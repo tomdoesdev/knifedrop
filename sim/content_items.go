@@ -21,6 +21,7 @@ func (in *interpreter) itemRules(d *definition) CardKind {
 	c.Play = func(f *Fight, _ Rank) { f.wear(f.using) }
 	if in.canWear(d, g.auras) {
 		c.Text, c.Signs = in.worn(g)
+		c.Acts = actsIn(c.Signs)
 	}
 	in.readCardAura(d, &c, "while_worn")
 	full := c.Text
@@ -28,7 +29,7 @@ func (in *interpreter) itemRules(d *definition) CardKind {
 	if d.has(onUse) {
 		in.readQuickUse(d, &g.Active)
 		g.Grants = g.Active.deals
-		c.Signs = append(c.Signs, g.Active.Signs...)
+		c.Signs, c.Acts = append(c.Signs, g.Active.Signs...), append(c.Acts, g.Active.Acts...)
 		if g.Active.Text != "" {
 			full += fmt.Sprintf(" Use, %s: %s", plural("charge")(c.Charges), g.Active.Text)
 		}
@@ -69,18 +70,4 @@ func (in *interpreter) worn(g *Equipment) (string, []Signs) {
 		lines = append(lines, Signs{coin})
 	}
 	return strings.Join(text, " "), lines
-}
-
-// stepDeed moves exactly one rank. Ordinary push and drag have different ranges.
-func stepDeed(step Rank, text, sign string) *deedBuilder {
-	how := EnemyDragged
-	if step > 0 {
-		how = EnemyPushed
-	}
-	return fixedDeed(deed{to: toThem, step: step, say: words(text), show: showing(sign), do: at(func(f *Fight, from Rank) {
-		// A blocked step in a speculative preview consumes nothing.
-		if f.canAim(from) && f.checkStep(from, step) == nil {
-			f.forceMove(from, from+step, how)
-		}
-	})})
 }

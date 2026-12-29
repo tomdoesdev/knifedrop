@@ -23,10 +23,10 @@ func modifierIn(v lua.LValue) modifier {
 		return modifier{read: func(*Fight, moment) int { return n }}
 	}
 	q := quantityIn(v)
-	if q.fixed < 1 {
+	if q.Fixed < 1 {
 		return modifier{}
 	}
-	return modifier{uses: q.by, read: func(_ *Fight, m moment) int { return q.in(m) }}
+	return modifier{uses: q.By, read: func(_ *Fight, m moment) int { return q.in(m) }}
 }
 
 // Divide where the author put the slash. For example n * (exertion / 4)

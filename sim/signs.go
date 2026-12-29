@@ -188,62 +188,66 @@ func (in *interpreter) signing() signing { return signing{content: &in.content} 
 
 // amount is nothing if it isn't known until it happens.
 func (s signing) amount(q quantity) int {
-	if q.calc != nil {
+	if q.Formula != nil {
 		return 0
 	}
 	// Size is unknown until the moment occurs, so leave it at zero.
 	return q.in(moment{amount: s.strength})
 }
 
-// show is how a deed says itself in signs: usually one line, and never none unless there's
-// nothing worth saying.
-type show func(signing) []Signs
+// symbols is how a kind of deed says itself in signs: usually one line, and never none
+// unless there's nothing worth saying.
+type symbols func(signing, Deed) []Signs
 
-// signs is for a deed that's only one of them, and a number.
-func signs(what string, q ...quantity) show {
-	return func(s signing) []Signs {
-		sign := Sign{Means: what}
-		if len(q) > 0 {
-			sign.N = s.amount(q[0])
-		}
-		return []Signs{{sign}}
-	}
+// showing is for one that never has a number.
+func showing(words ...string) symbols {
+	return func(signing, Deed) []Signs { return []Signs{means(words...)} }
+}
+
+func amountOf(what string) symbols {
+	return func(s signing, d Deed) []Signs { return []Signs{{{Means: what, N: s.amount(d.Amount)}}} }
+}
+
+// bonus is on top of something else.
+func bonus(what string) symbols {
+	return func(s signing, d Deed) []Signs { return []Signs{{{Means: what, N: s.amount(d.Amount), Plus: true}}} }
+}
+
+func distance(what string) symbols {
+	return func(_ signing, d Deed) []Signs { return []Signs{{{Means: what, N: int(d.Distance)}}} }
 }
 
 // several leaves the number out if there's only one, because the sign's enough.
-func several(what string, q quantity) show {
-	return func(s signing) []Signs {
-		n := s.amount(q)
-		if n == 1 {
-			n = 0
-		}
-		return []Signs{{{Means: what, N: n}}}
+func several(what string) symbols {
+	return func(s signing, d Deed) []Signs {
+		n := s.amount(d.Amount)
+		return []Signs{{{Means: what, N: countIf(n != 1, n)}}}
 	}
 }
 
-// showing is for one that never has a number.
-func showing(words ...string) show {
-	return func(signing) []Signs { return []Signs{means(words...)} }
+// All patterns expose the same hit count to the card face and forecast.
+func blowsOf(what string) symbols {
+	return func(s signing, d Deed) []Signs {
+		return []Signs{{{Means: what, N: s.amount(d.Amount), Times: countIf(d.Times > 1, d.Times)}}}
+	}
 }
 
-// coins is for a deed that gives out an aura.
-func (it gift) coins(on holder) show {
-	return func(s signing) []Signs {
-		coin := s.auras[it.aura].Sign(max(1, s.amount(it.n)), it.term)
+// coin is for a deed that gives out an aura.
+func coin(on holder) symbols {
+	return func(s signing, d Deed) []Signs {
+		coin := s.auras[d.Aura].Sign(max(1, s.amount(d.Amount)), d.Term)
 		coin.On = on
 		return []Signs{{coin}}
 	}
 }
 
 // curing is getting rid of whatever has an effect. It shows the aura that's named after it.
-func curing(id EffectID) show {
-	return func(s signing) []Signs {
-		a, named := s.auras[AuraID(id)]
-		if !named || a.Hidden {
-			return []Signs{means(SignClearing)}
-		}
-		return []Signs{{{Means: SignNo}, {Means: string(a.ID), Coin: true, Good: !a.bad()}}}
+func curing(s signing, d Deed) []Signs {
+	a, named := s.auras[AuraID(d.Effect)]
+	if !named || a.Hidden {
+		return []Signs{means(SignClearing)}
 	}
+	return []Signs{{{Means: SignNo}, {Means: string(a.ID), Coin: true, Good: !a.bad()}}}
 }
 
 // Sign is an aura as a coin. Its number is the first of its effects to have one, with every
@@ -252,18 +256,18 @@ func (a Aura) Sign(stacks int, t Term) Sign {
 	if a.Hidden {
 		return Sign{}
 	}
-	t = t.or(a.usual)
+	t = a.Lasts(t)
 	return Sign{Means: string(a.ID), Coin: true, Good: !a.bad(), N: a.Strength(stacks), Turns: t.Turns, Until: t.Until}
 }
 
-// Strength lets the builder check for a numeric effect even when the
-// player sees no coin for this aura.
+// Strength is the number the player's told, with every stack counted, or 0 if they aren't told one.
 func (a Aura) Strength(stacks int) int {
-	if p, ok := find(a.parts, part.counts); ok {
-		return p.strength * min(stacks, a.MaxStacks)
-	}
-	return 0
+	p, ok := find(a.parts, part.counts)
+	return countIf(ok, p.strength*min(stacks, a.MaxStacks))
 }
+
+// Lasts is how long it's for, if whatever gives it out says this.
+func (a Aura) Lasts(t Term) Term { return t.or(a.usual) }
 
 // stacksIn is how many stacks a coin stands for.
 func (a Aura) stacksIn(s Sign) int {
@@ -283,11 +287,11 @@ func (a Aura) bad() bool {
 
 // linesOf is what a list of deeds does. What's done to them shares a line, a coin gets its
 // own, and so does each thing that's for you.
-func (s signing) linesOf(all []deed) []Signs {
+func (s signing) linesOf(all []Deed) []Signs {
 	var w signWriter
 	for _, d := range all {
-		for _, line := range d.showOn(s) {
-			w.add(line, d.to == toThem && !line.hasCoin())
+		for _, line := range d.signs(s) {
+			w.add(line, d.to() == toThem && !line.hasCoin())
 		}
 	}
 	return w.lines
@@ -313,18 +317,11 @@ func (line Signs) hasCoin() bool {
 	return slices.ContainsFunc(line, func(s Sign) bool { return s.Coin })
 }
 
-func (d deed) showOn(s signing) []Signs {
-	if d.show == nil || d.hidden(s.content) {
-		return nil
-	}
-	return d.show(s)
-}
-
 // inOne is the same, but all on one line, for after a moment's sign.
-func (s signing) inOne(all []deed) Signs { return slices.Concat(s.linesOf(all)...) }
+func (s signing) inOne(all []Deed) Signs { return slices.Concat(s.linesOf(all)...) }
 
 // when is a list that only happens at a moment.
-func (s signing) when(moment Signs, all []deed) []Signs {
+func (s signing) when(moment Signs, all []Deed) []Signs {
 	does := s.inOne(all)
 	if len(does) == 0 {
 		return nil
@@ -336,7 +333,7 @@ func (s signing) when(moment Signs, all []deed) []Signs {
 // someone has the aura, or are too rare to have a sign.
 var momentSigns = map[When]Signs{
 	onApplied: means(SignStarting), onTurn: means(SignEachTurn), onTimeUp: means(SignLater),
-	onDeath: means(SignDying), onHurting: means(SignThrough), onMiss: means(SignMissing), onLand: nil,
+	onDeath: means(SignDying), onHurting: means(SignThrough), onMiss: means(SignMissing), onSwing: means(SignLater), onLand: nil,
 	onFightStart: means(SignStarting), onAttack: means(SignAttackCard), onBlow: means(SignDamaging), onBreak: means(SignBreaking),
 	onBlind: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),
 	onGuarded: means(SignBlocking), onMoved: means(SignStepping),
@@ -346,15 +343,17 @@ var momentSigns = map[When]Signs{
 
 // statSigns is how to say that something adds to a number in the rules.
 var statSigns = map[Stat]func(n int) Signs{
-	DamageDealt:    plus(nil, SignDamaging),
-	DamageTaken:    plus(nil, SignHurting),
-	DamageStopped:  func(n int) Signs { return Signs{{Means: SignHurting, N: -n}} },
-	DamageReturned: plus(means(SignHurting), SignDamaging),
-	ExtraTurns:     plus(nil, SignDelaying),
-	FewerTurns:     func(n int) Signs { return Signs{{Means: SignDelaying, N: -n}} },
-	BreathGained:   plus(nil, SignBreathing),
-	BreathLost:     func(n int) Signs { return Signs{{Means: SignBreathing, N: -n}} },
-	MaxHealthLost:  func(n int) Signs { return Signs{{Means: SignHealing, N: -n}} },
+	DamageDealt:     plus(nil, SignDamaging),
+	DamageLost:      func(n int) Signs { return Signs{{Means: SignDamaging, N: -n}} },
+	DamageTaken:     plus(nil, SignHurting),
+	DamageStopped:   func(n int) Signs { return Signs{{Means: SignHurting, N: -n}} },
+	DamageReturned:  plus(means(SignHurting), SignDamaging),
+	ExtraTurns:      plus(nil, SignDelaying),
+	FewerTurns:      func(n int) Signs { return Signs{{Means: SignDelaying, N: -n}} },
+	BreathGained:    plus(nil, SignBreathing),
+	BreathLost:      func(n int) Signs { return Signs{{Means: SignBreathing, N: -n}} },
+	MaxHealthLost:   func(n int) Signs { return Signs{{Means: SignHealing, N: -n}} },
+	MaxHealthGained: plus(nil, SignHealing),
 }
 
 // plus is so much more of something, whenever something else is true.
@@ -374,25 +373,36 @@ func (p part) signs(c *content, stacks int, on holder) []Signs {
 		return nil
 	}
 	s := signing{c, p.strength * stacks}
+	if p.explained() {
+		return p.steady(s, on)
+	}
+	return append(p.steady(s, on), p.atMoments(s)...)
+}
+
+// explained is whether its own signs or its rule already say everything it does.
+func (p part) explained() bool { return p.own != nil || p.rule != nil }
+
+// steady is what it does that doesn't come from a list of deeds.
+func (p part) steady(s signing, on holder) []Signs {
 	if p.own != nil {
 		return p.own.at(s.strength)
 	}
 	if p.rule != nil {
-		return p.rule.signs(c, s.strength)
+		return p.rule.signs(s.content, s.strength)
 	}
 	var lines []Signs
 	if add, ok := statSigns[p.adds]; ok {
 		lines = append(lines, add(s.strength))
 	}
-	if p.keepsUp != "" && !c.auras[p.keepsUp].Hidden { // how much depends on the fight, so it isn't known yet
-		coin := c.auras[p.keepsUp].Sign(1, Term{})
+	if p.keepsUp != "" && !s.auras[p.keepsUp].Hidden { // how much depends on the fight, so it isn't known yet
+		coin := s.auras[p.keepsUp].Sign(1, Term{})
 		coin.N, coin.On = 0, on
 		lines = append(lines, Signs{coin})
 	}
 	for _, r := range p.rewords {
 		lines = append(lines, r.signs())
 	}
-	return append(lines, p.atMoments(s)...)
+	return lines
 }
 
 // atMoments is what it does whenever something happens.

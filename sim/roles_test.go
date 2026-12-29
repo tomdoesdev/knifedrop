@@ -34,7 +34,7 @@ func TestSwapRoles(t *testing.T) {
 func checkFilter(t *testing.T, cat *Catalog, id CardID, shape Shape, want bool) {
 	t.Helper()
 	k := id.Kind(cat)
-	check.ErrorIf(t, (handChange{filter: shape}).matches(k) != want || k.CountsAs(shape) != want, "%s: wrong %s filter", id, shape)
+	check.ErrorIf(t, (handChange{discount: discount{Filter: shape}}).matches(k) != want || k.CountsAs(shape) != want, "%s: wrong %s filter", id, shape)
 }
 
 // Both satisfies both checks on one event. Items and abilities carry their own

@@ -20,6 +20,9 @@ type ailment struct {
 	by       sim.Subject // the enemy who gave it to them, if one did
 	is, goal float64     // how strong it looks, from 0 to 1, and how strong it's going to
 	since    float64     // when they last got some of it
+	stacks   int
+	place    float64    // how many others hover in the same spot before it, on its way there when one goes
+	tint     color.RGBA // the colour of a picture that hovers, on its way to the one for this many stacks
 }
 
 // strength is how strong some stacks of an aura look. Even one is easy to see.
@@ -50,7 +53,10 @@ func (a *app) afflict(who *actor, has player.Aura) *ailment {
 		who.ails = append(who.ails, ailment{Effect: effect, aura: has.ID, since: a.now})
 	}
 	visible := &who.ails[i]
-	visible.goal, visible.by = strength(effect, has.Stacks), has.By
+	visible.goal, visible.by, visible.stacks = strength(effect, has.Stacks), has.By, has.Stacks
+	if i == len(who.ails)-1 && visible.is == 0 {
+		visible.tint = visible.hue()
+	}
 	return visible
 }
 
@@ -117,6 +123,8 @@ func (a *actor) ail(dt float64) {
 	for i := range a.ails {
 		each := &a.ails[i]
 		each.is += (each.goal - each.is) * min(1, dt/160)
+		each.tint = blend(each.tint, each.hue(), min(1, dt/160))
+		each.place += (float64(a.before(i)) - each.place) * min(1, dt/160)
 	}
 	a.ails = slices.DeleteFunc(a.ails, func(o ailment) bool { return o.goal == 0 && o.is < .02 })
 }
@@ -138,9 +146,18 @@ func (a *playfield) ailments(p pen, who *actor, tall float64, front bool) {
 		if front {
 			a.dripping(p, who, tall, each, seed)
 		} else {
-			a.halo(p, who, tall, each)
+			a.pictured(p, who, tall, each)
 		}
 	}
+}
+
+// pictured is the picture of one, if it has one.
+func (a *playfield) pictured(p pen, who *actor, tall float64, each ailment) {
+	if each.Hovers != "" {
+		a.hovering(p, who, tall, each)
+		return
+	}
+	a.halo(p, who, tall, each)
 }
 
 // shaded is the shader's part of one, from the middle of someone's feet.

@@ -101,13 +101,26 @@ func (r *Run) replay(actions []Command) error {
 // CheckReplay checks the rules and Lua program before reusing a seed. Even
 // an opening without actions can deal different cards after a rule change.
 func (cat *Catalog) CheckReplay(rules int, content string) error {
-	if rules != RulesVersion {
-		return fmt.Errorf("recording version %d is incompatible with game version %d", rules, RulesVersion)
+	if err := checkRules(rules); err != nil {
+		return err
 	}
 	if content == "" {
 		return errors.New("this recording has no content revision")
 	}
 	return invalidIf(content != cat.Version(), "the cards or enemies have changed since recording %s (current %s)", content, cat.Version())
+}
+
+func checkRules(rules int) error {
+	return invalidIf(rules != RulesVersion, "recording version %d is incompatible with game version %d", rules, RulesVersion)
+}
+
+// checkContent only needs the same content in a fight, because its moves are replayed.
+// Between fights there's nothing to replay, so what's saved only has to still exist.
+func (s *Save) checkContent(cat *Catalog) error {
+	if s.Fighting {
+		return cat.CheckReplay(s.Rules, s.Content)
+	}
+	return checkRules(s.Rules)
 }
 
 // bind validates IDs against the supplied program. Clone the board before
@@ -116,7 +129,7 @@ func (s *Save) bind(cat *Catalog) error {
 	if s.Version != SaveVersion {
 		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, SaveVersion)
 	}
-	if err := cat.CheckReplay(s.Rules, s.Content); err != nil {
+	if err := s.checkContent(cat); err != nil {
 		return err
 	}
 	if !s.Fighting && len(s.Actions) > 0 {

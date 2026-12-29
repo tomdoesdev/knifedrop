@@ -46,6 +46,8 @@ func (a *stairScene) stairHint(p pen, v player.Ahead) {
 	r := a.view.Row
 	text := "Pick a lit card. Point at one, or use the arrow keys, to see where it leads."
 	switch {
+	case v.Unknown:
+		text = "Nobody can tell where this route leads."
 	case v.Keeper:
 		text = "Threat is full. You lose this route and fight the Keeper instead."
 	case len(r.Stair.Picks) == r.Floors:

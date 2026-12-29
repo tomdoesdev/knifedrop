@@ -109,7 +109,7 @@ func (f *Fight) checkAim(card CardKind, at Rank) error {
 	case !f.canAim(at) && (!card.Sets() || !f.canSet(at)):
 		return ErrNoTarget
 	}
-	return nil
+	return errorIf(card.OnlyRanks != nil && !slices.Contains(card.OnlyRanks, at), ErrTooFar)
 }
 
 // set puts the card you're playing in a rank, if there's room.

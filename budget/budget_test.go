@@ -1,8 +1,10 @@
 package budget
 
 import (
+	"maps"
 	"math"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -35,6 +37,7 @@ card { id = "test_strike", name = "Strike", cost = 1, on_strike = { damage(30) }
 card { id = "test_stand", name = "Stand", cost = 1, on_turn = { damage(5) } }
 card { id = "test_each", name = "Each", cost = 1, on_use = { damage(1, 3) }, while_used = { text = "each hit gives the enemy Burning 1", on_blow = { apply("burning", 1, 2) } } }
 card { id = "test_move", name = "Move", cost = 1, on_use = { push(3), pull(5), swap(1, 3) } }
+card { id = "test_mixed", name = "Mixed", cost = 1, on_use = { damage(6), apply_all("vulnerability", 1, 1) } }
 card { id = "test_push", name = "Push", cost = 1, on_use = { damage(9), push() } }
 `
 
@@ -91,6 +94,7 @@ func TestScores(t *testing.T) {
 		{"test_strike", 15, 15, Strong}, // half of 30, and it isn't you hitting them
 		{"test_stand", 10, 10, Fine},    // 5, twice
 		{"test_each", 9, 15, Fine},      // 3, and 1 for 2 turns with each of 3 hits
+		{"test_mixed", 9, 9, Fine},      // 6 to 1 enemy, and 1 to each of 3
 		{"test_push", 9, 11, Unknown},   // nothing says what a push is worth
 	} {
 		s := p.Score(want.card)
@@ -133,5 +137,23 @@ func TestRealPrices(t *testing.T) {
 	}
 	if got, want := len(p.ScoreAll()), len(cat.EveryCard()); got < want/2 {
 		t.Errorf("only %d cards were scored", got)
+	}
+}
+
+// A shared price has to be for something, or the deeds that use it could never be scored.
+func TestSharedPrices(t *testing.T) {
+	deeds := sim.ActionNames()
+	checkNamed(t, deeds, slices.Collect(maps.Keys(samePrice)))
+	checkNamed(t, deeds, slices.Collect(maps.Values(samePrice)))
+	checkNamed(t, sim.Meanings(), slices.Collect(maps.Keys(signNames)))
+	checkNamed(t, deeds, slices.Collect(maps.Values(signNames)))
+}
+
+func checkNamed(t *testing.T, all, names []string) {
+	t.Helper()
+	for _, name := range names {
+		if !slices.Contains(all, name) {
+			t.Errorf("there's nothing called %q to price", name)
+		}
 	}
 }

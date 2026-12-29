@@ -27,6 +27,7 @@ type grant struct {
 	stacks int
 	left   int // turns, 0 if time doesn't end it, or expired
 	until  Until
+	fresh  bool // it came from the card you're playing, so that card can't be what ends it
 }
 
 const expired = -1
@@ -46,7 +47,7 @@ func (g *grant) countDown() {
 
 // sameAs is whether two grants only differ by how much they give, and for how long.
 func (g grant) sameAs(o grant) bool {
-	return g.on == o.on && g.aura == o.aura && g.from == o.from && g.until == o.until
+	return g.on == o.on && g.aura == o.aura && g.from == o.from && g.until == o.until && g.fresh == o.fresh
 }
 
 // heldAura is one aura that someone has, whichever grants are keeping it up.
@@ -204,13 +205,14 @@ func (f *Fight) put(who Subject, id AuraID, from source, stacks int, t Term) {
 	if a.more == startsAgain {
 		f.startAgainFrom(heldAura{who, id}, t.Turns)
 	}
-	given := grant{on: who, aura: id, from: from, stacks: min(stacks, a.MaxStacks), left: t.Turns, until: t.Until}
+	given := grant{on: who, aura: id, from: from, stacks: min(stacks, a.MaxStacks), left: t.Turns, until: t.Until, fresh: f.using.ID != ""}
 	if a.more == lastsLonger {
 		f.lengthen(given)
 	} else {
 		f.addTo(given, a.MaxStacks)
 	}
 	f.setPace(who)
+	f.setHealth(who)
 	f.keepUp()
 }
 
@@ -424,6 +426,7 @@ func (f *Fight) takeGrants(gone func(grant) bool) []heldAura {
 	for _, h := range lost {
 		f.cancelDeliveries(h)
 		f.setPace(h.who)
+		f.setHealth(h.who)
 	}
 	f.keepUp()
 	return lost

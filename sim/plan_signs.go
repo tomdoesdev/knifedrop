@@ -22,7 +22,7 @@ func (f *Fight) PlanSigns(e Enemy) []Signs {
 	case f.willMiss(e):
 		return []Signs{means(SignMissing)}
 	}
-	return append(lines, e.move().signs(f.Catalog, f.damageFrom(e, e.move()))...)
+	return append(lines, e.move().signs(f.Catalog, f.whenItLands(e))...)
 }
 
 // heading is which way it has to go before it can do anything.

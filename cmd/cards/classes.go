@@ -102,7 +102,6 @@ func elitesOf(cat *sim.Catalog, id sim.ClassID) []string {
 
 const table = "table "
 
-// always reads always = { effects = { relentless = 2, fleet_footwork = true } }.
 func (b block) always() ([]strength, error) {
 	text := b.value("always")
 	if text == "" {

@@ -1,0 +1,6 @@
+{"note": "Rend spends every Wolf you have. One makes it deal 5 more, and 2 make it deal 12 more."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_wolf": 1}, "hand": ["debug_rend", "debug_claw", "debug_claw", "debug_rend"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
+{"play": "debug_rend", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 56}], "auras": {}}}
+{"play": "debug_claw"}
+{"play": "debug_claw", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 48}], "auras": {"debug_wolf": 2}}}
+{"play": "debug_rend", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 31}], "auras": {}}}

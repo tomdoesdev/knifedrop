@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 )
@@ -12,6 +13,7 @@ type Enemy struct {
 	ID      EnemyID
 	At      Rank
 	Health  int
+	full    int     // the most health it can have, if its auras change that
 	step    int     // where it is in its plan
 	num     Subject // to tell it apart from others like it, once a fight starts
 	stepSet bool    // its first step was chosen, not rolled
@@ -39,8 +41,8 @@ type Move struct {
 	name      string // for enemies that choose
 	onHurting hook   // anything else it does if damage gets through, or nil
 	onLand    hook   // and what it does either way
-	hits      []deed // what those are made of, for its plan
-	lands     []deed
+	hits      []Deed // what those are made of, for its plan
+	lands     []Deed
 	text      string // what its scripts do, for the player
 
 	outOfPlace bool // it has to move first, because the real move doesn't work from there
@@ -54,7 +56,7 @@ type enemyKind struct {
 	choose     func(*Fight, Enemy) int // picks a step from the plan, instead of repeating it
 	auras      []AuraStack             // it always has these
 	onDeath    hook                    // what comes of it dying, or nil
-	leaves     []deed                  // and what that's made of
+	leaves     []Deed                  // and what that's made of
 	debug      bool                    // it's only for tests
 	worth      int                     // how much the others want to guard it. Nobody guards it at 0
 }
@@ -90,7 +92,8 @@ func (e Enemy) Subject() Subject { return e.num }
 
 func (e Enemy) Name() string { return e.kind().name }
 
-func (e Enemy) MaxHealth() int { return e.kind().health }
+// MaxHealth counts whatever its auras add or take away.
+func (e Enemy) MaxHealth() int { return cmp.Or(e.full, e.kind().health) }
 
 // Leaves is what comes of it dying, or nothing.
 func (e Enemy) Leaves() string {

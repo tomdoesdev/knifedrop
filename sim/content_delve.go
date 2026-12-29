@@ -122,7 +122,7 @@ func readLoot(d *definition) Loot {
 func (in *interpreter) readDelve(d *definition) DelvePlan {
 	d.need("text", "keeper", "equipment", "levels", "on_win", "on_notice")
 	p := DelvePlan{ID: d.id, Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")),
-		Loot: readLoot(d), debug: d.debug, onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
+		Loot: readLoot(d), Fights: in.readFights(d), debug: d.debug, onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
 	for _, level := range d.tables("levels", "level") {
 		level.need("deck", "map")
 		read := DelveLevel{Deck: ids[DelveCardID](level.list("deck"))}

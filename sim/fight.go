@@ -119,6 +119,7 @@ var (
 	ErrNoCard     = errors.New("there's no card there")
 	ErrUnplayable = errors.New("that card can't be played")
 	ErrNoTarget   = errors.New("there's no enemy there")
+	ErrTooFar     = errors.New("you can't reach that rank with this")
 	ErrWinded     = errors.New("all of your exertion is locked, so you can only use an item or your ability, or end your turn")
 	ErrNotClear   = errors.New("that card doesn't need clearing")
 	ErrBadDiscard = errors.New("you can only discard other cards from your deck that you could play")

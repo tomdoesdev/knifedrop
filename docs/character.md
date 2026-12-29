@@ -10,9 +10,9 @@ Your adventurer sets the [class](classes.md) you start as, how much you recover 
 | Base recovery each turn | 1 exertion | 2 exertion |
 | Equipment slots | None | 5 |
 | Ability, once per fight | Deep breath recovers 4 exertion. | Light fingers draws a bonus card. |
-| What to try | Attack when you’re tired. Every 4 exertion you’ve used adds 1 damage to your attacks. | Collect equipment early. Use the extra draw when you need a particular card. |
+| What to try | Attack when you’re tired. Every 4 exertion you’ve used adds 1 damage to your attacks. | Call spirits, and choose when to [send them away](shaman.md). Collect equipment early. |
 
-See the [adventurer definitions](../assets/content/adventurers.lua) for the current values. Pip is harder to win with, because the Shaman’s own cards aren’t finished.
+See the [adventurer definitions](../assets/content/adventurers.lua) for the current values. Pip is harder to win with, because the [Shaman’s cards](shaman.md) aren’t balanced yet.
 
 ## When a find changes your plan
 

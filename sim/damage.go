@@ -34,7 +34,18 @@ func (f *Fight) incoming(who Subject, outgoing Sum, t DamageType) (Sum, int) {
 
 // softened is damage to someone, after whatever protects them. It never stops all of it.
 func (f *Fight) softened(who Subject, n Sum, t DamageType) Sum {
-	hit, less := n.total(), f.adding(who, DamageStopped).whose(theirs(who))
+	return n.lessened(f.adding(who, DamageStopped).whose(theirs(who)), t)
+}
+
+// weakened is damage someone's about to do, after whatever makes their hits smaller. It works the
+// same way, but it belongs to whoever's hitting.
+func (f *Fight) weakened(who Subject, n Sum, t DamageType) Sum {
+	return n.lessened(f.adding(who, DamageLost), t)
+}
+
+// lessened always leaves at least 1, and does nothing to true damage.
+func (n Sum) lessened(less Sum, t DamageType) Sum {
+	hit := n.total()
 	if hit <= 0 || t == TrueDamage {
 		return n
 	}

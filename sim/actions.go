@@ -33,7 +33,7 @@ func (f *Fight) resolveBlow(target Rank, why Sum, t DamageType, notify bool) {
 	defer f.leave(f.enter(Blow))
 	var hit moment
 	if notify {
-		hit = f.about(f.Enemies[i].num, f.scaled(f.bonus.with(why...)).total())
+		hit = f.about(f.Enemies[i].num, f.scaled(f.bonus.with(why...), t).total())
 	}
 	if !f.stops(f.Enemies[i].num) {
 		f.landBlow(i, why, t)
@@ -47,7 +47,7 @@ func (f *Fight) resolveBlow(target Rank, why Sum, t DamageType, notify bool) {
 // before health loss, then on_blow, then on_hit in the enclosing scope.
 func (f *Fight) landBlow(i int, why Sum, t DamageType) {
 	e := &f.Enemies[i]
-	outgoing := f.scaled(why.with(f.bonus...).with(f.againstThem(e.num)...))
+	outgoing := f.scaled(why.with(f.bonus...).with(f.againstThem(e.num)...), t)
 	f.traceHit(e.num, "outgoing", outgoing)
 	hit, _ := f.incoming(e.num, outgoing, t)
 	why = f.sheltered(*e, hit)
@@ -372,7 +372,7 @@ func (f *Fight) summon(id EnemyID) bool {
 
 // Only a get_up in the death reaction can return an enemy next turn.
 func (p part) revives() bool {
-	return slices.ContainsFunc(p.does[onDeath], func(d deed) bool { return d.rises })
+	return slices.ContainsFunc(p.does[onDeath], func(d Deed) bool { return d.kind().rises })
 }
 
 // GettingUp is everyone who'll get back up as your next turn starts, unless you beat

@@ -135,6 +135,7 @@ func (f *Fight) makeMove(e Enemy, move Move) {
 		f.tell(e.num, Event{Kind: EnemyPrepared, Text: move.Prepares})
 	} else {
 		through = f.attack(e, move)
+		f.happens(e.num, onSwing, f.about(e.num, through))
 	}
 
 	if move.onLand != nil && f.here(e.num) {
@@ -186,7 +187,10 @@ func (f *Fight) outgoing(e Enemy, m Move) Sum {
 	}
 	n := Sum{{N: m.Damage}}.with(Part{e.debt(m), "because you delayed it"})
 	n = n.with(f.adding(e.num, DamageDealt)...)
-	return n.with(f.asks(e.num, beforeAttack, moment{attack: attacking{health: e.Health, full: e.MaxHealth(), slow: m.turns() > 1}})...)
+	about := moment{attack: attacking{health: e.Health, full: e.MaxHealth(), slow: m.turns() > 1}}
+	n = n.with(f.asks(e.num, beforeAttack, about)...)
+	more := f.asks(e.num, beforeScale, about)
+	return f.weakened(e.num, n.with(Part{percentOf(n.total(), more.total()), more.names()}), m.Type)
 }
 
 // turnsLost is how many turns an enemy's clock will stop for. An aura that's used up by losing

@@ -65,6 +65,24 @@ delve {
   levels = { { deck = first, map = map(1) }, { deck = second, map = map(2) } },
 }
 
+-- Small fights, big ones and the Keeper are each a different kind of tough. A fight of 2 danger isn't
+-- any of them.
+delve_card {
+  id = "debug_boss", name = "Debug Boss", kind = "keeper",
+  enemies = { { "debug_ogre", "debug_rat", "debug_rat" } },
+}
+delve {
+  id = "debug_uneven", name = "Debug Uneven", text = "For testing how tough fights are",
+  keeper = "debug_boss", equipment = equipment, on_notice = notice,
+  on_win = function(row, fight) row:gain_memories(fight.danger) end,
+  fights = {
+    { name = "Debug small fight", up_to = 1, gives = { apply("debug_small") } },
+    { name = "Debug big fight", from = 3, gives = { apply("debug_big") } },
+    { name = "Debug Keeper", keeper = true, gives = { apply("debug_boss") } },
+  },
+  levels = { { deck = first, map = map(1) }, { deck = second, map = map(2) } },
+}
+
 -- Stops with a stair on the way.
 
 delve_stop {

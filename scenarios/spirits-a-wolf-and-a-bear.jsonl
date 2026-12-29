@@ -1,0 +1,4 @@
+{"note": "Stand Together spends every Wolf and Bear. If it spends both kinds, it delays the enemy's attack as well. A delayed attack grows, as usual."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_wolf": 1}, "hand": ["debug_thick_hide", "debug_stand_together"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}, "expect": {"coming": [0, 0, 28, 0]}}
+{"play": "debug_thick_hide"}
+{"play": "debug_stand_together", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 57}], "block": 8, "auras": {}, "coming": [0, 0, 0, 42]}}

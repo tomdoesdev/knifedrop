@@ -3,17 +3,18 @@ package sim
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	lua "github.com/yuin/gopher-lua"
 )
 
-// You can aim a card at anyone in the line. Some do something extra to whoever's standing in
+// You can aim a card at anyone in the line, unless it has only_ranks. Some do something extra to whoever's standing in
 // certain ranks, which is their super effective range.
 
 // zone is the ranks a card is super effective in, and what else it does there.
 type zone struct {
 	ranks []Rank
-	deeds []deed
+	deeds []Deed
 }
 
 const inRange = "in_range" // what a card also does to someone in its range
@@ -80,13 +81,26 @@ func (in *interpreter) sayZone(d *definition, z zone, c *CardKind) {
 		c.Super = fmt.Sprintf("In %s: %s", z.name(), text)
 	}
 	extra := in.signing().when(means(SignSuper), z.deeds)
-	c.Signs = append(c.Signs, extra...)
+	c.Signs, c.Acts = append(c.Signs, extra...), append(c.Acts, in.signing().acts(SignSuper, z.deeds)...)
 	if d.has("critical") {
 		// Bind the lower caption to in_range alone. The same effect can
 		// appear in both halves with different values.
 		c.Critical = in.caption(d, "critical", &CardKind{Signs: extra})
 		c.Super = fmt.Sprintf("In %s: %s", z.name(), c.Critical.String())
 	}
+}
+
+const onlyRanks = "only_ranks" // where a card can be aimed, if it can't be aimed everywhere
+
+// readOnlyRanks also makes sure that you're told, in the card's own sentence if it has one.
+func readOnlyRanks(d *definition, c *CardKind) {
+	c.OnlyRanks = d.ranks(onlyRanks)
+	if c.OnlyRanks == nil {
+		return
+	}
+	d.reject(!c.Targeted, "%s needs something to aim at", onlyRanks)
+	d.reject(d.has("description") && !strings.Contains(d.text("description"), "{"+onlyRanks+"}"), "the description needs to say {%s}", onlyRanks)
+	c.Text = fmt.Sprintf("only %s: %s", zone{ranks: c.OnlyRanks}.name(), c.Text)
 }
 
 // SuperAt is whether a card does something extra to whoever's in a rank.

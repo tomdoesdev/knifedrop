@@ -82,7 +82,7 @@ func opened(o options) (*app, error) {
 	if err != nil {
 		return nil, err
 	}
-	files, err := session.Assets("look")
+	files, err := session.LookFor(o.replay)
 	if err != nil {
 		return nil, err
 	}

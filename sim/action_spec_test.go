@@ -1,6 +1,8 @@
 package sim
 
 import (
+	"encoding/json"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -25,9 +27,40 @@ func TestActionSignatures(t *testing.T) {
 			call.args = append(call.args, exampleArgument(i, arg.Kind))
 		}
 		action := op.bind(L, call)
-		check.ErrorIf(t, slices.Contains(direct, name) != (action.say != nil), "%s has inconsistent availability and card wording", name)
+		check.ErrorIf(t, slices.Contains(direct, name) != (action.kind().say != nil), "%s has inconsistent availability and card wording", name)
 		call.args = append(call.args, exampleOptions(L, spec)...)
-		op.bind(L, call)
+		checkSurvivesJSON(t, op.bind(L, call))
+	}
+}
+
+// Everything a deed knows has to survive being written down, or something about it isn't data.
+func checkSurvivesJSON(t *testing.T, d Deed) {
+	t.Helper()
+	b, err := json.Marshal(d)
+	check.NoError(t, err)
+	var again Deed
+	check.NoError(t, json.Unmarshal(b, &again))
+	check.ErrorIf(t, !reflect.DeepEqual(d, again), "%s came back as %+v, want %+v", b, again, d)
+}
+
+// Only these two do nothing by themselves. Something else looks for them.
+func TestEveryDeedDoesSomething(t *testing.T) {
+	for name, k := range deeds {
+		passive := k.stops || name == "shuffle_in"
+		check.ErrorIf(t, (k.do == nil) != passive, "%s: does something = %t", name, k.do != nil)
+		check.ErrorIf(t, k.vague && k.hits == nil && k.lands == nil, "%s can't be in a plan, so it can't be vague there", name)
+	}
+}
+
+// Asking about the target mustn't turn a swap of two ranks into a swap with the target.
+func TestSwapOfTwoRanksWithACheck(t *testing.T) {
+	cat := withContent(t, `card { id = "debug_shuffle", name = "Shuffle", cost = 0, on_use = { swap(2, 3, { check = "target_health", op = ">", threshold = 0 }) } }`)
+	f := cat.fightWith(cat.NewEnemy("debug_skeleton", 0), cat.NewEnemy("debug_archer", 1), cat.NewEnemy("debug_ogre", 2))
+	k := CardID("debug_shuffle").kind(cat)
+	check.ErrorIf(t, !k.Targeted, "it needs an enemy to ask about")
+	k.Play(f, 0)
+	for i, at := range []Rank{0, 2, 1} {
+		check.ErrorIf(t, f.Enemies[i].At != at, "%s is at %s, want %s", f.Enemies[i].ID, f.Enemies[i].At, at)
 	}
 }
 
@@ -57,18 +90,6 @@ func exampleOptions(L *lua.LState, spec ActionSpec) []lua.LValue {
 		options.RawSetString("discount", lua.LNumber(1))
 	}
 	return []lua.LValue{options}
-}
-
-// Every priced symbol must map back to its own action deterministically.
-func TestActionSymbols(t *testing.T) {
-	for name, op := range deeds {
-		if op.Sign == "" {
-			continue
-		}
-		if got := (Sign{Means: op.Sign}).ActionName(); got != name {
-			t.Errorf("%s uses %q, already assigned to %s", name, op.Sign, got)
-		}
-	}
 }
 
 // Trigger metadata must reject the same combinations as loading a draft.

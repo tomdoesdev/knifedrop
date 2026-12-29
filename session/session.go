@@ -32,6 +32,9 @@ type Session struct {
 	file   *os.File
 	record *json.Encoder
 	saves  string // where it's saved, to carry on later, or nothing
+
+	guard player.Guard
+	shown player.View // the last one that could be worked out
 }
 
 // savedRun is a whole run, waiting to be carried on.
@@ -51,15 +54,16 @@ var errNoRecording = errors.New("this run went wrong as it was played back, so y
 
 // New starts a run, and records it in dir.
 func New(cat *sim.Catalog, dir string, setup headless.RunSetup) (*Session, error) {
-	r, opening, err := headless.StartRun(cat, setup)
-	if err != nil {
+	var r *sim.Run
+	var opening []sim.Event
+	if err := attempt(func() (err error) { r, opening, err = headless.StartRun(cat, setup); return err }); err != nil {
 		return nil, err
 	}
 	if r.Delve != nil {
 		setup.Version, setup.Content = sim.RulesVersion, cat.Version()
 		setup.Delve.Shape = &r.Delve.Stair.Shape
 	}
-	s := &Session{Run: r, Opening: opening, Seed: setup.Seed}
+	s := newSession(r, opening, setup.Seed)
 	return s, s.begin(dir, headless.Line{Run: &setup})
 }
 
@@ -68,18 +72,42 @@ func New(cat *sim.Catalog, dir string, setup headless.RunSetup) (*Session, error
 // the session is still returned, as things stood just before that. You can only look at it.
 func Replay(cat *sim.Catalog, dir, name string, file io.Reader) (*Session, error) {
 	var text bytes.Buffer
-	p, wrong := headless.Play(cat, name, io.TeeReader(file, &text))
+	var p headless.Playing
+	wrong := attempt(func() (err error) { p, err = headless.Play(cat, name, io.TeeReader(file, &text)); return err })
 	if p.Run == nil {
 		return nil, wrong
 	}
-	s := &Session{Run: p.Run, Opening: p.Said, Seed: p.Seed}
+	s := newSession(p.Run, p.Said, p.Seed)
 	if wrong != nil {
 		return s, wrong // there's no recording, because it wouldn't play back
 	}
-	return s, s.open(dir, func(w io.Writer) error {
+	err := s.open(dir, func(w io.Writer) error {
 		_, err := w.Write(append(bytes.TrimRight(text.Bytes(), "\n"), '\n'))
 		return err
 	})
+	if s.Crashed != nil {
+		return nil, err // there's nothing to look at
+	}
+	return s, err
+}
+
+func newSession(r *sim.Run, opening []sim.Event, seed uint64) *Session {
+	return &Session{Run: r, Opening: opening, Seed: seed, guard: player.Guard{Report: func(why any) {
+		fmt.Fprintf(os.Stderr, "part of a preview is unknown, because a rule broke: %v\n%s", why, debug.Stack())
+	}}}
+}
+
+var errBroke = errors.New("the game broke in the middle of that")
+
+// attempt is for anything that runs the rules, because a broken one panics.
+func attempt(do func() error) (err error) {
+	defer func() {
+		if why := recover(); why != nil {
+			err = fmt.Errorf("%w: %v", errBroke, why)
+			fmt.Fprintf(os.Stderr, "%v\n%s", err, debug.Stack())
+		}
+	}()
+	return do()
 }
 
 // Start begins what was chosen. It's also saved, so you can carry on with it
@@ -122,11 +150,16 @@ func Continue(cat *sim.Catalog, dir string) (*Session, error) {
 	if err := json.Unmarshal(b, &saved); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	r, opening, err := saved.Run.Continue(cat)
-	if err != nil {
+	var r *sim.Run
+	var opening []sim.Event
+	if err := attempt(func() (err error) { r, opening, err = saved.Run.Continue(cat); return err }); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	s := &Session{Run: r, Opening: opening, Seed: saved.Run.Seed, Choice: saved.Choice, saves: path}
+	// The cards can have changed since it was saved. What happens from here, and the
+	// recording of it, belongs to the ones there are now.
+	saved.Run.Content = cat.Version()
+	s := newSession(r, opening, saved.Run.Seed)
+	s.Choice, s.saves = saved.Choice, path
 	return s, s.begin(dir, headless.Line{Load: &saved.Run})
 }
 
@@ -135,8 +168,11 @@ func (s *Session) begin(dir string, first headless.Line) error {
 	return s.open(dir, func(w io.Writer) error { return json.NewEncoder(w).Encode(first) })
 }
 
-// open starts the recording.
+// open starts the recording, as long as there's something to show.
 func (s *Session) open(dir string, write func(io.Writer) error) error {
+	if s.Frame(); s.Crashed != nil {
+		return s.Crashed
+	}
 	file, err := newFile(dir, s.Seed)
 	if err != nil {
 		return err
@@ -153,37 +189,61 @@ func (s *Session) Catalog() *sim.Catalog { return s.Run.Catalog }
 
 // View and Scout keep both clients on the same projection of the live run.
 // Scouting must never record a move or advance the save.
-func (s *Session) View() player.View { return player.Look(s.Run) }
+func (s *Session) View() player.View { return s.show(s.guard.Look) }
 
 // Frame leaves detailed aiming previews to the card under the pointer.
-func (s *Session) Frame() player.View { return player.Frame(s.Run) }
+func (s *Session) Frame() player.View { return s.show(s.guard.Frame) }
 
-func (s *Session) Scout(c sim.Command) player.Ahead { return player.Scout(s.Run, c) }
+// show stays on the last view if the rules break in a way that the guard can't
+// show as unknown. Nothing you did after that could be trusted.
+func (s *Session) show(look func(*sim.Run) player.View) player.View {
+	if s.Crashed == nil {
+		s.crash(attempt(func() error { s.shown = look(s.Run); return nil }))
+	}
+	return s.shown
+}
+
+func (s *Session) Scout(c sim.Command) player.Ahead { return s.guard.Scout(s.Run, c) }
 
 // Can is whether a command would be allowed now.
-func (s *Session) Can(c sim.Command) bool { return s.Crashed == nil && s.Run.Check(c) == nil }
+func (s *Session) Can(c sim.Command) bool { return s.check(c) == nil }
+
+func (s *Session) check(c sim.Command) (err error) {
+	if s.Crashed != nil {
+		return s.Crashed
+	}
+	if s.guard.Try(func() { err = s.Run.Check(c) }) {
+		return errBroke
+	}
+	return err
+}
+
+// read works out which command a line means, for this run.
+func (s *Session) read(l headless.Line) (c sim.Command, err error) {
+	if s.Crashed != nil {
+		return c, s.Crashed
+	}
+	if s.guard.Try(func() { c, err = l.Command(s.Run) }) {
+		return c, errBroke
+	}
+	return c, err
+}
 
 func (s *Session) Ongoing() bool { return s.Run.Outcome == sim.Ongoing }
 
 // Resolve checks typed input and scripts without committing the command.
 // Only legal commands may index a slot in the current view.
 func (s *Session) Resolve(l headless.Line) (sim.Command, error) {
-	if s.Crashed != nil {
-		return sim.Command{}, s.Crashed
-	}
-	c, err := l.Command(s.Run)
+	c, err := s.read(l)
 	if err != nil {
 		return c, err
 	}
-	return c, s.Run.Check(c)
+	return c, s.check(c)
 }
 
 // Play does what a line says.
 func (s *Session) Play(l headless.Line) ([]sim.Event, error) {
-	if s.Crashed != nil {
-		return nil, s.Crashed
-	}
-	c, err := l.Command(s.Run)
+	c, err := s.read(l)
 	if err != nil {
 		return nil, err
 	}
@@ -199,8 +259,16 @@ func (s *Session) Do(c sim.Command) (events []sim.Event, err error) {
 	if s.record == nil {
 		return nil, errNoRecording
 	}
-	defer s.catch(&events, &err)
-	events, err = s.Run.ApplyRecording(c, func() error {
+	err = attempt(func() (err error) { events, err = s.apply(c); return err })
+	if errors.Is(err, errBroke) {
+		s.crash(err)
+		return nil, s.Crashed
+	}
+	return events, err
+}
+
+func (s *Session) apply(c sim.Command) ([]sim.Event, error) {
+	events, err := s.Run.ApplyRecording(c, func() error {
 		if err := s.record.Encode(headless.Record(s.Run, c)); err != nil {
 			return fmt.Errorf("recording the run: %w", err)
 		}
@@ -223,13 +291,15 @@ func (s *Session) keep() error {
 	return s.save()
 }
 
-// catch is deferred, in case the rules break. The turn could be half finished, so
-// nothing after that can be trusted.
-func (s *Session) catch(events *[]sim.Event, err *error) {
-	if broke := recover(); broke != nil {
-		s.Crashed = fmt.Errorf("the game broke in the middle of that: %v. It's recorded in %s", broke, s.File)
-		fmt.Fprintf(os.Stderr, "%v\n%s", s.Crashed, debug.Stack())
-		*events, *err = nil, s.Crashed
+// crash is for when the rules break. The turn could be half finished, so nothing after that
+// can be trusted.
+func (s *Session) crash(broke error) {
+	switch {
+	case broke == nil:
+	case s.File == "":
+		s.Crashed = broke
+	default:
+		s.Crashed = fmt.Errorf("%w. It's recorded in %s", broke, s.File)
 	}
 }
 

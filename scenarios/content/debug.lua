@@ -284,6 +284,11 @@ effect {
 }
 aura { id = "debug_frenzied", name = "Debug Frenzied", max_stacks = 99, effects = { debug_frenzied = 1 } }
 
+-- The same boon, kept up for 2 reasons.
+effect { id = "debug_braced", name = "Debug Braced", text = "Protection {n}", signs = { "-n hurt" }, keeps_up = "protection", how_much = function(game, me, aura) return aura.amount end }
+effect { id = "debug_braced_too", name = "Debug Braced Too", text = "Protection {n} more", signs = { "-n hurt" }, keeps_up = "protection", how_much = function(game, me, aura) return aura.amount end }
+aura { id = "debug_twice_braced", name = "Debug Twice Braced", effects = { debug_braced = 1, debug_braced_too = 2 } }
+
 effect { id = "debug_barbed", name = "Debug Barbed", text = "each hit of your attacks gives Bleeding {n}", on_blow = { apply("bleeding", n) } }
 aura { id = "debug_barbed", name = "Debug Barbed", max_stacks = 99, effects = { debug_barbed = 1 } }
 
@@ -550,4 +555,26 @@ card {
   id = "debug_finish", name = "Debug Finish", cost = 1,
   description = "Deal {damage} to all enemies.",
   on_use = { damage_ranks(1, 6, 200) },
+}
+
+-- Leaves an enemy open, and makes it hit for less.
+card {
+  id = "debug_daze_and_expose", name = "Debug Daze and Expose", cost = 1,
+  description = "Apply Vulnerability {vulnerability}. Apply Debug Feeble {debug_feeble}.",
+  on_use = { apply("vulnerability", 2, "attack"), apply("debug_feeble", 4) },
+}
+card {
+  id = "debug_two_blows", name = "Debug Two Blows", cost = 1,
+  description = "Deal {damage}.", on_use = { damage(5, 2) },
+}
+card {
+  id = "debug_true_blow", name = "Debug True Blow", cost = 1,
+  description = "Deal {damage} (true).", on_use = { damage(5, 1, "true") },
+}
+
+-- You have to be close to use this. It can push them out of its own reach.
+card {
+  id = "debug_close_shove", name = "Debug Close Shove", cost = 1,
+  description = "Only {only_ranks}. Deal {damage}. Push it back {push}.",
+  only_ranks = { 1, 2 }, on_use = { damage(3), push() },
 }

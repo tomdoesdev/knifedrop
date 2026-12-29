@@ -59,7 +59,7 @@ func (a Aura) hasRule() bool {
 
 func (h hooks) dynamicActions() bool {
 	for _, list := range h.does {
-		if slices.ContainsFunc(list, func(d deed) bool { return d.custom }) {
+		if slices.ContainsFunc(list, Deed.depends) {
 			return true
 		}
 	}
@@ -160,6 +160,7 @@ func (in *interpreter) readCardAura(d *definition, c *CardKind, field string) {
 		a.Text = a.words(1, youHave)
 		in.auras[a.ID] = a
 		c.Signs = append(c.Signs, a.signs(&in.content, 1, youHave)...)
+		c.Acts = append(c.Acts, a.acts(&in.content, 1, youHave)...)
 		c.attach(a)
 	}
 }

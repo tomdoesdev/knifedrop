@@ -2,7 +2,6 @@ package sim
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"slices"
 )
@@ -39,9 +38,9 @@ func (f *Fight) ward(by Subject, now []guarding) Subject {
 	}).num
 }
 
-func (f *Fight) guard(by Subject, it gift, stacks int) {
+func (f *Fight) guard(by Subject, d Deed, stacks int) {
 	if who := f.ward(by, f.guards()); who != You {
-		f.giveAura(who, it.aura, stacks, it.term)
+		f.giveAura(who, d.Aura, stacks, d.Term)
 	}
 }
 
@@ -87,17 +86,12 @@ func (f *Fight) WillGuard(e Enemy) string {
 }
 
 func (f *Fight) plansGuard(e Enemy) bool {
-	return f.Lands(e) > 0 && slices.ContainsFunc(e.move().lands, func(d deed) bool { return d.wards })
+	return f.Lands(e) > 0 && slices.ContainsFunc(e.move().lands, func(d Deed) bool { return d.kind().wards })
 }
 
 // endsWithGuard makes sure that stopping an enemy ends its guard.
-func endsWithGuard(it gift) func(*content) error {
-	return func(c *content) error {
-		if a, ok := c.auras[it.aura]; ok && it.term.or(a.usual).Until != untilGuard {
-			return errors.New(`guard needs an aura with ends = "guard"`)
-		}
-		return nil
-	}
+func endsWithGuard(c *content, d Deed) error {
+	return invalidIf(d.Term.or(c.auras[d.Aura].usual).Until != untilGuard, `guard needs an aura with ends = "guard"`)
 }
 
 // isGuarding looks at the guard links still active after any interruptions.

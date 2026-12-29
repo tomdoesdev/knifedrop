@@ -20,21 +20,22 @@ func (in *interpreter) readCard(d *definition) CardKind {
 // cardRules builds the effects before any description can refer to them.
 func (in *interpreter) cardRules(d *definition) CardKind {
 	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Role: readRole(d), Keywords: readKeywords(d), Class: ClassID(d.text("class")), debug: d.debug}
-	var deeds []deed
+	var deeds []Deed
 	c.onFightEnd, deeds = in.readHook(d, momentKind{when: onFightEnd, nobody: true}, aKept)
-	c.Lasts = slices.ContainsFunc(deeds, func(do deed) bool { return do.keeps })
+	c.Lasts = slices.ContainsFunc(deeds, func(do Deed) bool { return do.kind().keeps })
 	if d.has("clear") || !d.has("cost") && !d.has(onUse) && !c.Has(Unplayable) {
 		in.readNegative(d, &c)
 		return c
 	}
 	c.suits = in.callback(d, "suits")
 	c.onPlay, deeds = in.readHook(d, momentKind{when: onPlay, nobody: true}, aPlay)
-	c.Loud = slices.ContainsFunc(deeds, func(do deed) bool { return do.noisy })
+	c.Loud = slices.ContainsFunc(deeds, func(do Deed) bool { return do.kind().noisy })
 	c.onWait, _ = in.readHook(d, momentKind{when: onWait, nobody: true}, aHeld)
 	if c.Has(Unplayable) && !d.has(onUse) {
 		d.reject(c.onWait == nil, "can't be played, so it needs %s", onWait)
 		d.need("text")
 		c.Text, c.Signs = d.text("text"), d.signsIn("signs").at(1)
+		c.Acts = actsIn(c.Signs)
 		return c
 	}
 	d.need("cost")
@@ -54,7 +55,7 @@ func (in *interpreter) readNegative(d *definition, c *CardKind) {
 	d.need("text")
 	c.Text, c.stuck, c.beforeBreath = d.text("text"), !d.has("clear"), in.howMuch(d, string(beforeBreath))
 	c.Keywords = inOrder(append(c.Keywords, Unplayable))
-	var deeds []deed
+	var deeds []Deed
 	c.onClear, _ = in.readHook(d, momentKind{when: onClear, nobody: true}, aCard)
 	c.onWait, deeds = in.readHook(d, momentKind{when: onWait, nobody: true}, aHeld)
 	for _, clear := range d.tables("clear", "clear") {
@@ -65,6 +66,7 @@ func (in *interpreter) readNegative(d *definition, c *CardKind) {
 		}
 	}
 	c.Signs = slices.Concat(in.signing().when(means(SignEnding), deeds), d.signsIn("signs").at(1), c.inTheWay())
+	c.Acts = actsIn(c.Signs)
 }
 
 // inTheWay is how a negative card says what it does, and what gets rid of it.
@@ -89,6 +91,7 @@ func readChoices(d *definition, c *CardKind) {
 	text := project(c.Choose.Ways(), c.Choose.Describe)
 	c.Text = "choose one: " + strings.Join(text, ", or ")
 	c.Signs = []Signs{slices.Concat(c.Choose.Signs(Find), means(SignOr), c.Choose.Signs(Heal))}
+	c.Acts = actsIn(c.Signs)
 	c.Play = func(f *Fight, _ Rank) { f.carryOutChoice(c.Choose) }
 }
 
@@ -107,11 +110,15 @@ func (in *interpreter) readQuickUse(d *definition, c *CardKind) {
 // to come with its own text.
 func (in *interpreter) readUse(d *definition, c *CardKind) {
 	near := in.readZone(d)
-	defer func() { in.sayZone(d, near, c) }()
+	defer func() {
+		in.sayZone(d, near, c)
+		readOnlyRanks(d, c)
+	}()
 	if _, ok := d.fields.RawGetString(onUse).(*lua.LFunction); ok {
 		d.need("text")
 		u := use{script: in.script(d, onUse, acts), near: near}
 		c.Text, c.Targeted, c.Play, c.Signs = d.text("text"), d.flag("targeted"), u.happen, d.signsIn("signs").at(0)
+		c.Acts = actsIn(c.Signs)
 		c.hits = shows(c.Signs, SignDamaging) // a script can't be looked into, but its signs can
 		return
 	}
@@ -120,7 +127,7 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	u := use{deeds: in.onCard(d, in.readDeeds(d, onUse)), near: near}
 	in.sortOut(u, c)
 	c.Text = u.describe(d, &in.content, *c)
-	c.Signs = in.signing().linesOf(u.deeds)
+	c.Signs, c.Acts = in.signing().linesOf(u.deeds), in.signing().acts("", u.deeds)
 	c.Play = u.happen
 }
 
@@ -133,25 +140,25 @@ func shows(lines []Signs, means string) bool {
 
 // sortOut works out what kind of card it is, from what it does.
 func (in *interpreter) sortOut(u use, c *CardKind) {
-	c.Targeted = slices.ContainsFunc(u.deeds, func(do deed) bool { return do.to == toThem })
+	c.Targeted = slices.ContainsFunc(u.deeds, func(do Deed) bool { return do.to() == toThem })
 	for _, do := range u.deeds {
-		c.step += do.step
-		c.deals = cmp.Or(c.deals, do.deals)
+		c.step += do.kind().step
+		c.deals = cmp.Or(c.deals, do.deals())
 	}
-	c.dynamic = u.any(func(d deed) bool { return d.custom })
-	c.wide = u.any(deed.hitsRanks)
-	c.draws = u.any(func(do deed) bool { return do.draws })
-	c.hits = u.any(func(do deed) bool { return do.blow })
+	c.dynamic = u.any(Deed.depends)
+	c.wide = u.any(Deed.hitsRanks)
+	c.draws = u.any(func(do Deed) bool { return do.kind().draws })
+	c.hits = u.any(func(do Deed) bool { return do.kind().blow })
 	c.reach = u.reach()
-	c.swaps = u.any(func(do deed) bool { return do.name == "swap" || do.passes })
+	c.swaps = u.any(func(do Deed) bool { return do.Do == "swap" || do.kind().passes })
 	// A swap alone is neutral. Protection gained during the swap is
 	// what makes a guarded manoeuvre defensive.
-	c.guards = u.any(func(do deed) bool {
-		a := in.auras[do.gives]
-		return do.guards || a.answers(beforeDodgeCost) || c.swaps && do.name == "gain" && a.adds(DamageStopped) > 0
+	c.guards = u.any(func(do Deed) bool {
+		a := in.auras[do.Aura]
+		return do.kind().guards || a.answers(beforeDodgeCost) || c.swaps && do.Do == "gain" && a.adds(DamageStopped) > 0
 	})
-	c.passes = u.any(func(do deed) bool { return do.passes })
-	c.timed = u.any(func(do deed) bool { return do.timed != nil && do.timed(&in.content) })
+	c.passes = u.any(func(do Deed) bool { return do.kind().passes })
+	c.timed = u.any(func(do Deed) bool { return do.timed(&in.content) })
 }
 
 func (in *interpreter) checkCards() error {

@@ -12,7 +12,7 @@ import (
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
 	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
-		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d),
+		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), lightsUp: in.yesOrNo(d, "lights_up"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d),
 		keepsUp: AuraID(d.text("keeps_up")), howMuch: in.howMuch(d, "how_much"), rewords: readRewordings(d)}
 	d.reject(d.has("adds") && !slices.Contains(stats, e.adds), "there's nothing called %q to add to", e.adds)
 	d.reject(!slices.Contains([]holder{"", youHave, theyHave}, e.only), "only should be %q or %q", youHave, theyHave)
@@ -97,7 +97,7 @@ func (e Effect) onlyHiddenGrants(hidden map[AuraID]bool) bool {
 	}
 	for when := range e.on {
 		deeds := e.does[when]
-		if len(deeds) == 0 || slices.ContainsFunc(deeds, func(d deed) bool { return !hidden[d.gives] }) {
+		if len(deeds) == 0 || slices.ContainsFunc(deeds, func(d Deed) bool { return !hidden[d.Aura] }) {
 			return false
 		}
 	}
@@ -205,7 +205,7 @@ func checkOutlasts(d *definition, a Aura) {
 // readHooks installs every Lua reaction through the same path so that
 // previews and actual play see the same deeds and validate the same names.
 func (in *interpreter) readHooks(d *definition) hooks {
-	h := hooks{on: map[When]hook{}, does: map[When][]deed{}, asks: map[When]question[int]{}}
+	h := hooks{on: map[When]hook{}, does: map[When][]Deed{}, asks: map[When]question[int]{}}
 	for _, k := range moments {
 		in.readReaction(d, &h, k, anAura)
 	}
@@ -230,7 +230,7 @@ func (in *interpreter) readReaction(d *definition, h *hooks, k momentKind, of ow
 		return
 	}
 	h.on[k.when], h.does[k.when] = do, deeds
-	d.reject(of == aStop && !slices.ContainsFunc(deeds, func(d deed) bool { return d.stops }), "%s has to be a list with stop() in it", k.when)
+	d.reject(of == aStop && !slices.ContainsFunc(deeds, func(d Deed) bool { return d.kind().stops }), "%s has to be a list with stop() in it", k.when)
 	d.reject(of == aStart && deeds == nil, "%s has to be a list", k.when)
 }
 

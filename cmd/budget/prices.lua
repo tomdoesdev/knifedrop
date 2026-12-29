@@ -44,8 +44,10 @@ auras {
 
   alacrity = 1.75, -- 1 exertion
   protection = .5,
+  weaken = .5, -- like Protection, against one enemy
   fierce = .8,
   one_two = 5, -- about what the attack it repeats does
+  immobilized = 1,
 }
 
 -- What to multiply by, for something that only happens sometimes, or happens to several enemies.
@@ -68,6 +70,7 @@ keywords {
   ethereal = -.5, -- you can't have it later if you don't play it now
   unplayable = 0,
   purge = -5,     -- you get it once a run
+  movement = 0,
 }
 
 -- What a memory fragment adds each time you use the card it's in. These are guesses for an attack that

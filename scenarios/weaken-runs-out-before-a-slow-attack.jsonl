@@ -1,0 +1,4 @@
+{"note":"You're told what a slow attack will really do when it lands. If what weakens it will have run out by then, it hits as hard as ever."}
+{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_daze_and_expose"],"enemies":[{"id":"debug_ogre","at":"r1","step":1,"in":2}]}}
+{"play":"debug_daze_and_expose","at":"r1","expect":{"enemies":[{"at":"r1","in":2,"hits":24,"plan":"hits for 24"}]}}
+{"end":true,"expect":{"loses":24,"enemies":[{"at":"r1","in":1,"hits":24}]}}

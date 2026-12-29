@@ -189,7 +189,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"no stair":                         func(s *Save) { s.Delve.Stair = nil },
 		"this save is version 20":          func(s *Save) { s.Version = 20 },
 		"recording version":                func(s *Save) { s.Rules-- },
-		"changed since recording":          func(s *Save) { s.Content = "another build" },
+		"changed since recording":          func(s *Save) { s.Fighting, s.Content = true, "another build" },
 		"outside a fight":                  func(s *Save) { s.Actions = []Command{{Kind: EndTurn}} },
 		"invalid saved loadout":            func(s *Save) { s.You.Worn = []int{s.You.Cards[0].Num, s.You.Cards[0].Num} },
 		"invalid saved card copy":          func(s *Save) { s.You.Cards[0].Spent = 1 },

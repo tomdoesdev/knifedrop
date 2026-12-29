@@ -18,12 +18,6 @@ var (
 	ErrPinned    = errors.New("you're Immobilized, so you can't move")
 )
 
-// blinds is whether it makes someone's attack miss.
-func (it gift) blinds(c *content) bool { return c.auras[it.aura].listens(beforeHurting) }
-
-// timed is whether it only Blinds them for this turn.
-func (it gift) timed(c *content) bool { return it.blinds(c) && it.term.Turns == 1 }
-
 // canTime is whether it's worth Blinding the enemy in a rank for only this turn.
 func (f *Fight) canTime(at Rank) error {
 	if !f.canAim(at) {
@@ -49,7 +43,7 @@ func (f *Fight) answersTo(when When) bool {
 
 // blindFor makes whoever's in a rank miss, if they're about to attack. If they aren't, something
 // else happens.
-func (f *Fight) blindFor(target Rank, it gift) {
+func (f *Fight) blindFor(target Rank, d Deed) {
 	i := f.enemyAt(target)
 	if i < 0 {
 		return
@@ -59,7 +53,7 @@ func (f *Fight) blindFor(target Rank, it gift) {
 		f.happens(You, onBlindEarly, f.about(e.num, 0))
 		f.happens(You, onBlind, f.about(e.num, 0))
 	} else {
-		f.giveAura(e.num, it.aura, 1, it.term)
+		f.giveAura(e.num, d.Aura, 1, d.Term)
 	}
 }
 

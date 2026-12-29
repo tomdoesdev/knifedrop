@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -17,6 +18,7 @@ import (
 	"testing/fstest"
 
 	"knifedrop/headless"
+	"knifedrop/look"
 	"knifedrop/player"
 	"knifedrop/sim"
 )
@@ -369,6 +371,41 @@ func TestDebugCardsStayOutOfTheGame(t *testing.T) {
 	}
 }
 
+// The same goes for the pictures of them, and how they move. The game's own are always there.
+func TestDebugPicturesStayOutOfTheGame(t *testing.T) {
+	t.Chdir("..")
+	debug := filepath.Join(t.TempDir(), "debug")
+	mustLoad(t, os.WriteFile(debug, []byte(`{"play":"debug_hit"}`), 0o644))
+	extra := []string{"coins/debug_wolf.png", "effects/debug_wolf.png", "moves/spirits.lua"}
+	for file, want := range map[string]bool{"": false, debug: true} {
+		files, err := LookFor(file)
+		mustLoad(t, err)
+		_, err = look.Load(files)
+		mustLoad(t, err)
+		all := namesIn(t, files, "coins", "effects", "moves")
+		if !slices.Contains(all, "moves/effects.lua") {
+			t.Errorf("%q: the game's own files are missing", file)
+		}
+		if got := slices.ContainsFunc(extra, func(name string) bool { return slices.Contains(all, name) }); got != want {
+			t.Errorf("%q: there are debug pictures: %v", file, got)
+		}
+	}
+	if _, err := LookFor("nobody"); err == nil {
+		t.Error("there's no such file")
+	}
+}
+
+func namesIn(t *testing.T, files fs.FS, folders ...string) []string {
+	t.Helper()
+	var all []string
+	for _, folder := range folders {
+		names, err := fs.Glob(files, folder+"/*")
+		mustLoad(t, err)
+		all = append(all, names...)
+	}
+	return all
+}
+
 func isDebug(id sim.CardID) bool { return strings.HasPrefix(string(id), "debug_") }
 
 func mustLoad(t *testing.T, err error) {
@@ -407,6 +444,110 @@ func TestCheatsAreSavedAndRecorded(t *testing.T) {
 	for how, got := range map[string]player.View{"saved": saved.View(), "played back": player.Look(replayed)} {
 		if got.Health != 9 || !reflect.DeepEqual(got.Hand, before.Hand) || !reflect.DeepEqual(got.Own, before.Own) {
 			t.Errorf("%s, it went differently: %d health, holding %v", how, got.Health, got.Hand)
+		}
+	}
+}
+
+// brittle starts fine. Once you have block, its effect gives an answer that isn't a number.
+const brittle = `
+effect { id = "debug_brittle", name = "Brittle", text = "Test",
+  before_attack = function(game) if game.block > 0 then return "oops" end return 0 end }
+class { id = "debug_brittle", name = "Brittle", text = "Test", deck = { "debug_block", "debug_hit", "debug_block", "debug_hit", "debug_block" } }
+adventurer { id = "debug_brittle", name = "Brittle", class = "debug_brittle", recovery = 1, slots = 0, effects = { debug_brittle = 1 },
+  ability = { name = "Rest", description = "Recover 1.", on_use = { recover(1) } } }
+`
+
+func withDraft(t *testing.T, text string) *sim.Catalog {
+	t.Helper()
+	cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), fstest.MapFS{"draft.lua": {Data: []byte(text)}})
+	mustLoad(t, err)
+	return cat
+}
+
+// A rule that breaks while it's only being previewed can't stop the game, or leave a save
+// that stops it again. You can still see your hand, and which results nobody knows.
+func TestABrokenPreviewIsUnknown(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Start(withDraft(t, brittle), dir, 7, headless.Choice{Delve: "debug_dungeon", Adventurer: "debug_brittle"})
+	mustLoad(t, err)
+	fight(t, s)
+	if v := s.View(); v.Unknown || handOf(v, "debug_hit").Targets[0].Then.Uncertain {
+		t.Fatal("nothing's broken yet")
+	}
+	do(t, s, sim.Command{Kind: sim.PlayCard, Num: handOf(s.View(), "debug_block").Num})
+	size := len(s.View().Hand)
+	checkUnknownHit(t, s)
+	mustClose(t, s)
+
+	again, err := Continue(s.Catalog(), dir)
+	mustLoad(t, err)
+	defer mustClose(t, again)
+	if got := len(again.View().Hand); got != size {
+		t.Errorf("came back to %d cards, want %d", got, size)
+	}
+	checkUnknownHit(t, again)
+}
+
+func handOf(v player.View, id sim.CardID) *player.Card {
+	return &v.Hand[slices.IndexFunc(v.Hand, func(c player.Card) bool { return c.ID == id })]
+}
+
+// The quick frame and the full view have to agree, and neither can end the session.
+func checkUnknownHit(t *testing.T, s *Session) {
+	t.Helper()
+	for how, v := range map[string]player.View{"frame": s.Frame(), "view": s.View()} {
+		hit := handOf(v, "debug_hit").Inspect()
+		if hit.Name == "" || !hit.Then.Uncertain && !slices.ContainsFunc(hit.Targets, func(t player.Target) bool { return t.Then.Uncertain }) {
+			t.Errorf("%s: want the attack shown with an unknown result, got %+v", how, hit)
+		}
+	}
+	if s.Crashed != nil {
+		t.Errorf("a preview ended the session: %v", s.Crashed)
+	}
+}
+
+// withNewEnemy changes what ships, because the version leaves out debug content.
+func withNewEnemy(t *testing.T) *sim.Catalog {
+	t.Helper()
+	dir := t.TempDir()
+	mustLoad(t, os.CopyFS(dir, os.DirFS("../assets/content")))
+	mustLoad(t, os.WriteFile(filepath.Join(dir, "new_foe.lua"), []byte(`enemy { id = "new_foe", name = "New Foe", health = 5, plan = { { damage = 1 } } }`), 0o644))
+	cat, err := sim.Compile(os.DirFS(dir), os.DirFS("../scenarios/content"))
+	mustLoad(t, err)
+	return cat
+}
+
+// Nothing is replayed between fights, so a balance change can't cost you the run. In a
+// fight, the moves you made could go differently.
+func TestCarryingOnAfterContentChanges(t *testing.T) {
+	dir := t.TempDir()
+	s := start(t, dir, 7, marta)
+	do(t, s, sim.Command{Kind: sim.TakePath, Num: 1})
+	was, _ := json.Marshal(s.Run.Delve)
+	mustClose(t, s)
+
+	changed := withNewEnemy(t)
+	if changed.Version() == s.Catalog().Version() {
+		t.Fatal("the content has to be different")
+	}
+	again, err := Continue(changed, dir)
+	mustLoad(t, err)
+	if now, _ := json.Marshal(again.Run.Delve); !bytes.Equal(was, now) {
+		t.Errorf("came back to %s, want %s", now, was)
+	}
+	fight(t, again)
+	mustClose(t, again)
+	recorded, err := os.ReadFile(again.File)
+	mustLoad(t, err)
+	if _, err := headless.Run(changed, "recording", bytes.NewReader(recorded)); err != nil {
+		t.Errorf("the new recording belongs to the new content: %v", err)
+	}
+	for what, read := range map[string]func() error{
+		"a save in a fight": func() error { _, err := Continue(s.Catalog(), dir); return err },
+		"a recording":       func() error { _, err := headless.Run(s.Catalog(), "recording", bytes.NewReader(recorded)); return err },
+	} {
+		if err := read(); err == nil || !strings.Contains(err.Error(), "have changed since") {
+			t.Errorf("%s from other content: got %v, want it refused", what, err)
 		}
 	}
 }

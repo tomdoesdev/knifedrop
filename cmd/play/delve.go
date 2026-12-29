@@ -133,6 +133,10 @@ func (s screen) holding(v *player.Row, name func(player.RowCard) string) {
 }
 
 func (s screen) ahead(a player.Ahead) {
+	if a.Unknown {
+		s.say("Nobody can tell where this route leads")
+		return
+	}
 	s.say("If you walk this route and win every fight: %s", changes(a))
 	if a.Keeper {
 		s.say("Your threat is full, so the Keeper stops you. You lose any prizes you haven't reached.")

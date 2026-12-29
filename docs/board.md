@@ -36,6 +36,20 @@ A **Chest** offers [equipment](items.md). You can take a piece or pass. See [wha
 
 An **Unknown memory** [Decided] gives you a choice of cards. The game [favors cards that suit your deck](../sim/delve_unknown.go). They’re common cards that no class has. It costs no memories to take one.
 
+## How tough a fight is [Example]
+
+Small fights used to cost almost nothing, so these settings even fights out:
+
+| Fight | Every enemy starts with |
+|---|---|
+| Small: 1 danger | Desperate: 40% more health and 50% more damage |
+| Big: 5 danger or more | Bedraggled: 20% less health |
+| The Keeper’s | Unleashed: 25% more health and 15% more damage |
+
+The route preview tells you before you commit. In the fight, each enemy shows the aura. Enemies who arrive later don’t get it.
+
+Change the numbers at the top of [dungeons.lua](../assets/content/dungeons.lua). Set health and damage to 0 to turn one off. Dungeons can also have different settings, using the `fights` field. See [small](../scenarios/fights-small-ones-can-be-harder.jsonl), [big](../scenarios/fights-big-ones-can-be-softer.jsonl) and [Keeper](../scenarios/fights-keepers-can-be-harder.jsonl) fights.
+
 ## Try the fork [Example]
 
 Run `mise run play -- -from scenarios/stair-start.jsonl` or `mise run game -- -replay scenarios/stair-start.jsonl`.

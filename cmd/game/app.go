@@ -200,6 +200,10 @@ func (a *app) send(c sim.Command) ([]sim.Event, bool) {
 		return nil, false
 	}
 	v := a.session.Frame()
+	if a.session.Crashed != nil {
+		a.complain(a.session.Crashed)
+		return nil, false
+	}
 	a.next = &v
 	a.soon(v)
 	return events, true

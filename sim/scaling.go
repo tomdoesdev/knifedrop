@@ -12,12 +12,13 @@ func (f *Fight) attackScaling(card Card) (all Sum) {
 	return all
 }
 
-// scaled adds what the percentages come to. Only your own blows get it.
-func (f *Fight) scaled(why Sum) Sum {
+// scaled adds what the percentages come to, and then takes off whatever's weakening you. Only your
+// own blows get either.
+func (f *Fight) scaled(why Sum, t DamageType) Sum {
 	if !f.swinging {
 		return why
 	}
-	return why.with(Part{percentOf(why.total(), f.scaling.total()), f.scaling.names()})
+	return f.weakened(You, why.with(Part{percentOf(why.total(), f.scaling.total()), f.scaling.names()}), t)
 }
 
 // percentOf rounds up, so a small percentage is never worth nothing.

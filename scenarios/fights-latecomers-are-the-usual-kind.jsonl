@@ -1,0 +1,6 @@
+{"note":"Only the enemies who start a small fight are tougher. Anyone they call in is the usual kind."}
+{"run":{"seed":1,"deck":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_uneven","row":["debug_pack[debug_brood_rat]"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
+{"commit":true,"expect":{"enemies":[{"at":"r1","id":"debug_brood_rat","health":12}]}}
+{"end":true}
+{"end":true,"expect":{"enemies":[{"at":"r1","id":"debug_brood_rat","health":12},{"at":"r2","id":"debug_rat","health":6}]}}

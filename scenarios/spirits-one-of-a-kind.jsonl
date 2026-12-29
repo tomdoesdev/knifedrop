@@ -1,0 +1,6 @@
+{"note": "Snap spends Wolves and Shelter spends Bears. Without any, each only does its normal job."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_wolf": 1, "debug_bear": 1}, "hand": ["debug_snap", "debug_snap", "debug_shelter", "debug_shelter"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}, "expect": {"timely": ["debug_snap", "debug_snap", "debug_shelter", "debug_shelter"]}}
+{"play": "debug_snap", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 58}], "auras": {"debug_bear": 1}}}
+{"play": "debug_snap", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 55}]}}
+{"play": "debug_shelter", "expect": {"block": 5, "auras": {}}}
+{"play": "debug_shelter", "expect": {"block": 5, "timely": []}}

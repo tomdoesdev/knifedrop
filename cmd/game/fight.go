@@ -157,7 +157,7 @@ func (a *combatScene) totals(p pen) {
 		then = forecast.Turn.Coming
 	}
 	for i := range rungs {
-		if forecast.Uncertain && i == 0 {
+		if i == 0 && a.unsure(forecast) {
 			p.carved(44, youAt, a.rung(i), 4, cream, ink, "?")
 			continue
 		}
@@ -167,6 +167,11 @@ func (a *combatScene) totals(p pen) {
 			p.crossed(youAt-w/2-16, y, pick(i == 0, 34.0, 28), fmt.Sprint(was))
 		}
 	}
+}
+
+// unsure is whether this turn depends on a hidden draw, or on a rule that's broken.
+func (a *combatScene) unsure(then sim.Aftermath) bool {
+	return then.Uncertain || then.Turn == nil && a.view.Unknown
 }
 
 // A resolved turn can end the fight, leaving no later attacks to show.
@@ -423,9 +428,20 @@ func (a *combatScene) enemy(p pen, e player.Enemy) {
 	}
 }
 
-// spared is whether you're aiming at somebody else, and it wouldn't hurt this one.
+// spared is whether you can't aim at this one, or you're aiming at somebody else and it wouldn't
+// hurt them.
 func (a *combatScene) spared(e player.Enemy, t player.Target) bool {
-	return a.taken(a.aimedAt()) && a.aimedAt() != e.At && t.Loses == 0
+	return a.outOfReach(e.At) || a.taken(a.aimedAt()) && a.aimedAt() != e.At && t.Loses == 0
+}
+
+// outOfReach is whether the card you're aiming can't be used on whoever's in a rank.
+func (a *combatScene) outOfReach(at sim.Rank) bool {
+	return a.aimingCard() && a.targetAt(at) == nil
+}
+
+// pointingTooFar is whether the mouse is on somebody it can't be used on.
+func (a *combatScene) pointingTooFar() bool {
+	return slices.ContainsFunc(a.view.Enemies, func(e player.Enemy) bool { return a.hot(rankID(e.At)) && a.outOfReach(e.At) })
 }
 
 // Secondary targets preview area damage but cannot be selected directly.
@@ -770,15 +786,15 @@ func (a *combatScene) arrow(p pen) {
 	if math.Hypot(u-x, v-y) < 60 || v > 780+a.spare() {
 		return
 	}
-	bend := (u - x) * .1
+	bend, colour := (u-x)*.1, pick(a.pointingTooFar(), fog, lamp)
 	for _, each := range []struct {
 		thick float64
 		c     color.RGBA
-	}{{20, ink}, {10, lamp}} {
+	}{{20, ink}, {10, colour}} {
 		p.bow(x, y, u, v, bend, each.thick, each.c)
 	}
 	p.shape(ink, u-14*way, v-38, u+48*way, v, u-14*way, v+38)
-	p.shape(lamp, u-6*way, v-26, u+37*way, v, u-6*way, v+26)
+	p.shape(colour, u-6*way, v-26, u+37*way, v, u-6*way, v+26)
 }
 
 // bow is a dashed line that leaves upwards and arrives sideways.

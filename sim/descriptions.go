@@ -13,12 +13,13 @@ import (
 type Description []Span
 
 type Span struct {
-	Text       string `json:"text"`
-	Icon       string `json:"icon,omitempty"`
-	Unit       string `json:"unit,omitempty"` // spoken in place of the icon in plain text
-	Boosted    bool   `json:"boosted,omitempty"`
-	timing     bool   // a placed strike may land immediately
-	base, hits int    // per-blow values before the player's bonuses
+	Text       string     `json:"text"`
+	Icon       string     `json:"icon,omitempty"`
+	Unit       string     `json:"unit,omitempty"` // spoken in place of the icon in plain text
+	Boosted    bool       `json:"boosted,omitempty"`
+	timing     bool       // a placed strike may land immediately
+	base, hits int        // per-blow values before the player's bonuses
+	kind       DamageType // so nothing says it would reduce true damage
 }
 
 // String keeps quantities unambiguous when the client cannot draw icons.
@@ -88,19 +89,37 @@ func (in *interpreter) quantities(c *CardKind) map[string]Span {
 	if c.strikes != nil {
 		values["timing"] = Span{Text: "next turn", timing: true}
 	}
-	if len(c.Range) > 0 {
-		values["range"] = Span{Text: zone{ranks: c.Range}.name()}
-	}
+	c.nameRanks(values)
 	for _, line := range c.Signs {
 		critical := len(c.Critical) > 0 && len(line) > 0 && line[0].Means == SignSuper
 		if !critical {
 			indexLine(values, line)
 		}
 	}
+	c.typeDamage(values)
 	if cost := in.dodgeCost(c); cost > 0 {
 		values["dodge_cost"] = captionNumber(cost, SignExerting, "exertion")
 	}
 	return values
+}
+
+// nameRanks says where a card works, and where it works best.
+func (c *CardKind) nameRanks(values map[string]Span) {
+	for key, ranks := range map[string][]Rank{"range": c.Range, onlyRanks: c.OnlyRanks} {
+		if len(ranks) > 0 {
+			values[key] = Span{Text: zone{ranks: ranks}.name()}
+		}
+	}
+}
+
+// typeDamage says what kind of damage the card's sentence is about.
+func (c *CardKind) typeDamage(values map[string]Span) {
+	hit, hits := values["damage"]
+	a, typed := find(c.Acts, func(a Act) bool { return a.Deed.Type != "" })
+	if hits && typed {
+		hit.kind = a.Deed.Type
+		values["damage"] = hit
+	}
 }
 
 func (in *interpreter) dodgeCost(c *CardKind) int {
@@ -222,20 +241,25 @@ func (f *Fight) describe(card Card) Description {
 	}
 	first, later := f.descriptionBonuses(card, k)
 	immediate := k.Strikes() && !f.DelayedStrike(k)
-	percent := f.attackScaling(card).total()
-	if first == 0 && later == 0 && percent == 0 && !immediate {
-		return slices.Clone(words)
+	each := func(base, bonus int, t DamageType) int { return base + bonus }
+	if k.attack() {
+		percent := f.attackScaling(card).total()
+		each = func(base, bonus int, t DamageType) int {
+			n := base + bonus
+			return f.weakened(You, Sum{{N: n + percentOf(n, percent)}}, t).total()
+		}
 	}
-	return words.modified(first, later, percent, immediate)
+	return words.modified(first, later, each, immediate)
 }
 
 // modified never edits the shared card definition or another card's preview.
-func (words Description) modified(first, later, percent int, immediate bool) Description {
+// each is what one blow comes to.
+func (words Description) modified(first, later int, each func(base, bonus int, t DamageType) int, immediate bool) Description {
 	words = slices.Clone(words)
 	for i := range words {
 		if words[i].hits > 0 {
-			base := words[i].base
-			words[i].damage(first+percentOf(base+first, percent), later+percentOf(base+later, percent))
+			base, kind := words[i].base, words[i].kind
+			words[i].damage(each(base, first, kind)-base, each(base, later, kind)-base)
 		}
 		if words[i].timing && immediate {
 			words[i].Text = "now"

@@ -56,6 +56,10 @@ An enemy can **taunt** you to [guard another](../scenarios/guarding.jsonl). Hits
 
 You can wait for the guard to end, or end it yourself. [Defeat](../scenarios/guarding-defeated.jsonl) the enemy that’s guarding, [stun](../scenarios/guarding-stunned.jsonl) it or [break its move](../scenarios/guarding-broken.jsonl). The guard is then lost for good, and it has to taunt you again.
 
+### Cards that only reach some ranks
+
+Most cards can hit any enemy. Some only reach certain ranks, and say so first. [Example] Dazing Headbutt only reaches ranks 1 and 2, so use Sidestep to [bring a distant enemy closer](../scenarios/close-cards-only-reach-the-front.jsonl).
+
 ### Super effective range [Decided]
 
 The marked ranks on a card show where it gives a bonus. You can still use the card against other enemies. This keeps the card useful while giving you a reason to move a target.

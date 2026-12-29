@@ -1,4 +1,5 @@
--- The Pugilist's own cards. The first ones are in the deck you start with, and they have all 3 stars.
+-- The Pugilist's own cards. The first ones are in the deck you start with. Some are strong from the
+-- start, so they have fewer stars or none.
 -- You can be offered any of these after a fight. All names and numbers are examples.
 --
 -- A card's "range" is the first and last rank it's super effective in, and "in_range" is what
@@ -15,48 +16,42 @@ card {
 }
 
 card {
-  id = "sidestep", class = "pugilist", name = "Sidestep", cost = 1,
+  id = "sidestep", class = "pugilist", name = "Sidestep", cost = 1, keywords = { "movement" }, role = "defensive",
   description = "Swap the target with the front enemy even if Immobilized. Apply Immobilized.",
   on_use = { step_past("allow_immobilized"), apply("immobilized", { target = "selected" }) },
   stars = {
-    { on_use = { step_past(), gain("protection", 4, 1) } },
-    { description = "Swap the target with the front enemy. Gain Protection {protection}. Draw {draw}.",
-      on_use = { step_past(), gain("protection", 4, 1), draw(1) } },
+    { cost = 0 },
   },
 }
 
 card {
-  id = "dazing_headbutt", class = "pugilist", name = "Dazing Headbutt", cost = 2,
-  description = "Deal {damage}. Push it back 1 rank even if Immobilized.",
-  on_use = { damage(5), push(1, "allow_immobilized") },
-  stars = {
-    { on_use = { damage(5), gain("protection", 5, 1) } },
-    { description = "Deal {damage}. Delay the target's attack.\nGain Protection {protection}.",
-      on_use = { damage(5), delay(), gain("protection", 5, 1) } },
-  },
+  id = "dazing_headbutt", class = "pugilist", name = "Dazing Headbutt", cost = 2, role = "defensive",
+  description = "Only {only_ranks}. Push it back {push}. Apply Vulnerability {vulnerability} and Weaken {weaken}.",
+  only_ranks = { 1, 2 },
+  on_use = { push(), apply("vulnerability", 4, "attack", { target = "selected" }), apply("weaken", 4, { target = "selected" }) },
 }
 
 card {
-  id = "flurry_of_blows", class = "pugilist", name = "Flurry of Blows", cost = 1,
+  id = "flurry_of_blows", class = "pugilist", name = "Flurry of Blows", cost = 3, role = "offensive",
   description = "Deal {damage}.",
-  on_use = { damage(2, 2) },
+  on_use = { damage(5, 2) },
   stars = {
-    { on_use = { damage(2, 3) } },
+    { cost = 2 },
     { description = "Deal {damage}. Each hit gives you Fierce 1 this turn.",
-      while_used = { text = "each hit gives you Fierce 1 this turn", on_blow = { gain("fierce", 1, 1) } } },
+      while_used = { text = "each hit gives you Fierce 1 this turn", on_blow = { gain("fierce", 1, 1) } }, on_use = { damage(5, 3) } },
   },
 }
 
 card {
-  id = "jab", class = "pugilist", name = "Jab", cost = 2,
+  id = "jab", class = "pugilist", name = "Jab", cost = 3,
   description = "Deal {damage}. Gain Fierce {fierce}.",
   critical = "Draw {bonus}.",
-  on_use = { damage(5), gain("fierce", 2, 1) },
+  on_use = { damage(8), gain("fierce", 2, 1) },
   range = { 1, 2 }, in_range = { draw_bonus(1) },
   stars = {
-    { on_use = { damage(7), gain("fierce", 1, 1) } },
+    { on_use = { damage(8), gain("fierce", 4, 1) } },
     { description = "Deal {damage}. Gain Fierce {fierce}. This turn, repeat your next attack.",
-      on_use = { damage(7), gain("fierce", 1, 1), gain("one_two") } },
+      on_use = { damage(8), gain("fierce", 4, 1), gain("one_two") } },
   },
 }
 
@@ -134,11 +129,13 @@ card {
 
 card {
   id = "haymaker", class = "pugilist", name = "Haymaker", cost = 4,
-  description = "Deal {damage}.",
-  critical = "Apply Vulnerability {vulnerability}.",
-  on_use = { damage(13) },
+  description = "Deal {damage} (true).",
+  on_use = { damage(16, 1, "true") },
   on_play = { threat(1) },
-  range = { 1, 2 }, in_range = { apply("vulnerability", 3, "hit") },
+  stars = {
+    { on_use = { damage(23, 1, "true") } },
+    { cost = 3, on_use = { damage(30, 1, "true") } },
+  },
 }
 
 card {

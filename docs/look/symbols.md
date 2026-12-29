@@ -25,6 +25,7 @@ The six dots on a card match the six places on the floor. Count from the left, i
 - **Words on the picture.** These are [keywords](../combat.md#keywords). Point at one to see what it means.
 - **Stars on the top edge.** This is how many [stars](../classes.md#stars-decided) the copy has, out of 3.
 - **Round crystal on the picture.** There’s a [memory fragment](../classes.md#memory-fragments-decided) in this copy. Point at the card to see what it adds.
+- **Gold light round a card.** Now’s a good time to play it. Point at the card to see why.
 - **Star on a small card.** A bonus card doesn’t help you recover exertion if you don’t play it.
 - **Eye under a monster on the stair.** This is the [threat](../threat.md) you’ll add if you keep that monster in hand.
 

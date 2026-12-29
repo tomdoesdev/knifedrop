@@ -9,10 +9,10 @@
 class {
   id = "pugilist", name = "Pugilist", text = "Your body is your weapon",
   deck = {
-    "flurry_of_blows", "flurry_of_blows", "flurry_of_blows", "jab", "jab", "dazing_headbutt", "sidestep",
-    "fake_out", "haymaker", "grit",
+    "flurry_of_blows", "flurry_of_blows", "jab", "jab", "dazing_headbutt", "sidestep", "fake_out", "fake_out",
+    "haymaker", "grit",
   },
-  always = { effects = { hard_to_hurt = 1, relentless = 2 } },
+  always = { effects = { hard_to_hurt = 1 } },
 }
 
 -- Attacking is also how you stay safe. It counts cards, not hits.

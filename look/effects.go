@@ -15,30 +15,42 @@ import (
 // aura, such as fire. A shader or a picture draws it, or it drips. It doesn't say what it's for. That's for
 // whatever uses it to say, so that anything can use any of them.
 type Effect struct {
-	ID      string  `json:"id"`
-	Name    string  `json:"name"`
-	Says    string  `json:"says"`    // for the card builder
-	Shader  string  `json:"shader"`  // a file in assets/look/shaders
-	Picture string  `json:"picture"` // a file in assets/look/effects. It grows and fades, or it's behind their head if it lasts
-	Colour  string  `json:"colour"`
-	Bright  string  `json:"bright"` // its brightest part, for a shader that has one. It's the same colour if this is left out
-	Takes   float64 `json:"takes"`  // milliseconds. If it lasts, this is how long it takes to move on by one step
-	Size    float64 `json:"size"`   // how wide a bolt's path is, the most a halo can be, or how big anything else is
-	After   float64 `json:"after"`  // how long it waits, so that it's there when a blow lands
-	Goes    bool    `json:"goes"`   // from one person to another
-	Lands   float64 `json:"lands"`  // if it goes, how long it takes to get there
-	Falls   float64 `json:"falls"`  // how far above someone it starts, if it comes down on them
-	Low     bool    `json:"low"`    // it's around their feet, and not their chest
-	High    bool    `json:"high"`   // it's around their head, however tall they are
-	Back    bool    `json:"back"`   // it goes the other way, such as for a pull
-	Sound   string  `json:"sound"`  // a file in assets/sound, or nothing
-	Sparks  Sparks  `json:"sparks"`
-	Drips   Drips   `json:"drips"`
-	Solid   bool    `json:"solid"` // it covers what's behind it, instead of lighting it up
-	Skin    bool    `json:"skin"`  // it's on their own picture, so it never goes past their edge
-	Link    Link    `json:"link"`
-	Full    int     `json:"full"` // for one that lasts, how many stacks of an aura it takes to look its strongest
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Says    string   `json:"says"`    // for the card builder
+	Shader  string   `json:"shader"`  // a file in assets/look/shaders
+	Picture string   `json:"picture"` // a file in assets/look/effects. It grows and fades, or it's behind their head if it lasts
+	Colour  string   `json:"colour"`
+	Bright  string   `json:"bright"` // its brightest part, for a shader that has one. It's the same colour if this is left out
+	Takes   float64  `json:"takes"`  // milliseconds. If it lasts, this is how long it takes to move on by one step
+	Size    float64  `json:"size"`   // how wide a bolt's path is, the most a halo can be, or how big anything else is
+	After   float64  `json:"after"`  // how long it waits, so that it's there when a blow lands
+	Goes    bool     `json:"goes"`   // from one person to another
+	Lands   float64  `json:"lands"`  // if it goes, how long it takes to get there
+	Falls   float64  `json:"falls"`  // how far above someone it starts, if it comes down on them
+	Low     bool     `json:"low"`    // it's around their feet, and not their chest
+	High    bool     `json:"high"`   // it's around their head, however tall they are
+	Back    bool     `json:"back"`   // it goes the other way, such as for a pull
+	Sound   string   `json:"sound"`  // a file in assets/sound, or nothing
+	Sparks  Sparks   `json:"sparks"`
+	Drips   Drips    `json:"drips"`
+	Solid   bool     `json:"solid"`   // it covers what's behind it, instead of lighting it up
+	Skin    bool     `json:"skin"`    // it's on their own picture, so it never goes past their edge
+	Hovers  Hover    `json:"hovers"`  // where its picture floats, if it lasts. It's a halo if this is left out
+	Colours []string `json:"colours"` // for a picture that hovers, its colour for each stack. After the last, it stays the same
+	Link    Link     `json:"link"`
+	Full    int      `json:"full"` // for one that lasts, how many stacks of an aura it takes to look its strongest
 }
+
+// Hover is where a picture floats. It's always behind someone, so it's never in the way of a fight.
+type Hover string
+
+const (
+	HoversHigh   Hover = "high"   // at their shoulder
+	HoversMiddle Hover = "middle" // at their elbow, and further back
+	HoversLow    Hover = "low"    // at their hip
+	HoversOver   Hover = "over"   // over their head, looking down on them
+)
 
 // Reach is where an effect can be used.
 type Reach string
@@ -96,7 +108,7 @@ func (m *moving) effect(b []byte) error {
 }
 
 func (e Effect) check() error {
-	for _, colour := range []string{e.Colour, cmp.Or(e.Bright, e.Colour)} {
+	for _, colour := range append([]string{e.Colour, cmp.Or(e.Bright, e.Colour)}, e.Colours...) {
 		if _, err := Hex(colour); err != nil {
 			return fmt.Errorf("colour: %w", err)
 		}
@@ -104,7 +116,7 @@ func (e Effect) check() error {
 	if e.Takes <= 0 || e.Size <= 0 {
 		return errors.New("takes and size have to be more than 0")
 	}
-	return errors.Join(e.checkParts(), e.checkPicture(), e.checkSkin(), e.checkLasting(), e.checkLink())
+	return errors.Join(e.checkParts(), e.checkPicture(), e.checkSkin(), e.checkHovers(), e.checkLasting(), e.checkLink())
 }
 
 func (e Effect) checkParts() error {
@@ -126,6 +138,19 @@ func (e Effect) checkPicture() error {
 	}
 	if e.Picture != "" && e.Shader != "" && e.Reach() != Lasting {
 		return errors.New("only an effect with full can have a shader and a picture")
+	}
+	return nil
+}
+
+func (e Effect) checkHovers() error {
+	if e.Hovers == "" && len(e.Colours) == 0 {
+		return nil
+	}
+	if !slices.Contains([]Hover{HoversHigh, HoversMiddle, HoversLow, HoversOver}, e.Hovers) {
+		return fmt.Errorf("hovers should be %q, %q, %q or %q", HoversHigh, HoversMiddle, HoversLow, HoversOver)
+	}
+	if e.Picture == "" || e.Reach() != Lasting {
+		return errors.New("only an effect with full and a picture can hover")
 	}
 	return nil
 }

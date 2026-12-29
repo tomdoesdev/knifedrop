@@ -52,6 +52,7 @@ func (f *Fight) shouldKeep() []kept {
 	return all
 }
 
+// keptUpBy is everything one aura keeps up. If it keeps up the same thing for 2 reasons, they add up.
 func (f *Fight) keptUpBy(h heldAura, a Aura) []kept {
 	var all []kept
 	for _, p := range a.parts {
@@ -59,11 +60,21 @@ func (f *Fight) keptUpBy(h heldAura, a Aura) []kept {
 			continue
 		}
 		m := reaction{aura: &a, part: &p}.told(moment{stacks: f.Stacks(h.who, h.id)})
-		if n := min(p.howMuch(f, h.who, m), p.keepsUp.Kind(f.Catalog).MaxStacks); n > 0 {
-			all = append(all, kept{heldAura{h.who, p.keepsUp}, a.ID, n})
+		if n := p.howMuch(f, h.who, m); n > 0 {
+			all = f.keepMore(all, kept{heldAura{h.who, p.keepsUp}, a.ID, n})
 		}
 	}
 	return all
+}
+
+func (f *Fight) keepMore(all []kept, more kept) []kept {
+	most := more.id.Kind(f.Catalog).MaxStacks
+	if i := slices.IndexFunc(all, func(k kept) bool { return k.heldAura == more.heldAura }); i >= 0 {
+		all[i].stacks = min(all[i].stacks+more.stacks, most)
+		return all
+	}
+	more.stacks = min(more.stacks, most)
+	return append(all, more)
 }
 
 func (a Aura) keeps() bool {

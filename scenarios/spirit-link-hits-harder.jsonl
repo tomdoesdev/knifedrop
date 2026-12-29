@@ -1,0 +1,4 @@
+{"note": "Each Wolf you keep adds 1 to your hits, even on the card that spends them."}
+{"setup": {"seed": 1, "adventurer": "debug_hexer", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "class": "debug_hexes", "auras": {"debug_wolf": 2}, "hand": ["debug_rend", "debug_swoop"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
+{"play": "debug_rend", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 47}]}}
+{"play": "debug_swoop", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 44}]}}

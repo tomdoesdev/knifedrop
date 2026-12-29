@@ -18,6 +18,8 @@ Find the file under [assets/look](../../assets/look/). For a card, use its Lua I
 | Item you’ve equipped | `ITEM_ART` in [things.js](mockups/ink/things.js), under the item’s Lua ID | `items/` |
 | Card that stays in a rank | `PLACED_ART` in [things.js](mockups/ink/things.js), under the card’s Lua ID | `placed/` |
 | Symbol or aura | [Icons](mockups/icons.js) and [colours](../../assets/look/look.json) | `symbols/` and `coins/` |
+| Aura from [debug content](../tech.md#runs-as-files) | [Icons](mockups/icons.js), and its name in `DEBUG_COINS` in [page.js](bake/page.js) | [scenarios/look](../../scenarios/look/), so it doesn’t ship with the game |
+| Spirit that hovers near someone | `SPIRIT_ART` in [spirits.js](mockups/ink/spirits.js) | `assets/look/effects`, and a copy in [scenarios/look](../../scenarios/look/) for debug content |
 | Character, [in ink](../art-plan.md) | [People](mockups/ink/people.js) or [other enemies](mockups/ink/foes.js), and their joints in `INKED` in [puppets.js](bake/puppets.js) | `people/` |
 | Lamp that shows your exertion | `lamp/` in `SCENES` in [places.js](mockups/ink/places.js). The [game](../../cmd/game/lamp.go) draws the oil and the iron band | `lamp/` |
 | Hall you fight in | `PLACES` in [rooms.js](mockups/ink/rooms.js) | `halls/` |
@@ -105,6 +107,8 @@ An effect is there for a moment, such as a slash or a bolt, or for as long as so
 | `picture` | Use it instead of `shader` for a picture in [effects](../../assets/look/effects/), such as the shield for block. It grows as it fades in, then fades out. If the effect lasts, it’s a halo that turns behind their head, and it can have a `shader` as well. Then `size` is the widest it can be. |
 | `colour`, `size`, `takes` | How it looks, and how many milliseconds it lasts. |
 | `bright` | The colour of its brightest part. Only `blaze`, `venom` and `gash` use it. |
+| `hovers` | `"high"`, `"middle"`, `"low"` or `"over"`. If the effect lasts, its picture floats behind them, at their shoulder, elbow or hip, or over their head. Then it isn’t a halo. |
+| `colours` | A colour for each stack, for a picture that hovers. Draw it in greys, because white takes the colour. |
 | `low`, `high` | It’s around their feet, or around their head. Otherwise it’s around their chest. |
 | `falls` | How far above them it starts, if it comes down on them. |
 | `back` | `true` if it goes back towards whoever did it, such as for a pull. |

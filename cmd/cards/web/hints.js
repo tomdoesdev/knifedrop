@@ -7,6 +7,7 @@ export const triggers = {
   on_time_up: "Only when the status runs out of turns.",
   on_giver_died: "When the enemy maintaining the status dies.",
   on_miss: "When this enemy misses an attack.",
+  on_swing: "When this enemy’s attack is over, even if it missed or was blocked.",
   on_death: "When the enemy holding this status dies.",
   on_hurting:"When this enemy’s hit gets past the player’s block.",
   before_repeat:"Repeat the whole attack once. Extra hits alone do not count as repeats.",

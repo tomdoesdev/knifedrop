@@ -1,0 +1,3 @@
+{"note": "Each Hawk you keep recovers 1 more exertion as your turn starts. Pip’s 2 and one Hawk make 3."}
+{"setup": {"seed": 1, "adventurer": "debug_hexer", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "class": "debug_hexes", "auras": {"debug_hawk": 1}, "hand": [], "exertion": 8, "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
+{"end": true, "expect": {"exertion": 5}}

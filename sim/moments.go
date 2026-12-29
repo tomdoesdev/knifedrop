@@ -27,6 +27,7 @@ const (
 	// These are for an enemy that has it.
 	onHurting When = "on_hurting" // it's just got an attack past your block
 	onMiss    When = "on_miss"    // its attack has just missed you
+	onSwing   When = "on_swing"   // its attack is over, even if it missed or you blocked it
 	onDeath   When = "on_death"   // it's died. An enemy itself can use this too
 
 	// And these are for you.
@@ -69,7 +70,7 @@ const (
 
 	// Numeric modifiers use a compiled expression or a custom script.
 	beforeAttack    When = "before_attack"     // how much more does each blow of their attack do?
-	beforeScale     When = "before_scale"      // and what percentage more does each blow of your attack do, on top of all that?
+	beforeScale     When = "before_scale"      // and what percentage more does each blow of their attack do, on top of all that?
 	beforeBlow      When = "before_blow"       // and how much more to whoever you're about to hit?
 	beforeStrike    When = "before_strike"     // how much more does a strike do?
 	beforeBreak     When = "before_break"      // how much more does your blow count for, towards breaking an attack?
@@ -121,7 +122,7 @@ var moments = []momentKind{
 	{when: onHealthLoss, nobody: true, size: "health lost"}, {when: onEnemyLoss, size: "enemy health lost"},
 	{when: onApplied}, {when: onTurn}, {when: beforeRemoved}, {when: onTimeUp}, {when: afterRemoved}, {when: onGiverDied},
 	{when: onHurting, size: "how much got through"},
-	{when: onMiss}, {when: onDeath},
+	{when: onMiss}, {when: onSwing, size: "how much got through"}, {when: onDeath},
 	{when: onFightStart, nobody: true},
 	{when: onAttack}, {when: onBlow, size: "damage from this blow"},
 	{when: onBreak, size: "how much it would have hurt you"},
@@ -213,7 +214,7 @@ type hooks struct {
 	asks          map[When]question[int]
 	onlyIf        question[bool] // false means that none of the rest happens this time
 	on            map[When]hook
-	does          map[When][]deed // what those are made of, unless they're scripts
+	does          map[When][]Deed // what those are made of, unless they're scripts
 }
 
 // A question reads state without modifying it, even during a forecast.

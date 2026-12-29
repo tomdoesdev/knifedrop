@@ -53,6 +53,9 @@ card { id = "debug_block", moves = { "brace" }, self = "debug_shine" }
 aura { id = "debug_cleaving", hurts = "debug_jump" }
 aura { id = "debug_guarded", lasts = "debug_guarded" }
 aura { id = "debug_haloed", lasts = "debug_halo" }
+effect { id = "debug_hovering", picture = "halo", hovers = "high", colours = { "#ffffff", "#ffff00", "#ff0000" }, colour = "#ffffff", takes = 1000, size = 100, full = 1 }
+aura { id = "debug_hovers", lasts = "debug_hovering" }
+aura { id = "debug_hovers_too", lasts = "debug_hovering" }
 enemy { id = "debug_rat", attack = { moves = { "bite" }, target = "debug_blade" } }
 enemy { id = "debug_goblin", attack = { moves = { "shoot" }, between = "debug_arrow", target = "debug_blade" } }
 enemy { id = "debug_drummer", prepare = { moves = { "drum" }, self = "debug_shout" } }
@@ -398,4 +401,28 @@ func TestPlanNotesUseAuraIdentity(t *testing.T) {
 		{Sign: sim.Sign{Means: "debug_a"}, Name: on.Name, Text: on.Text},
 	}}
 	check.ErrorIf(t, !reflect.DeepEqual(unsaid(e), e.Notes[1:]), "lost a distinct note or repeated an active aura")
+}
+
+// A broken rule spoils only its own forecast. The rest of the fight can still be drawn, and the
+// damage coming this turn is a question mark, and not a promise that you're safe.
+func TestABrokenRuleCanBeDrawn(t *testing.T) {
+	a := newTestApp(t)
+	const broken = `
+effect { id = "debug_brittle", name = "Brittle", text = "Test",
+  before_attack = function(game) if game.block > 0 then error("brittle") end return 0 end,
+  on_wait = function(game) if game.block > 0 then error("brittle") end end }
+aura { id = "debug_brittle", name = "Brittle", effects = { debug_brittle = 1 }, max_stacks = 1 }`
+	cat, err := sim.Compile(os.DirFS("assets/content"), os.DirFS("scenarios/content"), fstest.MapFS{"draft.lua": {Data: []byte(broken)}})
+	check.NoError(t, err)
+	a.catalog = cat
+	s, err := session.Replay(cat, a.dir, "fight", strings.NewReader(`{"setup":{"seed":1,"always":["debug_brittle"],"hand":["debug_hit","debug_block"],"draw":["debug_block"],"enemies":[{"id":"debug_rat","at":"r1","health":40}]}}`))
+	check.NoError(t, err)
+	a.enter(s)
+	defer func() { check.NoError(t, a.close()) }()
+	a.checkDrawing(t)
+	check.NoError(t, a.line(`{"play":"debug_block"}`, false))
+	a.finish(t)
+	a.checkDrawing(t)
+	check.ErrorIf(t, a.trouble != "" || s.Crashed != nil, "a preview stopped the game: %s", a.trouble)
+	check.ErrorIf(t, !a.view.Unknown || len(a.view.Hand) == 0, "want your hand, and a turn nobody can predict")
 }

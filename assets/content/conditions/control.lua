@@ -42,3 +42,11 @@ effect {
   adds = "damage_taken",
 }
 aura { id = "vulnerability", name = "Vulnerability", max_stacks = 99, effects = { exposed = 1 } }
+
+-- The opposite of Fierce. It works on you too. Nothing can reduce true damage.
+effect {
+  id = "feeble", name = "Feeble", bad = true,
+  text = "hits do {n} less damage, but always at least 1 damage",
+  adds = "damage_lost",
+}
+aura { id = "weaken", name = "Weaken", max_stacks = 99, lasts = 1, effects = { feeble = 1 } }
