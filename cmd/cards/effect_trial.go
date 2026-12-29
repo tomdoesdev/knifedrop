@@ -18,7 +18,7 @@ import (
 // choice, so replaying a button index could silently play a different card.
 // Replaying from a seed makes undo and comparison independent of live saves.
 type trialSetup struct {
-	EnemyHolder                    bool
+	EnemyHolder, EnemyStatus       bool
 	Health, Exertion, TargetHealth int
 	Hand                           []sim.CardID
 	Enemy                          sim.EnemyID
@@ -33,7 +33,7 @@ type trialView struct {
 	Outcome                                           sim.Outcome
 	Facts                                             sim.TurnFacts
 	Trace                                             []sim.RuleStep
-	Steps                                             []string
+	Steps, Hidden                                     []string
 	Options                                           []trialOption
 }
 
@@ -86,7 +86,10 @@ func (req workshopRequest) startTrial(cat *sim.Catalog, status sim.AuraID, testi
 		status = sandboxAura
 		testing = "test enemy"
 	}
-	fresh := slices.ContainsFunc(req.Draft.Groups, func(g reaction) bool { return g.When == "on_applied" })
+	// A reopened aura carries its reactions in the catalog, even when
+	// the draft itself only edits duration or visibility.
+	fresh := status != "" && status.Kind(cat).ReactsOnGain()
+	fresh = fresh || slices.ContainsFunc(req.Draft.Groups, func(g reaction) bool { return g.When == "on_applied" })
 	return req.Trial.run(cat, status, testing, req.Draft.Quick, fresh)
 }
 
@@ -192,7 +195,7 @@ func (s trialSetup) validateContent(cat *sim.Catalog) error {
 			return errors.New("select a workshop card")
 		}
 	}
-	if s.Status != "" && (!slices.Contains(cat.EveryAura(), s.Status) || s.Stacks < 1 || s.Stacks > 99) {
+	if s.Status != "" && (!slices.Contains(cat.AuthorableAuras(), s.Status) || s.Stacks < 1 || s.Stacks > 99) {
 		return errors.New("choose a known starting status and 1 to 99 stacks")
 	}
 	return nil
@@ -237,6 +240,7 @@ func (view *trialView) replay(f *sim.Fight, steps []string) (*trialView, error) 
 	}
 	view.Health, view.Block, view.Exertion, view.Round = f.Health, f.Block, f.Exertion, f.Round
 	view.Protection, view.Enemy, view.Outcome, view.Facts = f.Stacks(sim.You, "protection"), remaining(f), f.Outcome, f.Facts()
+	view.Hidden = hiddenStatuses(f)
 	view.Options = trialChoices(f)
 	for i := range view.Options {
 		view.Options[i].preview(f)
@@ -334,14 +338,19 @@ func (s trialSetup) setup(cat *sim.Catalog, quick *quickAction) sim.Setup {
 
 // Test enemy-held reactions on a real opponent, before play begins.
 func (s trialSetup) opening(status sim.AuraID) sim.OpeningAuras {
-	opening := sim.OpeningAuras{}
-	if s.Status != "" {
-		opening.Yours = []sim.AuraStack{{Aura: s.Status, Stacks: s.Stacks}}
+	opening := sim.OpeningAuras{Auras: make([][]sim.AuraStack, 1)}
+	add := func(enemy bool, stack sim.AuraStack) {
+		if enemy {
+			opening.Auras[0] = append(opening.Auras[0], stack)
+		} else {
+			opening.Yours = append(opening.Yours, stack)
+		}
 	}
-	if status != "" && s.EnemyHolder {
-		opening.Auras = [][]sim.AuraStack{{{Aura: status, Stacks: 1}}}
-	} else if status != "" && s.Status != status {
-		opening.Yours = append(opening.Yours, sim.AuraStack{Aura: status, Stacks: 1})
+	if s.Status != "" {
+		add(s.EnemyStatus, sim.AuraStack{Aura: s.Status, Stacks: s.Stacks})
+	}
+	if status != "" && (s.Status != status || s.EnemyStatus != s.EnemyHolder) {
+		add(s.EnemyHolder, sim.AuraStack{Aura: status, Stacks: 1})
 	}
 	return opening
 }

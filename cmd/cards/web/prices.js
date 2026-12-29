@@ -74,7 +74,7 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
 
   const queue = previewQueue();
   function set(price, value) {
-    const was = savedPrice(price)?.value ?? null;
+    const was = drafts.has(keyOf(price)) ? drafts.get(keyOf(price)).was : savedPrice(price)?.value ?? null;
     if (value === was) drafts.delete(keyOf(price));
     else drafts.set(keyOf(price), { group: price.group, name: price.name, value, was });
     message = "";
@@ -194,8 +194,8 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
       }, make("span", {}, title), make("span", { class: "quiet number" }, counts.get(id) ?? 0)))));
       form.scrollTop = 0;
     }
-    document.getElementById("price-list").replaceChildren(make("h1", {}, "Prices"), find, links);
-    form.replaceChildren(make("h2", {}, "Prices"), make("p", { class: "quiet" }, "1 point is worth 1 damage to 1 enemy."), ...sections, none);
+    const filters = make("div", {id:"price-list"}, find, links);
+    form.replaceChildren(make("h2", {}, "Prices"), make("p", { class: "quiet" }, "1 point is worth 1 damage to 1 enemy."), filters, ...sections, none);
     filter();
     if (key) form.querySelector(`[data-price="${key}"]`)?.focus();
   }
@@ -258,17 +258,18 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
   }
 
   return {
-    show, result, attempt,
+    show, result, attempt, forget,
+    invalidate() {queue.cancel(); attempts++; trial=null;},
+    stale: () => [...drafts.values()].some(d => (savedPrice(d)?.value ?? null) !== d.was),
     size: () => drafts.size,
     keep: () => [...drafts.values()],
-    // bringBack leaves out any price that's changed in the file since.
+
     bringBack(kept) {
       for (const draft of kept) {
-        if ((savedPrice(draft)?.value ?? null) !== draft.was) continue;
         drafts.set(keyOf(draft), draft);
         if (draft.group === "auras" && draft.was === null) added.add(draft.name);
       }
-      if (drafts.size > 0) attempt();
+
     },
   };
 }

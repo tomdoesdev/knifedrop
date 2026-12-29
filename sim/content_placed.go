@@ -9,12 +9,19 @@ func (in *interpreter) readPlaced(d *definition, c *CardKind) {
 	if d.has(string(onStrike)) {
 		c.strikes, c.Play = in.readBlow(d, string(onStrike)), (*Fight).callDown
 		c.Signs = in.signing().when(means(SignLater), c.strikes.deeds)
-		c.Text = fmt.Sprintf("choose a rank. Next turn: %s to the enemy there", c.strikes.text)
+		c.Text = "choose a rank"
+		if c.strikes.text != "" {
+			c.Text += fmt.Sprintf(". Next turn: %s to the enemy there", c.strikes.text)
+		}
 		return
 	}
 	c.stands, c.Play = in.readBlow(d, string(onTurn)), (*Fight).set
 	c.Signs = in.signing().when(means(SignEachTurn), c.stands.deeds)
-	c.Text = fmt.Sprintf("place in an empty rank. Each turn: %s to each side. Lost if an enemy steps there", c.stands.text)
+	c.Text = "place in an empty rank"
+	if c.stands.text != "" {
+		c.Text += fmt.Sprintf(". Each turn: %s to each side", c.stands.text)
+	}
+	c.Text += ". Lost if an enemy steps there"
 }
 
 // readBlow reads what something in the line does to an enemy.

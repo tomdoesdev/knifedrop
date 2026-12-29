@@ -19,7 +19,7 @@ type effectDraft struct {
 	ID, Name, Text     string
 	Rule               sim.Rule
 	Quick              *quickAction
-	Status             *auraRole
+	Status             *statusDraft
 	Groups             []reaction
 	Adds, Only, PlayAs string
 	Bad                bool
@@ -113,14 +113,40 @@ func plainFields(v *ast.TableExpr) bool {
 	return true
 }
 
-func (d effectDraft) validate(debug bool) error {
+func (d effectDraft) validate(debug bool, cat *sim.Catalog) error {
 	if !effectID.MatchString(d.ID) || strings.HasPrefix(d.ID, "debug_") != debug || len(d.ID) > 96 {
 		return errors.New("use a lowercase effect ID with the debug_ prefix only in debug content")
 	}
-	if strings.TrimSpace(d.Name) == "" || strings.TrimSpace(d.Text) == "" {
+	if strings.TrimSpace(d.Name) == "" || strings.TrimSpace(d.Text) == "" && !d.silentGrant(cat) {
 		return errors.New("give the effect a name and description")
 	}
 	return d.validateResult(debug)
+}
+
+// Hidden grants have no generated player sentence. Preserve that choice
+// when expanding the rule to an action list or reopening its native form.
+func (d effectDraft) silentGrant(cat *sim.Catalog) bool {
+	if d.Rule.When != "" {
+		return d.Rule.Aura.Known(cat) && d.Rule.Aura.Kind(cat).Hidden
+	}
+	if d.Adds != "" || d.PlayAs != "" || len(d.Groups) == 0 {
+		return false
+	}
+	return !slices.ContainsFunc(d.Groups, func(group reaction) bool {
+		return group.Answer != nil || slices.ContainsFunc(group.Does, func(a deed) bool { return !a.hiddenGrant(cat) })
+	})
+}
+
+// Find the aura argument by kind, including variants that start with ranks.
+func (a deed) hiddenGrant(cat *sim.Catalog) bool {
+	for i, arg := range waysByName[a.Name].Args {
+		if arg.Kind == "aura" && i < len(a.Args) {
+			id, _ := a.Args[i].(string)
+			status := sim.AuraID(id)
+			return status.Known(cat) && status.Kind(cat).Hidden
+		}
+	}
+	return false
 }
 
 func (d effectDraft) validateResult(debug bool) error {
@@ -216,8 +242,13 @@ func (d effectDraft) metadata(was effectEntry) string {
 	if was.Name != d.Name {
 		text = set(text, "name", quote(d.Name), "id", " ")
 	}
-	if was.Text != d.Text {
-		text = set(text, "text", quote(d.Text), "name", "\n  ")
+	if was.Lua == "" || was.Text != d.Text {
+		// Effects require the field even when a hidden grant says nothing.
+		words := quote(d.Text)
+		if words == "" {
+			words = `""`
+		}
+		text = set(text, "text", words, "name", "\n  ")
 	}
 	if was.Once != d.Once {
 		text = set(text, "once_a_turn", strconv.FormatBool(d.Once), "text", "\n  ")

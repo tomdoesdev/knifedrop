@@ -51,6 +51,9 @@ func (u use) describe(d *definition, in *content, c CardKind) string {
 		if do.say == nil {
 			return "", false
 		}
+		if do.hidden(in) {
+			return "", true
+		}
 		return do.say(in, c), true
 	})
 	if c.Charges > 0 {

@@ -117,7 +117,11 @@ func TestKeepingWork(t *testing.T) {
 	if got := send(s, "GET", "/work", "").Body.String(); got != "null" {
 		t.Errorf("there's no work yet, but got %s", got)
 	}
-	if w := send(s, "PUT", "/work", `{"view":"decks"}`); w.Code != http.StatusOK {
+	// httptest normally assumes 200, masking a missing Wails response.
+	w := httptest.NewRecorder()
+	w.Code = http.StatusNotImplemented
+	s.handler().ServeHTTP(w, httptest.NewRequest("PUT", "/work", strings.NewReader(`{"view":"decks"}`)))
+	if w.Code != http.StatusOK {
 		t.Errorf("got %d %s", w.Code, w.Body)
 	}
 	if w := send(s, "PUT", "/work", `{"view":`); w.Code == http.StatusOK {

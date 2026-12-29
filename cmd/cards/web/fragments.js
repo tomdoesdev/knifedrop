@@ -19,12 +19,19 @@ const fits = [
 ];
 
 export function fragmentForms({ looks, state, saved, change, button, textBox, sentence, forms, openPrices }) {
-  const open = new Set(); // the ones you're changing
+  // Unsaved fragments have temporary row IDs such as "new 1". Scope
+  // expanded rows to their class so another draft can reuse those IDs.
+  const expanded = new Map();
+  let open;
+  const titles = new Map();
 
   // edit changes 1 fragment. Without a name, it draws the form again.
   const edit = (id, act, name) => change((draft) => act(draft.fragments.find((one) => one.id === id)), name && { name: `${name} ${id}`, redraw: false });
 
-  function rows(draft) {
+  function rows(draft, key) {
+    if (!expanded.has(key)) expanded.set(key, new Set());
+    open = expanded.get(key);
+    titles.clear();
     return [...draft.fragments.map(row), ...saved().fragments.filter((one) => one.locked).map(locked),
       make("p", { class: "row" }, button("New fragment", start))];
   }
@@ -57,21 +64,37 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
 
   function row(one) {
     const { id } = one;
-    const name = one.name || "New fragment";
     const toggle = () => { if (!open.delete(id)) open.add(id); change(() => {}); };
     const remove = () => change((draft) => {
       draft.fragments = draft.fragments.filter((other) => other.id !== id);
       if (one.was) draft.gone.push(id);
     });
-    return make("div", { class: "fragment" }, make("div", { class: "row" }, make("span", { class: "title" }, make("b", {}, name), make("span", { class: "quiet small" }, ` ${fitsWords(one.fits)}`)),
-      button(open.has(id) ? "Done" : "Change", toggle, { id: `change-${id}`, "aria-label": `${open.has(id) ? "Finish changing" : "Change"} ${name}` }),
-      button("Delete", remove, { "aria-label": `Delete ${name}` })),
-    make("p", { class: "says" }, sentence(one.text || "nothing yet")), worth(one), ...(open.has(id) ? inside(one) : []));
+    const title = make("b");
+    const expand = button(open.has(id) ? "Done" : "Change", toggle, { id: `change-${id}` });
+    const drop = button("Delete", remove);
+    // Refresh the visible title and both accessible names without replacing
+    // an input that is still receiving keystrokes.
+    const rename = value => {
+      const name = value || "New fragment";
+      title.textContent = name;
+      expand.setAttribute("aria-label", `${open.has(id) ? "Finish changing" : "Change"} ${name}`);
+      drop.setAttribute("aria-label", `Delete ${name}`);
+      const field = document.getElementById(`fragment-name-${id}`);
+      if (field && field.value !== value) field.value = value;
+    };
+    titles.set(id,rename);
+    rename(one.name);
+    return make("div", { class: "fragment" }, make("div", { class: "row" },
+      make("span", { class: "title" }, title, make("span", { class: "quiet small" }, ` ${fitsWords(one.fits)}`)), expand, drop),
+      make("p", { class: "says" }, sentence(one.text || "nothing yet")), worth(one), ...(open.has(id) ? inside(one) : []));
   }
 
   function inside({ id, name, text, does, answer, when, fits: sort, extra = [] }) {
     const kinds = state.deeds;
-    const typed = (key) => (value) => edit(id, (d) => { d[key] = value; }, key);
+    const typed = key => value => {
+      edit(id, d => { d[key] = value; }, key);
+      if (key === "name") titles.get(id)(value);
+    };
     const choices = Object.keys(state.hooks).filter(key => state.hooks[key].Card)
       .map(id => ({ id, name: words(id), says: triggers[id] }));
     const moment = picker("When", choices, when, key => edit(id, d => switchTrigger(state, d, key)));
@@ -108,11 +131,11 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
     if (answer) {
       const form = state.modifiers.find(m => m.Key === answer.Key);
       const number = form.Prompt ? " " + form.Prompt.toLowerCase() + " " + answer.Number : "";
-      return [trigger + " based on " + form.Label.toLowerCase() + number, ...extra.map(suggestion)].join(". ");
+      return [trigger + " based on " + form.Label.toLowerCase() + number, ...extra.map(suggestion)].filter(Boolean).join(". ");
     }
     const kinds = state.deeds;
     const says = does.map((deed) => {
-      const text = actionText(kinds, deed, true);
+      const text = actionText(kinds, deed, state.auras, true);
       const amount = String(argOf(kinds, deed, "number") ?? 1);
       const aura = state.auras.find(({ id }) => id === argOf(kinds, deed, "aura"));
       const named = { aura: aura && `${aura.name}${aura.counts && !settingsOf(deed)?.value ? ` ${amount}` : ""}`, ...(text.includes("{discount}") ? { bonus: "a bonus card" } : {}) };
@@ -120,8 +143,12 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
       return text.replace(/\{(\w+)\}/g, (_, key) => named[key] ?? [amount, unit(key)].filter(Boolean).join(" "))
         .replace(/\.$/, "").replace(/^[A-Z]/, (letter) => letter.toLowerCase());
     });
-    return [(timing[when] ?? trigger) + ", " + says.join(" and "), ...extra.map(suggestion)].join(". ");
+    const actions = says.filter(Boolean).join(" and ");
+    return [actions && (timing[when] ?? trigger) + ", " + actions, ...extra.map(suggestion)].filter(Boolean).join(". ");
   }
 
-  return { rows };
+  return {
+    rows, clear: key => expanded.delete(key),
+    rename: fragments => fragments.forEach(f => titles.get(f.id)?.(f.name)),
+  };
 }

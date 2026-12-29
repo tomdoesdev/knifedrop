@@ -349,13 +349,15 @@ func (in *interpreter) onCard(d *definition, all []deed) []deed {
 	return all
 }
 
-// tell joins what each deed says. Any that says nothing can't be there.
+// tell validates every deed, even when its grant has no public wording.
 func tell(d *definition, all []deed, say func(deed) (string, bool)) string {
 	var text []string
 	for _, do := range all {
 		words, ok := say(do)
 		d.reject(!ok, "%s can't be used here", do.name)
-		text = append(text, words)
+		if words != "" {
+			text = append(text, words)
+		}
 	}
 	return strings.Join(text, ", ")
 }

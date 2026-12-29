@@ -20,14 +20,15 @@ import (
 
 // decksPage is what the Decks tab needs to start.
 type decksPage struct {
-	Problem string                `json:"problem,omitempty"` // why decks.lua can't be read
-	Rules   budget.Rules          `json:"rules"`
-	Fights  []string              `json:"fights"`
-	Game    []scored              `json:"game"`
-	Mine    []scored              `json:"mine"`
-	Who     []pickerOption        `json:"who"`
-	Classes []pickerOption        `json:"classes"`
-	Names   map[sim.CardID]string `json:"names"` // of every card, even ones that you can only earn
+	Problem  string                `json:"problem,omitempty"` // why decks.lua can't be read
+	Rules    budget.Rules          `json:"rules"`
+	Fights   []string              `json:"fights"`
+	Game     []scored              `json:"game"`
+	Mine     []scored              `json:"mine"`
+	Who      []pickerOption        `json:"who"`
+	Classes  []pickerOption        `json:"classes"`
+	Starters []sim.CardID          `json:"starters"` // cards a new class may start with
+	Names    map[sim.CardID]string `json:"names"`    // of every card, even ones that you can only earn
 }
 
 // scored is a deck, and only enough about it for a list.
@@ -55,7 +56,7 @@ type deckFights struct {
 
 // decks still has the game's own if there's something wrong with yours.
 func decks(prices *budget.Prices, files fs.FS) decksPage {
-	p := decksPage{Mine: []scored{}, Names: map[sim.CardID]string{}}
+	p := decksPage{Mine: []scored{}, Names: map[sim.CardID]string{}, Starters: prices.Catalog.StartingCards()}
 	for _, id := range prices.Catalog.EveryCard() {
 		p.Names[id] = id.Kind(prices.Catalog).Name
 	}

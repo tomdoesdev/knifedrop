@@ -239,7 +239,7 @@ func (it gift) coins(on holder) show {
 func curing(id EffectID) show {
 	return func(s signing) []Signs {
 		a, named := s.auras[AuraID(id)]
-		if !named {
+		if !named || a.Hidden {
 			return []Signs{means(SignClearing)}
 		}
 		return []Signs{{{Means: SignNo}, {Means: string(a.ID), Coin: true, Good: !a.bad()}}}
@@ -249,12 +249,20 @@ func curing(id EffectID) show {
 // Sign is an aura as a coin. Its number is the first of its effects to have one, with every
 // stack counted. It says how long it's for, or how long it usually is if you don't.
 func (a Aura) Sign(stacks int, t Term) Sign {
-	t = t.or(a.usual)
-	s := Sign{Means: string(a.ID), Coin: true, Good: !a.bad(), Turns: t.Turns, Until: t.Until}
-	if p, ok := find(a.parts, part.counts); ok {
-		s.N = p.strength * min(stacks, a.MaxStacks)
+	if a.Hidden {
+		return Sign{}
 	}
-	return s
+	t = t.or(a.usual)
+	return Sign{Means: string(a.ID), Coin: true, Good: !a.bad(), N: a.Strength(stacks), Turns: t.Turns, Until: t.Until}
+}
+
+// Strength lets the builder check for a numeric effect even when the
+// player sees no coin for this aura.
+func (a Aura) Strength(stacks int) int {
+	if p, ok := find(a.parts, part.counts); ok {
+		return p.strength * min(stacks, a.MaxStacks)
+	}
+	return 0
 }
 
 // stacksIn is how many stacks a coin stands for.
@@ -306,7 +314,7 @@ func (line Signs) hasCoin() bool {
 }
 
 func (d deed) showOn(s signing) []Signs {
-	if d.show == nil {
+	if d.show == nil || d.hidden(s.content) {
 		return nil
 	}
 	return d.show(s)
@@ -376,7 +384,7 @@ func (p part) signs(c *content, stacks int, on holder) []Signs {
 	if add, ok := statSigns[p.adds]; ok {
 		lines = append(lines, add(s.strength))
 	}
-	if p.keepsUp != "" { // how much depends on the fight, so it isn't known yet
+	if p.keepsUp != "" && !c.auras[p.keepsUp].Hidden { // how much depends on the fight, so it isn't known yet
 		coin := c.auras[p.keepsUp].Sign(1, Term{})
 		coin.N, coin.On = 0, on
 		lines = append(lines, Signs{coin})
@@ -400,6 +408,9 @@ func (p part) atMoments(s signing) []Signs {
 
 // signs is what an aura does, spelled out. Sign is only its name.
 func (a Aura) signs(c *content, stacks int, on holder) []Signs {
+	if a.Hidden {
+		return nil
+	}
 	var lines []Signs
 	for _, p := range a.parts {
 		lines = append(lines, p.signs(c, min(stacks, a.MaxStacks), on)...)

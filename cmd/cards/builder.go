@@ -87,6 +87,7 @@ type aura struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Says   string `json:"says"`
+	Hidden bool   `json:"hidden,omitempty"`
 	Counts bool   `json:"counts"` // it has a number
 }
 
@@ -181,9 +182,9 @@ func faceOf(s budget.Score) face {
 
 func auras(cat *sim.Catalog) []aura {
 	var all []aura
-	for _, id := range cat.EveryAura() {
+	for _, id := range cat.AuthorableAuras() {
 		k := id.Kind(cat)
-		all = append(all, aura{string(id), k.Name, k.Text, k.Sign(1, sim.Term{}).N > 0})
+		all = append(all, aura{ID: string(id), Name: k.Name, Says: k.Text, Hidden: k.Hidden, Counts: k.Strength(1) > 0})
 	}
 	return all
 }

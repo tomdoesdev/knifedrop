@@ -37,16 +37,24 @@ func ruled(cat *Catalog, field string, times int, from string) []AuraStack {
 
 // does is what some auras do, in words.
 func does(cat *Catalog, auras []AuraStack, on holder) string {
-	return together(project(auras, func(a AuraStack) string { return a.Aura.Kind(cat).words(a.Stacks, on) }))
+	return together(collect(auras, func(a AuraStack) (string, bool) {
+		k := a.Aura.Kind(cat)
+		return k.words(a.Stacks, on), !k.Hidden
+	}))
 }
 
 // stackedUp is what they're called, and how much of each there is.
 func stackedUp(cat *Catalog, auras []AuraStack) string {
-	return together(project(auras, func(a AuraStack) string { return a.Aura.stacked(cat, a.Stacks) }))
+	return together(collect(auras, func(a AuraStack) (string, bool) {
+		return a.Aura.stacked(cat, a.Stacks), !a.Aura.Kind(cat).Hidden
+	}))
 }
 
 // Collared is what some collars do to the Keeper.
 func (cat *Catalog) Collared(n int) string {
 	auras := ruled(cat, onCollar, n, "")
-	return "the Keeper has " + stackedUp(cat, auras) + ": " + does(cat, auras, theyHave)
+	if names := stackedUp(cat, auras); names != "" {
+		return "the Keeper has " + names + ": " + does(cat, auras, theyHave)
+	}
+	return ""
 }

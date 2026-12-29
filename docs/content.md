@@ -71,13 +71,19 @@ Change the prices to suit the game you want, in the card builder’s Prices tab 
 
 Run `mise run cards` to change your cards, or make new ones. It opens in its own window. The wording and score update as you type, using the game’s own rules and the same prices as `mise run budget`. The builder keeps drafts outside the project until you save. A saved card is in the game straight away, and only the lines you changed are rewritten. Run `mise run check` after you save, because recorded runs may no longer work.
 
+**Browse** opens your library. Pick a type, then use the filter, grid or list to find an entry. Return to **Browse** for the same search and scroll position. Press **⌘K** or **Ctrl+K** to search across types and workspaces. Use the arrow keys and Enter to open a result. In a narrow window, **Preview** switches from the form to the test or budget panel. **Edit** takes you back.
+
+The **New** button creates another document of the selected type. Its arrow opens a menu with all creation choices. For effects and auras, check the destination shown under the choice. From a card or class, new rules and auras go to **Game content**. From a debug entry they stay in **Debug only**.
+
 Choose “New card” to make one. Every card has to come from somewhere, so say whether an unknown memory offers it or it belongs to a class. A class can start with some copies too. The builder works out its ID from its name. Until you [draw its picture](look/building.md#change-a-picture), the game shows a placeholder. To put a new card in a chain, edit the Lua.
 
 Use **Prices** to search for a price, browse a category or show only what **Needs a price**. If a card can’t be scored, choose “Set a price” on that card. The tab shows which scores would change before you save. Prices don’t change the rules, so recorded runs still work.
 
-A gold dot on a tab marks unsaved edits. The builder restores drafts and the effect trial setup when you reopen it. It skips card, class, price and deck drafts whose original files no longer match. If the effect library changed, choose **Recover a copy** to keep your edits under a new ID. Review the attachment before saving.
+A dot on a document tab marks unsaved edits. Open several new cards, auras, effects, decks or classes at once. **Open tabs** lists them all when space runs out. **Keep draft & close** removes the tab and keeps the draft in Browse and quick search. The **Unsaved** filter finds it again. Look changes have their own save button.
 
-`mise run cards-app` makes an app that you can open from Finder. The rules are built into it, so make it again after you change any Go code. If you forget, the app tells you that it’s old. `mise run cards` is always up to date. To use the builder in a browser, run `mise run cards-web`.
+The builder remembers tabs, drafts, theme and trial settings for each project. If another save changes the source of a draft, the builder keeps the draft for comparison. **Review on latest version** is available for compatible changes. For a rule, **Recover a copy** keeps the edit under a new ID. Review its attachment before saving. **Discard draft** removes the local edit.
+
+`mise run cards-app` makes an app that you can open from Finder. The rules and web interface are built into it, so make it again after changes to either. Finder opens the last project you used. To select a particular checkout, run the app’s executable from that checkout’s root with the builder closed. If you forget, the app tells you that it’s old. `mise run cards` is always up to date. To use the builder in a browser, run `mise run cards-web`.
 
 **Stars** are at the top of a card. Choose ★, ★★ or ★★★ to change what the card does with that many. Each has its own preview, and its score says how much better it is than the one before. If you change something with 1 star, any later star that was the same changes too. The file only says what’s different.
 
@@ -85,7 +91,7 @@ Type in **Keywords** to find a [keyword](combat.md#keywords) by name or descript
 
 **Combat role** controls which rules match a card, item or ability. **Auto** uses its actions. A swap alone is neutral. A swap with direct damage is offensive. Choose **Neutral**, **Offensive**, **Defensive** or **Both** to override that choice. A card marked **Both** uses the attack frame and matches both filters. It triggers an attack only once per resolution.
 
-Under **Effects**, search for an aura and choose the entry labelled **Aura** to set its role. Auras start neutral. Their role is independent of whether they help or harm the holder. Use **Has offensive aura** or **Has defensive aura** to check a holder. Use **Is offensive** and **Is defensive** to check a card play, ability use or equipment activation. Using an item or your ability still has its own trigger.
+Under **Browse → Auras**, search by aura name or ID and open its entry to edit its role, duration, stack limit and visibility. Auras start neutral. Their role is independent of whether they help or harm the holder. Use **Has offensive aura** or **Has defensive aura** to check a holder. Use **Is offensive** and **Is defensive** to check a card play, ability use or equipment activation. Using an item or your ability still has its own trigger.
 
 Choose **Action list** to combine triggers. For a trigger such as **Calculate attack damage**, choose **Amount based on** to enter a fixed amount or scale it by strength, attacks or exertion. Interceptions include a required `stop()` action. Add any actions that should run when the effect stops something. **Play negative cards as** lets a negative card borrow an ordinary card’s action while the effect is active.
 
@@ -103,7 +109,7 @@ Choose **Add action** on a card, fragment, effect, item or ability. Steps run fr
 
 To deal 3 damage normally and 8 against a Burning enemy, set **Damage** to 3. Choose **Add a condition**, then **Has aura**, **Selected enemy** and **Burning**. Choose **Change amount** and enter 8 under **Damage instead**. This still counts as one hit.
 
-You can also use **Has aura** under a trigger in **Effects**. Choose **You**, **Selected enemy**, **Any enemy** or **Every enemy**. An enemy waiting for a free rank does not count. Choose **No** to invert the test. For example, **Any enemy** with **No** means nobody in the line has the aura.
+You can also use **Has aura** under **Given** in **Effects**. Choose **You**, **Selected enemy**, **Any enemy** or **Every enemy**. An enemy waiting for a free rank does not count. Choose **No** to invert the test. For example, **Any enemy** with **No** means nobody in the line has the aura.
 
 Open **Try against three enemies** before saving. Aim at rank 2 to check a sweep. Use **Starting aura** to compare hits with and without Burning. Review each hit, status change and countdown.
 
@@ -117,13 +123,25 @@ A swap with **Requires player movement** already has this restriction. Choose an
 
 Choose **Add triggered effect** on a saved card. Pick **Use existing rule** to reuse a compatible effect, or **Start from** to build a new one. The trial shows which test card stands in for your card. Editing a shared rule affects every attachment.
 
-Under **Effects**, filter by **Editable** or **Lua only**. Choose a trigger under **When**. In **Result**, choose the action first. For **Gain a status**, select the status and set how many turns it lasts. Set the amount and delivery time below. In the test fight, open **Turn statistics** to check plays, hits and health changes.
+Under **Effects**, filter by **Editable** or **Lua only**. The rule form reads from top to bottom.
+
+1. **Given** holds optional checks. Leave it empty to run every time the trigger fires. With two or more checks, choose **All conditions** or **Any condition**.
+2. **When** sets the trigger and, where available, **Once per turn**. The trigger determines which checks and actions are possible. Review any removals before confirming a switch.
+3. **Then** sets the action, amount, limits and delivery time. For **Gain a status** or **Give target a status**, set turns to **0** to use the aura’s own timer.
+
+To track a temporary condition, open **Browse → Auras**. Choose **Game content** to make the aura available on cards, or **Debug only** to keep it in test fights. Select **New aura**. Give it a name and check the Lua ID before saving. The ID stays fixed when you rename it. Leave the **Effects** list empty and **Hidden from players** checked. The default marker lasts one turn, has one stack and refreshes when gained again. You can also choose **New status** under **Attach** when writing an effect.
+
+Open any aura to see **Effects**. **Add effect** attaches a named effect. Each row has its own **Strength** per stack. For example, **Barbed** grants **Barbs ×1**, so two stacks supply a strength of two to Barbs. Add other effects in separate rows. Use the picker in a row to replace that effect, or **Remove** to detach it. A visible aura needs at least one effect or its own Lua behavior.
+
+**Open effect** takes you to the shared definition in its own tab. Editing that definition can affect every owner. Changing a strength or removing a row on the aura only changes that aura. The test fight uses the saved versions of linked effects. Save a definition before testing its changes from another tab. Custom hooks stay in Lua. When Lua calculates the list, you can inspect the resulting effects and strengths but must change that mapping in the file.
+
+After saving, pick the aura in **Give an aura** on a card or in a rule’s **Then** section. In another rule, use **Given → Add condition → Has aura** for a **Yes** or **No** check, or **Status stacks** for a count. Open **Starting conditions** in the test fight to put an aura on either side. The trial shows hidden stacks and timers. Open **Why?** to inspect a move. Choose **End turn** to check expiry. **Turn statistics** shows plays, hits and health changes.
 
 For more than one result, start from **Action list** or choose **Use an action list** on a compatible immediate result. Add actions under one trigger, or add a second trigger. Update the in-game description after changing a list. **Edit an item or ability** changes an adventurer’s ability or an item’s active action, including uses per fight. You can use 1 item and your ability each turn.
 
 Open **How it works** to check the calculation or **Edit wording** to write your own description. **Undo** reverses one edit. **Reset** returns to the rule and attachment you started with.
 
-**How it looks** is on every saved card, aura and memory fragment. For a card, choose a movement for each blow, and the effects on you, on whoever it reaches, and in between. The preview shows how anyone in the game would do it. You can only see effects in the game itself. A look has its own save button, because it never changes the rules or a recorded run. To change how an item, an ability or an enemy looks, or to make a new movement or effect, [edit the Lua](look/building.md#how-everyone-moves).
+**How it looks** is on saved cards, visible auras and memory fragments. For a card, choose a movement for each blow, and the effects on you, on whoever it reaches, and in between. The preview shows how anyone in the game would do it. You can only see effects in the game itself. A look has its own save button, because it never changes the rules or a recorded run. To change how an item, an ability or an enemy looks, or to make a new movement or effect, [edit the Lua](look/building.md#how-everyone-moves).
 
 Run `mise run cards-ui` to test the builder in a temporary project with Bun and Chrome. Outside macOS, set `CHROME` to the browser executable.
 
@@ -131,7 +149,7 @@ Define a new combat action in the [Lua registry](../sim/deeds.go) with its [argu
 
 ### Deck builder
 
-Choose the Decks tab in the card builder to see how strong a deck is and which cards hold it back. You can change any deck in the game, or make a new one. [Judge a deck](decks.md) explains the scores.
+Choose **Browse → Decks** in the card builder to see how strong a deck is and which cards hold it back. You can change any deck in the game, or make a new one. [Judge a deck](decks.md) explains the scores.
 
 “Play test fights” compares 2 decks. “Test each card” plays the same fights with 1 fewer of each card.
 
@@ -143,7 +161,16 @@ If you drop a card that has no class, and nothing else gives you it, an unknown 
 
 ### Class editor
 
-Choose the Classes tab in the card builder to change a class’s name, what’s always true of it, and its fragments. It shows the class’s starting deck and cards too, with links to change them.
+Choose **Browse → Classes → New class**, or open the arrow next to **New** from any editor.
+
+1. Enter the name and what the class is about. Check the suggested **Class ID**. You can change it before the first save. Renaming a saved class keeps its ID and folder.
+2. For a starting deck, use **Copy a saved deck** or **Add a card**. Adjust the number of copies with **−** and **+**. This copies the list of cards without changing the source deck. Leave the list empty for a class with fragments only.
+3. Choose any passive effects. Review the three suggested memory fragments and use **Change** to edit each one. They start with your class name because fragment IDs must be unique across classes.
+4. Review **What will change in the game** and choose **Save to the game**. The builder creates `class.lua`, `fragments.lua` and `cards.lua` in a new `assets/content/classes/<id>/` folder. It reopens the saved class in the same tab.
+
+Use **New card for this class** to create a card it can offer. Change its starting deck in **Decks**. You can also give a class its first deck by selecting that class in a deck and choosing **Put it in the game**.
+
+Saving a class leaves the roster and rewards alone. To start a run as this class, give it a deck and set an [adventurer’s](../assets/content/adventurers.lua) `class` to its ID in Lua. To let players earn the fragments, include the ID in an elite’s `classes` list.
 
 Your changes stay together until you save. The builder shows every line that would change, and any problem the game would have with it. Run `mise run check` after you save, because recorded runs may no longer work.
 
@@ -151,7 +178,7 @@ Your changes stay together until you save. The builder shows every line that wou
 - **If a fragment is written as code**, the builder names its file, and you change it there.
 - **A class needs at least 3 fragments**, so that an elite always has something to offer.
 
-To make a whole new class, [write it in Lua](#adding-an-ability). Fragment triggers come from the [same registry](../sim/action_spec.go) that checks which effects can run during a card play. The builder lists every trigger available to that card.
+Fragment triggers come from the [same registry](../sim/action_spec.go) that checks which effects can run during a card play. The builder lists every trigger available to that card.
 
 ### Deeds
 
@@ -164,6 +191,10 @@ Use `plan` for a repeating sequence of moves. Use `choose` when the enemy needs 
 ## Auras
 
 Give an [aura](auras.md) to someone who gains an ability or condition for a time. An effect says what it does. The aura groups effects and sets how they combine. Each source specifies how much it gives and for how long.
+
+Set `hidden = true` on an aura to keep it out of player status lists, signs, tooltips and logs. Hidden auras need no artwork. Only hidden auras can omit all effects and hooks. For a one-stack marker, omit `max_stacks`, set `lasts = 1` and use `more = "starts_again"` to refresh it. Omit `lasts` to keep it for the fight. A grant can override the duration.
+
+Rules can read `has:you:<id>` or `stacks:target:<id>` with the same subjects as visible auras. Generated wording omits the hidden name. Review custom descriptions and existing wording when changing visibility. Describe the outcome players can see.
 
 Use `game:has` to check for an effect. For example, [Stunned](../assets/content/conditions/control.lua) checks for `unshaken` before it takes effect.
 

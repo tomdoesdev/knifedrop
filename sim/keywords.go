@@ -225,7 +225,7 @@ func (k *CardKind) borrowAction(c CardKind) {
 	k.wide, k.reach, k.swaps, k.draws, k.hits, k.guards = c.wide, c.reach, c.swaps, c.draws, c.hits, c.guards
 	k.timed, k.passes, k.step = c.timed, c.passes, c.step
 	k.Description, k.Range, k.Super, k.Critical = c.Description, c.Range, c.Super, c.Critical
-	if len(k.Description) == 0 {
+	if len(k.Description) == 0 && c.Text != "" {
 		k.Description = Description{{Text: capital(c.Text) + "."}}
 	}
 }

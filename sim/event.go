@@ -216,16 +216,32 @@ func cardEvent(cat *Catalog, kind EventKind, c Card) Event {
 
 func (f *Fight) emit(e Event) {
 	e.Action = f.action
+	if f.trace != nil {
+		f.traceEvent(e)
+	}
+	// Trials observe hidden grants and expiry above. No marker event should
+	// reach playback, forecasts or the log, even when it was refused.
+	if e.Aura != "" && e.Aura.Kind(f.Catalog).Hidden {
+		return
+	}
 	if f.playResult != nil && e.Who != You {
 		f.playResult.include(e)
 	}
-	if f.trace != nil {
-		f.traceEvent(e)
+	if f.source.hidden {
+		e.hideSource()
 	}
 	gave := e.Cause.Gave
 	e.Cause = f.causeNow()
 	e.Cause.Gave = gave
 	f.events = append(f.events, e)
+}
+
+// Keep the damage or noise but omit both the attribution and playback cue.
+func (e *Event) hideSource() {
+	e.Action.Effect = ""
+	if e.Kind == AuraHurt || e.Kind == NoiseMade {
+		e.Text = ""
+	}
 }
 
 // tell adds an event about someone, and fills in who they are.

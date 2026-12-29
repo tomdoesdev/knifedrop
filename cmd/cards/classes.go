@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -13,8 +14,8 @@ import (
 	"knifedrop/sim"
 )
 
-// The Classes tab changes a class and its memory fragments together. Its deck is changed in the Decks
-// tab, and its cards with the others.
+// A class and its fragments must pass validation together. Only creation
+// sets a deck here. Later changes go through the Decks editor's export checks.
 
 // class is one of them as it's saved.
 type class struct {
@@ -29,6 +30,8 @@ type class struct {
 }
 
 type classDraft struct {
+	New       bool            `json:"new,omitempty"`
+	Deck      []sim.CardID    `json:"deck,omitempty"`
 	ID        string          `json:"id"`
 	Name      string          `json:"name"`
 	Text      string          `json:"text"`
@@ -162,10 +165,11 @@ func alwaysLua(all []strength) string {
 // classTrial is what the game makes of a class you've changed.
 type classTrial struct {
 	layers
-	Problem string            `json:"problem,omitempty"`
-	Always  string            `json:"always"`
-	Says    map[string]string `json:"says"` // what each fragment does, by what the page calls it
-	real    map[string]string // the ID that each new fragment gets
+	Revision string            `json:"revision,omitempty"`
+	Problem  string            `json:"problem,omitempty"`
+	Always   string            `json:"always"`
+	Says     map[string]string `json:"says"` // what each fragment does, by what the page calls it
+	real     map[string]string // the ID that each new fragment gets
 }
 
 func (b *builder) tryClass(d classDraft, was string) (*classTrial, error) {
@@ -191,6 +195,11 @@ func (b *builder) saveClass(d classDraft, was string) (*page, error) {
 	if err != nil {
 		return nil, err
 	}
+	// A new class has no original Lua. Its preview depends on the cards
+	// and passives in other files, so check that snapshot at save time.
+	if d.New && was != t.Revision {
+		return nil, errors.New("game content changed since the preview. Reopen this tab to check the draft again")
+	}
 	return b.writeAll(t.layers)
 }
 
@@ -206,25 +215,29 @@ func (b *builder) changeClass(d classDraft, was string) (*classTrial, error) {
 	if err != nil {
 		return nil, err
 	}
-	all, err := classes(plan.files, prices.Catalog)
+	t := &classTrial{layers: plan, Says: map[string]string{}, real: map[string]string{}}
+	if d.New {
+		return t, t.createClass(d, prices.Catalog)
+	}
+	return t, t.editClass(d, was, prices.Catalog)
+}
+
+func (t *classTrial) editClass(d classDraft, was string, cat *sim.Catalog) error {
+	all, err := classes(t.files, cat)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	i := slices.IndexFunc(all, func(c class) bool { return c.Draft.ID == d.ID })
 	if i < 0 || all[i].Was != was {
-		return nil, errClassMoved
+		return errClassMoved
 	}
-	t := &classTrial{layers: plan, Says: map[string]string{}, real: map[string]string{}}
-	if err := errors.Join(t.writeClass(all[i], d), t.writeFragments(all[i], d)); err != nil {
-		return nil, err
+	if err := d.checkDetails(cat); err != nil {
+		return err
 	}
-	return t, nil
+	return errors.Join(t.writeClass(all[i], d), t.writeFragments(all[i], d))
 }
 
 func (t *classTrial) writeClass(was class, d classDraft) error {
-	if i := slices.IndexFunc(d.Always, func(s strength) bool { return !isWord(s.ID) }); i >= 0 {
-		return fmt.Errorf("%q can't be an effect", d.Always[i].ID) // because it's written into code
-	}
 	return t.rewrite("class", d.ID, func(b block) (string, error) {
 		text := changed(b.text, "name", quote(was.Draft.Name), quote(d.Name), "id", " ")
 		text = changed(text, "text", quote(was.Draft.Text), quote(d.Text), "name", " ")
@@ -240,6 +253,9 @@ func isWord(text string) bool {
 }
 
 func (t *classTrial) writeFragments(was class, d classDraft) error {
+	if err := was.checkFragments(d); err != nil {
+		return err
+	}
 	taken, err := findBlocks(t.files, "fragment")
 	if err != nil {
 		return err
@@ -250,10 +266,29 @@ func (t *classTrial) writeFragments(was class, d classDraft) error {
 			return err
 		}
 	}
-	for _, id := range d.Gone {
+	return t.removeFragments(d.Gone)
+}
+
+func (t *classTrial) removeFragments(gone []string) error {
+	for _, id := range gone {
 		if err := t.rewrite("fragment", id, func(block) (string, error) { return "", nil }); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// Fragment IDs are global. A draft can only edit or remove fragments
+// in this class's original snapshot, which is empty for a new class.
+func (was class) checkFragments(d classDraft) error {
+	editable := map[string]bool{}
+	for _, f := range was.Fragments {
+		editable[f.ID] = f.Locked == ""
+	}
+	removed := slices.ContainsFunc(d.Gone, func(id string) bool { return !editable[id] })
+	edited := slices.ContainsFunc(d.Fragments, func(f fragmentDraft) bool { return f.Was != "" && !editable[f.ID] })
+	if removed || edited {
+		return errClassMoved
 	}
 	return nil
 }
@@ -275,7 +310,8 @@ func (t *classTrial) writeFragment(f fragmentDraft) error {
 	})
 }
 
-// addFragment puts a new one with the class's others. The game makes sure that every class has some.
+// New classes have an empty fragments file until the first addition.
+// Keep using the original location for handwritten classes.
 func (t *classTrial) addFragment(was class, f fragmentDraft, taken *[]string) error {
 	id := idFor(f.Name)
 	if id == "" {
@@ -290,5 +326,9 @@ func (t *classTrial) addFragment(was class, f fragmentDraft, taken *[]string) er
 	if err != nil {
 		return err
 	}
-	return t.add(was.Fragments[0].File, lua)
+	file := path.Join(path.Dir(was.File), "fragments.lua")
+	if len(was.Fragments) > 0 {
+		file = was.Fragments[0].File
+	}
+	return t.add(file, lua)
 }

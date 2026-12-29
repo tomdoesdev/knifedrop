@@ -79,7 +79,7 @@ func (e *layers) give(from source, id, lua string, cards map[string]block) error
 	if !ok {
 		return fmt.Errorf("can't find where the class %q is written", from.Class)
 	}
-	if err := e.addCard(c.cardFile(cards), lua); err != nil || from.Copies == 0 {
+	if err := e.addCard(e.cardFile(c, cards), lua); err != nil || from.Copies == 0 {
 		return err
 	}
 	return e.rewrite("class", from.Class, func(was block) (string, error) {
@@ -91,8 +91,9 @@ func (e *layers) give(from source, id, lua string, cards map[string]block) error
 	})
 }
 
-// cardFile is where a class's cards are, or its own file if it doesn't have any yet.
-func (b block) cardFile(cards map[string]block) string {
+// Use the class's own cards.lua even before its first card. A standalone
+// handwritten definition still receives its cards in the original file.
+func (e layers) cardFile(b block, cards map[string]block) string {
 	var files []string
 	for _, card := range cards {
 		if card.value("class") == b.value("id") {
@@ -100,6 +101,9 @@ func (b block) cardFile(cards map[string]block) string {
 		}
 	}
 	if len(files) == 0 {
+		if file := path.Join(path.Dir(b.file), "cards.lua"); b.file == "classes/"+unquoted(b.value("id"))+"/class.lua" && e.files[file] != nil {
+			return file
+		}
 		return b.file
 	}
 	return slices.Min(files) // so it's always the same one

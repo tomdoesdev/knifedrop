@@ -10,6 +10,7 @@ import (
 type RuleStep struct {
 	Action         Action
 	Source         AuraID
+	Hidden         bool // the author sees the source even when playback omits it
 	Effect         EffectID
 	Holder, Target Subject
 	Item           int
@@ -23,7 +24,7 @@ func (f *Fight) TraceRules(steps *[]RuleStep) { f.trace = steps }
 func (f *Fight) explain(m moment, when When, stage, format string, args ...any) {
 	if out := f.trace; out != nil && len(*out) < 256 {
 		step := RuleStep{
-			Action: f.action, Source: m.aura, Effect: m.effect,
+			Action: f.action, Source: m.aura, Effect: m.effect, Hidden: f.Catalog.auras[m.aura].Hidden,
 			Holder: m.holder, Target: m.them, Item: m.equipment,
 			When: when, Stage: stage, Detail: fmt.Sprintf(format, args...),
 		}
@@ -44,12 +45,8 @@ func (s RuleStep) repeatedQuestion(prior []RuleStep) bool {
 func (f *Fight) traceEvent(e Event) {
 	m := moment{aura: e.Aura, them: e.Who}
 	switch e.Kind {
-	case AuraGained:
-		f.explain(m, "", "gained", "%s", plural("stack")(f.Stacks(e.Who, e.Aura)))
-	case AuraEnded:
-		f.explain(m, "", "ended", "no stacks left")
-	case AuraRefused:
-		f.explain(m, "", "prevented", "status refused")
+	case AuraGained, AuraEnded, AuraRefused:
+		f.traceAura(m, e)
 	case EnemyDied:
 		f.explain(m, "", "death", "%s defeated", e.Which)
 	case FightEnded:
@@ -57,6 +54,26 @@ func (f *Fight) traceEvent(e Event) {
 	default:
 		f.traceDamage(e)
 	}
+}
+
+// Hidden statuses have no accompanying playback event. Include the
+// recipient and name here so short-lived grants still have an explanation.
+func (f *Fight) traceAura(m moment, e Event) {
+	stage, detail := "gained", plural("stack")(f.Stacks(e.Who, e.Aura))
+	switch e.Kind {
+	case AuraEnded:
+		stage, detail = "ended", "no stacks left"
+	case AuraRefused:
+		stage, detail = "prevented", "status refused"
+	}
+	if a := e.Aura.Kind(f.Catalog); a.Hidden {
+		holder := "You"
+		if i := f.enemyNumbered(e.Who); i >= 0 {
+			holder = fmt.Sprintf("Rank %d", f.Enemies[i].At+1)
+		}
+		detail = fmt.Sprintf("%s · %s %s · %s · Hidden", holder, a.Name, stage, detail)
+	}
+	f.explain(m, "", stage, "%s", detail)
 }
 
 // The outgoing and incoming totals bracket all target-side modifiers.

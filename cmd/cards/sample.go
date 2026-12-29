@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -51,7 +52,7 @@ func (q question) sampleOpening(cat *sim.Catalog) (sim.OpeningAuras, error) {
 		return setup, nil
 	}
 	id := sim.AuraID(q.StartAura)
-	if !slices.Contains(cat.EveryAura(), id) {
+	if !slices.Contains(cat.AuthorableAuras(), id) {
 		return setup, errors.New("choose a known starting aura")
 	}
 	stack := []sim.AuraStack{{Aura: id, Stacks: 1}}
@@ -91,7 +92,22 @@ func samplePlay(cat *sim.Catalog, id sim.CardID, q question) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return appendCalculations(actionDetails(before, f, events), trace), nil
+	lines := actionDetails(before, f, events)
+	return appendCalculations(appendHiddenEvents(lines, trace), trace), nil
+}
+
+// The public event stream omits even a refused or short-lived marker.
+// The trace still saw it at resolution time.
+func appendHiddenEvents(lines []string, trace []sim.RuleStep) []string {
+	for _, step := range trace {
+		switch step.Stage {
+		case "gained", "ended", "prevented":
+			if step.Hidden {
+				lines = append(lines, step.Detail)
+			}
+		}
+	}
+	return lines
 }
 
 // Keep the reasoning behind each amount without repeating status changes
@@ -135,7 +151,28 @@ func actionDetails(f, g *sim.Fight, events []sim.Event) []string {
 			lines = append(lines, words)
 		}
 	}
-	return append(lines, countdownChanges(f, g)...)
+	lines = append(lines, countdownChanges(f, g)...)
+	return append(lines, hiddenStatuses(g)...)
+}
+
+// Read real grants for author previews, including opening statuses that
+// never emit an event. Lasts accounts for independently expiring shares.
+func hiddenStatuses(f *sim.Fight) []string {
+	var lines []string
+	add := func(who sim.Subject, holder string) {
+		for _, a := range f.Auras(who) {
+			if !a.Hidden {
+				continue
+			}
+			duration := cmp.Or(a.Lasts(), "rest of fight")
+			lines = append(lines, fmt.Sprintf("%s · %s × %d · %s · Hidden", holder, a.Name, a.Stacks, duration))
+		}
+	}
+	add(sim.You, "You")
+	for _, e := range f.Enemies {
+		add(e.Subject(), fmt.Sprintf("Rank %d", e.At+1))
+	}
+	return lines
 }
 
 func countdownChanges(f, g *sim.Fight) []string {

@@ -58,14 +58,14 @@ func (in *interpreter) readFragment(d *definition) Fragment {
 	f.helps = a.parts != nil
 	checkUsable(d, a)
 	f.Text = f.describe(a)
-	d.reject(f.Text == "", "does nothing")
+	d.reject(!f.helps && f.Text == "", "does nothing")
 	return f
 }
 
 // describe is what it does to a card, in words.
 func (f Fragment) describe(a Aura) string {
 	var s sentences
-	s.say(f.helps, "%s", a.Text)
+	s.say(a.Text != "", "%s", a.Text)
 	for _, w := range f.Keywords {
 		s.say(true, "this card has %s: %s", w.Name(), w.Explain())
 	}

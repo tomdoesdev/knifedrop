@@ -142,7 +142,7 @@ func withChanges(l *lua.LState, fields, changes *lua.LTable) *lua.LTable {
 // copies separately, while a card's aura lasts only for its play.
 func (in *interpreter) readCardAura(d *definition, c *CardKind, field string) {
 	for _, own := range d.tables(field, field) {
-		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 1, hidden: true, worn: field == "while_worn"}
+		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 1, private: true, worn: field == "while_worn"}
 		in.readParts(own, &a)
 		own.finish()
 		switch {
@@ -168,10 +168,15 @@ func (in *interpreter) readCardAura(d *definition, c *CardKind, field string) {
 func (c *CardKind) attach(a Aura) {
 	if a.worn {
 		c.Gear.auras = append(c.Gear.auras, AuraStack{Aura: a.ID, Stacks: 1})
-		c.Text += " " + capital(a.Text) + "."
+		if a.Text != "" {
+			c.Text += " " + capital(a.Text) + "."
+		}
 		return
 	}
 	c.own = a.ID
+	if a.Text == "" {
+		return // A silent grant still runs while the card is in use.
+	}
 	if c.Text != "" {
 		c.Text += ". "
 	}

@@ -57,9 +57,15 @@ var eventWords = map[EventKind]eventPhrase{
 	EnemyStood:  withName("The %s can't be moved."),
 	EnemyStuck:  withName("The %s is stuck where it is."),
 	AuraHurt: func(e Event) string {
+		if e.Text == "" {
+			return fmt.Sprintf("%s %d damage.", e.who("takes"), e.Amount)
+		}
 		return fmt.Sprintf("%s %d damage from %s.", e.who("takes"), e.Amount, strings.ToLower(e.Text))
 	},
 	EnemyLostTurn: func(e Event) string {
+		if e.Text == "" {
+			return fmt.Sprintf("The %s loses its turn.", e.Name)
+		}
 		return fmt.Sprintf("The %s is %s, and loses its turn.", e.Name, strings.ToLower(e.Text))
 	},
 	CardImbued:      func(e Event) string { return fmt.Sprintf("You imbue %s with %s.", e.Name, e.Text) },
@@ -181,6 +187,9 @@ func (e Event) delayed() string {
 }
 
 func (e Event) noise() string {
+	if e.Name != "" && e.Text == "" {
+		return fmt.Sprintf("The %s makes noise: +%d threat.", e.Name, e.Amount)
+	}
 	if e.Text != "" {
 		return fmt.Sprintf("%s %s: +%d threat.", e.who("is"), strings.ToLower(e.Text), e.Amount)
 	}
@@ -214,7 +223,10 @@ func (f *Fight) Plan(e Enemy) string {
 	}
 	first := ""
 	if r, loses := f.losesTurn(e); loses {
-		first = strings.ToLower(r.aura.Name) + ", " + losing(f.turnsLost(e)) + ", then "
+		if !r.aura.Hidden {
+			first = strings.ToLower(r.aura.Name) + ", "
+		}
+		first += losing(f.turnsLost(e)) + ", then "
 	} else if e.Next().outOfPlace {
 		first = f.stepping(e)
 	}
@@ -272,9 +284,16 @@ func (m Move) preparing(cat *Catalog) string {
 	return strings.TrimSuffix(m.Prepares+": "+strings.Join(m.landing(cat), ", "), ": ")
 }
 
+// landings omits hidden grants before joining a move or death description.
+func (cat *Catalog) landings(deeds []deed) []string {
+	return collect(deeds, func(d deed) (string, bool) {
+		return d.lands(&cat.content), !d.hidden(&cat.content)
+	})
+}
+
 // landing is what else it does, whether or not it gets past your block.
 func (m Move) landing(cat *Catalog) []string {
-	does := project(m.lands, func(do deed) string { return do.lands(&cat.content) })
+	does := cat.landings(m.lands)
 	if m.text != "" {
 		does = append(does, m.text)
 	}
@@ -284,7 +303,9 @@ func (m Move) landing(cat *Catalog) []string {
 func (m Move) hitting(cat *Catalog, damage int) string {
 	plan := fmt.Sprintf("hits for %d", damage)
 	for _, do := range m.hits {
-		plan += do.hits(&cat.content)
+		if !do.hidden(&cat.content) {
+			plan += do.hits(&cat.content)
+		}
 	}
 	for _, does := range m.landing(cat) {
 		plan += ", " + does

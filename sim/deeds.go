@@ -401,9 +401,15 @@ func hasEffectCalled(id EffectID) func(*content) error {
 	}
 }
 
+// A hidden grant still determines targeting and runs in combat. Suppress
+// the whole phrase or sign group before adding targets and punctuation.
+func (d deed) hidden(c *content) bool {
+	return d.gives != "" && c.auras[d.gives].Hidden
+}
+
 // checkNames looks for whatever a deed gives out or looks for.
 func (d deed) checkNames(c *content) error {
-	if _, ok := c.auras[d.gives]; !ok && d.gives != "" {
+	if a, ok := c.auras[d.gives]; d.gives != "" && (!ok || a.private) {
 		return fmt.Errorf("there's no aura called %q", d.gives)
 	}
 	if err := checkEach([]string{d.basis, d.condition}, c.checkBasis); err != nil || d.check == nil {
@@ -521,7 +527,7 @@ func damageBeside(f *Fight, _ Subject, m moment, percent int) {
 	n := m.size * percent / 100
 	for _, who := range m.near {
 		if i := f.enemyNumbered(who); i >= 0 && n > 0 {
-			f.blow(f.Enemies[i].At, Sum{{n, m.aura.Kind(f.Catalog).Name}}, Physical)
+			f.blow(f.Enemies[i].At, Sum{{n, m.aura.Kind(f.Catalog).label()}}, Physical)
 		}
 	}
 }

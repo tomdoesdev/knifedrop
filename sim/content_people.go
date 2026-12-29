@@ -26,7 +26,9 @@ func (in *interpreter) readPassive(d *definition, a *Adventurer) {
 		return
 	}
 	d.reject(a.Passive != "", "doesn't need passive, because it's written from the effects")
-	a.Passive = capital(always.Text)
+	if always.Text != "" {
+		a.Passive = capital(always.Text)
+	}
 }
 
 func (in *interpreter) readAbility(d *definition, a *Adventurer) {

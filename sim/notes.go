@@ -44,6 +44,9 @@ func (cat *Catalog) Notes(lines []Signs) []Note {
 func (s Sign) note(cat *Catalog) (Note, bool) {
 	if s.Coin {
 		a := AuraID(s.Means).Kind(cat)
+		if a.Hidden {
+			return Note{}, false
+		}
 		return Note{Sign: s, Name: a.Name, Text: a.words(a.stacksIn(s), s.On), Lasts: strings.TrimSpace(Term{Turns: s.Turns, Until: s.Until}.words())}, true
 	}
 	n, ok := explained[s.Means]

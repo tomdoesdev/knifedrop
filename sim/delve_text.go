@@ -43,7 +43,7 @@ func (c *DelveCard) Summary(cat *Catalog) string {
 // said is a whole list, in one sentence.
 func said(cat *Catalog, all []rowDeed, level int) string {
 	var s sentences
-	s.tell(all, level, cat.happening)
+	s.tell(cat, all, level, cat.happening)
 	return strings.Join(s, ", ")
 }
 
@@ -65,8 +65,8 @@ func (s *sentences) say(applies bool, format string, args ...any) {
 }
 
 // tell is what a list does at a level, said in the way that fits that kind of list.
-func (s *sentences) tell(all []rowDeed, level int, say func(r rowDeed, n int) string) {
-	for r, n := range atLevel(all, level) {
+func (s *sentences) tell(cat *Catalog, all []rowDeed, level int, say func(r rowDeed, n int) string) {
+	for r, n := range cat.shownAtLevel(all, level) {
 		*s = append(*s, say(r, n))
 	}
 }
@@ -98,20 +98,21 @@ func (s *sentences) monsters(cat *Catalog, c *DelveCard) {
 		names := project(c.Who(cat), func(id EnemyID) string { return cat.NewEnemy(id, 0).Name() })
 		s.say(true, "fight: %s", together(names))
 	}
-	s.tell(k.gained(c.Level), c.Level, cat.levelled)
+	s.tell(cat, k.gained(c.Level), c.Level, cat.levelled)
 }
 
 // reaching is what happens when you get to it, and what it's worth.
 func (s *sentences) reaching(cat *Catalog, c *DelveCard) {
 	k := c.kind(cat)
 	at := func(l Levels) int { return l.At(c.Level) }
-	s.tell(k.onReach, c.Level, cat.happening)
-	s.tell(k.onPast, c.Level, cat.happening)
+	s.tell(cat, k.onReach, c.Level, cat.happening)
+	s.tell(cat, k.onPast, c.Level, cat.happening)
 	s.number("items to find: %d", at(k.Items))
 	if n := at(k.Collars); n > 0 {
-		s.say(true, "%s", cat.Collared(n))
+		text := cat.Collared(n)
+		s.say(text != "", "%s", text)
 	}
-	s.tell(k.onNextFight, c.Level, func(r rowDeed, n int) string { return "in the next fight, " + cat.levelled(r, n) })
+	s.tell(cat, k.onNextFight, c.Level, func(r rowDeed, n int) string { return "in the next fight, " + cat.levelled(r, n) })
 }
 
 // Rouses is what reaching a level of threat does to every monster, for the player.

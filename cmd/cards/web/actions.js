@@ -41,11 +41,12 @@ export function modifierFields(state, { when, answer }, update) {
 const damageHints = { physical: "Ordinary damage.", fire: "Triggers fire reactions.", poison: "Triggers poison reactions.", true: "Ignores damage reduction." };
 
 // Movement involves individual ranks, whereas area effects use a range.
-export function actionText(kinds, deed, literal = false) {
+export function actionText(kinds, deed, auras, literal = false) {
   const template = wayOf(kinds, deed.name).says;
   if (kindOf(kinds, deed.name).ways[0].name === "push") return movementWords(deed, template, literal);
   const arg = kind => argOf(kinds, deed, kind);
-  return actionWords(deed, template.replace("{ranks}", () => ranksIn(kinds, deed)), arg, literal);
+  if (auras.some(a => a.hidden && a.id === arg("aura"))) return "";
+  return actionWords(deed, template.replace("{ranks}", () => ranksIn(kinds, deed)), arg, literal, auras);
 }
 
 // Keep legacy files untouched until the user edits this draw.
@@ -94,7 +95,7 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
         rows[at] = editable(rows[at]);
         setArg(kinds, rows[at], i, v);
       };
-      if (items[arg.kind]) return picker(argLabel(arg), items[arg.kind](), value, v => edit(rows => set(rows, v), false));
+      if (items[arg.kind]) return picker(argLabel(arg), items[arg.kind](), value, v => edit(rows => set(rows, v), arg.kind === "aura"));
       if (arg.kind === "damage_type") {
         const types = forms.options.Damage.map(type => [type, type[0].toUpperCase() + type.slice(1), damageHints[type]]);
         return choice("Damage type", types, value ?? "physical", v => edit(rows => set(rows, v === "physical" ? null : v)));

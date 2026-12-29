@@ -395,7 +395,7 @@ func (f *Fight) cardBonus(card Card) (bonus Sum) {
 func (f *Fight) lastingBonusFor(card Card) Sum {
 	var n Sum
 	for _, a := range f.Auras(You) {
-		n = n.with(Part{a.Adds(DamageDealt) - f.fleeting(a.ID), a.Name})
+		n = n.with(Part{a.Adds(DamageDealt) - f.fleeting(a.ID), a.label()})
 	}
 	return n.with(f.asks(You, beforeAttack, moment{candidate: card, isAttack: true, attack: attacking{health: f.Health, full: f.MaxHealth()}})...)
 }
@@ -404,7 +404,7 @@ func (f *Fight) lastingBonusFor(card Card) Sum {
 func (f *Fight) fleetingBonus() Sum {
 	var n Sum
 	for _, a := range f.Auras(You) {
-		n = n.with(Part{f.fleeting(a.ID), a.Name})
+		n = n.with(Part{f.fleeting(a.ID), a.label()})
 	}
 	return n
 }

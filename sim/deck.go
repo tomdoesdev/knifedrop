@@ -96,7 +96,7 @@ func whatAdded(cat *Catalog, card Card, auras []AuraOn) string {
 		return "How you're feeling"
 	}
 	if i := slices.IndexFunc(auras, func(a AuraOn) bool { return slices.Contains(a.shuffled(), card.ID) }); i >= 0 {
-		return auras[i].Name
+		return pick(auras[i].Hidden, "", auras[i].Name)
 	}
 	return ""
 }

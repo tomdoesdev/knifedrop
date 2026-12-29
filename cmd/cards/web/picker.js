@@ -11,7 +11,8 @@ export const searchText = text => text.toLowerCase().replaceAll("immobilis","imm
 
 // The same status should be recognizable in the card, effect and trial
 // pickers. Build a fresh icon for the menu and the selected value.
-export function statusChoice({ id, name, says }) {
+export function statusChoice({ id, name, says, hidden }) {
+  if (hidden) return { id, name: name + " · Hidden", says: says || "Hidden from players" };
   return { id, name, says, picture: () => make("span", { class: "icon",
     style: `--shape:url(/pictures/coins/${id});--dark:currentColor;--light:currentColor` }) };
 }
