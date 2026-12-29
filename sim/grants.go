@@ -96,7 +96,7 @@ type Share struct {
 }
 
 // Adds is how much an aura adds to a number, with every stack counted.
-func (a AuraOn) Adds(s Stat) int { return a.Stacks * a.adds(s) }
+func (a AuraOn) Adds(s Stat) int { return a.Stacks * a.addsFor(s, a.on) }
 
 // Explain is what it's doing to whoever has it, with every stack counted.
 func (a AuraOn) Explain() string { return a.words(a.Stacks, a.on) }
@@ -150,7 +150,7 @@ func (f *Fight) activeAuras(who Subject) []AuraID {
 // Auras lists what someone has, oldest first, including how long each share lasts.
 func (f *Fight) Auras(who Subject) []AuraOn {
 	return project(f.activeAuras(who), func(id AuraID) AuraOn {
-		a := AuraOn{Aura: id.Kind(f.Catalog), on: pick(who == You, youHave, theyHave), Stacks: f.Stacks(who, id)}
+		a := AuraOn{Aura: id.Kind(f.Catalog), on: who.side(), Stacks: f.Stacks(who, id)}
 		for _, g := range f.grants {
 			if g.on == who && g.aura == id && !f.paused(g) {
 				a.include(g)
@@ -163,12 +163,14 @@ func (f *Fight) Auras(who Subject) []AuraOn {
 // Has says whether any of someone's auras has an effect. The rest of the game
 // should ask this, and not where the effect came from.
 func (f *Fight) Has(who Subject, id EffectID) bool {
-	return slices.ContainsFunc(f.grants, func(g grant) bool { return g.on == who && g.aura.Kind(f.Catalog).has(id) && !f.paused(g) })
+	return slices.ContainsFunc(f.grants, func(g grant) bool {
+		return g.on == who && g.aura.Kind(f.Catalog).hasFor(id, who.side()) && !f.paused(g)
+	})
 }
 
 // extra is what someone's auras add to a number.
 func (f *Fight) extra(who Subject, s Stat) int {
-	return sumOf(f.activeAuras(who), func(id AuraID) int { return id.Kind(f.Catalog).adds(s) * f.Stacks(who, id) })
+	return sumOf(f.activeAuras(who), func(id AuraID) int { return id.Kind(f.Catalog).addsFor(s, who.side()) * f.Stacks(who, id) })
 }
 
 // as does something in someone's name, so any auras it gives out know where they
@@ -304,7 +306,7 @@ func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 		f.react(who, id, onApplied, moment{stacks: f.Stacks(who, id)})
 	}
 	f.dropGuard(who)
-	if a.listens(beforeHurting) && who != You {
+	if a.listensFor(beforeHurting, theyHave) && who != You {
 		f.happens(You, onBlind, f.about(who, 0))
 	}
 }
@@ -346,6 +348,16 @@ func (f *Fight) callBack(who Subject, id AuraID) int {
 	return n
 }
 
+// asIfCalledBack does what an aura would if something called it back early, and
+// leaves it there. It returns how many stacks there are.
+func (f *Fight) asIfCalledBack(who Subject, id AuraID) int {
+	n := f.Stacks(who, id)
+	if n > 0 {
+		f.react(who, id, onCalledBack, moment{stacks: n, why: calledBack, removed: f.finalShares(heldAura{who, id})})
+	}
+	return n
+}
+
 // firstToEnd is which of the matching grants would run out first, or -1. Any that
 // time doesn't end come last.
 func (f *Fight) firstToEnd(mine func(grant) bool) int {
@@ -368,7 +380,7 @@ func (f *Fight) endsWith(who Subject, happened Until) {
 
 // cure ends every aura with an effect, whichever auras they are.
 func (f *Fight) cure(who Subject, id EffectID) {
-	f.endAuras(cured, true, func(g grant) bool { return g.on == who && g.aura.Kind(f.Catalog).has(id) })
+	f.endAuras(cured, true, func(g grant) bool { return g.on == who && g.aura.Kind(f.Catalog).hasFor(id, who.side()) })
 }
 
 // endAuras takes away every grant that matches. An aura only ends once nothing
@@ -395,12 +407,26 @@ func (f *Fight) beforeRemoved(why ending, gone func(grant) bool) map[heldAura]mo
 		if _, asked := last[h]; asked || !gone(g) || !f.holds(h) {
 			continue
 		}
-		last[h] = moment{stacks: f.Stacks(h.who, h.id), why: why}
+		last[h] = moment{stacks: f.Stacks(h.who, h.id), why: why, removed: f.finalShares(h)}
 		if !slices.ContainsFunc(f.grants, func(o grant) bool { return h.keptBy(o) && !gone(o) }) {
 			f.aboutToGo(h, last[h])
 		}
 	}
 	return last
+}
+
+// Post-removal hooks cannot enumerate sources once the grants are
+// gone. Capture each worn copy once, and only for listeners that need it.
+func (f *Fight) finalShares(h heldAura) []finalShare {
+	for _, when := range []When{afterRemoved, onGiverDied, onCalledBack} {
+		r, found := find(f.Catalog.listeners[when][h.id], reaction.perCopy)
+		if found {
+			return project(f.appendSources(nil, h.who, r), func(source reaction) finalShare {
+				return finalShare{source.worn, f.stacksFor(h.who, source)}
+			})
+		}
+	}
+	return nil
 }
 
 func (f *Fight) aboutToGo(h heldAura, m moment) {
@@ -464,13 +490,36 @@ func (f *Fight) aurasPass() {
 // aurasAct does whatever someone's auras do each turn, and says whether that
 // ended the fight.
 func (f *Fight) aurasAct(who Subject) bool {
-	for _, id := range f.activeAuras(who) {
-		stacks := f.Stacks(who, id)
-		if stacks == 0 {
-			continue // something else has ended it
+	return f.actEach(who, f.orderedReactions(who, onTurn), f.settle)
+}
+
+// goOff makes one aura do what it does each turn, now. It returns how many stacks it had.
+func (f *Fight) goOff(who Subject, id AuraID) int {
+	n := f.Stacks(who, id)
+	mine := slices.DeleteFunc(f.orderedReactions(who, onTurn), func(r reaction) bool { return r.aura.ID != id })
+	f.actEach(who, mine, func() bool { return false }) // the card that did this settles the fight
+	return n
+}
+
+func (f *Fight) actEach(who Subject, acts []reaction, over func() bool) bool {
+	// Respect cross-aura "after" dependencies. Snapshot each aura's count at
+	// its first turn hook, since an earlier part can spend its own stacks.
+	snapshots := map[AuraID]int{}
+	for _, r := range acts {
+		id := r.aura.ID
+		current := f.Stacks(who, id)
+		if current == 0 {
+			continue
 		}
-		f.react(who, id, onTurn, moment{stacks: stacks})
-		if f.settle() {
+		m := f.about(who, 0)
+		m.aura = id
+		if _, seen := snapshots[id]; !seen {
+			snapshots[id] = current
+			f.caption.observe(f, onTurn, m)
+		}
+		m.stacks = snapshots[id]
+		reactionStep{onTurn, who, r}.trigger(f, m)
+		if over() {
 			return true
 		}
 	}

@@ -5,6 +5,7 @@ import { make } from "./make.js";
 import { actionBar, formSection } from "./editor.js";
 import { picker, segments, statusChoice } from "./picker.js";
 import { metricFields, available } from "./metrics.js";
+import { sure, tell } from "./question.js";
 import { measure, words } from "./rule-text.js";
 import { values, triggers } from "./hints.js";
 
@@ -85,7 +86,7 @@ export function wordPicker(field, entries, keys, create) {
   menu.querySelector("button").setAttribute("aria-label", "Insert placeholder");
   menu.querySelector("[popover]").addEventListener("beforetoggle", (e) => {
     if (e.newState !== "open") return;
-    const builtins = keys().map((id) => ({ id, name: token(id), says: "From this card’s actions", group: "Built in" }));
+    const builtins = keys().map((id) => ({ id, name: token(id), says: "From the current actions", group: "Built in" }));
     const saved = entries
       .map(({ Word: w }) => ({
         id: w.ID,
@@ -97,7 +98,7 @@ export function wordPicker(field, entries, keys, create) {
       .sort((a, b) => a.group.localeCompare(b.group));
     choices.splice(0, choices.length, ...builtins, ...saved);
   });
-  return make("div", { class: "word-tools" }, menu, button("New placeholder", create, { class: "plain" }));
+  return make("div", { class: "word-tools" }, menu, create ? button("New placeholder", create, { class: "plain" }) : null);
 }
 
 function input(label, value, update, props = {}) {
@@ -135,7 +136,8 @@ function calculations(w, set) {
 // moment keeps any compatible metric and retires an invalid event amount.
 function factForm(state, w, set, change) {
   const timings = state.words.Timings;
-  const current = timings.find((t) => t.When === w.When) ?? timings[0];
+  const known = timings.find((t) => t.When === w.When);
+  const current = known ?? timings[0];
   const when = picker(
     "Read at",
     timings.map((t) => ({
@@ -192,7 +194,7 @@ function factForm(state, w, set, change) {
           )
         : null,
       note(
-        w.When
+        !known ? `${words(w.When)} is outside a card play. This will show the fallback until you choose another moment.` : w.When
           ? "Uses the first matching event in the play forecast. An aimed card follows the selected enemy. If the event never happens, the fallback stays visible."
           : "Choose an event under Read at for facts like blow damage. Selected-enemy values need a target. Outside combat the card shows its fallback.",
       ),
@@ -266,7 +268,7 @@ function artForm(images, edit, change) {
           e.png = png;
         });
     } catch (error) {
-      if (file.isConnected) alert(error.message);
+      if (file.isConnected) tell(error.message);
     }
   };
   return formSection(
@@ -524,7 +526,7 @@ export function placeholderTabs({ state, ask, temporary, navigate, returnToCard,
         problem.scrollIntoView({ block: "nearest" });
         return;
       }
-      if (remove && !confirm("Remove this placeholder?" + (original.Word.Image ? " The image will stay in your project." : ""))) return;
+      if (remove && !(await sure("Remove this placeholder?", original.Word.Image ? "The image will stay in your project." : "This can’t be undone.", "Remove placeholder"))) return;
       const w = edit.word,
         image = edit.kind === "icon";
       const Draft = image ? { ID: w.ID, Name: w.Name, Fallback: w.Fallback, Image: w.Image } : { ...w, Image: "" };

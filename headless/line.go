@@ -295,7 +295,7 @@ func (l Line) aim(f *sim.Fight, kind sim.CommandKind, card sim.Card) (sim.Comman
 		c.Target = *l.At
 	case targeted(f, card, kind) && c.Way != sim.Absorb && len(f.Enemies) > 1:
 		return c, fmt.Errorf(`%s needs a target, such as "at":"r1"`, card.ID)
-	case len(f.Enemies) == 1:
+	case len(f.Enemies) == 1 && targeted(f, card, kind) && c.Way != sim.Absorb:
 		c.Target = f.Enemies[0].At
 	}
 	return c, nil

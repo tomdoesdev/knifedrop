@@ -43,7 +43,9 @@ const label = (effect, options) => nameOf(options, effect.id) + " ×" + effect.n
 // requires a separate, explicit jump to its own tab and save controls.
 export function auraEffects(status, options, { change, numeric, open }) {
   const { Effects: list, EffectsLocked: locked } = status;
-  const available = options.filter((o) => !list.some((effect) => effect.id === o.id));
+  const spending = id => options.some(o => o.id === id && o.consumesOwnStacks);
+  const exclusive = list.some(effect => spending(effect.id));
+  const available = options.filter(o => !list.some(effect => effect.id === o.id) && (!o.consumesOwnStacks || !list.length));
   const set = (next) => change(status, "Effects", next, true);
   const resize = (next, i, field) => changeRows(() => set(next), ".aura-link", i, field, ".aura-effects > .picker > button");
   const note = (value) => make("p", { class: "quiet small" }, value);
@@ -63,13 +65,13 @@ export function auraEffects(status, options, { change, numeric, open }) {
       "div",
       { class: "aura-link", "data-row": "aura-effect-" + i, role: "group", "aria-label": "Effect " + (i + 1) },
       picker("Effect", choices, effect.id, replace),
-      numeric("Strength", effect, "n", 1, Math.max(99, effect.n)),
+      spending(effect.id) ? note("Strength 1 · spends its own stacks") : numeric("Strength", effect, "n", 1, Math.max(99, effect.n)),
       link,
       button("Remove", "Remove " + name, () => resize(list.toSpliced(i, 1), i, ".picker > button"))
     );
   });
   const add =
-    !locked && available.length
+    !locked && !exclusive && available.length
       ? picker("Add effect", [{ id: "", name: "Choose an effect" }, ...available], "", (id) => {
           if (id) resize([...list, { id, n: 1 }], list.length, 'input[type="number"]');
         })

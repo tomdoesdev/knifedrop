@@ -13,6 +13,7 @@ import { lookForms } from "./looks.js";
 import { make } from "./make.js";
 import { combatRole, picker, segments, statusChoice, tagPicker } from "./picker.js";
 import { priceTab } from "./prices.js";
+import { sure, tell } from "./question.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { cards: [], drafts: new Map(), trials: new Map(), open: "", star: 1, saved: "", view: "browse" };
@@ -52,7 +53,7 @@ async function ask(question) {
       question.do === "save effect" ? request({do:"cards"}) : answer,
       workshop.load(),
     ]);
-    if (page.error) alert("Saved, but the card list needs a reload. " + page.error);
+    if (page.error) setTimeout(tell, 0, "Saved, but the card list needs a reload. " + page.error); // once you can click again
     else {
       setCards(page.result);
       classes.invalidate();
@@ -105,7 +106,7 @@ const openEffects = (Kind, ID) => workshop.create("effects", "game", {owner:{Kin
 const prices = priceTab({
   state, ask, everyCard, percent, toneOf, sentence, openCard,
   changed: () => { if (state.view === "prices") prices.result(); },
-  saved: () => openPrices(),
+  saved: () => ui.replace("prices"),
 });
 const decks = deckTab({
   state, ask, percent, toneOf, sentence, plainly: error => plainly(error), openCard, openPrices,
@@ -130,7 +131,7 @@ const placeholders=placeholderTabs({state,ask,temporary,navigate:()=>ui,conflict
 function returnToCard(back,id) {
   const draft=state.drafts.get(back.card) ?? cardOf(back.card)?.draft;
   if(!draft || atStar(draft,back.star)?.[back.key]!==back.text || staleCard(back.card)){
-    alert("Saved. The card has changed. Use Insert placeholder to choose the new token.");
+    tell("Saved. The card has changed. Use Insert placeholder to choose the new token.");
     return;
   }
   stars.set(back.card,back.star);
@@ -213,8 +214,8 @@ function conflict(doc,draft,discard) {
   $("form").append(make("h2",{},"Recover "+doc.name),
     make("p",{class:"problem"},"The source changed on disk. Your draft is kept below. Compare it with the current file before discarding it."),
     make("pre",{},JSON.stringify(draft,null,2)));
-  const undo = make("button",{onclick:()=>{
-    if (!confirm("Discard the recovered draft of "+doc.name+"?")) return;
+  const undo = make("button",{onclick:async ()=>{
+    if (!(await sure("Discard this draft?","You’ll lose your draft of "+doc.name+", and see the current version.","Discard draft"))) return;
     discard();
     ui.replace(catalog().some(d=>d.key===doc.key) ? doc.key : "");
   }},"Discard draft");
@@ -252,7 +253,7 @@ function recoverCard(doc) {
 function mount(doc,target) {
   actionBar();
   const {id,type} = doc;
-  state.view = type==="auras" ? "effects" : type;
+  state.view = ["auras","abilities"].includes(type) ? "effects" : type;
   switch (state.view) {
     case "effects": return workshop.open(doc,target);
     case "placeholders": return placeholders.show(doc);
@@ -716,8 +717,8 @@ function sums(face) {
 function cardActions(trial) {
   const id = state.open;
   if (!isChanged(id)) return actionBar();
-  const undo = make("button", { type: "button", onclick: () => {
-    if (isNew(id) && !confirm("Discard this new card?")) return;
+  const undo = make("button", { type: "button", onclick: async () => {
+    if (isNew(id) && !(await sure("Throw this card away?", "It isn’t saved anywhere else.", "Throw it away"))) return;
     forget(id);
     ui.replace(isNew(id) ? "" : "cards:"+id);
   } }, isNew(id) ? "Throw it away" : "Undo changes");
@@ -790,7 +791,39 @@ function work() {
 
 // Serialize recovery writes so an older request can't win a race with a
 // newer snapshot. Failed writes remain eligible for the next retry.
-let kept="", savingWork;
+let kept="", savingWork, recoveryRevision;
+let recoveryCopy = location.hash.match(/^#recovery=([a-z2-7]{26})$/)?.[1] ?? "shared";
+const recoveryPath = () => "/recovery/" + recoveryCopy + "/work";
+
+// The address belongs to this window only. Opening a clean window still
+// restores the shared project, even after overlapping background saves.
+// A copy can outlive its creating window. Switching writes only the
+// current window's pending edits before loading a different generation.
+function offerRecoveryCopies(copies = []) {
+  if (!copies.length && recoveryCopy === "shared") return;
+  const menu = $("recovery-list");
+  menu.hidden = false;
+  menu.replaceChildren(make("option",{value:""},"Recovery…"));
+  if (recoveryCopy !== "shared") menu.append(make("option",{value:"shared"},"Shared workspace"));
+  for (const {id,modified} of copies.sort((a,b) => b.modified-a.modified)) {
+    if (id === recoveryCopy) continue;
+    menu.append(make("option",{value:id},new Date(modified).toLocaleString()+" · "+id.slice(0,7)));
+  }
+  menu.onchange = async () => {
+    const next = menu.value;
+    menu.value = "";
+    if (!next || !await keep()) return;
+    location.hash = next === "shared" ? "" : "recovery=" + next;
+    location.reload();
+  };
+}
+
+function showRecoveryCopy() {
+  if (recoveryCopy === "shared") return;
+  $("recovery-copy").hidden = false;
+  $("recovery-copy").textContent = "Another window saved first. This window has a separate recovery copy. Save your edits before closing. Copy ID " + recoveryCopy;
+}
+
 async function keep() {
   while(savingWork) await savingWork;
   if(writing) return;
@@ -801,8 +834,17 @@ async function keep() {
 }
 async function saveWork(now) {
   try {
-    const response=await fetch("/work",{method:"PUT",body:now,keepalive:new Blob([now]).size<60000});
+    const body = JSON.stringify({revision:recoveryRevision,work:JSON.parse(now)});
+    const response = await fetch(recoveryPath(), {method:"PUT",body,keepalive:new Blob([body]).size<60000});
     if(!response.ok) throw new Error();
+    const saved = await response.json();
+    recoveryRevision = saved.revision;
+    if (saved.copy !== recoveryCopy) {
+      recoveryCopy = saved.copy;
+      location.hash = "recovery=" + saved.copy;
+      offerRecoveryCopies();
+      showRecoveryCopy();
+    }
     kept=now;
     if(!writing) $("sync").textContent="";
     return true;
@@ -848,10 +890,15 @@ async function start() {
     return;
   }
   setCards(result);
-  const [theme,recovery]=await Promise.all([fetch("/look.json"),fetch("/work"),looks.load(),workshop.load()]);
+  const [theme,recovery]=await Promise.all([fetch("/look.json"),fetch(recoveryPath()),looks.load(),workshop.load()]);
   look=await theme.json();
   if(!recovery.ok) throw new Error("Couldn’t read the recovery file");
-  bringBack(await recovery.json() ?? {});
+  const recovered = await recovery.json();
+  recoveryRevision = recovered.revision;
+  bringBack(recovered.work ?? {});
+  offerRecoveryCopies(recovered.copies);
+  showRecoveryCopy();
+  kept = JSON.stringify(work());
   // Flush soon after direct edits. The slower timer also covers changes
   // made by picker callbacks, asynchronous saves and keyboard shortcuts.
   let timer;

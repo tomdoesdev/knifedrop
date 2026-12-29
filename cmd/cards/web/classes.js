@@ -6,6 +6,7 @@ import { newClass, nameClass, starterDeck, classPreview } from "./new-class.js";
 import { repaint, changeRows } from "./focus.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
+import { sure } from "./question.js";
 
 const $ = (id) => document.getElementById(id);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -176,7 +177,7 @@ export function classTab({ looks, startCard, replaced, openEffects, state, ask, 
         effect.says.includes("{n}") ? make("div", { class: "row" }, make("label", { for: strength.id, class: "quiet small" }, "Strength"), strength) : "",
         button("Remove", () => changeRows(() => change((d) => { d.always.splice(at, 1); }), ".passive", at, "input,button", ".add-passive button"), { "aria-label": `Remove ${effect.name}` })), text);
     };
-    const left = state.effects.filter(({ id }) => !draft.always.some((has) => has.id === id));
+    const left = state.effects.filter(({ id, consumesOwnStacks }) => !consumesOwnStacks && !draft.always.some((has) => has.id === id));
     const choices = [{ id: "", name: "Choose an effect", says: "" }, ...left.map((effect) => ({ id: effect.id, name: effect.name, says: words(effect, "some") }))];
     return [...(draft.always.length > 0 ? draft.always.map(row) : [make("p", { class: "quiet" }, "Nothing yet.")]),
       left.length > 0 ? make("div", { class: "row adders add-passive" }, picker("Add an effect that’s in the game", choices, "", (id) => {
@@ -224,8 +225,8 @@ export function classTab({ looks, startCard, replaced, openEffects, state, ask, 
     fragments.clear(id);
   }
 
-  function discardNew() {
-    if (!confirm("Discard this new class and its fragments?")) return;
+  async function discardNew() {
+    if (!(await sure("Discard this new class?", "You’ll lose its fragments too.", "Discard draft"))) return;
     queue.cancel();
     discard(open);
     replaced("");

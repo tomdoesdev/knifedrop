@@ -65,3 +65,118 @@ func settle(who *actor) {
 	who.ail(1000)
 	who.ail(1000)
 }
+
+// sent has you lose something that hovers, as an enemy gets the same thing.
+func sent(t *testing.T, still bool) (a *app, you, foe *actor) {
+	t.Helper()
+	a = fighting(t, `"hand":[],"enemies":[{"id":"debug_ogre","at":"r1"}]`)
+	a.w, a.h, a.prefs.Still = wide, high, still
+	a.next = &a.view
+	num := a.view.Enemies[0].Num
+	you, foe = a.people[sim.You], a.people[num]
+	a.suffer(you, []player.Aura{{ID: "debug_hovers", Stacks: 1}})
+	settle(you)
+	a.catches(num, player.Aura{ID: "debug_crosses", Stacks: 1})
+	check.FatalIf(t, len(foe.ails) != 1, "it shows %+v", foe.ails)
+	return a, you, foe
+}
+
+// It leaves one person as it gets to the other, so it goes across, and there's never two of it.
+func TestWhatHoversCrosses(t *testing.T) {
+	a, you, foe := sent(t, false)
+	check.FatalIf(t, len(foe.ails[0].crossings) == 0 || you.ails[0].is != 0, "it should have left you: %+v", you.ails)
+	foe.ail(300)
+	check.FatalIf(t, len(foe.ails[0].crossings) == 0 || foe.ails[0].is != 0, "it's there too soon: %+v", foe.ails)
+	a.Draw(ebiten.NewImage(wide, high))
+	foe.ail(300)
+	at := foe.ails[0]
+	check.ErrorIf(t, len(at.crossings) > 0 || at.is != at.goal || at.tint != hex("#0000ff"), "it should be there: %+v", at)
+}
+
+func TestLessMovementDoesNotCross(t *testing.T) {
+	_, _, foe := sent(t, true)
+	check.ErrorIf(t, len(foe.ails[0].crossings) > 0, "it should appear where it's going")
+}
+
+// If nobody's just lost it, such as when a card makes it stronger, it doesn't come from anywhere.
+func TestWhatHoversOnlyCrossesIfItsSent(t *testing.T) {
+	a := fighting(t, `"hand":[],"enemies":[{"id":"debug_ogre","at":"r1"}]`)
+	a.next = &a.view
+	you, foe := a.people[sim.You], a.view.Enemies[0].Num
+	a.view.Auras = []player.Aura{{ID: "debug_hovers", Stacks: 1}}
+	a.suffer(you, a.view.Auras)
+	settle(you)
+	a.catches(foe, player.Aura{ID: "debug_crosses", Stacks: 1})
+	check.ErrorIf(t, len(a.people[foe].ails[0].crossings) > 0 || you.ails[0].is == 0, "you still have it, and it went")
+}
+
+// If they already have one, it stays where it is until the next one joins it.
+func TestWhatHoversJoinsAnother(t *testing.T) {
+	a, you, foe := sent(t, false)
+	foe.ail(1000)
+	a.suffer(you, []player.Aura{{ID: "debug_hovers", Stacks: 1}})
+	settle(you)
+	a.catches(a.view.Enemies[0].Num, player.Aura{ID: "debug_crosses", Stacks: 2})
+	at := foe.ails[0]
+	check.ErrorIf(t, len(foe.ails) != 1 || len(at.crossings) == 0 || at.is == 0, "the first should still be there, with one on its way: %+v", foe.ails)
+}
+
+// home is an enemy with something of yours that you're about to get back.
+func home(t *testing.T, back player.Aura) (a *app, you, foe *actor) {
+	t.Helper()
+	a = fighting(t, `"hand":[],"enemies":[{"id":"debug_ogre","at":"r1"}]`)
+	next := a.view
+	next.Auras = []player.Aura{back}
+	a.next = &next
+	you, foe = a.people[sim.You], a.people[a.view.Enemies[0].Num]
+	a.suffer(foe, []player.Aura{{ID: "debug_crosses", Stacks: 1}})
+	settle(foe)
+	return a, you, foe
+}
+
+// It waits where it is until you get it, however long that takes, and then it flies to you.
+func TestWhatHoversWaitsToComeHome(t *testing.T) {
+	back := player.Aura{ID: "debug_hovers", Stacks: 1}
+	a, you, foe := home(t, back)
+	a.loses(sim.Event{Who: a.view.Enemies[0].Num, Aura: "debug_crosses"})
+	settle(foe)
+	check.FatalIf(t, len(foe.ails) != 1 || foe.ails[0].is < .9, "it should still be there: %+v", foe.ails)
+	a.catches(sim.You, back)
+	check.ErrorIf(t, len(you.ails) != 1 || len(you.ails[0].crossings) != 1 || foe.ails[0].is != 0, "it should be on its way: %+v", you.ails)
+}
+
+// The dead don't keep it, and it's there even though they aren't.
+func TestWhatHoversComesHomeFromTheDead(t *testing.T) {
+	back := player.Aura{ID: "debug_rests", Stacks: 1}
+	a, you, foe := home(t, back)
+	a.next.Enemies = nil
+	a.die(a.view.Enemies[0].Num)
+	settle(foe)
+	a.catches(sim.You, back)
+	check.FatalIf(t, len(you.ails) != 1 || len(you.ails[0].crossings) != 1, "it should be on its way: %+v", you.ails)
+	you.ail(500)
+	settle(you)
+	check.ErrorIf(t, you.ails[0].is > .6, "it should look faint until it's ready: %+v", you.ails)
+}
+
+// If you aren't getting it back, it fades.
+func TestWhatHoversFadesIfItIsNotComingHome(t *testing.T) {
+	a, _, foe := home(t, player.Aura{ID: "debug_hovers_too", Stacks: 1})
+	a.loses(sim.Event{Who: a.view.Enemies[0].Num, Aura: "debug_crosses"})
+	settle(foe)
+	check.ErrorIf(t, len(foe.ails) != 0, "it should have gone: %+v", foe.ails)
+}
+
+// Something that's already beside you only changes how it looks.
+func TestWhatHoversBecomesAnother(t *testing.T) {
+	ready := player.Aura{ID: "debug_hovers", Stacks: 1}
+	a, you, _ := home(t, ready)
+	a.suffer(a.people[a.view.Enemies[0].Num], nil)
+	a.people[a.view.Enemies[0].Num].ails = nil
+	a.suffer(you, []player.Aura{{ID: "debug_rests", Stacks: 1}})
+	settle(you)
+	was := you.ails[0].spot()
+	a.catches(sim.You, ready)
+	now := you.ails[1]
+	check.ErrorIf(t, len(now.crossings) > 0 || now.is == 0 || now.spot() != was || you.ails[0].is != 0, "it should have taken over: %+v", you.ails)
+}

@@ -16,6 +16,9 @@ type CardRef string
 
 const pickNone CardRef = "none"
 
+// A literal reward named none must round-trip separately from declining it.
+const literalNone CardRef = "none#1"
+
 var errNoRow = errors.New("there's no board here")
 
 // RefTo names one particular card.
@@ -81,7 +84,11 @@ func (l Line) pick(d *sim.Delve) (sim.Command, error) {
 		return c, nil // the rules say why not
 	}
 	names := foundNames(d.Found[0])
-	i := slices.Index(names, l.Pick)
+	pick := l.Pick
+	if pick == literalNone {
+		pick = pickNone
+	}
+	i := slices.Index(names, pick)
 	if i < 0 {
 		return c, fmt.Errorf("%s isn't one of the cards you've found: %v", l.Pick, names)
 	}
@@ -94,7 +101,11 @@ func recordPick(d *sim.Delve, c sim.Command) Line {
 	if c.Num == 0 {
 		return Line{Pick: pickNone}
 	}
-	return Line{Pick: foundNames(d.Found[0])[c.Num-1]}
+	pick := foundNames(d.Found[0])[c.Num-1]
+	if pick == pickNone {
+		pick = literalNone
+	}
+	return Line{Pick: pick}
 }
 
 // foundNames is everything you're choosing between.

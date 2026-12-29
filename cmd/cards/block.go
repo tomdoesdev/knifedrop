@@ -168,18 +168,32 @@ func fieldSize(text string, words []token) int {
 	return len(words)
 }
 
-func (b block) newField(text string, words []token) (field, bool) {
-	ends := words[len(words)-1]
-	value := ends
-	if text[ends.from:ends.to] == "," && len(words) > 1 {
-		value = words[len(words)-2]
+// Lua permits a literal string key where a bare name would be reserved,
+// e.g. ["or"]. Keep the original key tokens when replacing its value.
+func fieldName(text string, words []token) (string, int) {
+	word := func(i int) string { return text[words[i].from:words[i].to] }
+	switch {
+	case len(words) >= 3 && word(1) == "=":
+		return word(0), 2
+	case len(words) >= 5 && word(0) == "[" && word(2) == "]" && word(3) == "=":
+		return unquoted(word(1)), 4
 	}
-	if len(words) < 3 || text[words[1].from:words[1].to] != "=" {
+	return "", 0
+}
+
+func (b block) newField(text string, words []token) (field, bool) {
+	key, start := fieldName(text, words)
+	if key == "" {
 		return field{}, false
 	}
+	ends := words[len(words)-1]
+	value := ends
+	if text[ends.from:ends.to] == "," || text[ends.from:ends.to] == ";" {
+		value = words[len(words)-2]
+	}
 	return field{
-		key: text[words[0].from:words[0].to], from: words[0].from - b.from, to: ends.to - b.from,
-		valueFrom: words[2].from - b.from, valueTo: value.to - b.from,
+		key: key, from: words[0].from - b.from, to: ends.to - b.from,
+		valueFrom: words[start].from - b.from, valueTo: value.to - b.from,
 	}, true
 }
 
@@ -200,7 +214,7 @@ func set(text, key, value, after, space string) string {
 		f = b.fields[len(b.fields)-1]
 	}
 	comma := ""
-	if !strings.HasSuffix(text[:f.to], ",") {
+	if f.valueTo == f.to {
 		comma = ","
 	}
 	return text[:f.to] + comma + space + key + " = " + value + "," + text[f.to:]

@@ -7,7 +7,7 @@ import (
 )
 
 // An enemy can guard another. It picks whoever's worth the most, which each enemy says for itself.
-// The guard goes for good once it's defeated, off balance or losing a turn, and it has to guard them
+// The guard goes for good once it's defeated, off balance, losing a turn or interrupted, and it has to guard them
 // all over again. That's how it differs from help that only pauses, which helping.go explains.
 
 // guarding is one enemy guarding another.
@@ -38,7 +38,13 @@ func (f *Fight) ward(by Subject, now []guarding) Subject {
 	}).num
 }
 
+// canGuard is whether an enemy can guard anyone now. Something can stop it that leaves its turn alone.
+func (f *Fight) canGuard(e Enemy) bool { return f.canHelp(e) && !f.wouldStop(e.num, beforeGuard) }
+
 func (f *Fight) guard(by Subject, d Deed, stacks int) {
+	if f.stopped(by, beforeGuard) {
+		return
+	}
 	if who := f.ward(by, f.guards()); who != You {
 		f.giveAura(who, d.Aura, stacks, d.Term)
 	}
@@ -47,7 +53,7 @@ func (f *Fight) guard(by Subject, d Deed, stacks int) {
 // dropGuard ends whatever an enemy's guarding, if something's stopped it.
 func (f *Fight) dropGuard(who Subject) {
 	i := f.enemyNumbered(who)
-	if i < 0 || f.canHelp(f.Enemies[i]) {
+	if i < 0 || f.canGuard(f.Enemies[i]) {
 		return
 	}
 	f.endAuras(giverStopped, true, func(g grant) bool { return g.from.enemy == who && g.until == untilGuard })
@@ -86,7 +92,12 @@ func (f *Fight) WillGuard(e Enemy) string {
 }
 
 func (f *Fight) plansGuard(e Enemy) bool {
-	return f.Lands(e) > 0 && slices.ContainsFunc(e.move().lands, func(d Deed) bool { return d.kind().wards })
+	lands := f.Lands(e)
+	if lands == 0 || !slices.ContainsFunc(e.move().lands, func(d Deed) bool { return d.kind().wards }) {
+		return false
+	}
+	// Whatever's stopping it could run out before then.
+	return f.lookingAhead(lands-1, func() int { return countIf(f.wouldStop(e.num, beforeGuard), 1) }) == 0
 }
 
 // endsWithGuard makes sure that stopping an enemy ends its guard.

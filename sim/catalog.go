@@ -25,6 +25,19 @@ func (c CardKind) copy() CardKind {
 	c.Signs, c.Range, c.Keywords = copyRows(c.Signs), slices.Clone(c.Range), slices.Clone(c.Keywords)
 	c.OnlyRanks = slices.Clone(c.OnlyRanks)
 	c.Acts = slices.Clone(c.Acts)
+	// Valuation acts and executable deeds share formulas in the compiled
+	// catalog. A public copy must break those links all the way down.
+	for i := range c.Acts {
+		act := &c.Acts[i]
+		act.Says = slices.Clone(act.Says)
+		q := &act.Deed.Amount
+		q.By = slices.Clone(q.By)
+		if q.Formula != nil {
+			rule := *q.Formula
+			rule.Conditions = slices.Clone(rule.Conditions)
+			q.Formula = &rule
+		}
+	}
 	if c.Gear != nil {
 		gear := *c.Gear
 		gear.Active = gear.Active.copy()

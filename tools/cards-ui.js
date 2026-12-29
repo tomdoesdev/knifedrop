@@ -47,6 +47,13 @@ try {
   const errors = [];
   page.on("pageerror", e => {console.error(e);errors.push(e);});
   page.setDefaultTimeout(6000);
+  // The Mac window shows no alert or confirm, and answers "no" to every
+  // confirm. Chrome shows both, so act like the window and report any use.
+  await page.addInitScript(() => {
+    const missing = name => { setTimeout(() => { throw new Error(name + " does nothing in the Mac window. Use question.js"); }); return false; };
+    window.confirm = () => missing("confirm");
+    window.alert = () => { missing("alert"); };
+  });
   const url = "http://127.0.0.1:" + port;
   for (let i = 0; i < 100; i++) {
     if (await fetch(url).then(r => r.ok, () => false)) break;
@@ -61,6 +68,17 @@ try {
   server?.kill();
   await server?.exited;
   await rm(dir, { recursive: true, force: true });
+}
+
+// Answer the question that's open. The page acts on it as the question goes
+// away, so wait for that.
+async function agree(page, button = "button.main") {
+  const question = page.locator("dialog.question");
+  await question.locator(button).click();
+  await question.waitFor({ state: "detached" });
+}
+function cancel(page) {
+  return agree(page, "button:not(.main)");
 }
 
 async function exercise(page) {
@@ -90,7 +108,7 @@ async function exercise(page) {
     const input = page.getByRole("combobox", { name: "Search: " + label, exact: true });
     await page.locator('.panel:visible [aria-expanded="true"]').waitFor();
     await input.fill(search);
-    await page.getByRole("option", { selected: true }).waitFor();
+    await page.locator(".panel:visible").getByRole("option", { selected: true }).waitFor();
     await input.press("Enter");
   };
   // Poll the editor's own draft store so the reload tests a complete write.
@@ -228,8 +246,8 @@ async function exercise(page) {
     // should affect all three blows in both preview and play.
     await region("Given").getByRole("button", { name: "Remove" }).last().click();
     await region("Given").getByRole("radio", { name: "Yes", exact: true }).check();
-    page.once("dialog", d => d.accept());
     await pick("Trigger", "Calculate attack damage");
+    await agree(page);
     await region("Then").getByText("Add damage to each blow", { exact: true }).waitFor();
     await pick("Amount based on", "Constant 1");
     await region("Then").getByText("Adjust amount and limits").click();
@@ -269,8 +287,8 @@ async function exercise(page) {
   assert.ok(await page.locator("#form").evaluate(form => form.scrollWidth <= form.clientWidth));
   assert.ok((await button("Save in debug").boundingBox()).y < 480);
   await page.setViewportSize({ width: 1280, height: 800 });
-  page.once("dialog", d => d.accept());
   await pick("Action", "Gain block");
+  await agree(page);
   assert.equal(await duration.count(), 0);
   assert.equal(await status.count(), 0);
   assert.ok(await basis.isVisible());
@@ -328,7 +346,7 @@ async function exercise(page) {
   assert.equal(await third.getByLabel("For every").inputValue(), "3");
   assert.equal(await fourth.getByLabel("Health", { exact:true }).inputValue(), "3");
   await page.getByRole("button", {name:"Play negative cards as Debug Toss"}).waitFor();
-  await find("effects","Test focus");
+  await find("abilities","Test focus");
   const role = name => page.getByRole("group", {name: "Combat role"}).getByRole("radio", {name, exact:true});
   await field("Uses per fight").fill("2");
   await role("Both").check();
@@ -386,22 +404,22 @@ async function exercise(page) {
   assert.equal(await page.locator("#trial-setup").count(), 0);
   await button("Add triggered effect").click();
   await checked();
-  page.once("dialog", d => d.accept());
   await pick("Trigger", "Each attack resolution");
+  await agree(page);
   await pick("Action", "Gain a status");
   await button("Add condition").click();
   await pick("Check", "same_copy");
   const turns = field("Turns · 0 uses default");
   await turns.fill("0");
-  let warning;
-  page.once("dialog", d => { warning = d.message(); return d.dismiss(); });
   await pick("Trigger", "Player ends turn");
+  const warning = await page.locator("dialog.question[open]").innerText();
+  await cancel(page);
   assert.match(warning, /card/i);
   assert.match(warning, /exact copy/i);
   assert.equal(await turns.inputValue(), "0");
   assert.match(await page.locator("#effect-summary").innerText(), /exact copy/i);
-  page.once("dialog", d => d.accept());
   await pick("Trigger", "Player ends turn");
+  await agree(page);
   assert.equal(await turns.inputValue(), "0");
   assert.doesNotMatch(await page.locator("#effect-summary").innerText(), /exact copy/i);
   await button("Undo").click();
@@ -589,8 +607,8 @@ async function exercise(page) {
   await fresh("aura");
   await name.fill("Quiet signal");
   await checked();
-  page.once("dialog", d => d.accept());
   await button("Save to game").click();
+  await agree(page);
   await page.getByText("Saved and reopened Quiet signal").waitFor();
   assert.equal(await page.locator("#form .look").count(), 0);
   await tab("cards");
@@ -622,6 +640,12 @@ async function exercise(page) {
   await checkStudio(page,{field,button,tab,fresh,jump,pick,savedWork,checked});
   await checkEditorPosition(page,{fresh,pick,field,jump,button});
   await checkTags(page,{tab,jump,fresh,pick,field,button,checked,savedWork});
+  // The conflict test rewrites Pip's bonus draw. Exercise the shipped
+  // ability first, then let the conflict test change the same source.
+  await checkAbilities(page,{tab,button,field,fresh,jump,pick,checked,savedWork});
+  await checkParkedChanges(page,{tab,jump,fresh,field,button,savedWork});
+  await checkPriceRecovery(page,{tab,button,field,savedWork});
+  await checkDeckRecovery(page,{button,savedWork});
 }
 
 // Test the shell against the same server as the editors. These checks make
@@ -708,8 +732,8 @@ async function checkStudio(page, {field, button, tab, fresh, jump, pick, savedWo
   await checked();
   assert.equal(await field("Health").inputValue(),"41");
   assert.equal(await field("Turns · 0 lasts all fight").inputValue(),"2");
-  page.once("dialog", d=>d.accept());
   await button("Save to game").click();
+  await agree(page);
   await page.getByText("Saved and reopened Studio marker").waitFor();
   await jump("Studio second");
   assert.equal(await active.getAttribute("aria-description"),"Unsaved changes");
@@ -805,8 +829,8 @@ async function checkAuraEffects(page,{jump,button,pick,field,fresh,checked,saved
   const amount = index => rows.nth(index).getByLabel("Strength",{exact:true});
   const summary = page.locator("#effect-summary");
   const save = async name => {
-    page.once("dialog", d=>d.accept());
     await button("Save to game").click();
+    await agree(page);
     await page.getByText("Saved and reopened "+name).waitFor();
     await checked();
   };
@@ -814,6 +838,8 @@ async function checkAuraEffects(page,{jump,button,pick,field,fresh,checked,saved
   await checked();
   await button("Open Barbs").click();
   await page.locator("#form h2").getByText("Barbs",{exact:true}).waitFor();
+  await button("Open aura · Barbed").waitFor();
+  assert.equal(await page.locator("#form .look").count(),0);
   await jump("aura:barbed");
   await checked();
   assert.equal(await amount(0).inputValue(),"1");
@@ -893,7 +919,8 @@ async function checkAuraEffects(page,{jump,button,pick,field,fresh,checked,saved
   }
   await page.route("**/work", async route=>{
     if(route.request().method()!=="GET") return route.continue();
-    await route.fulfill({json:old});
+    const current = await (await route.fetch()).json();
+    await route.fulfill({json:{...current,work:old}});
   });
   await page.reload();
   await checked();
@@ -1014,8 +1041,8 @@ async function checkNewClass(page,{jump,button,pick,field,fresh,savedWork}) {
   assert.equal(await about.inputValue(),"Keep this draft separate.");
   await id.fill("trail_warden");
   await issue("already");
-  page.once("dialog",d=>d.accept());
   await button("Discard draft").click();
+  await agree(page);
   await $("#browse").click();
   await $("#classes-tab").click();
   await $("#list [data-key='classes:trail_warden']").click();
@@ -1427,4 +1454,269 @@ async function checkTags(page, { tab, jump, fresh, pick, field, button, checked,
   await page.getByRole("radio", { name: "Game content" }).check();
   assert.equal(await filter.locator("option[value=thorn_guard]").count(), 0);
   await page.setViewportSize({ width: 1280, height: 800 });
+}
+
+// Two windows share one project. A late navigation write must not replace
+// a draft in the first window, even when the second client closes.
+async function checkParkedChanges(page,{tab,jump,fresh,field,button,savedWork}) {
+  const $ = selector => page.locator(selector);
+  await tab("cards");
+  await savedWork(work => work?.studio.active === "browse" || !work?.studio.active);
+  const peer = await browser.newPage();
+  try {
+    await peer.goto(page.url());
+    await peer.locator("#find").waitFor();
+    await fresh("card");
+    await field("Name").fill("Window A");
+    await savedWork(work => work.drafts.some(d => d.draft.name === "Window A"));
+    await peer.locator("#find").fill("Claw");
+    await peer.locator("#recovery-copy").waitFor();
+    await peer.reload();
+    await peer.locator("#recovery-copy").waitFor();
+    assert.equal(await peer.locator("#find").inputValue(),"Claw");
+  } finally {
+    await peer.close();
+  }
+  await page.reload();
+  await page.locator("#form input").first().waitFor();
+  assert.equal(await field("Name").inputValue(),"Window A");
+  assert.ok(await $("#recovery-list option").count() >= 2);
+
+  await fresh("effect");
+  await $("#effect-id").fill("stable_id");
+  await $("#effect-name").fill("Keep the identifier");
+  assert.equal(await $("#effect-id").inputValue(),"stable_id");
+  await tab("prices");
+  await field("Find a price").fill("");
+  await $('[data-price="effects.damage"]').fill("2");
+  await button("Save prices").click();
+  await $("#result").getByText(/Saved\. Prices/).waitFor();
+  await savedWork(work => !work.prices.length);
+  assert.match(await readFile(join(dir,"cmd/budget/prices.lua"),"utf8"), /damage = 2/);
+
+  // Same-field conflicts require an explicit decision. A reset returns
+  // to the newer disk version, never the stale starting value.
+  await jump("aura:barbed");
+  await field("Max stacks").fill("8");
+  await savedWork(work => work.rules.some(([,r]) => r?.draft.Status?.Max === 8));
+  const item = join(dir,"assets/content/items/spiked_knuckles.lua");
+  const source = await readFile(item,"utf8");
+  await writeFile(item,source.replace("max_stacks = 99","max_stacks = 34"));
+  await page.reload();
+  const resolve = field("Resolve Max");
+  await button("Review on latest version").click();
+  await resolve.waitFor();
+  assert.match(await $("#form").innerText(), /34/);
+  await resolve.selectOption("draft");
+  await button("Review on latest version").click();
+  assert.equal(await field("Max stacks").inputValue(),"8");
+  await button("Reset").click();
+  assert.equal(await field("Max stacks").inputValue(),"34");
+
+  // Preserve a one-sided edit to an ordered list as well as the wording.
+  await jump("adventurer:pip");
+  await field("Uses per fight").fill("3");
+  await savedWork(work => work.rules.some(([,r]) => r?.draft.Quick?.Charges === 3));
+  const path = join(dir,"assets/content/adventurers.lua");
+  const original = await readFile(path,"utf8");
+  await writeFile(path,original.replace("Draw a bonus card.","Outside wording.").replace("draw_bonus(1)","draw_bonus(2)"));
+  await page.reload();
+  await button("Review on latest version").click();
+  await $("#form textarea").first().waitFor();
+  assert.equal(await $("#form textarea").first().inputValue(),"Outside wording.");
+  await button("Save to game").click();
+  await agree(page);
+  await page.getByText(/Saved and reopened Pip/).waitFor();
+  const saved = (await readFile(path,"utf8")).split('id = "pip"').at(-1);
+  assert.match(saved,/charges = 3/);
+  assert.match(saved,/Outside wording/);
+  assert.match(saved,/draw_bonus\(2\)/);
+}
+
+// Reopen a genuine saved workspace with the invalid row an older build
+// created. Keep the other edit and price a Lua keyword alongside it.
+// A deck can change on disk while you have a draft of it. You can keep the
+// draft to compare, or discard it and get the deck that's there now.
+async function checkDeckRecovery(page,{button,savedWork}) {
+  const $ = selector => page.locator(selector);
+  const file = join(dir,"assets/content/classes/pugilist/class.lua");
+  const before = await readFile(file,"utf8");
+  await $("#browse").click();
+  await $("#decks-tab").click();
+  await $("#find").fill("Pugilist");
+  await $("#list button").first().click();
+  const heading = await $("#form h2").first().innerText();
+  const more = $('#form button[id^="more-"]').first();
+  const count = $("#form .deck-card .row .number").first();
+  const start = Number(await count.innerText());
+  await more.click();
+  await savedWork(work => work?.decks.drafts.some(d => d.key === "game " + heading));
+  const outside = before.replace(/deck = \{\s*("\w+", )/, (all,card) => all + card);
+  assert.notEqual(outside,before);
+  await writeFile(file,outside);
+  await page.reload();
+  await $("#form h2").getByText("Recover").waitFor();
+  await button("Discard draft").click();
+  await cancel(page);
+  await $("#form h2").getByText("Recover").waitFor();
+  await button("Discard draft").click();
+  await agree(page);
+  await $("#form h2").getByText(heading,{exact:true}).waitFor();
+  assert.equal(await $("dialog").filter({visible:true}).count(),0);
+  assert.equal(await $("#form .problem").count(),0);
+  assert.ok(Number(await count.innerText()) >= start);
+  await savedWork(work => !work.decks.drafts.some(d => d.key === "game " + heading));
+  await writeFile(file,before);
+}
+
+async function checkPriceRecovery(page,{tab,button,field,savedWork}) {
+  const prices = join(dir,"cmd/budget/prices.lua");
+  const before = await readFile(prices,"utf8");
+  await tab("prices");
+  const input = key => page.locator(`[data-price="effects.${key}"]`);
+  await field("Find a price").fill("");
+  await input("damage").fill("1.7");
+  await savedWork(w => w?.studio.active === "prices" && w.prices.some(d=>d.name==="damage" && d.value===1.7));
+  const url = page.url();
+  await page.goto("about:blank");
+  await writeFile(join(dir,"assets/content/cards/price_test.lua"),`
+card { id = "test_variable_price", name = "Test variable price", cost = 1, suits = function() return 1 end,
+  on_use = { damage(1,{value="health"}) } }
+card { id = "test_choice_price", name = "Test choice price", cost = 1, suits = function() return 1 end,
+  choose = { find = 2, heal = 8 } }
+`);
+  const endpoint = new URL("/recovery/shared/work",url);
+  const {revision,work} = await (await fetch(endpoint)).json();
+  work.prices.push({group:"effects",name:"combat-dependent effect",value:1.5,was:null});
+  const stored = await fetch(endpoint,{method:"PUT",body:JSON.stringify({revision,work})});
+  assert.equal((await stored.json()).copy,"shared");
+  await page.goto(url);
+  await button("Remove obsolete entry").waitFor();
+  assert.equal(await input("combat-dependent effect").count(),0);
+  await page.getByText(/Your draft value was 1\.5/).waitFor();
+  await page.getByRole("region",{name:"Combat-dependent effects"}).getByText(/Test variable price/).waitFor();
+  assert.equal(await input("damage").inputValue(),"1.7");
+  await button("Remove obsolete entry").click();
+  await savedWork(w=>w.prices.length===1 && w.prices[0].name==="damage");
+  await input("or").fill("0");
+  await savedWork(w=>w.prices.some(d=>d.name==="or" && d.value===0));
+  await page.locator("#actions button:enabled").filter({hasText:"Save prices"}).waitFor();
+  assert.equal(await readFile(prices,"utf8"),before);
+  await button("Save prices").click();
+  await page.locator("#result").getByText(/Saved\. Prices/).waitFor();
+  await savedWork(w=>!w.prices.length);
+  const saved = await readFile(prices,"utf8");
+  assert.match(saved,/damage = 1\.7,/);
+  assert.match(saved,/\["or"\] = 0,/);
+  assert.doesNotMatch(saved,/combat-dependent effect/);
+  await page.reload();
+  await input("or").waitFor();
+  assert.equal(await input("or").inputValue(),"0");
+  assert.equal(await input("damage").inputValue(),"1.7");
+  assert.equal(await page.locator("#result .problem").count(),0);
+}
+
+// Exercise the real game workspace on a disposable project. A parked draft
+// is independent of the new ability and its proposed replacement.
+async function checkAbilities(page,{tab,button,field,fresh,jump,pick,checked,savedWork}) {
+  const $ = selector => page.locator(selector);
+  const name = $("#ability-name"), id = $("#ability-id");
+  const save = async label => {
+    await button("Save to game").click();
+    await agree(page);
+    await $("#trial-info").getByText("Saved and reopened "+label,{exact:true}).waitFor({state:"attached"});
+    await $("#form h2").getByText(label,{exact:true}).waitFor();
+  };
+  await tab("abilities");
+  await $("#criteria").getByText("Game content",{exact:true}).click();
+  await $("#find").fill("Pip");
+  await $("#list button").filter({hasText:/Light fingers/}).click();
+  await checked();
+  await button("Use ability").click();
+  await $("#trial-result").getByText(/6 cards in hand · 1 bonus card/).waitFor();
+  await button("Restart").click();
+  await tab("abilities");
+  await $("#find").fill("Marta");
+  await $("#list button").filter({hasText:/Deep breath/}).click();
+  await checked();
+  assert.equal(await name.inputValue(),"Deep breath");
+  await button("Duplicate").click();
+  await name.fill("Second wind");
+  await field("Uses per fight").fill("2");
+  await fresh("ability");
+  await name.fill("Brace yourself");
+  assert.equal(await id.inputValue(),"brace_yourself");
+  await field("Uses per fight").fill("3");
+  await pick("Add action","Deal damage");
+  await checked();
+  assert.match(await $("#trial-info").innerText(),/Choose an enemy/);
+  await field("Ability description").fill("Gain ");
+  await pick("Insert placeholder","{block}");
+  assert.equal(await field("Ability description").inputValue(),"Gain {block}");
+  await field("Ability description").fill("");
+  await checked();
+  await button("Use ability").click();
+  await $("#trial-info").getByText(/2 uses left/).waitFor();
+  assert.equal(await button("Use ability").count(),0);
+  await pick("Give to","Marta");
+  await checked();
+  assert.match(await $("#replacement").innerText(),/Deep breath/);
+  await savedWork(w => w?.rules?.some(([,r])=>r?.draft.Quick?.Owner==="brace_yourself" && r.owner.ID==="marta"));
+  await page.reload();
+  await $("#replacement").filter({hasText:"Marta"}).waitFor();
+  // An open inline draft would lose its original source identity if
+  // another tab could silently replace that adventurer's ability.
+  await jump("adventurer:marta");
+  await field("Uses per fight").fill("8");
+  await jump("Brace yourself");
+  await button("Save to game").click();
+  await $("dialog.question[open]").getByText(/Save or reset/).waitFor();
+  await agree(page);
+  await jump("adventurer:marta");
+  assert.equal(await field("Uses per fight").inputValue(),"8");
+  await button("Reset").click();
+  await jump("Brace yourself");
+  await save("Brace yourself");
+  const content = join(dir,"assets/content/adventurers.lua");
+  assert.match(await readFile(content,"utf8"),/ability = "brace_yourself"/);
+  await jump("Second wind");
+  assert.equal(await field("Uses per fight").inputValue(),"2");
+  await id.fill("brace_yourself");
+  await $("#trial-result .problem").filter({hasText:/already/}).waitFor();
+  assert.ok(await button("Save to game").isDisabled());
+  await id.fill("second_wind");
+  await save("Second wind");
+  await page.reload();
+  await checked();
+  await jump("ability:brace_yourself");
+  await checked();
+  assert.equal(await field("Uses per fight").inputValue(),"3");
+  assert.equal(await $("#form [id^='action-active-']").count(),2);
+  assert.match(await $("#form").innerText(),/Used by Marta/);
+  if (process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS,"ability.png")});
+  await field("Uses per fight").fill("5");
+  await save("Brace yourself");
+  const look = $("#form .look").first();
+  await pick("Movement","bonk",look);
+  await look.locator("canvas[aria-label*=Bonk]").waitFor();
+  await look.getByRole("button",{name:"Save how it looks"}).click();
+  await look.getByText(/Saved\./).waitFor();
+  const visuals = await readFile(join(dir,"assets/look/moves/cards.lua"),"utf8");
+  assert.match(visuals,/ability \{ id = "marta", moves = \{ "bonk" \}/);
+  await page.setViewportSize({width:700,height:680});
+  await tab("abilities");
+  await $("#find").fill("");
+  await $('#criteria select[aria-label="Filter library"]').selectOption("free");
+  await $("#list button").filter({hasText:/Deep breath/}).click();
+  assert.equal(await name.inputValue(),"Deep breath");
+  await pick("Give to","Marta");
+  await button("Preview").click();
+  await save("Deep breath");
+  assert.match(await readFile(content,"utf8"),/ability = "marta_original"/);
+  await jump("ability:second_wind");
+  await button("Remove ability").click();
+  await agree(page);
+  await button("Remove ability").waitFor({state:"detached"});
+  assert.doesNotMatch(await readFile(join(dir,"assets/content/editor_abilities.lua"),"utf8"),/second_wind/);
+  await page.setViewportSize({width:1280,height:800});
 }

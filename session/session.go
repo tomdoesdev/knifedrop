@@ -4,6 +4,7 @@ package session
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"knifedrop/headless"
+	"knifedrop/internal/checkpoint"
 	"knifedrop/player"
 	"knifedrop/sim"
 )
@@ -33,14 +35,18 @@ type Session struct {
 	record *json.Encoder
 	saves  string // where it's saved, to carry on later, or nothing
 
+	revision string // last checkpoint this session actually read or wrote
+	pending  bool
+
 	guard player.Guard
 	shown player.View // the last one that could be worked out
 }
 
 // savedRun is a whole run, waiting to be carried on.
 type savedRun struct {
-	Choice headless.Choice `json:"choice"`
-	Run    sim.Save        `json:"run"`
+	Generation string          `json:"generation,omitempty"`
+	Choice     headless.Choice `json:"choice"`
+	Run        sim.Save        `json:"run"`
 }
 
 const saveFile = "save.json"
@@ -123,7 +129,10 @@ func Start(cat *sim.Catalog, dir string, seed uint64, choice headless.Choice) (*
 	}
 	s.Choice = headless.Choice{Delve: setup.Delve.ID, Adventurer: setup.Adventurer}
 	s.saves = filepath.Join(dir, saveFile)
-	return s, s.save()
+	if err := s.save(nil); err != nil {
+		return nil, errors.Join(err, s.Close())
+	}
+	return s, nil
 }
 
 // CanContinue says whether there's a run to carry on with.
@@ -160,6 +169,7 @@ func Continue(cat *sim.Catalog, dir string) (*Session, error) {
 	saved.Run.Content = cat.Version()
 	s := newSession(r, opening, saved.Run.Seed)
 	s.Choice, s.saves = saved.Choice, path
+	s.revision = checkpoint.Revision(b)
 	return s, s.begin(dir, headless.Line{Load: &saved.Run})
 }
 
@@ -286,9 +296,9 @@ func (s *Session) apply(c sim.Command) ([]sim.Event, error) {
 // keep ends the recording with the final outcome before retiring the save.
 func (s *Session) keep() error {
 	if s.Run.Outcome != sim.Ongoing {
-		return errors.Join(s.record.Encode(headless.Line{Expect: ending(s.Run)}), s.save())
+		return errors.Join(s.record.Encode(headless.Line{Expect: ending(s.Run)}), s.save(&s.revision))
 	}
-	return s.save()
+	return s.save(&s.revision)
 }
 
 // crash is for when the rules break. The turn could be half finished, so nothing after that
@@ -311,38 +321,63 @@ func ending(r *sim.Run) *headless.Expect {
 	}}
 }
 
-// save atomically checkpoints each accepted command, including combat.
-func (s *Session) save() error {
+// Unsaved stays true across a failed checkpoint even after a UI toast expires.
+func (s *Session) Unsaved() bool { return s.pending }
+
+// RetrySave never repeats a move or writes a duplicate ending to the replay.
+func (s *Session) RetrySave() error {
+	if !s.pending {
+		return nil
+	}
+	if s.Crashed != nil {
+		return s.Crashed
+	}
+	return attempt(func() error { return s.save(&s.revision) })
+}
+
+func (s *Session) CanSaveCopy() bool {
+	return s.pending && s.Crashed == nil && s.Run.Outcome == sim.Ongoing
+}
+
+// SaveCopy writes a normal Continue slot in a new folder. It leaves both
+// the shared game and the current recording alone, even on failure.
+func (s *Session) SaveCopy() (string, error) {
+	if !s.CanSaveCopy() {
+		return "", errors.New("no pending game to copy")
+	}
+	dir, err := os.MkdirTemp(filepath.Dir(s.saves), "recovered-")
+	if err != nil {
+		return "", err
+	}
+	copy := &Session{Run: s.Run, Choice: s.Choice, saves: filepath.Join(dir, saveFile)}
+	if err := attempt(func() error { return copy.save(&copy.revision) }); err != nil {
+		return "", err
+	}
+	return dir, nil
+}
+
+func (s *Session) save(expected *string) (err error) {
 	if s.saves == "" {
 		return nil
 	}
-	if s.Run.Outcome != sim.Ongoing {
-		return s.forget()
+	s.pending = true
+	var data []byte
+	if s.Run.Outcome == sim.Ongoing {
+		run, err := s.Run.Save()
+		if err != nil {
+			return err
+		}
+		// Even a restart with the same seed and board is a new slot owner.
+		data, err = json.Marshal(savedRun{Generation: rand.Text(), Choice: s.Choice, Run: run})
+		if err != nil {
+			return err
+		}
 	}
-	run, err := s.Run.Save()
-	if err != nil {
-		return err
-	}
-	b, err := json.Marshal(savedRun{s.Choice, run})
-	if err != nil {
-		return err
-	}
-	// Written next to the old one and then swapped, so quitting halfway through
-	// can't leave you with neither.
-	if err := os.WriteFile(s.saves+".new", b, 0o644); err != nil {
+	if err = checkpoint.Update(s.saves, expected, data); err != nil {
 		return fmt.Errorf("saving the run: %w", err)
 	}
-	if err := os.Rename(s.saves+".new", s.saves); err != nil {
-		return fmt.Errorf("saving the run: %w", err)
-	}
-	return nil
-}
-
-// forget removes the save of a run that's over.
-func (s *Session) forget() error {
-	if err := os.Remove(s.saves); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("removing the finished run: %w", err)
-	}
+	s.pending = false
+	s.revision = checkpoint.Revision(data)
 	return nil
 }
 

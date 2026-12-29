@@ -56,8 +56,12 @@ func toggle[P overlay](a *runUI, next P) {
 }
 
 func (a *runUI) openDeck() { toggle(a, &deckPanel{a}) }
-func (a *runUI) openMap()  { toggle(a, &mapPanel{a}) }
-func (a *runUI) openOwn()  { toggle(a, &cardPanel{runUI: a}) }
+func (a *runUI) openMap() {
+	if a.view.Row != nil {
+		toggle(a, &mapPanel{a})
+	}
+}
+func (a *runUI) openOwn() { toggle(a, &cardPanel{runUI: a}) }
 
 func (a *ui) testing() bool {
 	_, ok := a.top().(*testMenu)
@@ -67,6 +71,12 @@ func (a *ui) testing() bool {
 // A panel masks the shortcuts underneath it even if it handles no
 // keys of its own. Search also consumes the game's single-letter keys.
 func (a *app) handleKeys() {
+	// Find draws its own full-screen overlay. Mask the toolbar as well
+	// as combat until a selection is complete or Escape cancels it.
+	if scene, ok := a.scene.(*combatScene); ok && scene.way != nil && a.top() == nil {
+		a.shortcut([]shortcut{{ebiten.KeyArrowRight, func() { scene.turnFind(1) }}, {ebiten.KeyArrowLeft, func() { scene.turnFind(-1) }}})
+		return
+	}
 	if a.session != nil && !a.testing() && a.shortcut([]shortcut{
 		{ebiten.KeyD, a.openDeck}, {ebiten.KeyI, a.openOwn}, {ebiten.KeyM, a.openMap},
 	}) {

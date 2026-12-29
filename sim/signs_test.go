@@ -10,9 +10,6 @@ import (
 	"knifedrop/internal/check"
 )
 
-// mostLines is as many as fit on a card.
-const mostLines = 3
-
 var digits = regexp.MustCompile(`\d+`)
 
 // places are numbers that aren't amounts, so no sign has to show them: which rank it is, and
@@ -38,6 +35,16 @@ func numbers(lines []Signs) map[string]bool {
 func TestCardsHaveSigns(t *testing.T) {
 	for id, c := range testCatalog().cards {
 		check.ErrorIf(t, len(c.Signs) == 0 || len(c.Signs) > mostLines, "%s has %d lines of signs, and it should be from 1 to %d", id, len(c.Signs), mostLines)
+	}
+}
+
+// Three spirits and something else would be 4 lines, so the spirits share one.
+func TestCoinsShareALineWhenTheyHaveTo(t *testing.T) {
+	const gains = `gain("debug_bear"), gain("debug_hawk"), gain("debug_wolf")`
+	cat := withContent(t, `card { id = "debug_three_coins", name = "Three", cost = 1, on_use = { `+gains+` } }
+		card { id = "debug_four_lines", name = "Four", cost = 1, on_use = { `+gains+` }, while_used = { effects = { debug_waking = true } } }`)
+	for id, want := range map[CardID]int{"debug_three_coins": 3, "debug_four_lines": 2} {
+		check.ErrorIf(t, len(cat.cards[id].Signs) != want, "%s has %d lines, want %d: %v", id, len(cat.cards[id].Signs), want, cat.cards[id].Signs)
 	}
 }
 
@@ -85,7 +92,8 @@ func TestEverythingHasSigns(t *testing.T) {
 	cat := testCatalog()
 	silent := map[string]bool{}
 	for id, a := range cat.auras {
-		silent["the aura "+string(id)] = len(a.signs(&cat.content, 1, theyHave)) == 0
+		// Players never see a hidden one, so it has nothing to show.
+		silent["the aura "+string(id)] = !a.Hidden && len(a.signs(&cat.content, 1, theyHave)) == 0
 	}
 	for _, k := range cat.DelveCards() {
 		silent["the board's "+string(k.ID)] = len((&DelveCard{ID: k.ID, Level: 1}).Signs(cat)) == 0

@@ -9,9 +9,10 @@ delve_rule {
 }
 
 aura {
-  id = "arriving_tired", name = "Tired arrival", bad = true,
-  text = "start the fight with 3 exertion already used",
-  on_fight_start = { tire(3) },
+  id = "arriving_tired", name = "Tired arrival", bad = true, lasts = 1,
+  text = "start with 3 exertion used for the first turn only. You get back any of those points still in use when turn 2 starts",
+  signs = { "start > 3 exertion" },
+  on_fight_start = function(game) game:tire_for_turn(3) end,
 }
 
 aura {

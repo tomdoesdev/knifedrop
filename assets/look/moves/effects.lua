@@ -52,6 +52,7 @@ effect {
 }
 effect { id = "venom", name = "Venom", says = "A thick green splash that bubbles, then runs down them.", shader = "venom", colour = "#6fae2a", bright = "#d6ee72", takes = 460, size = 250, solid = true }
 effect { id = "dark", name = "Dark", says = "Shadow closing round their head.", shader = "veil", colour = "#8a5cc4", takes = 800, size = 290, solid = true, high = true }
+effect { id = "possessed", name = "Possessed", says = "Shadow closing round their head, once something’s had time to get to them.", shader = "veil", colour = "#8a5cc4", takes = 800, size = 290, solid = true, high = true, after = 560 }
 
 -- Something good, or power being used
 
@@ -81,6 +82,10 @@ effect { id = "pebble", name = "Something thrown", says = "Something small, in a
 effect { id = "fireball", name = "Fireball", says = "A ball of fire.", goes = true, lands = 240, shader = "orb", colour = "#ff6a24", takes = 300, size = 190 }
 effect { id = "water_bolt", name = "Ball of water", says = "A ball of water.", goes = true, lands = 260, shader = "orb", colour = "#4fb4e0", takes = 320, size = 180 }
 effect { id = "cold_light", name = "Cold light", says = "A pale, cold light.", goes = true, lands = 240, shader = "orb", colour = "#7fe0e8", takes = 300, size = 160 }
+effect {
+  id = "soul_drain", name = "Soul drain", says = "Wobbling purple strands pull something out of them, back to whoever did it.", goes = true, lands = 230,
+  shader = "drain", colour = "#7a1fe0", bright = "#d09aff", takes = 950, size = 190,
+}
 
 -- For as long as someone has an aura. full is how many stacks it takes to look its strongest.
 

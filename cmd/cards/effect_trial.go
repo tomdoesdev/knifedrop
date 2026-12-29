@@ -28,6 +28,11 @@ type trialSetup struct {
 }
 
 type trialView struct {
+	AbilityKeys                                       []string
+	Ability, AbilityText                              string
+	HandSize, BonusCards                              int
+	AbilityLeft                                       int
+	Targeted                                          bool
 	Testing                                           string // actual fixture carrying the rule, independent of its save destination
 	Health, Exertion, Block, Round, Enemy, Protection int
 	Outcome                                           sim.Outcome
@@ -38,6 +43,8 @@ type trialView struct {
 }
 
 type trialOption struct {
+	Ability                                           bool
+	ExtraCards                                        int
 	Details                                           []string
 	Label, Key                                        string
 	Cost, Damage, Block, Protection, Health, Exertion int
@@ -56,17 +63,15 @@ func (w effectWorkspace) try(b *builder, req workshopRequest) (*trialView, error
 	if req.TagsOnly {
 		return nil, nil
 	}
-	base, extra := fs.FS(w.files), fstest.MapFS{}
-	if w.debug {
-		base, extra = w.base, maps.Clone(w.files)
-	} else {
-		dir := os.DirFS(filepath.Join(b.home, "scenarios/content"))
-		if err := copyDebug(dir, extra); err != nil {
-			return nil, err
-		}
+	base, extra, err := w.trialFiles(b)
+	if err != nil {
+		return nil, err
 	}
 	// Bind unattached drafts to the test player for this fight alone. When
 	// trying a card or item, install the effect on the equivalent debug owner.
+	if err := req.bindAbility(w.catalog, extra); err != nil {
+		return nil, err
+	}
 	status := req.statusForTrial()
 	testing, err := trialBinding(extra, req, status)
 	if err != nil {
@@ -77,6 +82,17 @@ func (w effectWorkspace) try(b *builder, req workshopRequest) (*trialView, error
 		return nil, err
 	}
 	return req.startTrial(cat, status, testing)
+}
+
+// Trial assignments may replace a fixture. Clone the overlay map so
+// substitutions never make it into the source preview or transaction.
+func (w effectWorkspace) trialFiles(b *builder) (fs.FS, fstest.MapFS, error) {
+	if w.debug {
+		return w.base, maps.Clone(w.files), nil
+	}
+	extra := fstest.MapFS{}
+	dir := os.DirFS(filepath.Join(b.home, "scenarios/content"))
+	return w.files, extra, copyDebug(dir, extra)
 }
 
 // A game workspace only acquires the test fixtures after loading extra.
@@ -214,6 +230,11 @@ func (s trialSetup) run(cat *sim.Catalog, status sim.AuraID, testing string, qui
 	enemy := cat.NewEnemy(s.Enemy, 0)
 	enemy.Health = min(s.TargetHealth, enemy.Health)
 	view := &trialView{Testing: testing}
+	if quick != nil && quick.Kind == "adventurer" {
+		a := setup.Adventurer.Kind(cat)
+		view.AbilityKeys, _ = cat.CaptionKeys(a.Active)
+		view.Testing, view.Ability, view.AbilityText, view.Targeted = a.Name, a.AbilityName, a.Ability, a.Active.Targeted
+	}
 	trial := sim.Trial{Exertion: s.Exertion, Trace: &view.Trace, EnemyHolder: s.EnemyHolder}
 	if fresh {
 		if sandboxAura.Known(cat) {
@@ -245,12 +266,24 @@ func (view *trialView) replay(f *sim.Fight, steps []string) (*trialView, error) 
 	}
 	view.Health, view.Block, view.Exertion, view.Round = f.Health, f.Block, f.Exertion, f.Round
 	view.Protection, view.Enemy, view.Outcome, view.Facts = f.Stacks(sim.You, "protection"), remaining(f), f.Outcome, f.Facts()
+	view.AbilityLeft = f.AbilityLeft()
+	view.HandSize, view.BonusCards = len(f.Hand), bonusCards(f)
 	view.Hidden = hiddenStatuses(f)
 	view.Options = trialChoices(f)
 	for i := range view.Options {
 		view.Options[i].preview(f)
 	}
 	return view, nil
+}
+
+func bonusCards(f *sim.Fight) int {
+	n := 0
+	for _, card := range f.Hand {
+		if card.Bonus(f.Catalog) {
+			n++
+		}
+	}
+	return n
 }
 
 func remaining(f *sim.Fight) int {
@@ -312,12 +345,16 @@ func trialChoices(f *sim.Fight) []trialOption {
 func (o *trialOption) preview(f *sim.Fight) {
 	g := f.Copy(0)
 	if o.command.Kind == sim.PlayCard {
-		o.Cost = g.Cost(sim.CardByNumber(g.Hand, o.command.Num))
+		o.Cost = g.CostAt(sim.CardByNumber(g.Hand, o.command.Num), o.command.Target)
 	}
 	g.TraceRules(&o.Trace)
 	events, err := g.Apply(o.command)
 	if err != nil {
 		return
+	}
+	o.Ability = o.command.Kind == sim.UseAbility
+	if o.Ability {
+		o.ExtraCards = max(0, len(g.Hand)-len(f.Hand))
 	}
 	o.Details = actionDetails(f, g, events)
 	o.Damage = remaining(f) - remaining(g)
@@ -333,6 +370,9 @@ func (s trialSetup) setup(cat *sim.Catalog, quick *quickAction) sim.Setup {
 			setup.Equipped = []sim.CardID{sim.CardID(quick.Owner)}
 		} else {
 			setup.Adventurer = sim.AdventurerID(quick.Owner)
+			// The opening hand otherwise empties the five-card fixture,
+			// making a draw ability appear to do nothing on turn one.
+			setup.Deck = slices.Repeat(s.Hand, 2)
 		}
 	}
 	if !s.EnemyHolder && sandboxAura.Known(cat) {

@@ -1,11 +1,14 @@
 import { effectTab } from "./effects.js";
 import { make } from "./make.js";
 import { words } from "./rule-text.js";
+import { tell } from "./question.js";
 
 const spaces = ["game", "debug"];
 const keyOf = (space, id) => "effect:" + space + ":" + id;
 const entry = (shelf, id) => shelf?.Entries.find((e) => e.ID === id);
 const owner = (shelf, attachment) => shelf?.Owners.find((o) => o.Kind === attachment.Kind && o.id === attachment.ID);
+
+const ability = (draft) => draft?.Quick && draft.Quick.Kind !== "item";
 
 // Make trigger names, roles and author-only marker labels searchable even
 // when neither the ID nor the in-game wording contains those words.
@@ -28,8 +31,13 @@ function unaffected(saved, before, after) {
   if (saved.id) {
     const original = entry(before, saved.id);
     if (!original || original.Lua !== entry(after, saved.id)?.Lua) return false;
+    if (ability(original) && JSON.stringify(original.Uses) !== JSON.stringify(entry(after,saved.id)?.Uses)) return false;
   }
   if (!saved.owner.Kind || saved.owner.Kind === "new_status") return true;
+  if (ability(saved.draft)) {
+    const current = before.Slots.find(s => s.ID === saved.owner.ID)?.Current;
+    if (entry(before,current)?.Lua !== entry(after,current)?.Lua) return false;
+  }
   const target = owner(before, saved.owner);
   return target && target.Source === owner(after, saved.owner)?.Source;
 }
@@ -41,7 +49,7 @@ export function workshopLibrary({ navigation, temporary, reload, ...deps }) {
     problems = {},
     parked = new Map();
   let active = "";
-  const editor = effectTab({ ...deps, reload, openEffect, copyEffect, reuseEffect, savedEffect, discardEffect });
+  const editor = effectTab({ ...deps, reload, hasDraft: (space,id) => parked.get(keyOf(space,id))?.dirty, openEffect, copyEffect, reuseEffect, savedEffect, discardEffect });
 
   async function load() {
     await Promise.all(
@@ -84,7 +92,7 @@ export function workshopLibrary({ navigation, temporary, reload, ...deps }) {
   }
 
   function create(type, space, options = {}, replace = false) {
-    if (problems[space]) return alert(problems[space]);
+    if (problems[space]) return tell(problems[space]);
     const key = keyOf(space, temporary("effect"));
     parked.set(key, { space, type });
     if (replace) navigation().replace(key, options);
@@ -100,7 +108,7 @@ export function workshopLibrary({ navigation, temporary, reload, ...deps }) {
       editor.leave();
       active = "";
     }
-    create("effects", copy.space, { copy }, recover);
+    create(ability(copy.draft) ? "abilities" : "effects", copy.space, { copy }, recover);
   }
 
   // Debug auras can reference shipped effects. Open the actual definition
@@ -112,7 +120,7 @@ export function workshopLibrary({ navigation, temporary, reload, ...deps }) {
   function reuseEffect(space, id, attachment) {
     const key = keyOf(space, id);
     if (parked.get(key)?.dirty) {
-      alert("This effect has unsaved edits. Save or reset the existing draft before attaching it.");
+      tell("This effect has unsaved edits. Save or reset the existing draft before attaching it.");
       return;
     }
     parked.delete(key);
@@ -122,7 +130,7 @@ export function workshopLibrary({ navigation, temporary, reload, ...deps }) {
   function savedEffect(space, id, name) {
     const key = keyOf(space, id);
     if (problems[space] || !entry(shelves[space], id)) {
-      alert("Saved, but the catalog could not be refreshed. Reload to review the saved file.");
+      tell("Saved, but the catalog could not be refreshed. Reload to review the saved file.");
       return;
     }
     const trial = editor.keep().trial;
@@ -147,22 +155,25 @@ export function workshopLibrary({ navigation, temporary, reload, ...deps }) {
       const changed = saved?.id && !saved.dirty && saved.revision !== shelves[space]?.Revision;
       const draft = changed ? item : (saved?.draft ?? item);
       const status = draft?.Status,
-        type = status ? "auras" : (saved?.type ?? "effects");
+        type = status ? "auras" : ability(draft) ? "abilities" : (saved?.type ?? "effects");
       const hidden = status?.Hidden;
       const marker =
         status &&
         (status.Effects ? !status.Inline && !status.Effects.length : status.Marker || (!item && !status.Effect));
       const tags = status
         ? [hidden ? "hidden" : "visible", marker ? "marker" : ""]
-        : [draft?.Quick ? "quick" : "rule"];
+        : ability(draft) ? [item?.Uses?.length ? "assigned" : "free"] : [draft?.Quick ? "quick" : "rule"];
       // Keep authored labels separate from built-in filters such as
       // "hidden" and "rule", which are also valid user tag names.
       const labels = draft?.Quick ? undefined : (status ?? draft)?.Tags ?? [];
       const uses = item?.Uses ?? [];
       const kind = category(draft, marker);
-      const name = draft?.Name || (type === "auras" ? "New aura" : "New effect");
-      const look = space === "game" && item && !draft.Quick && deps.looks.changed("aura", status?.ID ?? item.ID);
-      const detail = status
+      const name = draft?.Quick?.Name || draft?.Name || (type === "abilities" ? "New ability" : type === "auras" ? "New aura" : "New effect");
+      const look = space === "game" && item && (status ? deps.looks.changed("aura",status.ID) :
+        ability(draft) && shelves[space].Slots?.some(s => s.Current === item.ID && deps.looks.changed("ability",s.ID)));
+      const detail = ability(draft)
+        ? [(uses.join(", ") || "Unassigned"), draft.Quick.Charges ? draft.Quick.Charges + " per fight" : ""].filter(Boolean).join(" · ")
+        : status
         ? [
             status.Turns ? status.Turns + " turn" + (status.Turns === 1 ? "" : "s") : "Lasting",
             status.Max ? status.Max + " max" : "",
@@ -184,7 +195,7 @@ export function workshopLibrary({ navigation, temporary, reload, ...deps }) {
         locked: !!item?.Locked,
         meta: (space === "debug" ? "Debug" : "Game") + " · " + kind + (item?.Locked ? " · Lua" : ""),
         detail,
-        search: [draft?.ID, draft?.Text, labels?.join(" "), draft?.Rule?.When, status?.Effects?.map((e) => e.id)].join(" "),
+        search: [draft?.ID, draft?.Text, draft?.Quick?.Description, ability(draft) ? "player action" : "", labels?.join(" "), draft?.Rule?.When, status?.Effects?.map((e) => e.id)].join(" "),
         dirty: !!(saved?.dirty || !item || look),
       };
     });
@@ -211,6 +222,6 @@ export function workshopLibrary({ navigation, temporary, reload, ...deps }) {
     attached,
     restore,
     keep: () => [...snapshots()],
-    issue: (type, space) => ["effects", "auras"].includes(type) && problems[space],
+    issue: (type, space) => ["effects", "auras", "abilities"].includes(type) && problems[space],
   };
 }

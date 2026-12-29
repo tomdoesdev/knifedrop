@@ -18,15 +18,19 @@ const offered = 3
 
 type weighted = weightedID[CardID]
 
+// Unknown memories draw from every class. Filter before running Lua so
+// a scenario-only hook cannot influence a regular run or consume luck.
+func (c CardKind) offerableMemory() bool { return !c.debug && c.suits != nil }
+
 // suited is every card you could find, by how well each suits you.
 func (p *Person) suited() []weighted {
 	var all []weighted
 	for _, id := range every(p.Catalog.cards) {
-		suits := p.Catalog.cards[id].suits
-		if suits == nil {
+		card := p.Catalog.cards[id]
+		if !card.offerableMemory() {
 			continue
 		}
-		n, _ := suits(p).(lua.LNumber)
+		n, _ := card.suits(p).(lua.LNumber)
 		if n >= 1 {
 			all = append(all, weighted{id, int(n)})
 		}

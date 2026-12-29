@@ -40,9 +40,8 @@ func TestEverythingIsDrawn(t *testing.T) {
 	for _, means := range sim.Meanings() {
 		want = append(want, "symbols/"+means+".png")
 	}
-	for _, id := range catalog.EveryAura() {
-		want = append(want, "coins/"+string(id)+".png")
-	}
+	// New visible statuses use the memory coin until illustrated.
+	want = append(want, "symbols/memory.png")
 	for _, id := range placeable(catalog) {
 		want = append(want, "placed/"+string(id)+".png")
 	}
@@ -62,6 +61,11 @@ func TestUndrawnCardsHaveAPlaceholder(t *testing.T) {
 	l, catalog := load(t), content(t)
 	if !l.Has(look.NoPicture + ".png") {
 		t.Errorf("there's no picture called %s.png", look.NoPicture)
+	}
+	for _, id := range catalog.EveryAura() {
+		if !l.Has("coins/" + string(id) + ".png") {
+			t.Logf("%s uses the memory coin", id)
+		}
 	}
 	for _, id := range catalog.EveryCard() {
 		if !l.Has("cards/" + string(id) + ".png") {
@@ -121,7 +125,8 @@ func checkClip(t *testing.T, p *look.Puppet, name string, clip look.Clip) {
 func TestPicturesBelongToSomething(t *testing.T) {
 	l, catalog := load(t), content(t)
 	known := map[string]bool{}
-	for _, id := range catalog.EveryAura() {
+	// Hiding an aura must not force the author to delete its artwork.
+	for _, id := range catalog.AuthorableAuras() {
 		known["coins/"+string(id)] = true
 	}
 	for _, id := range catalog.EveryCard() {

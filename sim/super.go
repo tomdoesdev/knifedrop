@@ -103,6 +103,23 @@ func readOnlyRanks(d *definition, c *CardKind) {
 	c.Text = fmt.Sprintf("only %s: %s", zone{ranks: c.OnlyRanks}.name(), c.Text)
 }
 
+const canTarget = "can_target" // who a card can be aimed at, if it doesn't work on everyone
+
+func (in *interpreter) readCanTarget(d *definition, c *CardKind) {
+	ask, name := in.script(d, canTarget, looks), d.what
+	if ask == nil {
+		return
+	}
+	d.reject(!c.Targeted || c.Sets(), "%s needs an enemy to aim at", canTarget)
+	c.canTarget = func(f *Fight, at Rank) bool {
+		yes, ok := ask(f, at).(lua.LBool)
+		if !ok {
+			panic(name + ", " + canTarget + ": it has to return true or false")
+		}
+		return bool(yes)
+	}
+}
+
 // SuperAt is whether a card does something extra to whoever's in a rank.
 func (f *Fight) SuperAt(card Card, at Rank) bool {
 	return f.canAim(at) && slices.Contains(f.kind(card).Range, at)
@@ -120,7 +137,7 @@ func (f *Fight) sheltered(who Enemy, n Sum) Sum {
 func (f *Fight) shelter(who Enemy, size int) Part {
 	most := f.guardOn(who, size)
 	for _, e := range f.Enemies {
-		if e.At >= who.At || !f.canHelp(e) {
+		if e.At >= who.At || !f.canGuard(e) {
 			continue
 		}
 		if off := f.asks(e.num, beforeHitBehind, f.about(who.num, size)); off.total() > most.N {

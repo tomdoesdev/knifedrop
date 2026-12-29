@@ -41,7 +41,11 @@ func (c content) class(id ClassID) (Class, bool) {
 // Cards is every card that a class can offer you, in order. Without a class, there aren't any. The ones
 // that are only for tests come up only for classes that are too.
 func (id ClassID) Cards(cat *Catalog) []CardID {
-	return slices.DeleteFunc(every(cat.cards), func(card CardID) bool { return id == "" || cat.cards[card].Class != id })
+	c, _ := cat.class(id)
+	return slices.DeleteFunc(every(cat.cards), func(card CardID) bool {
+		k := cat.cards[card]
+		return id == "" || k.Class != id || k.debug && !c.debug
+	})
 }
 
 // Signs is what it always does, without words.

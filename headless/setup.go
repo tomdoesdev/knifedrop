@@ -94,11 +94,8 @@ type EnemySetup struct {
 
 // StartFight sets up a fight.
 func StartFight(cat *sim.Catalog, s Setup) (*sim.Fight, error) {
-	if s.Hand == nil && s.Draw != nil {
-		return nil, errors.New(`"draw" only works with "hand"; use "deck" for a shuffled deck`)
-	}
-	if s.Hand != nil && s.Deck != nil {
-		return nil, errors.New(`use either "deck" or "hand", not both`)
+	if err := s.checkPiles(); err != nil {
+		return nil, err
 	}
 	setup, err := s.you(cat)
 	if err != nil {
@@ -109,11 +106,24 @@ func StartFight(cat *sim.Catalog, s Setup) (*sim.Fight, error) {
 		return nil, err
 	}
 	f, _ := cat.NewFight(s.Seed, setup, enemies)
+	if f.Outcome != sim.Ongoing {
+		return f, nil
+	}
 	if err := s.adjust(f); err != nil {
 		return nil, err
 	}
 	f.Rethink() // because so much has changed since they chose
 	return f, nil
+}
+
+func (s Setup) checkPiles() error {
+	if s.Hand == nil && s.Draw != nil {
+		return errors.New(`"draw" only works with "hand"; use "deck" for a shuffled deck`)
+	}
+	if s.Hand != nil && s.Deck != nil {
+		return errors.New(`use either "deck" or "hand", not both`)
+	}
+	return nil
 }
 
 // you is who's fighting, and their deck.
@@ -143,16 +153,29 @@ func (s Setup) adjust(f *sim.Fight) error {
 	if err := give(f, sim.You, s.Auras); err != nil {
 		return err
 	}
-	for i, e := range s.Enemies {
-		if err := give(f, f.Enemies[i].Subject(), e.Auras); err != nil {
-			return err
-		}
+	if err := s.adjustEnemies(f); err != nil {
+		return err
 	}
 	if s.Hand != nil {
 		deck := slices.Concat(f.Hand, f.Draw)
 		given := slices.DeleteFunc(slices.Clone(f.Hand), func(c sim.Card) bool { return !c.Given })
 		f.Hand, f.Draw = slices.Concat(pick(&deck, s.Hand), given), pick(&deck, s.Draw)
 		slices.Reverse(f.Draw) // the simulation draws from the end
+	}
+	return nil
+}
+
+// Opening effects may have removed or moved enemies, or summoned a
+// replacement. Only apply setup overrides to the original subjects.
+func (s Setup) adjustEnemies(f *sim.Fight) error {
+	for i, e := range s.Enemies {
+		who := sim.Subject(i + 1)
+		if !slices.ContainsFunc(f.Enemies, func(enemy sim.Enemy) bool { return enemy.Subject() == who }) {
+			continue
+		}
+		if err := give(f, who, e.Auras); err != nil {
+			return err
+		}
 	}
 	return nil
 }

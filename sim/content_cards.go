@@ -113,6 +113,7 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	defer func() {
 		in.sayZone(d, near, c)
 		readOnlyRanks(d, c)
+		in.readCanTarget(d, c)
 	}()
 	if _, ok := d.fields.RawGetString(onUse).(*lua.LFunction); ok {
 		d.need("text")
@@ -155,7 +156,7 @@ func (in *interpreter) sortOut(u use, c *CardKind) {
 	// what makes a guarded manoeuvre defensive.
 	c.guards = u.any(func(do Deed) bool {
 		a := in.auras[do.Aura]
-		return do.kind().guards || a.answers(beforeDodgeCost) || c.swaps && do.Do == "gain" && a.adds(DamageStopped) > 0
+		return do.kind().guards || a.strengthOf(beforeDodgeCost, youHave) > 0 || c.swaps && do.Do == "gain" && a.addsFor(DamageStopped, youHave) > 0
 	})
 	c.passes = u.any(func(do Deed) bool { return do.kind().passes })
 	c.timed = u.any(func(do Deed) bool { return do.timed(&in.content) })

@@ -270,7 +270,7 @@ func sweeps(f *Fight, _ Subject, m moment, d Deed, n int) {
 		at = m.at
 	}
 	if at != nowhere {
-		f.multiHit(d.Times, m.card, func() { f.sweep(at, n, d.Type) })
+		f.multiHit(d.Times, m.card, func() { f.sweep(at, n, d.Type, m.card) })
 	}
 }
 

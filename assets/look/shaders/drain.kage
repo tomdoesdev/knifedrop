@@ -1,0 +1,47 @@
+//kage:unit pixels
+
+package main
+
+// Something being drawn out of whoever's on the right, in wobbling strands. It reaches out to them, pulls
+// lumps of light back to the left, and then lets go. cmd/game/flares.go says what custom is.
+
+var Long float   // how many times longer the box is than it's wide
+var Lands float  // how far through it is when it gets to them
+var Bright vec3  // the middle of each strand, and the lumps
+
+// wave is where a strand is across the box. Adding the time makes it travel to the left.
+func wave(x, t, seed float) float {
+	return sin(x*3.1+t*13+seed)*.22 + sin(x*5.7+t*21+seed*1.7)*.11 + sin(x*1.3-t*5+seed*.6)*.12
+}
+
+func strand(far, thick float) vec2 {
+	return vec2(1-smoothstep(thick*.45, thick, far), exp(-far*far/(thick*thick*7)))
+}
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	u, v, t, seed := custom.x, custom.y, custom.z, custom.w
+	x := u * Long
+	reach := smoothstep(0, 1, t/max(Lands, .01)) * 1.05
+	left := 1.05 - smoothstep(.74, 1, t)*1.1 // it lets go of them first
+	tip := min(1, min(reach, left))
+	if u >= tip {
+		return vec4(0)
+	}
+	thin := smoothstep(0, .28, (tip-u)*Long) * smoothstep(0, .3, x) // it comes to a point at both ends
+	loose := smoothstep(0, .16, u) * (.45 + .55*smoothstep(0, .2, 1-u)) // it's held still at their hands
+
+	// The lumps are what's being taken. There aren't any until it's got there.
+	taking := smoothstep(Lands, Lands+.12, t)
+	along := fract(x*.85+t*4.2+seed) - .5
+	lump := exp(-along*along*34) * taking
+
+	main := strand(abs(v-wave(x, t, seed)*loose), (.075+.1*lump)*thin+.004)
+	twist := sin(x*4.4+t*17+seed) * .24
+	second := strand(abs(v-(wave(x, t, seed)+twist)*loose), .035*thin+.004)
+	third := strand(abs(v-(wave(x, t, seed)-twist*1.15)*loose), .028*thin+.004)
+
+	core := min(1, main.x+second.x*.55+third.x*.45)
+	glow := main.y*(.45+.35*lump) + (second.y+third.y)*.2
+	c := color.rgb*glow + mix(color.rgb, Bright*color.a, .15+.6*lump)*core
+	return vec4(c, color.a*min(1, core+glow)) * thin * (1 - smoothstep(.8, 1, abs(v)))
+}

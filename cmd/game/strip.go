@@ -52,7 +52,7 @@ func (p pen) said(h hand, size, x, y float64, c color.RGBA, s string) float64 {
 
 func (a *combatScene) wouldOverexert() bool {
 	c := a.considering()
-	return c != nil && c.Overexerts && c.Playable
+	return c != nil && c.Aimed(a.selectedTarget()).Overexerts && c.Playable
 }
 
 // gearStep is how far apart your equipment is. More than five pieces have to squeeze up.
@@ -152,13 +152,17 @@ func (a *combatScene) endButton(p pen) {
 		p.diamond(endAt, y, 8, c)
 	}
 	p.write(bold, 44, endAt, (top+low)/2, words, middle, "End turn")
-	lose, _ := a.wouldLose()
-	if now := a.view.Loses; lose > 0 {
+	// This button submits EndTurn directly, even when a card is aimed.
+	lose := a.view.Loses
+	if a.view.Unknown {
+		p.write(label, 30, endAt, 1012, words, middle, "Unknown")
+	} else if lose > 0 {
 		p.signs(sim.Signs{{Means: sim.SignHurting, N: lose}}, endAt, 1012, 32, middle, onlyIn(losing))
-	} else if now > 0 {
-		p.write(plain, 23, endAt, 1012, fog, middle, "You'd lose no health")
 	}
 	loss := pick(lose > 0, fmt.Sprintf("You'd lose %d health", lose), "You wouldn't lose any health")
+	if a.view.Unknown {
+		loss = "Health loss is unknown"
+	}
 	t := saying("End your turn", loss, "You discard the rest of your hand", "Or press E")
 	a.zone(zone{id: "end", x: endAt - half, y: top - 8, w: 2 * half, h: low - top + 16, tip: t, do: pick(lit, a.endTurn, nil)})
 }

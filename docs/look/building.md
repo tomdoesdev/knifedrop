@@ -106,8 +106,9 @@ An effect is there for a moment, such as a slash or a bolt, or for as long as so
 | `shader` | The shape. The same one in another colour or size can be a different effect. |
 | `picture` | Use it instead of `shader` for a picture in [effects](../../assets/look/effects/), such as the shield for block. It grows as it fades in, then fades out. If the effect lasts, it’s a halo that turns behind their head, and it can have a `shader` as well. Then `size` is the widest it can be. |
 | `colour`, `size`, `takes` | How it looks, and how many milliseconds it lasts. |
-| `bright` | The colour of its brightest part. Only `blaze`, `venom` and `gash` use it. |
+| `bright` | The colour of its brightest part. Only `blaze`, `drain`, `venom` and `gash` use it. |
 | `hovers` | `"high"`, `"middle"`, `"low"` or `"over"`. If the effect lasts, its picture floats behind them, at their shoulder, elbow or hip, or over their head. Then it isn’t a halo. |
+| `crosses` | For a picture that hovers. If someone else loses the same picture as this person gets it, it flies over from them, and takes this many milliseconds. Both effects need this. That’s how a spirit you send gets to an enemy, and how it comes home. If there’s a gap in between, it waits where it is. |
 | `colours` | A colour for each stack, for a picture that hovers. Draw it in greys, because white takes the colour. |
 | `low`, `high` | It’s around their feet, or around their head. Otherwise it’s around their chest. |
 | `falls` | How far above them it starts, if it comes down on them. |

@@ -74,6 +74,7 @@ type CardKind struct {
 	Acts        []Act                       // the same, for adding up what it's worth. acts.go explains them
 	Cost        int                         // exertion
 	OnlyRanks   []Rank                      // the only ones it can be aimed at, or nil for all of them
+	canTarget   func(*Fight, Rank) bool     // whether it can be aimed at whoever's there, or nil for anyone
 	Range       []Rank                      // where it's super effective, or nil. super.go explains it
 	Super       string                      // what else it does there
 	Role        CombatRole                  // optional override for rules and card filters

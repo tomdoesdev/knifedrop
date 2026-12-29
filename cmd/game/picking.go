@@ -18,16 +18,22 @@ type combatScene struct {
 }
 
 type combatInput struct {
-	from   string // "hand", "gear", or "placed", or nothing
-	which  int
-	giving []int // cards in your hand you'd give up
-	way    *player.Way
-	found  []int // so far, if you're finding some
-	aiming int   // which target you're on, while you're aiming with the keyboard
-	keyed  bool  // you are, so it doesn't matter where the mouse was left
+	from     string // "hand", "gear", or "placed", or nothing
+	which    int
+	giving   []int // cards in your hand you'd give up
+	way      *player.Way
+	findPage int
+	found    []int // so far, if you're finding some
+	aiming   int   // which target you're on, while you're aiming with the keyboard
+	keyed    bool  // you are, so it doesn't matter where the mouse was left
 }
 
-func (a *combatScene) clearSelection() { a.combatInput = combatInput{} }
+func (a *combatScene) clearSelection() {
+	if a.way != nil {
+		a.ptr.retire()
+	} // Escape can precede a pending release without an intervening draw.
+	a.combatInput = combatInput{}
+}
 
 func (a *combatScene) selected() bool { return a.from != "" || len(a.giving) > 0 }
 
@@ -103,7 +109,7 @@ func (a *combatScene) choose(from string, i int) {
 	case c == nil:
 		a.letGo()
 	case c.Targeted || c.Clears || len(c.Ways) > 0: // there's something else to choose first
-	case c.Negative:
+	case c.Negative && !c.Playable:
 		a.do(sim.Command{Kind: sim.ClearCard, Num: c.Num})
 	default:
 		a.use(0, "", nil)
@@ -129,7 +135,7 @@ func (a *combatScene) clearIt() {
 // dropped is letting go of a card in the middle of the screen.
 func (a *combatScene) dropped() {
 	c := a.held()
-	if c == nil || c.Targeted || c.Clears || len(c.Ways) > 0 || !c.Playable {
+	if c == nil || c.Targeted || len(a.giving) > 0 || len(c.Ways) > 0 || !c.Playable {
 		return
 	}
 	a.use(0, "", nil)
@@ -138,13 +144,18 @@ func (a *combatScene) dropped() {
 // choosesWay is one of the things a card can do. Finding cards asks which ones.
 func (a *combatScene) choosesWay(w player.Way) {
 	if w.Finds > 0 {
-		a.way, a.found = &w, nil
+		a.ptr.retire()
+		a.way, a.found, a.findPage = &w, nil, 0
 		return
 	}
 	a.use(0, w.Way, nil)
 }
 
 func (a *combatScene) finds(num int) {
+	if a.way == nil || slices.Contains(a.found, num) {
+		return
+	}
+	a.ptr.retire()
 	a.found = append(a.found, num)
 	if len(a.found) >= a.way.Finds {
 		a.use(0, a.way.Way, a.found)
@@ -234,11 +245,29 @@ func (a *combatScene) confirm() {
 	t := a.selectedTarget()
 	switch {
 	case c == nil:
+	case canPlayOrClear(c) && len(a.giving) == 0:
+		a.use(0, "", nil)
 	case c.Clears && (len(a.giving) > 0 || len(c.Targets) == 0):
 		a.clearIt()
 	case t != nil:
 		a.use(t.At, "", nil)
 	default:
 		a.aimByKeys(0) // you should see what it'd do first
+	}
+}
+
+// A negative card can borrow an ordinary play while retaining the option
+// to pay its discard cost. Enter follows an explicit discard selection.
+func canPlayOrClear(c *player.Card) bool {
+	return c.Clears && c.Playable && !c.Targeted && len(c.Ways) == 0
+}
+
+const findPageSize = 24
+
+func (a *combatScene) turnFind(by int) {
+	next := a.findPage + by
+	if a.way != nil && next >= 0 && next*findPageSize < len(a.view.Search) {
+		a.findPage = next
+		a.ptr.retire()
 	}
 }

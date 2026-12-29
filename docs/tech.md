@@ -112,6 +112,8 @@ If a rule breaks during a preview, a [guard](../player/guard.go) shows that resu
 
 [Scenes](../cmd/game/scenes.go) own selections and animation updates. The top [panel](../cmd/game/panels.go) gets input first. Switching scenes retires the previous frame’s pointer callbacks.
 
+If saving a move fails, **Save and leave** retries the latest position. A session that has fallen behind another writer cannot replace that writer's save. Keep playing, or save a separate copy in the `recovered-…` folder shown by the game. To continue that copy in the terminal with the same game version and content, use `mise run play -- -continue -dir "/path/to/recovered-…"`. Leaving without saving discards progress since the last successful checkpoint.
+
 Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/save_test.go) replays accepted commands against the compiled Lua program. Changing that program stops you from resuming that fight. Between fights there are no moves to replay, so you can carry on as long as everything in the save still exists. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
 
 Save layout, simulation rules, compiled gameplay and prepared artwork have separate revisions. [Recordings, and saves made during a fight](../sim/save.go), require the current rules and compiled gameplay revisions, even before the first move. A save made between fights requires the current rules, but not the same gameplay. Its new recording uses the gameplay it was resumed with. Every save requires the current layout. Editing artwork leaves all three revisions intact.

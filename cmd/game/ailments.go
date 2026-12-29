@@ -16,13 +16,14 @@ import (
 // ailment is an aura that you can see on someone.
 type ailment struct {
 	look.Effect
-	aura     sim.AuraID
-	by       sim.Subject // the enemy who gave it to them, if one did
-	is, goal float64     // how strong it looks, from 0 to 1, and how strong it's going to
-	since    float64     // when they last got some of it
-	stacks   int
-	place    float64    // how many others hover in the same spot before it, on its way there when one goes
-	tint     color.RGBA // the colour of a picture that hovers, on its way to the one for this many stacks
+	aura      sim.AuraID
+	by        sim.Subject // the enemy who gave it to them, if one did
+	is, goal  float64     // how strong it looks, from 0 to 1, and how strong it's going to
+	since     float64     // when they last got some of it
+	stacks    int
+	place     float64    // how many others hover in the same spot before it, on its way there when one goes
+	tint      color.RGBA // the colour of a picture that hovers, on its way to the one for this many stacks
+	crossings []crossing // the ones on their way here from someone else
 }
 
 // strength is how strong some stacks of an aura look. Even one is easy to see.
@@ -68,6 +69,7 @@ func (a *app) catches(who sim.Subject, has player.Aura) {
 	}
 	if visible := a.afflict(on, has); visible != nil {
 		visible.since = a.now
+		a.crosses(on, visible)
 	}
 	if by := has.By; by != sim.You && a.people[by] != nil && a.guards(*a.next, by) {
 		a.people[by].settle("guard", a.now)
@@ -78,8 +80,15 @@ func (a *app) catches(who sim.Subject, has player.Aura) {
 func (a *app) loses(e sim.Event) {
 	if on := a.people[e.Who]; on != nil {
 		if visible := first(on.ails, func(o ailment) bool { return o.aura == e.Aura }); visible != nil {
-			visible.goal = 0
+			visible.fades(a.waits(*visible))
 		}
+	}
+}
+
+// fades is losing it, unless it has somewhere to go.
+func (o *ailment) fades(waits bool) {
+	if !waits {
+		o.goal = 0
 	}
 }
 
@@ -122,6 +131,10 @@ func (a *app) guards(v player.View, who sim.Subject) bool {
 func (a *actor) ail(dt float64) {
 	for i := range a.ails {
 		each := &a.ails[i]
+		if len(each.crossings) > 0 {
+			each.arrive(dt)
+			continue
+		}
 		each.is += (each.goal - each.is) * min(1, dt/160)
 		each.tint = blend(each.tint, each.hue(), min(1, dt/160))
 		each.place += (float64(a.before(i)) - each.place) * min(1, dt/160)

@@ -25,3 +25,10 @@ effect { id = "debug_hawk_haunts", name = "Hawk haunting", says = "A hawk’s he
 aura { id = "debug_gripped", lasts = "debug_bear_haunts" }
 aura { id = "debug_bitten", lasts = "debug_wolf_haunts" }
 aura { id = "debug_shadowed", lasts = "debug_hawk_haunts" }
+
+-- The same for the hexes in scenarios/content/dormant.lua, and the copies that a Hawk leaves.
+aura { id = "debug_sent_bear", lasts = "debug_bear_haunts" }
+aura { id = "debug_sent_wolf", lasts = "debug_wolf_haunts" }
+aura { id = "debug_sent_hawk", lasts = "debug_hawk_haunts" }
+aura { id = "debug_bear_echo", lasts = "debug_bear_haunts" }
+aura { id = "debug_wolf_echo", lasts = "debug_wolf_haunts" }

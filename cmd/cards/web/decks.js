@@ -5,6 +5,7 @@ import { exporting, fights, report, without, withOneMore } from "./deck-report.j
 import { repaint, changeRows, focusField, waitForPicker } from "./focus.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
+import { sure } from "./question.js";
 
 
 const $ = (id) => document.getElementById(id);
@@ -218,7 +219,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
 
   // always is what the deck's class does in every fight.
   function always(d) {
-    const id = d.class || state.decks.game.find((one) => one.adventurer === d.adventurer)?.class;
+    const id = d.class || state.decks.defaults[d.adventurer];
     return state.classes.find((one) => one.draft.id === id)?.always;
   }
 
@@ -247,7 +248,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     const cards1 = tests.get(`each ${fightKey(d)}`);
     const choices = list.map(({ key, name, deck }) => {
       const who = state.decks.who.find(w => w.id === deck.adventurer)?.name;
-      const role = state.decks.classes.find(c => c.id === deck.class)?.name;
+      const role = state.decks.classes.find(c => c.id === (deck.class || state.decks.defaults[deck.adventurer]))?.name;
       const size = deck.cards.length;
       const says = [who, role, size === 1 ? "1 card" : size + " cards"].filter(Boolean).join(" · ");
       return { id: key, name: key === "before" ? "How it was before" : name, says };
@@ -312,8 +313,8 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     const buttons = [
       ready ? button(entry?.mine ? "Save deck" : "Save as my deck", () => store({ do: "save deck", deck: d, was: entry?.mine ? originals.get(open).lua : "" }, `mine ${d.name}`, "Saved with your decks. It’s not in the game until you put it there."), "main") : "",
       d.cards.length > 0 && !inGame(d) ? button("Put it in the game", () => look(d)) : "",
-      changed ? button(entry ? "Undo changes" : "Throw it away", () => {
-        if (!entry && !confirm("Discard this new deck?")) return;
+      changed ? button(entry ? "Undo changes" : "Throw it away", async () => {
+        if (!entry && !(await sure("Throw this deck away?", "It isn’t saved anywhere else.", "Throw it away"))) return;
         discard(open);
         leave();
         if (entry) show(); else replaced("");

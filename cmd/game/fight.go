@@ -43,6 +43,7 @@ func (a *combatScene) stage(p pen) {
 		a.enemy(p, e)
 	}
 	a.scattered(p)
+	a.crossings(p)
 	a.flaring(p)
 	a.placed(p)
 	a.strike(p)
@@ -323,7 +324,7 @@ func (a *runUI) auraSign(each player.Aura) sim.Signs {
 // something to count, because they're always true and have a screen of their own.
 func (a *runUI) affecting(auras []player.Aura) []player.Aura {
 	return slices.DeleteFunc(slices.Clone(auras), func(each player.Aura) bool {
-		return each.Stacks == 0 && a.kit.picture("coins/"+string(each.ID)) == nil
+		return each.Passive && each.Stacks == 0 && a.kit.picture("coins/"+string(each.ID)) == nil
 	})
 }
 

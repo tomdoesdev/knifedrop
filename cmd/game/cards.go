@@ -57,6 +57,9 @@ func faceOf(id sim.CardID, name string, f player.Face) face {
 func handFace(c player.Card) face {
 	f := faceOf(c.ID, c.Name, c.Face)
 	f.Cost, f.Quick, f.Bonus, f.Up = costOf(c.Cost, c.Quick, c.Negative && !c.Playable), c.Quick, c.BonusCard, pick(len(c.Words) == 0, c.Bonus, 0)
+	if c.CostVaries {
+		f.Cost += "+" // it depends on who you aim it at
+	}
 	if c.Quick {
 		f.Uses = c.Uses
 	}

@@ -9,7 +9,7 @@
 -- stacks don't run away. Time doesn't end it. To make it quicker or slower, change the share.
 local share = .5
 effect {
-  id = "bleeding", name = "Bleeding", bad = true,
+  id = "bleeding", name = "Bleeding", bad = true, consumes_own_stacks = true,
   text = "{n} damage in total. Each turn deals half of what's left, rounded up",
   signs = { "each_turn > hurt" },
   on_turn = function(game, me, wound)

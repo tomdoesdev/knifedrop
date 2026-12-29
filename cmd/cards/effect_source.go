@@ -31,6 +31,7 @@ type effectEntry struct {
 	effectDraft
 	File, Lua, Locked string
 	TagsLocked        bool
+	ConsumesOwnStacks bool
 	Uses              []string
 }
 

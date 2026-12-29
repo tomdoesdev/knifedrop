@@ -54,7 +54,9 @@ An enemy that needs a particular rank must get there before its [attack can coun
 
 An enemy can **taunt** you to [guard another](../scenarios/guarding.jsonl). Hits on whoever it’s guarding do much less damage, wherever they stand. It guards [whoever’s worth the most](../scenarios/guarding-the-most-valuable.jsonl), so a mage comes before an archer, and an archer before another warrior. [Example] A Skeleton Warrior’s guard stops 75% of a hit, and holds for your next 2 turns.
 
-You can wait for the guard to end, or end it yourself. [Defeat](../scenarios/guarding-defeated.jsonl) the enemy that’s guarding, [stun](../scenarios/guarding-stunned.jsonl) it or [break its move](../scenarios/guarding-broken.jsonl). The guard is then lost for good, and it has to taunt you again.
+You can wait for the guard to end, or end it yourself. [Defeat](../scenarios/guarding-defeated.jsonl) the enemy that’s guarding, [stun](../scenarios/guarding-stunned.jsonl) it, [interrupt](../scenarios/interrupting-ends-a-guard.jsonl) it or [break its move](../scenarios/guarding-broken.jsonl). The guard is then lost for good, and it has to taunt you again.
+
+**An interrupt stops what an enemy does for the others, and nothing else [Direction].** Its own attack still lands [on time](../scenarios/interrupting-ends-a-guard.jsonl). If it’s about to taunt, [the taunt fails](../scenarios/interrupting-stops-a-taunt.jsonl). It [wears off](../scenarios/interrupting-wears-off.jsonl) after a turn. For now it only stops guarding. Later, it could stop other things, such as a drummer’s beat.
 
 ### Cards that only reach some ranks
 
@@ -100,6 +102,10 @@ Block stops damage from attacks. What’s left goes when your next turn starts.
 ## Exertion
 
 Cards fill your exertion bar. Most cards from your deck that you discard at the end of your turn help you recover exertion, on top of your [adventurer’s base recovery](character.md). Playing less now lets you do more next turn.
+
+[Tired arrival](board.md#read-the-fights) leaves you 7 exertion for the first turn. Its temporary cost goes away before turn 2 effects. You still recover normally, and any locks follow the usual rules.
+
+[Example] Pip plays [two Thick Hides](../scenarios/board-tired-first-turn.jsonl) for 4 exertion. With 2 cards left that give breath, Pip recovers 4 and has 10 available on turn 2. With only Strain left, Pip recovers 2 and has 8 available.
 
 ### Overexertion
 

@@ -33,6 +33,7 @@ func TestMistakesInEffectsSayWhatIsWrong(t *testing.T) {
 		strings.Replace(good, `shader = "s"`, `picture = "p", goes = true`, 1):                                          "with a picture",
 		strings.Replace(good, "size = 1", "size = 1, goes = true, skin = true", 1):                                      "effect with skin",
 		strings.Replace(good, "size = 1", "size = 1, full = 1, goes = true", 1):                                         "can't go anywhere",
+		strings.Replace(good, "size = 1", `size = 1, crosses = 1`, 1):                                                   "hovers should be",
 		strings.Replace(good, "size = 1", `size = 1, full = 1, hovers = "low"`, 1):                                      "can hover",
 		strings.Replace(good, "size = 1", `size = 1, full = 1, picture = "p", hovers = "above"`, 1):                     "hovers should be",
 		strings.Replace(good, "size = 1", `size = 1, full = 1, picture = "p", hovers = "high", colours = { "red" }`, 1): "isn't a colour",

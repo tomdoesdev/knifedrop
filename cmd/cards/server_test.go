@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // serve is a server for a copy of the project.
@@ -135,5 +137,38 @@ func TestKeepingWork(t *testing.T) {
 	again.builder.Store(&builder{home: t.TempDir()})
 	if got := send(again, "GET", "/work", "").Body.String(); got != "null" {
 		t.Errorf("another project has its own work, but got %s", got)
+	}
+}
+
+func TestRecoveryBranches(t *testing.T) {
+	s := serve(t)
+	putWork := func(name string) recovery {
+		w := send(s, "PUT", "/recovery/shared/work", `{"revision":"","work":{"name":"`+name+`"}}`)
+		var got recovery
+		check.FatalIf(t, w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &got) != nil, "%s", w.Body)
+		return got
+	}
+	first, second := putWork("A"), putWork("B")
+	check.FatalIf(t, first.Copy != "shared" || second.Copy == "shared", "stale writer took over")
+	for _, state := range []recovery{first, second} {
+		w := send(s, "GET", "/recovery/"+state.Copy+"/work", "")
+		var got recovery
+		check.FatalIf(t, json.Unmarshal(w.Body.Bytes(), &got) != nil || got.Revision != state.Revision, "lost copy %s", state.Copy)
+		check.FatalIf(t, len(got.Copies) != 1 || got.Copies[0].ID != second.Copy, "copy missing from recovery list")
+	}
+	checkInvalidRecovery(t, s, putWork)
+}
+func checkInvalidRecovery(t *testing.T, s *server, putWork func(string) recovery) {
+	t.Helper()
+	file := s.workFile()
+	if err := os.WriteFile(file, []byte("{"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if w := send(s, "GET", "/work", ""); w.Code == 200 {
+		t.Fatal("malformed recovery treated as empty")
+	}
+	putWork("C")
+	if data, _ := os.ReadFile(file); string(data) != "{" {
+		t.Fatal("replaced malformed recovery")
 	}
 }

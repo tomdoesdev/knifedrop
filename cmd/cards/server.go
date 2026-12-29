@@ -41,6 +41,8 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /pictures/{kind}/{name}", s.picture)
 	mux.HandleFunc("GET /people/{who}/{part}", s.person)
 	mux.HandleFunc("GET /work", s.sendWork)
+	mux.HandleFunc("GET /recovery/{copy}/work", s.sendWork)
+	mux.HandleFunc("PUT /recovery/{copy}/work", s.keepWork)
 	mux.HandleFunc("PUT /work", s.keepWork)
 	// Other websites can send things to a server on your computer. This can change your files,
 	// so it only listens to its own page.
@@ -120,18 +122,45 @@ func (s *server) person(w http.ResponseWriter, r *http.Request) {
 	s.show(w, r, path.Join(pictures, "people", name))
 }
 
-func (s *server) sendWork(w http.ResponseWriter, _ *http.Request) {
+func (s *server) sendWork(w http.ResponseWriter, r *http.Request) {
+	name, err := s.recoveryFile(r.PathValue("copy"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	state, err := readWork(name)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(s.work())
+	if r.PathValue("copy") == "" {
+		_, _ = w.Write(state.Work)
+		return
+	}
+	state.Copies = recoveryCopies(s.workFile())
+	_ = json.NewEncoder(w).Encode(state)
 }
 
 func (s *server) keepWork(w http.ResponseWriter, r *http.Request) {
 	work, err := io.ReadAll(r.Body)
+	id := r.PathValue("copy")
+	state := recovery{Work: work}
+	if err == nil && id != "" {
+		state = recovery{}
+		err = json.Unmarshal(work, &state)
+		state.Copy = id
+	}
 	if err == nil {
-		err = s.setWork(work)
+		state, err = s.storeWork(state, id != "")
 	}
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if id != "" {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(state)
 		return
 	}
 	// Unlike net/http, the macOS Wails scheme replies 501 if the handler

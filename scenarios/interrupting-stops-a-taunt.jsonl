@@ -1,0 +1,4 @@
+{"note": "It’s about to guard someone. Interrupt it first, and it yells for nothing. It isn’t Stunned, so it goes on to its next move."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "hand": ["debug_interrupt"], "enemies": [{"id": "debug_guardian", "at": "r1"}, {"id": "debug_treasure", "at": "r3"}]}}
+{"play": "debug_interrupt", "at": "r1", "expect": {"enemies": [{"at": "r1", "plan": "yells at you"}, {"at": "r3", "less": 0}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "plan": "raises its sword", "auras": {}}, {"at": "r3", "less": 0, "auras": {}}]}}

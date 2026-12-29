@@ -12,6 +12,9 @@ export function editFrom(control, update) {
   }
 }
 
+// Where to go back to after a question. Ask before opening it.
+export const returnTo = () => editing ?? document.activeElement;
+
 // Limit scrolling to the requested viewport. scrollIntoView on a popover
 // option can also scroll the editor behind the list in WebKit.
 export function reveal(port, control, region = control) {

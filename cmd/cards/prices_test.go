@@ -2,6 +2,8 @@ package main
 
 import (
 	"io/fs"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -111,5 +113,78 @@ func TestMissingPrices(t *testing.T) {
 	}
 	if all := cardsOf(t, tryOut(t)); all["test_code"].Faces[0].Missing != nil {
 		t.Error("a card that's meant to break the budget doesn't need prices")
+	}
+}
+
+func TestPriceNamesAreData(t *testing.T) {
+	b := tryOut(t)
+	// A stale request from a previous release must never put the display
+	// label into the Lua text, even alongside otherwise valid changes.
+	mixed := []newPrice{priceOf(budget.Effects, "damage", new(1.0), 2), priceOf(budget.Effects, "combat-dependent effect", nil, 1.5)}
+	if _, err := b.tryPrices(mixed); err == nil || !strings.Contains(err.Error(), "price name") {
+		t.Fatalf("invalid preview: %v", err)
+	}
+	if _, err := b.savePrices(mixed); err == nil || !strings.Contains(err.Error(), "price name") {
+		t.Fatalf("invalid save: %v", err)
+	}
+	if priceFile(t, b) != testPrices {
+		t.Fatal("invalid request changed prices")
+	}
+}
+
+func TestPriceKeyRoundTrip(t *testing.T) {
+	b := tryOut(t)
+	// A sparse table can end in a semicolon, an inline comment, or a
+	// plain value. Keep the last comment attached when appending two prices.
+	before := strings.Replace(testPrices, "  block = .5,", "  block = .5; -- shield\n\n  -- Spare space", 1)
+	put(t, filepath.Join(b.home, budget.File), before)
+	changes := []newPrice{
+		priceOf(budget.Effects, "or", nil, 0),
+		priceOf(budget.Effects, "block", new(.5), .25),
+		priceOf(budget.Effects, "hurt", nil, -.5),
+		priceOf(budget.Effects, "damage", new(1.0), 2),
+	}
+	trial, err := b.tryPrices(changes)
+	if err != nil || trial.Problem != "" || trial.Faces["test_block"][0].Points != 1 {
+		t.Fatalf("price preview failed: %v, %v", err, trial)
+	}
+	if priceFile(t, b) != before {
+		t.Fatal("preview changed disk")
+	}
+	if _, err = b.savePrices(changes); err != nil {
+		t.Fatal(err)
+	}
+	want := strings.NewReplacer("damage = 1,", "damage = 2,", "block = .5;", "block = .25;", "-- Spare space\n", "-- Spare space\n  [\"or\"] = 0,\n  hurt = -.5,\n").Replace(before)
+	if got := priceFile(t, b); got != want {
+		t.Fatalf("got %s, want %s", got, want)
+	}
+	checkReopenedPrices(t, b, want)
+}
+
+func checkReopenedPrices(t *testing.T, b *builder, first string) {
+	t.Helper()
+	p, err := b.everything()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []price{{"or", 0, ""}, {"block", .25, "shield"}, {"hurt", -.5, ""}} {
+		if !slices.Contains(p.Prices[budget.Effects], want) {
+			t.Errorf("missing %+v on reload", want)
+		}
+	}
+	checkQuotedPriceEdit(t, b, first)
+}
+
+func checkQuotedPriceEdit(t *testing.T, b *builder, first string) {
+	t.Helper()
+	edit := priceOf(budget.Effects, "or", new(0.0), 1.5)
+	if _, err := b.savePrices([]newPrice{edit}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.savePrices([]newPrice{edit}); err == nil || !strings.Contains(err.Error(), "has changed") {
+		t.Fatalf("stale quoted key: %v", err)
+	}
+	if got := priceFile(t, b); got != strings.Replace(first, `["or"] = 0`, `["or"] = 1.5`, 1) {
+		t.Fatal("quoted key duplicated or adjacent entry changed")
 	}
 }

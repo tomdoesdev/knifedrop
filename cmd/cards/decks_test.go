@@ -95,6 +95,17 @@ func TestFightingWithDecks(t *testing.T) {
 	}
 }
 
+func TestOwnClassSharesTrial(t *testing.T) {
+	b := tryOut(t)
+	explicit := sixAndFour("Test class")
+	implicit := explicit
+	implicit.Class = ""
+	got, err := b.fightWith(explicit, implicit)
+	if err != nil || got.Result != got.Against {
+		t.Fatalf("equivalent decks should share a trial: %v", err)
+	}
+}
+
 func TestSavingDecks(t *testing.T) {
 	b := tryOut(t)
 	before := deckFile(t, b)

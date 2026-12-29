@@ -124,14 +124,15 @@ func (s Shelter) Describe() string {
 }
 
 type Aura struct {
-	ID     sim.AuraID  `json:"id"`
-	Name   string      `json:"name"`
-	Text   string      `json:"text"`
-	Sign   sim.Sign    `json:"sign"`
-	Stacks int         `json:"stacks"` // 0 if it never stacks
-	Left   int         `json:"left"`   // turns, or 0 for the rest of the fight
-	Lasts  string      `json:"lasts"`  // how long it's for, in words, or nothing if it's for the rest of the fight
-	By     sim.Subject `json:"by"`     // the enemy who gave it, or 0 if it wasn't one
+	Passive bool        `json:"passive,omitempty"`
+	ID      sim.AuraID  `json:"id"`
+	Name    string      `json:"name"`
+	Text    string      `json:"text"`
+	Sign    sim.Sign    `json:"sign"`
+	Stacks  int         `json:"stacks"` // 0 if it never stacks
+	Left    int         `json:"left"`   // turns, or 0 for the rest of the fight
+	Lasts   string      `json:"lasts"`  // how long it's for, in words, or nothing if it's for the rest of the fight
+	By      sim.Subject `json:"by"`     // the enemy who gave it, or 0 if it wasn't one
 }
 
 // Chain is one you've started. Finish it before your turn ends to earn a card.
@@ -150,6 +151,7 @@ type Card struct {
 	Face
 	Super        string           `json:"super"` // what else it does in the ranks it's super effective in, or nothing
 	Cost         int              `json:"cost"`
+	CostVaries   bool             `json:"costVaries"` // it depends on who you aim it at, so Cost is the least it could be
 	Negative     bool             `json:"negative"`
 	Clears       bool             `json:"clears"`    // by discarding others
 	Spare        bool             `json:"spare"`     // you can discard it, to clear another
@@ -265,6 +267,8 @@ type Target struct {
 	Loses    int              `json:"loses"` // health
 	Dies     bool             `json:"dies"`
 	Breaks   bool             `json:"breaks"` // what it's doing
+	Cost     int              `json:"cost"`   // of the card, because it can depend on who you aim it at
+	Over     bool             `json:"over"`   // that would overexert you
 	Super    bool             `json:"super"`  // it's in range, so it gets something extra
 	Sets     bool             `json:"sets"`   // there's nobody there, so it waits for someone
 
@@ -464,7 +468,7 @@ func (h handView) described(held sim.Card, card sim.CardKind, use sim.Command) C
 	f := h.fight
 	d := display{f.Catalog}
 	c := Card{
-		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: d.grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held),
+		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: d.grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held), CostVaries: f.CostVaries(held),
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(f.Catalog), BonusCard: held.Bonus(f.Catalog), Cheaper: held.Cheaper, Continues: f.Continues(held), Ready: f.Ready(held), Targeted: card.Targeted, Item: card.Item(),
 		RepeatSource: f.RepeatSource(held), Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:   f.AttackBonus(held),
@@ -553,17 +557,35 @@ func targetsOf(f *sim.Fight, g *Guard, use sim.Command, enemies []sim.Enemy, pen
 		}
 		lost := p.Losses[e.At]
 		delete(p.Losses, e.At)
-		targets = append(targets, Target{
+		target := Target{
 			At: e.At, Loses: lost, Dies: lost == e.Health, Others: p.Losses,
 			Words: p.Words, Critical: p.Critical, Breaks: p.Breaks, Then: p.Then,
-			Super: use.Kind == sim.PlayCard && f.SuperAt(sim.CardByNumber(f.Hand, use.Num), e.At),
-		})
+		}
+		target.priced(f, use)
+		targets = append(targets, target)
 		if pending != nil && !p.Then.Dies {
 			pending.rest = enemies[i+1:]
 			break
 		}
 	}
 	return targets
+}
+
+// Only a card has a price. What you use from your equipment is always free.
+func (t *Target) priced(f *sim.Fight, use sim.Command) {
+	if use.Kind != sim.PlayCard {
+		return
+	}
+	card := sim.CardByNumber(f.Hand, use.Num)
+	t.Super, t.Cost, t.Over = f.SuperAt(card, t.At), f.CostAt(card, t.At), f.WouldOverexertAt(card, t.At)
+}
+
+// Aimed is what the card looks like once you've chosen someone, or the card as it was if you haven't.
+func (c Card) Aimed(t *Target) Card {
+	if t != nil && c.CostVaries {
+		c.Cost, c.Overexerts, c.CostVaries = t.Cost, t.Over, false
+	}
+	return c
 }
 
 // Empty ranks come after occupied targets in both clients.
@@ -574,7 +596,9 @@ func (c *Card) addPlacements(h handView, use sim.Command) {
 		}
 		use.Target = at
 		if p, err := h.guard.predict(h.fight, use); err == nil {
-			c.Targets = append(c.Targets, Target{At: at, Then: p.Then, Sets: true})
+			empty := Target{At: at, Then: p.Then, Sets: true}
+			empty.priced(h.fight, use)
+			c.Targets = append(c.Targets, empty)
 		}
 	}
 }
@@ -587,7 +611,7 @@ func aurasOf(auras []sim.AuraOn) []Aura {
 		if a.Hidden {
 			continue
 		}
-		v := Aura{ID: a.ID, Name: a.Name, Text: a.Explain(), Sign: a.Sign(a.Stacks, sim.Term{}), Stacks: a.Stacks, Left: a.Left, Lasts: a.Lasts(), By: a.By}
+		v := Aura{Passive: a.Passive, ID: a.ID, Name: a.Name, Text: a.Explain(), Sign: a.Sign(a.Stacks, sim.Term{}), Stacks: a.Stacks, Left: a.Left, Lasts: a.Lasts(), By: a.By}
 		if a.MaxStacks == 1 {
 			v.Stacks = 0
 		}

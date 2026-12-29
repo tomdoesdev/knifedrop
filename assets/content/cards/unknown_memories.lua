@@ -100,10 +100,10 @@ card {
 }
 
 card {
-  id = "evoke_the_spirits", name = "Evoke The Spirits", cost = 3,
-  description = "Call Bear, Hawk and Wolf.",
+  id = "evoke_the_spirits", name = "Evoke The Spirits", cost = 2,
+  description = "Call Bear, Hawk and Wolf. Wake every dormant spirit.",
   role = "neutral",
-  on_use = { gain("bear"), gain("hawk"), gain("wolf") },
+  on_use = { gain("bear"), gain("hawk"), gain("wolf") }, while_used = { effects = { waking = true } },
   suits = function() return 2 end,
   stars = {
     { on_use = { gain("bear", 2), gain("hawk", 2), gain("wolf", 2) } },

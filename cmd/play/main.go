@@ -47,9 +47,23 @@ func main() {
 	info, err := os.Stdin.Stat()
 	typed := err == nil && info.Mode()&os.ModeCharDevice != 0
 	err = play(s, os.Stdin, os.Stdout, !typed)
-	if err := errors.Join(err, s.Close()); err != nil {
+	if err := errors.Join(err, finish(s)); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// Piped input has no confirmation dialog. Preserve a separate checkpoint
+// on conflict and return a failure so callers know Continue was unchanged.
+func finish(s *session.Session) error {
+	retry := s.RetrySave()
+	if retry != nil && s.CanSaveCopy() {
+		if dir, copyErr := s.SaveCopy(); copyErr == nil {
+			log.Printf("To resume the separate copy, use -continue -dir %q", dir)
+		} else {
+			retry = errors.Join(retry, copyErr)
+		}
+	}
+	return errors.Join(retry, s.Close())
 }
 
 func start(catalog *sim.Catalog, dir string, want headless.StartSetup, from string, again bool) (*session.Session, error) {

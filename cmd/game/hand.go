@@ -175,7 +175,11 @@ func (a *combatScene) dragged(i int) bool {
 func (a *combatScene) handCard(p pen, i int) {
 	c, s := a.view.Hand[i], a.sprites[i]
 	t := a.handTarget(i)
+	c = c.Aimed(t)
 	shown := s.face.preview(t, a.raised(i))
+	if t != nil {
+		shown.Cost = handFace(c).Cost
+	}
 	q := p.to(s.x, s.y).turned(s.turn).sized(s.k).to(0, -cardHigh)
 	q.faded(.4).to(0, 10).silhouette(s.face, 0, ink)
 	switch {
@@ -236,10 +240,6 @@ func (a *combatScene) handTarget(i int) *player.Target {
 	if a.from != "hand" || a.which != i {
 		return nil
 	}
-	c := a.view.Hand[i].Inspect()
-	if a.ptr.hot == "" && a.aiming >= 0 && a.aiming < len(c.Targets) {
-		return &c.Targets[a.aiming]
-	}
 	return a.selectedTarget()
 }
 
@@ -295,7 +295,7 @@ func (a *combatScene) costNow() int {
 	if c == nil || c.Quick || c.Negative && !c.Playable {
 		return 0
 	}
-	return c.Cost
+	return c.Aimed(a.selectedTarget()).Cost
 }
 
 func (a *combatScene) considering() *player.Card {
@@ -349,6 +349,9 @@ func (a *combatScene) waysToPlay(p pen) {
 	for i, w := range c.Ways {
 		x += a.option(p, x, fmt.Sprintf("way%d", i), sentence(w.Text), w.Works, func() { a.choosesWay(w) }, saying(c.Name, w.Text)) + 24
 	}
+	if canPlayOrClear(c) {
+		x += a.option(p, x, "play", "Play", true, func() { a.use(0, "", nil) }, saying(c.Name, c.Text)) + 24
+	}
 	if c.Clears {
 		x += a.option(p, x, "clear", fmt.Sprintf("Clear (%d selected)", len(a.giving)), len(a.giving) > 0, a.clearIt, saying("Clear this card", "Choose the cards to discard, then press this")) + 24
 	}
@@ -381,13 +384,24 @@ func (a *combatScene) searching(p pen) {
 	a.veil(p, faint(ink, .82))
 	a.everywhere("away", a.letGo)
 	p.plaque(sim.Signs{{Means: sim.SignFinding, N: a.way.Finds - len(a.found)}}, wide/2, 110, 60, stone, onDark)
-	for i, c := range a.view.Search {
+	// Keep a readable three-row grid. The global indices remain stable
+	// across pages and multiple selections of the same card.
+	start := a.findPage * findPageSize
+	end := min(len(a.view.Search), start+findPageSize)
+	if start > 0 {
+		a.smallButton(p, "previousFind", wide/2-270, 110, "Previous", func() { a.turnFind(-1) }, nil)
+	}
+	if end < len(a.view.Search) {
+		a.smallButton(p, "nextFind", wide/2+270, 110, "Next", func() { a.turnFind(1) }, nil)
+	}
+	for i := start; i < end; i++ {
+		c := a.view.Search[i]
 		taken := 0
 		for _, num := range a.found {
 			taken += pick(slices.Contains(c.Numbers, num), 1, 0)
 		}
 		id := fmt.Sprintf("find%d", i)
-		x, y := gridAt(i, len(a.view.Search), 7, 262, 220, 300)
+		x, y := gridAt(i-start, end-start, 8, 230, 184, 296)
 		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, deckTip(c), pick(taken < c.Count, func() { a.finds(c.Numbers[taken]) }, nil))
 	}
 }

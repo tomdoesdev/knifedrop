@@ -12,8 +12,26 @@ func (in *interpreter) readAdventurer(d *definition) Adventurer {
 	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Class: ClassID(d.text("class")), Recovery: d.number("recovery", 1), Passive: d.text("passive"), Slots: d.number("slots", 0)}
 	d.need("class", "recovery", "slots", "ability")
 	in.readPassive(d, &a)
-	for _, ability := range d.tables("ability", "ability") {
-		in.readAbility(ability, &a)
+	active := in.abilityFor(d)
+	a.AbilityID, a.AbilityName, a.Ability = active.ID, active.Name, active.Text
+	a.Charges, a.Active = active.Charges, active.active
+	a.Description, a.Signs = a.Active.Description, a.Active.Signs
+	return a
+}
+
+// Inline and shared abilities resolve to the same combat data. Debug
+// trials can borrow game abilities, but a game must stand on its own.
+func (in *interpreter) abilityFor(d *definition) ability {
+	if _, named := d.fields.RawGetString("ability").(lua.LString); named {
+		id := d.text("ability")
+		a, ok := find(in.abilities, func(a ability) bool { return a.ID == id && (d.debug || !a.debug) })
+		d.reject(!ok, "there's no ability called %q", id)
+		return a
+	}
+	var a ability
+	for _, inner := range d.tables("ability", "ability") {
+		a = in.readAbility(inner, "")
+		inner.finish()
 	}
 	return a
 }
@@ -31,24 +49,20 @@ func (in *interpreter) readPassive(d *definition, a *Adventurer) {
 	}
 }
 
-func (in *interpreter) readAbility(d *definition, a *Adventurer) {
+func (in *interpreter) readAbility(d *definition, id string) ability {
 	d.need("name")
-	a.AbilityName = d.text("name")
-	var c CardKind // it works just like a card
+	var c CardKind
 	in.readQuickUse(d, &c)
-	a.Charges = cmp.Or(d.number("charges", 1), 1)
-	d.reject(a.Charges > 99, "an ability can have at most 99 charges")
+	info := AbilityInfo{ID: id, Name: d.text("name"), Charges: cmp.Or(d.number("charges", 1), 1), Targeted: c.Targeted}
+	d.reject(info.Charges > 99, "an ability can have at most 99 charges")
 	if c.Text != "" {
-		a.Ability = capital(c.Text)
+		info.Text = capital(c.Text)
 	}
 	in.readDescription(d, &c)
-	a.Description = c.Description
-	if len(a.Description) > 0 {
-		a.Ability = a.Description.String()
+	if len(c.Description) > 0 {
+		info.Text = c.Description.String()
 	}
-	a.Signs = c.Signs
-	a.Active = c
-	d.finish()
+	return ability{AbilityInfo: info, active: c, debug: d.debug}
 }
 
 func (in *interpreter) readEnemy(d *definition) enemyKind {

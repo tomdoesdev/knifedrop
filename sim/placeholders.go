@@ -65,6 +65,14 @@ func (p Placeholder) formula() Rule {
 // Reuse the actual hook schemas, including future measures. The hand has
 // a candidate card and optionally an aim, but no reacting effect or event.
 func PlaceholderTimings() []Trigger {
+	// Legacy definitions can still render their fallback. Only offer
+	// moments reachable within the forecast of playing a card.
+	return slices.DeleteFunc(placeholderSchemas(), func(t Trigger) bool {
+		return t.When == onAbility || t.When == onItem || t.When == onFightStart
+	})
+}
+
+func placeholderSchemas() []Trigger {
 	now := slices.DeleteFunc(slices.Concat(ruleFacts, streaks, targetFacts), func(s string) bool { return s == "strength" })
 	all := []Trigger{{Values: now, Actions: []string{}}}
 	for _, k := range moments {
@@ -80,7 +88,7 @@ func PlaceholderTimings() []Trigger {
 }
 
 func (in *interpreter) checkPlaceholder(p Placeholder) error {
-	t, ok := find(PlaceholderTimings(), func(t Trigger) bool { return t.When == p.When })
+	t, ok := find(placeholderSchemas(), func(t Trigger) bool { return t.When == p.When })
 	if !ok || !t.supports(p.Value) {
 		return fmt.Errorf("cannot read %q at this time", p.Value)
 	}

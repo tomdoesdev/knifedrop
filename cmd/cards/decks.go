@@ -20,15 +20,16 @@ import (
 
 // decksPage is what the Decks tab needs to start.
 type decksPage struct {
-	Problem  string                `json:"problem,omitempty"` // why decks.lua can't be read
-	Rules    budget.Rules          `json:"rules"`
-	Fights   []string              `json:"fights"`
-	Game     []scored              `json:"game"`
-	Mine     []scored              `json:"mine"`
-	Who      []pickerOption        `json:"who"`
-	Classes  []pickerOption        `json:"classes"`
-	Starters []sim.CardID          `json:"starters"` // cards a new class may start with
-	Names    map[sim.CardID]string `json:"names"`    // of every card, even ones that you can only earn
+	Problem  string                           `json:"problem,omitempty"` // why decks.lua can't be read
+	Rules    budget.Rules                     `json:"rules"`
+	Fights   []string                         `json:"fights"`
+	Game     []scored                         `json:"game"`
+	Mine     []scored                         `json:"mine"`
+	Defaults map[sim.AdventurerID]sim.ClassID `json:"defaults"`
+	Who      []pickerOption                   `json:"who"`
+	Classes  []pickerOption                   `json:"classes"`
+	Starters []sim.CardID                     `json:"starters"` // cards a new class may start with
+	Names    map[sim.CardID]string            `json:"names"`    // of every card, even ones that you can only earn
 }
 
 // scored is a deck, and only enough about it for a list.
@@ -63,7 +64,9 @@ func decks(prices *budget.Prices, files fs.FS) decksPage {
 	for _, c := range prices.Catalog.Classes() {
 		p.Classes = append(p.Classes, classOption(c))
 	}
+	p.Defaults = map[sim.AdventurerID]sim.ClassID{}
 	for _, who := range prices.Catalog.Adventurers() {
+		p.Defaults[who.ID] = who.Class
 		p.Who = append(p.Who, adventurerOption(who))
 	}
 	file, originals, err := privateDecks(prices.Catalog, files)
@@ -169,6 +172,7 @@ func (b *builder) fightWith(d, other budget.Deck) (*deckFights, error) {
 // play remembers what it's played, until something that could change it does.
 func (b *builder) play(d budget.Deck, file *budget.Decks, prices *budget.Prices) (*trial.Result, error) {
 	d.Name = "a deck" // calling it something else doesn't change how it does
+	d.Class = d.EffectiveClass(prices.Catalog)
 	text, err := fs.ReadFile(b.prices(), budget.File)
 	if err != nil {
 		return nil, err

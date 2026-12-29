@@ -142,7 +142,7 @@ func withChanges(l *lua.LState, fields, changes *lua.LTable) *lua.LTable {
 // copies separately, while a card's aura lasts only for its play.
 func (in *interpreter) readCardAura(d *definition, c *CardKind, field string) {
 	for _, own := range d.tables(field, field) {
-		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 1, private: true, worn: field == "while_worn"}
+		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 1, Passive: true, private: true, worn: field == "while_worn"}
 		in.readParts(own, &a)
 		own.finish()
 		switch {
@@ -159,7 +159,7 @@ func (in *interpreter) readCardAura(d *definition, c *CardKind, field string) {
 		}
 		a.Text = a.words(1, youHave)
 		in.auras[a.ID] = a
-		c.Signs = append(c.Signs, a.signs(&in.content, 1, youHave)...)
+		c.Signs = fitted(append(c.Signs, a.signs(&in.content, 1, youHave)...))
 		c.Acts = append(c.Acts, a.acts(&in.content, 1, youHave)...)
 		c.attach(a)
 	}
@@ -212,6 +212,9 @@ func (f *Fight) imbuing(card Card, do func()) {
 	for _, id := range auras {
 		f.grants = append(f.grants, grant{on: You, aura: id, from: source{name: string(id), using: card.Num + 1}, stacks: 1})
 	}
-	defer func() { f.grants = slices.DeleteFunc(f.grants, mine) }()
+	// A derived grant lives exactly as long as its temporary source, even
+	// when this scope is just pricing a card or simulating a hit.
+	f.keepUp()
+	defer func() { f.grants = slices.DeleteFunc(f.grants, mine); f.keepUp() }()
 	do()
 }

@@ -40,9 +40,10 @@ var enemyFields = map[string]func(Enemy) lua.LValue{
 
 // momentFields is what an aura's hooks know about it.
 var momentFields = map[string]func(moment) lua.LValue{
-	"stacks": func(m moment) lua.LValue { return lua.LNumber(m.stacks) },
-	"amount": func(m moment) lua.LValue { return lua.LNumber(m.amount) },
-	"size":   func(m moment) lua.LValue { return lua.LNumber(m.size) },
+	"aimed_card": func(m moment) lua.LValue { return lua.LString(m.aimedCard) },
+	"stacks":     func(m moment) lua.LValue { return lua.LNumber(m.stacks) },
+	"amount":     func(m moment) lua.LValue { return lua.LNumber(m.amount) },
+	"size":       func(m moment) lua.LValue { return lua.LNumber(m.size) },
 	"from": func(m moment) lua.LValue { // the enemy who's giving it to them, or nil
 		if m.giver == You {
 			return lua.LNil
@@ -55,7 +56,7 @@ var momentFields = map[string]func(moment) lua.LValue{
 		if m.them == You {
 			return lua.LNil
 		}
-		return &lua.LUserData{Value: m.at, Metatable: lua.LNil}
+		return &lua.LUserData{Value: aimedEnemy(m.them), Metatable: lua.LNil}
 	},
 	"behind": func(m moment) lua.LValue { // the rank right behind them, even if they've just died, or nil
 		if m.them == You || (m.at + 1).Waiting() {
@@ -87,7 +88,7 @@ var mathFunctions = map[string]lua.LGFunction{
 // card without a script.
 var actions = withQuestions(map[string]lua.LGFunction{
 	"damage": onTarget(func(L *lua.LState, f *Fight, t Rank) { f.damage(t, amount(L, 3), typeArg(L, 4)) }),
-	"sweep":  onTarget(func(L *lua.LState, f *Fight, t Rank) { f.sweep(t, amount(L, 3), typeArg(L, 4)) }),
+	"sweep":  onTarget(func(L *lua.LState, f *Fight, t Rank) { f.sweep(t, amount(L, 3), typeArg(L, 4), false) }),
 	"push":   onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.push(t) }),
 	"drag":   onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.drag(t) }),
 	"delay":  onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.delay(t) }),
@@ -96,19 +97,31 @@ var actions = withQuestions(map[string]lua.LGFunction{
 	"hurt": onSomeone(hurt),
 	"cure": onSomeone(func(L *lua.LState, f *Fight, who Subject) { f.cure(who, known[EffectID](f.Catalog, L, 3, "effect")) }),
 	"apply": onSomeone(func(L *lua.LState, f *Fight, who Subject) {
-		f.giveAura(who, known[AuraID](f.Catalog, L, 3, "aura"), optionalAmount(L, 4, 1), Term{})
+		f.giveAura(who, known[AuraID](f.Catalog, L, 3, "aura"), optionalAmount(L, 4, 1), Term{Turns: optionalAmount(L, 5, 0)})
+	}),
+	// Effective stacks can be capped across multiple sources. Clear the
+	// complete set but only award the amount that was usable.
+	"spend_all": auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int {
+		n := f.Stacks(who, id)
+		if n > 0 {
+			f.spendAll(heldAura{who, id}.keptBy, true)
+		}
+		return n
 	}),
 	"spend": auraAmount(func(L *lua.LState, f *Fight, who Subject, id AuraID) int {
 		return f.spend(who, id, optionalAmount(L, 4, 1), true)
 	}),
-	"call_back": auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.callBack(who, id) }),
+	"call_back":         auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.callBack(who, id) }),
+	"go_off":            auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.goOff(who, id) }),
+	"as_if_called_back": auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.asIfCalledBack(who, id) }),
 
-	"gain_block": numberAction("game", (*Fight).gainBlock),
-	"heal":       numberAction("game", (*Fight).heal),
-	"recover":    numberAction("game", (*Fight).calm),
-	"tire":       numberAction("game", (*Fight).tire),
-	"draw":       numberAction("game", (*Fight).drawSoon),
-	"add_card":   addCard,
+	"gain_block":    numberAction("game", (*Fight).gainBlock),
+	"heal":          numberAction("game", (*Fight).heal),
+	"recover":       numberAction("game", (*Fight).calm),
+	"tire":          numberAction("game", (*Fight).tire),
+	"tire_for_turn": numberAction("game", (*Fight).tireForTurn),
+	"draw":          numberAction("game", (*Fight).drawSoon),
+	"add_card":      addCard,
 
 	"summon": summon,
 })
@@ -200,9 +213,21 @@ func summon(L *lua.LState) int {
 
 // The rest read what a script passed in.
 
+// Event targets follow their original enemy through earlier reactions.
+// A literal rank (e.g. behind) intentionally refers to a board position.
+type aimedEnemy Subject
+
 func onTarget(do func(*lua.LState, *Fight, Rank)) lua.LGFunction {
 	return func(L *lua.LState) int {
-		t, ok := L.CheckUserData(2).Value.(Rank)
+		value := L.CheckUserData(2).Value
+		if id, ok := value.(aimedEnemy); ok {
+			f := self(L)
+			if i := f.enemyNumbered(Subject(id)); i >= 0 {
+				do(L, f, f.Enemies[i].At)
+			}
+			return 0
+		}
+		t, ok := value.(Rank)
 		if !ok {
 			L.ArgError(2, "this needs a target")
 		}
@@ -226,6 +251,8 @@ func self(L *lua.LState) *Fight { return viewed[*Fight](L, "game") }
 // if a target has already died.
 func subject(L *lua.LState, arg int) (Subject, bool) {
 	switch v := L.CheckUserData(arg).Value.(type) {
+	case aimedEnemy:
+		return Subject(v), self(L).enemyNumbered(Subject(v)) >= 0
 	case Subject:
 		return v, true
 	case Enemy:

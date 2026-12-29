@@ -14,6 +14,7 @@ clip { id = "throw", sound = "punch", finisher = "close_up", steps = { { "grab",
 clip { id = "shoot", sound = "reach", steps = { { "aim", 170 }, { "aim", 120 }, { "grab", 50, "hit" }, { "aim", 160 }, { "idle", 220 } } }
 clip { id = "toss", sound = "reach", steps = { { "crouch", 120 }, { "toss", 90, "hit" }, { "toss", 180 }, { "idle", 220 } } }
 clip { id = "cast", sound = "reach", steps = { { "gather", 170 }, { "gather", 90 }, { "cast", 70, "hit" }, { "cast", 260 }, { "idle", 230 } } }
+clip { id = "drain", sound = "reach", steps = { { "gather", 150 }, { "cast", 80, "hit" }, { "cast", 620 }, { "gather", 170 }, { "idle", 230 } } }
 clip { id = "call", sound = "reach", steps = { { "crouch", 150 }, { "call", 140, "hit" }, { "call", 340 }, { "idle", 240 } } }
 clip { id = "shout", sound = "rest", steps = { { "rest", 170 }, { "shout", 80, "hit" }, { "shout", 360 }, { "idle", 230 } } }
 clip { id = "drum", sound = "reach", steps = { { "raised", 130 }, { "planted", 80, "hit" }, { "raised", 130 }, { "planted", 80 }, { "planted", 120 }, { "idle", 230 } } }

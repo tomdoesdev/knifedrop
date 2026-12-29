@@ -15,14 +15,14 @@ func (f *Fight) canHelp(e Enemy) bool {
 // themselves, because which of them count depends on this.
 func (f *Fight) helpless(e Enemy) int {
 	n := sumOf(f.grants, func(g grant) int {
-		return countIf(g.on == e.num && g.aura.Kind(f.Catalog).listens(beforeAct), max(g.stacks, g.left))
+		return countIf(g.on == e.num && g.aura.Kind(f.Catalog).listensFor(beforeAct, theyHave), max(g.stacks, g.left))
 	})
 	return pick(e.reeling || e.idle, max(1, n), n)
 }
 
 // paused is whether an aura does nothing for now, because the enemy who's giving it can't help.
 func (f *Fight) paused(g grant) bool {
-	if g.left > 0 && g.left <= f.ahead { // it'll have run out by then
+	if g.left > 0 && g.left <= f.ahead && f.queueExpired(g) {
 		return true
 	}
 	if g.until != untilDeath || g.on == You || g.on == g.from.enemy {
@@ -30,6 +30,25 @@ func (f *Fight) paused(g grant) bool {
 	}
 	i := f.enemyNumbered(g.from.enemy)
 	return i >= 0 && !f.canHelp(f.Enemies[i])
+}
+
+// For a queued aura, a strength remains available for the entire
+// duration of grants at or above it. Equal strengths are interchangeable.
+func (f *Fight) queueExpired(g grant) bool {
+	if g.aura.Kind(f.Catalog).more != lastsLonger {
+		return true
+	}
+	remaining := f.ahead
+	for _, other := range f.grants {
+		if other.aura != g.aura || other.on != g.on || other.stacks < g.stacks {
+			continue
+		}
+		if other.left == 0 {
+			return false
+		}
+		remaining -= other.left
+	}
+	return remaining >= 0
 }
 
 // holds is whether anything's keeping up an aura, even if it's paused.

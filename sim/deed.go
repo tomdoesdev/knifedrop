@@ -171,7 +171,7 @@ func (d Deed) depends() bool {
 }
 
 // blinds is whether it makes someone's attack miss.
-func (d Deed) blinds(c *content) bool { return c.auras[d.Aura].listens(beforeHurting) }
+func (d Deed) blinds(c *content) bool { return c.auras[d.Aura].listensFor(beforeHurting, theyHave) }
 
 // timed is whether it only works on someone who's about to attack, because it only Blinds
 // them for this turn.

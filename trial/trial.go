@@ -15,9 +15,9 @@ import (
 )
 
 const (
-	each  = 60                     // how many times to play each fight
-	after = 30                     // rounds, after which nobody's going to win
-	tough = 6 * sim.StartingHealth // so that a bad deck loses more than an awful one, and doesn't only die
+	each  = 60 // how many times to play each fight
+	after = 30 // rounds, after which nobody's going to win
+
 )
 
 // Fight is how a deck does against one group of enemies.
@@ -74,8 +74,10 @@ func start(cat *sim.Catalog, seed uint64, d budget.Deck, group budget.Fight) *si
 	for _, foe := range group.Enemies {
 		enemies = append(enemies, cat.NewEnemy(foe.ID, sim.Rank(foe.Rank-1)))
 	}
+	// Current and maximum health are inputs to card rules. Simulate the
+	// real starting pool rather than inferring wins from excess health.
 	f, _ := cat.NewFight(seed, sim.Setup{
-		Adventurer: d.Adventurer, Class: d.Class, Deck: d.Cards, Health: tough, MaxHealth: tough,
+		Adventurer: d.Adventurer, Class: d.EffectiveClass(cat), Deck: d.Cards, Health: sim.StartingHealth, MaxHealth: sim.StartingHealth,
 	}, enemies)
 	return f
 }
@@ -87,14 +89,14 @@ type player struct {
 }
 
 func (p player) play(f *sim.Fight) played {
-	health := f.Health
+	health := sim.StartingHealth
 	for f.Outcome == sim.Ongoing && f.Round <= after {
 		if _, err := f.Apply(p.choose(f)); err != nil {
 			panic(fmt.Sprintf("the rules said a move was allowed, and then that it wasn't: %v", err))
 		}
 	}
 	lost := health - f.Health
-	return played{lost, f.Round, f.Outcome == sim.Won && lost < sim.StartingHealth}
+	return played{lost, f.Round, f.Outcome == sim.Won}
 }
 
 func (p player) choose(f *sim.Fight) sim.Command {

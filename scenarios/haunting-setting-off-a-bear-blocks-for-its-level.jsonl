@@ -1,0 +1,3 @@
+{"note": "Set off a Bear at level 3, and it comes home with 12 block, not 4."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_set_off"], "enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {"debug_haunt_bear": 3}}]}}
+{"play": "debug_set_off", "at": "r1", "expect": {"block": 12}}

@@ -14,6 +14,7 @@ const small = (text) => make("p", { class: "quiet small" }, text);
 const around = "around one person", fromTo = "from one person to another", lasting = "for as long as an aura lasts";
 const parts = {
   card: [["target", "On whoever it reaches", [around]], ["self", "On you", [around]], ["between", "From you to them", [fromTo]]],
+  ability: [["self", "On you", [around]]],
   aura: [["lasts", "On whoever has it", [lasting]], ["gained", "When someone gets it", [around]], ["hurts", "When it hurts someone", [around, fromTo]]],
 };
 
@@ -33,7 +34,8 @@ export function lookForms({ ask, sentence }) {
 
   // section looks after itself, so whatever it's in never has to draw it again. usual is the movement
   // for a card that doesn't say.
-  function section(kind, id, usual) {
+  function section(kind, id, usual, actor = "") {
+    if (kind === "ability") usual = page?.usual.rest;
     const inside = make("div", { class: "look" });
     const now = () => drafts.get(keyOf(kind, id))?.now ?? savedLook(kind, id);
     let message = "";
@@ -67,6 +69,7 @@ export function lookForms({ ask, sentence }) {
       document.getElementById("actions").dispatchEvent(new Event("document-change"));
       repaint(inside,
         ...(kind === "card" ? movements(now(), usual, change) : []),
+        ...(kind === "ability" ? gesture(now(), usual, change, id) : []),
         make("div", { class: "parameters" }, ...parts[kind].map((part) => effect(part, now(), usual, change))),
         stale ? make("p",{class:"problem"},"This look changed on disk. Your changes are kept separately. Undo to load the current look.") : "",
         changed ? make("div", { class: "row" },
@@ -77,10 +80,25 @@ export function lookForms({ ask, sentence }) {
 
     if (!page) inside.append(make("p", { class: "problem" }, `The looks won’t load: ${sentence(problem)}`));
     else draw();
-    return formSection("How it looks", inside);
+    return formSection(actor ? actor + " · How it looks" : "How it looks", inside);
   }
 
   const tidy = ({ moves = [], ...rest }) => [moves, ...Object.entries(rest).filter(([, value]) => value).sort()];
+
+  // The game animates the adventurer once when their ability starts.
+  // This gesture belongs to that slot even when the ability is shared.
+  function gesture(now, usual, change, actor) {
+    const moves = now.moves ?? [];
+    const first = { id:"", name:"As usual · " + nameOf(page.movements,usual) };
+    const choose = picker("Movement", [first,...page.movements], moves[0] ?? "", id => change(d => {
+      d.moves = id ? [id] : [];
+    }));
+    return [
+      small("Applies to any ability this adventurer uses. Saved separately from the ability."),
+      moves.length > 1 ? small("Custom movement sequence. Edit the sequence in Lua.") : choose,
+      preview([moves[0] ?? usual], actor),
+    ];
+  }
 
   // movements is one for each blow. A card that hits more times than that starts again from the first.
   function movements(now, usual, change) {
@@ -115,14 +133,15 @@ export function lookForms({ ask, sentence }) {
   }
 
   // preview shows a movement once when you choose it, and again whenever you ask.
-  function preview(moves) {
-    const canvas = make("canvas", { width: 520, height: 440, role: "img", "aria-label": `${nameOf(page.people, who)} doing ${moves.map((id) => nameOf(page.movements, id)).join(", then ")}` });
+  function preview(moves, actor) {
+    let shown = actor ?? who;
+    const canvas = make("canvas", { width: 520, height: 440, role: "img", "aria-label": `${nameOf(page.people, shown)} doing ${moves.map((id) => nameOf(page.movements, id)).join(", then ")}` });
     const status = small("");
     const says = small([...new Set(moves)].map((id) => page.movements.find((m) => m.id === id)?.says).filter(Boolean).join(" "));
     let run = 0, ready;
     async function play(still) {
       const token = ++run;
-      ready ??= fetchMove(moves, who);
+      ready ??= fetchMove(moves, shown);
       const move = await ready;
       if (token !== run) return;
       if (move.error) { status.textContent = sentence(move.error); return; }
@@ -136,8 +155,8 @@ export function lookForms({ ask, sentence }) {
       };
       requestAnimationFrame(step);
     }
-    const people = picker("Shown by", page.people, who, (id) => {
-      who = id;
+    const people = actor ? "" : picker("Shown by", page.people, who, (id) => {
+      shown = who = id;
       ready = undefined;
       canvas.setAttribute("aria-label", canvas.getAttribute("aria-label").replace(/^.* doing/, `${nameOf(page.people, who)} doing`));
       play();

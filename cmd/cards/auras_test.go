@@ -197,7 +197,7 @@ func TestAuraEffectsValidation(t *testing.T) {
 	r.Workspace = "game"
 	for _, links := range [][]strength{
 		{}, {{"fierce", 0}}, {{"barbs", -1}}, {{"barbs", 100}}, {{"fierce", 1}, {"fierce", 2}},
-		{{"unknown_effect", 1}}, {{"barbs, fierce", 1}}, {{"debug_relentless", 1}},
+		{{"bleeding", 1}}, {{"bleeding", 3}}, {{"unknown_effect", 1}}, {{"barbs, fierce", 1}}, {{"debug_relentless", 1}},
 	} {
 		r.Draft.Status.Effects = links
 		if _, err := b.workshop(question{Do: "save effect", Workshop: r}); err == nil || errors.Is(err, errMoved) {
@@ -260,4 +260,27 @@ aura { id="debug_hand", name="Handmade", effects={
 	saveWorkshop(t, b, r)
 	after := openAura(t, shelfOf(t, b, "debug"), "debug_hand")
 	check.FatalIf(t, after.Draft.Status.Marker || !after.Draft.Status.Inline, "lost custom hooks in %s", after.Original)
+}
+
+func TestCompiledEffectAndAuraIdentity(t *testing.T) {
+	b := workshopCopy(t)
+	made := shelfOf(t, b, "debug") // a function writes these, so there's nothing in the file to edit
+	for _, id := range []string{"debug_wolf_fades", "debug_bear_fades"} {
+		check.ErrorIf(t, !slices.ContainsFunc(made.Entries, func(e effectEntry) bool { return e.ID == id && e.Name != "" && e.Locked != "" && e.TagsLocked }), "%s not present as read-only", id)
+	}
+	shelf := shelfOf(t, b, "game")
+	r := experiment(shelf)
+	r.Workspace = "game"
+	r.Draft = effectDraft{ID: "aura:pip", Name: "Pip mark", Status: &statusDraft{ID: "pip", Tags: []string{"signal"}, Max: 1, Turns: 2, Effects: []strength{{"barbs", 1}}}}
+	saveWorkshop(t, b, r)
+	for _, hidden := range []bool{true, false} {
+		r = openAura(t, shelfOf(t, b, "game"), "pip")
+		r.Workspace = "game"
+		r.Draft.Status.Hidden = hidden
+		saveWorkshop(t, b, r)
+		cat, err := sim.Compile(b.files())
+		check.NoError(t, err)
+		fresh := shelfOf(t, b, "game")
+		check.FatalIf(t, !slices.ContainsFunc(fresh.Auras, func(a aura) bool { return a.ID == "pip" }) || slices.Contains(cat.EveryAura(), "pip") == hidden || !slices.Contains(fresh.Tags["aura"], "signal"), "lost aura on visibility change %v", hidden)
+	}
 }

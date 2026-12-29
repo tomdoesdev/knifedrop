@@ -33,7 +33,7 @@ type page struct {
 	Prices    map[string][]price        `json:"prices"`
 	Decks     decksPage                 `json:"decks"`
 	Classes   []class                   `json:"classes"`
-	Effects   []pickerOption            `json:"effects"` // that could always be true of a class
+	Effects   []effectChoice            `json:"effects"` // that could always be true of a class
 	Hooks     map[sim.When]sim.HookSpec `json:"hooks"`
 	Modifiers []modifierForm            `json:"modifiers"`
 	Options   sim.ActionOptions         `json:"options"`
@@ -55,20 +55,21 @@ type card struct {
 
 // face is how a card looks and scores.
 type face struct {
-	Keys      []string        `json:"keys,omitempty"`
-	ExtraKeys []string        `json:"extraKeys,omitempty"`
-	Words     sim.Description `json:"words"`
-	Critical  sim.Description `json:"critical"`
-	Aloud     string          `json:"aloud"` // its keywords and words, for a list
-	Shape     sim.Shape       `json:"shape"`
-	Points    float64         `json:"points"`
-	Budget    float64         `json:"budget"`
-	Percent   *float64        `json:"percent"` // nothing if it can't be scored
-	Geared    *float64        `json:"geared"`  // the same, or if equipment wouldn't add to it
-	Verdict   budget.Verdict  `json:"verdict"`
-	Note      string          `json:"note"`
-	Parts     []budget.Part   `json:"parts"`
-	Missing   []budget.Price  `json:"missing,omitempty"` // what needs a price first. A card that's meant to break the budget doesn't
+	Keys            []string        `json:"keys,omitempty"`
+	ExtraKeys       []string        `json:"extraKeys,omitempty"`
+	Words           sim.Description `json:"words"`
+	Critical        sim.Description `json:"critical"`
+	Aloud           string          `json:"aloud"` // its keywords and words, for a list
+	Shape           sim.Shape       `json:"shape"`
+	Points          float64         `json:"points"`
+	Budget          float64         `json:"budget"`
+	Percent         *float64        `json:"percent"` // nothing if it can't be scored
+	Geared          *float64        `json:"geared"`  // the same, or if equipment wouldn't add to it
+	Verdict         budget.Verdict  `json:"verdict"`
+	Note            string          `json:"note"`
+	Parts           []budget.Part   `json:"parts"`
+	CombatDependent bool            `json:"combatDependent,omitempty"`
+	Missing         []budget.Price  `json:"missing,omitempty"` // what needs a price first. A card that's meant to break the budget doesn't
 }
 
 // keyword is a tag the card builder can offer.
@@ -135,7 +136,7 @@ func (b *builder) page(files, costs fs.FS) (*page, error) {
 	}
 	p.Prices, err = everyPrice(costs)
 	p.Classes, wrong = classes(files, prices.Catalog)
-	p.Effects = effects(files)
+	p.Effects = effects(prices.Catalog)
 	p.Negatives = negativeOptions(prices.Catalog)
 	if err := errors.Join(err, wrong); err != nil {
 		return nil, err
@@ -175,12 +176,12 @@ func facesOf(prices *budget.Prices, id sim.CardID) []face {
 func faceOf(s budget.Score) face {
 	f := face{
 		Words: s.Card.Words(), Aloud: s.Card.Plainly(), Critical: s.Card.Critical, Shape: s.Card.Shape(),
-		Points: s.Points, Budget: s.Budget, Verdict: s.Verdict, Note: s.Note(), Parts: s.Parts,
+		Points: s.Points, Budget: s.Budget, Verdict: s.Verdict, Note: s.Note(), Parts: s.Parts, CombatDependent: s.CombatDependent,
 	}
 	if s.Verdict == budget.Unknown {
 		f.Missing = s.Missing
 	}
-	if len(s.Missing) > 0 {
+	if !s.Scorable() {
 		return f
 	}
 	f.Percent = new(s.Percent(s.Points))
@@ -194,7 +195,7 @@ func auras(cat *sim.Catalog) []aura {
 	var all []aura
 	for _, id := range cat.AuthorableAuras() {
 		k := id.Kind(cat)
-		all = append(all, aura{ID: string(id), Name: k.Name, Says: k.Text, Hidden: k.Hidden, Counts: k.Strength(1) > 0})
+		all = append(all, aura{ID: string(id), Name: k.Name, Says: auraOption(k).Says, Hidden: k.Hidden, Counts: k.Strength(1) > 0})
 	}
 	return all
 }

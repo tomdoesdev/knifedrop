@@ -77,7 +77,8 @@ button.main {font-weight:600}
 .classes {--tab-color:light-dark(#28638f,#8bcaf7)}
 .dirty {display:inline-block;background:var(--main);border-radius:50%;width:7px;height:7px;flex:none;vertical-align:middle;margin-left:6px}
 #all-tabs {border-left:1px solid var(--line);padding-left:8px}
-#old {margin:0;font-size:13px;padding:5px 20px}
+#recovery-list {width:110px;flex:none;font-size:12px;margin-inline:6px}
+#recovery-copy, #old {margin:0;font-size:13px;padding:5px 20px}
 main {min-height:0;flex:1}
 
 /* Only the results scroll. A long collection never pushes the filters
@@ -172,8 +173,10 @@ h1 span {font:550 13px system-ui;padding:5px 9px;letter-spacing:0;color:var(--qu
 #price-list .list button[aria-current] {background:var(--chosen)}
 dialog {padding:22px;width:min(460px,90vw)}
 dialog::backdrop {background:#100e0e80;backdrop-filter:blur(3px)}
-#close-draft p {margin:16px 0 24px}
-#close-draft form,dialog header,dialog footer {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#close-draft p,.question p {margin:16px 0 24px}
+.question p + p {margin-top:-14px}
+.question form {margin-top:0}
+#close-draft form,.question form,dialog header,dialog footer {display:flex;align-items:center;justify-content:space-between;gap:10px}
 #switcher {width:min(620px,94vw);padding:14px 16px}
 #switcher[open] {display:flex;flex-direction:column;gap:12px}
 #switcher h2 {font:bold 24px var(--serif)}
@@ -256,11 +259,11 @@ dialog::backdrop {background:#100e0e80;backdrop-filter:blur(3px)}
 
 /* Keep the insertion tools in the text editor. The library and its
    calculations use the same tab and preview layout as other documents. */
-#types button {padding-inline:clamp(5px,.75vw,12px)}
+#types button {padding-inline:clamp(4px,.65vw,12px)}
 #scope {overflow-x:auto}
 #scope button {padding-inline:7px;flex:none}
-@media(max-width:1080px) {#types svg {display:none}}
-@media(max-width:830px) {
+@media(max-width:1160px) {#types svg {display:none}}
+@media(max-width:940px) {
   #library header {flex-direction:column;align-items:stretch}
   #types {overflow:auto;justify-content:space-between}
   #types button {flex:none}

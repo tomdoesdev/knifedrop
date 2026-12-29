@@ -22,7 +22,9 @@ Consecutive monster cards form pairs, starting with the first. Three in a row gi
 - **Different monsters** bring enemies from both groups.
 - **Matching monsters** form one stronger group, up to the level limit.
 
-Without a rest, you start the next fight with some exertion already used. A [Quiet Corner](dungeon.md#rest-on-the-way) lets you recover.
+If you fight again on the same stair without resting, **Tired arrival** uses 3 of your 10 exertion for the first turn. When turn 2 starts, you get back any of those 3 points you haven’t already recovered. [Card costs and overexertion](combat.md#exertion) still count.
+
+A [Quiet Corner](dungeon.md#rest-on-the-way) lets you rest between fights. A Chest separates fights but gives you no rest.
 
 See [how the game pairs monsters](../scenarios/stair-mixed-pairs.jsonl).
 

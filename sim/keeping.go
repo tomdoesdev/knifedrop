@@ -56,7 +56,7 @@ func (f *Fight) shouldKeep() []kept {
 func (f *Fight) keptUpBy(h heldAura, a Aura) []kept {
 	var all []kept
 	for _, p := range a.parts {
-		if p.keepsUp == "" {
+		if p.keepsUp == "" || !p.only.counts(h.who.side()) {
 			continue
 		}
 		m := reaction{aura: &a, part: &p}.told(moment{stacks: f.Stacks(h.who, h.id)})

@@ -30,3 +30,8 @@ deck {
   name = "Pugilist 3", adventurer = "marta", class = "pugilist",
   cards = { "flurry_of_blows", "flurry_of_blows", "jab", "jab", "dazing_headbutt", "sidestep", "fake_out", "fake_out", "haymaker", "grit" },
 }
+
+deck {
+  name = "Shaman 2", adventurer = "pip", class = "shaman",
+  cards = { "bears_grip", "bears_grip", "wolf_at_the_door", "wolf_at_the_door", "hawks_shadow", "call_back", "call_back", "rend", "evoke_the_spirits", "hawks_cry", "spirit_bolt", "spirit_bolt", "feeding_frenzy" },
+}

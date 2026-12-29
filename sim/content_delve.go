@@ -33,6 +33,17 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 		Items: d.levels("items"), Collars: d.levels("collars"),
 		StandsFor: CardID(d.text("stands_for")), Classes: ids[ClassID](d.list("classes")), debug: d.debug,
 	}
+	// Build the reverse mapping in declaration order. Two board results
+	// for one standing card would make replays depend on map iteration.
+	if id := k.StandsFor; id != "" {
+		if in.standingCards == nil {
+			in.standingCards = map[CardID]DelveCardID{}
+		}
+		if prior, ok := in.standingCards[id]; ok {
+			d.fail("stands_for %q already belongs to %q", id, prior)
+		}
+		in.standingCards[id] = k.ID
+	}
 	d.need("kind")
 	d.reject(!slices.Contains(delveKinds, k.Kind), "there's no kind called %q", k.Kind)
 	in.readMoments(d, &k)

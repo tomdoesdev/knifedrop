@@ -17,7 +17,7 @@ import (
 // mistake there never stops the cards from loading.
 
 // lookFiles is where a new look goes, for each kind of thing that can have one.
-var lookFiles = map[string]string{look.Cards: "moves/cards.lua", worn: "moves/auras.lua"}
+var lookFiles = map[string]string{look.Cards: "moves/cards.lua", look.Abilities: "moves/cards.lua", worn: "moves/auras.lua"}
 
 const worn = "aura" // or a memory fragment
 
@@ -59,14 +59,17 @@ type styled struct {
 
 // words is every setting as it's written in Lua, in order. It's empty if it isn't set.
 func (s styled) words() [][2]string {
-	moves := ""
-	if len(s.Moves) > 0 {
-		moves = quoteAll(s.Moves)
-	}
 	return [][2]string{
-		{"moves", moves}, {"target", quote(s.Target)}, {"self", quote(s.Self)}, {"between", quote(s.Between)},
+		{"moves", s.movements()}, {"target", quote(s.Target)}, {"self", quote(s.Self)}, {"between", quote(s.Between)},
 		{"lasts", quote(s.Lasts)}, {"gained", quote(s.Gained)}, {"hurts", quote(s.Hurts)},
 	}
+}
+
+func (s styled) movements() string {
+	if len(s.Moves) == 0 {
+		return ""
+	}
+	return quoteAll(s.Moves)
 }
 
 func (s styled) same(other styled) bool { return slices.Equal(s.words(), other.words()) }
@@ -134,14 +137,18 @@ func people(cat *sim.Catalog, l *look.Look) []grouped {
 }
 
 func styles(l *look.Look) map[string]map[string]styled {
-	cards, auras := map[string]styled{}, map[string]styled{}
-	for id, a := range l.Acts(look.Cards) {
-		cards[id] = styled{Moves: a.Moves, Target: a.Target, Self: a.Self, Between: a.Between}
+	actions := func(kind string) map[string]styled {
+		all := map[string]styled{}
+		for id, a := range l.Acts(kind) {
+			all[id] = styled{Moves: a.Moves, Target: a.Target, Self: a.Self, Between: a.Between}
+		}
+		return all
 	}
+	auras := map[string]styled{}
 	for id, w := range l.Worn() {
 		auras[id] = styled{Lasts: w.Lasts, Gained: w.Gained, Hurts: w.Hurts}
 	}
-	return map[string]map[string]styled{look.Cards: cards, worn: auras}
+	return map[string]map[string]styled{look.Cards: actions(look.Cards), look.Abilities: actions(look.Abilities), worn: auras}
 }
 
 var errLookMoved = errors.New("how this looks has changed in its file since you opened it. Reload the page to get the new one")
@@ -173,6 +180,9 @@ func (b *builder) saveLook(c lookChange) (*looksPage, error) {
 }
 
 func canLook(cat *sim.Catalog, c lookChange) bool {
+	if c.Kind == look.Abilities {
+		return sim.AdventurerID(c.ID).Known(cat)
+	}
 	return c.Kind == look.Cards && sim.CardID(c.ID).Known(cat) || c.Kind == worn && sim.AuraID(c.ID).Known(cat)
 }
 
@@ -201,6 +211,9 @@ func (e luaEdit) restyle(c lookChange) error {
 	if err != nil {
 		return err
 	}
+	if c.Kind == look.Abilities {
+		return e.styleAbility(was, string(whole), c)
+	}
 	text := string(whole)
 	if !ok {
 		text = strings.TrimRight(text, "\n") + "\n"
@@ -208,6 +221,30 @@ func (e luaEdit) restyle(c lookChange) error {
 		was.text = fmt.Sprintf("%s { id = %s }", c.Kind, quote(c.ID))
 	}
 	e.set(was.file, spliced(text, was, c.Now.lua(was.text)))
+	return nil
+}
+
+// The game plays one gesture on the adventurer. Preserve any authored
+// target, finisher or other fields even though this gesture ignores them.
+func (e luaEdit) styleAbility(b block, text string, c lookChange) error {
+	if b.text == "" {
+		if !c.Was.same(styled{}) {
+			return errCode
+		}
+		text = strings.TrimRight(text, "\n") + "\n"
+		b.from, b.to = len(text), len(text)
+		b.text = "ability { id = " + quote(c.ID) + " }"
+		b.fields = again(b.text).fields
+	}
+	next := b.text
+	for _, key := range []string{"moves", "self"} {
+		if !simpleFieldKey(b, key) || !editableLiteral(b.value(key)) || strings.Contains(b.value(key), "--") {
+			return errors.New("custom ability animation, edit its Lua source")
+		}
+	}
+	next = changed(next, "moves", c.Was.movements(), c.Now.movements(), "id", " ")
+	next = changed(next, "self", quote(c.Was.Self), quote(c.Now.Self), "moves", " ")
+	e.set(b.file, spliced(text, b, next))
 	return nil
 }
 

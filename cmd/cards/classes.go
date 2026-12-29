@@ -46,13 +46,17 @@ type strength struct {
 	N  int    `json:"n"` // 0 if it doesn't have one
 }
 
-func effects(files fs.FS) []pickerOption {
-	all := []pickerOption{}
-	blocks, _ := findBlocks(files, "effect") // the cards were in the same files, so they can be read
-	for id, b := range blocks {
-		all = append(all, pickerOption{id, unquoted(b.value("name")), unquoted(b.value("text"))})
+type effectChoice struct {
+	pickerOption
+	ConsumesOwnStacks bool `json:"consumesOwnStacks,omitempty"`
+}
+
+func effects(cat *sim.Catalog) []effectChoice {
+	all := []effectChoice{}
+	for _, e := range cat.DefinedEffects(false) {
+		all = append(all, effectChoice{pickerOption{string(e.ID), e.Name, e.Text}, e.ConsumesOwnStacks})
 	}
-	slices.SortFunc(all, func(a, b pickerOption) int { return strings.Compare(a.Name+a.ID, b.Name+b.ID) })
+	slices.SortFunc(all, func(a, b effectChoice) int { return strings.Compare(a.Name+a.ID, b.Name+b.ID) })
 	return all
 }
 

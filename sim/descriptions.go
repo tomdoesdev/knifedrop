@@ -153,7 +153,7 @@ func (in *content) dodgeCost(c *CardKind) int {
 		if !s.Coin {
 			continue
 		}
-		if cost := in.auras[AuraID(s.Means)].strengthOf(beforeDodgeCost); cost > 0 {
+		if cost := in.auras[AuraID(s.Means)].strengthOf(beforeDodgeCost, youHave); cost > 0 {
 			return cost
 		}
 	}
@@ -286,6 +286,7 @@ func (words Description) modified(first, later int, each func(base, bonus int, t
 		if words[i].hits > 0 {
 			base, kind := words[i].base, words[i].kind
 			words[i].damage(each(base, first, kind)-base, each(base, later, kind)-base)
+			first = later
 		}
 		if words[i].timing && immediate {
 			words[i].Text = "now"

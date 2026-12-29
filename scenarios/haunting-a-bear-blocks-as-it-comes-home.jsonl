@@ -1,0 +1,5 @@
+{"note": "A Bear that wears off gives you 4 block as your turn starts, so you have it for this turn. It only comes home once."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_block"], "enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {"debug_haunt_bear": 2}}]}}
+{"end": true, "expect": {"block": 0}}
+{"end": true, "expect": {"block": 4}}
+{"end": true, "expect": {"block": 0}}

@@ -1,0 +1,7 @@
+{"note": "An interrupt only lasts a turn. Later, it can guard someone again."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "hand": ["debug_interrupt"], "enemies": [{"id": "debug_guardian", "at": "r1"}, {"id": "debug_treasure", "at": "r3"}]}}
+{"play": "debug_interrupt", "at": "r1"}
+{"end": true, "expect": {"enemies": [{"at": "r1", "auras": {}}, {"at": "r3", "less": 0}]}}
+{"end": true}
+{"end": true, "expect": {"enemies": [{"at": "r1", "plan": "yells at you"}, {"at": "r3", "less": 0}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1"}, {"at": "r3", "less": 75}]}}

@@ -60,7 +60,7 @@ enemy {
 local stops, holds = 75, 3
 effect {
   id = "guard", name = "Guard",
-  text = "hits on it do {n}% less damage. Defeat, Stun or break the move of whoever’s guarding it to end this",
+  text = "hits on it do {n}% less damage. Defeat, Stun, interrupt or break the move of whoever’s guarding it to end this",
   before_hit = n * size / 100,
   signs = { "hurt > block" },
 }

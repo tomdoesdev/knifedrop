@@ -153,6 +153,8 @@ func TestContentMistakes(t *testing.T) {
 		{"keeping up nothing real", "\n" + `effect { id = "e", name = "E", text = "?", keeps_up = "luck", how_much = function() return 1 end } aura { id = "w", name = "W", max_stacks = 1, effects = { e = 1 } }`, `there's no aura called "luck"`},
 		{"keeping up something without saying how much", "\n" + `effect { id = "e", name = "E", text = "?", keeps_up = "w" }`, "keeps_up and how_much go together"},
 		{"slots below none", who(`slots = -1, ability = { name = "A", on_use = { recover(1) } }`), `slots should be a whole number`},
+		{"a missing ability", who(`slots=0, ability="missing"`), `no ability called "missing"`},
+		{"an invalid unassigned ability", `ability { id="test", name="Test", charges=100, on_use={recover(1)} }`, "at most 99 charges"},
 		{"a useless ability", who(`slots = 1, ability = { name = "A" }`), `adventurer "x", ability: does nothing`},
 		{"too many charges", who(`slots = 1, ability = { name = "A", charges=100, on_use = { damage(1) } }`), "at most 99 charges"},
 		{"an ability without a name", who(`slots = 1, ability = { on_use = { recover(1) } }`), "ability: needs name"},

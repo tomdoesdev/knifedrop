@@ -1,0 +1,10 @@
+{"note": "Your only Wolf is already out, so you can’t play the card again, even on someone new. Once the Wolf is home and rested, you can."}
+{"setup": {"seed": 1, "draw": ["debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf", "debug_haunt_with_wolf"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_haunt_with_wolf", "debug_haunt_with_wolf"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}, {"id": "debug_tough_ogre", "at": "r2"}], "health": 200, "max_health": 200}}
+{"play": "debug_haunt_with_wolf", "at": "r1"}
+{"play": "debug_haunt_with_wolf", "at": "r2", "fails": "can't use this on that enemy"}
+{"end": true}
+{"play": "debug_haunt_with_wolf", "at": "r2", "fails": "can't use this on that enemy"}
+{"end": true}
+{"play": "debug_haunt_with_wolf", "at": "r2", "fails": "can't use this on that enemy"}
+{"end": true}
+{"play": "debug_haunt_with_wolf", "at": "r2"}

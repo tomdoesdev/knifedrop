@@ -29,11 +29,13 @@
       <button id="browse" role="tab" aria-controls="library"></button>
       <div id="documents" role="presentation"></div>
     </div>
+    <select hidden id="recovery-list" aria-label="Open recovery copy" title="Open a separate recovery copy"></select>
     <div class="anchored" id="all-tabs">
       <button aria-label="Open tabs" aria-controls="tab-menu" aria-haspopup="menu" aria-expanded="false"></button>
       <div id="tab-menu" role="menu" aria-label="Open tabs" hidden></div>
     </div>
   </div>
+  <p id="recovery-copy" class="problem" role="status" hidden></p>
   <p id="old" class="problem" hidden>This app is older than your code. To update it, run mise run cards-app.</p>
   <main id="library" role="tabpanel" aria-label="Browse" hidden>
     <header><h1></h1><div id="types" role="group" aria-label="Browse by type"></div></header>

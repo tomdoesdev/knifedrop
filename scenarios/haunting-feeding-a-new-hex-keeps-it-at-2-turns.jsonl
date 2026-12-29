@@ -1,0 +1,7 @@
+{"note": "Raising a new hex to level 2 makes it stronger, but not longer. It goes off at level 2, then at level 1, and ends."}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_haunt_with_wolf", "debug_feed"], "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 60}]}}
+{"play": "debug_haunt_with_wolf", "at": "r1"}
+{"play": "debug_feed", "at": "r1", "expect": {"enemies": [{"at": "r1", "health": 54, "auras": {"debug_haunt_wolf": 2, "debug_haunt_wolf_new": 1, "bleeding": 1}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 45, "auras": {"debug_haunt_wolf": 1, "bleeding": 2}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 40, "auras": {"bleeding": 2}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 39, "auras": {"bleeding": 1}}]}}

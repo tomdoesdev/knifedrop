@@ -55,17 +55,20 @@ func (a *actor) before(i int) int {
 // hovering draws one that drifts up and down, and a little from side to side. It stays at their back,
 // where nothing covers it, so you can tell what it is at any moment.
 func (a *playfield) hovering(p pen, who *actor, tall float64, each ailment) {
-	const drifts, rises = 4, 5 // how far it goes each way
 	img := p.kit.picture("effects/" + each.Picture)
 	if img == nil {
 		return
 	}
-	way := -who.away() // 1 if they face right
-	at, size := each.spot(), img.Bounds().Size()
+	size := img.Bounds().Size()
 	wide, high := each.Size, each.Size*float64(size.Y)/float64(size.X)
-	turn := a.steps(each.Takes) * 2 * math.Pi
-	x := (drifts*math.Cos(turn) - at.back) * way
-	y := rises*math.Sin(turn*2) - at.up*who.top(tall)
-	p.standing(who, floor, tall, a.now).to(x, y).stretched(way, 1).
+	at := a.hoversAt(who, tall, each) // it stays upright, even if they fall
+	p.to(at[0], at[1]).stretched(-who.away(), 1).
 		faded(each.is*.92).tinted(img, -wide/2, -high/2, wide, high, each.tint)
+}
+
+// hoversAt is where one is on the stage now.
+func (a *playfield) hoversAt(who *actor, tall float64, each ailment) look.Point {
+	const drifts, rises = 4, 5 // how far it goes each way
+	at, turn := each.spot(), a.steps(each.Takes)*2*math.Pi
+	return look.Point{who.x + who.lunge + (at.back-drifts*math.Cos(turn))*who.away(), floor + rises*math.Sin(turn*2) - at.up*who.top(tall)}
 }

@@ -43,7 +43,7 @@ const (
 // untils is all of them, and how to say each one.
 var untils = map[Until]string{
 	untilHit: "until the next hit", untilAttack: "until your next attack", untilDeath: "while the enemy that gave it is alive, and not off balance or Stunned",
-	untilGuard: "until the enemy that gave it is defeated, off balance or Stunned",
+	untilGuard: "until the enemy that gave it is defeated, off balance, Stunned or interrupted",
 	atRest:     "until you rest", atLevelEnd: "until you go down a level", atRunEnd: "for the rest of the run",
 }
 
@@ -98,8 +98,11 @@ const (
 // does, if it isn't known who has it.
 func (s holder) counts(on holder) bool { return s == "" || on == "" || s == on }
 
+func (who Subject) side() holder { return pick(who == You, youHave, theyHave) }
+
 // Effect is one thing an aura can do. The aura says how strongly.
 type Effect struct {
+	debug, consumesOwnStacks bool
 	definitionTags
 	rule *Rule
 	ID   EffectID
@@ -176,6 +179,7 @@ type Aura struct {
 	harms bool     // it's bad for whoever has it, whatever its effects are
 
 	worn    bool // private to each equipped copy
+	Passive bool // owned by another definition, including public adventurer passives
 	private bool // a passive owned by a card, fragment or class, unavailable to other rules
 }
 
@@ -261,22 +265,17 @@ func (a Aura) explained(stacks int, on holder, t Term) string {
 	return text
 }
 
-func (a Aura) adds(s Stat) int {
-	return sumOf(a.parts, func(p part) int { return countIf(p.adds == s, p.strength) })
+func (a Aura) addsFor(s Stat, on holder) int {
+	return sumOf(a.parts, func(p part) int { return countIf(p.only.counts(on) && p.adds == s, p.strength) })
 }
 
-func (a Aura) has(id EffectID) bool {
-	return slices.ContainsFunc(a.parts, func(p part) bool { return p.ID == id })
+func (a Aura) hasFor(id EffectID, on holder) bool {
+	return slices.ContainsFunc(a.parts, func(p part) bool { return p.ID == id && p.only.counts(on) })
 }
 
-// answers is whether it has anything to say about a question.
-func (a Aura) answers(when When) bool {
-	return slices.ContainsFunc(a.parts, func(p part) bool { return p.asks[when] != nil })
-}
-
-// strengthOf is how strong whatever answers a question is.
-func (a Aura) strengthOf(when When) int {
-	p, _ := find(a.parts, func(p part) bool { return p.asks[when] != nil })
+// strengthOf only counts answers that can apply to the intended holder.
+func (a Aura) strengthOf(when When, on holder) int {
+	p, _ := find(a.parts, func(p part) bool { return p.only.counts(on) && p.asks[when] != nil })
 	return p.strength
 }
 
@@ -287,6 +286,9 @@ func (a Aura) Usual() Term { return a.usual }
 func (a Aura) shuffled() []CardID {
 	var all []CardID
 	for _, p := range a.parts {
+		if !p.only.counts(youHave) {
+			continue
+		}
 		for _, d := range p.does[beforeFight] {
 			all = append(all, d.shuffled()...)
 		}

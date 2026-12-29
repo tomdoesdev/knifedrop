@@ -167,6 +167,8 @@ Put these in an `effect`, at one of [its moments](#when-things-happen).
 
 To limit where a card can be aimed at all, add `only_ranks = { 1, 2 }`, and say `{only_ranks}` in its description.
 
+If a card only works on some enemies, add `can_target = function(game, target) … end`, and return `true` or `false`. You can’t aim the card at an enemy that it returns `false` for. Say who it works on in the description.
+
 ### On an enemy's move
 
 An attack's own damage goes in `damage = 5`. These are for what comes with it.
@@ -357,13 +359,16 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 
 `size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, `on_swing`, `on_guarded`, `on_wait`, `on_enemy_move`, `on_health_loss` and `on_enemy_loss`. [Moments](../../docs/content.md#moments) says what it is for each.
 
+`consumes_own_stacks = true` restricts a script like Bleeding to its own single-effect aura at strength one. Other attachments would spend the wrong stacks.
 `once_a_turn = true` makes it happen only the first time each turn. `only_if` is a script that says whether it happens at all.
 
 `lights_up` is a script that says whether a card stands out in your hand. Use it in an effect that a card has in `while_used`, when the card asks for something you might not have. It’s asked before you play the card, so it can’t look at a target. It never changes what the card does.
 
 ### Stop something
 
-A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_fade`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains the list requirement.
+A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_guard`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_fade`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains the list requirement.
+
+`before_guard` stops an enemy from guarding or taunting. It loses any guard it’s holding, but it keeps its turn. `before_act` stops its whole turn, so that ends a guard too.
 
 ### Change a number
 
@@ -386,6 +391,8 @@ before_repeat = 1                   -- repeat the attack once
 | Dodging | `before_dodge`, `before_dodge_cost`, `before_dodge_room` |
 | The rest | `before_heal`, `before_absorb`, `before_shift` |
 
+`before_cost` says how much less a card costs. A number below 0 makes it cost more.
+
 `before_hit_behind` is only asked of an enemy that can act. One that's off balance or Stunned can't protect anyone.
 
 `before_applied` is one too, but it returns `true` or `false`: can they be given this? [Questions](../../sim/moments.go) explains them all.
@@ -407,14 +414,18 @@ before_repeat = 1                   -- repeat the attack once
 |---|---|
 | `game:damage(target, n)`, `game:sweep(target, n)` | Damage. A type can come last, such as `"fire"` |
 | `game:push(target)`, `game:drag(target)`, `game:delay(target)` | The same as in a list |
-| `game:apply(who, "burning", n)` | Gives a condition. **It can't say how long,** so use a list for that |
+| `game:apply(who, "burning", n)`, `game:apply(who, "weaken", n, 2)` | Gives a condition. The last number is how many turns it lasts. Without one, it lasts as long as that condition usually does |
+| `game:spend_all(who, "wolf")` | Removes every grant, even above the stack cap. Returns the usable stack count. |
 | `game:spend(who, "bleeding", n)` | Uses up stacks, and returns how many there were |
 | `game:call_back(who, "gripped")` | Ends an aura early, runs its `on_called_back`, and returns how many stacks there were |
+| `game:go_off(who, "bitten")` | Makes it do what it does each turn, now. If it loses a stack each turn, it loses one now too. Returns how many stacks there were |
+| `game:as_if_called_back(who, "gripped")` | Runs its `on_called_back` without ending it, and returns how many stacks there are |
 | `game:cure(who, "burning")` | Ends every aura with that effect |
 | `game:mend(who, n)` | Heals anyone |
 | `game:hurt(who, n)` | Damage that isn't a hit. Only in an effect or an aura |
 | `game:gain_block(n)` | Block. It isn't called `block`, because `game.block` is how much you have |
 | `game:heal(n)`, `game:recover(n)`, `game:tire(n)`, `game:draw(n)` | The same as in a list |
+| `game:tire_for_turn(n)` | Uses up to `n` exertion until the next turn starts. Only the part still used comes back, before other turn effects. [Tired arrival](board/arriving.lua) uses `lasts = 1` to end the status at the same time. |
 | `game:add_card("daze")` | Puts a bad card in your discard pile |
 | `game:summon("skeleton")` | Someone new joins. It returns `false` if there's no room. Only for an enemy's move |
 
@@ -446,12 +457,13 @@ Every script can use these.
 | Write | What it is |
 |---|---|
 | `me.health`, `me.max_health`, `me.in_front`, `me.last` | Only when `me` is an enemy. `last` is the name of its last step |
+| `aura.aimed_card` | On death, the card aimed at the dying enemy, or an empty string. A lethal Call Back returns spirits immediately. Ordinary kills return them later. |
 | `aura.amount`, `aura.stacks`, `aura.size` | The strength for every stack, how many stacks, and how big the moment was |
 | `aura.target`, `aura.behind` | The enemy it’s about, and the rank behind them. Use either as a target. Each can be `nil`, such as when they’ve just died, so check first |
 | `aura.in_front`, `aura.moved` | Whether the enemy is in the front two ranks, and whether they moved this turn |
 | `aura.from`, `aura.why` | Who's giving it, for `before_applied`, and why it's ending, when it's being removed |
 | `aura.health`, `aura.max_health`, `aura.slow` | About an attack, for `before_attack` |
-| `aura.is_attack` | Whether the card is an attack, for `before_cost` |
+| `aura.is_attack` | Whether the card is an attack, for `before_cost`. That can also use `aura.target`, so a card can cost more or less depending on who you aim it at |
 | `aura.item` | Which item you used, for `on_item` |
 
 You can call it anything. The files often use `hit`, `attack`, or `card`.
