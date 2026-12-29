@@ -45,6 +45,13 @@ Run `mise run fields` to list the top-level Lua fields and types the game checks
 
 Use a placeholder for both the value and the unit. For example, `Deal {damage}.` shows the damage the attack would deal. If the card gives a bonus in certain ranks, use `critical` for the extra line or `{range}` in the main sentence.
 
+If a card gives out an aura, let its words read the numbers from that aura. Then you only change each number in one place.
+
+* `{gripped.mauled}` is how strong the effect `mauled` is in the aura `gripped`, for 1 stack.
+* `{bitten.lasts}` is how many turns the aura `bitten` lasts.
+
+This works in a card’s `description` and `critical`, and in an effect’s `text` and `signs`. The number is the one in the Lua file, so it doesn’t change during a fight. If the aura doesn’t have that effect, the game won’t load, and Studio won’t save. [How it works](../sim/strength_words.go) · [Tests](../sim/strength_words_test.go) · [Example hexes](../assets/content/classes/shaman/hexes.lua)
+
 If a card can only be aimed at certain ranks, give the first and last, such as `only_ranks = { 1, 2 }`. Its description has to say `{only_ranks}`. The card builder keeps this field, but you can only change it in the card’s file.
 
 [Example cards](../assets/content/classes/pugilist/cards.lua) · [How the game fills in values](../sim/descriptions.go) · [Preview tests](../sim/descriptions_test.go) · [Writing for players](writing.md)
@@ -99,6 +106,8 @@ Under **Browse → Auras**, search by aura name or ID and open its entry to edit
 Choose **Action list** to combine triggers. For a trigger such as **Calculate attack damage**, choose **Amount based on** to enter a fixed amount or scale it by strength, attacks or exertion. Interceptions include a required `stop()` action. Add any actions that should run when the effect stops something. **Play negative cards as** lets a negative card borrow an ordinary card’s action while the effect is active.
 
 The choices under **Add action** depend on the trigger. **Leech health** needs an event amount, **Revive on death** needs a death and **Shuffle in negative cards** happens before the opening shuffle. An action on a health loss can check the damage type. The same check on a turn start would have no damage to inspect.
+
+The builder only lists definitions that are written out in full. It can’t see an aura or effect that a helper function makes, or change a number that comes from a variable. Type the numbers into the aura’s `effects` instead. [Example hexes](../assets/content/classes/shaman/hexes.lua).
 
 The builder leaves custom scripts and hand-written signs in Lua. Review the wording and signs when changing the amount or action.
 
@@ -212,6 +221,8 @@ The game works out symbols from deeds when it can. Otherwise supply `signs`, one
 A hook runs when an event happens. Check the [list of moments](../sim/moments.go) for the event and what its amount means. If no hook fits, add one that other content can use. Keep rules for a single item in Lua.
 
 `on_swing` runs when an enemy’s attack is over, even if it missed or you blocked it all. `on_hurting` only runs if some of it got through.
+
+`on_called_back` runs when a script ends an aura early with `game:call_back`. It has already gone by then, but its strength still counts. [Example] A [hex](shaman.md#hexes-direction) does something different if you call its spirits back.
 
 [Example] `on_dodge` runs when a Blinded enemy misses. [Dodging with exertion](../sim/dodging.go) can prevent damage without triggering that hook.
 

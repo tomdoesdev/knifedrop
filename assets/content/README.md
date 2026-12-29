@@ -328,7 +328,7 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 
 | For | Moments |
 |---|---|
-| Whoever has it | `on_applied`, `on_turn`, `on_time_up`, `on_giver_died`, `before_removed`, `after_removed` |
+| Whoever has it | `on_applied`, `on_turn`, `on_time_up`, `on_giver_died`, `on_called_back`, `before_removed`, `after_removed` |
 | You, around the fight | `before_fight`, `on_fight_start`, `on_fight_end` |
 | You, attacking | `on_attack`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_push`, `on_moved`, `on_collide`, `on_strike` |
 | You, being attacked | `on_hurt`, `on_unhurt`, `on_guarded`, `on_dodge`, `on_blind`, `on_blind_early`, `on_landing` |
@@ -392,6 +392,7 @@ before_repeat = 1                   -- repeat the attack once
 | `game:push(target)`, `game:drag(target)`, `game:delay(target)` | The same as in a list |
 | `game:apply(who, "burning", n)` | Gives a condition. **It can't say how long,** so use a list for that |
 | `game:spend(who, "bleeding", n)` | Uses up stacks, and returns how many there were |
+| `game:call_back(who, "gripped")` | Ends an aura early, runs its `on_called_back`, and returns how many stacks there were |
 | `game:cure(who, "burning")` | Ends every aura with that effect |
 | `game:mend(who, n)` | Heals anyone |
 | `game:hurt(who, n)` | Damage that isn't a hit. Only in an effect or an aura |

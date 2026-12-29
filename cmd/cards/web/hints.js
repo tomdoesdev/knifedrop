@@ -6,6 +6,7 @@ export const triggers = {
   after_removed: "After the status ends and its stacks stop counting.",
   on_time_up: "Only when the status runs out of turns.",
   on_giver_died: "When the enemy maintaining the status dies.",
+  on_called_back: "When something calls the status back early. Running out or being cured doesn’t count.",
   on_miss: "When this enemy misses an attack.",
   on_swing: "When this enemy’s attack is over, even if it missed or was blocked.",
   on_death: "When the enemy holding this status dies.",

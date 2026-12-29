@@ -366,7 +366,13 @@ func (in *interpreter) readAll() error {
 		return err
 	}
 	in.hideGrantDescriptions(groups["aura"])
-	return in.readEach(slices.Concat(groups["aura"], groups["the rest"], groups["item"]), taken)
+	if err := in.readEach(groups["aura"], taken); err != nil {
+		return err
+	}
+	if err := in.fillEffects(); err != nil {
+		return err
+	}
+	return in.readEach(slices.Concat(groups["the rest"], groups["item"]), taken)
 }
 
 // readEach reads some definitions, and remembers which IDs are taken. It's a call from Lua,

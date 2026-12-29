@@ -100,6 +100,7 @@ var actions = withQuestions(map[string]lua.LGFunction{
 	"spend": auraAmount(func(L *lua.LState, f *Fight, who Subject, id AuraID) int {
 		return f.spend(who, id, optionalAmount(L, 4, 1), true)
 	}),
+	"call_back": auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.callBack(who, id) }),
 
 	"gain_block": numberAction("game", (*Fight).gainBlock),
 	"heal":       numberAction("game", (*Fight).heal),

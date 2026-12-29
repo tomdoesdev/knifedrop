@@ -25,7 +25,7 @@ const triggerGroups = {
   "Attacks": ["on_attack", "on_blow", "on_hit", "on_kill", "on_break", "on_push", "on_moved", "on_collide", "on_strike", "on_act"],
   "Health and defence": ["on_health_loss", "on_enemy_loss", "on_hurt", "on_unhurt", "on_guarded", "on_dodge", "on_blind", "on_blind_early"],
   "Enemy moves": ["on_landing", "on_enemy_move","on_hurting","on_miss","on_swing","on_death"],
-  "Status lifecycle": ["on_applied","before_removed","on_time_up","after_removed","on_giver_died"],
+  "Status lifecycle": ["on_applied","before_removed","on_time_up","after_removed","on_giver_died","on_called_back"],
 };
 const valueGroups = {
   "Effect": ["strength", "one", "size"],

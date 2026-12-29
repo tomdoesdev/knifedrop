@@ -197,7 +197,7 @@ func untilNames() string {
 // checkOutlasts is for an aura that's still there after the fight.
 func checkOutlasts(d *definition, a Aura) {
 	d.reject(a.usual.Turns > 0, "%q means it outlasts the fight, so it can't also use lasts", a.usual.Until)
-	for _, when := range []When{beforeRemoved, onTimeUp, afterRemoved, onGiverDied} {
+	for _, when := range []When{beforeRemoved, onTimeUp, afterRemoved, onGiverDied, onCalledBack} {
 		d.reject(a.listens(when), "can end outside a fight, where nothing can react, so it can't use %s", when)
 	}
 }

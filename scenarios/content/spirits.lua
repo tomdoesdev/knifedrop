@@ -233,6 +233,10 @@ linked("debug_link_hawk", "Hawk Link", "debug_hawk", "alacrity", "you have Alacr
 -- For each spirit: how much Bears weaken an attack and hurt, and how much Wolves bite. Then how many times they bite.
 local grip, bite, bites = 8, 5, 2
 
+-- And what a hex does if you call it back early, for each spirit that's still there: how much Bears make it bleed,
+-- how much Wolves bite, and how many turns Hawks pin it for.
+local bleed, snap, pin = 3, 4, 1
+
 -- If a hexed enemy dies first, you get the spirits back, but only as your next turn starts. Otherwise the card
 -- that defeated them could spend the spirits as they arrive, for nothing.
 local function coming_back(spirit, name, many)
@@ -250,7 +254,7 @@ coming_back("debug_wolf", "Wolf", "Wolves")
 coming_back("debug_hawk", "Hawk", "Hawks")
 
 -- An enemy can have a hex of every kind at once.
-local function hex(id, name, spirit, lasts, does)
+local function hex(id, name, spirit, lasts, does, called, n, text, signs)
   local back = spirit .. "_back"
   effect {
     id = id .. "_home", name = name .. " Returns", bad = true, signs = { "death > held" },
@@ -258,6 +262,11 @@ local function hex(id, name, spirit, lasts, does)
     on_death = function(game, me, aura) game:apply(game.you, back, aura.stacks) end,
   }
   does[id .. "_home"] = true
+  effect {
+    id = id .. "_called", name = name .. " Called Back", bad = true, signs = signs,
+    text = "if you call it back, " .. text, on_called_back = called,
+  }
+  does[id .. "_called"] = n
   aura { id = id, name = name, max_stacks = most * 2, lasts = lasts, effects = does }
 end
 
@@ -266,13 +275,15 @@ effect {
   id = "debug_mauled", name = "Mauled", bad = true, text = "it takes {n} damage after its next attack",
   on_swing = { hurt(n), cure("debug_mauled") },
 }
-hex("debug_gripped", "Bear’s Grip", "debug_bear", nil, { debug_squeezed = grip, debug_mauled = grip })
+hex("debug_gripped", "Bear’s Grip", "debug_bear", nil, { debug_squeezed = grip, debug_mauled = grip },
+  { apply("bleeding", n) }, bleed, "it gets Bleeding {n}")
 
 effect {
   id = "debug_bites", name = "Bites", bad = true, text = "it takes {n} damage as each of your turns starts",
   on_turn = { hurt(n) },
 }
-hex("debug_bitten", "Wolf at the Door", "debug_wolf", bites, { debug_bites = bite })
+hex("debug_bitten", "Wolf at the Door", "debug_wolf", bites, { debug_bites = bite },
+  { hurt(n) }, snap, "it takes {n} damage")
 
 effect {
   id = "debug_overshadowed", name = "Overshadowed", bad = true, signs = { "miss" },
@@ -280,7 +291,9 @@ effect {
   only_if = function(game, me, attack) return not attack.in_front end,
   before_hurting = { stop(), use_up() },
 }
-hex("debug_shadowed", "Hawk’s Shadow", "debug_hawk", nil, { debug_overshadowed = true })
+hex("debug_shadowed", "Hawk’s Shadow", "debug_hawk", nil, { debug_overshadowed = true },
+  function(game, me, aura) for _ = 1, aura.amount do game:apply(me, "immobilized") end end,
+  pin, "it gets Immobilized {n}", { "held > n no step" })
 
 -- What a hex card does, if you have any of its spirits.
 local function haunts(id, name, spirit, aura, text, sign)
@@ -299,7 +312,7 @@ haunts("debug_gripping", "Gripping", "debug_bear", "debug_gripped",
   "spend every Bear: for each, its next attack does " .. grip .. " less damage and it takes " .. grip, "held > -" .. grip .. " damage " .. grip .. " hurt")
 card {
   id = "debug_bears_grip", name = "Bear’s Grip", cost = 2,
-  description = "Apply Weaken {weaken}. Spend every Bear. For each, its next attack deals 8 less and it takes 8.",
+  description = "Apply Weaken {weaken}. Spend Bears: its next attack deals 8 less and it takes 8, each. Call back: Bleeding 3 each.",
   on_use = { apply("weaken", 2) }, while_used = { effects = { debug_gripping = true } },
 }
 
@@ -307,7 +320,7 @@ haunts("debug_stalking", "Stalking", "debug_wolf", "debug_bitten",
   "spend every Wolf: for each, it takes " .. bite .. " as each of your next " .. bites .. " turns starts", "held > each_turn " .. bite .. " hurt")
 card {
   id = "debug_wolf_at_the_door", name = "Wolf at the Door", cost = 2,
-  description = "Apply Bleeding {bleeding}. Spend every Wolf. It takes 5 for each, as your next 2 turns start.",
+  description = "Apply Bleeding {bleeding}. Spend Wolves: it takes 5 each as your next 2 turns start. Call back: it takes 4 each.",
   on_use = { apply("bleeding", 2) }, while_used = { effects = { debug_stalking = true } },
 }
 
@@ -315,37 +328,34 @@ haunts("debug_shadowing", "Shadowing", "debug_hawk", "debug_shadowed",
   "spend every Hawk: for each, one of its attacks from ranks 3 to 6 misses", "held > miss")
 card {
   id = "debug_hawks_shadow", name = "Hawk’s Shadow", cost = 2,
-  description = "Apply Vulnerability {vulnerability}. Spend every Hawk. For each, one attack from ranks 3 to 6 misses.",
+  description = "Apply Vulnerability {vulnerability}. Spend Hawks: 1 attack each from rank 3+ misses. Call back: Immobilized 1 each.",
   on_use = { apply("vulnerability", 2, "hit") }, while_used = { effects = { debug_shadowing = true } },
 }
 
--- A way to get your link back, or out of a hex that isn't going to go off. The spirits come back at once, so you
--- can use them again this turn.
+-- A way to get your link back, or out of a hex that isn't going to go off. Each hex does its second part, and the
+-- spirits come back at once, so you can use them again this turn.
 local function call_back(game, target, hexed, spirit)
-  local count = game:stacks(target, hexed)
-  if count > 0 then
-    game:spend(target, hexed, count)
-    game:apply(game.you, spirit, count)
-  end
+  local count = game:call_back(target, hexed)
+  if count > 0 then game:apply(game.you, spirit, count) end
 end
 
 effect {
   id = "debug_calling_back", name = "Calling Back", signs = { "later > held" },
-  text = "every spirit haunting it comes back to you",
+  text = "every spirit haunting it comes back to you, and each hex does its call back part",
   lights_up = function(game)
     return game:enemy_stacks("debug_gripped") + game:enemy_stacks("debug_bitten") + game:enemy_stacks("debug_shadowed") > 0
   end,
   on_attack = function(game, me, attack)
     if attack.target then
       call_back(game, attack.target, "debug_gripped", "debug_bear")
-      call_back(game, attack.target, "debug_bitten", "debug_wolf")
       call_back(game, attack.target, "debug_shadowed", "debug_hawk")
+      call_back(game, attack.target, "debug_bitten", "debug_wolf") -- last, because it can defeat them
     end
   end,
 }
 card {
   id = "debug_call_back", name = "Call Back", cost = 1,
-  description = "Deal {damage}. Every spirit haunting it comes back to you.",
+  description = "Deal {damage}. Every spirit haunting it comes back to you, and does its call back part.",
   on_use = { damage(3) }, while_used = { effects = { debug_calling_back = true } },
 }
 

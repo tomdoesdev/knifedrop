@@ -101,7 +101,21 @@ Each of these could be a [fragment](classes.md#memory-fragments-decided) instead
 
 **If a hexed enemy dies first, its spirits come back as your next turn starts.** They don’t come back at once, or the card that defeated the enemy could spend them for nothing.
 
-**Call Back is a way out [Direction].** It ends every hex on one enemy, and returns the spirits at once. Say you put Hawk’s Shadow on an Archer, and then it’s pulled into rank 1. The hex can’t go off there, so call your Hawks back and send them somewhere better.
+**Every hex has 2 parts [Direction].** One is what it does while it haunts an enemy. The other is what it does if you call it back early. The second part is stronger for each spirit that’s still on the enemy.
+
+[Example] This is what the first 3 do. Each is worth less than leaving the hex alone, because you get the spirits back.
+
+| Hex | If you leave it | If you call it back | Good for |
+|---|---|---|---|
+| Bear’s Grip | Its next attack deals 8 less, and it takes 8 | [Bleeding 3](../scenarios/call-back-bears-make-it-bleed.jsonl) | Wearing down someone with a lot of health |
+| Wolf at the Door | It takes 5 as each of your next 2 turns starts | [It takes 4](../scenarios/call-back-wolves-bite.jsonl) | Finishing someone now |
+| Hawk’s Shadow | 1 attack from rank 3 or further back misses | [Immobilized for 1 turn](../scenarios/call-back-hawks-pin-it.jsonl) | Holding an Archer at the front, where it can’t shoot |
+
+All of these are for each spirit. A hex that goes off by itself [doesn’t do its second part](../scenarios/call-back-is-not-the-hex-ending.jsonl).
+
+**So there are 2 ways to use a hex.** Leave it for the bigger effect, and go without your spirits. Or [hex and call back in the same turn](../scenarios/call-back-hex-then-call.jsonl), for a smaller effect that keeps them. The quick way takes 2 cards and 3 exertion.
+
+**Call Back does this [Direction].** It ends every hex on one enemy, and returns the spirits at once. Say you put Hawk’s Shadow on an Archer, and then it’s pulled into rank 1. The hex can’t go off there, so call your Hawks back. They pin the Archer in place, and you can send them somewhere better.
 
 **It’s also how you get your [link](#spirit-link-direction) back.** Bring your Bears home just before a big hit, and they guard you again. You give up the rest of the hex to do it.
 
@@ -131,6 +145,8 @@ Each of these could be a [fragment](classes.md#memory-fragments-decided) instead
 | The Chase | Every Wolf and Hawk | Wolves bite. Hawks draw cards when it dies. | When it dies, the hex jumps to the next enemy. |
 | Blood Price | Every Bear and Wolf | Bears give you block when it attacks. Wolves bite. | It takes as much damage as you block. |
 | The Wild Court | Every spirit | Bears block, Wolves bite and Hawks make it miss. | All of it happens on its next attack. |
+
+**Give each new hex its own second part.** It should belong to the hex, and not only to the kind of spirit. Two Bear hexes can then do different things when you call them back.
 
 **Build a set with different triggers.** If every hex waits for an attack, they all ask the same question. Some should go off when you hit an enemy, when it dies, when it moves, or when time passes.
 
@@ -185,7 +201,7 @@ This is why there’s no wildcard spirit any more. It only filled gaps, and now 
 
 | Card | Cost | What it does |
 |---|---|---|
-| Call Back | 1 | Deal 3. Every spirit haunting it comes back to you. |
+| Call Back | 1 | Deal 3. Every spirit haunting it comes back to you, and does its call back part. |
 
 **Cards that spend more than one kind**
 
@@ -256,6 +272,7 @@ The [rough versions](#try-it) use all of these, except where it says no.
 | Showing that a later attack will miss | Only on the turn it lands. Blinded already works like this. |
 | A hex of every kind on one enemy | [Yes](../scenarios/hex-every-kind-at-once.jsonl). |
 | Calling spirits back from an enemy | [Yes](../scenarios/hex-calling-spirits-back.jsonl). |
+| A second part for each hex, if you call it back | [Yes](../scenarios/call-back-every-hex-at-once.jsonl). It uses `on_called_back`, which [any aura can use](content.md#moments). |
 | Getting your spirits back when a hexed enemy dies | Yes, [next turn](../scenarios/hex-comes-back-if-they-die.jsonl). |
 | The hexes with a bonus or a mix | Not checked. Hitting another enemy instead probably needs a new rule. |
 | A spirit floating over a hexed enemy | Yes. It’s always a kind of purple, so you can tell it from the ones at your back. |
@@ -351,6 +368,7 @@ After you play, ask:
 - Was it hard to choose who to hex?
 - Did you ever put every hex on one enemy, and did it feel strong enough?
 - When did you want to call spirits back?
+- Did you ever leave a hex alone, or was calling it back at once always better?
 - Did you ever call a spirit you had no use for?
 - Did sending your spirits away feel risky?
 - Did you ever call spirits back to be safe, and not because the hex was useless?

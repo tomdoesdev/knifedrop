@@ -23,6 +23,7 @@ const (
 	onTimeUp      When = "on_time_up"     // the same, but only because it's run out of turns
 	afterRemoved  When = "after_removed"  // it's gone
 	onGiverDied   When = "on_giver_died"  // the same, but only because whoever was keeping it up has died
+	onCalledBack  When = "on_called_back" // the same, but only because something called it back early
 
 	// These are for an enemy that has it.
 	onHurting When = "on_hurting" // it's just got an attack past your block
@@ -120,7 +121,7 @@ type momentKind struct {
 var moments = []momentKind{
 	{when: onAbility, nobody: true}, {when: onItem, nobody: true}, {when: onEnemyMove, size: "damage through"},
 	{when: onHealthLoss, nobody: true, size: "health lost"}, {when: onEnemyLoss, size: "enemy health lost"},
-	{when: onApplied}, {when: onTurn}, {when: beforeRemoved}, {when: onTimeUp}, {when: afterRemoved}, {when: onGiverDied},
+	{when: onApplied}, {when: onTurn}, {when: beforeRemoved}, {when: onTimeUp}, {when: afterRemoved}, {when: onGiverDied}, {when: onCalledBack},
 	{when: onHurting, size: "how much got through"},
 	{when: onMiss}, {when: onSwing, size: "how much got through"}, {when: onDeath},
 	{when: onFightStart, nobody: true},

@@ -339,6 +339,13 @@ func (f *Fight) spendAll(mine func(grant) bool, aloud bool) {
 	f.endAuras(usedUp, aloud, func(g grant) bool { return mine(g) && g.left == expired })
 }
 
+// callBack ends an aura early, and lets it do something because of that. It returns how many stacks there were.
+func (f *Fight) callBack(who Subject, id AuraID) int {
+	n := f.Stacks(who, id)
+	f.endAuras(calledBack, true, heldAura{who, id}.keptBy)
+	return n
+}
+
 // firstToEnd is which of the matching grants would run out first, or -1. Any that
 // time doesn't end come last.
 func (f *Fight) firstToEnd(mine func(grant) bool) int {
@@ -405,8 +412,11 @@ func (f *Fight) aboutToGo(h heldAura, m moment) {
 
 func (f *Fight) hasGone(h heldAura, m moment) {
 	f.react(h.who, h.id, afterRemoved, m)
-	if m.why == giverDied {
+	switch m.why {
+	case giverDied:
 		f.react(h.who, h.id, onGiverDied, m)
+	case calledBack:
+		f.react(h.who, h.id, onCalledBack, m)
 	}
 }
 

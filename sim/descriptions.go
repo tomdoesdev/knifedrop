@@ -49,6 +49,8 @@ func (in *interpreter) readDescription(d *definition, c *CardKind) {
 func (in *interpreter) caption(d *definition, field string, c *CardKind) Description {
 	text := strings.TrimSpace(d.text(field))
 	d.reject(text == "", "%s cannot be empty", field)
+	text, err := in.withStrengths(text)
+	d.reject(err != nil, "%s: %v", field, err)
 	values := in.quantities(c)
 	var words Description
 	for text != "" {

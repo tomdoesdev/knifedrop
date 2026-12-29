@@ -150,6 +150,7 @@ const (
 	ranOut       ending = "time"
 	usedUp       ending = "spent"
 	cured        ending = "cured"
+	calledBack   ending = "called_back"
 	died         ending = "death" // whoever had it
 	giverDied    ending = "giver_died"
 	giverStopped ending = "giver_stopped" // they were guarding them, and something stopped it

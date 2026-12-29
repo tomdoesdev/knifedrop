@@ -333,7 +333,7 @@ func (s signing) when(moment Signs, all []Deed) []Signs {
 // someone has the aura, or are too rare to have a sign.
 var momentSigns = map[When]Signs{
 	onApplied: means(SignStarting), onTurn: means(SignEachTurn), onTimeUp: means(SignLater),
-	onDeath: means(SignDying), onHurting: means(SignThrough), onMiss: means(SignMissing), onSwing: means(SignLater), onLand: nil,
+	onDeath: means(SignDying), onHurting: means(SignThrough), onMiss: means(SignMissing), onSwing: means(SignLater), onCalledBack: means(SignHoldingOn), onLand: nil,
 	onFightStart: means(SignStarting), onAttack: means(SignAttackCard), onBlow: means(SignDamaging), onBreak: means(SignBreaking),
 	onBlind: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),
 	onGuarded: means(SignBlocking), onMoved: means(SignStepping),
@@ -483,10 +483,13 @@ func asNumber(word string, n int) (int, bool) {
 	return sign * at, err == nil
 }
 
-// signsIn reads signs that were typed in.
+// signsIn reads signs that were typed in. An effect's can read a number from an aura, which fillEffects does later.
 func (d *definition) signsIn(field string) ownSigns {
 	own := ownSigns(d.list(field))
 	for _, text := range own {
+		if d.kind == "effect" {
+			text = strengthWord.ReplaceAllString(text, "1")
+		}
 		if _, err := readSigns(text, 1); err != nil {
 			d.fail("%s: %v", field, err)
 		}
