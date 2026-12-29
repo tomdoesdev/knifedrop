@@ -61,7 +61,7 @@ func (c Class) Signs(cat *Catalog) []Signs {
 func (in *interpreter) readClass(d *definition) Class {
 	d.need("text")
 	c := Class{ID: ClassID(d.id), Name: d.text("name"), Text: d.text("text"), Deck: ids[CardID](d.list("deck")), debug: d.debug}
-	for _, always := range d.tables("always", "always") {
+	if always := d.record("always"); always != nil {
 		a := in.passive(d, always, c.Name)
 		always.finish()
 		d.reject(a.parts == nil, "always does nothing")

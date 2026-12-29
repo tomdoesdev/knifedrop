@@ -32,7 +32,7 @@ func shelfOf(t *testing.T, b *builder, space string) *effectShelf {
 
 func experiment(s *effectShelf) workshopRequest {
 	return workshopRequest{Workspace: "debug", Revision: s.Revision,
-		Draft: effectDraft{ID: "debug_extra", Name: "Test reaction", Text: "gain block", Rule: sim.Rule{When: "on_play", Value: "one", Do: "block", Times: 2, Divide: 1, Cap: 10}},
+		Draft: effectDraft{ID: "debug_extra", Name: "Test reaction", Text: "gain block", Rule: sim.Rule{When: "on_play", Do: "block", Formula: sim.Formula{Value: "one", Times: 2, Divide: 1, Cap: 10}}},
 		Trial: trialSetup{Health: 50, Enemy: "debug_target", TargetHealth: 100, Hand: []sim.CardID{"debug_tap", "debug_tap", "debug_tap", "debug_volley", "debug_pause"}},
 	}
 }
@@ -115,7 +115,7 @@ func TestWorkshopSnapshots(t *testing.T) {
 	r := experiment(shelfOf(t, b, "debug"))
 	for key, want := range map[string]int{"spent": 6, "exertion": 4} {
 		r.Trial.Steps = nil
-		r.Draft.Rule = sim.Rule{When: "on_wait", Do: "gain", Aura: "protection", Turns: 1, Value: key, Times: 1, Divide: 1, Cap: 10, Delay: "next", Conditions: []sim.RuleCondition{{Value: "round", Op: "=", Number: 1}}}
+		r.Draft.Rule = sim.Rule{When: "on_wait", Do: "gain", Aura: "protection", Turns: 1, Formula: sim.Formula{Value: key, Times: 1, Divide: 1, Cap: 10}, Delay: "next", Conditions: []sim.RuleCondition{{Value: "round", Op: "=", Number: 1}}}
 		for _, name := range []string{"Test tap", "Test tap", "Test tap", "Test pause", "End turn"} {
 			v := trialOf(t, b, r).Trial
 			r.Trial.Steps = append(r.Trial.Steps, v.Options[optionIndex(t, v, name)].Key)
@@ -225,7 +225,7 @@ func TestTrialHealthAndAbility(t *testing.T) {
 	b := workshopCopy(t)
 	r := experiment(shelfOf(t, b, "debug"))
 	r.Attach = attachment{"adventurer", "debug_tester", 1}
-	r.Draft.Rule = sim.Rule{When: "on_ability", Do: "block", Value: "front_loss", Times: 1, Divide: 1, Cap: 99}
+	r.Draft.Rule = sim.Rule{When: "on_ability", Do: "block", Formula: sim.Formula{Value: "front_loss", Times: 1, Divide: 1, Cap: 99}}
 	initial := trialOf(t, b, r).Trial
 	r.Trial.Steps = []string{initial.Options[optionIndex(t, initial, "Test tap")].Key}
 	next := trialOf(t, b, r).Trial
@@ -241,9 +241,9 @@ func TestTrialOpeningAndThreshold(t *testing.T) {
 	b := workshopCopy(t)
 	r := experiment(shelfOf(t, b, "debug"))
 	r.Trial.Exertion = 3
-	r.Draft.Rule = sim.Rule{When: "on_fight_start", Do: "block", Value: "opening", Times: 1, Divide: 1, Cap: 10}
+	r.Draft.Rule = sim.Rule{When: "on_fight_start", Do: "block", Formula: sim.Formula{Value: "opening", Times: 1, Divide: 1, Cap: 10}}
 	checkTrialBlock(t, trialOf(t, b, r).Trial, 3)
-	r.Draft.Rule = sim.Rule{When: "on_health_loss", Do: "block", Value: "lost", Times: 1, Divide: 1, Cap: 10, Delay: "next", Conditions: []sim.RuleCondition{{Value: "health_before", Op: ">", Number: 45}, {Value: "health_after", Op: "<=", Number: 45}}}
+	r.Draft.Rule = sim.Rule{When: "on_health_loss", Do: "block", Formula: sim.Formula{Value: "lost", Times: 1, Divide: 1, Cap: 10}, Delay: "next", Conditions: []sim.RuleCondition{{Value: "health_before", Op: ">", Number: 45}, {Value: "health_after", Op: "<=", Number: 45}}}
 	initial := trialOf(t, b, r).Trial
 	r.Trial.Steps = []string{initial.Options[optionIndex(t, initial, "End turn")].Key}
 	next := trialOf(t, b, r).Trial
@@ -277,7 +277,7 @@ func TestReusableStatus(t *testing.T) {
 	}
 	grant := experiment(shelf)
 	grant.Draft.ID = "debug_grant"
-	grant.Draft.Rule = sim.Rule{When: "on_ability", Value: "one", Times: 5, Divide: 1, Cap: 5, Do: "gain", Aura: "debug_extra"}
+	grant.Draft.Rule = sim.Rule{When: "on_ability", Formula: sim.Formula{Value: "one", Times: 5, Divide: 1, Cap: 5}, Do: "gain", Aura: "debug_extra"}
 	v = trialOf(t, b, grant).Trial
 	grant.Trial.Steps = []string{v.Options[optionIndex(t, v, "Use ability")].Key}
 	v = trialOf(t, b, grant).Trial
@@ -294,7 +294,7 @@ func TestTrialPriceAndPayment(t *testing.T) {
 	r.Attach = attachment{"card", "debug_tap", 1}
 	for action, want := range map[string]int{"surcharge": 6, "discount": 0} {
 		r.Trial.Steps = nil
-		r.Draft.Rule = sim.Rule{When: "before_cost", Do: action, Value: "hand", Times: 1, Divide: 1, Cap: 10}
+		r.Draft.Rule = sim.Rule{When: "before_cost", Do: action, Formula: sim.Formula{Value: "hand", Times: 1, Divide: 1, Cap: 10}}
 		v := trialOf(t, b, r).Trial
 		tap := v.Options[optionIndex(t, v, "Test tap")]
 		r.Trial.Steps = []string{tap.Key}
@@ -309,11 +309,36 @@ func TestRuleSourceIsData(t *testing.T) {
 	for text, want := range map[string]bool{
 		`{add=-2,conditions={{number=1}},any=true}`: true,
 		`{add=calculate(),cap=1}`:                   false,
+		`{check={value="one",value="block"}}`:       false,
 		`{times=multiplier}`:                        false,
 	} {
 		node, err := expression(text)
 		if err != nil || dataOnly(node) != want {
 			t.Errorf("%s: %v", text, err)
 		}
+	}
+}
+
+// A single call using the registered strength argument has the same form
+// with either Lua quote style. Preserve every other timing or expression.
+func TestStructuralHooks(t *testing.T) {
+	for _, body := range []string{`{ gain('debug_mark',n,2); }`, `{block( n );}`, `{gain("debug_mark",n)}`} {
+		r, ok := simpleRule("on_play", body)
+		back, read := simpleRule("on_play", simpleLua(r))
+		if !ok || !read || !sameRule(r, back) {
+			t.Errorf("lost %s: %+v", body, r)
+		}
+	}
+}
+
+func TestHooksOutsideRuleEditor(t *testing.T) {
+	for _, body := range []string{`{gain("debug_mark",n,"hit")}`, `{block(n),heal(n)}`, `{block(n * 2)}`, `{block(n,{check="health",op=">",threshold=1})}`, `{block(n) -- keep
+	}`, `{block(calculate())}`} {
+		if _, ok := simpleRule("on_play", body); ok {
+			t.Errorf("rewritable as simple rule: %s", body)
+		}
+	}
+	if _, ok := simpleRule("on_called_back", `{block(n)}`); ok {
+		t.Fatal("lifecycle hook became a player rule")
 	}
 }

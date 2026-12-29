@@ -40,7 +40,7 @@ card {
   critical = "Gain {block}.",
   on_use = { damage(4), push() },
   range = { 1, 2 }, in_range = { block(3) },
-  suits = function() return 2 end,
+  suits = 2,
 }
 
 card {
@@ -54,7 +54,7 @@ card {
   id = "trip", name = "Trip", cost = 2,
   description = "Deal {damage}.\nStun the target.",
   on_use = { damage(2), apply("stunned") },
-  suits = function() return 2 end,
+  suits = 2,
 }
 
 card {
@@ -68,35 +68,35 @@ card {
   id = "fury", name = "Fury", cost = 1,
   description = "Gain {fierce} Fierce",
   on_use = { gain("fierce", 3, 2) },
-  suits = function() return 2 end,
+  suits = 2,
 }
 
 card {
   id = "weave", name = "Weave", cost = 0,
   description = "Gain Protection {protection}.",
   on_use = { gain("protection", 4, 2) },
-  suits = function() return 2 end,
+  suits = 2,
 }
 
 card {
   id = "fake_out", name = "Fake Out", cost = 0,
   description = "Draw {bonus}. If it’s an attack, it costs {discount} less.",
   on_use = { set_up(1) },
-  suits = function() return 2 end,
+  suits = 2,
 }
 
 card {
   id = "breather", name = "Breather", cost = 0,
   description = "Recover {recover}. Gain Alacrity {alacrity} for 2 turns.\nEnd your turn.",
   on_use = { recover(4), gain("alacrity", 1, 2), end_turn() },
-  suits = function() return 2 end,
+  suits = 2,
 }
 
 card {
   id = "push_kick", name = "Push Kick", cost = 1,
   description = "Deal {damage}.\nPush it back {push}.",
   on_use = { damage(2), push() },
-  suits = function() return 2 end,
+  suits = 2,
 }
 
 card {
@@ -104,7 +104,7 @@ card {
   description = "Call Bear, Hawk and Wolf. Wake every dormant spirit.",
   role = "neutral",
   on_use = { gain("bear"), gain("hawk"), gain("wolf") }, while_used = { effects = { waking = true } },
-  suits = function() return 2 end,
+  suits = 2,
   stars = {
     { on_use = { gain("bear", 2), gain("hawk", 2), gain("wolf", 2) } },
     { on_use = { gain("bear", 3), gain("hawk", 3), gain("wolf", 3) } },

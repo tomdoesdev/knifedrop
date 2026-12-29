@@ -29,7 +29,7 @@ func (in *interpreter) abilityFor(d *definition) ability {
 		return a
 	}
 	var a ability
-	for _, inner := range d.tables("ability", "ability") {
+	if inner := d.record("ability"); inner != nil {
 		a = in.readAbility(inner, "")
 		inner.finish()
 	}
@@ -53,7 +53,7 @@ func (in *interpreter) readAbility(d *definition, id string) ability {
 	d.need("name")
 	var c CardKind
 	in.readQuickUse(d, &c)
-	info := AbilityInfo{ID: id, Name: d.text("name"), Charges: cmp.Or(d.number("charges", 1), 1), Targeted: c.Targeted}
+	info := AbilityInfo{Where: d.where, ID: id, Name: d.text("name"), Charges: cmp.Or(d.number("charges", 1), 1), Targeted: c.Targeted}
 	d.reject(info.Charges > 99, "an ability can have at most 99 charges")
 	if c.Text != "" {
 		info.Text = capital(c.Text)
@@ -70,7 +70,7 @@ func (in *interpreter) readEnemy(d *definition) enemyKind {
 	d.need("health", "plan")
 	k.onDeath, k.leaves = in.readDeath(d)
 	choose := in.script(d, "choose", looks)
-	for _, step := range d.tables("plan", "step") {
+	for _, step := range d.records("plan", "step") {
 		m := in.readMove(step)
 		step.reject(choose != nil && m.name == "", "needs a name, so choose can pick it")
 		step.reject(m.name != "" && k.stepCalled(lua.LString(m.name)) >= 0, "there are two steps called %q", m.name)

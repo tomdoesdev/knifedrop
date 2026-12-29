@@ -47,9 +47,9 @@ Run `mise run context` with Bun, the project toolchain and commit `0b0d6bf` avai
 | Aliased global randomness, graphics import, client access to raw state | 0/3 | 3/3 |
 | One-off number with decoder support, new marker, computed jargon | 0/3 | 3/3 |
 | Revealed draw order, scouting advances randomness | 0/2 | 2/2 |
-| Empty expectation, wrong health | 1/2 | 2/2 |
+| Empty expectation, empty log, unchecked last command, wrong health | 1/4 | 4/4 |
 
-The old check caught wrong health. Two real scenarios had empty expectations and a third had no assertion. The [fixture checks](../../headless/headless_test.go) now run alongside replay. The [screen test](../../cmd/game/game_test.go) also requires the winning fixture to stay a win.
+The old check caught wrong health. A later audit found an empty log and scenarios whose last action lacked a check. The [decoder](../../headless/expect.go) rejects empty check groups. The [fixture checks](../../headless/headless_test.go) also require a final assertion on checked-in scenarios. The probe uses equivalent edits in the original and current sources, including the debug enemy in the current version. The [screen test](../../cmd/game/game_test.go) also requires the winning fixture to stay a win.
 
 ## Scope and disposition
 

@@ -77,7 +77,13 @@ func (l Line) check() error {
 	case l.Fails != "" && !l.IsCommand():
 		return errors.New(`"fails" only goes with a command`)
 	}
-	return l.checkArguments()
+	if err := l.checkArguments(); err != nil {
+		return err
+	}
+	if l.Expect != nil {
+		return l.Expect.validate()
+	}
+	return nil
 }
 
 // checkArguments rejects modifiers that would otherwise be silently ignored.

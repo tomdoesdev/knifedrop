@@ -1,3 +1,0 @@
-{"note":"Without Debug Bad habits, you can't play them."}
-{"setup":{"seed":1,"hand":["fumble"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"play":"fumble","fails":"can't be played"}

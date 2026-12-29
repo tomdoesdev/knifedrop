@@ -121,6 +121,7 @@ func addCard(text, lua string) string {
 
 // newLua is written the same way as the rest of the cards.
 func (d draft) newLua(from source) (string, error) {
+	d.details = d.details.withTargets("selected")
 	does, wrong := listOf(d.Does)
 	inRange, worse := listOf(d.InRange)
 	if err := errors.Join(wrong, worse, known(d.Keywords), d.lacks(from)); err != nil {
@@ -145,7 +146,7 @@ func (d draft) newLua(from source) (string, error) {
 		lua += fmt.Sprintf("  range = %s, in_range = %s,\n", ranks(d.Range), inRange)
 	}
 	if from.Class == "" {
-		lua += fmt.Sprintf("  suits = function() return %d end,\n", from.Suits)
+		lua += fmt.Sprintf("  suits = %d,\n", from.Suits)
 	}
 	lua += "}"
 	plain := d

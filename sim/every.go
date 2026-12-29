@@ -53,12 +53,12 @@ func every[ID cmp.Ordered, T any](all map[ID]T) []ID { return slices.Sorted(maps
 // authoring metadata so callers can't mutate the live reaction tables.
 type EffectInfo struct {
 	ID                EffectID
-	Name, Text        string
+	Name, Text, Where string
 	ConsumesOwnStacks bool
 }
 
 func (cat *Catalog) DefinedEffects(debug bool) []EffectInfo {
 	return collect(cat.effects, func(e Effect) (EffectInfo, bool) {
-		return EffectInfo{e.ID, e.Name, e.text, e.consumesOwnStacks}, e.debug == debug
+		return EffectInfo{e.ID, e.Name, e.text, e.where, e.consumesOwnStacks}, e.debug == debug
 	})
 }

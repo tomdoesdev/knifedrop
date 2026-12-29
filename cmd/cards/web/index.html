@@ -7,6 +7,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./lua.css">
 </head>
 <body>
   <header class="app-bar" inert>
@@ -22,6 +23,7 @@
     </div>
     <div class="spacer"></div>
     <span id="sync" role="status"></span>
+    <button id="open-lua" title="Browse game and scenario Lua files">Lua files</button>
     <button id="theme"></button>
   </header>
   <div id="strip" hidden>
@@ -67,6 +69,36 @@
   <dialog id="close-draft" aria-labelledby="close-title">
     <h2 id="close-title">Close this tab?</h2><p></p>
     <form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="keep" class="main">Keep draft &amp; close</button></form>
+  </dialog>
+  <dialog id="lua-dialog" aria-labelledby="lua-title">
+    <header>
+      <h2 id="lua-title">Edit Lua</h2>
+      <span id="lua-space"></span>
+      <select id="lua-file" aria-label="Gameplay Lua file"></select>
+      <span id="lua-dirty" hidden>Unsaved</span>
+      <button id="lua-close">Back to Studio</button>
+    </header>
+    <div id="lua-tools">
+      <button id="lua-undo" disabled>Undo</button>
+      <button id="lua-redo" disabled>Redo</button>
+      <button id="lua-find">Find</button>
+      <button id="lua-go">Go to line</button>
+      <div class="spacer"></div>
+      <small id="lua-position"></small>
+      <button id="lua-reset">Reset</button>
+      <button id="lua-reload">Reload file</button>
+    </div>
+    <div id="lua-notice" hidden></div>
+    <div id="lua-code"></div>
+    <details id="lua-review" hidden>
+      <summary>Review changes</summary>
+      <div id="lua-diff"></div>
+    </details>
+    <footer>
+      <div role="status" id="lua-message"></div>
+      <button id="lua-check" aria-keyshortcuts="Meta+S Control+S">Validate</button>
+      <button id="lua-save" class="main" disabled>Save Lua</button>
+    </footer>
   </dialog>
   <script type="module" src="./page.js"></script>
 </body>

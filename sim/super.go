@@ -49,6 +49,7 @@ func (d *definition) ranks(field string) []Rank {
 	if !ok {
 		return nil
 	}
+	d.checkList(t, field)
 	first, last := rankIn(t, 1), rankIn(t, 2)
 	if t.Len() != 2 || first < 1 || last < first {
 		d.fail("%s should be the first and last rank, such as { 1, 2 }", field)

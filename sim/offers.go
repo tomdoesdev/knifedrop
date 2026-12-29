@@ -357,7 +357,7 @@ func (v *delver) healLost(percent int) {
 // readOffers reads what a stop has for you.
 func (in *interpreter) readOffers(d *definition) []Offer {
 	var all []Offer
-	for i, t := range d.tables("offers", "offer") {
+	for i, t := range d.records("offers", "offer") {
 		t.need("name")
 		t.id = d.id + "." + lua.LNumber(i+1).String()
 		o := Offer{Name: t.text("name"), most: 1, limit: t.number("limit", 1), stock: t.text("stock")}

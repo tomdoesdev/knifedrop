@@ -105,7 +105,7 @@ I filled every field, made a copy and compared them. Two lists are still shared:
 
 **Fix:** move source art to Git LFS or a separate store before it grows. Rewriting the history is a separate choice, because it affects every existing clone.
 
-There’s also a test setup called `most.jsonl` at the top of the repository. Nothing refers to it. It probably belongs in `scenarios` or can go.
+The former top-level screen test now lives in [the crowded fight scenario](../scenarios/try-crowded-fight.jsonl).
 
 ## What I’d build differently
 

@@ -85,7 +85,7 @@ func TestTaggedSubjectsAndVisibility(t *testing.T) {
 
 func checkTagCaption(t *testing.T, f *Fight) {
 	t.Helper()
-	p := Placeholder{Value: "effect_tag_strength:all:frost"}
+	p := Placeholder{Formula: Formula{Value: "effect_tag_strength:all:frost"}}
 	if p.read(f, moment{}) != 0 {
 		t.Fatal("implicit caption exposed a hidden grant")
 	}

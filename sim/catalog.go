@@ -33,9 +33,8 @@ func (c CardKind) copy() CardKind {
 		q := &act.Deed.Amount
 		q.By = slices.Clone(q.By)
 		if q.Formula != nil {
-			rule := *q.Formula
-			rule.Conditions = slices.Clone(rule.Conditions)
-			q.Formula = &rule
+			formula := *q.Formula
+			q.Formula = &formula
 		}
 	}
 	if c.Gear != nil {

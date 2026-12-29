@@ -8,10 +8,32 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
+// matchingAura expands just the association. The normal aura pass still
+// handles ordering, hidden grants, references and collisions. Copy options
+// because Lua may reuse the same settings table for several effects.
+func (d *definition) matchingAura() *definition {
+	fields := d.L.NewTable()
+	d.each("aura", func(k, v lua.LValue) {
+		switch k.String() {
+		case "max_stacks", "lasts", "ends", "more", "hidden", "bad", "role", "tags":
+			fields.RawSet(k, v)
+		default:
+			d.fail("aura cannot set %q here, use a separate aura for custom effects", k)
+		}
+	})
+	id := d.fields.RawGetString("id")
+	effects := d.L.NewTable()
+	effects.RawSetString(id.String(), lua.LNumber(1))
+	fields.RawSetString("effects", effects)
+	fields.RawSetString("id", id)
+	fields.RawSetString("name", d.fields.RawGetString("name"))
+	return &definition{L: d.L, fields: fields, read: map[string]lua.LValueType{}, kind: "aura", where: d.where, debug: d.debug}
+}
+
 // readEffect reads one thing an aura can do. Its numbers come from the aura.
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
-	e := Effect{debug: d.debug, consumesOwnStacks: d.flag("consumes_own_stacks"), definitionTags: d.readTags(), ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
+	e := Effect{where: d.where, debug: d.debug, consumesOwnStacks: d.flag("consumes_own_stacks"), definitionTags: d.readTags(), ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
 		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), lightsUp: in.yesOrNo(d, "lights_up"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d),
 		keepsUp: AuraID(d.text("keeps_up")), howMuch: in.howMuch(d, "how_much"), rewords: readRewordings(d)}
 	d.reject(d.has("adds") && !slices.Contains(stats, e.adds), "there's nothing called %q to add to", e.adds)

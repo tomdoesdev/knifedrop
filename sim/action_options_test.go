@@ -206,3 +206,20 @@ func TestReplaceDamageWhenBurning(t *testing.T) {
 	f.happens(You, onAttack, f.about(f.whoIsAt(1), 0))
 	check.FatalIf(t, f.Block != 6, "missing all-enemies reward")
 }
+
+// Swap before the sweep. The original group spans ranks 1 to 3 and the
+// actual blows land in ranks 3 and 4. Rank 3 is defeated by the first hit.
+func TestAimedGroupFollowsSubjects(t *testing.T) {
+	cat := withContent(t, `
+	effect{id="debug_mark",name="Mark",text="Heal {n}",on_turn={mend(n)},aura={max_stacks=99}}
+	card{id="debug_aim",name="Aim",cost=1,on_use={
+	   swap(4),sweep(2,2),apply("debug_mark",1,{target="aimed"}),
+	   apply("debug_mark",2,{target="selected"}),apply("debug_mark",4,{target="original"}),
+	   apply("debug_mark",8,{target="hit"})}}`)
+	f := cat.fightWith(cat.NewEnemy("debug_target", 0), cat.NewEnemy("debug_target", 1), cat.NewEnemy("debug_target", 2), cat.NewEnemy("debug_target", 3))
+	ids := f.inLine()
+	f.Enemies[2].Health = 1
+	cat.cards["debug_aim"].Play(f, 1)
+	checkMarks(t, f, ids, "debug_mark", []int{1, 11, 0, 4})
+	check.ErrorIf(t, countWhere(f.events, func(e Event) bool { return e.Kind == EnemyHurt }) != 3, "wrong number of hits")
+}

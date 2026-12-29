@@ -299,7 +299,7 @@ function artForm(images, edit, change) {
   );
 }
 
-export function placeholderTabs({ state, ask, temporary, navigate, returnToCard, conflict }) {
+export function placeholderTabs({ editLua, state, ask, temporary, navigate, returnToCard, conflict }) {
   const drafts = new Map(),
     history = new Map();
   const saved = () => state.words?.Entries ?? [];
@@ -419,6 +419,7 @@ export function placeholderTabs({ state, ask, temporary, navigate, returnToCard,
       );
       repaint($("form"),
         make("h2", {}, fresh ? "New placeholder" : original.Word.Name),
+        original && editLua({file:original.File, lua:original.Was}),
         note("Use in card wording and rank bonuses. The ID stays fixed after the first save."),
         problem,
         controls,

@@ -24,7 +24,7 @@ type given struct {
 	L       *lua.LState
 	read    int // how many of them it's looked at
 	options *definition
-	formula *Rule
+	formula *Formula
 }
 
 // fail is a mistake on the line that the deed is on.
@@ -271,6 +271,7 @@ func (d *definition) writtenIn(list lua.LValue, field string) []written {
 	if !ok {
 		return nil
 	}
+	d.checkList(t, field)
 	var all []written
 	t.ForEach(func(_, v lua.LValue) {
 		w, ok := deedIn(v)
@@ -331,6 +332,8 @@ func (d Deed) fits(k momentKind, of owner) error {
 		return err
 	}
 	switch {
+	case d.Target == "aimed" && (d.Do != "apply" || of != aUse):
+		return fmt.Errorf("aimed is only for apply on a direct use")
 	case d.to() == toThem && k.nobody:
 		return fmt.Errorf("%s needs an enemy, and this isn't about one", d.Do)
 	case k.size == "" && slices.Contains(d.uses(), bySize):

@@ -37,7 +37,7 @@ type Deed struct {
 // the same. A formula works out the whole thing, and Fixed is only what it multiplies by.
 type quantity struct {
 	Fixed   int        `json:"fixed,omitempty"`
-	Formula *Rule      `json:"formula,omitempty"`
+	Formula *Formula   `json:"formula,omitempty"`
 	By      []relative `json:"by,omitempty"`
 }
 
@@ -66,7 +66,7 @@ func (q quantity) resolve(f *Fight, m moment) int {
 		return m.instead
 	}
 	if q.Formula != nil {
-		return q.Formula.amount(f, m)
+		return q.Formula.resolve(f, m, "", "")
 	}
 	return q.in(m)
 }
@@ -93,7 +93,7 @@ func (d Deed) passes(f *Fight, m *moment) bool {
 	if d.Check.Op == "" {
 		return true
 	}
-	ok := d.Check.matches(f, *m, Rule{})
+	ok := d.Check.matches(f, *m, "")
 	if ok {
 		m.instead = d.Instead
 	}
@@ -105,7 +105,9 @@ func (d Deed) happen(f *Fight, who Subject, m moment) {
 	if !d.passes(f, &m) {
 		return
 	}
-	if d.Target == "" {
+	// A sweep's original group is one application. Resolve the amount
+	// once against the selected subject, as older implicit calls do.
+	if d.Target == "" || d.Target == "aimed" {
 		d.act(f, who, m)
 		return
 	}
@@ -163,11 +165,12 @@ func (d Deed) Hits() int { return countIf(d.kind().blow, max(1, d.Times)) }
 // hitsRanks is whether it damages everyone in some ranks, and not whoever you aim at.
 func (d Deed) hitsRanks() bool { return d.kind().blow && d.Reach() > 0 }
 
-// depends is whether what it does can't be known until it happens, or the cards it gives you
-// aren't the usual ones. Aiming one aura at one enemy is what apply does anyway.
+// depends identifies effects whose price depends on runtime state.
+// Explicit selected and aimed applications retain the static pricing
+// of their equivalent single-target and shared-sweep forms.
 func (d Deed) depends() bool {
 	return d.Amount.Formula != nil || d.Check.Op != "" || d.Discount.By > 0 || d.Delay.unusual() ||
-		d.Target != "" && (d.Do != "apply" || d.Target != "selected")
+		d.Target != "" && (d.Do != "apply" || d.Target != "selected" && d.Target != "aimed")
 }
 
 // blinds is whether it makes someone's attack miss.

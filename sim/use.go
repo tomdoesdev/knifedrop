@@ -43,7 +43,8 @@ func (u use) reach() int {
 	return most
 }
 
-// aimedAt is everyone it hits when you aim it at a rank.
+// aimedAt snapshots the original subjects before movement or checks.
+// A skipped sweep still has an aim. Only actual hits populate m.struck.
 func (u use) aimedAt(f *Fight, target Rank) []Subject {
 	sweeps := u.any(func(d Deed) bool { return d.kind().sweeps })
 	return collect(f.Enemies, func(e Enemy) (Subject, bool) { return e.num, e.At == target || sweeps && target.swept(e.At) })

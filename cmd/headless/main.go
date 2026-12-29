@@ -1,9 +1,8 @@
-// Command headless runs fights from JSON Lines files and says which ones went
+// Command headless replays fights and runs from JSON Lines and says which went
 // as expected. With no files named, it runs everything in scenarios/.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"log"
 	"os"
@@ -42,10 +41,13 @@ func main() {
 	}
 }
 
+// Stream recordings through the same decoder as the game. An entire run
+// can include a large save followed by hundreds of commands.
 func runFile(cat *sim.Catalog, name string) (*sim.Run, error) {
-	b, err := os.ReadFile(name)
+	file, err := os.Open(name)
 	if err != nil {
 		return nil, err
 	}
-	return headless.Run(cat, name, bytes.NewReader(b))
+	defer func() { _ = file.Close() }()
+	return headless.Run(cat, name, file)
 }

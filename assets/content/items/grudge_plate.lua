@@ -9,7 +9,7 @@ item {
   stars = {
     { auras = { grudging = 100 } },
     {
-      auras = { bottling = 100 }, charges = 3, targeted = true,
+      auras = { bottling = 100 }, charges = 3, targeted = true, role = "offensive",
       text = "deal all of your stored damage",
       signs = { "damage" },
       on_use = function(game, target)

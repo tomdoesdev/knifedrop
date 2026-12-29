@@ -11,12 +11,11 @@ import (
 // Placeholder is shared by every card using its ID. Images are relative
 // to the artwork library. The simulator never reads files to describe a card.
 type Placeholder struct {
-	ID, Name, Fallback, Image        string
-	When                             When
-	Effect                           EffectID
-	Value                            string
-	Times, Divide, Add, Minimum, Cap int
-	RoundUp, Reveal                  bool
+	ID, Name, Fallback, Image string
+	When                      When
+	Effect                    EffectID
+	Formula
+	Reveal bool
 }
 
 func (cat *Catalog) Placeholders() []Placeholder {
@@ -52,14 +51,9 @@ func validLabel(text string) bool {
 }
 
 func (p *Placeholder) readValue(d *definition) {
-	p.Value, p.When, p.Effect = d.text("value"), When(d.text("when")), EffectID(d.text("effect"))
-	p.Times, p.Divide, p.Cap = cmp.Or(d.number("times", 1), 1), cmp.Or(d.number("divide", 1), 1), cmp.Or(d.number("cap", 1), 10000)
-	p.Add, p.Minimum = d.number("add", -10000), d.number("minimum", 0)
-	p.RoundUp, p.Reveal = d.flag("round_up"), d.flag("reveal")
-}
-
-func (p Placeholder) formula() Rule {
-	return Rule{When: p.When, Value: p.Value, Times: p.Times, Divide: p.Divide, Add: p.Add, Minimum: p.Minimum, Cap: p.Cap, RoundUp: p.RoundUp}
+	p.When, p.Effect = When(d.text("when")), EffectID(d.text("effect"))
+	p.Formula = d.formula(cmp.Or(d.number("times", 1), 1))
+	p.Reveal = d.flag("reveal")
 }
 
 // Reuse the actual hook schemas, including future measures. The hand has
@@ -95,7 +89,7 @@ func (in *interpreter) checkPlaceholder(p Placeholder) error {
 	if err := in.checkBasis(p.Value); err != nil {
 		return err
 	}
-	if err := p.formula().bounds(); err != nil {
+	if err := p.bounds(); err != nil {
 		return err
 	}
 	return in.checkDisclosure(p)

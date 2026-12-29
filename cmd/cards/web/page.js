@@ -13,6 +13,7 @@ import { lookForms } from "./looks.js";
 import { make } from "./make.js";
 import { combatRole, picker, segments, statusChoice, tagPicker } from "./picker.js";
 import { priceTab } from "./prices.js";
+import { luaEditor } from "./lua.js";
 import { sure, tell } from "./question.js";
 
 const $ = (id) => document.getElementById(id);
@@ -49,6 +50,9 @@ async function ask(question) {
   try {
     const answer = await request(question);
     if (answer.error || question.do === "save look") return answer;
+    // A whole-file edit can affect any open document. Park the mounted
+    // form against its original shelf before adopting the new catalog.
+    const reopen = question.do === "save lua" ? ui.park() : null;
     const [page] = await Promise.all([
       question.do === "save effect" ? request({do:"cards"}) : answer,
       workshop.load(),
@@ -61,6 +65,7 @@ async function ask(question) {
       for (const queue of queues.values()) queue.cancel();
       state.trials.clear();
       samples.clear();
+      reopen?.();
       // The writer removes its own draft synchronously upon return.
       setTimeout(validateDrafts, 0);
     }
@@ -113,18 +118,20 @@ const decks = deckTab({
   replaced: key => ui.replace(key && "decks:" + key), difference,
 });
 const looks = lookForms({ ask, sentence });
-const workshop = workshopLibrary({ looks, state, ask, difference, termChoices, navigation: () => ui, temporary, reload });
+const lua = luaEditor({ask, request, hasDrafts:()=>catalog().some(doc=>doc.dirty)});
+const editLua = lua.link;
+const workshop = workshopLibrary({ editLua, looks, state, ask, difference, termChoices, navigation: () => ui, temporary, reload });
 const forms = {
   get hooks() { return state.hooks; }, get options() { return state.options; },
   effects: () => state.effects, negatives: () => state.negatives, auraChoices, termChoices,
   cards: () => state.cards.map(({ draft, faces }) => ({ id: draft.id, name: draft.name, says: faces[0].aloud })) };
 const classes = classTab({
-  looks, openEffects, state, ask, percent, toneOf, sentence, plainly: error => plainly(error),
+  editLua, looks, openEffects, state, ask, percent, toneOf, sentence, plainly: error => plainly(error),
   startCard, replaced: id => ui.replace(id && "classes:" + id),
   openCard, difference, openPrices, openDeck: key => ui.open("decks:" + key), forms,
 });
 
-const placeholders=placeholderTabs({state,ask,temporary,navigate:()=>ui,conflict,returnToCard});
+const placeholders=placeholderTabs({editLua,state,ask,temporary,navigate:()=>ui,conflict,returnToCard});
 
 // Return from a new definition only if the original card, star and
 // selection still refer to the same text after the catalog refresh.
@@ -299,6 +306,7 @@ function leave() {
 }
 
 const ui = studio({catalog,mount,leave,create,issue:workshop.issue});
+$("open-lua").onclick = () => lua.open();
 $("actions").addEventListener("document-change",()=>queueMicrotask(ui.refresh));
 
 // cannotShow is for a mistake in the builder. The page opens the last card you looked at, so
@@ -307,7 +315,7 @@ function cannotShow({ draft, file }, error) {
   console.error(error);
   $("form").replaceChildren(make("h2", {}, draft.name || "New card"),
     make("p", { class: "problem" }, `The card builder can’t show this card. That’s a mistake in the builder, not in your card: ${sentence(error.message)}`),
-    make("p", {}, file ? `You can still change it in assets/content/${file}, and everything else here still works.` : "Everything else here still works."));
+    make("p", {}, "Everything else here still works. ", file && editLua({file})));
   $("result").replaceChildren();
 }
 
@@ -429,7 +437,7 @@ function showForm() {
   const related = fresh ? [] : workshop.attached("card",card.draft.id).map(item =>
     make("button",{class:"plain",onclick:()=>ui.open(item.key)},item.name));
   const top = [make("div", { class: "effect-heading" }, make("h2", {}, card.draft.name || "New card"), add),
-    fresh ? "" : make("p", { class: "quiet small" }, `assets/content/${card.file}`),
+    fresh ? "" : make("p", { class: "quiet small" }, `assets/content/${card.file} `,editLua(card)),
     related.length ? make("div",{class:"row buttons"},"Triggered effects",...related) : ""];
   if (card.locked) {
     $("form").replaceChildren(...top, make("p", { class: "problem" }, `${sentence(card.locked)}`), looking(card), make("pre", {}, card.lua));
@@ -784,7 +792,7 @@ function sentence(text) {
 // current catalog here would silently bless a stale draft after another save.
 function work() {
   if (state.view==="cards") stars.set(state.open,state.star);
-  return {serial,studio:ui.keep(),stars:[...stars],testSetups:[...testSetups],
+  return {serial,studio:ui.keep(),lua:lua.keep(),stars:[...stars],testSetups:[...testSetups],
     drafts:[...state.drafts].map(([id,draft])=>({id,draft,lua:originals.get(id)?.lua ?? "",base:originals.get(id)?.draft,source:sources.get(id)})),
     placeholders:placeholders.keep(), rules:workshop.keep(), prices:prices.keep(), decks:decks.keep(), classes:classes.keep(), looks:looks.keep()};
 }
@@ -886,7 +894,8 @@ async function start() {
   const {result,error,lost}=await ask({do:"cards"});
   if(error) {
     const choose=lost && make("button",{type:"button",onclick:chooseProject},"Choose the folder");
-    $("form").replaceChildren(make("p",{class:"problem"},"The cards won’t load: "+sentence(error)),choose || "");
+    const repair=!lost && make("button",{onclick:()=>lua.repair(error)},"Edit Lua");
+    $("form").replaceChildren(make("p",{class:"problem"},"The cards won’t load: "+sentence(error)),choose || repair);
     return;
   }
   setCards(result);
@@ -896,6 +905,7 @@ async function start() {
   const recovered = await recovery.json();
   recoveryRevision = recovered.revision;
   bringBack(recovered.work ?? {});
+  if (recovered.work?.lua) await lua.restore(recovered.work.lua);
   offerRecoveryCopies(recovered.copies);
   showRecoveryCopy();
   kept = JSON.stringify(work());

@@ -753,5 +753,11 @@ export function studio({ catalog, mount, leave, create, issue }) {
     bookmark();
     return { active, tabs, recent, kind, space, shelves, positions, light: light() };
   }
-  return { open, restore, keep, refresh, replace };
+  // Keep the selected tab when a file changes underneath it. A source
+  // edit can also remove or rename a definition, in which case browse.
+  function park() {
+    exit();
+    return () => display(chosen());
+  }
+  return { open, restore, keep, refresh, replace, park };
 }

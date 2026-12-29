@@ -178,7 +178,15 @@ func TestContentMistakes(t *testing.T) {
 		{"a prize that doesn't say what it is", row(`kind = "prize", on_claim = function(row, danger) row:find_items(danger) end`), "text is for prizes"},
 		{"a hook that should be a function", row(`kind = "monster", appears = true`), "appears should be a function"},
 		{"an aura that's gone before it's any use", hurts + row(`kind = "event", on_reach = { gain("a") }`), "a would be gone before the next fight"},
-		{"a card that could suit you by itself", card(`cost = 1, on_use = { damage(1) }, suits = 3`), "suits should be a function"},
+		{"a negative weight", card(`cost = 1, on_use = { damage(1) }, suits = -1`), "suits should be a whole number"},
+		{"a fractional weight", card(`cost = 1, on_use = { damage(1) }, suits = 0.5`), "suits should be a whole number"},
+		{"a string weight", card(`cost = 1, on_use = { damage(1) }, suits = "2"`), "suits should be a number"},
+		{"two abilities", who(`slots=1, ability={{},{}}`), "ability needs a single record"},
+		{"two maps", `delve{id="x", name="X", levels={{deck={"x"},map={{},{}}}}}`, "map needs a single record"},
+		{"two sets of equipment", `delve{id="x",name="X",text="X",keeper="x",on_win=function() end,on_notice=function() end,levels={deck={"x"},map={steps=2,wide=2,paths=2,fights=0,camps=1,loud={x=1},quiet={x=1},camp="x",down="x"}},equipment={{},{}}}`, "equipment needs a single record"},
+		{"overwritten clear", card(`text="?",clear={{cards=1},{attacks=1}}`), "clear needs a single record"},
+		{"mixed moves", enemy(`plan={{damage=1},also={damage=2}}`), "dense list"},
+		{"sparse moves", enemy(`plan={{damage=1},[3]={damage=2}}`), "dense list"},
 		{"a quiet guard", `delve_stop { id = "a", name = "A", quiet = true, guard = "rats" }`, "nobody guards a quiet stop"},
 		{"picks with nothing to pick", `delve_stop { id = "a", name = "A", picks = 1 }`, "it needs offers"},
 		{"an offer of nothing", `delve_stop { id = "a", name = "A", offers = { { name = "B" } } }`, "either does or stock"},
@@ -242,6 +250,43 @@ func TestContentMistakes(t *testing.T) {
 				t.Errorf("got %v, want it to mention %s", err, test.want)
 			}
 		})
+	}
+}
+
+// Both historical spellings of a single ability must still bind their
+// own callback. A real sequence like an enemy plan keeps every step.
+func TestNestedRecordForms(t *testing.T) {
+	cat := withContent(t, `
+	adventurer{id="debug_bare",name="Bare",class="debug_workshop",recovery=1,slots=1,passive="None",
+	  ability={name="Guard",text="Gain block",role="defensive",on_use=function(game) game:gain_block(2) end}}
+	adventurer{id="debug_wrapped",name="Wrapped",class="debug_workshop",recovery=1,slots=1,passive="None",
+	  ability={{name="Guard",text="Gain block",role="defensive",on_use=function(game) game:gain_block(3) end}}}
+	enemy{id="debug_ordered",name="Ordered",health=1,plan={{damage=3},{damage=2}}}`)
+	f := cat.workshopFight()
+	AdventurerID("debug_bare").kind(cat).Active.Play(f, nowhere)
+	check.ErrorIf(t, f.Block != 2, "bare callback gave %d", f.Block)
+	AdventurerID("debug_wrapped").kind(cat).Active.Play(f, nowhere)
+	check.ErrorIf(t, f.Block != 5, "combined callbacks gave %d", f.Block)
+	steps := cat.enemies["debug_ordered"].plan
+	check.ErrorIf(t, len(steps) != 2 || steps[0].Damage != 3 || steps[1].Damage != 2, "plan order changed")
+}
+
+// A pair stores one grant. Rejecting extra choices avoids quietly
+// changing the reward when an author reorders them.
+func TestPairGrant(t *testing.T) {
+	const pair = hurts + `delve_pair{id="pair", name="Pair", cards={"x","y"}, on="x",`
+	for fields, want := range map[string]string{
+		"": "needs gives", "gives={}": "gives is empty",
+		`gives={apply("a"),apply("a",2)}`:     "exactly one",
+		`gives={apply("a"),other=apply("a")}`: "dense list",
+		`gives={apply_one("a")}`:              "can't be used",
+		`gives={gain("a")}`:                   "can't be used",
+		`gives={apply("a",{1,2,3,extra=4})}`:  "dense list",
+		`gives={apply("a",{0,1,1})}`:          "positive grant",
+		`gives={apply("missing")}`:            "no aura",
+	} {
+		_, err := loadText(pair + fields + "}")
+		check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), want), "%s: got %v, want %s", fields, err, want)
 	}
 }
 
@@ -716,4 +761,17 @@ func allBut(t *testing.T, content fs.FS, paths []string, missing string) fstest.
 		}
 	}
 	return files
+}
+
+// Plain readers get the same words, including image alternatives.
+// Supplying a different short text should never change clearing or signs.
+func TestNegativeDescriptionFallback(t *testing.T) {
+	cat, err := loadDebug(`
+	placeholder{id="badge",name="Badge",image="symbols/test",fallback="attack"}
+	card{id="one",name="One",clear={attacks=1},description="Discard an {badge}."}
+	card{id="two",name="Two",clear={attacks=1},description="Discard an {badge}.",text="short"}`)
+	check.NoError(t, err)
+	a, b := cat.cards["one"], cat.cards["two"]
+	check.ErrorIf(t, a.Text != "Discard an attack." || b.Text != "short" || a.Plainly() != b.Plainly(), "words: %q, %q", a.Text, b.Text)
+	check.ErrorIf(t, a.clearAttacks != 1 || !shows(a.Signs, SignAttackCard) || !shows(b.Signs, SignClearing), "lost clearing hints")
 }

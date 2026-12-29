@@ -6,6 +6,8 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/yuin/gopher-lua/ast"
 )
 
 // A card is a block of Lua in a file, such as card { id = "jab", cost = 2 }, and so is a class.
@@ -197,6 +199,52 @@ func (b block) newField(text string, words []token) (field, bool) {
 	}, true
 }
 
+// Require one complete table. A Lua expression may start with a table
+// but select a different one when the content is loaded.
+func literalTable(b block, key string) bool {
+	text := b.value(key)
+	if !simpleFieldKey(b, key) || !strings.HasPrefix(text, "{") {
+		return false
+	}
+	node, err := expression(text)
+	_, ok := node.(*ast.TableExpr)
+	return err == nil && ok && again(table+text).text == table+text
+}
+
+// A computed top-level key may also assign the field. Refuse to insert
+// a duplicate even if the compiled value happens to be an empty table.
+func simpleFieldKey(b block, key string) bool {
+	words := tokens(b.text)
+	if len(words) < 3 {
+		return false
+	}
+	inside := words[2 : len(words)-1]
+	count := 0
+	for len(inside) > 0 {
+		if b.text[inside[0].from] == '[' {
+			return false
+		}
+		if b.text[inside[0].from:inside[0].to] == key {
+			count++
+		}
+		inside = inside[fieldSize(b.text, inside):]
+	}
+	return count <= 1
+}
+
+// A form that edits several fields needs unambiguous keys throughout.
+// Check for computed keys once, then use the field index for duplicates.
+func (b block) plainKeys() bool {
+	seen := map[string]bool{}
+	for _, f := range b.fields {
+		if seen[f.key] {
+			return false
+		}
+		seen[f.key] = true
+	}
+	return simpleFieldKey(b, "")
+}
+
 // again reads some changed text, so that more can be changed.
 func again(text string) block {
 	size, _ := next(text)
@@ -210,6 +258,11 @@ func set(text, key, value, after, space string) string {
 		return text[:f.valueFrom] + value + text[f.valueTo:]
 	}
 	f, ok := b.field(after)
+	if !ok && len(b.fields) == 0 {
+		// An empty options table may still contain the author's comments.
+		at := tokens(text)[1].to
+		return text[:at] + space + key + " = " + value + "," + text[at:]
+	}
 	if !ok {
 		f = b.fields[len(b.fields)-1]
 	}
@@ -238,6 +291,20 @@ func remove(text, key string) string {
 	return before + strings.TrimLeft(after, " ")
 }
 
+// A paired aura shares the enclosing effect's source and revision.
+// Keep its offsets so an edit can replace just that declaration.
+func sourceBlocks(file, text, kind string) []block {
+	all := blocksIn(file, text, kind)
+	if kind == "aura" {
+		for _, e := range blocksIn(file, text, "effect") {
+			if e.pairedAura() {
+				all = append(all, e)
+			}
+		}
+	}
+	return all
+}
+
 // findBlocks is every card in a folder, or whatever kind you ask for, by its id.
 func findBlocks(files fs.FS, kind string) (map[string]block, error) {
 	all := map[string]block{}
@@ -246,13 +313,23 @@ func findBlocks(files fs.FS, kind string) (map[string]block, error) {
 			return err
 		}
 		text, err := fs.ReadFile(files, name)
-		for _, b := range blocksIn(name, string(text), kind) {
-			all[unquoted(b.value("id"))] = b
-		}
+		indexBlocks(all, sourceBlocks(name, string(text), kind))
 		return err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("looking for every %s: %w", kind, err)
 	}
 	return all, nil
+}
+
+// Computed IDs have no stable edit location. Optional aura expressions
+// can evaluate to nil, so prefer a separate declaration if one exists.
+func indexBlocks(all map[string]block, blocks []block) {
+	for _, b := range blocks {
+		id := unquoted(b.value("id"))
+		if id == "" || b.pairedAura() && all[id].text != "" {
+			continue
+		}
+		all[id] = b
+	}
 }

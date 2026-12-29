@@ -65,7 +65,7 @@ func TestPlaceholderImportAndReferences(t *testing.T) {
 
 func TestPlaceholderSaveConflicts(t *testing.T) {
 	b := tryOut(t)
-	w := wordChange{Draft: sim.Placeholder{ID: "test_count", Name: "First hit", Fallback: "?", Value: "size", When: "on_blow", Times: 1, Divide: 2, RoundUp: true, Add: 2, Cap: 100}}
+	w := wordChange{Draft: sim.Placeholder{ID: "test_count", Name: "First hit", Fallback: "?", When: "on_blow", Formula: sim.Formula{Value: "size", Times: 1, Divide: 2, RoundUp: true, Add: 2, Cap: 100}}}
 	_, err := b.saveWord(w, "")
 	check.NoError(t, err)
 	first := testWord(t, b, w.Draft.ID)

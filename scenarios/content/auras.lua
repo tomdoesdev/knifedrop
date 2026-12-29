@@ -196,9 +196,8 @@ effect {
   signs = { "bad_card > n damage" },
 }
 
-aura { id = "debug_all_in", name = "Debug All in", max_stacks = 1, effects = { debug_all_in = true } }
 effect {
-  id = "debug_all_in", name = "Debug All in",
+  id = "debug_all_in", name = "Debug All in", aura = { max_stacks = 1 },
   text = "when an attack overexerts you, it happens again to every enemy",
   before_again = { stop(), at_everyone() },
   signs = { "overexert > others damage" },

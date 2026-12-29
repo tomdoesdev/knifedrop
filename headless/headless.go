@@ -62,6 +62,11 @@ func (p *Playing) line(text []byte) error {
 }
 
 func (p *Playing) step(l Line) error {
+	// Resolution can fail before Apply runs. Never let an expected
+	// refusal inherit messages from the preceding command.
+	if l.IsCommand() {
+		p.Said = nil
+	}
 	if err := p.do(l); err != nil {
 		return err
 	}

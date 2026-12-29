@@ -11,7 +11,7 @@ import { sure } from "./question.js";
 const $ = (id) => document.getElementById(id);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-export function classTab({ looks, startCard, replaced, openEffects, state, ask, percent, toneOf, sentence, plainly, openCard, openDeck, openPrices, difference, forms }) {
+export function classTab({ editLua, looks, startCard, replaced, openEffects, state, ask, percent, toneOf, sentence, plainly, openCard, openDeck, openPrices, difference, forms }) {
   const drafts = new Map(); // each class you've changed, with the Lua it started from
   const trials = new Map(); // what the game makes of them
   const past = new Map(); // how each draft was before every change, so you can go back
@@ -121,7 +121,7 @@ export function classTab({ looks, startCard, replaced, openEffects, state, ask, 
       textBox("class-id", "Class ID", draft.id, set("id")));
     identity.querySelector("#class-id").readOnly = !draft.new;
     repaint($("form"), title,
-      make("p", { class: "quiet small", id:"class-path" }, draft.new ? "" : `assets/content/${saved().file}`),
+      make("p", { class: "quiet small", id:"class-path" }, draft.new ? "" : `assets/content/${saved().file} `, draft.new ? "" : editLua(saved())),
       formSection("Class details", identity, textBox("class-text", "What it’s about", draft.text, set("text"), 2),
         make("p", {class:"problem small",id:"class-issue",role:"alert"})),
       formSection("Starting deck", ...(draft.new ? starterDeck(state,draft.deck,change,openCard) : [deck()])),
@@ -186,7 +186,7 @@ export function classTab({ looks, startCard, replaced, openEffects, state, ask, 
       })) : ""];
   }
 
-  const fragments = fragmentForms({ looks, state, saved, change, button, textBox, sentence, forms, openPrices });
+  const fragments = fragmentForms({ editLua, looks, state, saved, change, button, textBox, sentence, forms, openPrices });
 
   // What the game says
 

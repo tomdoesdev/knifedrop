@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -27,7 +28,6 @@ type Expect struct {
 	Chains    map[sim.ChainID]int        `json:"chains,omitempty"` // every one you've started, with how many of its cards you've played
 	Threat    *int                       `json:"threat,omitempty"`
 	Item      *bool                      `json:"item,omitempty"`      // whether you can still use an item this turn
-	Ability   *bool                      `json:"ability,omitempty"`   // the same, for your ability
 	Permanent *int                       `json:"permanent,omitempty"` // how much of your block is permanent
 	Equipped  []sim.CardID               `json:"equipped,omitempty"`
 	Charges   []int                      `json:"charges,omitempty"`
@@ -48,6 +48,10 @@ type Expect struct {
 	Said      []string                   `json:"said,omitempty"`  // part of each thing the last command told you, in order. There can be others
 	Quiet     bool                       `json:"quiet,omitempty"` // it told you nothing
 	Log       *ExpectLog                 `json:"log,omitempty"`   // what you could look back on
+
+	// Using the action and spending the last charge are separate limits.
+	Ability     *bool `json:"ability,omitempty"`      // whether the ability action is unused this turn
+	AbilityLeft *int  `json:"ability_left,omitempty"` // remaining charges this fight
 }
 
 // ExpectAfter is for one card. Leave out the rank if you don't aim it.
@@ -104,6 +108,70 @@ type ExpectEnemy struct {
 	Plan   string      `json:"plan,omitempty"`   // part of how its plan is described
 	Less   *int        `json:"less,omitempty"`   // how much less hits on it do, as a percentage, because of someone in front
 	Auras  Auras       `json:"auras,omitempty"`  // all of them, with their stacks
+}
+
+// A supplied group must make at least one comparison. A zero behind
+// a pointer and a non-nil empty pile are both deliberate assertions.
+func emptyGroup[T any](group *T) bool {
+	return group != nil && reflect.ValueOf(*group).IsZero()
+}
+
+func (want Expect) validate() error {
+	switch {
+	case emptyGroup(&want):
+		return errors.New("empty expect checks nothing")
+	case emptyGroup(want.Log):
+		return errors.New("empty log checks nothing, specify to_you or by_you")
+	case emptyGroup(want.Run):
+		return errors.New("empty run checks nothing")
+	}
+	if err := want.validateLookups(); err != nil {
+		return err
+	}
+	if want.Run != nil {
+		return want.Run.validate()
+	}
+	return nil
+}
+
+// These fields select specific entries. Unlike hand or auras, an empty
+// selection cannot assert that a collection is empty.
+func (want Expect) validateLookups() error {
+	switch {
+	case emptySelection(want.Reads):
+		return errors.New("reads needs a card")
+	case emptySelection(want.Costs):
+		return errors.New("costs needs a card")
+	case emptySelection(want.After):
+		return errors.New("after needs a card")
+	}
+	for _, id := range slices.Sorted(maps.Keys(want.After)) {
+		a := want.After[id]
+		if a.Next == nil && a.Loses == nil && a.Coming == nil {
+			return fmt.Errorf("after %s needs next, loses or coming", id)
+		}
+	}
+	return nil
+}
+
+func emptySelection[K comparable, V any](entries map[K]V) bool {
+	return entries != nil && len(entries) == 0
+}
+
+func (want ExpectRun) validate() error {
+	switch {
+	case want.Hides != nil && len(want.Hides) == 0:
+		return errors.New("hides needs a word")
+	case want.Delve == nil:
+		return nil
+	case emptyGroup(want.Delve):
+		return errors.New("empty delve checks nothing")
+	case emptyGroup(want.Delve.Ahead):
+		return errors.New("empty ahead checks nothing")
+	case emptySelection(want.Delve.Price):
+		return errors.New("price needs an offer")
+	}
+	return nil
 }
 
 // mismatches is everything that's wrong, not just the first thing.
@@ -180,10 +248,7 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "outcome", f.Outcome, unlessEmpty(want.Outcome))
 	same(&m, "round", f.Round, want.Round)
 	same(&m, "health", f.Health, want.Health)
-	turn := f.PreviewTurn()
-	same(&m, "health you'd lose", turn.Loses, want.Loses)
-	same(&m, "whether you'd die", turn.Dies, want.Dies)
-	same(&m, "what you'd dodge", turn.Dodges, want.Dodges)
+	want.checkPreview(&m, f)
 	same(&m, "block", f.Guard(), want.Block)
 	same(&m, "permanent block", f.KeptBlock, want.Permanent)
 	same(&m, "exertion", f.Exertion, want.Exertion)
@@ -192,7 +257,10 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "locked pips", f.Locked, want.Locked)
 	same(&m, "winded", f.Winded, want.Winded)
 	same(&m, "whether you can use an item", !f.UsedItem, want.Item)
-	same(&m, "whether you can use your ability", !f.UsedAbility, want.Ability)
+	same(&m, "whether your ability action is unused", !f.UsedAbility, want.Ability)
+	if want.AbilityLeft != nil {
+		same(&m, "ability charges left", f.AbilityLeft(), want.AbilityLeft)
+	}
 	m.checkAuras("your auras", f.Auras(sim.You), want.Auras)
 	m.chains(f.Chains(), want.Chains)
 	m.pile("equipped", f.Equipped, want.Equipped)
@@ -209,20 +277,47 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	m.pile("draw", f.Draw, want.Draw)
 	m.pile("discard", f.Discard, want.Discard)
 	m.pile("graveyard", f.Graveyard, want.Graveyard)
-	if want.Enemies != nil && len(f.Enemies) != len(want.Enemies) {
-		m.add("living enemies", len(f.Enemies), len(want.Enemies))
-	}
 	m.placed(f.Placed, want.Placed)
-	if want.Coming != nil && !slices.Equal(turn.Coming, want.Coming) {
-		m.add("damage coming each turn", turn.Coming, want.Coming)
-	}
-	for _, enemy := range want.Enemies {
-		enemy.check(&m, f)
-	}
+	want.checkEnemies(&m, f)
 	if want.Run != nil {
 		want.Run.check(&m, r)
 	}
 	return errors.Join(m...)
+}
+
+// Only a forecast assertion needs to simulate ending the turn. An
+// inventory or log check should not run unrelated future effects.
+func (want Expect) checkPreview(m *mismatches, f *sim.Fight) {
+	if want.Loses == nil && want.Dies == nil && want.Dodges == nil && want.Coming == nil {
+		return
+	}
+	turn := f.PreviewTurn()
+	same(m, "health you'd lose", turn.Loses, want.Loses)
+	same(m, "whether you'd die", turn.Dies, want.Dies)
+	same(m, "what you'd dodge", turn.Dodges, want.Dodges)
+	if want.Coming != nil && !slices.Equal(turn.Coming, want.Coming) {
+		m.add("damage coming each turn", turn.Coming, want.Coming)
+	}
+}
+
+// An enemy list describes every living enemy. Counting the same rank
+// twice would silently leave a different enemy unchecked.
+func (want Expect) checkEnemies(m *mismatches, f *sim.Fight) {
+	if want.Enemies == nil {
+		return
+	}
+	if len(f.Enemies) != len(want.Enemies) {
+		m.add("living enemies", len(f.Enemies), len(want.Enemies))
+	}
+	seen := map[sim.Rank]bool{}
+	for _, enemy := range want.Enemies {
+		if seen[enemy.At] {
+			*m = append(*m, fmt.Errorf("enemy at %s listed twice", enemy.At))
+			continue
+		}
+		seen[enemy.At] = true
+		enemy.check(m, f)
+	}
 }
 
 func (want ExpectEnemy) check(m *mismatches, f *sim.Fight) {

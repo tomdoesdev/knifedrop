@@ -93,16 +93,27 @@ func (w effectWorkspace) planTags(req workshopRequest) (string, error) {
 	if !found || b.text != req.Original {
 		return "", errMoved
 	}
-	var previous []string
-	if kind == "aura" {
-		previous = sim.AuraID(id).Kind(w.catalog).Tags()
-	} else {
-		previous = sim.EffectID(id).Tags(w.catalog)
-	}
-	text, err := patchTags(b.text, previous, tags)
+	text, err := w.patchOwnerTags(b, kind, id, tags)
 	if err != nil {
 		return "", err
 	}
 	substitute(w.files, b, text)
 	return text, nil
+}
+
+// A tags-only request may edit a locked hook, but never its logic or the
+// sibling tag list on the other half of a paired definition.
+func (w effectWorkspace) patchOwnerTags(b block, kind, id string, tags []string) (string, error) {
+	if kind != "aura" {
+		return patchTags(b.text, sim.EffectID(id).Tags(w.catalog), tags)
+	}
+	settings, ok := b.auraSettings()
+	if !ok {
+		return "", errCode
+	}
+	text, err := patchTags(settings.text, sim.AuraID(id).Kind(w.catalog).Tags(), tags)
+	if err != nil || !b.pairedAura() {
+		return text, err
+	}
+	return set(b.text, "aura", strings.TrimPrefix(text, table), "name", " "), nil
 }

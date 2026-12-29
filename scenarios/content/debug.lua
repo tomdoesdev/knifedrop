@@ -285,8 +285,8 @@ effect {
 aura { id = "debug_frenzied", name = "Debug Frenzied", max_stacks = 99, effects = { debug_frenzied = 1 } }
 
 -- The same boon, kept up for 2 reasons.
-effect { id = "debug_braced", name = "Debug Braced", text = "Protection {n}", signs = { "-n hurt" }, keeps_up = "protection", how_much = function(game, me, aura) return aura.amount end }
-effect { id = "debug_braced_too", name = "Debug Braced Too", text = "Protection {n} more", signs = { "-n hurt" }, keeps_up = "protection", how_much = function(game, me, aura) return aura.amount end }
+effect { id = "debug_braced", name = "Debug Braced", text = "Protection {n}", signs = { "-n hurt" }, keeps_up = "protection", how_much = n }
+effect { id = "debug_braced_too", name = "Debug Braced Too", text = "Protection {n} more", signs = { "-n hurt" }, keeps_up = "protection", how_much = n }
 aura { id = "debug_twice_braced", name = "Debug Twice Braced", effects = { debug_braced = 1, debug_braced_too = 2 } }
 
 effect { id = "debug_barbed", name = "Debug Barbed", text = "each hit of your attacks gives Bleeding {n}", on_blow = { apply("bleeding", n) } }

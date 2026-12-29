@@ -72,7 +72,7 @@ func checkMarkerTrial(t *testing.T, b *builder, id string) {
 	s := shelfOf(t, b, "debug")
 	r := experiment(s)
 	r.Draft.Text = ""
-	r.Draft.Rule = sim.Rule{When: "on_attack", Do: "apply", Aura: sim.AuraID(id), Value: "one", Times: 2, Divide: 1, Cap: 2}
+	r.Draft.Rule = sim.Rule{When: "on_attack", Do: "apply", Aura: sim.AuraID(id), Formula: sim.Formula{Value: "one", Times: 2, Divide: 1, Cap: 2}}
 	preview := trialOf(t, b, r).Trial
 	tap := preview.Options[optionIndex(t, preview, "Test tap")]
 	r.Trial.Steps = []string{tap.Key}
@@ -83,7 +83,7 @@ func checkMarkerTrial(t *testing.T, b *builder, id string) {
 		}
 	}
 	r = experiment(s)
-	r.Draft.Rule = sim.Rule{When: "on_attack", Do: "block", Value: "stacks:target:" + id, Times: 1, Divide: 1, Cap: 5,
+	r.Draft.Rule = sim.Rule{When: "on_attack", Do: "block", Formula: sim.Formula{Value: "stacks:target:" + id, Times: 1, Divide: 1, Cap: 5},
 		Conditions: []sim.RuleCondition{{Value: "has:target:" + id, Op: "=", Number: 1}, {Value: "stacks:target:" + id, Op: ">=", Number: 2}}}
 	r.Trial.Status, r.Trial.EnemyStatus, r.Trial.Stacks = sim.AuraID(id), true, 3
 	v := trialOf(t, b, r).Trial
@@ -283,4 +283,52 @@ func TestCompiledEffectAndAuraIdentity(t *testing.T) {
 		fresh := shelfOf(t, b, "game")
 		check.FatalIf(t, !slices.ContainsFunc(fresh.Auras, func(a aura) bool { return a.ID == "pip" }) || slices.Contains(cat.EveryAura(), "pip") == hidden || !slices.Contains(fresh.Tags["aura"], "signal"), "lost aura on visibility change %v", hidden)
 	}
+}
+
+// Both shelf entries refer to one source block. Exercise each editor
+// through the same revision and transaction paths used by the browser.
+func TestPairedAuraRoundTrip(t *testing.T) {
+	b := workshopCopy(t)
+	const source = `local settings = { lasts=1 }
+local optional = nil
+effect{id="debug_optional_pair",name="Optional",text="?",adds="damage_dealt",aura=optional}
+aura{id="debug_separate",name="Separate",effects={debug_pair=2}}
+effect{id="debug_separate",name="Separate",text="?",adds="damage_dealt",aura=optional}
+effect{id="debug_computed_pair",name="Other",text="?",adds="damage_dealt",aura=settings}
+effect{id="debug_pair", name="Paired", tags={"keep"}, text="gain block",
+  on_play={block(n)}, aura={ -- keep this
+  }}
+`
+	put(t, filepath.Join(b.home, "scenarios/content/paired.lua"), source)
+	s := shelfOf(t, b, "debug")
+	check.FatalIf(t, slices.ContainsFunc(s.Statuses, func(e effectEntry) bool { return e.ID == "aura:debug_optional_pair" }), "registered absent aura")
+	check.FatalIf(t, openAura(t, s, "debug_separate").Draft.Status.Paired, "lost separate declaration")
+	r := openAura(t, s, "debug_pair")
+	check.FatalIf(t, !r.Draft.Status.EffectsLocked || !slices.Equal(r.Draft.Status.Effects, []strength{{"debug_pair", 1}}), "missing fixed link")
+	check.FatalIf(t, openAura(t, s, "debug_computed_pair").Draft.Status.Turns != 1, "missing computed aura")
+	r.Draft.Name = "New name"
+	r.Draft.Status.Turns = 2
+	r.Draft.Status.Tags = []string{"nested"}
+	saveWorkshop(t, b, r)
+	s = shelfOf(t, b, "debug")
+	for _, e := range s.Entries {
+		if e.ID != "debug_pair" {
+			continue
+		}
+		check.FatalIf(t, e.Name != "New name" || e.Locked != "" || !slices.Equal(e.Tags, []string{"keep"}), "lost effect: %+v", e)
+		change := experiment(s)
+		change.Draft, change.Original = e.effectDraft, e.Lua
+		change.Draft.Rule.Times = 2
+		saveWorkshop(t, b, change)
+	}
+	r = openAura(t, shelfOf(t, b, "debug"), "debug_pair")
+	check.FatalIf(t, r.Draft.Status.Turns != 2 || !slices.Equal(r.Draft.Status.Tags, []string{"nested"}) || !strings.Contains(r.Original, "-- keep this") || !strings.Contains(r.Original, "times = 2"), "lost source: %s", r.Original)
+	r.TagsOnly = true
+	r.Draft.Status.Tags = []string{"updated"}
+	saveWorkshop(t, b, r)
+	r = openAura(t, shelfOf(t, b, "debug"), "debug_pair")
+	check.FatalIf(t, !slices.Equal(r.Draft.Status.Tags, []string{"updated"}) || !strings.Contains(r.Original, `tags={"keep"}`), "overwrote effect tags: %s", r.Original)
+	r.Draft.Status.Effects[0].N = 2
+	_, err := b.workshop(question{Do: "save effect", Workshop: r})
+	check.ErrorIf(t, err == nil, "edited the fixed strength")
 }

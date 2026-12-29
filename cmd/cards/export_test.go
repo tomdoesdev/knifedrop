@@ -77,7 +77,7 @@ func TestExportingWithoutACard(t *testing.T) {
 		t.Fatalf("an unknown memory should offer Test Plain now: %+v, %v", plan, err)
 	}
 	export(t, b, d)
-	if got := cardsOf(t, b)["test_plain"]; got.File != memories || !strings.Contains(got.Lua, "suits = function() return 2 end") {
+	if got := cardsOf(t, b)["test_plain"]; got.File != memories || !strings.Contains(got.Lua, "suits = 2") {
 		t.Errorf("in %s, got %s", got.File, got.Lua)
 	}
 	if plan, err := b.planExport(d); err != nil || len(plan.Offered) != 0 || len(plan.Changes) != 0 {

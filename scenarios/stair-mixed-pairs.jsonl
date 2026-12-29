@@ -7,4 +7,4 @@
 {"select":5}
 {"expect":{"run":{"delve":{"ahead":{"danger":[3,3,1],"tired":[false,true,true]}}}}}
 {"commit":true}
-{"reload":true}
+{"reload":true,"expect":{"run":{"fight":1,"between":false},"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3"},{"at":"r6"}]}}

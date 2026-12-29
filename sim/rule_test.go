@@ -131,7 +131,7 @@ func TestRuleMemorySurvivesSave(t *testing.T) {
 }
 
 func TestInvalidRules(t *testing.T) {
-	base := Rule{When: beforeCost, Do: "discount", Value: "same", Times: 1, Divide: 1, Cap: 10}
+	base := Rule{When: beforeCost, Do: "discount", Formula: Formula{Value: "same", Times: 1, Divide: 1, Cap: 10}}
 	for _, change := range []func(*Rule){
 		func(r *Rule) { r.Value = "target_loss" }, func(r *Rule) { r.Divide = 0 }, func(r *Rule) { r.Delay = "next" },
 		func(r *Rule) { r.Do = "block" }, func(r *Rule) { r.Value = "draw_order" }, func(r *Rule) { r.Minimum = 20 },
@@ -167,7 +167,7 @@ func TestRuleCatalog(t *testing.T) {
 func TestDelayedBoundaries(t *testing.T) {
 	f := testCatalog().workshopFight("debug_bank")
 	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
-	r := Rule{Do: "block", Value: "one", Times: 3, Divide: 1, Cap: 3, Delay: "playable"}
+	r := Rule{Do: "block", Formula: Formula{Value: "one", Times: 3, Divide: 1, Cap: 3}, Delay: "playable"}
 	r.react(f, You, moment{})
 	f.Winded = true
 	f.startTurn(nil)
@@ -186,7 +186,7 @@ func TestDelayedSourceAndTarget(t *testing.T) {
 	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	f.spend(You, "debug_bank", 1, false)
 	check.FatalIf(t, len(f.history.pending) != 0, "removed source still paying")
-	r := Rule{Do: "apply", Aura: "protection", Turns: 1, Value: "one", Times: 1, Divide: 1, Cap: 1, Delay: "next"}
+	r := Rule{Do: "apply", Aura: "protection", Turns: 1, Formula: Formula{Value: "one", Times: 1, Divide: 1, Cap: 1}, Delay: "next"}
 	r.react(f, You, f.about(f.Enemies[0].num, 0))
 	second := f.addEnemy(cat.NewEnemy("debug_target", 1)).num
 	f.swapInto(0, 1)

@@ -9,11 +9,6 @@ enemy {
 }
 
 enemy {
-  id = "debug_plague_rat", name = "Debug Plague Rat", health = 5,
-  plan = { { damage = 2, front = true, on_hurting = { gain("vulnerability", 3, "hit") } } },
-}
-
-enemy {
   id = "debug_brood_rat", name = "Debug Brood Rat", health = 8, fixed_start = true,
   plan = {
     { prepare = "calls its young", turns = 2, breaks = 7, winds_up = "starts to squeal", on_land = { summon("debug_rat") } },
@@ -25,8 +20,6 @@ enemy {
   id = "debug_hound", name = "Debug Keeper's Hound", health = 13,
   plan = { { damage = 6, front = true }, { damage = 4, front = true, on_hurting = { gain("bleeding") } } },
 }
-
-enemy { id = "debug_whelp", name = "Debug Whelp", health = 7, plan = { { damage = 3, front = true } } }
 
 enemy {
   id = "debug_stalker", name = "Debug Stalker", health = 16,
@@ -131,11 +124,6 @@ enemy {
 }
 
 enemy {
-  id = "debug_goblin_slinger", name = "Debug Goblin Slinger", health = 7,
-  plan = { { damage = 3, back = true }, { damage = 7, back = true, turns = 2, breaks = 6, winds_up = "swings its sling" } },
-}
-
-enemy {
   id = "debug_cutthroat", name = "Debug Cutthroat", health = 14,
   plan = { { damage = 7, front = true, on_hurting = { gain("bleeding") }, on_land = { retreat() } } },
 }
@@ -155,18 +143,6 @@ enemy {
     { damage = 8, on_hurting = { gain("vulnerability", 1, "rest") } },
     { prepare = "lets the water rise", turns = 2, breaks = 20, winds_up = "calls to the water", on_land = { add_card("strain"), apply_others("aegis") } },
     { damage = 13 },
-  },
-}
-
-enemy {
-  id = "debug_drowned", name = "Debug Drowned Sister", health = 7,
-  plan = { { damage = 3, front = true }, { damage = 2, front = true, on_hurting = { add_card("daze") } } },
-}
-
-enemy {
-  id = "debug_furnace", name = "Debug Furnace", health = 63, fixed_start = true,
-  plan = {
-    { damage = 32, type = "fire", turns = 3, breaks = 38, winds_up = "breathes in" },
   },
 }
 

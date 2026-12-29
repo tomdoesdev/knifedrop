@@ -93,7 +93,7 @@ func (e *layers) offer(cat *sim.Catalog, ids []sim.CardID) error {
 		if err := e.rewrite("card", string(id), func(was block) (string, error) { card = was.text; return "", nil }); err != nil {
 			return err
 		}
-		card = set(card, "suits", "function() return 2 end", "", "\n  ")
+		card = set(card, "suits", "2", "", "\n  ")
 		if err := e.addCard(memories, card); err != nil {
 			return err
 		}

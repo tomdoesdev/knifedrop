@@ -89,7 +89,7 @@ effect {
 effect {
   id = "gripped_called", name = "Bear’s Grip Called Back", bad = true, signs = { "held > n block" },
   text = "if you call it back, you gain {n} block",
-  on_called_back = function(game, me, aura) game:gain_block(aura.amount) end,
+  on_called_back = { block(n) },
 }
 -- Every spirit does something for you as it comes home by itself, for the level its hex has then. Bears block, Wolves howl
 -- and Hawks draw. Calling one back does the hex's recall part instead. The tag is how Feeding Frenzy finds the number.
@@ -330,7 +330,7 @@ card {
     raise(game, target, "bitten_copy")
   end,
   while_used = { effects = { deepening = true } },
-  suits = function() return 2 end,
+  suits = 2,
   stars = { { cost = 0 } },
 }
 

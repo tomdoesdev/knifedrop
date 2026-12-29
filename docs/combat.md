@@ -56,7 +56,7 @@ An enemy can **taunt** you to [guard another](../scenarios/guarding.jsonl). Hits
 
 You can wait for the guard to end, or end it yourself. [Defeat](../scenarios/guarding-defeated.jsonl) the enemy that’s guarding, [stun](../scenarios/guarding-stunned.jsonl) it, [interrupt](../scenarios/interrupting-ends-a-guard.jsonl) it or [break its move](../scenarios/guarding-broken.jsonl). The guard is then lost for good, and it has to taunt you again.
 
-**An interrupt stops what an enemy does for the others, and nothing else [Direction].** Its own attack still lands [on time](../scenarios/interrupting-ends-a-guard.jsonl). If it’s about to taunt, [the taunt fails](../scenarios/interrupting-stops-a-taunt.jsonl). It [wears off](../scenarios/interrupting-wears-off.jsonl) after a turn. For now it only stops guarding. Later, it could stop other things, such as a drummer’s beat.
+**An interrupt stops what an enemy does for the others, and nothing else [Direction].** Its own attack still lands [on time](../scenarios/interrupting-ends-a-guard.jsonl). If it’s about to taunt, [that taunt fails and its next one works](../scenarios/interrupting-wears-off.jsonl). The interrupt lasts one turn. For now it only stops guarding. Later, it could stop other things, such as a drummer’s beat.
 
 ### Cards that only reach some ranks
 

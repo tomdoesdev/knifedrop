@@ -10,20 +10,40 @@ import (
 // Rule is the subset of an effect the visual editor can change. The loader
 // installs ordinary hooks so ordering, duration and stacking stay with auras.
 type Rule struct {
-	When                             When
-	Do, Value                        string
-	Times, Divide, Add, Minimum, Cap int
-	RoundUp                          bool
-	Aura                             AuraID
-	Turns                            int
-	Delay                            string
-	Any                              bool
-	Conditions                       []RuleCondition
+	Formula
+	When       When
+	Do         string
+	Aura       AuraID
+	Turns      int
+	Delay      string
+	Any        bool
+	Conditions []RuleCondition
 }
 
 type RuleCondition struct {
 	Value, Op string
 	Number    int
+}
+
+// valid checks the shared comparison vocabulary. Each caller separately
+// checks whether this measure is available at its particular moment.
+func (c RuleCondition) valid() bool {
+	return c.Value != "" && comparisons[c.Op] != nil && c.Number >= 0 && c.Number <= 1000000
+}
+
+// readCheck reads the same single comparison on a step or a whole rule.
+func (d *definition) readCheck() RuleCondition {
+	if c := d.record("check"); c != nil {
+		return c.comparison()
+	}
+	return RuleCondition{}
+}
+
+func (d *definition) comparison() RuleCondition {
+	d.need("value", "op", "number")
+	c := RuleCondition{d.text("value"), d.text("op"), d.number("number", 0)}
+	d.finish()
+	return c
 }
 
 // Trigger describes only the choices that are meaningful at this boundary.
@@ -134,7 +154,7 @@ func (r Rule) Validate() error {
 	if !slices.Contains(t.Actions, r.Do) {
 		return fmt.Errorf("%s cannot %s", r.When, r.Do)
 	}
-	return cmp.Or(r.inputs(t), r.bounds())
+	return cmp.Or(r.inputs(t), r.bounds(), r.timing())
 }
 
 func (r Rule) inputs(t Trigger) error {
@@ -145,21 +165,11 @@ func (r Rule) inputs(t Trigger) error {
 		return errors.New("use up to eight conditions")
 	}
 	for _, c := range r.Conditions {
-		if !t.supports(c.Value) || comparisons[c.Op] == nil || c.Number < 0 || c.Number > 1000000 {
+		if !t.supports(c.Value) || !c.valid() {
 			return fmt.Errorf("invalid condition on %s for %s", c.Value, r.When)
 		}
 	}
 	return nil
-}
-
-func (r Rule) bounds() error {
-	if r.Times < 1 || r.Times > 1000 || r.Divide < 1 || r.Divide > 1000 {
-		return errors.New("multiply and divide by 1 to 1000")
-	}
-	if r.Add < -10000 || r.Add > 10000 || r.Minimum < 0 || r.Cap < r.Minimum || r.Cap > 10000 || r.Cap == 0 {
-		return errors.New("use a positive cap up to 10000 and a minimum between zero and the cap")
-	}
-	return r.timing()
 }
 
 func (r Rule) timing() error {
@@ -175,15 +185,15 @@ func (r Rule) timing() error {
 // readRule accepts a single data table. Existing scripts are never combined
 // with a rule implicitly, which would make a rewrite ambiguous.
 func (e *Effect) readRule(d *definition) {
-	defs := d.tables("rule", "rule")
-	if len(defs) == 0 {
+	def := d.record("rule")
+	if def == nil {
 		return
 	}
-	if len(defs) != 1 || e.any() || e.adds != "" || e.only == theyHave || e.keepsUp != "" || e.rewords != nil {
+	if e.any() || e.adds != "" || e.only == theyHave || e.keepsUp != "" || e.rewords != nil {
 		d.fail("rule needs one player effect without other hooks")
 		return
 	}
-	r := readRuleTable(defs[0])
+	r := readRuleTable(def)
 	if err := r.Validate(); err != nil {
 		d.fail("%v", err)
 		return
@@ -192,17 +202,18 @@ func (e *Effect) readRule(d *definition) {
 }
 
 func readRuleTable(v *definition) Rule {
+	v.need("times", "divide", "cap")
 	r := Rule{
-		When: When(v.text("when")), Do: v.text("action"), Value: v.text("value"),
-		Times: v.number("times", 1), Divide: v.number("divide", 1), RoundUp: v.flag("round_up"),
-		Add: v.number("add", -10000), Minimum: v.number("minimum", 0), Cap: v.number("cap", 1),
+		When: When(v.text("when")), Do: v.text("action"), Formula: v.formula(v.number("times", 1)),
 		Aura: AuraID(v.text("aura")), Turns: v.number("turns", 0),
 		Delay: v.text("delay"), Any: v.flag("any"),
 	}
-	for _, c := range v.tables("conditions", "condition") {
-		c.need("number")
-		r.Conditions = append(r.Conditions, RuleCondition{c.text("value"), c.text("op"), c.number("number", 0)})
-		c.finish()
+	if v.has("check") {
+		v.reject(v.has("conditions"), "choose check or conditions")
+		r.Conditions = append(r.Conditions, v.readCheck())
+	}
+	for _, c := range v.records("conditions", "condition") {
+		r.Conditions = append(r.Conditions, c.comparison())
 	}
 	v.finish()
 	return r

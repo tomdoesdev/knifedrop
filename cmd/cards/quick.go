@@ -40,8 +40,8 @@ func quickEntry(cat *sim.Catalog, kind, id string, b block) effectEntry {
 func (entry effectEntry) readActive(inner block) effectEntry {
 	q := entry.Quick
 	words, err := keywordsIn(inner.value("keywords"))
-	if err != nil || strings.Contains(inner.value("keywords"), "--") {
-		entry.Locked = "Custom action keywords"
+	if !inner.plainKeys() || err != nil || strings.Contains(inner.value("keywords"), "--") {
+		entry.Locked = "Custom action fields or keywords"
 		return entry
 	}
 	q.Keywords = words
@@ -55,9 +55,14 @@ func (entry effectEntry) readActive(inner block) effectEntry {
 // Preserve the existing charge default when editing an adventurer.
 func (entry effectEntry) readCharges(inner block) effectEntry {
 	q := entry.Quick
-	q.Charges, _ = strconv.Atoi(inner.value("charges"))
-	if q.Charges == 0 {
-		q.Charges = 1
+	q.Charges = 1
+	if source := inner.value("charges"); source != "" {
+		n, err := strconv.Atoi(source)
+		if err != nil {
+			entry.Locked = "Custom charge count"
+			return entry
+		}
+		q.Charges = n
 	}
 	if actions := inner.value("on_use"); actions != "" {
 		list, err := deedsIn(actions)
@@ -65,7 +70,7 @@ func (entry effectEntry) readCharges(inner block) effectEntry {
 			entry.Locked = "Custom Lua action"
 			return entry
 		}
-		q.Does = list
+		q.Does = details{Does: list}.withTargets("aimed").Does
 	}
 	return entry
 }
@@ -99,7 +104,7 @@ func (q quickAction) write(old effectEntry) (string, error) {
 	if err := q.validate(); err != nil {
 		return "", err
 	}
-	body, err := listOf(q.Does)
+	body, err := listOf(details{Does: q.Does}.withTargets("selected").Does)
 	if err != nil {
 		return "", err
 	}

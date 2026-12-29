@@ -78,10 +78,12 @@ export function auraEffects(status, options, { change, numeric, open }) {
       : null;
   const section = formSection(
     "Effects",
-    note("Strength is per stack. Changing it here only affects this aura."),
+    status.Paired
+      ? note("This aura shares its name with its effect. Each stack gives strength 1.")
+      : note("Strength is per stack. Changing it here only affects this aura."),
     ...rows,
     add,
-    locked ? note("This mapping uses custom Lua. Edit the effects in the source file.") : null,
+    locked && !status.Paired ? note("This mapping uses custom Lua. Edit the effects in the source file.") : null,
     status.Inline ? note("This aura also runs its own Lua hooks. They stay in the source file.") : null,
     make("div", { id: "effect-summary", class: "rule-summary", "aria-live": "polite" })
   );

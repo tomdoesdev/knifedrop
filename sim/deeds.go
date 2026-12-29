@@ -281,6 +281,8 @@ func applies(f *Fight, _ Subject, m moment, d Deed, n int) {
 	case d.timed(&f.Catalog.content):
 		f.blindFor(m.rank(f), d)
 	case m.card:
+		// Aimed and legacy calls keep the initial group. Other targets
+		// arrive here one at a time with their own single-subject group.
 		f.giveAuras(m.hit, d, n)
 	case m.them != You:
 		f.giveAura(m.them, d.Aura, n, d.Term)

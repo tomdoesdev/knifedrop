@@ -34,9 +34,9 @@ type Adventurer struct {
 // AbilityInfo exposes the library to authors without giving them the
 // catalog's mutable action lists. Charges spent still belong to a fight.
 type AbilityInfo struct {
-	ID, Name, Text string
-	Charges        int
-	Targeted       bool
+	ID, Name, Text, Where string
+	Charges               int
+	Targeted              bool
 }
 
 type ability struct {

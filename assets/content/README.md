@@ -2,6 +2,8 @@
 
 Everything a card, item, fragment, enemy, or board card can do, to look up while you write one. [Content in Lua](../../docs/content.md) links to the readers for each field.
 
+Run `mise run cards` and choose [**Edit Lua**](../../docs/content.md#edit-lua-in-studio) on a saved definition or **Lua files** in the top bar. Choose **Validate** to check and review an edit before saving.
+
 - [Which kind do I need?](#which-kind-do-i-need)
 - [Things that happen in a fight](#things-that-happen-in-a-fight): damage, block, moving enemies, cards
 - [Keywords](#keywords): Retain, Expend, and the rest
@@ -16,7 +18,9 @@ Everything a card, item, fragment, enemy, or board card can do, to look up while
 | You want | Write | Example |
 |---|---|---|
 | Something simple | A list | `on_use = { damage(3), apply("stunned") }` |
-| A number that depends on something | A script | `on_use = function(game, target) game:damage(target, game.exertion) end` |
+| An amount based on the fight | A calculated action | `on_use = { damage(1, { value = "exertion" }) }` |
+| A fixed unknown memory weight | A whole number | `suits = 2` |
+| A choice that needs custom logic | A script | See the [Shaman’s hexes](classes/shaman/hexes.lua) |
 
 **Lists and scripts don't share functions.** `damage(4)` only works in a list, and `game:damage(target, 4)` only works in a script.
 
@@ -29,6 +33,12 @@ card {
 ```
 
 A list happens in order. Something has to give you the card too: [Adding an ability](../../docs/content.md#adding-an-ability) says what.
+
+For unknown memories, leave out `suits` to keep a card out of the pool. A weight of zero declares a source but gives the card no chance of appearing. Use a nonnegative whole number for a fixed weight. Use a function such as `suits = function(you) return 2 + you.strains end` when the answer depends on the person.
+
+For a scripted `on_use`, set `role` to `"offensive"`, `"defensive"`, `"both"` or `"neutral"`. This keeps the role stable when you change signs. Older scripts without a role still use the damage sign for the attack frame. Lists infer the role from their actions unless you set it yourself.
+
+Negative cards can give just a `description` alongside their clearing rules. The game reads it aloud with the words for any icons. Add `text` if a short summary should differ. See [Daze and Fumble](cards/in_your_way.lua).
 
 ## Things that happen in a fight
 
@@ -97,13 +107,14 @@ An optional last table changes one action. Use `target` with `damage`, `apply` o
 |---|---|
 | `target="selected"` | The same enemy, even after it moves |
 | `target="original"` | Whoever now occupies the rank you chose |
+| `target="aimed"` | For `apply` on a card, item or ability. The original target and, with a sweep, its original neighbours. The group stays the same through movement and skipped hits |
 | `target="area"`, `target="neighbours"` | The target and adjacent ranks, or just the adjacent ranks |
 | `target="next"`, `target="behind"` | The next occupied rank behind the target, or all enemies behind it |
 | `target="hit"` | Each surviving enemy hit earlier in the sequence, once |
 | `target="moved"` | Each surviving enemy that what you're using has moved, once. A swap moves 2 |
 | `target="all"`, `target="ranks"` | Every enemy, or the inclusive range from `first` to `last` |
 
-An old card with `sweep` and a plain `apply` keeps its shared targets. Here only the selected enemy gets Bleeding, then every enemy hit gets Poison.
+The game takes the original aim before any steps run, including sweeps in `in_range`. A plain `apply` keeps this shared aim. The amount is calculated once. A one-turn Blind retains its special timing against the chosen enemy. Use `hit` to count only enemies actually hit so far. Here only the selected enemy gets Bleeding, then every enemy hit gets Poison.
 
 ```lua
 on_use = {
@@ -118,7 +129,7 @@ For a calculated amount, the ordinary number is the multiplier. The game multipl
 ```lua
 on_use = {
   apply("bleeding", 1, {target="selected", value="stacks:target:bleeding", divide=2, round_up=true}),
-  block(2, {check="stacks:target:bleeding", op=">=", threshold=5}),
+  block(2, {check={value="stacks:target:bleeding", op=">=", number=5}}),
 }
 ```
 
@@ -127,10 +138,27 @@ With three stacks, the first step adds two. The second sees five and grants two 
 To change the amount of a single hit, add `instead` to a condition. This deals 3 damage normally or 8 against a Burning target.
 
 ```lua
-damage(3, {check="has:target:burning", op="=", threshold=1, instead=8})
+damage(3, {check={value="has:target:burning", op="=", number=1}, instead=8})
 ```
 
 The `has` check returns 1 for yes or 0 for no. Choose `you`, `target`, `any` or `all`. The last two check enemies in the line. Neither matches an empty line. Use the same values in a rule’s conditions.
+
+Use the same `check` inside an effect’s `rule`. A failed rule check leaves `once_a_turn` available. A failed step skips just that step, unless `instead` supplies the amount to use on success. Checks see the changes made by earlier steps.
+
+```lua
+effect {
+  id = "low_guard", name = "Low Guard", text = "gain 3 block after playing a card at low health",
+  once_a_turn = true,
+  rule = {
+    when = "on_play", action = "block", value = "one", times = 3, divide = 1, cap = 3,
+    check = { value = "health", op = "<", number = 8 },
+  },
+}
+```
+
+Compare with `=`, `!=`, `<`, `<=`, `>` or `>=` and a whole number from 0 to 1,000,000. For several checks on a rule, use `conditions = { { value = "health", op = "<", number = 8 }, { value = "block", op = "=", number = 0 } }`. All must pass unless you add `any = true`. Choose either `conditions` or `check`. Old action options such as `{ check = "health", op = "<", threshold = 8 }` still work.
+
+Actions, live placeholders and rules share the same calculation. Multiply and divide by 1 to 1,000, add from −10,000 to 10,000 and clamp to a minimum of at least zero and a cap of 1 to 10,000. Rules require `times`, `divide` and `cap`. Live words default to 1, 1 and 10,000. Actions take the multiplier in the call. A delayed rule remembers its result when the check passes.
 
 ### Only in effects
 
@@ -291,6 +319,19 @@ rule = { when = "before_attack", action = "damage", value = "same",
 Streaks count earlier plays this turn. Repeats and extra hits do not add plays. A turn includes the enemy response until the next turn starts. Spending six exertion then recovering two counts as six spent and leaves four on an initially empty bar. A delayed effect remembers the amount when it triggers. Choose **Next playable turn** to wait through a winded turn. Removing the source aura cancels its pending rewards. A card can leave a reward after its play ends.
 
 ## Conditions
+
+When one effect gives a status its name and behavior, put its aura settings on the effect. Both IDs here are `fierce`. Each stack gives strength 1.
+
+```lua
+effect {
+  id = "fierce", name = "Fierce", text = "hits do {n} more damage",
+  adds = "damage_dealt", aura = { max_stacks = 99 },
+}
+```
+
+Use `aura = {}` for defaults. The nested table accepts `max_stacks`, `lasts`, `ends`, `more`, `hidden`, `bad`, `role` and `tags`. Tags on the effect and aura are independent. You can still grant the aura with `gain("fierce", 2)` or reuse the effect in another aura’s `effects`. Keep a separate aura for a different name, another strength, several effects like Poison, or the aura’s own hooks. Remove the old matching aura when converting a pair.
+
+For a maintained aura whose amount is the effect strength, use `keeps_up = "protection", how_much = n`. A callback that just gives block on recall can use `on_called_back = { block(n) }`. Keep scripts when the amount depends on custom decisions.
 
 **Stunning and burning aren't functions.** They're conditions, and you give one by name:
 
@@ -469,6 +510,8 @@ Every script can use these.
 You can call it anything. The files often use `hit`, `attack`, or `card`.
 
 ## The board
+
+A `delve_pair` gives exactly one grant, for example `gives = { apply("fierce", 2) }`. The pair always reads the first level. Use one record for `equipment` and one `map` per level. Lists of levels and offers use consecutive positions starting at 1. Keep named fields inside each record.
 
 Board cards have their own list, even where a name is the same. **A list of three is for levels 1, 2, and 3,** such as `hurt { 4, 6, 8 }`. [The board](../../docs/content.md#the-board) has the hooks, such as `on_reach`.
 

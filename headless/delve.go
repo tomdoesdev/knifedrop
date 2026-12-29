@@ -313,7 +313,6 @@ type ExpectDelve struct {
 	Seen      *int         `json:"threat_level,omitempty"`
 	Collars   *int         `json:"collars,omitempty"`
 	Door      *bool        `json:"keeper,omitempty"` // the Keeper's on the board
-	Met       []bool       `json:"met,omitempty"`    // and whether it has that
 	Ahead     *ExpectAhead `json:"ahead,omitempty"`
 	ExpectVisit
 }

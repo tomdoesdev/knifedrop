@@ -5,4 +5,4 @@
 {"select":3}
 {"expect":{"run":{"delve":{"ahead":{"danger":[3,1],"threat":1,"fights":["2 Rats, Giant Rat","2 Rats, Giant Rat"]}}}}}
 {"commit":true}
-{"reload":true}
+{"reload":true,"expect":{"run":{"fight":1,"between":false},"enemies":[{"at":"r1","auras":{"gnawing":1}},{"at":"r2","auras":{"gnawing":1}},{"at":"r3","auras":{"gnawing":1}}]}}

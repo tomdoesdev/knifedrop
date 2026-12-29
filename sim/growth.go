@@ -106,6 +106,7 @@ func (in *interpreter) readStars(d *definition, c *CardKind, read func(*definiti
 		d.fail("stars should be a list of 1 to %d tables, for the second star and then the third", MostStars-1)
 		return
 	}
+	d.checkList(t, "stars")
 	fields := d.fields
 	for i := range t.Len() {
 		changes, ok := t.RawGetInt(i + 1).(*lua.LTable)
@@ -141,7 +142,15 @@ func withChanges(l *lua.LState, fields, changes *lua.LTable) *lua.LTable {
 // readCardAura gives each star level a private aura. Equipment counts
 // copies separately, while a card's aura lasts only for its play.
 func (in *interpreter) readCardAura(d *definition, c *CardKind, field string) {
-	for _, own := range d.tables(field, field) {
+	// Worn equipment can supply several permanent grants. A played card
+	// has only one private aura slot.
+	var owners []*definition
+	if field == "while_worn" {
+		owners = d.records(field, field)
+	} else if own := d.record(field); own != nil {
+		owners = []*definition{own}
+	}
+	for _, own := range owners {
 		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 1, Passive: true, private: true, worn: field == "while_worn"}
 		in.readParts(own, &a)
 		own.finish()

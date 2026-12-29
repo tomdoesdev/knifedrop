@@ -350,11 +350,9 @@ func (in *interpreter) addDefinitions() {
 	}
 }
 
-// readAll reads what the files defined. Auras are made of effects, and everything else can
-// use auras, so those go first, wherever they were written. Equipment and
-// abilities can name cards when generating their wording. Resolve those
-// after cards, then fill each adventurer's slot in roster order.
-func (in *interpreter) readAll() error {
+// groupDefinitions expands paired statuses in source order. The extra
+// declaration then participates in every normal aura validation pass.
+func (in *interpreter) groupDefinitions() map[string][]*definition {
 	groups := map[string][]*definition{}
 	for _, d := range in.written {
 		group := "the rest"
@@ -362,8 +360,20 @@ func (in *interpreter) readAll() error {
 			group = d.kind
 		}
 		groups[group] = append(groups[group], d)
+		if d.kind == "effect" && d.has("aura") {
+			groups["aura"] = append(groups["aura"], d.matchingAura())
+		}
 	}
 	in.written = nil
+	return groups
+}
+
+// readAll reads what the files defined. Auras are made of effects, and everything else can
+// use auras, so those go first, wherever they were written. Equipment and
+// abilities can name cards when generating their wording. Resolve those
+// after cards, then fill each adventurer's slot in roster order.
+func (in *interpreter) readAll() error {
+	groups := in.groupDefinitions()
 	taken := map[string]bool{}
 	if err := in.readEach(groups["effect"], taken); err != nil {
 		return err

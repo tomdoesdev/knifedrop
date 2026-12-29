@@ -43,6 +43,11 @@ func (in *interpreter) readDescription(d *definition, c *CardKind) {
 	d.reject(d.has("critical") && len(c.Range) == 0, "critical needs range and in_range")
 	if d.has("description") {
 		c.Description = in.caption(d, "description", c)
+		// The compiled spans include spoken units and image alternatives.
+		// Keep an authored short version when the two surfaces differ.
+		if c.Negative() && !d.has("text") {
+			c.Text = c.Description.String()
+		}
 	}
 }
 

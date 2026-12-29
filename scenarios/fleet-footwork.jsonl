@@ -1,4 +1,4 @@
 {"note":"Debug Fleet Footwork: you dodge a whole attack for 1 exertion for every 3 damage, rounded up. It never touched you, so nothing that comes with being hurt happens."}
-{"setup":{"seed":1,"always":["debug_striker"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_chain_hit"],"enemies":[{"id":"debug_skeleton","at":"r1","step":3}]}}
-{"expect":{"auras":{"debug_striker":1,"debug_fleet_footed":1},"loses":0,"dodges":{"damage":5,"cost":2}}}
+{"setup":{"seed":1,"always":["debug_striker"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_chain_hit"],"enemies":[{"id":"debug_skeleton","at":"r1","step":3}]}}
+{"expect":{"auras":{"debug_striker":1,"debug_fleet_footed":1},"loses":0,"dodges":{"damage":5,"cost":2},"coming":[0,0,0,0]}}
 {"end":true,"expect":{"health":50,"said":["You dodge 5 damage from the Debug Skeleton. This uses 2 exertion"],"auras":{"debug_striker":1,"debug_fleet_footed":1}}}

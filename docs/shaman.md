@@ -146,7 +146,7 @@ Each of these could be a [fragment](classes.md#memory-fragments-decided) instead
 **The level depends on how it comes home:**
 
 - **It wears off.** It’s at level 1 by then. You get it as your turn starts, in time to use it.
-- **You set it off.** It’s the level it had when you used the card, for [a Bear](../scenarios/haunting-setting-off-a-bear-blocks-for-its-level.jsonl) or [a Wolf](../scenarios/haunting-setting-off-a-wolf-howls-for-its-level.jsonl).
+- **You set it off.** It’s the level it had when you used the card, for [a Bear](../scenarios/haunting-setting-off-a-bear-blocks-for-its-level.jsonl) or [a Wolf](../scenarios/haunting-setting-off-a-hex.jsonl).
 - **[Its enemy dies](../scenarios/haunting-a-bear-blocks-if-they-die.jsonl).** It’s the level it has then.
 - **You call it back.** It does its finisher for every level instead, which is bigger.
 

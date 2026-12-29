@@ -13,7 +13,7 @@ See [how to read a scenario](tech.md#runs-as-files) or [how to play a run](core.
 | Can I stop this move? | [Timing](../sim/clocks.go), [repeated breaks](../scenarios/breaking-gets-harder.jsonl), [delay after damage](../scenarios/delaying-doesnt-undo-the-damage.jsonl), [out of range](../scenarios/a-clock-stops-out-of-range.jsonl) |
 | What if I fill the bar? | [Overexertion](../scenarios/overexerting.jsonl), [winning](../scenarios/overexerting-to-win.jsonl), [recovery](../sim/pips.go), [fatal Exhaustion](../scenarios/dying-of-exhaustion.jsonl) |
 | What changes if I move an enemy? | [Ranks](../sim/ranks.go), [swaps](../scenarios/pushing-swaps-places.jsonl), [range bonuses](../sim/super.go), [guarding](../scenarios/guarding.jsonl) |
-| What happens to a bonus card? | [End of the turn](../scenarios/found-cards-are-discarded-too.jsonl), [ownership](../scenarios/jab-bonus-cards-are-still-yours.jsonl), [broken chains](../scenarios/fumble-breaks-a-chain.jsonl) |
+| What happens to a bonus card? | [End of the turn](../scenarios/found-cards-are-discarded-too.jsonl), [ownership](../scenarios/chain-bonus-cards-are-still-yours.jsonl), [broken chains](../scenarios/fumble-breaks-a-chain.jsonl) |
 | What stops an incoming hit? | [Protection from attacking](../scenarios/attacking-gives-protection.jsonl), [dodging with exertion](../sim/dodging.go), [block before dodge](../scenarios/fleet-footwork-block-first.jsonl), [Pocket Sand](../scenarios/pocket-sand-only-what-is-coming.jsonl), [Aegis](../scenarios/aegis.jsonl) |
 | What if the target moves? | [Several hits](../scenarios/several-blows.jsonl), [repeated attack](../scenarios/playing-twice-follows-the-target.jsonl), [Lightning](../scenarios/lightning.jsonl), [Totem](../scenarios/totem.jsonl) |
 

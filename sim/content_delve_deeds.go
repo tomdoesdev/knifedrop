@@ -12,6 +12,7 @@ func (g *given) levels(what string) Levels {
 	var all Levels
 	v := g.next()
 	list, ok := v.(*lua.LTable)
+	g.reject(ok && !denseList(list), "%s needs a dense list of levels", g.name)
 	g.reject(ok && list.Len() != len(all), "%s needs a number for each of %d levels", g.name, len(all))
 	for i := range all {
 		if ok {
@@ -105,6 +106,7 @@ func (in *interpreter) readGains(d *definition) [][]rowDeed {
 	if !ok {
 		return nil
 	}
+	d.checkList(t, "gains")
 	var all [][]rowDeed
 	for i := range t.Len() {
 		does := in.readRowDeeds(d, t.RawGetInt(i+1), "gains")

@@ -78,7 +78,7 @@ effect { id = "debug_saps", name = "Saps", bad = true, text = "Weaken {n} now, a
 effect { id = "debug_lays_bare", name = "Lays Bare", bad = true, text = "Vulnerability {n} now, and each turn", on_applied = { apply("vulnerability", n, 1) }, on_turn = { apply("vulnerability", n, 2) } }
 effect {
   id = "debug_shields", name = "Shields", bad = true, text = "{n} block for you if you pull it back", signs = { "held > n block" },
-  on_called_back = function(game, me, aura) game:gain_block(aura.amount) end,
+  on_called_back = { block(n) },
 }
 -- You get this when the Bear comes home by itself. Pulling it back does debug_shields instead.
 effect {
@@ -87,7 +87,7 @@ effect {
   on_turn = function(game, me, aura)
     if is_ending(game, me, "debug_haunt_bear") then game:gain_block(aura.amount) end
   end,
-  on_death = function(game, me, aura) game:gain_block(aura.amount) end,
+  on_death = { block(n) },
 }
 fades("debug_bear_fades", "Bear Fades", "debug_haunt_bear", "debug_bear", { "debug_saps", "debug_lays_bare", "debug_welcomes" })
 aura {
