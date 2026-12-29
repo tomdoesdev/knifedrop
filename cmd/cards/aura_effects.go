@@ -23,7 +23,7 @@ func auraEffects(a sim.Aura, b block) (list []strength, inline, locked bool) {
 		}
 		list = append(list, f.strength)
 	}
-	if ok && len(list) == len(actual) && simpleEffectsKey(b) {
+	if ok && len(list) == len(actual) && simpleFieldKey(b, "effects") {
 		return list, inline, false
 	}
 	list = list[:0]
@@ -33,9 +33,9 @@ func auraEffects(a sim.Aura, b block) (list []strength, inline, locked bool) {
 	return list, inline, true
 }
 
-// A computed top-level key may also assign "effects". Refuse to insert a
-// second field even if the compiled value happens to be an empty table.
-func simpleEffectsKey(b block) bool {
+// A computed top-level key may also assign the field. Refuse to insert
+// a duplicate even if the compiled value happens to be an empty table.
+func simpleFieldKey(b block, key string) bool {
 	words := tokens(b.text)
 	if len(words) < 3 {
 		return false
@@ -46,7 +46,7 @@ func simpleEffectsKey(b block) bool {
 		if b.text[inside[0].from] == '[' {
 			return false
 		}
-		if b.text[inside[0].from:inside[0].to] == "effects" {
+		if b.text[inside[0].from:inside[0].to] == key {
 			count++
 		}
 		inside = inside[fieldSize(b.text, inside):]

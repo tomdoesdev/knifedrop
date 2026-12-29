@@ -119,7 +119,7 @@ func playAs(id string) string {
 }
 
 func editableField(key string) bool {
-	return validReaction(key) || slices.Contains([]string{"id", "name", "text", "once_a_turn", "after", "only", "bad", "adds", "signs", "play_as"}, key)
+	return validReaction(key) || slices.Contains([]string{"id", "name", "text", "once_a_turn", "after", "tags", "only", "bad", "adds", "signs", "play_as"}, key)
 }
 
 // A native effect must be completely understood before any edit. Metadata

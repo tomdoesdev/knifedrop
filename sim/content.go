@@ -25,15 +25,16 @@ import (
 // content is everything a set of Lua files defines. Lists are in the order
 // they're written, with the files in order of their paths.
 type content struct {
-	listeners   map[When]map[AuraID][]reaction
-	cards       map[CardID]CardKind // and items
-	classes     []Class
-	fragments   map[FragmentID]Fragment
-	chains      []Chain
-	adventurers []Adventurer
-	enemies     map[EnemyID]enemyKind
-	auras       map[AuraID]Aura
-	effects     []Effect // in the order they happen, which putInOrder works out
+	placeholders map[string]Placeholder
+	listeners    map[When]map[AuraID][]reaction
+	cards        map[CardID]CardKind // and items
+	classes      []Class
+	fragments    map[FragmentID]Fragment
+	chains       []Chain
+	adventurers  []Adventurer
+	enemies      map[EnemyID]enemyKind
+	auras        map[AuraID]Aura
+	effects      []Effect // in the order they happen, which putInOrder works out
 
 	// These are for the board.
 	delveCards map[DelveCardID]DelveCardKind
@@ -274,7 +275,7 @@ func compileFile(text []byte, path string) (*lua.FunctionProto, error) {
 // Tests inspect the same values the game sees, including computed fields.
 func (lib *Catalog) declarations() (*interpreter, error) {
 	in := &interpreter{
-		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, fragments: map[FragmentID]Fragment{},
+		content: content{placeholders: map[string]Placeholder{}, cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, fragments: map[FragmentID]Fragment{},
 			rules: map[string][]rowDeed{}, delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}},
 		lib: lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
 		scripts: map[string]*lua.LFunction{}, where: map[string]string{},
@@ -314,20 +315,21 @@ func (lib *Catalog) interpreter() (*interpreter, error) {
 // kinds is each kind of definition, and what reads it.
 func (in *interpreter) kinds() map[string]func(*definition) {
 	return map[string]func(*definition){
-		"effect":     func(d *definition) { in.effects = append(in.effects, in.readEffect(d)) },
-		"aura":       func(d *definition) { in.auras[AuraID(d.id)] = in.readAura(d) },
-		"card":       func(d *definition) { in.cards[CardID(d.id)] = in.readCard(d) },
-		"item":       func(d *definition) { in.cards[CardID(d.id)] = in.readItem(d) },
-		"class":      func(d *definition) { in.classes = append(in.classes, in.readClass(d)) },
-		"fragment":   func(d *definition) { in.fragments[FragmentID(d.id)] = in.readFragment(d) },
-		"chain":      func(d *definition) { in.chains = append(in.chains, readChain(d)) },
-		"adventurer": func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) },
-		"enemy":      func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) },
-		"delve_card": func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) },
-		"delve_stop": func(d *definition) { in.stops[StopID(d.id)] = in.readStop(d) },
-		"delve_pair": func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) },
-		"delve_rule": in.readRule,
-		"delve":      func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) },
+		"placeholder": in.readPlaceholder,
+		"effect":      func(d *definition) { in.effects = append(in.effects, in.readEffect(d)) },
+		"aura":        func(d *definition) { in.auras[AuraID(d.id)] = in.readAura(d) },
+		"card":        func(d *definition) { in.cards[CardID(d.id)] = in.readCard(d) },
+		"item":        func(d *definition) { in.cards[CardID(d.id)] = in.readItem(d) },
+		"class":       func(d *definition) { in.classes = append(in.classes, in.readClass(d)) },
+		"fragment":    func(d *definition) { in.fragments[FragmentID(d.id)] = in.readFragment(d) },
+		"chain":       func(d *definition) { in.chains = append(in.chains, readChain(d)) },
+		"adventurer":  func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) },
+		"enemy":       func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) },
+		"delve_card":  func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) },
+		"delve_stop":  func(d *definition) { in.stops[StopID(d.id)] = in.readStop(d) },
+		"delve_pair":  func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) },
+		"delve_rule":  in.readRule,
+		"delve":       func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) },
 	}
 }
 
@@ -352,7 +354,7 @@ func (in *interpreter) readAll() error {
 	groups := map[string][]*definition{}
 	for _, d := range in.written {
 		group := "the rest"
-		if slices.Contains([]string{"effect", "aura", "item"}, d.kind) {
+		if slices.Contains([]string{"effect", "aura", "placeholder", "item"}, d.kind) {
 			group = d.kind
 		}
 		groups[group] = append(groups[group], d)
@@ -372,7 +374,7 @@ func (in *interpreter) readAll() error {
 	if err := in.fillEffects(); err != nil {
 		return err
 	}
-	return in.readEach(slices.Concat(groups["the rest"], groups["item"]), taken)
+	return in.readEach(slices.Concat(groups["placeholder"], groups["the rest"], groups["item"]), taken)
 }
 
 // readEach reads some definitions, and remembers which IDs are taken. It's a call from Lua,

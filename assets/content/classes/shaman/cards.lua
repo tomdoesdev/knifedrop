@@ -11,9 +11,13 @@ card {
 }
 
 card {
-  id = "thick_hide", class = "shaman", name = "Thick Hide", cost = 2,
-  description = "Gain {block}. Call a Bear.",
-  on_use = { block(5), gain("bear") },
+  id = "thick_hide", class = "shaman", name = "Thick Hide", cost = 2, role = "defensive",
+  description = "Gain {block}\nGain {bear} {bear_spirit}",
+  on_use = { block(7), gain("bear") },
+  stars = {
+    { on_use = { block(11), gain("bear", 2) } },
+    { keywords = { "retain" }, on_use = { block(15), gain("bear", 3) } },
+  },
 }
 
 card {

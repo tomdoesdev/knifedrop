@@ -11,7 +11,7 @@ import (
 // readEffect reads one thing an aura can do. Its numbers come from the aura.
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
-	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
+	e := Effect{definitionTags: d.readTags(), ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
 		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), lightsUp: in.yesOrNo(d, "lights_up"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d),
 		keepsUp: AuraID(d.text("keeps_up")), howMuch: in.howMuch(d, "how_much"), rewords: readRewordings(d)}
 	d.reject(d.has("adds") && !slices.Contains(stats, e.adds), "there's nothing called %q to add to", e.adds)
@@ -105,7 +105,7 @@ func (e Effect) onlyHiddenGrants(hidden map[AuraID]bool) bool {
 }
 
 func (in *interpreter) readAura(d *definition) Aura {
-	a := Aura{ID: AuraID(d.id), Role: readRole(d), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), usual: Term{d.number("lasts", 1), Until(d.text("ends"))},
+	a := Aura{definitionTags: d.readTags(), ID: AuraID(d.id), Role: readRole(d), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), usual: Term{d.number("lasts", 1), Until(d.text("ends"))},
 		more: stacking(d.text("more")), harms: d.flag("bad"), Hidden: d.flag("hidden")}
 	in.readParts(d, &a)
 	// Hidden is an explicit opt-in to state-only markers. Keep catching

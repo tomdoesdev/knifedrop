@@ -279,6 +279,7 @@ func (f *Fight) reactions(who Subject, when When) []reaction {
 // Broadcasts run in declaration order. Ties keep the original order of
 // grants. Resolve each source against the state left by the previous one.
 func (f *Fight) happens(who Subject, when When, m moment) {
+	f.caption.observe(f, when, m)
 	m.stacks = 0 // only lifecycle hooks use a frozen stack count
 	all := f.reactions(who, when)
 	slices.SortStableFunc(all, func(a, b reaction) int { return cmp.Compare(a.part.order, b.part.order) })
@@ -292,6 +293,13 @@ func (f *Fight) happens(who Subject, when When, m moment) {
 func (f *Fight) react(who Subject, id AuraID, when When, m moment) {
 	m.them = who
 	m.at = m.rank(f)
+	if f.caption != nil {
+		// An otherwise anonymous lifecycle event must not reveal the
+		// acquisition or expiry of a hidden marker.
+		event := m
+		event.aura = id
+		f.caption.observe(f, when, event)
+	}
 	for _, handler := range f.Catalog.listeners[when][id] {
 		for _, r := range f.appendSources(nil, who, handler) {
 			reactionStep{when, who, r}.trigger(f, m)
@@ -342,6 +350,7 @@ func (r reaction) told(m moment) moment {
 // Numeric modifiers accumulate in grant order. Keep separate equipment
 // activations but combine their values under one name in the combat log.
 func (f *Fight) asks(who Subject, when When, m moment) Sum {
+	f.caption.observe(f, when, m)
 	var all Sum
 	for _, r := range f.reactions(who, when) {
 		s := reactionStep{when, who, r}
@@ -350,6 +359,7 @@ func (f *Fight) asks(who Subject, when When, m moment) Sum {
 			continue
 		}
 		s.commit(f)
+		f.caption.observe(f, when, ready)
 		n := r.part.asks[when](f, who, ready)
 		if f.trace != nil && r.part.rule == nil {
 			f.explain(ready, when, "modifier", "%s · %+d", r.part.Name, n)
@@ -402,6 +412,7 @@ func (s reactionStep) String() string {
 // A hook runs in its own source and action scope. Preserve the outer
 // attack and the exact effect path until every nested reaction returns.
 func (s reactionStep) fire(f *Fight, m moment) {
+	f.caption.observe(f, s.when, m)
 	s.commit(f)
 	defer f.leave(f.enterReaction(s.when, s.part.ID))
 	parent, depth := f.reactionContext, len(f.chain)

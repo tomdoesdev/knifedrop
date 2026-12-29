@@ -155,6 +155,9 @@ export function workshopLibrary({ navigation, temporary, reload, ...deps }) {
       const tags = status
         ? [hidden ? "hidden" : "visible", marker ? "marker" : ""]
         : [draft?.Quick ? "quick" : "rule"];
+      // Keep authored labels separate from built-in filters such as
+      // "hidden" and "rule", which are also valid user tag names.
+      const labels = draft?.Quick ? undefined : (status ?? draft)?.Tags ?? [];
       const uses = item?.Uses ?? [];
       const kind = category(draft, marker);
       const name = draft?.Name || (type === "auras" ? "New aura" : "New effect");
@@ -176,11 +179,12 @@ export function workshopLibrary({ navigation, temporary, reload, ...deps }) {
         id: item?.ID,
         hidden,
         tags,
+        labels,
         uses,
         locked: !!item?.Locked,
         meta: (space === "debug" ? "Debug" : "Game") + " · " + kind + (item?.Locked ? " · Lua" : ""),
         detail,
-        search: [draft?.ID, draft?.Text, draft?.Rule?.When, status?.Effects?.map((e) => e.id)].join(" "),
+        search: [draft?.ID, draft?.Text, labels?.join(" "), draft?.Rule?.When, status?.Effects?.map((e) => e.id)].join(" "),
         dirty: !!(saved?.dirty || !item || look),
       };
     });

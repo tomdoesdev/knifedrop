@@ -56,6 +56,19 @@ If a card can only be aimed at certain ranks, give the first and last, such as `
 
 [Example cards](../assets/content/classes/pugilist/cards.lua) · [How the game fills in values](../sim/descriptions.go) · [Preview tests](../sim/descriptions_test.go) · [Writing for players](writing.md)
 
+### Reusable text and inline icons
+
+Run `mise run cards` and open **Browse → Placeholders → New placeholder**. Give it a name and check its ID. The ID becomes the part inside braces and stays fixed after you save. A name can change later. IDs start with a lowercase letter and use lowercase letters, digits and underscores. Built-in names and aura IDs are reserved.
+
+* **Image icon** lets you choose a symbol, coin or previous import. **Import PNG** copies a local image into the project when you save. Use a PNG up to 512 × 512 pixels and 512 KB. A square with a transparent background works well. The **Text alternative** stands in for it in plain text.
+* **Combat value** reads the same facts as an effect. Use **Current fight** for a value before the play, such as the selected enemy’s health or your stacks of a status. Choose a moment under **Read at** for event facts. For instance, **Each direct blow → Event amount** reads the first matching blow in the play forecast. Choose a reacting effect to read its strength. Multiplication, division, rounding, addition and the minimum and maximum use the same order as an effect. Yes and no give 1 and 0. Showing a result from a hidden status needs explicit permission.
+
+In a card’s **Wording** or rank bonus, put the cursor where the token belongs or select text to replace. Choose **Insert placeholder** to search saved tokens and the built-ins available for those actions. **New placeholder → Save & insert** returns to the same place. Keep `{damage}` for the game’s usual damage symbol, bonuses and multi-hit formatting. Mix it with your own tokens, for example `Deal {damage}. {my_icon} Impact {my_value}.` once those IDs exist. Double literal braces, as in `{{example}}`. Use up to 64 live values in each caption.
+
+Use **Test this card** to see a play forecast. The static card shows **Fallback text**. A selected-enemy fact needs an aim. Event facts use the first matching event during the forecast, including a forced turn, and follow the chosen enemy for aimed hits. If no such event occurs, or a hidden draw makes the result uncertain, the fallback stays in place. A card cannot predict an arbitrary future event.
+
+**Used by** links back to cards using the token. Remove references before choosing **Remove placeholder**. Studio checks saved definitions including upgrades and scenario cards, and keeps the art for reuse. Save `assets/content/placeholders.lua` and any imported files under `assets/look/inline/` with the project. Manually edited declarations are available for use but protected from rewriting.
+
 ### Keywords
 
 List a card’s [keywords](combat.md#keywords) in `keywords`, such as `keywords = { "retain" }`. The game puts them on the card as labels and explains them, so leave them out of the description. A card can’t have both Retain and Ethereal, or both Expend and Purge.

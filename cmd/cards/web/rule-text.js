@@ -37,10 +37,11 @@ export const words = key => labels[key] ?? key.replace(/^on_/, "").replaceAll("_
 // Name the subject explicitly. A false "every enemy" test means at
 // least one enemy lacks the status, which differs from "no enemy".
 export function conditionWords(key, op, n, auras) {
-  if (/^(has|offensive|defensive):/.test(key) && op === "=" && (n === 0 || n === 1)) {
+  if (/^(has|offensive|defensive|has_aura_tag|has_effect_tag):/.test(key) && op === "=" && (n === 0 || n === 1)) {
     const [kind, subject, aura] = key.split(":");
     const yes = {you:"you have",target:"the target has",any:"at least one enemy has",all:"every enemy has"};
     const no = {you:"you lack",target:"the target lacks",any:"no enemy has",all:"not every enemy has"};
+    if (kind.endsWith("_tag")) return (n ? yes : no)[subject] + " an " + (kind === "has_aura_tag" ? "aura" : "effect") + " tagged " + aura;
     return (n ? yes : no)[subject] + " " + (aura ? auraName(aura, auras) : kind === "offensive" ? "an offensive aura" : "a defensive aura");
   }
   if (["is_attack", "is_defensive"].includes(key) && op === "=" && [0,1].includes(n)) {
@@ -56,8 +57,10 @@ const auraName = (id, auras) => auras?.find(a => a.id === id)?.name ?? words(id)
 export function measure(key, auras) {
   if (!key.includes(":")) return key === "block" ? "Current block" : words(key);
   const [fact, subject, id] = key.split(":");
-  if (["has","offensive","defensive"].includes(fact)) return conditionWords(key, "=", 1, auras) + " (1 or 0)";
+  if (["has","offensive","defensive","has_aura_tag","has_effect_tag"].includes(fact)) return conditionWords(key, "=", 1, auras) + " (1 or 0)";
   const at = {you:"you",target:"the target",all:"all enemies"}[subject] ?? "rank " + subject;
+  if (fact === "aura_tag_stacks") return "Stacks of auras tagged " + id + " on " + at;
+  if (fact === "effect_tag_strength") return "Strength of effects tagged " + id + " on " + at;
   return (id ? auraName(id, auras) + " stacks on " : fact === "lost" ? "Health lost by " : "Health of ") + at;
 }
 
@@ -91,6 +94,9 @@ function duration(r) {
 // The editor and trial show the actual key. Public prose must not
 // expose it through either the condition or the amount calculation.
 export function hiddenMetric(key, auras) {
+  // A category may acquire hidden members at any time. Keep the tag in
+  // author diagnostics and never bake its ID into a player description.
+  if (/^(has_aura_tag|has_effect_tag|aura_tag_stacks|effect_tag_strength):/.test(key)) return true;
   const id = key?.split(":")[2];
   return id && auras?.some(a => a.id === id && a.hidden);
 }

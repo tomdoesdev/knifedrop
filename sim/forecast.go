@@ -59,10 +59,11 @@ func (f *Fight) fork(you *Person, seed uint64) *Fight {
 // Prediction separates damage done by the command (including reactions)
 // from the player's outlook once any forced enemy turn has finished.
 type Prediction struct {
-	Losses map[Rank]int
-	Words  Description // direct hits only
-	Breaks bool
-	Then   Aftermath
+	Critical Description
+	Losses   map[Rank]int
+	Words    Description // direct hits only
+	Breaks   bool
+	Then     Aftermath
 }
 
 // Predict follows the same checked command as Apply. Read the immediate
@@ -76,15 +77,21 @@ func (f *Fight) Predict(c Command) (Prediction, error) {
 		g.Draw = publicPile(f.Draw)
 	}
 	var p Prediction
+	probe := f.captionFor(c)
+	g.caption = probe
 	var coming []int
 	events := g.resolve(c, func() {
 		p = f.immediate(c, g)
 		// Record later attacks while the current moves are still visible.
 		// A forced response will advance the clocks and choose new moves.
 		if g.ending() || g.Outcome != Ongoing {
+			g.caption = nil // speculative plans are not events of this command
 			coming = g.laterAttacks()
+			g.caption = probe
 		}
 	})
+	g.caption = nil
+	probe.finish(f, &p)
 	p.Then = f.after(g, events, coming)
 	return p, nil
 }

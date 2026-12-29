@@ -34,14 +34,15 @@ func shippedDefinitions(t *testing.T) []*definition {
 // A new field in the Go reader must not silently turn a one-off effect into
 // a rule. Only these facts belong directly on the corresponding definitions.
 var contentFacts = map[string][]string{
-	"adventurer": {"slots", "recovery"},
-	"aura":       {"bad", "hidden", "lasts", "max_stacks"},
-	"card":       {"cost", "targeted"},
-	"chain":      {"consecutive"},
-	"delve_stop": {"quiet", "picks"}, // where it is, and how many of its offers you can take
-	"effect":     {"bad", "once_a_turn", "marker"},
-	"enemy":      {"fixed_start", "health", "worth"},
-	"item":       {"cost", "charges", "targeted"},
+	"placeholder": {"times", "divide", "add", "minimum", "cap", "round_up", "reveal"},
+	"adventurer":  {"slots", "recovery"},
+	"aura":        {"bad", "hidden", "lasts", "max_stacks"},
+	"card":        {"cost", "targeted"},
+	"chain":       {"consecutive"},
+	"delve_stop":  {"quiet", "picks"}, // where it is, and how many of its offers you can take
+	"effect":      {"bad", "once_a_turn", "marker"},
+	"enemy":       {"fixed_start", "health", "worth"},
+	"item":        {"cost", "charges", "targeted"},
 }
 
 func TestContentUsesHooks(t *testing.T) {

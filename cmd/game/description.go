@@ -10,7 +10,7 @@ import (
 // its icon, even when the card is small or the number includes several hits.
 type inlineWord struct {
 	sim.Span
-	width float64
+	width, gap float64
 }
 
 type textLine struct {
@@ -52,6 +52,13 @@ func joinedWords(words sim.Description) sim.Description {
 // Explicit line breaks let authors separate a conditional effect from the hit.
 func (k *kit) descriptionLayout(words sim.Description, size, room float64) descriptionLines {
 	l := descriptionLines{size: size, room: room}
+	if words.Custom() {
+		return k.flow(words, l)
+	}
+	return k.compactWords(words, l)
+}
+
+func (k *kit) compactWords(words sim.Description, l descriptionLines) descriptionLines {
 	start := true
 	for _, span := range joinedWords(words) {
 		for i, part := range strings.Split(span.Text, "\n") {
@@ -81,7 +88,7 @@ func (l *descriptionLines) add(k *kit, span sim.Span, start bool) {
 		gap = 0
 	}
 	line := &l.lines[len(l.lines)-1]
-	line.words = append(line.words, inlineWord{span, width})
+	line.words = append(line.words, inlineWord{span, width, gap})
 	line.width += width + gap
 }
 
@@ -140,11 +147,19 @@ func (k *kit) balanceLastLine(words sim.Description, l descriptionLines) descrip
 
 func (p pen) description(l descriptionLines, x, y float64, a align) {
 	for i, line := range l.lines {
-		at := x - line.width*float64(a)/2
 		mid := y + (float64(i)+.5)*lineHigh*l.size
+		// An unbroken run can contain several adjacent icons or a long
+		// fallback. Fit them together so punctuation remains attached.
+		row, room := p, l.room
+		if line.width > room {
+			row = p.to(x, mid).sized(room/line.width).to(-x, -mid)
+			room = line.width
+		}
+		at := x - line.width*float64(a)/2
 		for _, word := range line.words {
-			p.inline(word, at, mid, l.size, l.room)
-			at += word.width + l.size*.22
+			at += word.gap
+			row.inline(word, at, mid, l.size, room)
+			at += word.width
 		}
 	}
 }
@@ -155,6 +170,10 @@ const bonusPad = .16
 
 // inline keeps the original symbol shape when highlighting a bonus.
 func (p pen) inline(w inlineWord, x, y, size, room float64) {
+	if w.Image != "" {
+		p.inlineImage(w, x, y, size)
+		return
+	}
 	if w.Icon == "" {
 		p.fitted(label, size, x, y, room, cardWords, left, w.Text)
 		return

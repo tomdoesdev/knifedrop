@@ -1,13 +1,14 @@
 // The simulation supplies legal combinations and evaluates every draft. This
 // view owns selection and presentation only, including the trial's command list.
 import { auraEffects, auraSummary, mergeEffects, restoreStatus } from "./aura-effects.js";
+import { repaint, changeRows, focusField } from "./focus.js";
 import { actionRows, switchTrigger, modifierFields } from "./actions.js";
 import { metricFields, available, presence, isFlag } from "./metrics.js";
 import { actionBar, formSection, previewQueue } from "./editor.js";
 import { make as el } from "./make.js";
 import { words, measure, comparisons, describe, calculation } from "./rule-text.js";
 import * as hints from "./hints.js";
-import { choice, combatRole, picker, segments, statusChoice } from "./picker.js";
+import { choice, combatRole, picker, segments, statusChoice, tagPicker } from "./picker.js";
 
 const $ = id => document.getElementById(id);
 const button = (label, run, primary = false) => el("button", { type: "button", class: primary ? "main" : "", onclick: run }, label);
@@ -39,7 +40,7 @@ const valueGroups = {
 };
 
 // Keep related keys together without hiding a newly supported game key.
-function fieldPicker(label, list, value, update, descriptions, groups = {}, auras, metrics) {
+function fieldPicker(label, list, value, update, descriptions, groups = {}, auras, metrics, tags) {
   const name = descriptions === hints.values ? measure : words;
   const remaining = new Set(list);
   const choices = [];
@@ -50,7 +51,7 @@ function fieldPicker(label, list, value, update, descriptions, groups = {}, aura
     for (const id of keys) include(id, group);
   }
   for (const id of remaining) include(id);
-  return auras ? metricFields(label, choices, value, auras.map(statusChoice), update, list.includes("target_health"), metrics) : picker(label, choices, value, update);
+  return auras ? metricFields(label, choices, value, auras.map(statusChoice), update, list.includes("target_health"), metrics, tags) : picker(label, choices, value, update);
 }
 
 const templates = {
@@ -77,7 +78,8 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
   let revision = 0, notice = "";
   const active = () => state.view === "effects";
   const trigger = () => shelf.Triggers.find(t => t.When === draft?.Rule.When);
-  const request = () => ({ Workspace: space, Revision: shelf.Revision, Original: original?.Lua ?? "", Draft: draft, Attach: owner, Trial: trial, Status: status });
+  const tagsOnly = () => !!original?.Locked && !draft.Quick && !original.TagsLocked;
+  const request = () => ({ TagsOnly: tagsOnly(), Workspace: space, Revision: shelf.Revision, Original: original?.Lua ?? "", Draft: draft, Attach: owner, Trial: trial, Status: status });
   const safe = () => !(pending?.dirty || dirty) || confirm("Discard the unsaved changes to this effect?");
   const stateOfRule = () => structuredClone({ draft, owner, status, templateKey, dirty });
   function applySnapshot(snapshot) {
@@ -90,7 +92,7 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
   function keep() {
     if (pending) return pending;
     if (!draft || !shelf) return null;
-    return { space, revision: shelf.Revision, id: original?.ID, baseline, trial, undo, ...stateOfRule() };
+    return { space, revision: shelf.Revision, tagsOnly: tagsOnly(), id: original?.ID, baseline, trial, undo, ...stateOfRule() };
   }
 
   function leave() {
@@ -108,15 +110,20 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
     // An unsaved new aura has no block to merge. Reload its draft and let
     // the usual ID and effect checks validate it against the new shelf.
     if (saved.revision !== shelf.Revision && (saved.id || !saved.draft.Status)) {
-      const part = saved.draft.Status ? "Status" : saved.draft.Quick ? "Quick" : "";
+      const part = saved.tagsOnly ? "Tags" : saved.draft.Status ? "Status" : saved.draft.Quick ? "Quick" : "";
+      const mine = saved.draft.Status ?? saved.draft;
+      const initialTags = (saved.baseline?.draft.Status ?? saved.baseline?.draft)?.Tags ?? [];
+      const changedTags = JSON.stringify(mine.Tags ?? []) !== JSON.stringify(initialTags);
+      const reviewTags = !changedTags || !entry?.TagsLocked;
       const merged = part === "Status" ? mergeEffects(saved.baseline?.draft.Status, saved.draft.Status, entry?.Status) : undefined;
       // Keep the recovery offer across tab switches and reloads until the
       // designer decides. A copy must never silently overwrite the new file.
       $("form").replaceChildren(el("h2", {}, "Recover " + saved.draft.Name),
         el("p", {}, part ? "This definition changed on disk. Review your draft before merging it into the current version." : "The source changed. Recover your draft as a new effect and review where to attach it."),
-        part ? el("pre",{},JSON.stringify(saved.draft[part],null,2)) : null,
+        part ? el("pre",{},JSON.stringify(saved.tagsOnly ? mine.Tags : saved.draft[part],null,2)) : null,
+        !reviewTags ? small("The latest tag list is computed or commented. Your draft is kept separately.") : null,
         merged === null ? el("p",{class:"problem"},"Both versions changed the same effect, or the mapping now uses custom Lua. The draft is kept separately.") : null,
-        part && entry && !entry.Locked && merged !== null ? button("Review on latest version", () => {
+        part && entry && (!entry.Locked || saved.tagsOnly) && reviewTags && merged !== null ? button("Review on latest version", () => {
           pending = null;
           choose(entry);
           const before = stateOfRule();
@@ -129,7 +136,14 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
             for (const key of ["Role", "Hidden", "More", "Max", "Turns"]) {
               if (saved.draft.Status[key] !== initial.Status[key]) draft.Status[key] = saved.draft.Status[key];
             }
-          } else draft[part] = saved.draft[part];
+          } else if (part === "Quick") draft.Quick = saved.draft.Quick;
+          if (changedTags) {
+            // Merge membership changes against the original set. Preserve
+            // tags added on disk while the draft was parked.
+            const current = draft.Status ?? draft;
+            const kept = (current.Tags ?? []).filter(t => !initialTags.includes(t) || mine.Tags.includes(t));
+            current.Tags = kept.concat(mine.Tags.filter(t => !initialTags.includes(t) && !kept.includes(t)));
+          }
           undo = before;
           dirty = true;
           refresh();
@@ -260,7 +274,7 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
     ...(shelf.Entries.filter(e => !e.Status && !e.Quick).map(e => ({ id: e.ID, name: e.Name, says: e.Text })))];
 
   function actions(list, id, when) {
-    const forms = { hooks: state.hooks, options: state.options, auraChoices: () => shelf.Auras.map(statusChoice), termChoices,
+    const forms = { hooks: state.hooks, options: state.options, tags: tagChoices(), auraChoices: () => shelf.Auras.map(statusChoice), termChoices,
       negatives: () => shelf.Negatives, cards: () => shelf.Owners.filter(o => o.Kind === "card"),
       effects: effectChoices };
     return actionRows(state.deeds, forms, list, id, (apply, redraw, typing) => editList(() => apply(list), redraw, typing), when);
@@ -277,12 +291,18 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
         if ((group.does?.length || group.answer) && !confirm("Change trigger? Incompatible actions or amounts will be removed.")) return refresh();
         editList(() => switchTrigger(state, group, key));
       },hints.triggers,categories),
-      button("Remove trigger",() => editList(() => groups.splice(i,1)))),
+      button("Remove trigger",() => changeRows(() => editList(() => groups.splice(i,1)),
+        ".reaction-group", i, ".picker > button", "#add-trigger"))),
       ...(group.answer ? [modifierFields(state, group, v => editList(() => group.answer = v))]
         : actions(group.does, "reaction-" + i, group.when))));
-    if (free.length) sections.push(button("Add trigger", () => editList(() => {
-      (draft.Groups ??= []).push(switchTrigger(state, {}, ["on_play", "on_attack", "on_hit"].find(k => free.includes(k)) ?? free[0]));
-    })));
+    sections.forEach(section => section.classList.add("reaction-group"));
+    if (free.length) {
+      const add = button("Add trigger", () => changeRows(() => editList(() => {
+        (draft.Groups ??= []).push(switchTrigger(state, {}, ["on_play", "on_attack", "on_hit"].find(k => free.includes(k)) ?? free[0]));
+      }), ".reaction-group", groups.length, ".picker > button", "#add-trigger"));
+      add.id = "add-trigger";
+      sections.push(add);
+    }
     return sections;
   }
 
@@ -301,6 +321,7 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
     ] : [
       original ? button("Duplicate",() => copyEffect(keep())) : template,
       row(field("Name","Name","effect-name"),field("Lua ID","ID","effect-id",!!original)),
+      tagField(draft),
       formSection("While active",row(
         choice("Applies to",[["","Any holder"],["you","Player"],["them","Enemy"]],draft.Only ?? "",v => change(draft,"Only",v)),
         choice("Modify stat",stats,draft.Adds ?? "",v => change(draft,"Adds",v))),
@@ -313,14 +334,14 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
       small("Update this wording when actions change. Use {n} for strength × stacks."),
       formSection("Attach",attachments())
     ];
-    $("form").replaceChildren(head,...parts,el("p",{id:"effect-summary",hidden:!!quick,class:"rule-summary"}),looking(),el("div",{id:"effect-source"}));
+    repaint($("form"),head,...parts,el("p",{id:"effect-summary",hidden:!!quick,class:"rule-summary"}),looking(),el("div",{id:"effect-source"}));
   }
 
   function choose(entry, attachment = noOwner(), setup) {
     original = entry;
     templateKey = "";
-    const { ID, Name, Text, Once, Rule, Groups, Adds, PlayAs, Only, Bad, Quick, Status } = entry;
-    draft = structuredClone({ ID, Name, Text, Once, Rule, Groups, Adds, PlayAs, Only, Bad, Quick, Status });
+    const { ID, Name, Text, Once, Rule, Groups, Adds, PlayAs, Only, Bad, Quick, Status, Tags } = entry;
+    draft = structuredClone({ ID, Name, Text, Once, Rule, Groups, Adds, PlayAs, Only, Bad, Quick, Status, Tags });
     draft.Rule.Conditions ??= [];
     owner = attachment;
     status = {};
@@ -430,7 +451,7 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
   // inputs can be preserved. Undo restores the original rule and wording.
   function expandResult(r) {
     if (!r.When.startsWith("on_") || r.Delay || r.Conditions.length || !["one","strength","size"].includes(r.Value)) return "";
-    return button("Use an action list", () => editList(() => {
+    const convert = () => editList(() => {
       const args = r.Aura ? [r.Aura, r.Times] : [r.Times];
       if (r.Turns) args.push(r.Turns);
       const options = {value:r.Value, divide:r.Divide, round_up:r.RoundUp, add:r.Add, minimum:r.Minimum, cap:r.Cap};
@@ -440,7 +461,11 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
       draft.Rule = {When:"",Conditions:[]};
       draft.Only = "you";
       templateKey = "sequence";
-    }));
+    });
+    return button("Use an action list", () => {
+      convert();
+      focusField($("form").querySelector(".reaction-group .picker > button"));
+    });
   }
 
   function draw() {
@@ -449,9 +474,12 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
       el("span", { class: "badge" }, space === "debug" ? "Debug only" : "Game content"));
     if (original?.Locked) {
       actionBar();
-      $("form").replaceChildren(head, el("p", { class: "rule-summary" }, original.Text.replaceAll("{n}", "1") || "Custom effect"),
-        small(original.Locked), draft.Status ? links(draft.Status,true) : null, looking(), el("details", { class: "changes" }, el("summary", {}, "Lua source · " + original.File), el("pre", {}, original.Lua)));
-      $("result").replaceChildren(el("h2", {}, "Used by"), small(original.Uses?.join(", ") || "No direct attachments found"));
+      repaint($("form"), head, el("p", { class: "rule-summary" }, original.Text.replaceAll("{n}", "1") || "Custom effect"),
+        !draft.Quick ? tagField(draft.Status ?? draft) : "",
+        small(tagsOnly() ? "You can edit tags here. The custom behavior stays in its Lua file." : original.Locked),
+        draft.Status ? links(draft.Status,true) : "", looking(), el("details", { class: "changes" }, el("summary", {}, "Lua source · " + original.File), el("pre", {}, original.Lua)));
+      repaint($("result"), el("h2", {}, "Used by"), small(original.Uses?.join(", ") || "No direct attachments found"),
+        el("div", {id:"effect-source"}));
       return;
     }
     const field = (label, key, id, disabled, obj = draft) => box(label, el("input", { id, disabled, value: obj[key], oninput: e => change(obj, key, e.target.value, false, true) }));
@@ -463,10 +491,11 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
     if (!r.When) return drawActions(head, field, template);
     const repeatable = !r.When.startsWith("before_");
     const tools = original ? button("Duplicate", () => copyEffect(keep())) : "";
-    $("form").replaceChildren(el("div", { class: "effect-heading" }, head, tools),
+    repaint($("form"), el("div", { class: "effect-heading" }, head, tools),
       original?.Uses?.length ? small("Shared by " + original.Uses.join(", ")) : "",
       !original ? row(template, reuse()) : "",
       row(field("Name", "Name", "effect-name"), field("Lua ID", "ID", "effect-id", !!original)),
+      tagField(draft),
       formSection("Given", r.Conditions.length ? "" : small("Optional. Without conditions, every trigger qualifies."), ...conditions(r)),
       formSection("When",
         row(fieldPicker("Trigger", shelf.Triggers.map(t => t.When), r.When, w => configure(w, r.Do), hints.triggers, triggerGroups),
@@ -498,10 +527,37 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
     return section;
   }
 
+  // The compiled shelf includes the game when editing debug content,
+  // never the reverse. A rule can also use a tag it has just defined.
+  function tagChoices() {
+    const choices = {...shelf.Tags};
+    const type = draft.Status ? "aura" : "effect";
+    const mine = (draft.Status ?? draft).Tags ?? [];
+    choices[type] = [...new Set([...(choices[type] ?? []), ...mine])].sort();
+    return choices;
+  }
+
+  function tagField(source, label = "Tags") {
+    const selected = source.Tags ?? [];
+    if (source !== status && original?.TagsLocked) {
+      return el("div", {class:"definition-field"}, el("b", {}, label + " · " + selected.join(", ")),
+        small("This tag list is computed or commented. Edit it in Lua."));
+    }
+    const names = [...new Set([...(shelf.Tags.aura ?? []), ...(shelf.Tags.effect ?? []), ...selected])].sort();
+    const options = names.map(id => ({id, name:id}));
+    const create = text => {
+      const id = text.trim().toLowerCase().replace(/[\s-]+/g,"_");
+      if (/^[a-z][a-z0-9_]{0,39}$/.test(id)) return {id, name:id, says:"Create tag"};
+    };
+    const tags = tagPicker(label, options, selected, {}, next => editList(() => { source.Tags = next; }), create);
+    return el("div", {class:"definition-field"}, el("div",{class:"row"},el("b",{},label),
+      small("Enter to add · Use letters, numbers and underscores.")),tags);
+  }
+
   function drawAura(head, field) {
     const s = draft.Status;
-    $("form").replaceChildren(head, formSection("Aura",
-      row(field("Name", "Name", "effect-name"), field("Lua ID", "ID", "effect-id", !!original, s))),
+    repaint($("form"), head, formSection("Aura",
+      row(field("Name", "Name", "effect-name"), field("Lua ID", "ID", "effect-id", !!original, s)), tagField(s)),
       links(s),
       formSection("Visibility and duration",...auraSettings(s)),
       looking(), el("div", { id: "effect-source" }));
@@ -538,7 +594,7 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
   // Keep the basis visible even when the optional arithmetic is collapsed.
   function amount(r) {
     return el("div", { class: "rule-amount" },
-      fieldPicker("Amount based on", trigger().Values, r.Value, v => change(r, "Value", v, true), hints.values, valueGroups, shelf.Auras, state.options.Metrics),
+      fieldPicker("Amount based on", trigger().Values, r.Value, v => change(r, "Value", v, true), hints.values, valueGroups, shelf.Auras, state.options.Metrics, tagChoices()),
       el("details", { class: "calculation", open: $("form").querySelector(".calculation")?.open ?? false },
         el("summary", {}, "Adjust amount and limits"),
         row(numeric("Multiply by", r, "Times", 1, 1000), numeric("Divide by", r, "Divide", 1, 1000),
@@ -547,7 +603,9 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
   }
 
   function conditions(r) {
-    const items = r.Conditions.map((c, i) => el("div", { class: "rule-row condition", role: "group", "aria-label": "Condition " + (i + 1) },
+    const update = (next, index) => changeRows(() => change(r, "Conditions", next, true),
+      ".condition", index, ".picker > button", "#add-condition");
+    const items = r.Conditions.map((c, i) => el("div", { class: "rule-row condition", "data-row": "condition-" + i, role: "group", "aria-label": "Condition " + (i + 1) },
       fieldPicker("Check", trigger().Values, c.Value, v => {
         const next = {...c,Value:v};
         if (isFlag(v) !== isFlag(c.Value)) {
@@ -555,12 +613,14 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
           next.Number = 1;
         }
         change(r,"Conditions",r.Conditions.with(i,next),true);
-      }, hints.values, valueGroups, shelf.Auras, state.options.Metrics),
+      }, hints.values, valueGroups, shelf.Auras, state.options.Metrics, tagChoices()),
       presence(c.Value,c.Op,c.Number,v => change(c,"Number",v,true)) ??
         row(segments("Compare", comparisons, c.Op, v => change(c, "Op", v)),
           numeric("Number", c, "Number", 0, 1000000)),
-      button("Remove", () => change(r, "Conditions", r.Conditions.filter((_, j) => i !== j), true))));
-    items.push(row(items.length < 8 ? button("Add condition", () => change(r, "Conditions", [...r.Conditions, { Value: "health", Op: "<=", Number: 20 }], true)) : null,
+      button("Remove", () => update(r.Conditions.toSpliced(i, 1), i))));
+    const add = button("Add condition", () => update([...r.Conditions, { Value: "health", Op: "<=", Number: 20 }], r.Conditions.length));
+    add.id = "add-condition";
+    items.push(row(items.length < 8 ? add : null,
       items.length > 1 ? segments("Match", [[false, "All conditions"], [true, "Any condition"]], r.Any, v => change(r, "Any", v)) : null));
     return items;
   }
@@ -581,7 +641,7 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
     }
     return el("div", {}, row(target, strength),
       small("Creates a status with this name and ID. Other effects can grant it after you save."),
-      ...auraSettings(status));
+      tagField(status, "New status tags"), ...auraSettings(status));
   }
 
   function restart(typing = false) { trial.Steps = []; schedule(typing); }
@@ -592,7 +652,7 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
     const back = button("Undo", undoChange);
     back.disabled = !undo;
     const destination = space === "debug" ? "Debug only" : "Game content";
-    actionBar(destination + " · " + state, !original ? button("Discard", () => { if (safe()) discardEffect(); }) : "", back, button("Reset", reset), button("Try", () => schedule()), store);
+    actionBar(destination + " · " + state, !original ? button("Discard", () => { if (safe()) discardEffect(); }) : "", back, button("Reset", reset), tagsOnly() ? "" : button("Try", () => schedule()), store);
   }
 
   // Author summaries always show what happened, even for silent grants.
@@ -603,7 +663,14 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
   }
 
   function schedule(typing = false) {
-    if (!active() || original?.Locked) return;
+    if (!active()) return;
+    if (original?.Locked) {
+      if (!tagsOnly()) return;
+      if (!dirty) return controls(notice || "Tags");
+      controls("Checking tags…");
+      queue.run(preview);
+      return;
+    }
     $("effect-summary").textContent = summary();
     if ($("how")) $("how").querySelector("p").textContent = calculation(draft, shelf.Auras);
     if ($("effect-text") && $("effect-text").value !== draft.Text) $("effect-text").value = draft.Text;
@@ -612,7 +679,7 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
     if (!$("trial-result")) mountTrial();
     $("trial-info").replaceChildren(small("Checking the test fight…"));
     $("trial-result").setAttribute("aria-busy", "true");
-    $("trial-result").querySelectorAll("button").forEach(b => b.disabled = true);
+    $("trial-result").querySelectorAll("button").forEach(b => b.setAttribute("aria-disabled", "true"));
     queue.run(preview, typing);
   }
 
@@ -620,11 +687,21 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
     if (!active() || !current()) return;
     const { result, error } = await ask({ do: "try effect", Workshop: request() });
     if (!active() || !current()) return;
+    if (tagsOnly()) {
+      // Script-backed definitions only stage a metadata patch. Running
+      // a hook outside its real owner could give a misleading preview.
+      const changes = result?.Changes ?? [];
+      if (!error && !changes.length) dirty = false;
+      controls(error ? "Check tags" : dirty ? "Unsaved" : "No changes", !error && dirty);
+      repaint($("effect-source"), error ? el("p",{class:"problem"},error) : "",
+        ...changes.map(c => el("details",{open:true},el("summary",{},c.file),difference(c.was,c.lua))));
+      return;
+    }
     $("trial-result").removeAttribute("aria-busy");
     if (error) {
       controls("Check the draft");
       $("trial-info").replaceChildren();
-      $("trial-result").replaceChildren(el("p", { class: "problem" }, error), button("Restart trial", () => restart()),
+      repaint($("trial-result"), el("p", { class: "problem" }, error), button("Restart trial", () => restart()),
         button("Reload", reload));
       return;
     }
@@ -694,7 +771,7 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
       // Surface the differences between moves without repeating every zero.
       const changes = [o.Damage && o.Damage + " damage", o.Block && o.Block + " block", o.Protection && o.Protection + " Protection"].filter(Boolean);
       const after = o.Health !== v.Health || o.Exertion !== v.Exertion;
-      return el("section", { class: "rule-move" }, play,
+      return el("section", { class: "rule-move", "data-row": "move-" + o.Key }, play,
         changes.length ? el("p", { class: "small" }, changes.join(" · ")) : null,
         after ? small("Afterwards · " + o.Health + " health · " + o.Exertion + " exertion") : null,
         o.Details?.length || o.Trace?.length ? el("details", {}, el("summary", {}, "Why?"), ...(o.Details ?? []).map(small), ...trace(o.Trace)) : null);
@@ -705,7 +782,7 @@ export function effectTab({ looks, state, ask, difference, savedEffect, openEffe
       small((draft.Status ? "Aura" : owner.Kind ? "Saving to " + (owner.Kind === "new_status" ? draft.Name : ownerName(owner)) : "Definition only") +
         " · Testing on " + v.Testing + " (debug)"),
     );
-    $("trial-result").replaceChildren(
+    repaint($("trial-result"),
       el("div", { class: "turn" },
         el("div", { class: "row" }, el("h3", {}, "Turn " + v.Round + " · " + v.Outcome), back, button("Restart", () => restart())),
         el("p", {}, v.Health + " health · " + v.Block + " block · " + v.Protection + " Protection"),

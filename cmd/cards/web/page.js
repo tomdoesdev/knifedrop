@@ -1,8 +1,10 @@
 // The card builder's page. Documents own drafts. The catalog is a read-only
 // view of saved data plus those drafts, shared by Browse, tabs and search.
+import { repaint, focusField, waitForPicker } from "./focus.js";
 import { actionRows, actionText } from "./actions.js";
 import { actionBar, formSection, previewQueue } from "./editor.js";
 import { workshopLibrary } from "./workshop.js";
+import { placeholderTabs, wordPicker, insertWord, captionParts } from "./placeholders.js";
 import { studio } from "./studio.js";
 import { classTab } from "./classes.js";
 import { deckTab } from "./decks.js";
@@ -90,10 +92,10 @@ const points = (n) => n.toFixed(1);
 const tones = { Weak: "weak", Strong: "strong", "On budget": "fine" };
 const toneOf = (face) => tones[face.verdict] ?? "quiet";
 
-function setCards({ cards, deeds, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, options, negatives, keywords: words, old }) {
+function setCards({ words:library,cards, deeds, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, options, negatives, keywords: words, old }) {
   $("old").hidden = !old;
   options.rankChoices = Array.from({ length: options.Ranks }, (_,i) => [i + 1, String(i + 1)]);
-  Object.assign(state, { cards, deeds, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, options, negatives, keywords: words });
+  Object.assign(state, { words:library,cards, deeds, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, options, negatives, keywords: words });
   decks.forgetFights();
 }
 
@@ -120,6 +122,25 @@ const classes = classTab({
   startCard, replaced: id => ui.replace(id && "classes:" + id),
   openCard, difference, openPrices, openDeck: key => ui.open("decks:" + key), forms,
 });
+
+const placeholders=placeholderTabs({state,ask,temporary,navigate:()=>ui,conflict,returnToCard});
+
+// Return from a new definition only if the original card, star and
+// selection still refer to the same text after the catalog refresh.
+function returnToCard(back,id) {
+  const draft=state.drafts.get(back.card) ?? cardOf(back.card)?.draft;
+  if(!draft || atStar(draft,back.star)?.[back.key]!==back.text || staleCard(back.card)){
+    alert("Saved. The card has changed. Use Insert placeholder to choose the new token.");
+    return;
+  }
+  stars.set(back.card,back.star);
+  ui.open("cards:"+back.card,true);
+  const field=$("wording-"+back.key)?.querySelector("textarea");
+  if(field && field.value===back.text) {
+    field.setSelectionRange(back.start,back.end);
+    insertWord(field,id);
+  }
+}
 
 function everyCard() {
   return [...new Set([...state.cards.map(c => c.draft.id), ...state.drafts.keys()])].map(id => ({
@@ -154,7 +175,7 @@ function catalog() {
       meta:fragments.length+" fragments",search:[draft.id,...fragments.map(f=>f.name+" "+f.id)].join(" "),
       dirty:classes.drafts.has(id) || fragments.some(f=>looks.changed("aura",f.id))};
   });
-  const docs = [...cards,...workshop.catalog(),...packs,...people,
+  const docs = [...cards,...workshop.catalog(),...packs,...people,...placeholders.catalog(),
     {type:"prices",key:"prices",name:"Prices",meta:"Card budget",dirty:prices.size()>0}];
   // Distinguish simultaneously open untitled drafts without changing their
   // actual names, suggested IDs or generated descriptions.
@@ -170,6 +191,7 @@ function catalog() {
 
 function create(type,space) {
   if (type==="cards") return startCard();
+  if (type==="placeholders") return placeholders.start();
   if (type==="classes") {
     const key = temporary("class");
     classes.start(key);
@@ -233,6 +255,7 @@ function mount(doc,target) {
   state.view = type==="auras" ? "effects" : type;
   switch (state.view) {
     case "effects": return workshop.open(doc,target);
+    case "placeholders": return placeholders.show(doc);
     case "classes": {
       const saved = state.classes.find(c => c.draft.id===id);
       const edit = classes.drafts.get(id);
@@ -378,6 +401,7 @@ function tryDraft(id, typing = false) {
 let boxes = 0;
 function box(label, control) {
   control.id = `box-${++boxes}`;
+  control.dataset.field = label;
   return make("div", { class: "box" }, make("label", { for: control.id }, label), control);
 }
 
@@ -413,7 +437,7 @@ function showForm() {
   const whole = draftOf(state.open);
   state.star = Math.min(state.star, whole.stars.length + 1);
   const draft = atStar(whole);
-  $("form").replaceChildren(...top,
+  repaint($("form"), ...top,
     formSection("Card details", make("div", { class: "boxes" },
       textBox("Name", whole.name, (_, value, card) => { card.name = value; }),
       numberBox("Cost", draft.cost, (d, value) => { d.cost = value; })),
@@ -433,7 +457,7 @@ function looking(card) {
 function starTabs(whole) {
   const count = whole.stars.length + 1;
   const tab = (n) => make("button", { type: "button", id: `star-${n}`, "aria-pressed": String(n === state.star), "aria-label": starWords(n), onclick: () => pick(n) }, "★".repeat(n));
-  const pick = (n) => { state.star = n; showForm(); showResult(); $(`star-${n}`)?.focus(); };
+  const pick = (n) => { state.star = n; showForm(); showResult(); focusField($(`star-${n}`)); };
   const add = () => { changeCard((card) => { card.stars.push({ ...details(atStar(card, count)), others: [] }); }); pick(count + 1); };
   const drop = () => { changeCard((card) => { card.stars.pop(); }); pick(Math.min(state.star, count - 1)); };
   const says = state.star === 1 ? "This is how you first get it. If you change it here, any star that’s the same changes too."
@@ -471,7 +495,6 @@ function origin() {
     Object.assign(source, { copies: 0 });
     update("class", id);
     showForm();
-    $("form").querySelector(".origin button").focus();
   });
   const starts = !source.class || state.from.find(({ id }) => id === source.class).plays;
   const [label, key, least] = source.class ? ["How many you start with", "copies", 0] : ["How often (2 is usual)", "suits", 1];
@@ -529,8 +552,12 @@ function termChoices(value) {
 
 function wording(label, text, key, deeds) {
   const suggest = make("button", { type: "button", onclick: () => change((d) => { d[key] = suggestion(d[key === "critical" ? "in_range" : "does"]); }, true) }, "Suggest wording");
-  return make("div", { class: "wording", id:"wording-" + key }, textBox(label, text, (d, value) => { d[key] = value; }, 2),
-    make("div", { class: "row" }, make("p", { class: "quiet small" }, "Use brackets for values, like {damage}."), deeds.length ? suggest : null));
+  const box=textBox(label,text,(d,value)=>{ d[key]=value; },2);
+  const field=box.querySelector("textarea");
+  const keys=()=>faceNow(cardOf(state.open),state.star)?.[key==="critical"?"extraKeys":"keys"] ?? [];
+  const add=()=>placeholders.start({card:state.open,star:state.star,key,text:field.value,start:field.selectionStart,end:field.selectionEnd});
+  return make("div",{class:"wording",id:"wording-"+key},box,
+    make("div",{class:"row"},wordPicker(field,state.words.Entries??[],keys,add),deeds.length?suggest:null));
 }
 
 function suggestion(deeds) {
@@ -546,11 +573,17 @@ function auraWords(deed) {
 
 function bonus(draft) {
   if (draft.range.length === 0) {
-    const add = make("button", { type: "button", onclick: () => change((d) => { Object.assign(d, { range: [1, 2], in_range: [newDeed(wayOf(state.deeds, "draw_bonus"))], critical: "Draw {bonus}." }); }, true) }, "Add a bonus");
+    const add = make("button", { type: "button", onclick: () => {
+      change(d => Object.assign(d, { range: [1, 2], in_range: [newDeed(wayOf(state.deeds, "draw_bonus"))], critical: "Draw {bonus}." }), true);
+      focusField($("form").querySelector('[aria-label="Rank bonus"] input:checked'));
+    }, id: "add-bonus" }, "Add a bonus");
     return [formSection("Rank bonus", add)];
   }
   const rankBox = (label, i) => segments(label, state.options.rankChoices, draft.range[i], value => change(d => { d.range[i] = value; }));
-  const remove = make("button", { type: "button", onclick: () => change((d) => { Object.assign(d, { range: [], in_range: [], critical: "" }); }, true) }, "Remove the bonus");
+  const remove = make("button", { type: "button", onclick: () => {
+    change(d => Object.assign(d, { range: [], in_range: [], critical: "" }), true);
+    focusField($("add-bonus"));
+  } }, "Remove the bonus");
   return [formSection("Rank bonus", make("div", { class: "parameters" }, rankBox("From rank", 0), rankBox("To rank", 1), remove),
     ...effects(draft.in_range, "in_range"), wording("Bonus wording", draft.critical, "critical", draft.in_range))];
 }
@@ -569,7 +602,8 @@ function showResult() {
   const face = faceNow(card, state.star);
   const draft = draftOf(id);
   cardActions(trial);
-  $("result").replaceChildren(preview({ ...atStar(draft), id: draft.id, name: draft.name }, face), make("div", { role: "status" }, ...verdict(card, trial, face)),
+  if (waitForPicker($("result"), showResult)) return;
+  repaint($("result"), preview({ ...atStar(draft), id: draft.id, name: draft.name }, face), make("div", { role: "status" }, ...verdict(card, trial, face)),
     sample(card,draft), ...sums(face), ...saving(card, trial));
 }
 
@@ -598,14 +632,18 @@ function sample(card, draft) {
   const holder = segments("Starts on", [["you","You"],["target","Target"],["all","All enemies"]],setup.Holder,update("Holder"));
   holder.hidden = !setup.StartAura;
   const run = make("button", { type:"button", onclick:async () => {
-    run.disabled = true;
+    run.setAttribute("aria-disabled", "true");
     output.textContent = "Resolving…";
     const token = revision;
     const {result,error} = await ask({...question("sample",state.open),card:draft,Star:state.star,...setup});
-    run.disabled = false;
+    run.removeAttribute("aria-disabled");
     if (token !== revision) return;
     if (error) output.textContent = error;
-    else output.replaceChildren(...(result ?? []).map(line => make("p",{},line)));
+    else output.replaceChildren(
+      result.Words?.length ? make("div",{class:"sample-caption"},make("b",{},"Forecast wording"),
+        make("p",{class:"words"},...spans(result.Words)),
+        result.Critical?.length?make("p",{class:"words bonus"},...spans(result.Critical)):null):null,
+      ...(result.Lines ?? []).map(line => make("p",{},line)));
   } }, "Test this card");
   const test = make("details",{class:"sample"},make("summary",{},"Try against three enemies"),
     make("p",{class:"small quiet"},"Three test enemies with 100 health each. A single play uses your current draft."),
@@ -630,7 +668,7 @@ function tags(draft) {
 }
 
 const rankWords = ([from, to]) => (from === to ? `Rank ${from}` : `Ranks ${from} to ${to}`);
-const spans = (words) => (words ?? []).flatMap((span) => [span.text, span.icon ? icon(span.icon, span.unit) : ""]);
+const spans = words => captionParts(words,icon);
 
 function icon(name, says) {
   const [tone] = Object.entries(look.means).find(([, icons]) => icons.includes(name)) ?? ["plain"];
@@ -747,7 +785,7 @@ function work() {
   if (state.view==="cards") stars.set(state.open,state.star);
   return {serial,studio:ui.keep(),stars:[...stars],testSetups:[...testSetups],
     drafts:[...state.drafts].map(([id,draft])=>({id,draft,lua:originals.get(id)?.lua ?? "",base:originals.get(id)?.draft,source:sources.get(id)})),
-    rules:workshop.keep(), prices:prices.keep(), decks:decks.keep(), classes:classes.keep(), looks:looks.keep()};
+    placeholders:placeholders.keep(), rules:workshop.keep(), prices:prices.keep(), decks:decks.keep(), classes:classes.keep(), looks:looks.keep()};
 }
 
 // Serialize recovery writes so an older request can't win a race with a
@@ -795,6 +833,7 @@ function bringBack(before) {
   prices.bringBack(before.prices ?? []);
   decks.bringBack(before.decks);
   classes.bringBack(before.classes);
+  placeholders.restore(before.placeholders);
   const effect=workshop.restore(before);
   const legacy={effects:effect,cards:"cards:"+before.open,prices:"prices",decks:"decks:"+before.decks?.open,classes:"classes:"+before.classes?.open};
   ui.restore(before.studio,legacy[before.view]);

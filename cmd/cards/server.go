@@ -93,9 +93,14 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, name string) {
 
 func (s *server) picture(w http.ResponseWriter, r *http.Request) {
 	kind := r.PathValue("kind")
-	name := path.Join(pictures, kind, r.PathValue("name")+".png")
+	id := r.PathValue("name")
+	if strings.ContainsAny(id, "/\\") || !fs.ValidPath(id) {
+		http.Error(w, "invalid picture name", http.StatusBadRequest)
+		return
+	}
+	name := path.Join(pictures, kind, id+".png")
 	b := s.builder.Load()
-	if b == nil || !slices.Contains([]string{"cards", "coins", "symbols"}, kind) {
+	if b == nil || !slices.Contains([]string{"cards", "coins", "symbols", "inline"}, kind) {
 		http.NotFound(w, r)
 		return
 	}

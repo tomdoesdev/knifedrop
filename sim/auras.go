@@ -100,6 +100,7 @@ func (s holder) counts(on holder) bool { return s == "" || on == "" || s == on }
 
 // Effect is one thing an aura can do. The aura says how strongly.
 type Effect struct {
+	definitionTags
 	rule *Rule
 	ID   EffectID
 	Name string
@@ -159,6 +160,7 @@ const (
 // Aura is a condition someone can have: a name, what it does, and what more of it does.
 // docs/auras.md explains how they work.
 type Aura struct {
+	definitionTags
 	Role CombatRole // queried by conditions, independent of whether this harms its holder
 	ID   AuraID
 	Name string

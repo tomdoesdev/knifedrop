@@ -137,13 +137,8 @@ func (a *app) soonAtStops(r *player.Row) {
 func (k *kit) drawnOn(f face) []string {
 	frame := "frames/" + f.Frame
 	names := []string{frame, frame + "-window", frame + "-shadow", f.Art}
-	for _, caption := range []sim.Description{f.Words, f.Critical} {
-		for _, span := range caption {
-			if span.Icon != "" {
-				names = append(names, "symbols/"+span.Icon)
-			}
-		}
-	}
+	names = captionArt(names, f.Words)
+	names = captionArt(names, f.Critical)
 	for _, id := range f.Who {
 		names = append(names, k.parts(string(id))...)
 	}
@@ -170,4 +165,17 @@ func (k *kit) partNames(who *look.Puppet) []string {
 
 func partOf(who *look.Puppet, part look.Part) string {
 	return "people/" + who.ID + "/" + strings.TrimSuffix(part.File, ".png")
+}
+
+// Custom art shares the same asynchronous preparation as built-in symbols.
+func captionArt(names []string, caption sim.Description) []string {
+	for _, span := range caption {
+		if span.Image != "" {
+			names = append(names, span.Image)
+		}
+		if span.Icon != "" {
+			names = append(names, "symbols/"+span.Icon)
+		}
+	}
+	return names
 }

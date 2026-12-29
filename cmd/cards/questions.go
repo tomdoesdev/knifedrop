@@ -8,6 +8,7 @@ import (
 
 // question is something the page asks.
 type question struct {
+	Word              wordChange
 	Star              int
 	Rank              int
 	StartAura, Holder string
@@ -68,6 +69,8 @@ func (b *builder) do(q question) (any, error) {
 
 func (b *builder) doLook(q question) (any, error) {
 	switch q.Do {
+	case "save placeholder":
+		return b.saveWord(q.Word, q.Was)
 	case "looks":
 		return b.looks()
 	case "save look":

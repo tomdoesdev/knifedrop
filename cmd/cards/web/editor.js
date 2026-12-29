@@ -1,3 +1,4 @@
+import { repaint } from "./focus.js";
 import { make } from "./make.js";
 
 // Group fields by the decision they control. Keep the heading in the
@@ -12,7 +13,7 @@ export function actionBar(label = "", ...actions) {
   const bar = document.getElementById("actions");
   bar.hidden = !label;
   bar.dispatchEvent(new Event("document-change"));
-  bar.replaceChildren(make("span", { class: "quiet small", role: "status" }, label), ...actions);
+  repaint(bar, make("span", { class: "quiet small", role: "status" }, label), ...actions);
 }
 
 // Coalesce typing in the same draft, but run discrete choices immediately.

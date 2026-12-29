@@ -28,7 +28,7 @@ card { id = "hunker", moves = { "brace" }, self = "dust_low" }
 
 -- Shaman
 
-card { id = "claw", moves = { "strike" }, target = "blade" }
+card { id = "claw", moves = { "strike" }, target = "gust", between = "water_bolt" }
 card { id = "thick_hide", moves = { "brace" } }
 card { id = "keen_eye", moves = { "call" } }
 card { id = "rend", moves = { "smash" }, target = "blade" }

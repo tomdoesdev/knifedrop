@@ -206,10 +206,16 @@ func (f face) preview(t *player.Target, raised bool) face {
 			f.Range = nil
 		}
 	}
-	if t != nil && len(f.Critical) > 0 {
+	if t == nil {
+		return f
+	}
+	if len(f.Critical) > 0 {
 		f.Aim = int(t.At) + 1
 	}
-	if t != nil && len(t.Words) > 0 {
+	if len(t.Critical) > 0 {
+		f.Critical = t.Critical
+	}
+	if len(t.Words) > 0 {
 		f.Words = t.Words
 	}
 	return f

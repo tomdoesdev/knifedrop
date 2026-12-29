@@ -37,6 +37,7 @@ const (
 // the current decision. A prediction forks only the state, never the log or
 // a caller's partly resolved attack.
 type Fight struct {
+	caption *captionProbe // only active on a prediction with live card text
 	fightState
 	resolver
 	log         []Event

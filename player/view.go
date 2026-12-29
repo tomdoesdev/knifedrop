@@ -258,14 +258,15 @@ func (c Face) Stays() bool {
 func linesOf(lines []sim.Signs) []sim.Signs { return append([]sim.Signs{}, lines...) }
 
 type Target struct {
-	Others map[sim.Rank]int `json:"others,omitempty"` // collateral damage, by original rank
-	Words  sim.Description  `json:"words,omitempty"`  // direct hits against this specific enemy
-	At     sim.Rank         `json:"at"`
-	Loses  int              `json:"loses"` // health
-	Dies   bool             `json:"dies"`
-	Breaks bool             `json:"breaks"` // what it's doing
-	Super  bool             `json:"super"`  // it's in range, so it gets something extra
-	Sets   bool             `json:"sets"`   // there's nobody there, so it waits for someone
+	Critical sim.Description  `json:"critical,omitempty"`
+	Others   map[sim.Rank]int `json:"others,omitempty"` // collateral damage, by original rank
+	Words    sim.Description  `json:"words,omitempty"`  // direct hits against this specific enemy
+	At       sim.Rank         `json:"at"`
+	Loses    int              `json:"loses"` // health
+	Dies     bool             `json:"dies"`
+	Breaks   bool             `json:"breaks"` // what it's doing
+	Super    bool             `json:"super"`  // it's in range, so it gets something extra
+	Sets     bool             `json:"sets"`   // there's nobody there, so it waits for someone
 
 	Then sim.Aftermath `json:"then"` // what it would mean for you
 }
@@ -469,6 +470,7 @@ func (h handView) described(held sim.Card, card sim.CardKind, use sim.Command) C
 		Bonus:   f.AttackBonus(held),
 		Targets: []Target{}, Absorbs: f.Absorbs(held), Strikes: f.DelayedStrike(card), Ways: []Way{},
 	}
+	c.Critical = f.DescribeCritical(held)
 	if words := f.Describe(held); len(words) > 0 {
 		c.Words, c.Text = words, card.Aloud(words)
 	}
@@ -493,6 +495,9 @@ func (c *Card) previewPlay(h handView, card sim.CardKind, use sim.Command) {
 	default:
 		p, err := h.guard.predict(f, use)
 		c.Playable, c.Then = err == nil, p.Then
+		if !card.Targeted && len(p.Words) > 0 && card.HasLiveText() {
+			c.Words, c.Text = p.Words, card.Aloud(p.Words)
+		}
 		if card.Calls() {
 			c.Losses = p.Losses
 		}
@@ -550,7 +555,7 @@ func targetsOf(f *sim.Fight, g *Guard, use sim.Command, enemies []sim.Enemy, pen
 		delete(p.Losses, e.At)
 		targets = append(targets, Target{
 			At: e.At, Loses: lost, Dies: lost == e.Health, Others: p.Losses,
-			Words: p.Words, Breaks: p.Breaks, Then: p.Then,
+			Words: p.Words, Critical: p.Critical, Breaks: p.Breaks, Then: p.Then,
 			Super: use.Kind == sim.PlayCard && f.SuperAt(sim.CardByNumber(f.Hand, use.Num), e.At),
 		})
 		if pending != nil && !p.Then.Dies {

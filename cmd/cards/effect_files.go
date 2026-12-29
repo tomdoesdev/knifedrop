@@ -20,6 +20,7 @@ import (
 type workshopRequest struct {
 	Workspace, Revision, Original string
 	Draft                         effectDraft
+	TagsOnly                      bool
 	Attach                        attachment
 	Trial                         trialSetup
 	Status                        statusDraft
@@ -40,6 +41,7 @@ type effectOwner struct {
 
 type effectShelf struct {
 	Revision   string
+	Tags       map[string][]string
 	Entries    []effectEntry
 	Quick      []effectEntry
 	Statuses   []effectEntry
@@ -99,7 +101,7 @@ func (w effectWorkspace) compile() (*sim.Catalog, error) {
 var effectSlots = map[string]string{"class": "always", "card": "while_used", "item": "while_worn", "adventurer": "", "aura": "", "fragment": ""}
 
 func (w effectWorkspace) shelf(b *builder) (*effectShelf, error) {
-	p := &effectShelf{Revision: w.revision, Triggers: sim.RuleTriggers(), Auras: auras(w.catalog)}
+	p := &effectShelf{Revision: w.revision, Tags: w.catalog.TagChoices(), Triggers: sim.RuleTriggers(), Auras: auras(w.catalog)}
 	p.Negatives = negativeOptions(w.catalog)
 	uses := map[string][]string{}
 	for _, kind := range slices.Sorted(maps.Keys(effectSlots)) {
@@ -224,6 +226,9 @@ func substitute(files fstest.MapFS, b block, text string) {
 // New effects live in a dedicated file. Edits to existing definitions
 // replace only the affected block in its original file.
 func (w effectWorkspace) plan(req workshopRequest) (string, error) {
+	if req.TagsOnly {
+		return w.planTags(req)
+	}
 	if req.Draft.Status != nil {
 		return w.planAura(req)
 	}

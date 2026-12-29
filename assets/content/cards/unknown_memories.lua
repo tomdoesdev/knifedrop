@@ -98,3 +98,15 @@ card {
   on_use = { damage(2), push() },
   suits = function() return 2 end,
 }
+
+card {
+  id = "evoke_the_spirits", name = "Evoke The Spirits", cost = 3,
+  description = "Call Bear, Hawk and Wolf.",
+  role = "neutral",
+  on_use = { gain("bear"), gain("hawk"), gain("wolf") },
+  suits = function() return 2 end,
+  stars = {
+    { on_use = { gain("bear", 2), gain("hawk", 2), gain("wolf", 2) } },
+    { on_use = { gain("bear", 3), gain("hawk", 3), gain("wolf", 3) } },
+  },
+}

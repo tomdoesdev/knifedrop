@@ -145,7 +145,7 @@ func (f *Fight) makeMove(e Enemy, move Move) {
 }
 
 func (f *Fight) moveResolved(who Subject, move Move, through int) {
-	if len(f.Catalog.listeners[onEnemyMove]) > 0 {
+	if len(f.Catalog.listeners[onEnemyMove]) > 0 || f.caption != nil {
 		m := f.about(who, through)
 		m.preparation = move.Prepares != ""
 		f.happens(You, onEnemyMove, m)

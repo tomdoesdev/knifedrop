@@ -1,6 +1,7 @@
 // A list you can search. Each choice has an id,
 // a name, what it says about itself, and the group it's in. It can have a picture too.
 import { deedsHelp } from "./hints.js";
+import { editFrom, reveal } from "./focus.js";
 import { make } from "./make.js";
 
 let pickers = 0;
@@ -52,7 +53,7 @@ export function segments(label, options, value, choose, focusKey) {
   return make("fieldset", { class: "segments" }, make("legend", {}, label),
     make("div", {}, ...options.map(([id, text, hint]) =>
       make("label", { title: hint }, make("input", {
-        type: "radio", name, value: id, checked: id === value, "aria-description": hint,
+        type: "radio", name, value: id, checked: id === value, "data-field": label + ":" + id, "aria-description": hint,
         id: focusKey && focusKey + "-" + id,
         onchange: () => choose(id),
       }), text))));
@@ -61,9 +62,9 @@ export function segments(label, options, value, choose, focusKey) {
 export function picker(label, choices, value, choose) {
   const id = `picker-${++pickers}`;
   const chosen = make("span", { id: `${id}-chosen`, class: "chosen" });
-  const button = make("button", { type: "button", "aria-expanded": "false", "aria-haspopup": "listbox", "aria-labelledby": `${id}-label ${id}-chosen` }, chosen);
+  const button = make("button", { type: "button", "aria-expanded": "false", "aria-haspopup": "listbox", "data-field": label, "aria-labelledby": `${id}-label ${id}-chosen` }, chosen);
   const search = searchInput("Search: " + label, "Search by name or what it does");
-  const { list, filter } = suggestions(label, search, () => choices, () => value, pick, () => panel.hidePopover());
+  const { list, filter } = suggestions(label, search, () => choices, () => value, pick, close);
   const panel = make("div", { class: "panel", popover: "auto" }, search, list);
   search.addEventListener("input", filter);
 
@@ -72,12 +73,18 @@ export function picker(label, choices, value, choose) {
     chosen.replaceChildren(choice?.picture?.() ?? "", choice?.name ?? id);
   }
 
+  // Escape and Tab return to this exact trigger. Outside clicks and
+  // delayed close notifications must leave a newly focused control alone.
+  function close() {
+    panel.hidePopover();
+    button.focus({preventScroll:true});
+  }
+
   function pick(choice) {
     value = choice.id;
     show(value);
-    panel.hidePopover();
-    button.focus();
-    choose(value);
+    close();
+    editFrom(button, () => choose(value));
   }
 
   button.popoverTargetElement = panel;
@@ -94,10 +101,10 @@ export function picker(label, choices, value, choose) {
   panel.addEventListener("toggle", (event) => {
     button.setAttribute("aria-expanded", String(event.newState === "open"));
     search.setAttribute("aria-expanded", String(event.newState === "open"));
-    if (event.newState !== "open") return;
+    if (event.newState !== "open" || !panel.matches(":popover-open")) return;
     place(panel, button);
     filter();
-    search.focus();
+    search.focus({preventScroll:true});
   });
   show(value);
   return make("div", { class: "box picker" }, make("label", { id: `${id}-label` }, label), button, panel);
@@ -142,7 +149,7 @@ function suggestions(label, search, choices, current, pick, close) {
     const row = document.getElementById(`${id}-${at}`);
     if (row) search.setAttribute("aria-activedescendant", row.id);
     else search.removeAttribute("aria-activedescendant");
-    if (row && scroll) row.scrollIntoView({ block: "nearest" });
+    if (row && scroll) reveal(list, row);
   }
 
   const keys = {
@@ -161,16 +168,25 @@ function suggestions(label, search, choices, current, pick, close) {
 
 // Keep the input mounted so the next tag can be typed without another click.
 // The display follows entry order. The draft keeps the game's keyword order.
-export function tagPicker(label, choices, values, clashes, update) {
+export function tagPicker(label, choices, values, clashes, update, create) {
   const selected = new Set(values);
   const byID = new Map(choices.map(c => [c.id, c]));
-  const search = searchInput(label, "Type to add a keyword…");
+  const search = searchInput(label, create ? "Find or create a tag…" : "Type to add a keyword…");
   const { list, filter } = suggestions(label, search, available, () => null, add, close);
   const panel = make("div", { class: "panel keyword-options", hidden: true }, list);
   const field = make("div", { class: "keywords" }, search);
   const live = make("span", { class: "visually-hidden", role: "status" });
 
   function available() {
+    // Card keywords have a fixed vocabulary. Definition tags may also
+    // offer a new ID, normalized by the authoring form.
+    if (create) {
+      const proposed = create(search.value);
+      if (proposed && selected.has(proposed.id)) return [];
+      const rest = choices.filter(c => !selected.has(c.id) && c.id !== proposed?.id);
+      if (!proposed) return rest;
+      return [{ ...(byID.get(proposed.id) ?? proposed), search: search.value }, ...rest];
+    }
     return choices.filter(c => !selected.has(c.id)).map(c => {
       const old = clashes[c.id];
       // Searching for a tag already on the card must not offer its opposite.
@@ -193,11 +209,14 @@ export function tagPicker(label, choices, values, clashes, update) {
     render();
     close();
     live.textContent = message;
-    update(choices.filter(c => selected.has(c.id)).map(c => c.id));
-    search.focus();
+    if (create) editFrom(search, () => update([...selected]));
+    else update(choices.filter(c => selected.has(c.id)).map(c => c.id));
+    search.focus({preventScroll:true});
+    reveal(field.closest("#form"),search);
   }
 
   function add(tag) {
+    if (create) byID.set(tag.id, tag);
     const old = clashes[tag.id];
     const replaced = selected.delete(old);
     selected.add(tag.id);

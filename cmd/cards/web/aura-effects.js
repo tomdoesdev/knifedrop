@@ -1,3 +1,4 @@
+import { changeRows } from "./focus.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
 import { formSection } from "./editor.js";
@@ -44,6 +45,7 @@ export function auraEffects(status, options, { change, numeric, open }) {
   const { Effects: list, EffectsLocked: locked } = status;
   const available = options.filter((o) => !list.some((effect) => effect.id === o.id));
   const set = (next) => change(status, "Effects", next, true);
+  const resize = (next, i, field) => changeRows(() => set(next), ".aura-link", i, field, ".aura-effects > .picker > button");
   const note = (value) => make("p", { class: "quiet small" }, value);
   const button = (text, name, onclick) =>
     make("button", { type: "button", "aria-label": name, title: name, onclick }, text);
@@ -59,17 +61,17 @@ export function auraEffects(status, options, { change, numeric, open }) {
     };
     return make(
       "div",
-      { class: "aura-link", role: "group", "aria-label": "Effect " + (i + 1) },
+      { class: "aura-link", "data-row": "aura-effect-" + i, role: "group", "aria-label": "Effect " + (i + 1) },
       picker("Effect", choices, effect.id, replace),
       numeric("Strength", effect, "n", 1, Math.max(99, effect.n)),
       link,
-      button("Remove", "Remove " + name, () => set(list.toSpliced(i, 1)))
+      button("Remove", "Remove " + name, () => resize(list.toSpliced(i, 1), i, ".picker > button"))
     );
   });
   const add =
     !locked && available.length
       ? picker("Add effect", [{ id: "", name: "Choose an effect" }, ...available], "", (id) => {
-          if (id) set([...list, { id, n: 1 }]);
+          if (id) resize([...list, { id, n: 1 }], list.length, 'input[type="number"]');
         })
       : null;
   const section = formSection(

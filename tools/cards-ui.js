@@ -29,6 +29,12 @@ try {
     await cp(folder, join(dir, folder), { recursive: true });
   }
   await writeFile(join(dir, "assets/content/cards/test_slip.lua"), testCard);
+  await writeFile(join(dir,"scenarios/content/test_tags.lua"),`effect {
+  id = "debug_briar_mantle", name = "Briar mantle", text = "Gain 1 block.",
+  -- keep this hook
+  on_turn = function(game) game:gain_block(1) end,
+}
+`);
   await mkdir(join(dir, "home"));
   const bin = join(dir, "builder");
   await $`go build -tags server -o ${bin} ./cmd/cards`;
@@ -109,6 +115,7 @@ async function exercise(page) {
     await looks.locator("canvas[aria-label*=Bonk]").waitFor();
     await looks.getByRole("button", { name: "Add a different blow" }).click();
     await pick("Movement for blow 2", "uppercut", looks);
+    await focused(looks.locator("[data-part=move-1] button"));
     await pick("On whoever it reaches", "crush", looks);
     await looks.locator("[data-part=between] button").click();
     assert.equal(await page.locator(".panel:visible").getByRole("option", { name: "Crush" }).count(), 0);
@@ -146,6 +153,7 @@ async function exercise(page) {
     await page.screenshot({path:join(process.env.SHOTS,"editor.png")});
     await page.setViewportSize({width:1280,height:800});
   }
+  await checkPlaceholders(page,{jump,button,pick,field,fresh,savedWork});
   await checkNewClass(page,{jump,button,pick,field,fresh,savedWork});
   await checkAuraEffects(page,{jump,button,pick,field,fresh,checked,savedWork});
   await tab("effects");
@@ -179,6 +187,7 @@ async function exercise(page) {
     await turn.getByText(/Rank 1 · Trial signal/).waitFor();
     await button("End turn").click();
     await turn.getByText(/Rank 1 · Trial signal × 1 · for 1 turn/).waitFor();
+    await focused(button("End turn"));
     await button("End turn").click();
     await page.locator("#trial-result").getByText(/Trial signal ended/).waitFor();
     assert.doesNotMatch(await turn.innerText(), /Trial signal/);
@@ -204,6 +213,7 @@ async function exercise(page) {
     await pick("Aura", "Trial signal");
     await page.getByRole("radio", { name: "No", exact: true }).check();
     await button("Add condition").click();
+    await focused(page.locator(".condition").nth(1).locator(".picker > button").first());
     await region("Given").getByRole("radio", { name: "Any condition" }).check();
     await checked();
     assert.doesNotMatch(await page.locator("#effect-text").inputValue(), /signal|flag|debug/i);
@@ -296,6 +306,7 @@ async function exercise(page) {
   await button("Add trigger").click();
   const second = page.getByRole("region", { name:"Trigger 2" });
   await pick("Add action","Gain block",second);
+  await focused(second.locator(".deed input[type=number]").first());
   await button("Add trigger").click();
   const third = page.getByRole("region", { name:"Trigger 3" });
   await pick("Trigger","Calculate attack damage",third);
@@ -555,6 +566,7 @@ async function exercise(page) {
   const sample = page.locator(".sample");
   await button("Test this card").click();
   await sample.getByText(/Rank 2 · 3 physical damage/).waitFor();
+  await focused(button("Test this card"));
   await pick("Starting aura","Burning");
   await button("Test this card").click();
   await sample.getByText(/Rank 2 · 8 physical damage/).waitFor();
@@ -598,6 +610,7 @@ async function exercise(page) {
   const price = page.locator(".price:visible input").first();
   await price.fill("1.25");
   await page.locator("#price-list button").filter({ hasText: "Needs a price" }).click();
+  await focused(page.locator("#price-list button").filter({hasText:"Needs a price"}));
   assert.equal(await page.locator(".price:visible:not([data-missing])").count(), 0);
   await page.locator("#price-list button").filter({ hasText: "All prices" }).click();
   assert.equal(await price.inputValue(), "1.25");
@@ -607,6 +620,8 @@ async function exercise(page) {
   await button("Save as my deck").waitFor();
   await button("Undo changes").click();
   await checkStudio(page,{field,button,tab,fresh,jump,pick,savedWork,checked});
+  await checkEditorPosition(page,{fresh,pick,field,jump,button});
+  await checkTags(page,{tab,jump,fresh,pick,field,button,checked,savedWork});
 }
 
 // Test the shell against the same server as the editors. These checks make
@@ -806,6 +821,7 @@ async function checkAuraEffects(page,{jump,button,pick,field,fresh,checked,saved
   if(process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS,"barbed.png")});
   await amount(0).fill("2");
   await pick("Add effect","fierce");
+  await focused(amount(1));
   await amount(1).fill("3");
   assert.match(await summary.innerText(),/Barbs ×2.*Bleeding 2\nFierce ×3.*3 more damage/);
   await checked();
@@ -836,6 +852,7 @@ async function checkAuraEffects(page,{jump,button,pick,field,fresh,checked,saved
   assert.ok(await rows.evaluateAll(elements=>elements.every(e=>e.scrollWidth<=e.clientWidth)));
   await page.setViewportSize({width:1280,height:800});
   await pick("Effect","Mending",rows.nth(1));
+  await focused(rows.nth(1).locator(".picker > button"));
   await button("Open Mending").waitFor();
   assert.equal(await amount(1).inputValue(),"3");
   await button("Remove Mending").click();
@@ -955,6 +972,7 @@ async function checkNewClass(page,{jump,button,pick,field,fresh,savedWork}) {
   }
   await pick("Add a card","Test slip");
   await button("1 more Test slip").click();
+  await focused(button("1 more Test slip"));
   await button("1 fewer Test slip").click();
   await fresh("class");
   await name.fill("Second Warden");
@@ -1019,4 +1037,394 @@ async function checkNewClass(page,{jump,button,pick,field,fresh,savedWork}) {
   await fresh("card");
   await pick("From","Trail Warden");
   assert.equal(await field("How many you start with").inputValue(),"0");
+}
+
+// The test authors both kinds, recovers an unsaved import and follows
+// the same cursor, preview and save paths as a normal card edit.
+async function checkPlaceholders(page,{jump,button,pick,field,fresh,savedWork}) {
+  const $=s=>page.locator(s);
+  const title=text=>$("#form h2").filter({hasText:text}).waitFor();
+  const save=async name=>{await button("Save placeholder").click();await title(name);};
+  const shot=async file=>{
+    if (process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS,file)});
+  };
+  await fresh("placeholder");
+  await field("Name").fill("Ember glyph");
+  await field("Text alternative").fill("ember");
+  await field("Find icon").fill("burning");
+  await button("coins/burning").click();
+  await shot("icon-library.png");
+  await save("Ember glyph");
+  await $("input[type=file]").setInputFiles(join(dir,"assets/look/coins/burning.png"));
+  await $("#result").getByText(/Local PNG/).waitFor();
+  await savedWork(w=>w.placeholders?.some(([,v])=>v.png));
+  await page.reload();
+  await $("#result").getByText(/Local PNG/).waitFor();
+  await button("Save placeholder").click();
+  await $("#result").getByText(/^Imported PNG/).waitFor();
+  await fresh("placeholder");
+  await field("Name").fill("First impact");
+  await page.getByText("Combat value",{exact:true}).first().click();
+  await pick("Read at","Each direct blow");
+  await focused(page.getByRole("button",{name:/^Read at Each direct blow/}));
+  await pick("Combat value","Event amount");
+  await field("Then add").fill("1");
+  await save("First impact");
+  await field("Then add").fill("2");
+  await button("Undo").click();
+  assert.equal(await field("Then add").inputValue(),"1");
+  await field("Fallback text").fill("?");
+  await button("Save placeholder").click();
+  await $("#actions").getByText("Saved",{exact:true}).waitFor();
+  await $("#form").evaluate(el=>el.scrollTop=0);
+  await shot("combat-value.png");
+  await fresh("card");
+  await field("Name").fill("Spark strike");
+  await pick("Add action","Deal damage");
+  await field("Damage").fill("4");
+  const wording=field("Wording");
+  await wording.fill("Deal .");
+  await $("#actions button.main:enabled").waitFor();
+  const insert=async (key,pos)=>{
+    await wording.evaluate((el,pos)=>el.setSelectionRange(pos,pos),pos);
+    await pick("Insert placeholder",key);
+  };
+  await insert("{damage}",5);
+  assert.equal(await wording.inputValue(),"Deal {damage}.");
+  await wording.fill("Deal {damage}.\n Impact + 1 = .");
+  await insert("Ember glyph",15);
+  await insert("First impact",(await wording.inputValue()).length-1);
+  assert.equal(await wording.inputValue(),"Deal {damage}.\n{ember_glyph} Impact + 1 = {first_impact}.");
+  await $("#result .card img.word-art").waitFor();
+  await page.getByText("Try against three enemies").click();
+  await button("Test this card").click();
+  await $(".sample-caption").getByText(/Impact .*5\./).waitFor();
+  await shot("inline-card.png");
+  await button("Save to the game").click();
+  await title("Spark strike");
+  await savedWork(w=>w.studio.active==="cards:spark_strike");
+  await page.reload();
+  await $("#result .card img.word-art").waitFor();
+  assert.match(await wording.inputValue(),/\{first_impact\}/);
+  await wording.fill((await wording.inputValue())+" Target: ");
+  await $("#wording-description button").filter({hasText:"New placeholder"}).click();
+  await field("Name").fill("Target life");
+  await page.getByText("Combat value",{exact:true}).first().click();
+  await pick("Combat value","Target health");
+  await button("Save & insert").click();
+  await title("Spark strike");
+  assert.match(await wording.inputValue(),/Target: \{target_life\}$/);
+  await $("#actions button.main:enabled").waitFor();
+  if(!await $("#card-sample").evaluate(s=>s.open)) await $("#card-sample summary").click();
+  await button("Test this card").click();
+  await $(".sample-caption").getByText(/Target: 100/).waitFor();
+  await button("Save to the game").click();
+  await $("#result").getByText(/Saved/).first().waitFor();
+  await jump("Ember glyph");
+  await button("Remove placeholder").click();
+  await $("#form").getByText(/Remove the token from its cards/).waitFor();
+  await $("#browse").click();
+  await $("#placeholders-tab").click();
+  await $("#list [data-key='placeholders:first_impact']").click();
+  assert.equal(await field("Fallback text").inputValue(),"?");
+  await page.setViewportSize({width:700,height:680});
+  await $("#browse").click();
+  assert.ok(await $("#types").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await $("#list [data-key='placeholders:first_impact']").click();
+  assert.ok(await $("#toolbar").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await page.setViewportSize({width:1280,height:800});
+}
+// Check the real scrolling pane and its focused field, not just whether
+// the new control exists. WebKit used to reset the pane to zero while
+// Chrome left the scroll offset alone but lost focus to the body.
+async function checkEditorPosition(page, { fresh, pick, field, jump, button }) {
+  const form = page.locator("#form");
+  const rows = form.locator(".deed");
+  const last = rows.last();
+  const top = () => form.evaluate((el) => el.scrollTop);
+  const settled = () => page.waitForFunction(() => document.querySelector("#actions").textContent.includes("Unsaved"));
+  const frames = () =>
+    page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  async function position(element, offset) {
+    await element.evaluate((node, offset) => {
+      const port = document.getElementById("form");
+      port.scrollTop += node.getBoundingClientRect().top - port.getBoundingClientRect().top - offset;
+    }, offset);
+    await frames();
+    const y = await top();
+    assert.ok(y > 200, "a long card should be scrolled before the edit");
+    return y;
+  }
+  async function stayed(row, selector, y) {
+    await focused(row.locator(selector));
+    await settled();
+    await frames();
+    await focused(row.locator(selector));
+    assert.ok(Math.abs((await top()) - y) <= 1, "a visible action moved after redraw");
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await fresh("card");
+  await field("Name").fill("Long scrolled card");
+  for (const name of ["Deal damage", "Give an aura", "Gain block", "Deal damage"]) await pick("Add action", name);
+  await settled();
+  const add = form.getByRole("button", { name: /^Add action / }).first();
+  let y = await position(add, 230);
+  const preview = page.locator("#result");
+  const before = await preview.evaluate((el) => {
+    el.scrollTop = 60;
+    return el.scrollTop;
+  });
+  await pick("Add action", "Give an aura");
+  const aura = '.picker:has(> label:text-is("Aura")) > button';
+  const who = '.picker:has(> label:text-is("Who to")) > button';
+  await stayed(last, aura, y);
+  assert.equal(await preview.evaluate((el) => el.scrollTop), before);
+  await pick("Aura", "Bleeding", last);
+  await stayed(last, aura, y);
+  await pick("Who to", "You", last);
+  await stayed(last, who, y);
+  await last.locator(who).press("Enter");
+  await page.locator('.panel:visible [aria-expanded="true"]').waitFor();
+  await page.keyboard.press("Escape");
+  await stayed(last, who, y);
+  await pick("Who to", "The target", last);
+  await stayed(last, who, y);
+  await last.locator(who).press("ArrowDown");
+  await page.locator('.panel:visible [aria-expanded="true"]').waitFor();
+  await page.keyboard.press("Tab");
+  await stayed(last, aura, y);
+
+  // Both the calculation and condition contain the same status picker.
+  // Opening and changing one must preserve the other and its expansion.
+  await last.locator("summary").first().click();
+  await pick("Amount based on", "Status stacks", last);
+  await last.locator("summary").last().click();
+  await pick("Check", "Status stacks", last);
+  const condition = last.locator("details").last();
+  y = await position(condition, 145);
+  await pick("Count status", "Bleeding", condition);
+  await stayed(condition, '.picker:has(> label:text-is("Count status")) > button', y);
+  assert.equal(await last.locator("details[open]").count(), 2);
+
+  // Hold a preview until after the designer has selected text elsewhere.
+  // A late focus task would move the viewport and erase that selection.
+  async function whileChecking(target, interact) {
+    let release;
+    const pending = new Promise((done) => {
+      release = done;
+    });
+    const checking = (request) => request.url().endsWith("/ask") && request.postDataJSON().do === "try new";
+    const delay = async (route) => {
+      if (checking(route.request())) await pending;
+      await route.continue();
+    };
+    await page.route("**/ask", delay);
+    const response = page.waitForResponse((r) => checking(r.request()));
+    try {
+      await pick("Who to", target, last);
+      await interact();
+    } finally {
+      release();
+      await response;
+      await page.unroute("**/ask", delay);
+    }
+    await settled();
+    await frames();
+  }
+  const wording = field("Wording");
+  await whileChecking("Every enemy", async () => {
+    await wording.evaluate((el) => {
+      el.scrollIntoView({ block: "center" });
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(1, 4, "backward");
+    });
+    y = await top();
+  });
+  const selection = () => wording.evaluate((el) => [el.selectionStart, el.selectionEnd, el.selectionDirection]);
+  await focused(wording);
+  assert.deepEqual(await selection(), [1, 4, "backward"]);
+  assert.equal(await top(), y);
+  await jump("Flurry of Blows");
+  await jump("Long scrolled card");
+  assert.deepEqual(await selection(), [1, 4, "backward"]);
+  assert.equal(await top(), y);
+
+  // Even a picker inside the panel receiving the result must remain
+  // usable until the author makes a selection.
+  const starting = page.getByRole("combobox", { name: "Search: Starting aura" });
+  await whileChecking("The target", async () => {
+    await preview.locator(".sample summary").click();
+    await preview.getByRole("button", { name: /^Starting aura / }).click();
+    await preview.locator('.panel:visible [aria-expanded="true"]').waitFor();
+    await starting.fill("Bleed");
+  });
+  await focused(starting);
+  assert.equal(await starting.inputValue(), "Bleed");
+  await starting.press("Enter");
+  await frames();
+  await focused(preview.getByRole("button", { name: /^Starting aura Bleeding/ }));
+
+  // A row created near the bottom may need more room than the button.
+  // Only bring the newly inserted row up to the viewport's lower edge.
+  await page.setViewportSize({ width: 700, height: 480 });
+  const height = await form.evaluate((el) => el.clientHeight);
+  y = await position(add, height - 55);
+  await pick("Add action", "Gain block");
+  await settled();
+  await frames();
+  await focused(last.locator("input[type=number]").first());
+  const bounds = await last.boundingBox(),
+    pane = await form.boundingBox();
+  assert.ok(
+    (await top()) > y && Math.abs(bounds.y + bounds.height - pane.y - pane.height) < 2,
+    "scroll only enough for the added row",
+  );
+  await last.getByRole("button", { name: /^Move up/ }).click();
+  await focused(rows.nth(-2).locator("input[type=number]").first());
+  assert.equal(await last.locator("details[open]").count(), 2);
+  assert.equal(await rows.nth(-2).locator("details[open]").count(), 0);
+  await rows
+    .nth(-2)
+    .getByRole("button", { name: /^Remove:/ })
+    .click();
+  await focused(last.locator(aura));
+  await button("Preview").click();
+  await button("Edit").click();
+  assert.ok((await top()) > 200);
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
+async function focused(locator) {
+  const elsewhere = await locator.evaluate((el) =>
+    el === document.activeElement ? "" : document.activeElement.outerHTML.slice(0, 180),
+  );
+  assert.equal(elsewhere, "", "expected focus on " + locator + ", found " + elsewhere);
+}
+
+// Use an actual scripted definition and the same saved tags in a rule,
+// a hidden aura and Browse. All files live in the disposable test project.
+async function checkTags(page, { tab, jump, fresh, pick, field, button, checked, savedWork }) {
+  const $ = (s) => page.locator(s);
+  const tags = page.getByRole("combobox", { name: "Tags", exact: true });
+  const labels = () => $(".definition-field .keywords button").allTextContents();
+  const shot = async (file) => {
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, file) });
+  };
+  const save = async (name) => {
+    await button("Save in debug").click();
+    await page
+      .getByText("Saved and reopened " + name)
+      .first()
+      .waitFor();
+  };
+  async function add(label) {
+    await tags.fill(label);
+    await page.getByRole("option", { selected: true }).waitFor();
+    await tags.press("Enter");
+    await focused(tags);
+  }
+  const workspace = async (kind) => {
+    await tab(kind);
+    await page.getByRole("radio", { name: "Debug only" }).check();
+    await $("#find").fill("");
+    await $('select[aria-label="Filter library"]').selectOption("");
+    await field("Editing").selectOption("");
+    if (kind === "effects") await field("Used by").selectOption("");
+  };
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await workspace("effects");
+  await jump("Briar mantle");
+  await add("Thorns");
+  await add("Guard line");
+  await button("Remove guard_line").click();
+  await focused(tags);
+  await button("Undo").click();
+  assert.deepEqual(await labels(), ["thorns×", "guard_line×"]);
+  await save("Briar mantle");
+  const source = await readFile(join(dir, "scenarios/content/test_tags.lua"), "utf8");
+  assert.match(source, /-- keep this hook\n  on_turn = function\(game\) game:gain_block\(1\) end/);
+  await fresh("effect");
+  await $("#effect-name").fill("Briar echo");
+  await add("thorns");
+  await add("rebound");
+  await savedWork((w) => w.rules?.some(([, v]) => v.draft?.Name === "Briar echo" && v.draft.Tags?.includes("rebound")));
+  await page.reload();
+  await tags.waitFor();
+  assert.deepEqual(await labels(), ["thorns×", "rebound×"]);
+  await save("Briar echo");
+  await fresh("aura");
+  await $("#effect-name").fill("Briar guard");
+  await field("Max stacks").fill("3");
+  await add("thorn_guard");
+  await add("guard_line");
+  await pick("Add effect", "Briar echo");
+  await field("Strength").fill("2");
+  await save("Briar guard");
+  assert.deepEqual(await labels(), ["thorn_guard×", "guard_line×"]);
+  await fresh("effect");
+  await $("#effect-name").fill("Briar riposte");
+  await add("thorns");
+  await add("conditional");
+  await button("Add condition").click();
+  await pick("Check", "Has aura tag");
+  await pick("Who", "You");
+  await pick("Aura tag", "thorn_guard");
+  await button("Add condition").click();
+  const second = $(".condition").nth(1);
+  await pick("Check", "Has effect tag", second);
+  await pick("Who", "You", second);
+  await pick("Effect tag", "rebound", second);
+  await focused(second.getByRole("button", { name: "Effect tag rebound" }));
+  await pick("Amount based on", "Tagged effect strength");
+  const then = page.getByRole("region", { name: "Then", exact: true });
+  await pick("Whose", "You", then);
+  await pick("Effect tag", "rebound", then);
+  await checked();
+  assert.doesNotMatch(await $("#effect-text").inputValue(), /thorn_guard|rebound/);
+  await save("Briar riposte");
+  await second.getByRole("button", { name: "Effect tag rebound" }).waitFor();
+  await $("#trial-setup summary").click();
+  await pick("Starting status", "Briar guard");
+  await checked();
+  await $("#trial-setup summary").click();
+  const attack = $(".rule-move").filter({ hasText: "Test tap" }).first();
+  await attack
+    .getByText(/4 Protection/)
+    .first()
+    .waitFor();
+  await $("#form").evaluate((el) => (el.scrollTop = 0));
+  await $("#result").evaluate((el) => (el.scrollTop = 0));
+  await shot("tag-rule.png");
+  await workspace("effects");
+  const filter = field("Filter by tag");
+  await filter.selectOption("thorns");
+  await $("#list-view").click();
+  assert.equal(await $("#list .tile").count(), 3);
+  await shot("effect-tags.png");
+  await $("#find").fill("mantle");
+  assert.equal(await $("#list .tile").count(), 1);
+  await $("#list .tile").click();
+  await button("Remove guard_line").click();
+  await save("Briar mantle");
+  await $("#browse").click();
+  assert.equal(await filter.inputValue(), "thorns");
+  assert.equal(await $("#find").inputValue(), "mantle");
+  assert.equal(await $(".definition-tags").innerText(), "thorns");
+  await page.setViewportSize({ width: 700, height: 480 });
+  assert.ok(await $("#criteria").evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+  await $("#find").fill("");
+  await $("#grid-view").click();
+  assert.equal(await $("#list .tile").count(), 3);
+  await workspace("auras");
+  await filter.selectOption("thorn_guard");
+  assert.equal(await $("#list .tile").count(), 1);
+  await $("#list .tile").click();
+  await add("growth");
+  await button("Reset").click();
+  assert.deepEqual(await labels(), ["thorn_guard×", "guard_line×"]);
+  await $("#browse").click();
+  await page.getByRole("radio", { name: "Game content" }).check();
+  assert.equal(await filter.locator("option[value=thorn_guard]").count(), 0);
+  await page.setViewportSize({ width: 1280, height: 800 });
 }

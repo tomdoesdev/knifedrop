@@ -17,6 +17,7 @@ import (
 // to write. A fresh parse of the original definition controls every edit.
 type effectDraft struct {
 	ID, Name, Text     string
+	Tags               []string
 	Rule               sim.Rule
 	Quick              *quickAction
 	Status             *statusDraft
@@ -29,6 +30,7 @@ type effectDraft struct {
 type effectEntry struct {
 	effectDraft
 	File, Lua, Locked string
+	TagsLocked        bool
 	Uses              []string
 }
 
@@ -54,8 +56,10 @@ func simpleRule(w sim.When, text string) (sim.Rule, bool) {
 
 func readEntry(cat *sim.Catalog, id string, b block) effectEntry {
 	e := effectEntry{File: b.file, Lua: b.text, effectDraft: effectDraft{ID: id, Name: unquoted(b.value("name")), Text: unquoted(b.value("text")), Once: b.value("once_a_turn") == "true"}}
+	e.Tags = sim.EffectID(id).Tags(cat)
+	e.TagsLocked = !editableTags(b, e.Tags)
 	for _, f := range b.fields {
-		if slices.Contains([]string{"id", "name", "text", "once_a_turn", "after"}, f.key) {
+		if slices.Contains([]string{"id", "name", "text", "once_a_turn", "after", "tags"}, f.key) {
 			continue
 		}
 		r, ok := ruleFrom(cat, id, b, f.key)
@@ -221,7 +225,10 @@ func (d effectDraft) rewrite(was effectEntry) (string, error) {
 	if was.Locked != "" {
 		return "", errors.New(was.Locked)
 	}
-	text := d.metadata(was)
+	text, err := patchTags(d.metadata(was), was.Tags, d.Tags)
+	if err != nil {
+		return "", err
+	}
 	if d.Rule.When == "" {
 		return d.nativeLua(text, was)
 	}

@@ -64,6 +64,10 @@ button.main {font-weight:600}
 #strip .slot:has([aria-selected=true]), #strip #browse[aria-selected=true] {
   background:linear-gradient(transparent,color-mix(in srgb,var(--chosen) 55%,transparent));box-shadow:inset 0 -2px var(--main)
 }
+/* Paint hover behind both buttons so the title can't cover the active underline. */
+#strip .slot:hover {background:var(--subtle)}
+#documents [role=tab] {background:transparent}
+#documents [role=tab] + button:is(:hover,:focus-visible) {color:var(--main);background:var(--chosen)}
 #strip [role=tab][aria-selected=true] {color:var(--main)}
 #strip [role=tab]:focus-visible {outline-offset:-3px}
 #strip [role=tab] svg,.thumb {color:var(--tab-color,var(--main))}
@@ -196,9 +200,6 @@ dialog::backdrop {background:#100e0e80;backdrop-filter:blur(3px)}
   #toolbar #preview {display:flex;background:var(--panel);border-color:var(--edge)}
   #types svg,#all-tabs span {display:none}
   #types button {padding-inline:9px}
-  #criteria:has(.segments) {order:2;width:100%}
-  #filters:has(.segments) {flex-wrap:wrap}
-  #criteria select {flex:auto}
   #new-control [role=menu] {left:auto;right:0}
   #jump {width:228px}
 }
@@ -251,4 +252,63 @@ dialog::backdrop {background:#100e0e80;backdrop-filter:blur(3px)}
 .fragment-summary b {display:block;margin-bottom:3px}
 @container(max-width:430px) {
   .class-pair {grid-template-columns:minmax(0,1fr)}
+}
+
+/* Keep the insertion tools in the text editor. The library and its
+   calculations use the same tab and preview layout as other documents. */
+#types button {padding-inline:clamp(5px,.75vw,12px)}
+#scope {overflow-x:auto}
+#scope button {padding-inline:7px;flex:none}
+@media(max-width:1080px) {#types svg {display:none}}
+@media(max-width:830px) {
+  #library header {flex-direction:column;align-items:stretch}
+  #types {overflow:auto;justify-content:space-between}
+  #types button {flex:none}
+  #library h1 {font-size:27px}
+}
+#types button,#start {white-space:nowrap}
+.start-words {max-width:350px;display:grid;justify-items:center;gap:14px}
+.start-words+button {display:none}
+.word-controls {border:none;padding:0;margin:0;min-width:0}
+.word-grid {display:grid;gap:12px 18px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(212px,100%),1fr))}
+.word-grid.math {grid-template-columns:repeat(3,minmax(0,1fr))}
+.word-grid .segments,.word-grid .rule-field {margin:0}
+.word-grid :is(.picker,.metric-fields,.segments) {min-width:0}
+.word-grid .metric-fields {display:grid;gap:10px}
+.word-controls input[readonly] {color:var(--quiet)}
+.word-controls .segments label {white-space:nowrap}
+.word-demo,.sample-caption {background:var(--subtle);padding:17px;border-radius:10px;margin:12px 0}
+.word-demo code {color:var(--main);font-size:14px}
+.word-demo p {margin:21px 0 8px;font:25px/1.4 var(--serif)}
+.word-tools,.word-import {display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.word-tools .box {display:block}
+.word-tools .box > label {display:none}
+.word-tools .chosen {font-size:13px}
+.word-art,.words img.word-art,.card img.word-art {width:1.08em;height:1.08em;vertical-align:-.16em;object-fit:contain}
+.word-run {display:inline-block;max-width:100%;overflow-wrap:anywhere}
+:root[data-theme=light] .word-art {filter:drop-shadow(0 0 1px #332519cc)}
+.word-demo code {overflow-wrap:anywhere}
+.words {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.word-boost {background:var(--chosen);padding:0 .1em;border-radius:3px}
+.word-gallery {display:grid;grid-template-columns:repeat(auto-fill,minmax(49px,1fr));gap:6px;max-height:310px;overflow:auto;align-content:start}
+.word-gallery button {padding:7px;display:grid;place-items:center;min-width:0;background:#383335}
+.word-gallery button:hover,.word-gallery button[aria-pressed=true] {border-color:var(--main);background:#594034;box-shadow:inset 0 0 0 1px var(--main)}
+.word-gallery .word-art {width:32px;height:32px}
+.thumb.placeholders .word-art,.panel .word-art {width:27px;height:27px;object-fit:contain}
+.word-gallery p {grid-column:1/-1}
+.remove-word {margin-top:26px}
+@container(max-width:510px) {.word-grid.math {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Authored labels are separate from the built-in type and owner filters.
+   Let long IDs wrap in place without stretching a column or toolbar. */
+.definition-tags {display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.definition-tags > span {font:550 12px/1.45 system-ui;padding:2px 8px;border-radius:6px;background:var(--chosen);color:var(--main);overflow-wrap:anywhere}
+.definition-field {margin:12px 0;min-width:0}
+.definition-field > .row {gap:10px;margin-bottom:6px}
+.definition-field .keywords button {min-width:0;max-width:100%;overflow-wrap:anywhere}
+#criteria select[aria-label="Filter by tag"] {max-width:170px;text-overflow:ellipsis}
+@media(max-width:1100px) {
+  #criteria:has(.segments) {order:2;width:100%}
+  #filters:has(.segments) {flex-wrap:wrap}
+  #criteria select {min-width:0;flex:auto}
 }

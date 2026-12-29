@@ -23,6 +23,7 @@ type builder struct {
 
 // page is what the page needs to start.
 type page struct {
+	Words     wordLibrary    `json:"words"`
 	Negatives []pickerOption `json:"negatives"`
 	Cards     []card         `json:"cards"`
 
@@ -54,18 +55,20 @@ type card struct {
 
 // face is how a card looks and scores.
 type face struct {
-	Words    sim.Description `json:"words"`
-	Critical sim.Description `json:"critical"`
-	Aloud    string          `json:"aloud"` // its keywords and words, for a list
-	Shape    sim.Shape       `json:"shape"`
-	Points   float64         `json:"points"`
-	Budget   float64         `json:"budget"`
-	Percent  *float64        `json:"percent"` // nothing if it can't be scored
-	Geared   *float64        `json:"geared"`  // the same, or if equipment wouldn't add to it
-	Verdict  budget.Verdict  `json:"verdict"`
-	Note     string          `json:"note"`
-	Parts    []budget.Part   `json:"parts"`
-	Missing  []budget.Price  `json:"missing,omitempty"` // what needs a price first. A card that's meant to break the budget doesn't
+	Keys      []string        `json:"keys,omitempty"`
+	ExtraKeys []string        `json:"extraKeys,omitempty"`
+	Words     sim.Description `json:"words"`
+	Critical  sim.Description `json:"critical"`
+	Aloud     string          `json:"aloud"` // its keywords and words, for a list
+	Shape     sim.Shape       `json:"shape"`
+	Points    float64         `json:"points"`
+	Budget    float64         `json:"budget"`
+	Percent   *float64        `json:"percent"` // nothing if it can't be scored
+	Geared    *float64        `json:"geared"`  // the same, or if equipment wouldn't add to it
+	Verdict   budget.Verdict  `json:"verdict"`
+	Note      string          `json:"note"`
+	Parts     []budget.Part   `json:"parts"`
+	Missing   []budget.Price  `json:"missing,omitempty"` // what needs a price first. A card that's meant to break the budget doesn't
 }
 
 // keyword is a tag the card builder can offer.
@@ -126,6 +129,10 @@ func (b *builder) page(files, costs fs.FS) (*page, error) {
 		return nil, wrong
 	}
 	p := &page{Deeds: deedKinds, Auras: auras(prices.Catalog), From: givers(prices.Catalog), Decks: decks(prices, costs), Hooks: hooks, Modifiers: modifiers, Options: sim.CombatOptions(), Keywords: keywords(), Old: isOld(b.prices())}
+	p.Words, err = b.wordLibrary(files, prices.Catalog)
+	if err != nil {
+		return nil, err
+	}
 	p.Prices, err = everyPrice(costs)
 	p.Classes, wrong = classes(files, prices.Catalog)
 	p.Effects = effects(files)
@@ -157,7 +164,10 @@ func (b block) card(faces []face) card {
 func facesOf(prices *budget.Prices, id sim.CardID) []face {
 	var all []face
 	for stars := 1; stars <= id.Kind(prices.Catalog).MostStars(); stars++ {
-		all = append(all, faceOf(prices.ScoreAt(id, stars)))
+		score := prices.ScoreAt(id, stars)
+		face := faceOf(score)
+		face.Keys, face.ExtraKeys = prices.Catalog.CaptionKeys(score.Card)
+		all = append(all, face)
 	}
 	return all
 }

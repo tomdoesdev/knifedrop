@@ -15,7 +15,7 @@ import (
 // A designer can exercise an unsaved card against three debug opponents.
 // Resolve a real command so costs, movement, reaction order and repeat
 // limits match combat. Never leave these fixtures in the game library.
-func (b *builder) sample(q question) (result []string, err error) {
+func (b *builder) sample(q question) (result *cardSample, err error) {
 	id, files, err := b.sampleFiles(q)
 	if err != nil {
 		return nil, err
@@ -70,7 +70,12 @@ func (q question) sampleOpening(cat *sim.Catalog) (sim.OpeningAuras, error) {
 	return setup, nil
 }
 
-func samplePlay(cat *sim.Catalog, id sim.CardID, q question) ([]string, error) {
+type cardSample struct {
+	Words, Critical sim.Description
+	Lines           []string
+}
+
+func samplePlay(cat *sim.Catalog, id sim.CardID, q question) (*cardSample, error) {
 	deck := []sim.CardID{id, "debug_tap", "debug_pause", "debug_volley", "debug_pause", "debug_tap", "debug_pause"}
 	s := sim.Setup{Deck: deck, Health: 40, MaxHealth: 50, Class: "debug_workshop", Adventurer: "debug_tester", Grown: []sim.Grown{{Card: id, Growth: sim.Growth{Upgrades: q.Star - 1}}}}
 	var enemies []sim.Enemy
@@ -88,12 +93,15 @@ func samplePlay(cat *sim.Catalog, id sim.CardID, q question) ([]string, error) {
 		return nil, err
 	}
 	before := f.Copy(0)
-	events, err := f.Apply(sim.Command{Kind: sim.PlayCard, Num: f.Hand[idx].Num, Target: sim.Rank(q.Rank - 1)})
+	cmd := sim.Command{Kind: sim.PlayCard, Num: f.Hand[idx].Num, Target: sim.Rank(q.Rank - 1)}
+	sample := sampleCaption(before, cmd)
+	events, err := f.Apply(cmd)
 	if err != nil {
 		return nil, err
 	}
 	lines := actionDetails(before, f, events)
-	return appendCalculations(appendHiddenEvents(lines, trace), trace), nil
+	sample.Lines = appendCalculations(appendHiddenEvents(lines, trace), trace)
+	return sample, nil
 }
 
 // The public event stream omits even a refused or short-lived marker.
@@ -184,4 +192,18 @@ func countdownChanges(f, g *sim.Fight) []string {
 		}
 	}
 	return lines
+}
+
+// The caption is a prediction of the tested play, before the real
+// command consumes its card. Keep the trial log independent of it.
+func sampleCaption(f *sim.Fight, cmd sim.Command) *cardSample {
+	card := sim.CardByNumber(f.Hand, cmd.Num)
+	if !f.Kind(card).HasLiveText() {
+		return &cardSample{}
+	}
+	prediction, err := f.Predict(cmd)
+	if err != nil {
+		return &cardSample{}
+	}
+	return &cardSample{Words: prediction.Words, Critical: prediction.Critical}
 }

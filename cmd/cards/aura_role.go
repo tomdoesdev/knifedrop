@@ -14,6 +14,7 @@ import (
 // edited associations. An explicit empty list removes all named effects.
 type statusDraft struct {
 	ID, Role, More string
+	Tags           []string
 	Max, Turns     int
 	Hidden         bool
 	Effects        []strength
@@ -30,11 +31,12 @@ type statusDraft struct {
 func auraEntry(cat *sim.Catalog, id string, b block) effectEntry {
 	a := sim.AuraID(id).Kind(cat)
 	status := &statusDraft{
-		ID: id, Role: string(a.Role), Max: a.MaxStacks, Turns: a.Usual().Turns,
+		ID: id, Tags: a.Tags(), Role: string(a.Role), Max: a.MaxStacks, Turns: a.Usual().Turns,
 		More: a.Reapplication(), Hidden: a.Hidden, Marker: a.Marker(), Ends: a.Usual().Until,
 	}
 	status.Effects, status.Inline, status.EffectsLocked = auraEffects(a, b)
 	e := effectEntry{File: b.file, Lua: b.text, effectDraft: effectDraft{ID: "aura:" + id, Name: a.Name, Text: a.Text, Status: status}}
+	e.TagsLocked = !editableTags(b, status.Tags)
 	if _, err := roleIn(b.value("role")); err != nil {
 		e.Locked = "This role is computed in Lua."
 	}
@@ -59,7 +61,8 @@ func (w effectWorkspace) planAura(req workshopRequest) (string, error) {
 	if !ok || b.text != req.Original {
 		return "", errMoved
 	}
-	text, err := s.write(d.Name, auraEntry(w.catalog, s.ID, b))
+	old := auraEntry(w.catalog, s.ID, b)
+	text, err := s.write(d.Name, old)
 	if err != nil {
 		return "", err
 	}
@@ -97,7 +100,10 @@ func (w effectWorkspace) newAura(s statusDraft, name string) (string, error) {
 	if err := s.validate(name, statusDraft{}); err != nil {
 		return "", err
 	}
-	text := s.definition(name)
+	text, err := patchTags(s.definition(name), nil, s.Tags)
+	if err != nil {
+		return "", err
+	}
 	appendDefinition(w.files, "editor_effects.lua", text)
 	return text, nil
 }
@@ -158,6 +164,10 @@ func (s statusDraft) write(name string, old effectEntry) (string, error) {
 		return "", err
 	}
 	text, err := s.patch(name, old)
+	if err != nil {
+		return "", err
+	}
+	text, err = patchTags(text, old.Status.Tags, s.Tags)
 	if err != nil {
 		return "", err
 	}

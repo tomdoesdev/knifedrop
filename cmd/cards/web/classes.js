@@ -3,6 +3,7 @@
 import { actionBar, formSection, previewQueue } from "./editor.js";
 import { fragmentForms } from "./fragments.js";
 import { newClass, nameClass, starterDeck, classPreview } from "./new-class.js";
+import { repaint, changeRows } from "./focus.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
 
@@ -92,7 +93,6 @@ export function classTab({ looks, startCard, replaced, openEffects, state, ask, 
     last = "";
     form();
     result();
-    $("form").scrollTop = 0;
     if (drafts.has(open) && !trials.has(open)) queue.run(attempt);
   }
 
@@ -108,7 +108,6 @@ export function classTab({ looks, startCard, replaced, openEffects, state, ask, 
   }
 
   function form() {
-    const focused = document.activeElement?.id;
     const draft = now();
     const set = (key) => (value) => change((d) => { d[key] = value; }, { name: key, redraw: false });
     const name = draft.new ? value => {
@@ -120,7 +119,7 @@ export function classTab({ looks, startCard, replaced, openEffects, state, ask, 
     const identity = make("div", {class:"class-pair"}, textBox("class-name", "Name", draft.name, name),
       textBox("class-id", "Class ID", draft.id, set("id")));
     identity.querySelector("#class-id").readOnly = !draft.new;
-    $("form").replaceChildren(title,
+    repaint($("form"), title,
       make("p", { class: "quiet small", id:"class-path" }, draft.new ? "" : `assets/content/${saved().file}`),
       formSection("Class details", identity, textBox("class-text", "What it’s about", draft.text, set("text"), 2),
         make("p", {class:"problem small",id:"class-issue",role:"alert"})),
@@ -130,7 +129,6 @@ export function classTab({ looks, startCard, replaced, openEffects, state, ask, 
         ? "Every class needs at least 3. Change these suggestions or replace them with your own." : taught()), ...fragments.rows(draft,open)),
       draft.new ? "" : formSection(`Cards it can offer you (${saved().cards.length})`, cards()));
     feedback(trials.get(open));
-    if (focused) $(focused)?.focus();
   }
 
   // The preview is hidden in compact windows. Show validation in the
@@ -174,15 +172,16 @@ export function classTab({ looks, startCard, replaced, openEffects, state, ask, 
         text.textContent = words(effect, strength.value);
         change((d) => { d.always[at].n = strength.valueAsNumber > 0 ? strength.valueAsNumber : -1; }, { name: `strength ${id}`, redraw: false });
       });
-      return make("div", { class: "fragment" }, make("div", { class: "row" }, make("b", { class: "title" }, effect.name),
+      return make("div", { class: "fragment passive", "data-row": "passive-" + id }, make("div", { class: "row" }, make("b", { class: "title" }, effect.name),
         effect.says.includes("{n}") ? make("div", { class: "row" }, make("label", { for: strength.id, class: "quiet small" }, "Strength"), strength) : "",
-        button("Remove", () => change((d) => { d.always.splice(at, 1); }), { "aria-label": `Remove ${effect.name}` })), text);
+        button("Remove", () => changeRows(() => change((d) => { d.always.splice(at, 1); }), ".passive", at, "input,button", ".add-passive button"), { "aria-label": `Remove ${effect.name}` })), text);
     };
     const left = state.effects.filter(({ id }) => !draft.always.some((has) => has.id === id));
     const choices = [{ id: "", name: "Choose an effect", says: "" }, ...left.map((effect) => ({ id: effect.id, name: effect.name, says: words(effect, "some") }))];
     return [...(draft.always.length > 0 ? draft.always.map(row) : [make("p", { class: "quiet" }, "Nothing yet.")]),
-      left.length > 0 ? make("div", { class: "row adders" }, picker("Add an effect that’s in the game", choices, "", (id) => {
-        if (id) change((d) => { d.always.push({ id, n: effectOf(id).says.includes("{n}") ? 1 : 0 }); });
+      left.length > 0 ? make("div", { class: "row adders add-passive" }, picker("Add an effect that’s in the game", choices, "", (id) => {
+        if (id) changeRows(() => change((d) => { d.always.push({ id, n: effectOf(id).says.includes("{n}") ? 1 : 0 }); }),
+          ".passive", draft.always.length, "input", ".add-passive button");
       })) : ""];
   }
 
@@ -205,7 +204,7 @@ export function classTab({ looks, startCard, replaced, openEffects, state, ask, 
     if (fresh()) parts.push(...classPreview(now(),trial,state,sentence));
     else if (says.length > 0) parts.push(make("h3", {}, "Fragments you’ve changed"), ...says.map((text) => make("p", { class: "says" }, sentence(text))));
     if (drafts.has(open) && trial?.problem) parts.unshift(make("p", { class: "problem" }, sentence(plainly(trial.problem))));
-    $("result").replaceChildren(make("div", { role: "status" }, ...parts), ...saving(trial));
+    repaint($("result"), make("div", { role: "status" }, ...parts), ...saving(trial));
   }
 
   function saving(trial) {

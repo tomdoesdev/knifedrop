@@ -51,6 +51,11 @@ var testOpponents = []sim.EnemyID{"debug_target", "debug_skeleton", "debug_ogre"
 var testHand = []sim.CardID{"debug_tap", "debug_volley", "debug_pause"}
 
 func (w effectWorkspace) try(b *builder, req workshopRequest) (*trialView, error) {
+	// A custom hook may require a specific owner. Validate tag changes
+	// against the catalog without inventing a trial binding for it.
+	if req.TagsOnly {
+		return nil, nil
+	}
 	base, extra := fs.FS(w.files), fstest.MapFS{}
 	if w.debug {
 		base, extra = w.base, maps.Clone(w.files)

@@ -1,5 +1,6 @@
 // The part of a class's form about its memory fragments. Each does something extra while you use
 // the card it's in.
+import { focusField, changeRows } from "./focus.js";
 import { actionRows, actionText, switchTrigger, modifierFields } from "./actions.js";
 import { settingsOf, argOf } from "./deeds.js";
 import { timing, words } from "./rule-text.js";
@@ -33,7 +34,7 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
     open = expanded.get(key);
     titles.clear();
     return [...draft.fragments.map(row), ...saved().fragments.filter((one) => one.locked).map(locked),
-      make("p", { class: "row" }, button("New fragment", start))];
+      make("p", { class: "row" }, button("New fragment", start, {id:"add-fragment"}))];
   }
 
   const fitsWords = (key) => (key ? `Fits ${(fits.find(([id]) => id === key)?.[1] ?? key).toLowerCase()}` : "Fits any card");
@@ -59,16 +60,16 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
       draft.fragments.push({ id: `new ${n}`, name: "", fits: "", text: "when you play this card, draw 1 card", when: "on_play", does: [{ name: "draw", args: [1] }], was: "" });
       open.add(`new ${n}`);
     });
-    document.getElementById(`fragment-name-new ${n}`).focus();
+    focusField(document.getElementById(`fragment-name-new ${n}`));
   }
 
-  function row(one) {
+  function row(one, at) {
     const { id } = one;
     const toggle = () => { if (!open.delete(id)) open.add(id); change(() => {}); };
-    const remove = () => change((draft) => {
+    const remove = () => changeRows(() => change((draft) => {
       draft.fragments = draft.fragments.filter((other) => other.id !== id);
       if (one.was) draft.gone.push(id);
-    });
+    }), ".fragment.editable", at, 'button[id^="change-"]', "#add-fragment");
     const title = make("b");
     const expand = button(open.has(id) ? "Done" : "Change", toggle, { id: `change-${id}` });
     const drop = button("Delete", remove);
@@ -84,7 +85,7 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
     };
     titles.set(id,rename);
     rename(one.name);
-    return make("div", { class: "fragment" }, make("div", { class: "row" },
+    return make("div", { class: "fragment editable", "data-row": "fragment-" + id }, make("div", { class: "row" },
       make("span", { class: "title" }, title, make("span", { class: "quiet small" }, ` ${fitsWords(one.fits)}`)), expand, drop),
       make("p", { class: "says" }, sentence(one.text || "nothing yet")), worth(one), ...(open.has(id) ? inside(one) : []));
   }
@@ -106,20 +107,23 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
         if (generated) fragment.text = suggestion(fragment);
       }, { name, redraw }), when);
     const others = saved().fragments.find((one) => one.id === id)?.others ?? [];
+    const group = '[data-row="' + CSS.escape("fragment-" + id) + '"]';
+    const editTriggers = (index, apply) => changeRows(() => edit(id, apply), group + " .extra-trigger",
+      index, ".picker > button", group + " .add-trigger");
     return [textBox(`fragment-name-${id}`, "Name", name, typed("name")),
       make("div", { class: "row adders" }, choice("Which cards it fits", fits, sort, (value) => edit(id, (d) => { d.fits = value; })), moment),
       ...actions,
-      ...extra.map((r,i) => make("section", { class:"extra-trigger" },
+      ...extra.map((r,i) => make("section", { class:"extra-trigger", "data-row": "fragment-" + id + "-trigger-" + i },
         make("div", {class:"row"},picker("When", choices, r.when, v => edit(id, d => switchTrigger(state, d.extra[i], v))),
-          button("Remove trigger", () => edit(id,d => d.extra.splice(i,1)))),
+          button("Remove trigger", () => editTriggers(i, d => d.extra.splice(i,1)))),
         ...(r.answer ? [modifierFields(state, r, v => edit(id, d => d.extra[i].answer = v))]
           : actionRows(kinds,forms,r.does,"fragment-" + id + "-" + i,(apply,redraw = true,name = "") =>
           change(d => apply(d.fragments.find(f => f.id === id).extra[i].does),{name,redraw}),r.when)))),
-      button("Add trigger", () => edit(id,d => {
+      button("Add trigger", () => editTriggers(extra.length, d => {
         const free = choices.filter(m => ![d.when,...extra.map(e => e.when)].includes(m.id));
         const next = free.find(m => m.id.startsWith("on_")) ?? free[0];
         if (next) (d.extra ??= []).push(switchTrigger(state, {}, next.id));
-      })),
+      }), {class:"add-trigger"}),
       textBox(`fragment-text-${id}`, "Wording", text, typed("text"), 2), make("p", { class: "row" }, button("Suggest wording", () => edit(id, (d) => { d.text = suggestion(d); }))),
       others.length > 0 ? make("pre", {}, others.join("\n")) : "",
       saved().fragments.some((one) => one.id === id) ? looks.section("aura", id) : ""];

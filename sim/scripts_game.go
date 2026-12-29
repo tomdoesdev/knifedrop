@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"slices"
 
 	lua "github.com/yuin/gopher-lua"
 )
@@ -119,8 +120,22 @@ func withQuestions(acts map[string]lua.LGFunction) map[string]lua.LGFunction {
 
 // Read-only scripts see only these queries.
 var questions = map[string]lua.LGFunction{
-	"stacks":     auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.Stacks(who, id) }),
-	"turns_left": auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.turnsLeft(who, id) }),
+	"aura_tagged": func(L *lua.LState) int {
+		cat := self(L).Catalog
+		a := known[AuraID](cat, L, 2, "aura").Kind(cat)
+		return answer(L, lua.LBool(!a.private && a.HasTag(scriptTag(L))))
+	},
+	"effect_tagged": func(L *lua.LState) int {
+		cat := self(L).Catalog
+		id := known[EffectID](cat, L, 2, "effect")
+		return answer(L, lua.LBool(slices.Contains(id.Tags(cat), scriptTag(L))))
+	},
+	"has_aura_tag":        asksAbout(func(L *lua.LState, f *Fight, who Subject) bool { return f.HasAuraTag(who, scriptTag(L)) }),
+	"has_effect_tag":      asksAbout(func(L *lua.LState, f *Fight, who Subject) bool { return f.HasEffectTag(who, scriptTag(L)) }),
+	"aura_tag_stacks":     tagAmount((*Fight).AuraTagStacks),
+	"effect_tag_strength": tagAmount((*Fight).EffectTagStrength),
+	"stacks":              auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.Stacks(who, id) }),
+	"turns_left":          auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.turnsLeft(who, id) }),
 	"has": asksAbout(func(L *lua.LState, f *Fight, who Subject) bool {
 		return f.Has(who, known[EffectID](f.Catalog, L, 3, "effect"))
 	}),

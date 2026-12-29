@@ -31,7 +31,7 @@ section pre + p { margin-top: 16px; }
 .numbers tr:first-child th:not([scope]) { text-align: right; }
 section h3 { margin: 0 0 4px; }
 section > h3:not(:first-child) { margin-top: 16px; }
-button:disabled { opacity: .5; cursor: default; }
+button:disabled, button[aria-disabled=true] { opacity: .5; cursor: default; }
 .buttons { margin: 12px 0; }
 button.plain { border: 0; background: none; padding: 0; text-align: left; text-decoration: underline; }
 h1, h2, h3, p { margin: 0; }

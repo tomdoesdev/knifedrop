@@ -1,5 +1,6 @@
 // Navigation owns document identities and layout, never a second copy of the
 // editable data. All entry points resolve a key through the same catalog.
+import { repaint, selectionOf, restoreSelection } from "./focus.js";
 import { make } from "./make.js";
 import { searchText, segments } from "./picker.js";
 
@@ -14,6 +15,7 @@ const types = {
   ],
   decks: ["Decks", "deck", "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"],
   classes: ["Classes", "class", "M12 2 4 5v6q0 7 8 11 8-4 8-11V5z M9 11l2 2 4-4"],
+  placeholders: ["Placeholders","placeholder","M8 3H6v7l-3 2 3 2v7h2M16 3h2v7l3 2-3 2v7h-2M10 12h4"],
   prices: ["Prices", "price", "M2 12 12 2h10v10L12 22zM18 6h-1v1h1z"],
 };
 const symbols = {
@@ -57,7 +59,7 @@ const title = (node, name) => {
 const button = (onclick, ...children) => make("button", { type: "button", onclick }, ...children);
 const pressed = (node, value) => node.setAttribute("aria-pressed", String(value));
 const entries = Object.keys(types);
-const creatable = ["cards", "effects", "auras", "decks", "classes"];
+const creatable = ["cards", "effects", "auras", "decks", "classes", "placeholders"];
 const dirtyDot = () => make("i", { class: "dirty", "aria-label": "Unsaved", role: "img" });
 const image = (id) => make("img", { alt: "", loading: "lazy", src: "/pictures/cards/" + encodeURIComponent(id) });
 const text = (item, query) => {
@@ -139,6 +141,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
     (shelves[shelfKey()] ??= {
       query: "",
       filter: "",
+      tag: "",
       order: "default",
       scroll: 0,
       list: false,
@@ -156,6 +159,18 @@ export function studio({ catalog, mount, leave, create, issue }) {
   const light = () => document.documentElement.dataset.theme === "light";
   $("theme").onclick = () => theme(!light());
 
+  // A clicked tab can blur the editor before bookmark() runs. Keep the
+  // last text selection per tab in memory, without moving keyboard focus
+  // off the tab strip or copying the text into the recovery file.
+  const selections = new Map();
+  let owner;
+  $("form").addEventListener("focusin", () => { owner = active; });
+  $("form").addEventListener("focusout", event => {
+    if (!tabs.includes(owner) || event.target.closest("[popover]")) return;
+    const selection = selectionOf(event.target);
+    if (selection) selections.set(owner, selection);
+  });
+
   // Remember the outgoing document before a catalog refresh or a save
   // changes its key. Picker popovers cannot follow their owner to a new tab.
   function bookmark() {
@@ -169,6 +184,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
       result: scroll("result"),
       testing: $("workspace").classList.contains("testing"),
       expanded: [...document.querySelectorAll("#workspace details[open][id]")].map((d) => d.id),
+      collapsed: [...document.querySelectorAll("#form details.scale[id]:not([open])")].map((d) => d.id),
     };
   }
   function exit() {
@@ -209,7 +225,11 @@ export function studio({ catalog, mount, leave, create, issue }) {
       $("workspace").classList.toggle("testing", !!pos?.testing && !target);
       previewToggle();
       for (const id of pos?.expanded ?? []) if ($(id)?.matches("details")) $(id).open = true;
-      if (!target) $("form").scrollTop = pos?.form ?? 0;
+      for (const id of pos?.collapsed ?? []) if ($(id)?.matches("details.scale")) $(id).open = false;
+      if (!target) {
+        restoreSelection($("form"), selections.get(active));
+        $("form").scrollTop = pos?.form ?? 0;
+      }
       $("result").scrollTop = pos?.result ?? 0;
     } else {
       $("form").replaceChildren();
@@ -240,6 +260,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
     if (key !== old) {
       if (key) positions[key] = positions[old];
       delete positions[old];
+      selections.delete(old);
     }
     const next = key || tabs.at(-1);
     display(records().get(next), target);
@@ -248,6 +269,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
     if (active === key) exit();
     const at = tabs.indexOf(key);
     tabs = tabs.filter((k) => k !== key);
+    selections.delete(key);
     if (active === key) display(records().get(tabs[at] || tabs.at(-1)));
     else header();
     document.querySelector("#strip [aria-selected=true]")?.focus();
@@ -294,10 +316,12 @@ export function studio({ catalog, mount, leave, create, issue }) {
     tab.setAttribute("aria-controls", "workspace");
     tab.setAttribute("aria-keyshortcuts", "Delete");
     tab.dataset.key = doc.key;
+    tab.dataset.field = "tab-" + doc.key;
     title(tab, [doc.name, types[doc.type][1], doc.space, doc.dirty ? "unsaved" : ""].filter(Boolean).join(" · "));
     selection(tab, active === doc.key);
     if (doc.dirty) tab.setAttribute("aria-description", "Unsaved changes");
     const cross = button(() => requestClose(doc), icon("close", 14));
+    cross.dataset.field = "close-" + doc.key;
     title(cross, "Close " + doc.name);
     cross.tabIndex = -1;
     return make("div", { class: "slot " + doc.type, role: "presentation" }, tab, cross);
@@ -340,7 +364,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
     if (signature === now) return;
     signature = now;
     selection($("browse"), !active);
-    $("documents").replaceChildren(...docs.map(slot));
+    repaint($("documents"), ...docs.map(slot));
     if (active && all.has(active)) $("workspace").setAttribute("aria-label", all.get(active).name);
     $("all-tabs").hidden = !tabs.length;
     $("all-tabs")
@@ -374,6 +398,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
         cards: "Game content",
         decks: "My decks",
         classes: "Starting deck and fragments",
+        placeholders: "Inline icons and combat values",
         auras: "Status or hidden marker",
         effects: "Given, When, Then",
       }[type];
@@ -392,6 +417,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
   });
 
   function thumb(doc) {
+    if (doc.thumbnail) return make("span",{class:"thumb placeholders"},doc.thumbnail());
     if (doc.art) return image(doc.art);
     return make("span", { class: "thumb " + doc.type }, icon(doc.hidden ? "hidden" : doc.type, 19));
   }
@@ -427,10 +453,12 @@ export function studio({ catalog, mount, leave, create, issue }) {
       make("div", {}, name, doc.score ? make("small", { class: doc.tone }, doc.score) : null),
       make("small", {}, doc.detail)
     );
+    if (doc.labels?.length) info.append(make("span", {class:"definition-tags"},
+      ...doc.labels.map(tag => make("span", {}, tag))));
     const item = button(() => open(doc.key), art, info);
     item.className = "tile";
     item.dataset.key = doc.key;
-    item.title = [doc.name, doc.meta, doc.detail].filter(Boolean).join(" · ");
+    item.title = [doc.name, doc.meta, doc.detail, doc.labels?.join(" · ")].filter(Boolean).join(" · ");
     return item;
   }
   function list(reset = false) {
@@ -442,6 +470,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
         (!d.space || d.space === space) &&
         text(d, s.query) &&
         (!s.filter || (s.filter === "drafts" ? d.dirty : d.tags?.includes(s.filter))) &&
+        (!s.tag || (s.tag === "-" ? d.labels?.length === 0 : d.labels?.includes(s.tag))) &&
         (!s.editing || d.locked === (s.editing === "lua")) &&
         (!s.owner || d.uses?.some((u) => u.startsWith(s.owner + " ")))
     );
@@ -464,7 +493,10 @@ export function studio({ catalog, mount, leave, create, issue }) {
         make(
           "div",
           { class: "empty" },
-          "No matching items.",
+          kind==="placeholders" && !catalog().some(d=>d.type===kind) ?
+            make("div",{class:"start-words"},make("h2",{},"Reusable card text"),
+              make("p",{},"Add an image or a live combat value, then insert it into any card’s wording."),
+              button(()=>create(kind),"Create first placeholder")):"No matching items.",
           button(() => {
             delete shelves[shelfKey()];
             gallery();
@@ -486,7 +518,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
       },
       ...Object.entries(choices).map(([key, text]) => make("option", { value: key }, text))
     );
-    select.value = shelf()[prop];
+    select.value = shelf()[prop] ?? "";
     if (select.selectedIndex < 0) {
       select.selectedIndex = 0;
       shelf()[prop] = select.value;
@@ -513,6 +545,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
             space = value;
             gallery();
             header();
+            filters.querySelector('input:checked')?.focus({preventScroll:true});
           }
         )
       );
@@ -530,6 +563,9 @@ export function studio({ catalog, mount, leave, create, issue }) {
           })
         );
       filters.append(filter("Editing", "editing", { "": "All entries", editable: "Editable", lua: "Lua only" }));
+      const tags = catalog().filter(d => d.type === kind && d.space === space).flatMap(d => d.labels ?? []);
+      const options = [...new Set(tags)].sort().map(tag => [tag, tag]);
+      filters.append(filter("Filter by tag", "tag", {"": "All tags", "-": "Untagged", ...Object.fromEntries(options)}));
     }
     const base = {
       cards: {
@@ -545,6 +581,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
       auras: { "": "All auras", hidden: "Hidden", visible: "Visible", marker: "Markers" },
       decks: { "": "All decks", mine: "My decks", game: "In the game" },
       classes: { "": "All classes" },
+      placeholders: {"":"All placeholders",icon:"Images",value:"Combat values"},
     };
     filters.append(filter("Filter library", "filter", { ...base[kind], drafts: "Unsaved" }));
     if (kind === "cards")
@@ -640,6 +677,13 @@ export function studio({ catalog, mount, leave, create, issue }) {
   function jump() {
     if ($("close-draft").open) return;
     if (!$("switcher").open) {
+      // A search opened over a picker should return to its owning
+      // button, since the popover's search field will then be hidden.
+      const picker = document.activeElement.closest(".picker:has(:popover-open)");
+      if (picker) {
+        picker.querySelector(":popover-open").hidePopover();
+        picker.querySelector("button").focus({preventScroll:true});
+      }
       $("switcher").showModal();
       scope = "";
       $("query").value = "";

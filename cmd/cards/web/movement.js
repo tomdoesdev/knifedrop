@@ -75,8 +75,6 @@ export function movementFields(deed, id, when, aim, rankOptions, replace) {
   const { mode, first, second, pass } = current;
   function set(key, value) {
     replace(changed(current, key, value));
-    const field = document.getElementById(id + "-" + key);
-    field?.querySelector("input:checked, input[type=checkbox]")?.focus();
   }
   function options(key, label, choices) {
     const field = segments(label, choices, current[key], v => set(key, v));

@@ -18,14 +18,14 @@ effect {
 }
 card {
   id="debug_word_card", name="Words", cost=1, on_use={damage(2)}, while_used={effects={debug_word_biting=4}},
-  description="{damage}: {debug_word_bitten.debug_word_bite} for {debug_word_bitten.lasts}, {debug_word_bitten.debug_word_mark}.",
+  description="{damage}: {debug_word_bitten.debug_word_bite} for {debug_word_bitten.lasts}, {debug_word_bitten.debug_word_mark}. {{debug_word_bitten.lasts}}",
 }
 `
 
 func TestWordsReadAnAurasNumbers(t *testing.T) {
 	cat := withContent(t, strengthFixture)
 	k := CardID("debug_word_card").Kind(cat)
-	check.ErrorIf(t, k.Description.String() != "2 damage: 7 for 3, 1.", "description %q", k.Description)
+	check.ErrorIf(t, k.Description.String() != "2 damage: 7 for 3, 1. {debug_word_bitten.lasts}", "description %q", k.Description)
 	check.ErrorIf(t, len(k.Description) != 2, "a number should be laid out as if it was typed in, not on its own: %+v", k.Description)
 	check.ErrorIf(t, !strings.Contains(k.Text, "Gain 4 and it takes 7"), "text %q", k.Text)
 	_, unexplained := unsigned(k)

@@ -2,6 +2,7 @@
 // the cards, nothing's written to a file until you save.
 import { actionBar, formSection, previewQueue } from "./editor.js";
 import { kindOf, titleOf } from "./deeds.js";
+import { repaint, focusField } from "./focus.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
 
@@ -189,15 +190,14 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
         section.hidden = !visible && (!add || add.hidden);
       }
       none.hidden = sections.some(section => !section.hidden);
-      links.replaceChildren(...options.map(({ id, title }) => make("li", {}, make("button", {
-        type: "button", "aria-current": id === category && "true", onclick: () => { category = id; filter(); },
+      repaint(links, ...options.map(({ id, title }) => make("li", {}, make("button", {
+        type: "button", "data-field": "category-" + id, "aria-current": id === category && "true", onclick: () => { category = id; filter(); },
       }, make("span", {}, title), make("span", { class: "quiet number" }, counts.get(id) ?? 0)))));
-      form.scrollTop = 0;
     }
     const filters = make("div", {id:"price-list"}, find, links);
-    form.replaceChildren(make("h2", {}, "Prices"), make("p", { class: "quiet" }, "1 point is worth 1 damage to 1 enemy."), filters, ...sections, none);
+    repaint(form, make("h2", {}, "Prices"), make("p", { class: "quiet" }, "1 point is worth 1 damage to 1 enemy."), filters, ...sections, none);
     filter();
-    if (key) form.querySelector(`[data-price="${key}"]`)?.focus();
+    if (key) focusField(form.querySelector(`[data-price="${key}"]`));
   }
 
   // What it changes
@@ -233,7 +233,7 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
     const save = make("button", { type: "button", class: "main", disabled: !trial?.faces, onclick: store }, "Save prices");
     const undo = make("button", { type: "button", onclick: () => { forget(); show(); changed(); } }, "Undo changes");
     actionBar(drafts.size ? "Scoring prices · " + (trial ? "Unsaved" : "Checking…") : "", undo, save);
-    document.getElementById("result").replaceChildren(make("h2", {}, "What changes"),
+    repaint(document.getElementById("result"), make("h2", {}, "What changes"),
       make("div", { role: "status" }, ...says), ...(trial?.faces ? moved() : []));
   }
 

@@ -13,6 +13,8 @@ import (
 type Description []Span
 
 type Span struct {
+	Image      string     `json:"image,omitempty"` // project artwork, with Text as its plain alternative
+	key        string     // live placeholder, never included in player output
 	Text       string     `json:"text"`
 	Icon       string     `json:"icon,omitempty"`
 	Unit       string     `json:"unit,omitempty"` // spoken in place of the icon in plain text
@@ -54,8 +56,7 @@ func (in *interpreter) caption(d *definition, field string, c *CardKind) Descrip
 	values := in.quantities(c)
 	var words Description
 	for text != "" {
-		before, rest, open := strings.Cut(text, "{")
-		d.reject(strings.Contains(before, "}"), "unmatched } in description")
+		before, rest, open := captionLiteral(d, text)
 		if before != "" {
 			words = append(words, Span{Text: before})
 		}
@@ -67,10 +68,33 @@ func (in *interpreter) caption(d *definition, field string, c *CardKind) Descrip
 			d.fail("unclosed placeholder in description")
 			break
 		}
-		words = append(words, c.placeholder(d, values, key))
+		words = append(words, in.captionSpan(d, c, values, key))
 		text = after
 	}
+	d.reject(countLive(words) > 64, "use at most 64 live values per description")
 	return words
+}
+
+// Doubling either brace quotes it in prose. Scan only literal text so
+// a closing token next to an escaped brace still ends at the first }.
+func captionLiteral(d *definition, text string) (string, string, bool) {
+	var literal strings.Builder
+	for {
+		i := strings.IndexAny(text, "{}")
+		if i < 0 {
+			literal.WriteString(text)
+			return literal.String(), "", false
+		}
+		literal.WriteString(text[:i])
+		brace := text[i]
+		text = text[i+1:]
+		if len(text) == 0 || text[0] != brace {
+			d.reject(brace == '}', "unmatched } in description")
+			return literal.String(), text, true
+		}
+		literal.WriteByte(brace)
+		text = text[1:]
+	}
 }
 
 func (c *CardKind) placeholder(d *definition, values map[string]Span, key string) Span {
@@ -86,7 +110,7 @@ func (c *CardKind) placeholder(d *definition, values map[string]Span, key string
 // quantities indexes the first matching sign, as duplicate effects can have
 // different amounts. Dodge cost belongs to the granted aura, even if that
 // grant appears in the separate critical caption.
-func (in *interpreter) quantities(c *CardKind) map[string]Span {
+func (in *content) quantities(c *CardKind) map[string]Span {
 	values := map[string]Span{}
 	if c.strikes != nil {
 		values["timing"] = Span{Text: "next turn", timing: true}
@@ -124,7 +148,7 @@ func (c *CardKind) typeDamage(values map[string]Span) {
 	}
 }
 
-func (in *interpreter) dodgeCost(c *CardKind) int {
+func (in *content) dodgeCost(c *CardKind) int {
 	for _, s := range slices.Concat(c.Signs...) {
 		if !s.Coin {
 			continue
@@ -251,7 +275,7 @@ func (f *Fight) describe(card Card) Description {
 			return f.weakened(You, Sum{{N: n + percentOf(n, percent)}}, t).total()
 		}
 	}
-	return words.modified(first, later, each, immediate)
+	return f.liveWords(card, words.modified(first, later, each, immediate))
 }
 
 // modified never edits the shared card definition or another card's preview.
@@ -313,4 +337,27 @@ func (s Span) aimed(hits []int) Span {
 	numbers := project(hits, strconv.Itoa)
 	s.Text = strings.Join(numbers, "+")
 	return s
+}
+
+// CaptionKeys is the insertion menu for this star. Use precisely the
+// signs that the loader binds in each of the two independent captions.
+func (cat *Catalog) CaptionKeys(c CardKind) ([]string, []string) {
+	keys := cat.quantities(&c)
+	var extra []Signs
+	for _, line := range c.Signs {
+		if len(line) > 0 && line[0].Means == SignSuper {
+			extra = append(extra, line)
+		}
+	}
+	if len(c.Critical) > 0 {
+		delete(keys, "range")
+	}
+	return every(keys), every(cat.quantities(&CardKind{Signs: extra}))
+}
+
+func (in *interpreter) captionSpan(d *definition, c *CardKind, values map[string]Span, key string) Span {
+	if p, ok := in.placeholders[key]; ok {
+		return p.span()
+	}
+	return c.placeholder(d, values, key)
 }

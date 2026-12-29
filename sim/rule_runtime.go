@@ -299,6 +299,8 @@ func conditionLabel(cat *Catalog, value string) string {
 	}
 	holder := map[string]string{"you": "you", "target": "the target", "any": "any enemy", "all": "every enemy"}
 	switch key.kind {
+	case "has_aura_tag", "has_effect_tag":
+		return capital(metrics[key.kind].Tag) + " tagged " + key.tag + " on " + holder[key.subject]
 	case "has":
 		return key.status.Kind(cat).Name + " on " + holder[key.subject]
 	case "offensive", "defensive":
@@ -322,17 +324,25 @@ func (r Rule) matches(f *Fight, who Subject, m moment) bool {
 	return len(r.Conditions) == 0 || !r.Any
 }
 
+// A value beyond this bound already reaches the maximum possible cap
+// even at the largest divisor and negative offset. Bound before multiplying.
+func amountInput(n int) int { return min(20000000, max(0, n)) }
+
 func (r Rule) amount(f *Fight, m moment) int {
-	// A value beyond this bound already reaches the maximum possible cap
-	// even at the largest divisor and negative offset. Bound before multiplying.
-	n := min(20000000, max(0, f.ruleValue(r.Value, m)))
+	n := amountInput(f.ruleValue(r.Value, m))
+	result := r.calculate(n)
+	f.explain(m, r.When, "amount", "%s (%d) × %d ÷ %d, offset %+d, range %d–%d → %d %s", r.Value, n, r.Times, r.Divide, r.Add, r.Minimum, r.Cap, result, r.Do)
+	return result
+}
+
+// Display formulas use the same rounding and limits without logging
+// a gameplay calculation or invoking any effect hooks.
+func (r Rule) calculate(n int) int {
 	q := int64(n) * int64(r.Times)
 	if r.RoundUp {
 		q += int64(r.Divide - 1)
 	}
-	result := int(max(int64(r.Minimum), min(int64(r.Cap), q/int64(r.Divide)+int64(r.Add))))
-	f.explain(m, r.When, "amount", "%s (%d) × %d ÷ %d, offset %+d, range %d–%d → %d %s", r.Value, n, r.Times, r.Divide, r.Add, r.Minimum, r.Cap, result, r.Do)
-	return result
+	return int(max(int64(r.Minimum), min(int64(r.Cap), q/int64(r.Divide)+int64(r.Add))))
 }
 
 func (r Rule) modify(f *Fight, _ Subject, m moment) int {

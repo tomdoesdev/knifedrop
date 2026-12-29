@@ -2,6 +2,7 @@
 // can change any deck to see what happens. Yours are saved apart from the game.
 import { actionBar, formSection, previewQueue } from "./editor.js";
 import { exporting, fights, report, without, withOneMore } from "./deck-report.js";
+import { repaint, changeRows, focusField, waitForPicker } from "./focus.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
 
@@ -16,7 +17,14 @@ export function deckCard(cards, id, card, name, update, openCard) {
   const n = cards.filter((card) => card === id).length;
   const step = (sign, label, edit) => {
     const key = `${sign === "+" ? "more" : "less"}-${id}`;
-    return make("button", { id: key, type: "button", "aria-label": `${label} ${name}`, onclick: () => update(edit(), key) }, sign);
+    return make("button", { id: key, type: "button", "aria-label": `${label} ${name}`, onclick: event => {
+      if (n > 1 || sign === "+") return update(edit(), key);
+      // Decks are grouped by shape. Use display order for the neighbour,
+      // since the saved order can place this card almost anywhere.
+      const row = event.currentTarget.closest(".deck-card");
+      const index = [...document.querySelectorAll("#form .deck-card")].indexOf(row);
+      changeRows(() => update(edit(), key), ".deck-card", index, 'button[id^="more-"]', '[data-field="Add a card"]');
+    } }, sign);
   };
   return make("div", { class: "deck-card" }, make("span", { class: "quiet number" }, String(card?.draft.cost ?? "")),
     make("button", { type: "button", class: "plain", onclick: () => card && openCard(id) }, name),
@@ -133,13 +141,13 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     name.addEventListener("input", () => change((next) => { next.name = name.value; }));
     const who = picker("Adventurer", state.decks.who, d.adventurer, id => change(next => { next.adventurer = id; }, "deck-who"));
     who.querySelector("button").id = "deck-who";
-    $("form").replaceChildren(make("h2", {}, find(open)?.deck.name ?? "New deck"),
+    repaint($("form"), make("h2", {}, find(open)?.deck.name ?? "New deck"),
       state.decks.problem ? make("p", { class: "problem" }, `Your decks won’t load: ${sentence(state.decks.problem)}`) : "",
       formSection("Deck details", box("Name", name), make("div", { class: "boxes deck-details" }, who, role(d))),
       formSection(`Cards (${d.cards.length})`, make("div", { class: "deck-contents" }, ...cards(d)), make("div", { id: "card-adder" })));
     links();
     adder();
-    if (focus) ($(focus) ?? $("card-adder").querySelector("button"))?.focus();
+    if (focus === "card-adder-button") focusField($("card-adder").querySelector("button"));
   }
 
   const box = (label, control) => make("div", { class: "box" }, make("label", { for: control.id }, label), control);
@@ -186,11 +194,9 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     };
     const choices = groups.flatMap(([shape, group]) => state.cards.filter((card) => shapeOf(card.draft.id) === shape)
       .map(({ draft: { id, name, cost }, faces: [face] }) => ({ id, name, group, says: `Costs ${cost}. ${face.aloud.replace(/\.$/, "")}${says(id)}` })));
-    const focused = place.contains(document.activeElement);
-    place.replaceChildren(picker("Add a card", [{ id: "", name: "Choose a card", says: "" }, ...choices], "", (id) => {
+    repaint(place, picker("Add a card", [{ id: "", name: "Choose a card", says: "" }, ...choices], "", (id) => {
       if (id) change((next) => { next.cards = [...next.cards, id]; }, "card-adder-button");
     }));
-    if (focused) place.querySelector("button").focus();
   }
 
   // The report
@@ -206,7 +212,8 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     const controls = saving(d).filter(Boolean);
     const destination = plan ? "Game deck · Review changes" : drafts.has(open) ? "My decks · Unsaved" : "Deck options";
     actionBar(controls.length ? destination : "", ...controls);
-    $("result").replaceChildren(make("div", { role: "status" }, ...parts));
+    if (waitForPicker($("result"), result)) return;
+    repaint($("result"), make("div", { role: "status" }, ...parts));
   }
 
   // always is what the deck's class does in every fight.
@@ -249,10 +256,9 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
       other = key;
       comparisons.set(open,key);
       result();
-      $("rival")?.focus();
     });
     choose.querySelector("button").id = "rival";
-    const button = (label, act) => make("button", { type: "button", disabled: testing !== "", onclick: act }, label);
+    const button = (label, act) => make("button", { type: "button", "aria-disabled": String(testing !== ""), onclick: act }, label);
     return [make("section", {}, make("h3", {}, "Test fights"), make("p", { class: "quiet small" }, "An auto-player plays each fight many times, with the game’s own rules. Use it to compare decks. It doesn’t plan ahead like you would."),
       choose,
       make("div", { class: "row buttons" }, button("Play test fights", () => play(d, rival, key)), d.cards.length > 1 ? button("Test each card", () => playEach(d)) : ""),

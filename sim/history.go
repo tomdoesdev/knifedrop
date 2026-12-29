@@ -125,7 +125,7 @@ func (f *Fight) lostHealth(who Subject, before, amount int, kind DamageType, fro
 	if who == You {
 		when = onHealthLoss
 	}
-	if len(f.Catalog.listeners[when]) == 0 {
+	if len(f.Catalog.listeners[when]) == 0 && f.caption == nil {
 		return func() {}
 	}
 	m := f.about(who, n)

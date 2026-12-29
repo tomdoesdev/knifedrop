@@ -12,14 +12,18 @@ import (
 // each number is only written in one place: {gripped.mauled} is how strong the effect "mauled" is in the aura
 // "gripped", for one stack. {bitten.lasts} is how many turns "bitten" lasts.
 //
-// It's the number in the Lua file, so it never changes in a fight.
+// It's the number in the Lua file, so it never changes in a fight. A Placeholder is for something that does.
 
-var strengthWord = regexp.MustCompile(`\{([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)\}`)
+// Match {{ first and leave it alone, because a card's description uses that for a brace.
+var strengthWord = regexp.MustCompile(`\{\{|\{([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)\}`)
 
 // withStrengths fills in every number that some words read from an aura.
 func (in *interpreter) withStrengths(text string) (string, error) {
 	var wrong error
 	filled := strengthWord.ReplaceAllStringFunc(text, func(word string) string {
+		if word == "{{" {
+			return word
+		}
 		id, key, _ := strings.Cut(strings.Trim(word, "{}"), ".")
 		n, err := in.auraNumber(AuraID(id), key)
 		wrong = errors.Join(wrong, err)

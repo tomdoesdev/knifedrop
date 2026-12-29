@@ -252,6 +252,23 @@ card {
 
 `while_used` works on any card. It's written like an aura, and it lasts until the card is done. A card without `stars` can't be improved. Equipment gets its stars from spare copies instead, so you can always improve it. Without `stars`, or with only one, the rest change nothing.
 
+## Tags on effects and auras
+
+In Studio, open **Effects** or **Auras**. Type a name in **Tags** and press Enter, or choose an existing tag. Save the definition. **All tags** in Browse filters either list alongside the name, workspace and owner filters. Tag IDs are local to their kind. An effect and an aura can share a tag without sharing membership.
+
+In Lua, add `tags = { "frost", "ward" }` to an `effect` or `aura`. Use up to 24 distinct IDs, each starting with a lowercase letter and containing at most 40 lowercase letters, digits or underscores. Studio converts spaces and hyphens to underscores. Duplicates count once. A tag with no remaining members matches nothing.
+
+For example, give a hidden aura the tag `primed`. Give a separate effect the tag `frost` and grant it at strength 2 per stack from another aura. In **Given**, add **Has aura tag**, choose **You**, `primed` and **Yes**. In **When**, choose the attack damage calculation. In **Then**, add damage to each blow based on **Tagged effect strength**, **You**, `frost`. Three active stacks add 6 per blow while the marker lasts. Choose **No** to test absence.
+
+| Rule or action fact | Meaning |
+|---|---|
+| `has_aura_tag:you:primed` | 1 if any active aura has the tag, otherwise 0 |
+| `has_effect_tag:target:frost` | 1 if the target has a matching effect from an active aura |
+| `aura_tag_stacks:you:ward` | Sum of matching aura stacks after each aura’s cap and reapplication policy |
+| `effect_tag_strength:all:frost` | Total matching effect strength across the enemy line, including strength per stack |
+
+Presence supports `you`, `target`, `any` and `all`. Every enemy must independently match for `all`, and neither enemy group matches an empty line. Counts support `you`, `target`, `all` and numbered ranks. Use `target` only where the trigger has one. Each applicable named effect contributes independently through each granting aura. Paused or expired grants, private owner passives and unnamed inline hooks contribute nothing. Hidden authored auras count in rules, but Studio keeps tag IDs out of generated player wording. Use the description field to explain visible results. Tags do not add card keywords or combat roles.
+
 ## Build an effect in the card editor
 
 Open **Effects**. The **Debug only** workspace saves experiments in **scenarios/content**. Choose a template, add conditions and select a result. **Try** runs the draft on test cards, a test ability or a test jacket. Expand **Why?** to see the calculation. Review the Lua and changed files before saving. **Game content** edits the shipped library and can invalidate a saved fight. The editor shows unsupported Lua as read-only.
@@ -415,6 +432,12 @@ Every script can use these.
 | `game:enemy_stacks("bleeding")` | How much every enemy has together |
 | `game:turns_left(who, "burning")` | How many turns until it ends. 0 if time doesn't end it |
 | `game:has(who, "unshaken")` | Whether they have an *effect* |
+| `game:aura_tagged(id, tag)` | Does this aura definition carry the tag? |
+| `game:effect_tagged(id, tag)` | Does this effect definition carry the tag? |
+| `game:has_aura_tag(who, tag)` | Does the holder have a tagged aura? |
+| `game:has_effect_tag(who, tag)` | Does the holder have a matching effect from an active aura? |
+| `game:aura_tag_stacks(who, tag)` | Total active stacks of tagged auras |
+| `game:effect_tag_strength(who, tag)` | Total strength of tagged effects |
 | `game:can_guard(me)`, `game:is_guarding(me)` | For an enemy that chooses: whether there's anyone it would guard, and whether it's guarding someone now |
 | `math.max(a, b)`, `math.floor(n)`, `math.ceil(n)` | The only ones from `math` |
 

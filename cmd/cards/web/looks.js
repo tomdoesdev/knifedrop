@@ -2,6 +2,7 @@
 // the rules, so it has its own drafts and its own save button. The Go half works out how each person
 // moves, and this only draws it.
 import { formSection } from "./editor.js";
+import { repaint, changeRows } from "./focus.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
 
@@ -61,11 +62,10 @@ export function lookForms({ ask, sentence }) {
     }
 
     function draw() {
-      const focus = document.activeElement?.closest?.("[data-part]")?.dataset.part;
       const changed = drafts.has(keyOf(kind, id));
       const stale = changed && !same(tidy(savedLook(kind,id)), tidy(drafts.get(keyOf(kind,id)).was));
       document.getElementById("actions").dispatchEvent(new Event("document-change"));
-      inside.replaceChildren(
+      repaint(inside,
         ...(kind === "card" ? movements(now(), usual, change) : []),
         make("div", { class: "parameters" }, ...parts[kind].map((part) => effect(part, now(), usual, change))),
         stale ? make("p",{class:"problem"},"This look changed on disk. Your changes are kept separately. Undo to load the current look.") : "",
@@ -73,7 +73,6 @@ export function lookForms({ ask, sentence }) {
           make("button", { type: "button", class: "main", disabled:stale, "data-part": "save", onclick: save }, "Save how it looks"),
           make("button", { type: "button", onclick: () => { drafts.delete(keyOf(kind, id)); message = ""; draw(); } }, "Undo")) : "",
         message);
-      if (focus) inside.querySelector(`[data-part="${focus}"] button, button[data-part="${focus}"]`)?.focus();
     }
 
     if (!page) inside.append(make("p", { class: "problem" }, `The looks won’t load: ${sentence(problem)}`));
@@ -92,10 +91,11 @@ export function lookForms({ ask, sentence }) {
       const choices = moves.length > 1 ? page.movements : [usualChoice, ...page.movements];
       const pick = picker(label, choices, id, (value) => change((d) => { (d.moves ??= [])[i] = value; d.moves = d.moves.filter(Boolean); }));
       pick.dataset.part = `move-${i}`;
-      return make("div", { class: "row blow" }, pick, moves.length > 1 ? make("button", { type: "button", "aria-label": `Remove blow ${i + 1}`, onclick: () => change((d) => { d.moves.splice(i, 1); }) }, "×") : "");
+      pick.querySelector("button").dataset.field = pick.dataset.part;
+      return make("div", { class: "row blow" }, pick, moves.length > 1 ? make("button", { type: "button", "aria-label": `Remove blow ${i + 1}`, onclick: () => changeRows(() => change((d) => { d.moves.splice(i, 1); }), ".blow", i, ".picker > button", ".look button") }, "×") : "");
     };
     const rows = (moves.length ? moves : [""]).map(blow);
-    const add = moves.length > 0 && moves.length < 5 ? make("button", { type: "button", "data-part": "add", onclick: () => change((d) => { d.moves.push(d.moves.at(-1)); }) }, "Add a different blow") : "";
+    const add = moves.length > 0 && moves.length < 5 ? make("button", { type: "button", "data-part": "add", onclick: () => changeRows(() => change((d) => { d.moves.push(d.moves.at(-1)); }), ".blow", moves.length, ".picker > button", ".look button") }, "Add a different blow") : "";
     return [make("div", { class: "parameters" }, ...rows, add),
       moves.length > 1 ? small("If the card hits more times than this, it starts again from the first.") : "", preview(moves.length ? moves : [usual])];
   }

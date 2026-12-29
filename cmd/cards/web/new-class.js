@@ -56,12 +56,7 @@ const hint = (text) => make("p", { class: "quiet small" }, text);
 export function starterDeck(state, deck, change, openCard) {
   const allowed = new Set(state.decks.starters);
   const available = state.cards.filter((c) => allowed.has(c.draft.id));
-  const update = (cards, focus) => {
-    change((d) => {
-      d.deck = cards;
-    });
-    if (focus) document.getElementById(focus)?.focus();
-  };
+  const update = (cards) => change((d) => { d.deck = cards; });
   const choices = available.map(({ draft, faces }) => ({
     id: draft.id,
     name: draft.name,

@@ -12,6 +12,7 @@ import (
 type metric struct {
 	kind, subject string
 	status        AuraID
+	tag           string
 }
 
 // MetricSpec tells action formulas and rule editors which subjects make
@@ -19,6 +20,7 @@ type metric struct {
 type MetricSpec struct {
 	Subjects []string
 	Aura     bool
+	Tag      string // definition kind, independent of aura IDs
 }
 
 var metrics = func() map[string]MetricSpec {
@@ -28,10 +30,13 @@ var metrics = func() map[string]MetricSpec {
 		ranks[i] = strconv.Itoa(i + 1)
 	}
 	occupants := slices.Concat(ranks, []string{"target"})
+	counts := slices.Concat([]string{"you", "target", "all"}, ranks)
 	return map[string]MetricSpec{
-		"has": {holders, true}, "offensive": {holders, false}, "defensive": {holders, false},
-		"stacks": {slices.Concat([]string{"you", "target", "all"}, ranks), true},
-		"lost":   {occupants, false}, "health": {occupants, false},
+		"has": {Subjects: holders, Aura: true}, "offensive": {Subjects: holders}, "defensive": {Subjects: holders},
+		"stacks": {Subjects: counts, Aura: true},
+		"lost":   {Subjects: occupants}, "health": {Subjects: occupants},
+		"has_aura_tag": {Subjects: holders, Tag: "aura"}, "has_effect_tag": {Subjects: holders, Tag: "effect"},
+		"aura_tag_stacks": {Subjects: counts, Tag: "aura"}, "effect_tag_strength": {Subjects: counts, Tag: "effect"},
 	}
 }()
 
@@ -39,8 +44,18 @@ func parseMetric(key string) (metric, bool) {
 	kind, rest, _ := strings.Cut(key, ":")
 	who, id, has := strings.Cut(rest, ":")
 	spec, ok := metrics[kind]
-	m := metric{kind, who, AuraID(id)}
-	return m, ok && has == spec.Aura && (!has || id != "") && slices.Contains(spec.Subjects, who)
+	m := metric{kind: kind, subject: who}
+	if !ok || !slices.Contains(spec.Subjects, who) {
+		return m, false
+	}
+	// Tags form open sets. Removing the last member leaves an empty
+	// category and must not invalidate rules on other definitions.
+	if spec.Tag != "" {
+		m.tag = id
+		return m, tagName.MatchString(id)
+	}
+	m.status = AuraID(id)
+	return m, has == spec.Aura && (!has || id != "")
 }
 
 func (t Trigger) supports(key string) bool {
@@ -71,8 +86,15 @@ func (c *content) checkMetrics(r Rule) error {
 // A named target follows that combatant. A numbered rank is looked up
 // at evaluation time and can be empty after a move.
 func (m metric) read(f *Fight, event moment) int {
-	if m.kind == "has" || m.kind == "offensive" || m.kind == "defensive" {
-		return oneIf(m.present(f, event.them))
+	return m.value(f, event, true)
+}
+
+func (m metric) value(f *Fight, event moment, includeHidden bool) int {
+	switch m.kind {
+	case "has", "offensive", "defensive", "has_aura_tag", "has_effect_tag":
+		return oneIf(m.present(f, event.them, includeHidden))
+	case "aura_tag_stacks", "effect_tag_strength":
+		return m.tagCount(f, event.them, includeHidden)
 	}
 	switch m.subject {
 	case "you":
@@ -86,15 +108,38 @@ func (m metric) read(f *Fight, event moment) int {
 	}
 }
 
+// A count sums the enemy line, unlike a presence check on every enemy.
+func (m metric) tagCount(f *Fight, target Subject, includeHidden bool) int {
+	count := func(who Subject) int { return f.tagged(who, metrics[m.kind].Tag, m.tag, includeHidden) }
+	switch m.subject {
+	case "you":
+		return count(You)
+	case "all":
+		return sumOf(f.inLine(), count)
+	}
+	if m.subject != "target" {
+		target = f.whoIsAt(Rank(m.subject[0] - '1'))
+	}
+	if target == You {
+		return 0
+	}
+	return count(target)
+}
+
+func (m metric) onHolder(f *Fight, who Subject, includeHidden bool) bool {
+	if m.tag != "" {
+		return f.tagged(who, metrics[m.kind].Tag, m.tag, includeHidden) > 0
+	}
+	if m.kind == "has" {
+		return f.Stacks(who, m.status) > 0
+	}
+	return slices.ContainsFunc(f.Auras(who), func(a AuraOn) bool { return (includeHidden || !a.Hidden) && a.Role.includes(CombatRole(m.kind)) })
+}
+
 // Test one holder at a time. Extra stacks on one enemy cannot satisfy
 // "every enemy", and neither group matches an empty line.
-func (m metric) present(f *Fight, target Subject) bool {
-	has := func(who Subject) bool {
-		if m.kind == "has" {
-			return f.Stacks(who, m.status) > 0
-		}
-		return slices.ContainsFunc(f.Auras(who), func(a AuraOn) bool { return a.Role.includes(CombatRole(m.kind)) })
-	}
+func (m metric) present(f *Fight, target Subject, includeHidden bool) bool {
+	has := func(who Subject) bool { return m.onHolder(f, who, includeHidden) }
 	switch m.subject {
 	case "you":
 		return has(You)

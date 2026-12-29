@@ -30,6 +30,7 @@ effects {
 
   end_turn = -5, -- a guess. You lose whatever else you could have done
   loud = -1,     -- it adds threat
+  each_turn = 1,
 }
 
 -- The points for 1 stack of an aura, for 1 turn. If time doesn't end it, that counts as 1 turn.
@@ -48,6 +49,8 @@ auras {
   fierce = .8,
   one_two = 5, -- about what the attack it repeats does
   immobilized = 1,
+  wolf = 0,
+  bear = 1,
 }
 
 -- What to multiply by, for something that only happens sometimes, or happens to several enemies.

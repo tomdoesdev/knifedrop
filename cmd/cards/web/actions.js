@@ -1,5 +1,6 @@
 // Cards and fragments use the same deeds. Their editors own different drafts,
 // so each passes an edit callback for just its list of actions.
+import { focusField } from "./focus.js";
 import { optionsFor, actionWords, hasAim } from "./action-fields.js";
 import { argLabel, argOf, parametersOf, settingsOf, inWay, kindOf, newDeed, ranksIn, setArg, titleOf, wayOf } from "./deeds.js";
 import { movementFields, movementWords } from "./movement.js";
@@ -59,20 +60,43 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
   const hook = when ? forms.hooks[when] : forms.options.Use;
   const items = { card: forms.cards, effect: forms.effects, negative_card: forms.negatives, aura: forms.auraChoices };
 
+  // An insertion, move or removal changes indices. Pick the destination
+  // after the owner has redrawn its draft, including a fragment or bonus.
+  const rowID = at => "action-" + prefix + "-" + at;
+  function focusRow(at) {
+    const group = document.getElementById(rowID(at)) ?? document.getElementById(rowID(at - 1));
+    if (!group) return focusField(document.getElementById("add-" + prefix)?.querySelector("button"));
+    const field = group.querySelector('[data-field="Aura"]') ??
+      group.querySelector('.parameters input[type=number], .movement input:checked') ??
+      group.querySelector(".parameters .picker > button, .movement input") ?? group;
+    focusField(field, group);
+  }
+
+  // Detail IDs include the list index. Apply the same permutation to
+  // the open panels so moving an action doesn't expand its neighbour.
+  function rearrange(at, apply) {
+    const panels = i => [...document.getElementById(rowID(i)).querySelectorAll("details.scale")];
+    const open = list.map((_, i) => panels(i).map(detail => detail.open));
+    apply(open);
+    edit(apply);
+    open.forEach((states, i) => panels(i).forEach((detail, j) => { detail.open = states[j]; }));
+    focusRow(at);
+  }
+
   function row(original, at) {
     const deed = editable(original);
     const { label, asks, ways } = kindOf(kinds, deed.name);
     const title = titleOf(kinds, deed.name);
     const key = prefix + "-" + at;
     const move = at > 0 ? make("button", { type: "button", "aria-label": "Move up: " + title,
-      onclick: () => edit(rows => rows.splice(at - 1, 0, ...rows.splice(at, 1))) }, "Move up") : "";
+      "data-refocus": true, onclick: () => rearrange(at - 1, rows => rows.splice(at - 1, 0, ...rows.splice(at, 1))) }, "Move up") : "";
     const remove = make("button", { type: "button", "aria-label": "Remove: " + title,
-      onclick: () => edit(rows => rows.splice(at, 1)) }, "Remove");
+      "data-refocus": true, onclick: () => rearrange(at, rows => rows.splice(at, 1)) }, "Remove");
     const fields = ways[0].name === "push"
       ? movementFields(deed, key, when, hook.Target, forms.options.rankChoices, next => edit(rows => { rows[at] = next; }))
       : parameters(deed, at, key, asks, ways);
     // Keep the controls for moving the entire action out of its parameters.
-    return make("div", { class: "effect deed", role: "group", "aria-label": title },
+    return make("div", { class: "effect deed", role: "group", "aria-label": title, id: rowID(at), "data-row": rowID(at), tabindex: -1 },
       make("div", { class: "row" }, make("strong", { class: "title" }, label), move, remove),
       fields);
   }
@@ -81,13 +105,12 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
     ways = ways.filter(w => w.name !== "set_up");
     const controls = optionsFor(kinds, deed, forms, list, key, when, (change, redraw, typing) =>
       edit(rows => { rows[at] = change(editable(rows[at])); }, redraw, typing));
-    const way = controls.way ?? (ways.length > 1 ? redrawn(key + "-way", update =>
-      choice(asks, ways.map(w => [w.name, w.label, waysHelp[w.name]]), deed.name, update),
-      (rows, name) => {
+    const way = controls.way ?? (ways.length > 1 ?
+      choice(asks, ways.map(w => [w.name, w.label, waysHelp[w.name]]), deed.name, name => edit(rows => {
         const before = editable(rows[at]), next = inWay(kinds, before, name);
         if (settingsOf(before)) next.args.push(settingsOf(before));
         rows[at] = next;
-      }) : "");
+      })) : "");
     const args = wayOf(kinds, deed.name).args.map((arg, i) => {
       const id = key + "-" + i;
       const value = parametersOf(deed)[i];
@@ -100,7 +123,7 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
         const types = forms.options.Damage.map(type => [type, type[0].toUpperCase() + type.slice(1), damageHints[type]]);
         return choice("Damage type", types, value ?? "physical", v => edit(rows => set(rows, v === "physical" ? null : v)));
       }
-      if (arg.kind === "rank") return redrawn(id, update => segments(argLabel(arg), forms.options.rankChoices, value, update), set);
+      if (arg.kind === "rank") return segments(argLabel(arg), forms.options.rankChoices, value, v => edit(rows => set(rows, v)));
       if (arg.kind === "term") return choice("Lasts", forms.termChoices(value), value ?? "",
         v => edit(rows => set(rows, /^\d+$/.test(v) ? Number(v) : v || null), false));
       const label = settingsOf(deed)?.value && arg.scale ? "Multiply by" : argLabel(arg);
@@ -109,21 +132,12 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
     return make("div", {class:"action-fields"}, make("div", { class: "parameters" }, way, ...args, ...controls.extra), controls.calc);
   }
 
-  // Changing a range can move its other end. Restore keyboard focus after
-  // updating both fields, including inside a particular fragment.
-  function redrawn(id, render, set) {
-    const field = render(value => {
-      edit(rows => set(rows, value));
-      document.getElementById(id)?.querySelector("button, input:checked")?.focus();
-    });
-    field.id = id;
-    return field;
-  }
   // The engine supplies owner and trigger constraints. The editor only
   // suppresses a second copy of the required cancellation marker.
   const allowed = ({ ways: [first] }) => hook.Actions.includes(first.name) &&
     !(first.name === "stop" && list.some(d => d.name === "stop"));
-  const add = deedPicker("Add action", kinds.filter(allowed), way => edit(rows => {
+  function append(way) {
+    const at = list.length;
     const fallback = { damage:"damage_all", apply:"gain" }[way.name];
     const selected = !hook.Target && fallback ? wayOf(kinds, fallback) : way;
     const next = newDeed(selected);
@@ -135,8 +149,12 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
     });
     if (!hasAim(forms, when) && next.name === "delay") next.args.push({target:"all"});
     if (next.name === "apply") next.args.push({target:"selected"});
-    rows.push(next);
-  }));
+    edit(rows => rows.push(next));
+    focusRow(at);
+  }
+  const add = deedPicker("Add action", kinds.filter(allowed), append);
+  add.id = "add-" + prefix;
+  add.dataset.refocus = "";
   return [...list.map(row), add];
 }
 
@@ -154,7 +172,7 @@ function amount(label, optional, value, id, update) {
     panel.append(make("button", { type: "button", onclick: () => {
       input.value = n;
       panel.hidePopover();
-      input.focus();
+      focusField(input);
       update(n, false);
     } }, n));
   }

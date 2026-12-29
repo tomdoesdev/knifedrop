@@ -190,8 +190,9 @@ func (f face) key(b []byte) []byte {
 // captionKey includes only the visible parts of each span. The lengths of
 // both sections in the face key distinguish text above and below the dots.
 func captionKey(b []byte, words sim.Description) []byte {
+	b = keyed(b, nil, nil, []bool{words.Custom()})
 	for _, span := range words {
-		b = keyed(b, []string{span.Text, span.Icon}, nil, []bool{span.Boosted})
+		b = keyed(b, []string{span.Text, span.Icon, span.Image}, nil, []bool{span.Boosted})
 	}
 	return b
 }
