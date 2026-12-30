@@ -1,0 +1,16 @@
+# Playable rebuild
+
+Branch `codex/core-rebuild` starts at local main `f8000bb` after fetching origin (`8b6142d`). Both local design commits are included. Use [design](../DESIGN.md) for intent and [the roadmap](rebuild-merged.md) for context. This branch delivers a tiny graphical run. Leave the default game, packaging, existing scenarios, Studio and legacy saves alone.
+
+## Reference and decisions
+
+- Built and ran the original graphics with `-dir runs/reference` in this checkout. Reference frames live in `dist/reference` at 1280×720. Use `scenarios/stacks-start.jsonl`, key 2, drag the second die (173,893) onto Jab (1190,915), point at (700,510) then click. Positions are on the original 1920×1080 stage. The last die starts aiming immediately. Use `scenarios/whole-run-three-stacks.jsonl` for the ending.
+- Retain independent piles and exact copy selection, visible plans, damage previews, drag or click payment, rolling and hand timing. Compare against reference frames and equivalent cases in the old scenarios.
+- Use new expectations for portals, a reachable normal Camp, run-owned dice versus rolls, automatic equipment and individual upgrades. Retire stars, fragments, manual gear, the win quota and a forced boss at full threat.
+- Keep experimental saves and captures under ignored `runs/` and `dist/` here. Reuse the art, puppets, fonts and drawing techniques. Keep the new command free of dependencies on sim, player, session and headless from the existing game.
+
+## Progress
+
+Reference capture complete. Next, prove an authored attack through real graphics. Review its path, extend to a run and verify restore, replay, defeat, restart, Lua changes and visual fidelity. Keep game scope small. No release switch.
+
+- Core pack loader and validation in place. Lua has no libraries or globals, capture-free named hooks run in fresh bounded VMs and return checked requests. The loader tests exercise unknown fields, list holes, captures and runaway hooks.
