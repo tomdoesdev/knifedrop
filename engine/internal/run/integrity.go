@@ -15,6 +15,9 @@ func (r *Run) integrity() error {
 	if err := r.checkRoom(); err != nil {
 		return err
 	}
+	if err := r.validateIdentities(); err != nil {
+		return err
+	}
 	if err := r.checkCards(); err != nil {
 		return err
 	}

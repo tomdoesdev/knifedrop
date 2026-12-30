@@ -140,3 +140,27 @@ func room(t *testing.T, r *engine.Run) engine.Command {
 	t.Fatal("no available room")
 	return engine.Command{}
 }
+
+// A failed Continue is tied to the bytes actually inspected. If another
+// window has already recovered, an old warning cannot rename its new run.
+func TestDamagedSlotBetweenWindows(t *testing.T) {
+	slot := fresh(t)
+	damaged := []byte("broken")
+	check.NoError(t, os.WriteFile(slot.path("current.json"), damaged, 0600))
+	stale, freshWindow := reopen(t, slot), reopen(t, slot)
+	check.ErrorIf(t, stale.Warning == "" || stale.Run != nil, "corruption not signaled")
+	check.NoError(t, freshWindow.Start(slot.content.First(11)))
+	if err := stale.Start(slot.content.First(12)); !errors.Is(err, checkpoint.ErrChanged) {
+		t.Fatal(err)
+	}
+	paths, err := filepath.Glob(slot.path("previous-*.json"))
+	check.NoError(t, err)
+	if len(paths) != 1 {
+		t.Fatal(paths)
+	}
+	b, err := os.ReadFile(paths[0])
+	check.NoError(t, err)
+	if !bytes.Equal(b, damaged) || reopen(t, slot).Run.Recording().Start.Seed != 11 {
+		t.Fatal("wrong backup or overwritten run")
+	}
+}
