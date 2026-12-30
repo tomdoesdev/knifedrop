@@ -27,6 +27,10 @@ run = "go run ./tools/compose"
 description = "Play the game in your terminal, or pipe commands into it"
 run = "go run ./cmd/play"
 
+[tasks.terminal]
+description = "Play Core in the terminal using numbered choices"
+run = "go run ./cmd/terminal"
+
 [tasks.headless]
 description = "Run fights from JSON Lines files, or everything in scenarios/"
 run = "go run ./tools/replay"

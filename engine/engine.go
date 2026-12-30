@@ -4,6 +4,8 @@ package engine
 import (
 	"io/fs"
 
+	"knifedrop/engine/internal/words"
+
 	"knifedrop/engine/internal/model"
 	"knifedrop/engine/internal/run"
 	"knifedrop/engine/player"
@@ -42,3 +44,13 @@ var ErrInvalid = run.ErrInvalid
 
 // Load validates a mandatory Core pack before creating any run.
 func Load(files fs.FS) (*Content, error) { return run.Load(files) }
+
+// Labels gives terminal clients and trials the same text for exact choices.
+func Labels(v View, choices []Command) []string {
+	n := words.Index(v)
+	out := make([]string, len(choices))
+	for i, c := range choices {
+		out[i] = n.Describe(c)
+	}
+	return out
+}

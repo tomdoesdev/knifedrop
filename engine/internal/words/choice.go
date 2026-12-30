@@ -1,0 +1,60 @@
+// Package words labels decisions from public values alone.
+package words
+
+import (
+	"fmt"
+	"strings"
+
+	"knifedrop/engine/internal/model"
+	"knifedrop/engine/player"
+)
+
+// Keep a copy number even for two otherwise identical options.
+type Names map[model.ID]string
+
+func Index(v player.View) Names {
+	n := Names{}
+	for i, r := range v.Stacks {
+		n[r.ID] = fmt.Sprintf("stack %d %s", i+1, r.Name)
+	}
+	for _, g := range v.Gear {
+		n[g.ID] = g.Name
+	}
+	n.cards(v.Deck)
+	n.cards(v.Offers)
+	if b := v.Combat; b != nil {
+		n.cards(b.Hand)
+		for _, d := range b.Rolls {
+			n[d.ID] = fmt.Sprintf("%s %d", d.Mark, d.Value)
+		}
+		for _, e := range b.Foes {
+			n[e.ID] = e.Name
+		}
+	}
+	return n
+}
+
+func (n Names) cards(cards []player.Card) {
+	for _, c := range cards {
+		n[c.ID] = c.Name
+	}
+}
+
+func (n Names) label(id model.ID) string {
+	return fmt.Sprintf("%s#%d", strings.TrimSpace(n[id]), id)
+}
+
+// Describe follows one legal command. IDs are never inferred from a name.
+func (n Names) Describe(c model.Command) string {
+	parts := []string{c.Action}
+	ids := []model.ID{c.Source, c.Roll, c.Target}
+	for _, id := range append(ids, c.Redraw[:]...) {
+		if id != 0 {
+			parts = append(parts, n.label(id))
+		}
+	}
+	if c.Branch != 0 {
+		parts = append(parts, fmt.Sprintf("branch %d", c.Branch))
+	}
+	return strings.Join(parts, " ")
+}
