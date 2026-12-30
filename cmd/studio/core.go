@@ -113,27 +113,38 @@ type cardEstimate struct {
 	Partial bool
 }
 
-// Use the designer's existing prices. Conditional effects are explicitly
-// unpriced here. Real trial outcomes remain available even with no prices.
+// Sum base values in a stable order. Played effects can use the same
+// price as the corresponding direct field. Never guess a condition,
+// a scripted request or a price the designer has not supplied.
 func estimate(c content.Card, prices []price) cardEstimate {
-	result := cardEstimate{Name: c.Name}
-	for k, n := range map[string]int{"damage": c.Damage, "block": c.Block, "delay": c.Delay} {
-		if n == 0 {
-			continue
-		}
-		at := slices.IndexFunc(prices, func(p price) bool { return p.Name == k })
-		if at < 0 {
+	result := cardEstimate{Name: c.Name, Partial: unpriced(c)}
+	result.add(prices, content.ActionOf("damage").Price, c.Damage)
+	result.add(prices, content.ActionOf("block").Price, c.Block)
+	result.add(prices, "delay", c.Delay)
+	for _, e := range c.Effects {
+		price := content.ActionOf(e.Op).Price
+		if e.When != "played" || price == "" {
 			result.Partial = true
 			continue
 		}
-		result.Points += prices[at].Value * float64(n)
+		result.add(prices, price, e.Amount)
 	}
-	result.Partial = result.Partial || unpriced(c)
 	return result
 }
-func unpriced(c content.Card) bool {
-	return conditional(c) || c.Dispel || c.Interrupt || len(c.Reveal) > 0 || c.ExtraDice > 0 || c.Enchant != ""
+
+// A missing estimate must never prevent trying the card in combat.
+func (c *cardEstimate) add(prices []price, key string, n int) {
+	if n == 0 {
+		return
+	}
+	at := slices.IndexFunc(prices, func(p price) bool { return p.Name == key })
+	if at < 0 {
+		c.Partial = true
+		return
+	}
+	c.Points += prices[at].Value * float64(n)
 }
-func conditional(c content.Card) bool {
-	return c.Mark != "" || c.RankBonus != 0 || len(c.Effects) > 0
+
+func unpriced(c content.Card) bool {
+	return c.Mark != "" || c.RankBonus != 0 || c.Dispel || c.Interrupt || len(c.Reveal) > 0 || c.ExtraDice > 0 || c.Enchant != ""
 }

@@ -59,3 +59,18 @@ func TestAuthorErrors(t *testing.T) {
 		}
 	}
 }
+
+// An editor-visible action must resolve to a handler. Unknown operations
+// are rejected even when called independently of the Lua loader.
+func TestActionRegistry(t *testing.T) {
+	seen := map[string]bool{}
+	for _, a := range Actions() {
+		if seen[a.Name] || a.apply == nil || a.Name == "" {
+			t.Fatalf("duplicate or incomplete action %q", a.Name)
+		}
+		seen[a.Name] = true
+	}
+	if (Request{Op: "missing"}).Apply(nil) == nil {
+		t.Fatal("unknown operation ignored")
+	}
+}

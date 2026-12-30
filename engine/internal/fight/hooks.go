@@ -1,6 +1,7 @@
 package fight
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -75,7 +76,9 @@ func (t *Resolver) dispatch(at trigger, list []listener) (int, error) {
 			continue
 		}
 		if err := t.respondTo(&at, l); err != nil {
-			return 0, err
+			// Preserve each nested trigger in a failing reaction chain.
+			name := cmp.Or(l.effect.Op, l.effect.Script)
+			return 0, fmt.Errorf("%s from #%d (%s): %w", at.when, l.id, name, err)
 		}
 	}
 	return at.amount, nil
@@ -86,21 +89,20 @@ func (t *Resolver) dispatch(at trigger, list []listener) (int, error) {
 func (t *Resolver) respondTo(at *trigger, l listener) error {
 	t.reactions++
 	if t.reactions > 256 {
-		return fmt.Errorf("too many reactions at %s from #%d", at.when, l.id)
+		return fmt.Errorf("too many reactions")
 	}
 	req, err := t.Pack.Operation(l.effect, at.amount)
 	if err != nil {
-		return fmt.Errorf("%s from #%d: %w", at.when, l.id, err)
+		return err
 	}
 	if core.ActionOf(req.Op).Targeted && at.target == nil {
-		return fmt.Errorf("%s from #%d needs a target", req.Op, l.id)
+		return fmt.Errorf("needs a target")
 	}
 	req.Amount *= l.stacks
-	if req.Op == "cleanse" {
-		return t.cure(req.Condition, l.id, at.parent)
-	}
 	before := at.amount
-	at.amount = t.apply(*at, l.id, req)
+	if err := req.Apply(reaction{t, at, l.id}); err != nil {
+		return err
+	}
 	if at.parts != nil {
 		at.parts.Add(l.id, l.effect.When, at.amount-before)
 	}
@@ -109,32 +111,6 @@ func (t *Resolver) respondTo(at *trigger, l listener) error {
 func (t *Resolver) active(id ID) bool {
 	return slices.ContainsFunc(t.Combat.Auras, func(a state.Aura) bool { return a.ID == id })
 }
-
-// The operation table has already validated the hook kind and target.
-func (t *Resolver) apply(at trigger, id ID, r core.Request) int {
-	switch r.Op {
-	case "add":
-		return at.amount + r.Amount
-	case "stop":
-		return 0
-	case "damage":
-		if at.target != nil && at.target.HP > 0 {
-			t.hit(at.target, id, player.Base(id, "reaction", r.Amount), at.parent)
-		}
-	case "block":
-		t.block(id, r.Amount, at.parent)
-	case "heal":
-		sum := player.Base(id, "heal", r.Amount)
-		sum.Limit(t.maxHP()-t.Hero.HP, "missing health")
-		t.Hero.HP += sum.Total()
-		t.Emit(Event{Kind: "heal", Source: id, Parts: sum, Amount: sum.Total(), Parent: at.parent})
-	case "aura":
-		t.grant(id, r, at.parent)
-	}
-	return at.amount
-}
-
-func (t *Resolver) maxHP() int { return t.Hero.MaxHP }
 
 // A renewal extends the clock and stacks the existing grant. A new grant
 // after a cure receives a new ID, so the old listener cannot be revived.

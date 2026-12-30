@@ -104,3 +104,28 @@ func TestCureAndRenewal(t *testing.T) {
 	}
 	replay(t, r)
 }
+
+// A regrant on removal can trigger the next cleanse forever. Name the
+// entire chain for the author and roll back even the first payment.
+func TestReactionLimit(t *testing.T) {
+	p := edited(t, func(s string) string {
+		return strings.NewReplacer(`name="Jab"`, `name="Jab",effects={{when="played",op="aura",condition="loop"},{when="played",op="cleanse",condition="loop"}}`,
+			"classes = {", `auras={loop={name="Loop",turns=1,effects={
+{when="ended",op="aura",condition="loop"},
+{when="ended",op="cleanse",condition="loop"}}}}, classes = {`).Replace(s)
+	})
+	r := begin(t, p)
+	enter(t, r, "fight")
+	c := attack(t, r)
+	f, err := r.Forecast(c)
+	if err == nil || !f.Uncertain || !f.UnknownTarget {
+		t.Fatalf("unexpected prediction %+v: %v", f, err)
+	}
+	for _, detail := range []string{"played from #", "ended from #", "(cleanse)", "too many reactions"} {
+		if !strings.Contains(err.Error(), detail) {
+			t.Fatalf("missing reaction context %s", detail)
+		}
+	}
+	reject(t, r, c)
+	replay(t, r)
+}

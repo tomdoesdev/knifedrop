@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"knifedrop/content"
 	"knifedrop/engine/design"
 	"knifedrop/internal/check"
 	"knifedrop/internal/checkpoint"
@@ -43,4 +44,16 @@ return pack`, 1)
 	after, err := os.ReadFile(target)
 	check.NoError(t, err)
 	check.ErrorIf(t, string(after) != saved.Source, "wrong file after conflict")
+}
+
+// A direct field and the same unconditional operation use one price.
+// A possible later reaction does not earn its value on every play.
+func TestCoreOperationPrice(t *testing.T) {
+	prices := []price{{Name: "block", Value: 0.5}}
+	c := content.Card{Block: 4, Effects: []content.Effect{{When: "played", Op: "block", Amount: 2}}}
+	got := estimate(c, prices)
+	check.ErrorIf(t, got.Points != 3 || got.Partial, "played effect missing: %+v", got)
+	c.Effects[0].When = "hit"
+	got = estimate(c, prices)
+	check.ErrorIf(t, got.Points != 2 || !got.Partial, "conditional effect counted: %+v", got)
 }

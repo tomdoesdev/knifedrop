@@ -12,6 +12,30 @@ type Hook struct{ Name, Kind, Label, When string }
 type Action struct {
 	Name, Kind, Label, Sign string
 	Targeted                bool
+	Price                   string // name in the designer's prices, empty for an unpriced effect
+	apply                   func(Receiver, Request) error
+}
+
+// Receiver lets the registry select an operation without importing fight
+// state into the loader. Only Go implements it. Lua returns plain requests.
+type Receiver interface {
+	Increase(Request) error
+	Prevent(Request) error
+	Hit(Request) error
+	Block(Request) error
+	Heal(Request) error
+	Grant(Request) error
+	Cleanse(Request) error
+}
+
+// Apply follows the same row used by validation, descriptions and Studio.
+// Invalid or incomplete definitions must never silently skip a reaction.
+func (r Request) Apply(to Receiver) error {
+	a := ActionOf(r.Op)
+	if a.apply == nil {
+		return fmt.Errorf("no implementation for %q", r.Op)
+	}
+	return a.apply(to, r)
 }
 
 var hooks = []Hook{
@@ -28,13 +52,13 @@ var hooks = []Hook{
 }
 
 var actions = []Action{
-	{"add", "modify", "Increase damage", "damage", false},
-	{"stop", "stop", "Prevent the hit", "shield", false},
-	{"damage", "after", "Deal damage", "damage", true},
-	{"block", "after", "Gain block", "block", false},
-	{"heal", "after", "Recover health", "heal", false},
-	{"aura", "after", "Gain a condition", "star", false},
-	{"cleanse", "after", "Remove a condition", "clear", false},
+	{"add", "modify", "Increase damage", "damage", false, "", Receiver.Increase},
+	{"stop", "stop", "Prevent the hit", "shield", false, "", Receiver.Prevent},
+	{"damage", "after", "Deal damage", "damage", true, "damage", Receiver.Hit},
+	{"block", "after", "Gain block", "block", false, "block", Receiver.Block},
+	{"heal", "after", "Recover health", "heal", false, "heal", Receiver.Heal},
+	{"aura", "after", "Gain a condition", "star", false, "", Receiver.Grant},
+	{"cleanse", "after", "Remove a condition", "clear", false, "", Receiver.Cleanse},
 }
 
 // Return detached lists so a designer's draft cannot change the registry.
@@ -72,7 +96,7 @@ type Aura struct {
 
 // Check the actual operation returned by Lua just as strictly as a table.
 func (p *Pack) checkRequest(req Request) error {
-	if ActionOf(req.Op).Name == "" || req.Amount < 0 || req.Amount > 999 {
+	if ActionOf(req.Op).apply == nil || req.Amount < 0 || req.Amount > 999 {
 		return errors.New("invalid operation")
 	}
 	if req.Op == "aura" || req.Op == "cleanse" {
