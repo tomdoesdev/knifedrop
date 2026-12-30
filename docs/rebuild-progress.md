@@ -14,3 +14,9 @@ Branch `codex/core-rebuild` starts at local main `f8000bb` after fetching origin
 Reference capture complete. Next, prove an authored attack through real graphics. Review its path, extend to a run and verify restore, replay, defeat, restart, Lua changes and visual fidelity. Keep game scope small. No release switch.
 
 - Core pack loader and validation in place. Lua has no libraries or globals, capture-free named hooks run in fresh bounded VMs and return checked requests. The loader tests exercise unknown fields, list holes, captures and runaway hooks.
+
+### First fight review
+
+Seed 7, Wake up, key 2, drag (345,893) onto (580,910), point at and click (700,500). The marked die on Jab killed the first warrior and reduced the forecast from 14 to 7. Captured the aim, hit and result in `dist/new`. Fixed overlapping lethal text and a spurious zero during playback. Verified the first hit through the graphical controls. The rest of the run is still in progress.
+
+Follow the action from `cmd/rebuild/input.go` to `engine/choices.go`, `run.go` and `combat.go`. Only the transaction pays, hits and processes reactions. `view.go` projects ordered snapshots for `cmd/rebuild/playback.go`. This is six files across two packages for the ordinary attack. Forecast uses the same transaction on an isolated copy and stops before another roll. A hook can request an existing operation, a new operation needs a validated Go handler. Kept one combat owner and removed a client assumption about choice order. The UI caches forecasts by exact command for one decision. Source and target IDs travel with each step. Next, prove replay of accepted commands and restore at the decision boundary.

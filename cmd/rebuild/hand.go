@@ -1,0 +1,124 @@
+package main
+
+import (
+	"fmt"
+	"knifedrop/engine"
+	"math"
+)
+
+// Position references use the physical card ID. Identical faces can move
+// independently when their neighbours leave the hand.
+func (a *app) cardX(id engine.ID) float64 {
+	hand := a.view.Combat.Hand
+	for i, c := range hand {
+		if c.ID == id {
+			return 987 + (float64(i)-float64(len(hand)-1)/2)*min(204., 1020/float64(len(hand)))
+		}
+	}
+	return 987
+}
+func (a *app) hand(p pen) {
+	hand := a.view.Combat.Hand
+	for _, c := range hand {
+		a.area("card", c.ID, a.cardX(c.ID)-100, 785, 200, 286)
+	}
+	for _, c := range hand {
+		if !a.raised(c.ID) {
+			a.drawCard(p, c)
+		}
+	}
+	for _, c := range hand {
+		if a.raised(c.ID) {
+			a.drawCard(p, c)
+		}
+	}
+}
+func (a *app) raised(id engine.ID) bool {
+	return a.aim.card == id || a.under().id == id
+}
+
+func (a *app) drawCard(p pen, c engine.Card) {
+	x := a.cardX(c.ID)
+	scale, y := .86, 793.
+	if a.raised(c.ID) {
+		scale, y = 1.02, 751
+	}
+	q := p.to(x, y).sized(scale).to(-110, 0)
+	style := pick(c.Damage > 0, "attack", "defend")
+	if a.raised(c.ID) {
+		q.tinted(a.kit.picture("frames/"+style+"-shadow"), -7, -7, 234, 326, lamp)
+	}
+	q.picture(a.kit.picture("frames/"+style), 0, 0, 220, 312)
+	q.picture(a.kit.picture("cards/"+c.Art), 7, 7, 206, 142)
+	q.fitted(label, 19, 110, 164, 176, bone, middle, c.Name)
+	text := fmt.Sprintf("Block %d", c.Block)
+	if c.Damage > 0 {
+		text = fmt.Sprintf("Deal %d damage", c.Damage)
+	}
+	q.fittedParagraph(21, 110, 188, 193, 36, cream, text)
+	if c.Mark != "" {
+		q.fitted(label, 18, 110, 236, 192, violet, middle, fmt.Sprintf("+%d with %s", c.Bonus, c.Mark))
+	}
+	q.notched(-9, -8, 52, 50, 10, candle)
+	q.notched(-6, -5, 46, 44, 8, trayFloor)
+	q.fitted(label, 24, 17, 17, 43, bone, middle, map[string]string{"any": "1–6", "high": "4–6", "odd": "Odd", "even": "Even", "free": "0"}[c.Cost])
+	if a.aim.card == c.ID {
+		a.socket(q)
+	}
+}
+func (a *app) socket(p pen) {
+	for _, die := range a.view.Combat.Rolls {
+		if die.ID == a.aim.roll {
+			p.notched(-6, -5, 46, 44, 8, bone)
+			p.pips(17, 17, 32, die.Value, ink)
+		}
+	}
+}
+func (a *app) tray(p pen) {
+	p.notched(33, 790, 375, 265, 12, ridge)
+	p.notched(37, 794, 367, 257, 10, ink)
+	p.write(bold, 31, 54, 825, bone, left, a.view.Name)
+	p.notched(52, 841, 336, 110, 8, trayFloor)
+	for i, d := range a.view.Combat.Rolls {
+		a.die(p, i, d)
+	}
+	if a.until == 0 {
+		_, f := a.projection()
+		p.symbol("heart", 1740, 1010, 30, losing)
+		p.write(bold, 32, 1714, 1010, losing, right, fmt.Sprint(f.Incoming))
+	}
+	a.area("end", 0, 1564, 878, 322, 121)
+	p.box(1580, 885, 278, 3, red)
+	p.diamond(1720, 887, 7, red)
+	p.write(bold, 47, 1720, 931, pick(a.under().kind == "end", candle, bone), middle, "End turn")
+	p.box(1580, 976, 278, 3, red)
+}
+func (a *app) die(p pen, i int, d engine.Roll) {
+	count := len(a.view.Combat.Rolls)
+	size := min(64., 262/float64(count))
+	x := 221 + (float64(i)-float64(count-1)/2)*size*1.29
+	y := 894.
+	a.area("die", d.ID, x-size*.61, y-size*.65, size*1.22, size*1.3)
+	rot := atRest(d.Value)
+	body := plainBody
+	if d.Mark != "" {
+		body.framed = true
+		body.tone = ember
+	}
+	if a.current.Kind == "turn" {
+		t := max(0, a.now-a.since-55*float64(i))
+		by := min(1, t/820)
+		rot = rotation(point3{1, 2, 1}.unit(), (1-by)*math.Pi*4.2).after(rot)
+		away := min(1, max(0, (1240-t)/160))
+		x += (700 + float64(i)*155 - x) * away
+		y -= (284 + math.Sin(by*math.Pi)*116) * away
+		size += 40 * away
+	}
+	if a.held.kind == "die" && a.held.id == d.ID {
+		x, y = a.in.x, a.in.y
+	}
+	if a.aim.roll == d.ID || a.under().id == d.ID {
+		p.glow(x, y, 83, 83, lamp, .85)
+	}
+	p.die(x, y, size, body, rot, ink)
+}

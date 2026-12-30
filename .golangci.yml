@@ -24,10 +24,10 @@ linters:
             - pkg: github.com/wailsapp/wails
               desc: "only the card builder is a web page in a window"
         graphics:
-          files: ["$all", "!**/cmd/game/**"]
+          files: ["$all", "!**/cmd/game/**", "!**/cmd/rebuild/**"]
           deny:
             - pkg: github.com/hajimehoshi/ebiten
-              desc: "only cmd/game draws the game"
+              desc: "only the two graphical clients draw the game"
         sim:
           files: ["**/sim/*.go", "!$test"]
           deny:

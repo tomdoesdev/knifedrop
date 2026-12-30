@@ -1,0 +1,84 @@
+package main
+
+import (
+	"knifedrop/engine"
+	"knifedrop/look"
+)
+
+// Playback only consumes engine steps. A hit lands on the frame carrying
+// its new health. Clearing this queue simply reveals the committed view.
+func (a *app) advance() {
+	if len(a.steps) == 0 {
+		a.current = engine.Event{}
+		a.until = 0
+		a.refresh()
+		return
+	}
+	step := a.steps[0]
+	a.steps = a.steps[1:]
+	a.current, a.view = step.Event, step.Then
+	a.since = a.now
+	a.until = a.now + 220
+	switch step.Kind {
+	case "turn":
+		a.deal()
+	case "paid":
+		a.swing()
+	case "hit":
+		a.impact(step.Target)
+	case "hurt":
+		a.impact(0)
+	}
+}
+func (a *app) animate() {
+	if a.until != 0 && a.now >= a.until {
+		a.advance()
+	}
+	for _, person := range a.people {
+		person.move(a.now, frame, false)
+	}
+}
+func (a *app) deal() {
+	a.until = a.now + 1360
+	b := a.view.Combat
+	if b.Turn == 1 {
+		a.people = map[engine.ID]*actor{0: a.person(a.view.Art, 330)}
+		for i, e := range b.Foes {
+			a.people[e.ID] = a.person(e.Art, 700+float64(i)*210)
+		}
+	}
+}
+func (a *app) person(art string, x float64) *actor {
+	return &actor{puppet: a.kit.puppet(art), usual: "idle", x: x, goal: x, came: a.now, pose: a.breathing(art, int(x))}
+}
+func (a *app) swing() {
+	if len(a.steps) == 0 || a.steps[0].Kind != "hit" {
+		return
+	}
+	hero := a.people[0]
+	art := ""
+	for _, card := range a.view.Deck {
+		if card.ID == a.current.Source {
+			art = card.Art
+		}
+	}
+	l := a.kit.look
+	clip := l.Clip(hero.puppet, l.Acting(look.Cards, art, l.Usual().Attack).Move(0))
+	hero.play(clip, a.now)
+	lands := max(140., hero.lands(clip))
+	hero.leap(a.people[a.steps[0].Target].x-208, a.now, lands)
+	a.until = a.now + lands
+}
+func (a *app) impact(target engine.ID) {
+	victim := a.people[target]
+	victim.hit = a.now
+	victim.play("hurt", a.now)
+	a.until = a.now + 470
+	for _, e := range a.view.Combat.Foes {
+		if e.ID == target && e.HP == 0 {
+			victim.died = a.now
+			victim.play("die", a.now)
+			a.until = a.now + 720
+		}
+	}
+}
