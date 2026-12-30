@@ -101,16 +101,35 @@ func choose(r *engine.Run, choices []engine.Command, raw string, out io.Writer, 
 
 func forecast(out io.Writer, r *engine.Run, c engine.Command) error {
 	f, err := r.Forecast(c)
-	if err != nil {
+	if err != nil && !f.Uncertain {
 		return err
 	}
-	fmt.Fprintf(out, "Target loses %d. Kill %t. Break %t. ", f.Loss, f.Kill, f.Break)
+	if !f.UnknownTarget {
+		showImpact(out, f)
+	} else {
+		fmt.Fprintln(out, "Target outcome unknown.")
+	}
 	if f.Uncertain {
 		fmt.Fprintln(out, "Incoming unknown.")
 	} else {
 		fmt.Fprintf(out, "Incoming %d. Lethal %t.\n", f.Incoming, f.Lethal)
 	}
-	return nil
+	return err
+}
+
+func showImpact(out io.Writer, f engine.Forecast) {
+	fmt.Fprintf(out, "Target loses %d. Kill %t. Break %t. ", f.Loss, f.Kill, f.Break)
+	if f.Interrupted {
+		fmt.Fprint(out, "Interrupted. ")
+	}
+	if f.Delay > 0 {
+		fmt.Fprintf(out, "Delay %d. ", f.Delay)
+	}
+	for i, id := range f.Released {
+		if id != 0 {
+			fmt.Fprintf(out, "Rank %d guard ends. ", i+1)
+		}
+	}
 }
 
 func show(out io.Writer, v engine.View) {

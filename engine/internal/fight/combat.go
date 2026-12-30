@@ -28,7 +28,6 @@ type Resolver struct {
 	Pack      *core.Pack
 	Class     string
 	Disclose  func(func())
-	Broke     bool
 	Emit      func(Event) int
 	Private   func(Event)
 	Random    *luck.Tape

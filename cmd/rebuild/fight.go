@@ -39,7 +39,7 @@ func (a *screens) forecast(c engine.Command) engine.Forecast {
 	}
 	f, err := a.preview(c)
 	if err != nil {
-		f = engine.Forecast{Uncertain: true}
+		f.Uncertain = true
 	}
 	a.forecasts[c] = f
 	return f
@@ -62,7 +62,16 @@ func (a *screens) projection() (engine.Forecast, engine.Forecast) {
 }
 
 func targetOutcome(f engine.Forecast, intent string) string {
+	if f.UnknownTarget {
+		return "Target outcome unknown"
+	}
 	text := fmt.Sprintf("Target loses %d health", f.Loss)
+	if f.Interrupted {
+		text += " · Interrupted"
+	}
+	if f.Delay > 0 {
+		text += fmt.Sprintf(" · Delay %d", f.Delay)
+	}
 	if f.Kill {
 		return text + "    ·    Lethal"
 	}
@@ -109,7 +118,7 @@ func (a *screens) field(p pen) {
 	for _, e := range b.Foes {
 		a.enemy(p, e, then)
 	}
-	a.links(p, b.Foes)
+	a.links(p, b.Foes, then)
 	a.feedback(p)
 	if a.until == 0 && a.panel == "" {
 		a.inspectEnemy(p, b.Foes, then)
@@ -204,6 +213,10 @@ func (a *screens) feedback(p pen) {
 	q.symbol("damage", 45, 0, 47, red)
 }
 
+func hasTargetOutcome(f engine.Forecast) bool {
+	return f.Loss > 0 || f.Break || f.Interrupted || f.Delay > 0 || f.UnknownTarget
+}
+
 // Put the move explanation on the opposite side from its owner.
 func (a *screens) inspectEnemy(p pen, foes []engine.Enemy, f engine.Forecast) {
 	for _, e := range foes {
@@ -217,8 +230,8 @@ func (a *screens) inspectEnemy(p pen, foes []engine.Enemy, f engine.Forecast) {
 		q.fitted(bold, 32, 28, 43, 490, bone, left, e.Name)
 		q.fitted(label, 27, 28, 92, 490, cream, left, planLabel(e))
 		q.fitted(label, 22, 28, 179, 490, aqua, left, permissions(e))
-		if f.Loss > 0 || f.Break {
-			q.write(label, 25, 28, 134, candle, left, targetOutcome(f, e.Intent))
+		if hasTargetOutcome(f) {
+			q.fitted(label, 25, 28, 134, 490, candle, left, targetOutcome(f, e.Intent))
 		} else if e.Break > 0 {
 			q.write(label, 24, 28, 134, candle, left, fmt.Sprintf("Break with %d more damage", e.Break))
 		}

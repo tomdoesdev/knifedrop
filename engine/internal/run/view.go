@@ -157,14 +157,33 @@ func (r *Run) Forecast(c Command) (Forecast, error) {
 	}
 	t := r.begin(true)
 	if err := t.resolve(c); err != nil {
-		return Forecast{Uncertain: true}, err
+		return Forecast{Uncertain: true, UnknownTarget: true}, err
 	}
 	return r.consequences(t, c)
 }
 
+// Read the same cues as playback, before simulating a subsequent end turn.
+// A link expiring naturally later must not look like the card dispelled it.
+func (t *transaction) noteImpact(e Event) {
+	switch e.Kind {
+	case "delay":
+		t.impact.Delay += e.Amount
+	case "interrupt":
+		t.impact.Interrupted = true
+	case "break":
+		t.impact.Break = true
+	case "unguard":
+		for i, f := range t.Combat.Foes {
+			if f.ID == e.Source {
+				t.impact.Released[i] = e.Source
+			}
+		}
+	}
+}
+
 // Once a decision interrupts the play, anything beyond it is uncertain.
 func (r *Run) consequences(t *transaction, c Command) (Forecast, error) {
-	f := Forecast{Break: t.fighter().Broke}
+	f := t.impact
 	if c.Target != 0 {
 		before := r.live.Combat.Health(c.Target)
 		after := t.Combat.Health(c.Target)
@@ -176,7 +195,8 @@ func (r *Run) consequences(t *transaction, c Command) (Forecast, error) {
 	}
 	if c.Action != "end" && t.Decision == Fight {
 		if err := t.fighter().EndTurn(); err != nil {
-			return Forecast{Uncertain: true}, err
+			f.Uncertain = true
+			return f, err
 		}
 	}
 	f.Incoming = r.live.Hero.HP - t.Hero.HP

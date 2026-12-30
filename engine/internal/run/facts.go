@@ -33,6 +33,9 @@ type fact struct {
 // changing what a save, forecast or subsequent decision means.
 func (t *transaction) record(cause Event, public bool) int {
 	if t.preview {
+		if public {
+			t.noteImpact(cause)
+		}
 		return 0
 	}
 	a, b := &t.accepted, t.clone()

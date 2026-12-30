@@ -66,7 +66,9 @@ function report(data) {
     (x.Selected ? "✓ " : "  ") + (i+1) + "  " + x.Opening.join(" / ") + "  ·  " + (x.Rejection || x.Score));
   const result = data.Result;
   const trace = (result?.Steps ?? []).map(x =>
-    x.Kind + "  #" + x.Source + " → #" + x.Target + "   " + x.Amount + (x.Parent ? "   from step " + x.Parent : ""));
+    x.Kind + "  #" + x.Source + " → #" + x.Target + "   " + x.Amount + (x.Parent ? "   from step " + x.Parent : "") +
+    (x.Parts ?? []).map(part => "\n    " + (part.Amount > 0 ? "+" : "") + part.Amount +
+      " " + part.Reason + (part.Source ? " #" + part.Source : "")).join(""));
   const scores = (data.Scores ?? []).map(x => x.Name + "  " + x.Points.toFixed(1) + (x.Partial ? "  ·  partial" : ""));
   const detail = (name,items) => make("details",{class:"core-group"},make("summary",{},name),make("pre",{},items.join("\n")));
   const output = $("output");

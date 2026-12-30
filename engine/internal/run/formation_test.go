@@ -38,7 +38,11 @@ func aimRank(t *testing.T, r *Run, card, rank int) Command {
 func TestSeparateGuardPermissions(t *testing.T) {
 	for _, rank := range []int{1, 2} {
 		r := formation(t)
-		play(t, r, aimRank(t, r, 2, rank))
+		move := aimRank(t, r, 2, rank)
+		preview, err := r.Forecast(move)
+		check.NoError(t, err)
+		check.ErrorIf(t, preview.Break || preview.Interrupted != (rank == 1), "interruption %+v", preview)
+		play(t, r, move)
 		play(t, r, choice(t, r, "end"))
 		line := r.View().Combat.Foes
 		check.ErrorIf(t, (line[0].Guarding == 0) != (rank == 1) || line[1].Guarding != line[2].ID, "bad cast cancellation %+v", line)
@@ -49,7 +53,11 @@ func TestSeparateGuardPermissions(t *testing.T) {
 	f, err := r.Forecast(aimRank(t, r, 1, 3))
 	check.NoError(t, err)
 	check.ErrorIf(t, f.Loss != 8 || f.Kill || f.Incoming != 7, "guard preview %+v", f)
-	play(t, r, aimRank(t, r, 2, 2))
+	dispel := aimRank(t, r, 2, 2)
+	preview, err := r.Forecast(dispel)
+	check.NoError(t, err)
+	check.ErrorIf(t, preview.Released[0] != 0 || preview.Released[1] != dispel.Target, "wrong guard forecast: %+v", preview)
+	play(t, r, dispel)
 	line := r.View().Combat.Foes
 	check.ErrorIf(t, line[0].Guarding != line[1].ID || line[1].Guarding != 0, "wrong link ended")
 	c := aimRank(t, r, 1, 3)
@@ -65,7 +73,11 @@ func TestSeparateGuardPermissions(t *testing.T) {
 func TestDelayAndBreakHeal(t *testing.T) {
 	r := formation(t)
 	play(t, r, choice(t, r, "end"))
-	play(t, r, aimRank(t, r, 3, 1))
+	delay := aimRank(t, r, 3, 1)
+	preview, err := r.Forecast(delay)
+	check.NoError(t, err)
+	check.ErrorIf(t, preview.Delay != 1 || preview.Interrupted || preview.Break, "delay forecast %+v", preview)
+	play(t, r, delay)
 	play(t, r, choice(t, r, "end"))
 	e := r.View().Combat.Foes[0]
 	check.ErrorIf(t, e.Heal != 4 || e.Due != 1, "delay cancelled heal")

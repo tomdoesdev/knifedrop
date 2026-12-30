@@ -159,6 +159,7 @@ type transaction struct {
 	start        Start
 	steps        []Step
 	preview      bool
+	impact       Forecast
 	fighterState *fight.Resolver // lazily bound to this copy
 }
 

@@ -39,7 +39,6 @@ func (t *Resolver) disrupt(at trigger, c core.Card) {
 
 func (t *Resolver) cancel(e *foe, id ID, parent int, kind string) {
 	release := e.Plan(t.Pack).Releases
-	t.Broke = true
 	e.Advance(t.Pack)
 	e.Due++
 	cause := t.Emit(Event{Kind: kind, Parent: parent, Source: id, Target: e.ID})

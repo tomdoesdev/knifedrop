@@ -115,6 +115,9 @@ type Step struct {
 // Loss is health lost by the target. Incoming is the health the player
 // would lose by ending the turn afterward. Uncertain leaves Incoming open.
 type Forecast struct {
+	Released                       [6]ID // one slot per defending rank, zero if its link stays
+	Delay                          int
+	Interrupted, UnknownTarget     bool
 	Loss, Incoming                 int
 	Kill, Lethal, Uncertain, Break bool
 }
