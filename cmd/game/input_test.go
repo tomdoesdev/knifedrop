@@ -251,7 +251,6 @@ func (c controls) commitFight(t *testing.T) {
 	c.finish(t)
 	c.do(sim.Command{Kind: sim.CommitLine})
 	c.finish(t)
-	c.keepsHand()
 }
 
 var twoRats = oneFight("rats[debug_rat+debug_rat]")

@@ -74,7 +74,7 @@ type fightState struct {
 	pendingDraws []handChange
 	owed         int // cards you'll draw when it is
 
-	begun        bool // you've done something, so it's too late to redraw your first hand
+	redrawn      bool // you've swapped cards in your hand, which you can do once
 	abilitySpent int
 	AbilityUsed  bool
 	UsedAbility  bool // this turn. An item has a turn of its own
@@ -356,7 +356,6 @@ func (f *Fight) resolve(c Command, preview func()) []Event {
 	}
 	f.events = make([]Event, 0, room)
 	f.enter(Playing)
-	defer func() { f.begun = true }()
 	before := f.history.startAction(c.Kind)
 	left, endTurn := f.playCommand(c)
 	if preview != nil {

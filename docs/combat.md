@@ -12,7 +12,7 @@ You don’t have to answer every attack. If you can survive a small hit, you rec
 
 [Example] You draw [5 cards each turn](../scenarios/a-new-hand-each-turn.jsonl). A bonus card you didn’t play goes [with the rest](../scenarios/found-cards-are-discarded-too.jsonl), and gives you no recovery. If an enemy’s move gives you a card after your turn ends, you have it [next turn](../scenarios/a-card-handed-late-waits.jsonl).
 
-**You can fix a bad first hand.** Before you do anything else in a fight, choose any cards you don’t want and [redraw them](../scenarios/redraw-your-first-hand.jsonl). It’s free, and you can do it once each fight. You draw the new cards first, then the old ones go back into your draw pile. So you only get one back if there’s [nothing else to draw](../scenarios/redraw-more-than-you-have-left.jsonl). Once you’ve done anything else, it’s [too late](../scenarios/redraw-too-late.jsonl).
+**You can fix a bad hand.** Once each fight, choose any cards you don’t want and [redraw them](../scenarios/redraw-your-first-hand.jsonl). It’s free. Use it on your first hand, or [save it for later](../scenarios/redraw-later-in-a-fight.jsonl). You draw the new cards first, then the old ones go back into your draw pile. If the pile runs out, you [shuffle your discards](../scenarios/redraw-shuffles-your-discards.jsonl). So you only get one back if there’s [nothing else to draw](../scenarios/redraw-more-than-you-have-left.jsonl).
 
 Played cards usually go to the discard pile. When you run out of cards to draw, you shuffle the discards. Cards in the graveyard stay out of that shuffle.
 

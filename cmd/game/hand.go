@@ -393,22 +393,46 @@ func (a *combatScene) waysToPlay(p pen) {
 	}
 }
 
-// firstHand asks which cards you'd like to swap before the fight starts. The fight stays in view, because who you're
-// facing decides which cards you want.
-func (a *combatScene) firstHand(p pen) {
+// swaps asks which cards you'd like to redraw. The fight stays in view, because who you're facing decides which cards
+// you want.
+func (a *combatScene) swaps(p pen) {
 	if !a.redrawing() {
 		return
 	}
 	const y, between, edge, words = 758.0, 24.0, 18.0, "Choose any cards to redraw"
 	n := len(a.giving)
-	button := pick(n == 0, "Keep this hand", fmt.Sprintf("Redraw %d", n))
+	button := pick(n == 0, "Not now", fmt.Sprintf("Redraw %d", n))
+	how := pick(n == 0, "You keep your hand, and can still redraw later in this fight", "You draw the new cards first. Then the old ones go back into your draw pile")
 	asks, does := p.kit.width(label, 26, words), p.kit.width(bold, 24, button)+36
 	first, _, _, _, _ := a.inRow(0)
 	last, _, _, _, _ := a.inRow(len(a.view.Hand) - 1)
 	x := (first + last - asks - between - does) / 2
 	p.notched(x-edge, y-29, asks+between+does+2*edge, 58, 10, ink)
 	p.write(label, 26, x, y, bone, left, words)
-	a.smallButton(p, "redraw", x+asks+between+does/2, y, button, a.redraw, saying(button, "You draw the new cards first. Then the old ones go back into your draw pile", "You can only do this before anything else in a fight", "Or press Enter"))
+	a.smallButton(p, "swap", x+asks+between+does/2, y, button, a.redraw, saying(button, how, "Or press Enter"))
+}
+
+// redrawButton is by your draw pile, because that's where the cards go. It stays there once you've used it, so you can
+// see that you have.
+func (a *combatScene) redrawButton(p pen) {
+	const x, y, wide, tall = 1562.0, pilesY - 34, 142.0, 40.0
+	if a.view.Over {
+		return
+	}
+	can := a.view.CanRedraw
+	back := pick(a.hot("redraw") && can || a.redrawing(), pale, lamp)
+	if !can {
+		back = ridge
+	}
+	on := pick(can, ink, fog)
+	p.notched(x, y, wide, tall, 9, back)
+	p.symbol(sim.SignSwapping, x+26, y+tall/2, 26, on)
+	p.write(bold, 23, x+46, y+tall/2, on, left, "Redraw")
+	when := []string{"You can do this once each fight, at any time on your turn", "Or press Q"}
+	if !can {
+		when = []string{"You've done this. You can again in your next fight"}
+	}
+	a.zone(zone{id: "redraw", x: x, y: y, w: wide, h: tall, do: pick(can, a.startRedraw, nil), tip: saying("Redraw", append([]string{"Swap any cards in your hand for new ones, for free"}, when...)...)})
 }
 
 // option is a labeled choice. It says how wide it was.

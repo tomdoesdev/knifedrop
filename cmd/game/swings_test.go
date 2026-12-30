@@ -25,7 +25,6 @@ func scriptedFight(t *testing.T, setup string) *app {
 	s, err := session.Replay(a.catalog, a.dir, "a fight", strings.NewReader(line))
 	check.NoError(t, err)
 	a.enter(s)
-	a.keepsHand()
 	t.Cleanup(func() {
 		if err := a.close(); err != nil {
 			t.Error(err)
@@ -175,11 +174,4 @@ func TestFinisherSurvivesAnInterveningReaction(t *testing.T) {
 	check.ErrorIf(t, a.camera.on != nil || len(a.view.Hand) != 1, "planning changed the stage")
 	line.advance(0)
 	check.ErrorIf(t, a.camera.on != a.people[foe.Num], "the camera missed the lethal hit")
-}
-
-// keepsHand is happy with your first hand, for a test about what comes after.
-func (a *app) keepsHand() {
-	if fight, ok := a.scene.(*combatScene); ok {
-		fight.kept = true
-	}
 }

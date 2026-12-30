@@ -1,5 +1,5 @@
-{"note":"Before you do anything else in a fight, you can swap cards from your first hand for others. You draw the new ones first, then the old ones go back into your draw pile."}
+{"note":"Once each fight, you can swap cards in your hand for others. You draw the new ones first, then the old ones go back into your draw pile."}
 {"setup":{"seed":1,"hand":["debug_dear_hit","debug_hit","debug_dear_hit"],"draw":["debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
 {"redraw":["debug_dear_hit","debug_dear_hit"],"expect":{"round":1,"exertion":0,"hand":["debug_hit","debug_block","debug_block"],"draw":["debug_dear_hit","debug_dear_hit"],"discard":[]}}
-{"redraw":["debug_hit"],"fails":"you can only redraw cards before you do anything else in a fight"}
+{"redraw":["debug_hit"],"fails":"you can only redraw once each fight"}
 {"play":"debug_hit","expect":{"exertion":2}}

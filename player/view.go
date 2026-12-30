@@ -48,7 +48,7 @@ type View struct {
 	Placed     []Placed    `json:"placed"`     // the cards you've put in the line, from the front
 	Search     []DeckCard  `json:"search"`     // what's in your draw pile, in no order
 	Hand       []Card      `json:"hand"`
-	CanRedraw  bool        `json:"canRedraw"` // you haven't done anything yet, so you can swap cards in your hand for others
+	CanRedraw  bool        `json:"canRedraw"` // you haven't yet this fight, so you can swap cards in your hand for others
 	Draw       []string    `json:"draw"`      // sorted, so it doesn't give away the order
 	Discard    []string    `json:"discard"`
 	Graveyard  []string    `json:"graveyard"`

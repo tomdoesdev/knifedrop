@@ -34,7 +34,7 @@ const (
 	UndoPick    CommandKind = 19
 	CommitLine  CommandKind = 20
 
-	Redraw CommandKind = 21 // Discard is the cards from your first hand to swap for others
+	Redraw CommandKind = 21 // Discard is the cards in your hand to swap for others
 
 	// This one is for testing, so nothing ever suggests it to a player.
 	Cheating CommandKind = 22

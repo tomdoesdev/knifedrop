@@ -33,7 +33,7 @@ type Line struct {
 	To       int            `json:"to,omitempty"`      // with "ability", what to raise a die to
 	Borrow   bool           `json:"borrow,omitempty"`  // a die from your next turn
 	Discard  []CardRef      `json:"discard,omitempty"` // the cards given up to clear one
-	Redraw   []CardRef      `json:"redraw,omitempty"`  // from your first hand, before you do anything else
+	Redraw   []CardRef      `json:"redraw,omitempty"`  // from your hand, once a fight
 	End      bool           `json:"end,omitempty"`
 	Activate CardRef        `json:"activate,omitempty"` // an item, with its number if there are two the same
 	Ability  bool           `json:"ability,omitempty"`

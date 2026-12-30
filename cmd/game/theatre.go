@@ -56,8 +56,8 @@ const (
 	youTall    = 300.0
 	foeTall    = 262.0
 	ranksApart = 210.0 // from one rank to the next
-	drawX      = 1680.0
-	discX      = 1800.0
+	drawX      = 1770.0
+	discX      = 1870.0
 	pilesY     = 850.0
 
 	strolling = 235.0 // how tall you are when it isn't a fight, so you fit in with a camp or a stall

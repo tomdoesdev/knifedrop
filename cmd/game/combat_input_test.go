@@ -38,7 +38,6 @@ func authoredControls(t *testing.T, mod, setup string) controls {
 	s, err := session.Replay(cat, a.dir, "fixture", strings.NewReader(`{"setup":{"seed":1,`+setup+`}}`))
 	check.NoError(t, err)
 	a.enter(s)
-	a.keepsHand()
 	t.Cleanup(func() {
 		if err := a.close(); err != nil {
 			t.Error(err)
@@ -185,15 +184,9 @@ func checkBorrowedChoice(t *testing.T, mod, way string) {
 	}
 }
 
-// You mark cards from your first hand to swap, and nothing else in the fight works until you've decided.
-func TestRedrawingYourFirstHand(t *testing.T) {
+// You can redraw once a fight, whenever you like. While you're choosing, nothing else in the fight works.
+func TestRedraw(t *testing.T) {
 	const hand = `"hand":["debug_hit","debug_dear_hit","debug_hit"],"draw":["debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]`
-	start := func(t *testing.T) controls {
-		c := fightControls(t, hand)
-		c.combat().kept = false
-		c.settle(t)
-		return c
-	}
 	held := func(c controls) (ids []sim.CardID) {
 		for _, card := range c.view.Hand {
 			ids = append(ids, card.ID)
@@ -201,28 +194,47 @@ func TestRedrawingYourFirstHand(t *testing.T) {
 		return ids
 	}
 	t.Run("swapping", func(t *testing.T) {
-		c := start(t)
+		c := fightControls(t, hand)
+		c.button(t, "end", true) // it doesn't ask until you do
+		c.click(t, "redraw")
 		c.button(t, "end", false)
 		c.key(t, ebiten.KeyE)
 		c.key(t, ebiten.KeyA)
-		check.FatalIf(t, c.next != nil || c.view.Round != 1, "a shortcut did something before you chose your hand")
+		check.FatalIf(t, c.next != nil || c.view.Round != 1, "a shortcut did something while you were choosing")
 		c.click(t, cardZone(0))
 		c.key(t, ebiten.Key2)
 		c.key(t, ebiten.Key3)
 		c.click(t, cardZone(2)) // and changing your mind
-		c.click(t, "redraw")
+		c.click(t, "swap")
 		c.settle(t)
 		check.FatalIf(t, !slices.Equal(held(c), []sim.CardID{"debug_hit", "debug_block", "debug_block"}), "you have %v", held(c))
 		c.button(t, "end", true)
-		check.ErrorIf(t, c.ptr.named("redraw") != nil, "you can only do it once")
+		c.button(t, "redraw", false)
+		c.key(t, ebiten.KeyQ)
+		check.ErrorIf(t, c.combat().redrawing(), "you can only do it once")
 	})
-	t.Run("keeping", func(t *testing.T) {
-		c := start(t)
-		c.key(t, ebiten.KeyEnter)
+	for name, stop := range map[string]ebiten.Key{"not now": ebiten.KeyEnter, "escape": ebiten.KeyEscape, "the same key": ebiten.KeyQ} {
+		t.Run(name, func(t *testing.T) {
+			c := fightControls(t, hand)
+			c.key(t, ebiten.KeyQ)
+			check.FatalIf(t, !c.combat().redrawing(), "Q didn't start it")
+			c.key(t, stop)
+			c.settle(t)
+			check.ErrorIf(t, c.combat().redrawing() || !c.view.CanRedraw, "you should still have it for later")
+			c.button(t, "end", true)
+			c.key(t, ebiten.Key1)
+			check.ErrorIf(t, c.combat().held() == nil, "you should be able to pick up a card")
+		})
+	}
+	t.Run("later in the fight", func(t *testing.T) {
+		c := fightControls(t, hand)
+		c.key(t, ebiten.KeyE)
 		c.settle(t)
-		check.ErrorIf(t, c.view.Round != 1 || !c.view.CanRedraw, "keeping your hand isn't a move")
-		c.button(t, "end", true)
-		c.key(t, ebiten.Key1)
-		check.ErrorIf(t, c.combat().held() == nil, "you should be able to pick up a card")
+		check.FatalIf(t, c.view.Round != 2, "it's round %d", c.view.Round)
+		c.click(t, "redraw")
+		c.click(t, cardZone(0))
+		c.click(t, "swap")
+		c.settle(t)
+		c.button(t, "redraw", false)
 	})
 }

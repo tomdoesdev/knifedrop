@@ -62,9 +62,9 @@ Read the stair from the bottom up. The gold line is the way you’ve picked, and
 
 Use the left and right arrows to compare choices. **Tab** cycles through your hand and back to an empty selection. **Enter** picks a card. **Z** or **Backspace** undoes a pick. Once you’ve picked every row, **Enter** starts the journey.
 
-## Is this first hand any good?
+## Is this hand any good?
 
-Each fight starts by asking which cards you’d like to redraw. The enemies and their next moves stay in view, because they decide which cards you need. A card you mark sinks and gets a cross. **Keep this hand** becomes **Redraw 2** when you’ve marked 2. You can’t end your turn or play anything until you choose, so you can’t lose the redraw by accident.
+**Redraw** is next to your draw pile, or press **Q**. It works once each fight, and fades once you’ve used it. The enemies and their next moves stay in view while you choose, because they decide which cards you need. A card you mark sinks and gets a cross. **Not now** becomes **Redraw 2** when you’ve marked 2. You can’t end your turn or play anything while you choose. **Not now** and **Escape** both keep the redraw for later.
 
 ## How much damage will I take?
 

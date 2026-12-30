@@ -14,22 +14,29 @@ import (
 type combatScene struct {
 	*playfield
 	sprites []*sprite
-	kept    bool // you're happy with your first hand
 	combatInput
 	diceInput
 }
 
-// redrawing is while you choose which cards from your first hand to swap. You can't do anything else until you have.
-func (a *combatScene) redrawing() bool { return a.view.CanRedraw && !a.kept }
+// redrawing is while you choose which cards in your hand to swap. You can't do anything else until you have, or you've
+// changed your mind.
+func (a *combatScene) redrawing() bool { return a.swapping && a.view.CanRedraw }
 
-// redraw swaps the cards you've marked, or keeps your whole hand if there aren't any.
-func (a *combatScene) redraw() {
-	if a.busy() {
+// startRedraw is pressing the button by your draw pile. Pressing it again puts you back where you were.
+func (a *combatScene) startRedraw() {
+	if a.busy() || !a.view.CanRedraw {
 		return
 	}
+	was := a.redrawing()
+	a.letGo()
+	a.ptr.retire()
+	a.swapping = !was
+}
+
+// redraw swaps the cards you've marked. If there aren't any, you keep your hand, and can still redraw later.
+func (a *combatScene) redraw() {
 	if len(a.giving) == 0 {
-		a.kept = true
-		a.ptr.retire()
+		a.startRedraw()
 		return
 	}
 	a.do(sim.Command{Kind: sim.Redraw, Discard: a.giving})
@@ -48,6 +55,7 @@ type combatInput struct {
 	which    int    // the number of the die, if that's what it is
 	bent     []int  // the dice you've chosen for your ability
 	giving   []int  // cards in your hand you'd give up
+	swapping bool   // you're choosing which to redraw
 	way      *player.Way
 	findPage int
 	found    []int // so far, if you're finding some
@@ -62,7 +70,7 @@ func (a *combatScene) clearSelection() {
 	a.combatInput = combatInput{}
 }
 
-func (a *combatScene) selected() bool { return a.from != "" || len(a.giving) > 0 }
+func (a *combatScene) selected() bool { return a.from != "" || len(a.giving) > 0 || a.swapping }
 
 // held is the card you've picked up, or nothing. Something you've put in the line is aimed
 // like a card too.
@@ -230,7 +238,7 @@ func (a *combatScene) keys() {
 		return
 	}
 	a.shortcut([]shortcut{
-		{ebiten.KeyE, a.endTurn}, {ebiten.KeyA, a.ability}, {ebiten.KeyR, a.borrow}, {ebiten.KeyTab, a.nextDie}, {ebiten.KeyL, a.openLog}, {ebiten.KeyEnter, a.confirm},
+		{ebiten.KeyE, a.endTurn}, {ebiten.KeyA, a.ability}, {ebiten.KeyR, a.borrow}, {ebiten.KeyQ, a.startRedraw}, {ebiten.KeyTab, a.nextDie}, {ebiten.KeyL, a.openLog}, {ebiten.KeyEnter, a.confirm},
 		{ebiten.KeyArrowRight, func() { a.aimByKeys(1) }}, {ebiten.KeyArrowLeft, func() { a.aimByKeys(-1) }},
 	})
 }

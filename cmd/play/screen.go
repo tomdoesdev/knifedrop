@@ -199,7 +199,7 @@ func (s screen) held() {
 	v := s.v
 	s.say("\nHand:")
 	if v.CanRedraw {
-		s.say("  This is your first hand. Before you do anything else, you can swap cards you don't want: redraw, and then their names")
+		s.say("  Once this fight, you can swap cards you don't want: redraw, and then their names")
 	}
 	for _, c := range v.Chains {
 		s.say("  Chain: you've played %s. Play %s to earn %s", strings.Join(c.Done, ", "), strings.Join(c.Left, ", "), c.Earns)

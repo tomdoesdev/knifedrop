@@ -63,8 +63,8 @@ Fighting
   play war horn        wear equipment from your hand for this fight. It's free, and doesn't need a slot
   clear daze punch     clear a negative card, by discarding the cards you name
   ability [r2]         use your adventurer's ability, aiming if needed
-  redraw daze punch    before you do anything else in a fight, swap cards from your first hand
-                       for others. The ones you name go back into your draw pile
+  redraw daze punch    once each fight, swap cards in your hand for others.
+                       The ones you name go back into your draw pile
   end                  end your turn
 
 Looking

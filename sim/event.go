@@ -30,7 +30,7 @@ const (
 	PlayerAttacked                   // Amount got through, Blocked hit your guard, Incoming.Dodge is what you avoided
 	CardAdded                        // Name is a card an enemy put in your discard pile
 	Reshuffled                       // the discard pile became the draw pile
-	CardsRedrawn                     // Amount, from your first hand
+	CardsRedrawn                     // Amount, from your hand
 	ItemUsed                         // Name, Amount is how many uses are left, if it had several
 	NoiseMade                        // Amount of threat. If an effect did it, Text is which, and Name is who, or nobody for you
 	Healed                           // Amount

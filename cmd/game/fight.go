@@ -53,6 +53,7 @@ func (a *combatScene) stage(p pen) {
 func (a *combatScene) inFront(p pen) {
 	a.atBottom(p, a.yours)
 	a.atBottom(p, a.piles)
+	a.atBottom(p, a.redrawButton)
 	a.atBottom(p, a.chains)
 	a.hand(p)
 	a.looseDice(p)
@@ -61,7 +62,7 @@ func (a *combatScene) inFront(p pen) {
 	a.topBar(p)
 	a.atTop(p, a.waiting)
 	a.atBottom(p, a.waysToPlay)
-	a.atBottom(p, a.firstHand)
+	a.atBottom(p, a.swaps)
 	a.atBottom(p, a.bendingNow)
 	a.searching(p)
 }
