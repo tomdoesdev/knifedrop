@@ -13,6 +13,7 @@ import (
 // never seen, so it never enters a command, a public step or a forecast.
 type Assessment struct {
 	Score     int
+	Routes    []Route
 	Rejection string
 	Opening   [3]string
 	Selected  bool
@@ -55,6 +56,10 @@ func assess(p *core.Pack, ph core.Phase, piles [3][]string) Assessment {
 		}
 	}
 	row.Score = max(1, ph.Variety) * variety(p, piles, "", 3)
+	row.Routes = sampleRoutes(p, piles)
+	for _, route := range row.Routes {
+		row.Score += ph.Spacing * route.Spaced
+	}
 	if ph.Swaps > 0 {
 		row.Score += ph.Swaps * afterSwap(p, piles)
 	}

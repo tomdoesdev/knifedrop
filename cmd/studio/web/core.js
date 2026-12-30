@@ -73,6 +73,9 @@ function report(data) {
   const detail = (name,items) => make("details",{class:"core-group"},make("summary",{},name),make("pre",{},items.join("\n")));
   const output = $("output");
   output.replaceChildren(make("h3",{},"Candidate deals"),make("pre",{},lines.join("\n")));
+  const winner=data.Deals?.find(x=>x.Selected);
+  if (winner?.Routes) output.append(detail("Sample paths to the exit",winner.Routes.map(path =>
+    path.Policy + " · " + path.Picks.join(" → ") + " · spaced repeats " + path.Spaced)));
   if (!result) return;
   const state = ({reward:"Won",defeat:"Lost"})[result.Outcome] ?? "Unfinished";
   output.append(make("h3",{},state+" · "+result.Turns+" turns · "+result.HP+" HP"),

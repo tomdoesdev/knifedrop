@@ -121,9 +121,9 @@ type Chapter struct {
 }
 
 type Phase struct {
-	Cards, Opening []string
-	Limits         map[string]int
-	Variety, Swaps int
+	Cards, Opening          []string
+	Limits                  map[string]int
+	Variety, Swaps, Spacing int
 }
 
 // With selects a branch on one physical card without editing the definition.

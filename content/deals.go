@@ -12,7 +12,7 @@ func (p *Pack) mystery(v *checks, id string, r Room) {
 }
 
 func (p *Pack) rules(v *checks, id string, ph Phase, h Chapter) {
-	v.want(min(ph.Variety, ph.Swaps) >= 0 && max(ph.Variety, ph.Swaps) <= 100, id, "invalid preference weight")
+	v.want(min(ph.Variety, ph.Swaps, ph.Spacing) >= 0 && max(ph.Variety, ph.Swaps, ph.Spacing) <= 100, id, "invalid preference weight")
 	for kind, limit := range ph.Limits {
 		count := len(ph.Opening) - len(slices.DeleteFunc(slices.Clone(ph.Opening), func(k string) bool { return k == kind }))
 		v.want(count <= limit, id, "impossible opening limit for "+kind)
