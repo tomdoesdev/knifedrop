@@ -56,6 +56,7 @@ func (c Class) copy() Class {
 
 func (a Adventurer) copy() Adventurer {
 	a.Description, a.Signs, a.Active = slices.Clone(a.Description), copyRows(a.Signs), a.Active.copy()
+	a.OwnDice = slices.Clone(a.OwnDice)
 	return a
 }
 

@@ -244,6 +244,7 @@ func (f *Fight) emit(e Event) {
 	gave := e.Cause.Gave
 	e.Cause = f.causeNow()
 	e.Cause.Gave = gave
+	e.Dice = cloneRolled(e.Dice)
 	f.events = append(f.events, e)
 }
 

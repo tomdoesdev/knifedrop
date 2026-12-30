@@ -439,6 +439,8 @@ func after(then sim.Aftermath) string {
 	switch {
 	case then.Uncertain:
 		text = ", and the turn depends on what you draw"
+	case then.Turn != nil && then.Turn.Uncertain:
+		text = ", and the turn depends on what you roll next"
 	case then.Dies:
 		text = ", and you'd die"
 	case then.Loses > 0:

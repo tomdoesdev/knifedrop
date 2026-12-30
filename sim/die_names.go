@@ -122,7 +122,8 @@ func (f *Fight) nameDie(d Die, used []int) DieRef {
 	short := DieRef{Shows: d.Shows}
 	full := DieRef{Shows: d.Shows, With: project(d.Working(), func(id EnchantmentID) string { return string(id) })}
 	for _, r := range []DieRef{short, full} {
-		if found, _ := f.findDie(r, used); found.like(d) {
+		// One that only looks the same could be a different die next turn.
+		if found, _ := f.findDie(r, used); found.Num == d.Num {
 			return r
 		}
 	}

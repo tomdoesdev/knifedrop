@@ -23,7 +23,7 @@ type View struct {
 	MaxHealth  int         `json:"maxHealth"`
 	Loses      int         `json:"loses"`             // health, if you ended your turn now
 	Dies       bool        `json:"dies"`              // if you ended your turn now
-	Unknown    bool        `json:"unknown,omitempty"` // a rule is broken, so nobody can say what ending your turn would do
+	Unknown    bool        `json:"unknown,omitempty"` // nobody can say what ending your turn would do, because it depends on your next roll, or a rule is broken
 	Dodges     sim.Dodging `json:"dodges"`            // if you ended your turn now. All 0 if you wouldn't dodge anything
 	Footing    sim.Footing `json:"footing"`
 	Block      int         `json:"block"`     // all of it
@@ -392,7 +392,7 @@ func (v *View) showFight(f *sim.Fight, g *Guard, lazy bool) {
 	v.Strains, v.Locked, v.KeptBlock = f.Strains(), f.Locked, f.KeptBlock
 	g.Try(func() { v.Locks, v.CostsATurn, v.Footing = f.Locks(), f.CostsATurn(), f.Footing() })
 	turn := sim.TurnPreview{Coming: []int{}, NextBar: f.Exertion}
-	v.Unknown = g.Try(func() { turn = f.PreviewTurn() })
+	v.Unknown = g.Try(func() { turn = f.PreviewTurn() }) || turn.Uncertain
 	v.Block, v.Exertion, v.NextBar, v.Winded = f.Guard(), f.Exertion, turn.NextBar, f.Winded
 	v.Loses, v.Dies, v.Dodges, v.Coming = turn.Loses, turn.Dies, turn.Dodges, turn.Coming
 	v.Log = logOf(f.Log())
@@ -402,10 +402,7 @@ func (v *View) showFight(f *sim.Fight, g *Guard, lazy bool) {
 			v.Waiting = append(v.Waiting, e.Name())
 			continue
 		}
-		seen := Enemy{
-			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(), Num: e.Subject(),
-			Plan: "Nobody can tell what it will do", Signs: []sim.Signs{}, Notes: []sim.Note{}, About: []string{}, Auras: []Aura{},
-		}
+		seen := stranger(e)
 		g.Try(func() { seen = d.enemyOf(f, e) })
 		v.Enemies = append(v.Enemies, seen)
 	}
@@ -454,6 +451,18 @@ func shelterOf(p sim.Part) Shelter { return Shelter{Percent: p.N, From: p.What} 
 func (d display) viewChain(c sim.ChainOn) Chain {
 	name := func(id sim.CardID) string { return id.Kind(d.Catalog).Name }
 	return Chain{Done: list(c.Cards[:c.Done], name), Left: list(c.Cards[c.Done:], name), Earns: name(c.Earns)}
+}
+
+// Began is who you met at the start of this fight, without what they plan. Some might have died before your first turn.
+func Began(r *sim.Run) []Enemy {
+	return list(r.Fight.Began(), stranger)
+}
+
+func stranger(e sim.Enemy) Enemy {
+	return Enemy{
+		At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(), Num: e.Subject(),
+		Plan: "Nobody can tell what it will do", Signs: []sim.Signs{}, Notes: []sim.Note{}, About: []string{}, Auras: []Aura{},
+	}
 }
 
 func fromTheFront(f *sim.Fight) []sim.Enemy {

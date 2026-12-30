@@ -58,6 +58,13 @@ func (d Die) like(o Die) bool {
 	return d.Kind == o.Kind && d.up == o.up && d.numbers == o.numbers && slices.Equal(d.On, o.On)
 }
 
+func (d Die) clone() Die {
+	d.On = slices.Clone(d.On)
+	return d
+}
+
+func cloneRolled(dice []Die) []Die { return project(dice, Die.clone) }
+
 // face is what a card gets to know about it.
 func (d Die) Face() Face { return Face{d.Shows, d.Working()} }
 
@@ -89,6 +96,7 @@ type tray struct {
 	passing  []fleetingEnchantment // enchantments that end, from the oldest
 	unrolled bool                  // you have no dice yet this turn
 	awaiting []Deed                // effects that enchant whatever you roll next
+	supposed int                   // the side that every die comes up on, for a preview, or 0
 	luck     *rand.Rand            // apart from the cards, so rolling never changes what you draw
 }
 
@@ -104,6 +112,15 @@ func (t tray) fork(seed uint64) tray {
 	t.Dice, t.Kept, t.luck = slices.Clone(t.Dice), slices.Clone(t.Kept), rand.New(rand.NewPCG(seed, diceStream))
 	t.onCards = maps.Clone(t.onCards)
 	return t
+}
+
+// detach is for a copy that anyone could keep or change. Enchanting a die replaces what's on it, so a prediction can
+// share that instead.
+func (t *tray) detach() {
+	t.Dice, t.Kept = cloneRolled(t.Dice), cloneRolled(t.Kept)
+	for card, dice := range t.onCards {
+		t.onCards[card] = cloneRolled(dice)
+	}
 }
 
 var (
@@ -265,7 +282,9 @@ func (f *Fight) roll(dice []upcomingDie) []Die {
 	for _, own := range dice {
 		d := own.die(f.Catalog)
 		d.own = own.own
-		d.turn(1 + f.luck.IntN(dieSides))
+		if d.turn(1 + f.luck.IntN(dieSides)); f.supposed > 0 {
+			d.turn(f.supposed)
+		}
 		rolled = append(rolled, f.addDie(d))
 	}
 	f.emit(Event{Kind: DiceRolled, Dice: rolled, Text: f.diceSay(rolled), Amount: len(rolled)})

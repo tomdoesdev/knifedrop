@@ -341,8 +341,9 @@ func screams(f *Fight, who Subject, m moment, _ Deed, n int) {
 	if m.card {
 		f.makeNoise(n)
 	} else {
-		f.Threat += n
-		f.tell(who, Event{Kind: NoiseMade, Text: f.cause, Amount: n})
+		if n = f.raiseThreat(n); n > 0 {
+			f.tell(who, Event{Kind: NoiseMade, Text: f.cause, Amount: n})
+		}
 	}
 }
 

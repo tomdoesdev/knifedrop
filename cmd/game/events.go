@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"slices"
 
 	"knifedrop/look"
@@ -130,10 +131,24 @@ func (a *app) beforeFight(events []sim.Event) []sim.Event {
 // dice on its own beat.
 func (a *app) playOpening(final player.View) {
 	a.next = &final
-	a.view = rewound(final, a.opening)
+	a.view = rewound(withTheDead(final, a.session.Began()), a.opening)
+	a.setTheStage()
 	a.loseDice()
 	a.timeline = a.planEvents(a.opening)
 	a.opening = nil
+}
+
+// withTheDead is a frame with anyone who began the fight and isn't in it any more. They need somewhere to stand while
+// they're being hurt.
+func withTheDead(v player.View, began []player.Enemy) player.View {
+	v.Enemies = slices.Clone(v.Enemies)
+	for _, e := range began {
+		if enemyIn(v, e.Num) == nil && !e.At.Waiting() {
+			v.Enemies = append(v.Enemies, e)
+		}
+	}
+	slices.SortStableFunc(v.Enemies, func(a, b player.Enemy) int { return cmp.Compare(a.At, b.At) })
+	return v
 }
 
 // rewound is a frame with its numbers as they were before some events. It

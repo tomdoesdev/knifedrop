@@ -1,0 +1,3 @@
+{"note":"If your next roll will hurt you whichever side comes up, you're told before you end your turn."}
+{"setup":{"seed":1,"health":4,"adventurer":"debug_roller","your_dice":["debug_same_die:debug_thorny","debug_same_die"],"dice":[4,4],"hand":[],"enemies":[{"id":"debug_tough_ogre","at":"r1"}]},"expect":{"health":2,"loses":2,"dies":true}}
+{"end":true,"expect":{"health":0,"outcome":"lost"}}

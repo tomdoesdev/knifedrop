@@ -6,7 +6,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
+	"maps"
+	"slices"
 	"strings"
 
 	lua "github.com/yuin/gopher-lua"
@@ -51,7 +54,11 @@ func Strictly(b []byte, into any) error {
 }
 
 func written(table *lua.LTable, means func([]byte) error) error {
-	b, err := json.Marshal(plainly(table))
+	v, err := fromTable(table)
+	if err != nil {
+		return err
+	}
+	b, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
@@ -67,33 +74,43 @@ func plain(err error) error {
 }
 
 // plainly is something from Lua as Go would have it.
-func plainly(v lua.LValue) any {
+func plainly(v lua.LValue) (any, error) {
 	switch v := v.(type) {
 	case *lua.LTable:
 		return fromTable(v)
 	case lua.LNumber:
-		return float64(v)
+		return float64(v), nil
 	case lua.LString:
-		return string(v)
+		return string(v), nil
 	case lua.LBool:
-		return bool(v)
+		return bool(v), nil
 	}
-	return nil
+	return nil, nil
 }
 
 // fromTable gives nothing for an empty one, because Lua can't say if it's a list.
-func fromTable(t *lua.LTable) any {
-	if t.Len() > 0 {
-		var list []any
-		for i := range t.Len() {
-			list = append(list, plainly(t.RawGetInt(i+1)))
-		}
-		return list
-	}
+func fromTable(t *lua.LTable) (any, error) {
+	var list []any
 	named := map[string]any{}
-	t.ForEach(func(k, v lua.LValue) { named[k.String()] = plainly(v) })
-	if len(named) == 0 {
-		return nil
+	var wrong error
+	t.ForEach(func(k, v lua.LValue) {
+		each, err := plainly(v)
+		wrong = errors.Join(wrong, err)
+		if n, ok := k.(lua.LNumber); ok && int(n) == len(list)+1 {
+			list = append(list, each)
+		} else {
+			named[k.String()] = each
+		}
+	})
+	switch {
+	case wrong != nil:
+		return nil, wrong
+	case len(list) > 0 && len(named) > 0:
+		return nil, fmt.Errorf("a list can't have a name in it too, such as %q", slices.Min(slices.Collect(maps.Keys(named))))
+	case len(list) > 0:
+		return list, nil
+	case len(named) > 0:
+		return named, nil
 	}
-	return named
+	return nil, nil
 }

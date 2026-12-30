@@ -98,6 +98,7 @@ type fightState struct {
 	serial uint32 // last action ID issued in this fight
 	rng    *rand.Rand
 	cast   []EnemyID // everyone who's ever been in it, by their number
+	began  []Enemy   // who you met, before anything happened to them
 }
 
 // resolver is scratch space for one command including its automatic enemy
@@ -244,12 +245,16 @@ func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras,
 	for _, e := range enemies {
 		f.addEnemy(e)
 	}
+	f.began = slices.Clone(f.Enemies)
 	f.bringAuras()
 	f.carryOn(you.Carried)
 	you.carryover = carryover{} // the fight now owns independent copies
 	f.startTurn(&opening)
 	return f, f.takeEvents()
 }
+
+// Began is who you met, before anything happened to them. The opening can hurt someone, or kill them.
+func (f *Fight) Began() []Enemy { return slices.Clone(f.began) }
 
 // carryVictory builds the next encounter's starting conditions exactly
 // once at settlement, regardless of whether the fight belongs to a run.
@@ -443,9 +448,11 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 		f.recoverExertion(f.breath)
 	}
 	f.enemiesChoose()
-	if !f.forecasting {
-		f.rollAndDraw()
+	if f.forecasting {
+		f.foreseeRoll()
+		return
 	}
+	f.rollAndDraw()
 }
 
 func (f *Fight) rollAndDraw() {

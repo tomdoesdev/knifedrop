@@ -175,9 +175,12 @@ func (a *combatScene) totals(p pen) {
 	}
 }
 
-// unsure is whether this turn depends on a hidden draw, or on a rule that's broken.
+// unsure is whether this turn depends on a hidden draw or roll, or on a rule that's broken.
 func (a *combatScene) unsure(then sim.Aftermath) bool {
-	return then.Uncertain || then.Turn == nil && a.view.Unknown
+	if then.Turn == nil {
+		return then.Uncertain || a.view.Unknown
+	}
+	return then.Uncertain || then.Turn.Uncertain
 }
 
 // A resolved turn can end the fight, leaving no later attacks to show.
@@ -253,7 +256,7 @@ func (a *combatScene) aftermath() sim.Aftermath {
 // wouldLose is the health you'd lose, if you did that and then ended your turn. It can end it by itself.
 func (a *combatScene) wouldLose() (lose int, dies bool) {
 	then := a.aftermath()
-	if then.Uncertain {
+	if a.unsure(then) {
 		return 0, false
 	}
 	if then.Turn != nil {

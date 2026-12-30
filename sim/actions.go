@@ -408,9 +408,7 @@ func (f *Fight) getUp() {
 }
 
 func (f *Fight) makeNoise(n int) {
-	if n == 0 {
-		return
+	if n = f.raiseThreat(n); n > 0 {
+		f.emit(Event{Kind: NoiseMade, Amount: n})
 	}
-	f.Threat += n
-	f.emit(Event{Kind: NoiseMade, Amount: n})
 }

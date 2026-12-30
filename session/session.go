@@ -246,6 +246,9 @@ func (s *Session) Catalog() *sim.Catalog { return s.Run.Catalog }
 // Scouting must never record a move or advance the save.
 func (s *Session) View() player.View { return s.show(s.guard.Look) }
 
+// Began is who you met at the start of this fight, even if they've died since.
+func (s *Session) Began() []player.Enemy { return player.Began(s.Run) }
+
 // Frame leaves detailed aiming previews to the card under the pointer.
 func (s *Session) Frame() player.View { return s.show(s.guard.Frame) }
 

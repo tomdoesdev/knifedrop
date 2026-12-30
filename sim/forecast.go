@@ -8,6 +8,7 @@ import (
 // Copy is an exact copy, except for what future shuffles will do.
 func (f *Fight) Copy(seed uint64) *Fight {
 	g := f.fork(f.Person.clone(), seed)
+	g.detach()
 	g.Draw, g.Discard = slices.Clone(f.Draw), slices.Clone(f.Discard)
 	return g
 }
@@ -16,6 +17,7 @@ func (f *Fight) Copy(seed uint64) *Fight {
 // after play has advanced. Never retain a draw order or live random stream.
 func (f *Fight) Visible() *Fight {
 	g := f.fork(f.Person.clone(), 0)
+	g.detach()
 	g.Draw, g.Discard = publicPile(f.Draw), publicPile(f.Discard)
 	return g
 }
@@ -135,6 +137,8 @@ type TurnPreview struct {
 	Dodges Dodging `json:"dodges"`
 	Coming []int   `json:"coming"` // how hard they'd hit on each turn, from this one
 
+	Uncertain bool `json:"uncertain,omitempty"` // it depends on what you'd roll next, so more could happen than this
+
 	NextBar int  `json:"-"` // projected exertion even if the fight ends
 	next    *Bar // your exertion once it's your turn again, unless the fight's over
 }
@@ -170,6 +174,7 @@ func (f *Fight) previewTurn(health int) TurnPreview {
 	if f.Outcome == Ongoing {
 		g, events := f.stop(0)
 		t.Loses, t.Dies, t.Dodges = max(0, health-g.Health), g.Outcome == Lost, dodgedIn(events)
+		t.Uncertain = g.uncertain
 		t.next = g.barNow()
 		if t.Dies {
 			// Show the full amount to block, even past the lethal blow.

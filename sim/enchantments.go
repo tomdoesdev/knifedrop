@@ -256,9 +256,63 @@ func (w When) onDice(whileUsed bool) bool {
 	return whileUsed && w != beforeCost || slices.Contains(dieMoments, w)
 }
 
-// rolled is for dice you've just rolled. A preview made up what they show, so it can't say what would come of that.
+// foreseeRoll is what you can know about your next roll. A die can do the same whichever side comes up, such as hurt you.
+// If it would matter which one does, nobody can say how the turn goes from there.
+func (f *Fight) foreseeRoll() {
+	if !f.rollMatters() {
+		return
+	}
+	var first *Fight
+	for side := 1; side <= dieSides; side++ {
+		g := f.prediction()
+		g.enter(StartingTurn)
+		g.rollAll(side)
+		if first == nil {
+			first = g
+		} else if !first.wentLike(g) {
+			f.uncertain = true
+			return
+		}
+	}
+	f.rollAll(1)
+}
+
+// rollAll rolls the same side of every die, to see what comes of it.
+func (f *Fight) rollAll(side int) {
+	f.supposed = side
+	f.rollDice()
+	f.supposed = 0
+	f.settle()
+}
+
+// rollMatters is whether anything could happen because of what you roll next, whichever sides come up.
+func (f *Fight) rollMatters() bool {
+	if !f.RollsDice() {
+		return false
+	}
+	listeners := f.Catalog.listeners[onDieRolled]
+	if len(listeners) == 0 {
+		return false
+	}
+	reacts := func(id AuraID) bool { return len(listeners[id]) > 0 }
+	if len(f.awaiting) > 0 || slices.ContainsFunc(f.activeAuras(You), reacts) {
+		return true
+	}
+	return slices.ContainsFunc(f.upcoming(f.yours(), diceBetween(f.coming+f.later), f.Dice), func(d upcomingDie) bool {
+		return slices.ContainsFunc(d.die(f.Catalog).On, func(e Enchanted) bool { return reacts(AuraID(e.ID)) })
+	})
+}
+
+// wentLike is whether two copies of a fight have come to the same thing, for everyone in it.
+func (f *Fight) wentLike(g *Fight) bool {
+	return f.Outcome == g.Outcome && f.vitals() == g.vitals() && f.Threat == g.Threat &&
+		slices.EqualFunc(f.Enemies, g.Enemies, func(a, b Enemy) bool { return a.num == b.num && a.Health == b.Health && a.At == b.At })
+}
+
+// rolled is for dice you've just rolled. A preview made up what they show, so it can't say what would come of that,
+// unless it's supposing that they show something.
 func (f *Fight) rolled(dice []Die) {
-	if !f.forecasting {
+	if !f.forecasting || f.supposed > 0 {
 		f.diceDo(onDieRolled, dice)
 		return
 	}

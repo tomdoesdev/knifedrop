@@ -1,0 +1,5 @@
+{"note":"Noise in a fight can't take threat past 100, and it's settled at once, even if it happens as the fight starts."}
+{"run":{"seed":1,"adventurer":"debug_roller","health":50,"threat":97,"your_dice":["plain_die:debug_noisy","plain_die:debug_noisy","plain_die:debug_noisy","plain_die:debug_noisy"],"deck":["debug_high"],"delve":{"id":"debug_dungeon","row":["skeletons[debug_skeleton]"],"deck":["chest"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
+{"commit":true,"expect":{"threat":100,"run":{"delve":{"threat_level":4}}}}
+{"end":true,"expect":{"threat":100}}

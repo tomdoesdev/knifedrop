@@ -55,7 +55,7 @@ func LoadContentWith(folder string) (*sim.Catalog, error) {
 	if _, err := os.Stat(folder); err != nil {
 		return nil, err
 	}
-	return load(os.DirFS(folder))
+	return compiled(func(files fs.FS) (*sim.Catalog, error) { return sim.CompilePrototype(files, os.DirFS(folder)) })
 }
 
 // LookWith is every picture and movement, and any more in that folder's "look".
@@ -132,11 +132,15 @@ func needsDebug(name string) (bool, error) {
 }
 
 func load(debug ...fs.FS) (*sim.Catalog, error) {
+	return compiled(func(files fs.FS) (*sim.Catalog, error) { return sim.Compile(files, debug...) })
+}
+
+func compiled(compile func(fs.FS) (*sim.Catalog, error)) (*sim.Catalog, error) {
 	files, err := Assets("content")
 	if err != nil {
 		return nil, err
 	}
-	cat, err := sim.Compile(files, debug...)
+	cat, err := compile(files)
 	if err != nil {
 		return nil, fmt.Errorf("%s/content: %w", assets, err)
 	}

@@ -46,19 +46,28 @@ func TestPreviewsHideEnchantedRolls(t *testing.T) {
 	check.ErrorIf(t, a.Block != block, "a preview changed the fight")
 }
 
-// You can name every die you could choose, however alike they are, and find the same one again.
+// You can name every die you have, however alike they are, and find that exact one again. Another like it could be a
+// different die next turn. You're only offered one of any that are alike, but you can click on either.
 func TestDiceNamesFindTheSameDice(t *testing.T) {
-	dice := enchanted(t, "plain_die", "plain_die:debug_jagged", "plain_die:debug_jagged:debug_jagged", "debug_spirit_die", "plain_die:debug_spirit", "plain_die:debug_weighted@1", "debug_same_die:debug_wolf@1")
+	dice := enchanted(t, "plain_die", "plain_die", "plain_die:debug_jagged", "plain_die:debug_jagged:debug_jagged", "debug_spirit_die", "plain_die:debug_spirit", "plain_die:debug_weighted@1", "debug_same_die:debug_wolf@1")
 	for seed := range uint64(40) {
 		f := withDice(t, seed, "debug_matcher", dice, "debug_odd_even", "debug_charged")
 		for _, c := range f.Legal() {
-			nums, err := f.FindDice(f.NameDice(c.Dice))
-			check.NoError(t, err)
-			want, _ := f.chosenDice(c.Dice)
-			got, _ := f.chosenDice(nums)
-			check.ErrorIf(t, !slices.EqualFunc(want, got, Die.like), "seed %d: %v found %v, not %v", seed, f.NameDice(c.Dice), got, want)
+			checkNamed(t, f, c.Dice)
+		}
+		for i := range f.Dice {
+			nums := project(f.Dice, func(d Die) int { return d.Num })
+			checkNamed(t, f, []int{nums[i], nums[(i+1)%len(nums)]})
+			checkNamed(t, f, []int{nums[(i+1)%len(nums)], nums[i]})
 		}
 	}
+}
+
+func checkNamed(t *testing.T, f *Fight, nums []int) {
+	t.Helper()
+	found, err := f.FindDice(f.NameDice(nums))
+	check.NoError(t, err)
+	check.ErrorIf(t, !slices.Equal(found, nums), "%v found %v, not %v", f.NameDice(nums), found, nums)
 }
 
 // You're offered each different die once, and dice that only look the same are different.
@@ -190,4 +199,49 @@ func TestRollTheseToASide(t *testing.T) {
 	events, err := f.RollThese(enchanted(t, "plain_die:debug_lively"), []int{1})
 	check.NoError(t, err)
 	check.ErrorIf(t, !slices.ContainsFunc(events, func(e Event) bool { return e.Kind == BlockGained }), "rolling it did nothing: %v", events)
+}
+
+// You're told what your next roll will do, but only if it's the same whichever sides come up.
+func TestPreviewsOfRolling(t *testing.T) {
+	cat := withContent(t, `enchantment { id = "debug_prickly", name = "Prickly", text = "lose 3 health", goes_on = "side", on_die_rolled = { hurt(3) } }`)
+	for name, each := range map[string]struct {
+		die    string
+		loses  int
+		unsure bool
+	}{
+		"nothing happens":  {"plain_die:debug_jagged", 0, false},
+		"every side hurts": {"plain_die:debug_thorny", 2, false},
+		"one side hurts":   {"plain_die:debug_prickly@2", 0, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			own, err := ReadOwnDie(each.die)
+			check.NoError(t, err)
+			f, _ := cat.NewFight(3, Setup{Adventurer: "debug_roller", Class: "debug_keeper", Health: 50, MaxHealth: 50, Deck: []CardID{"debug_high"}, Dice: []OwnDie{own, {Kind: PlainDie}}}, []Enemy{cat.NewEnemy("debug_tough_ogre", 1)})
+			turn, health := f.PreviewTurn(), f.Health
+			check.ErrorIf(t, turn.Loses != each.loses || turn.Uncertain != each.unsure, "you're told %+v", turn)
+			_, err = f.Apply(Command{Kind: EndTurn})
+			check.NoError(t, err)
+			check.ErrorIf(t, !each.unsure && health-f.Health != each.loses, "you lost %d, want %d", health-f.Health, each.loses)
+		})
+	}
+}
+
+// Anyone can keep or change what they're given without changing the fight it came from.
+func TestDiceYouAreGivenAreCopies(t *testing.T) {
+	for from, dice := range map[string]func(*Fight) []Die{
+		"a copy":           func(f *Fight) []Die { return f.Copy(1).Dice },
+		"what you can see": func(f *Fight) []Die { return f.Visible().Dice },
+		"an ability":       func(f *Fight) []Die { return []Die{f.Bends()[0].Before} },
+		"an event": func(f *Fight) []Die {
+			f.emit(Event{Kind: DiceRolled, Dice: f.Dice})
+			return f.takeEvents()[0].Dice
+		},
+	} {
+		f := withDice(t, 1, "debug_flipper", enchanted(t, "plain_die:debug_jagged"), "debug_high")
+		dice(f)[0].On[0].ID = "debug_padded"
+		check.ErrorIf(t, f.Dice[0].On[0].ID != "debug_jagged", "changing %s changed the fight", from)
+	}
+	cat, who := testCatalog(), AdventurerID("debug_roller")
+	who.Kind(cat).OwnDice[0] = "debug_low_die"
+	check.ErrorIf(t, who.Kind(cat).OwnDice[0] != PlainDie, "changing someone's details changed the catalog")
 }

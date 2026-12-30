@@ -210,11 +210,12 @@ func (d *Delve) purchaseThreat(i int) int {
 	if i < 0 || i >= len(d.Visit.Wares) {
 		return 0
 	}
-	top := d.StackTop(d.Stacks.Active)
-	if d.Stacks.Paid[top.Num] {
-		return 0
+	o := d.Visit.Kind(d.Catalog, i)
+	if d.Stacks.Paid[d.StackTop(d.Stacks.Active).Num] {
+		again, _ := authoredThreat(o, d.Level) // it's part of what you're buying, so you get it each time
+		return again
 	}
-	return d.offerThreat(d.Visit.Kind(d.Catalog, i))
+	return d.offerThreat(o)
 }
 
 func (v *delver) enterRoom(stack int) {

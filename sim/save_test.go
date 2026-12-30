@@ -4,11 +4,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"math/rand/v2"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"knifedrop/internal/check"
 )
@@ -288,4 +291,20 @@ func TestCommandsRejectStrayFields(t *testing.T) {
 		check.FatalIf(t, err != errArguments, "malformed command %+v returned %v", c, err)
 	}
 	check.FatalIf(t, before != stateOf(r) || len(mustSave(t, r).Actions) != 0, "invalid command changed play")
+}
+
+// A prototype is something you play for a while, so a fight can't carry on once its rules are different. A draft in the
+// builder can, because it's only being tried out.
+func TestPrototypeRulesCountTowardsTheVersion(t *testing.T) {
+	version := func(compile func(fs.FS, fs.FS) (*Catalog, error), block int) string {
+		text := fmt.Sprintf(`enchantment { id = "debug_local", name = "Local", text = "Block", on_die_rolled = { block(%d) } }`, block)
+		cat, err := compile(os.DirFS("../assets/content"), fstest.MapFS{"local.lua": {Data: []byte(text)}})
+		check.NoError(t, err)
+		return cat.Version()
+	}
+	draft := func(files, extra fs.FS) (*Catalog, error) { return Compile(files, extra) }
+	first, again := version(CompilePrototype, 1), version(CompilePrototype, 1)
+	check.ErrorIf(t, first != again, "the same prototype has two versions")
+	check.ErrorIf(t, first == version(CompilePrototype, 2), "a prototype changed, and its version didn't")
+	check.ErrorIf(t, version(draft, 1) != version(draft, 2), "a draft changed the game's version")
 }

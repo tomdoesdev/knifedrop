@@ -1,6 +1,8 @@
 package headless
 
 import (
+	"bytes"
+	"encoding/json"
 	"reflect"
 	"testing"
 	"testing/fstest"
@@ -68,4 +70,37 @@ func TestOpeningKillBeforeSetupAdjustments(t *testing.T) {
 	f, e := StartFight(cat, Setup{Bringing: Bringing{Classes: Classes{Class: "debug_blast"}},
 		Enemies: []EnemySetup{{ID: "debug_skeleton", At: 0, Auras: Auras{"debug_aim_mark": {Stacks: 1}}}}})
 	check.FatalIf(t, e != nil || f.Outcome != sim.Won, "opening did not settle: %v", e)
+}
+
+// You can use either of two dice that look the same. A recording has to use that one again, because they're different
+// dice next turn.
+func TestRecordingKeepsTheDieYouUsed(t *testing.T) {
+	cat, tried := testCatalog(t), 0
+	for seed := range uint64(60) {
+		setup := RunSetup{Seed: seed, Bringing: Bringing{Adventurer: "debug_roller", Classes: Classes{Class: "debug_keeper"}, Health: 50, YourDice: []string{"plain_die:debug_jagged", "plain_die:debug_jagged", "plain_die"}},
+			Delve: DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_pack"}}}
+		r, _, err := StartRun(cat, setup)
+		check.NoError(t, err)
+		var file bytes.Buffer
+		out := json.NewEncoder(&file)
+		check.NoError(t, out.Encode(Line{Run: &setup}))
+		do := func(c sim.Command) {
+			check.NoError(t, out.Encode(Record(r, c)))
+			_, err := r.Apply(c)
+			check.NoError(t, err)
+		}
+		do(sim.Command{Kind: sim.SelectSlot, Place: 1})
+		do(sim.Command{Kind: sim.CommitLine})
+		dice := r.Fight.Dice
+		if dice[0].Shows != dice[1].Shows {
+			continue
+		}
+		tried++
+		do(sim.Command{Kind: sim.UseAbility, Dice: []int{dice[1].Num}})
+		do(sim.Command{Kind: sim.EndTurn})
+		p, err := Play(cat, "recording", bytes.NewReader(file.Bytes()))
+		check.NoError(t, err)
+		check.ErrorIf(t, !reflect.DeepEqual(r.Fight.Dice, p.Run.Fight.Dice), "seed %d: played back with %v, not %v", seed, p.Run.Fight.Dice, r.Fight.Dice)
+	}
+	check.ErrorIf(t, tried == 0, "no two dice ever looked the same")
 }

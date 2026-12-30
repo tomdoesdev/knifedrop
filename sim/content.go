@@ -58,6 +58,20 @@ func (lib *Catalog) Version() string { return lib.version }
 // Debug files participate in validation but never change the shipped version.
 func Compile(files fs.FS, debug ...fs.FS) (*Catalog, error) {
 	lib, err := loadLibrary(files, debug...)
+	return lib.checked(err)
+}
+
+// CompilePrototype adds something you can play for a while and come back to. Its rules count towards the version, so a
+// fight can't carry on under different ones.
+func CompilePrototype(files, prototype fs.FS) (*Catalog, error) {
+	lib, err := loadLibrary(files, prototype)
+	if err == nil {
+		lib.version += "+" + lib.overlay
+	}
+	return lib.checked(err)
+}
+
+func (lib *Catalog) checked(err error) (*Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
@@ -148,6 +162,7 @@ func lookup[ID ~string, Kind any](kinds map[ID]Kind, id ID, what string) Kind {
 type Catalog struct {
 	content
 	version string
+	overlay string // the version of everything that was added to the game's files
 	files   []*lua.FunctionProto
 	shipped int // how many of the files are the game's. The rest are for testing
 	spare   spares
@@ -216,9 +231,11 @@ func loadLibrary(files fs.FS, debug ...fs.FS) (*Catalog, error) {
 	}
 	lib.shipped, lib.version = len(lib.files), version
 	for _, more := range debug {
-		if _, err := lib.compile(more); err != nil {
+		version, err := lib.compile(more)
+		if err != nil {
 			return nil, err
 		}
+		lib.overlay += version
 	}
 	in, err := lib.interpreter()
 	if err != nil {

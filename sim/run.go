@@ -190,10 +190,9 @@ func (r *Run) meet(c Clash) {
 	r.Fight = f
 	r.events = append(r.events, events...)
 	// The command that starts an encounter is a board action. No combat
-	// command will come along to resolve a lethal opening for us.
-	if f.Outcome != Ongoing {
-		r.catchUp()
-	}
+	// command will come along to settle what the opening did: it can end
+	// the fight, or raise threat.
+	r.catchUp()
 }
 
 // catchUp sees whether what happened in the fight changes anything for the run.

@@ -220,6 +220,6 @@ func (f *Fight) Bends() []Bend {
 		if !now {
 			after, _ = find(g.Kept, same)
 		}
-		return Bend{Command: c, Before: before, After: after, Names: f.NameDice(c.Dice), Into: after.says(f.Catalog), Loses: f.Health - g.Health, Keeps: !now}, true
+		return Bend{Command: c, Before: before.clone(), After: after.clone(), Names: f.NameDice(c.Dice), Into: after.says(f.Catalog), Loses: f.Health - g.Health, Keeps: !now}, true
 	})
 }

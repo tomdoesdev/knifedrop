@@ -142,6 +142,40 @@ func TestOpeningNumbers(t *testing.T) {
 	}
 }
 
+// Someone can die before your first turn. They're there until then, and you see them fall.
+func TestOpeningKeepsWhoeverDies(t *testing.T) {
+	for name, skip := range map[string]bool{"watched": false, "skipped": true} {
+		t.Run(name, func(t *testing.T) {
+			spiky := slices.Repeat([]string{"debug_same_die:debug_spiky"}, 6) // enough for a debug_rat, and not for a giant one
+			c := newBoard(t, headless.Bringing{Adventurer: "debug_roller", Health: 40, YourDice: spiky}, oneFight("rats[debug_giant_rat+debug_rat]"))
+			c.do(sim.Command{Kind: sim.SelectSlot, Place: 1})
+			c.finish(t)
+			check.FatalIf(t, !c.do(sim.Command{Kind: sim.CommitLine}), "no fight: %s", c.trouble)
+			health, fell := c.watchDeath(t, 2, skip)
+			check.ErrorIf(t, !slices.Equal(health, []int{6, 5, 4, 3, 2, 1, 0}) || !fell, "its health was %v, and it fell: %v", health, fell)
+			c.checkStage(t)
+			c.checkView(t)
+		})
+	}
+}
+
+// watchDeath plays a fight's first turn, and lists each health someone's shown with. It can skip the rest once they fall.
+func (c controls) watchDeath(t *testing.T, who sim.Subject, skip bool) (health []int, fell bool) {
+	t.Helper()
+	health = c.watchOpening(func(v player.View) int {
+		foe := enemyIn(v, who)
+		if foe == nil {
+			return 0
+		}
+		check.FatalIf(t, c.people[who] == nil, "it's in the fight, but nobody's standing there")
+		if fell = fell || c.people[who].died > 0; fell && skip {
+			c.hurry()
+		}
+		return foe.Health
+	})
+	return health, fell
+}
+
 // watchOpening plays a fight's first turn, and lists each value the screen showed.
 func (c controls) watchOpening(shown func(player.View) int) []int {
 	c.dt = 1000.0 / 60

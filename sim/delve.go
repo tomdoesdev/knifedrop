@@ -156,12 +156,16 @@ func (d *Delve) Holding() int {
 	return sumOf(d.Hand, d.Catalog.HoldCost)
 }
 
-// addThreat is the only thing that changes your threat, and it only ever goes up.
+// raiseThreat is the only thing that changes your threat, and it only ever goes up. It returns how much it went up by.
+func (p *Person) raiseThreat(n int) int {
+	was := p.Threat
+	p.Threat = max(was, min(FullThreat, was+n))
+	return p.Threat - was
+}
+
 func (v *delver) addThreat(n int) {
-	was := v.Threat
-	v.Threat = min(FullThreat, was+n)
-	if v.Threat != was {
-		v.emit(Event{Kind: ThreatChanged, Amount: v.Threat - was, Blocked: v.Threat})
+	if n = v.raiseThreat(n); n > 0 {
+		v.emit(Event{Kind: ThreatChanged, Amount: n, Blocked: v.Threat})
 	}
 	v.heedThreat()
 }
@@ -169,7 +173,6 @@ func (v *delver) addThreat(n int) {
 // heedThreat shuffles in the Keeper's cards for each new level of threat, once.
 func (v *delver) heedThreat() {
 	d := v.Delve
-	v.Threat = min(v.Threat, FullThreat)
 	for d.Seen < mostSeen && v.Threat >= (d.Seen+1)*ThreatLevel {
 		d.Seen++
 		d.plan().onNotice(v)
