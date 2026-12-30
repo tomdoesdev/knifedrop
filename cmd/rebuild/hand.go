@@ -83,10 +83,7 @@ func (a *app) dimCard(id engine.ID) bool {
 	if a.canAim() {
 		return true
 	}
-	roll := a.aim.roll
-	if a.held.kind == "die" {
-		roll = a.held.id
-	}
+	roll := a.pickedRoll()
 	for _, c := range a.choices {
 		if matches(c, id, roll) {
 			return false
@@ -136,8 +133,9 @@ func (q pen) cardText(c engine.Card) {
 func (a *app) socket(p pen) {
 	for _, die := range a.view.Combat.Rolls {
 		if die.ID == a.aim.roll {
-			p.notched(-6, -5, 46, 44, 8, bone)
-			p.pips(17, 17, 32, die.Value, ink)
+			p.notched(-9, -8, 52, 50, 10, lamp)
+			p.notched(-6, -5, 46, 44, 8, material(die).lit(.9))
+			p.pips(17, 17, 32, die.Value, pick(die.Value == 1, blood, ink))
 		}
 	}
 }
@@ -178,15 +176,33 @@ func (a *app) die(p pen, i int, d engine.Roll) {
 	if a.current.Kind == "turn" {
 		x, y, size, rot = a.tumble(i, x, y, size, rot)
 	}
-	if a.dragging(d.ID) {
+	// A die on a card is already shown in its socket.
+	if a.dragging(d.ID) || (a.aim.card != 0 && a.aim.roll == d.ID) {
 		return
 	}
-	if a.aim.roll == d.ID || a.under().id == d.ID {
+	if a.pickedRoll() == d.ID {
+		p.pickedDie(x, y, size, d)
+		return
+	}
+	if a.under().id == d.ID {
 		p.glow(x, y, 83, 83, lamp, .57)
 	}
-	if a.aim.roll != d.ID || a.aim.card == 0 {
-		p.die(x, y, size, body, rot, ink)
+	p.die(x, y, size, body, rot, ink)
+}
+
+// Use the same roll for the gold rim and the payment hints. Picking up
+// another die takes priority over a previous click, even for equal rolls.
+func (a *app) pickedRoll() engine.ID {
+	if a.held.kind == "die" {
+		return a.held.id
 	}
+	return a.aim.roll
+}
+
+// Match the original tray's gold rim and halo, scaled for the drag sprite.
+func (p pen) pickedDie(x, y, size float64, d engine.Roll) {
+	p.glow(x, y, size*1.15, size*1.15, lamp, .85)
+	p.die(x, y, size, material(d), atRest(d.Face), lamp)
 }
 
 func material(d engine.Roll) dieBody {

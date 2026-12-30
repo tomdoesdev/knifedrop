@@ -39,7 +39,7 @@ func (a *app) dragging(id engine.ID) bool {
 func (a *app) dragged(p pen) {
 	for _, d := range a.view.Combat.Rolls {
 		if a.dragging(d.ID) {
-			p.die(a.in.x, a.in.y, 80, material(d), atRest(d.Face), ink)
+			p.pickedDie(a.in.x, a.in.y, 80, d)
 		}
 	}
 }
