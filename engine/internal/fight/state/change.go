@@ -24,6 +24,7 @@ func (c *Change[T]) Apply(dst *T) {
 // Changes is the closed set of combat writes. Only entry and exit replace
 // a battle. A hit inside a fight needn't copy unrelated piles into the log.
 type Changes struct {
+	Auras                     *Change[[]Aura]
 	Encounter                 *Change[*Battle]
 	Ability, Borrow, Redraw   *Change[bool]
 	Pending                   *Change[*Pending]
@@ -38,6 +39,7 @@ func Between(a, b *Battle) Changes {
 		return Changes{Encounter: Difference(a, b)}
 	}
 	return Changes{
+		Auras:   Difference(a.Auras, b.Auras),
 		Ability: Difference(a.UsedAbility, b.UsedAbility), Borrow: Difference(a.Borrowed, b.Borrowed), Redraw: Difference(a.Redrawn, b.Redrawn),
 		Pending: Difference(a.Pending, b.Pending), Turn: Difference(a.Turn, b.Turn), Block: Difference(a.Block, b.Block),
 		Hand: Difference(a.Hand, b.Hand), Draw: Difference(a.Draw, b.Draw), Discard: Difference(a.Discard, b.Discard), Pool: Difference(a.Pool, b.Pool),
@@ -53,6 +55,7 @@ func (c Changes) Apply(dst **Battle) {
 		return
 	}
 	b := (*dst).Clone()
+	c.Auras.Apply(&b.Auras)
 	c.Ability.Apply(&b.UsedAbility)
 	c.Borrow.Apply(&b.Borrowed)
 	c.Redraw.Apply(&b.Redrawn)

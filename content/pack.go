@@ -11,6 +11,7 @@ import (
 // Pack is shared read-only by runs, previews and replays. Keys are authored
 // names. Owned copies receive separate numeric identities at creation.
 type Pack struct {
+	Auras      map[string]Aura
 	Classes    map[string]Class
 	Cards      map[string]Card
 	Dice       map[string]Die
@@ -36,13 +37,15 @@ type Class struct {
 }
 
 type Die struct {
-	Faces []int
-	Mark  string
+	Effects []Effect
+	Faces   []int
+	Mark    string
 }
 
 type Mark struct{ Name string }
 type Ability struct{ Name, Text, Action string }
 type Card struct {
+	Effects               []Effect
 	Name, Art, Cost, Mark string
 	Damage, Block, Bonus  int
 	Branches              []Branch
@@ -57,11 +60,15 @@ type Branch struct {
 	Damage, Block int
 }
 
-type Gear struct{ Name, Art, Text, OnHit string }
+type Gear struct {
+	Name, Art, Text, OnHit string
+	Effects                []Effect
+}
 type Script struct{ proto *lua.FunctionProto }
 type Request struct {
-	Op     string
-	Amount int
+	Condition string
+	Op        string
+	Amount    int
 }
 
 type Move struct {
@@ -70,6 +77,7 @@ type Move struct {
 }
 
 type Enemy struct {
+	Effects   []Effect
 	Name, Art string
 	HP        int
 	Moves     []string
@@ -132,6 +140,7 @@ func refs[T any](c *checks, where string, defs map[string]T, ids ...string) {
 func (p *Pack) validate() error {
 	v := new(checks)
 	v.want(len(p.Classes) > 0 && len(p.Chapters) > 0, "Core", "need a class and chapter")
+	p.listeners(v)
 	p.heroes(v)
 	p.combat(v)
 	p.exploration(v)
@@ -151,9 +160,6 @@ func (p *Pack) heroes(v *checks) {
 	}
 	for id, d := range p.Dice {
 		p.die(v, id, d)
-	}
-	for id, g := range p.Gear {
-		refs(v, id, p.Scripts, g.OnHit)
 	}
 }
 

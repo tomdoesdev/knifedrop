@@ -29,6 +29,7 @@ func (s *Field) Copy(key string) copyID {
 // Battle is discarded as a unit on every exit. Pool holds the persistent
 // dice by identity plus any temporary dice. Spending a roll affects neither.
 type Battle struct {
+	Auras                          []Aura
 	UsedAbility, Borrowed, Redrawn bool
 	Pending                        *Pending
 	Turn, Block                    int
@@ -50,12 +51,18 @@ func (r Result) Value(p *core.Pack) int {
 	return p.Dice[r.Die.Key].Faces[r.Face-1]
 }
 
+type Aura struct {
+	model.Copy
+	Stacks, Turns int
+}
+
 type Foe struct {
 	model.Copy
 	HP, Move, Due, Taken int
 }
 
 func (b Battle) Clone() *Battle {
+	b.Auras = slices.Clone(b.Auras)
 	b.Hand = slices.Clone(b.Hand)
 	b.Draw = slices.Clone(b.Draw)
 	b.Discard = slices.Clone(b.Discard)

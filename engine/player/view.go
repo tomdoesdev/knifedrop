@@ -40,7 +40,14 @@ type Room struct {
 	Count                int
 }
 
+type Condition struct {
+	ID            ID
+	Name          string
+	Turns, Stacks int
+}
+
 type Combat struct {
+	Auras                      []Condition
 	NextDice                   int
 	Hand                       []Card
 	Foes                       []Enemy

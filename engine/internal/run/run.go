@@ -37,6 +37,7 @@ type Item = player.Item
 type View = player.View
 type Room = player.Room
 type Combat = player.Combat
+type Condition = player.Condition
 type Card = player.Card
 type Enemy = player.Enemy
 type Roll = player.Roll
@@ -188,7 +189,7 @@ func (t *transaction) resolve(c Command) error {
 	case Pick:
 		t.fighter().Keep(c.Source)
 	case Table:
-		t.enter(c)
+		return t.enter(c)
 	default:
 		return fmt.Errorf("unsupported decision: %s", t.Decision)
 	}

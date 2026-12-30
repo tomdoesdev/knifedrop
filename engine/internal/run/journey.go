@@ -12,7 +12,7 @@ func (t *transaction) clearRoom() {
 	t.Decision = Table
 }
 
-func (t *transaction) enter(c Command) {
+func (t *transaction) enter(c Command) error {
 	b := &t.Board
 	b.Active = b.Position(c.Source)
 	pile := b.Stacks[b.Active]
@@ -27,11 +27,12 @@ func (t *transaction) enter(c Command) {
 	case "pass":
 		t.clearRoom()
 	case "enter":
-		t.visit(t.pack.Rooms[pile[0].Key])
+		return t.visit(t.pack.Rooms[pile[0].Key])
 	}
+	return nil
 }
 
-func (t *transaction) visit(room core.Room) {
+func (t *transaction) visit(room core.Room) error {
 	switch room.Kind {
 	case "portal":
 		t.Board.Phase++
@@ -39,10 +40,11 @@ func (t *transaction) visit(room core.Room) {
 	case "camp":
 		t.Decision = Camp
 	case "fight", "boss":
-		t.fighter().Engage(t.pack.Encounters[room.Encounter])
+		return t.fighter().Engage(t.pack.Encounters[room.Encounter])
 	default:
 		t.Decision = Reward
 	}
+	return nil
 }
 
 func (s *state) recovery(p *core.Pack, start Start) int {

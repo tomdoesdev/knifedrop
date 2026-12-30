@@ -81,6 +81,9 @@ func combatView(b *battle, p *core.Pack, h hero) *Combat {
 		Turn: b.Turn, Block: b.Block, Hand: cards(h, b.Hand, p),
 		Rolls: make([]Roll, len(b.Rolled)), Draw: len(b.Draw), Discard: len(b.Discard),
 	}
+	for _, a := range b.Auras {
+		c.Auras = append(c.Auras, Condition{ID: a.ID, Name: p.Auras[a.Key].Name, Turns: a.Turns, Stacks: a.Stacks})
+	}
 	// Render the real side carvings even when two sides have the same value.
 	for i, r := range b.Rolled {
 		die := p.Dice[r.Die.Key]
@@ -134,8 +137,13 @@ func (r *Run) Forecast(c Command) (Forecast, error) {
 	}
 	t := r.begin(true)
 	if err := t.resolve(c); err != nil {
-		return Forecast{}, err
+		return Forecast{Uncertain: true}, err
 	}
+	return r.consequences(t, c)
+}
+
+// Once a decision interrupts the play, anything beyond it is uncertain.
+func (r *Run) consequences(t *transaction, c Command) (Forecast, error) {
 	f := Forecast{Break: t.fighter().Broke}
 	if c.Target != 0 {
 		before := r.live.Combat.Health(c.Target)
@@ -147,7 +155,9 @@ func (r *Run) Forecast(c Command) (Forecast, error) {
 		return f, nil
 	}
 	if c.Action != "end" && t.Decision == Fight {
-		t.fighter().EndTurn()
+		if err := t.fighter().EndTurn(); err != nil {
+			return Forecast{Uncertain: true}, err
+		}
 	}
 	f.Incoming = r.live.Hero.HP - t.Hero.HP
 	f.Lethal = t.Hero.HP == 0

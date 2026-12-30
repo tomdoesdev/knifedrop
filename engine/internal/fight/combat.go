@@ -36,7 +36,7 @@ type Resolver struct {
 
 // engage leaves the exploration card in place through reward settlement.
 // Combat piles hold references to deck copies. They never own the deck.
-func (t *Resolver) Engage(e core.Encounter) {
+func (t *Resolver) Engage(e core.Encounter) error {
 	b := &battle{Pool: slices.Clone(t.Hero.Dice), Draw: slices.Clone(t.Hero.Deck)}
 	luck.Shuffle(t.source(&t.Draws, "shuffle"), b.Draw)
 	for _, key := range e.Team {
@@ -45,10 +45,10 @@ func (t *Resolver) Engage(e core.Encounter) {
 	}
 	t.Combat = b
 	t.Wait(false)
-	t.openTurn()
+	return t.openTurn()
 }
 
-func (t *Resolver) openTurn() {
+func (t *Resolver) openTurn() error {
 	b := t.Combat
 	b.Turn++
 	b.Block = 0
@@ -59,6 +59,8 @@ func (t *Resolver) openTurn() {
 	}
 	t.rollTurn()
 	t.Emit(Event{Kind: "turn"})
+	_, err := t.react(trigger{when: "turn"})
+	return err
 }
 
 func (t *Resolver) draw() {
@@ -87,7 +89,7 @@ func (t *Resolver) roll(d copyID) {
 func (t *Resolver) Play(c Command) error {
 	switch c.Action {
 	case "end":
-		t.EndTurn()
+		return t.EndTurn()
 	case "redraw":
 		t.redraw(c)
 	case "ability":
@@ -101,12 +103,19 @@ func (t *Resolver) Play(c Command) error {
 }
 
 func (t *Resolver) cast(c Command) error {
-	def, mark := t.pay(c)
+	def, at := t.pay(c)
+	if c.Target != 0 {
+		index := slices.IndexFunc(t.Combat.Foes, func(f foe) bool { return f.ID == c.Target })
+		at.target = &t.Combat.Foes[index]
+	}
 	if def.Block > 0 {
-		t.block(c.Source, def.Block, 0)
+		t.block(c.Source, def.Block, at.parent)
+	}
+	if _, err := t.react(at); err != nil {
+		return err
 	}
 	if def.Damage > 0 {
-		if err := t.attack(c, def, mark); err != nil {
+		if err := t.attack(at, def); err != nil {
 			return err
 		}
 	}
@@ -117,20 +126,20 @@ func (t *Resolver) cast(c Command) error {
 
 // pay consumes the chosen result once. The conditional bonus below examines
 // that payment, never another eligible die in the tray.
-func (t *Resolver) pay(c Command) (core.Card, string) {
+func (t *Resolver) pay(c Command) (core.Card, trigger) {
 	b := t.Combat
 	at := slices.IndexFunc(b.Hand, func(x copyID) bool { return x.ID == c.Source })
 	card := b.Hand[at]
 	b.Discard = append(b.Discard, card)
 	b.Hand = slices.Delete(b.Hand, at, at+1)
-	mark := ""
+	paid := trigger{card: card, when: "played"}
 	if c.Roll != 0 {
 		i := slices.IndexFunc(b.Rolled, func(r result) bool { return r.ID == c.Roll })
-		mark = t.Pack.Dice[b.Rolled[i].Die.Key].Mark
+		paid.dice = append(paid.dice, b.Rolled[i])
 		b.Rolled = slices.Delete(b.Rolled, i, i+1)
 	}
-	t.Emit(Event{Kind: "paid", Source: c.Source, Target: c.Roll})
-	return t.Hero.Card(card, t.Pack), mark
+	paid.parent = t.Emit(Event{Kind: "paid", Source: c.Source, Target: c.Roll})
+	return t.Hero.Card(card, t.Pack), paid
 }
 
 func (t *Resolver) block(id ID, n, parent int) {
@@ -140,34 +149,22 @@ func (t *Resolver) block(id ID, n, parent int) {
 
 // A direct hit notifies owned gear in acquisition order. A response is not
 // itself a direct hit, so it cannot recursively trigger its own listener.
-func (t *Resolver) attack(c Command, def core.Card, mark string) error {
-	n := def.Damage
-	if mark != "" && mark == def.Mark {
-		n += def.Bonus
+func (t *Resolver) attack(at trigger, def core.Card) error {
+	at.when, at.amount = "power", def.Damage
+	if def.Mark != "" && slices.ContainsFunc(at.dice, func(d result) bool { return t.Pack.Dice[d.Die.Key].Mark == def.Mark }) {
+		at.amount += def.Bonus
 	}
-	i := slices.IndexFunc(t.Combat.Foes, func(f foe) bool { return f.ID == c.Target })
-	enemy := &t.Combat.Foes[i]
-	direct := t.hit(enemy, c.Source, n, 0)
-	return t.respond(enemy, n, direct)
-}
-
-// respond runs hooks in ownership order, with the triggering damage as input.
-func (t *Resolver) respond(enemy *foe, n, parent int) error {
-	for _, piece := range t.Hero.Gear {
-		if enemy.HP == 0 {
-			break
-		}
-		req, err := t.Pack.Call(t.Pack.Gear[piece.Key].OnHit, n)
-		if err != nil {
-			return err
-		}
-		if req.Op == "block" {
-			t.block(piece.ID, req.Amount, parent)
-			continue
-		}
-		t.hit(enemy, piece.ID, req.Amount, parent)
+	power, err := t.react(at)
+	if err != nil {
+		return err
 	}
-	return nil
+	at.parent = t.hit(at.target, at.card.ID, power, at.parent)
+	if at.target.HP <= 0 {
+		return nil
+	}
+	at.when, at.amount = "hit", power
+	_, err = t.react(at)
+	return err
 }
 
 func (t *Resolver) hit(e *foe, id ID, n, parent int) int {
@@ -185,30 +182,41 @@ func (t *Resolver) hit(e *foe, id ID, n, parent int) int {
 	return hit
 }
 
-func (t *Resolver) EndTurn() {
+// EndTurn uses the same ordered response for play and a forecast. Never
+// advance to a hidden hand when only the current outcome is requested.
+func (t *Resolver) EndTurn() error {
 	for i := range t.Combat.Foes {
-		t.act(&t.Combat.Foes[i])
+		if err := t.act(&t.Combat.Foes[i]); err != nil {
+			return err
+		}
 		if t.Hero.HP <= 0 {
 			t.settle()
-			return
+			return nil
 		}
 	}
-	if !t.Preview {
-		t.openTurn()
+	if err := t.tick(); err != nil {
+		return err
 	}
+	if t.Preview {
+		return nil
+	}
+	return t.openTurn()
 }
 
-func (t *Resolver) act(e *foe) {
+func (t *Resolver) act(e *foe) error {
 	if e.HP == 0 {
-		return
+		return nil
 	}
 	if e.Due > 1 {
 		e.Due--
 		t.Emit(Event{Kind: "countdown", Source: e.ID})
-		return
+		return nil
 	}
 	strike := t.Emit(Event{Kind: "strike", Source: e.ID})
-	dmg := e.Plan(t.Pack).Damage
+	dmg, err := t.react(trigger{when: "prevent", amount: e.Plan(t.Pack).Damage, target: e, parent: strike})
+	if err != nil {
+		return err
+	}
 	stopped := min(dmg, t.Combat.Block)
 	t.Combat.Block -= stopped
 	loss := min(dmg-stopped, t.Hero.HP)
@@ -218,6 +226,7 @@ func (t *Resolver) act(e *foe) {
 	t.Hero.HP -= loss
 	e.Advance(t.Pack)
 	t.Emit(Event{Kind: "hurt", Parent: strike, Source: e.ID, Amount: loss})
+	return nil
 }
 
 // Report the outcome once, leaving progression and the disposal of the

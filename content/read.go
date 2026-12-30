@@ -93,9 +93,13 @@ func Load(files fs.FS) (*Pack, error) {
 // Call evaluates a named, capture-free function with one value. It may
 // propose an operation. Go still chooses the receiver and validates the result.
 func (p *Pack) Call(name string, amount int) (Request, error) {
+	script, ok := p.Scripts[name]
+	if !ok {
+		return Request{}, fmt.Errorf("unknown hook %s", name)
+	}
 	l := sandbox()
 	defer l.Close()
-	f := l.NewFunctionFromProto(p.Scripts[name].proto)
+	f := l.NewFunctionFromProto(script.proto)
 	if err := l.CallByParam(lua.P{Fn: f, NRet: 1, Protect: true}, lua.LNumber(amount)); err != nil {
 		return Request{}, err
 	}
@@ -103,7 +107,7 @@ func (p *Pack) Call(name string, amount int) (Request, error) {
 	if err := read(l.Get(-1), &req); err != nil {
 		return Request{}, err
 	}
-	if req.Amount < 0 || req.Amount > 999 || (req.Op != "damage" && req.Op != "block") {
+	if err := p.checkRequest(req); err != nil {
 		return Request{}, fmt.Errorf("invalid operation from %s: %v", name, req)
 	}
 	return req, nil
