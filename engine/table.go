@@ -6,6 +6,8 @@ import (
 )
 
 type board struct {
+	Lantern, Hook bool
+	Seen          [3]ID
 	Phase, Active int
 	Stacks        [3][]copyID
 }
@@ -14,6 +16,7 @@ type board struct {
 // change it afterwards. The validated final opening guarantees access to Camp.
 func (s *state) deal(p *core.Pack, chapter string) {
 	ph := p.Chapters[chapter].Phases[s.Board.Phase]
+	s.Board = board{Phase: s.Board.Phase, Lantern: true, Hook: true}
 	best := -1
 	var winner [3][]string
 	for range 12 {
@@ -74,12 +77,6 @@ func variety(p *core.Pack, piles [3][]string, last string, left int) int {
 	return score
 }
 
-func (t *transaction) enter(c Command) {
-	at := t.Board.position(c.Source)
-	t.Board.Active = at
-	room := t.pack.Rooms[t.Board.Stacks[at][0].Key]
-	t.engage(t.pack.Encounters[room.Encounter])
-}
 func (b board) position(id ID) int {
 	for i, pile := range b.Stacks {
 		if len(pile) > 0 && pile[0].ID == id {

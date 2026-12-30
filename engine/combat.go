@@ -8,12 +8,13 @@ import (
 // battle is discarded as a unit on every exit. Pool holds the persistent
 // dice by identity plus any temporary dice. Spending a roll affects neither.
 type battle struct {
-	Pending             *pending
-	Turn, Block         int
-	Hand, Draw, Discard []copyID
-	Pool                []copyID
-	Rolled              []Roll
-	Foes                []foe
+	UsedAbility, Borrowed, Redrawn bool
+	Pending                        *pending
+	Turn, Block                    int
+	Hand, Draw, Discard            []copyID
+	Pool                           []copyID
+	Rolled                         []Roll
+	Foes                           []foe
 }
 type foe struct {
 	copyID
@@ -58,10 +59,7 @@ func (t *transaction) openTurn() {
 	for range min(5, len(b.Draw)+len(b.Discard)) {
 		t.draw()
 	}
-	b.Rolled = nil
-	for _, d := range b.Pool {
-		t.roll(d)
-	}
+	t.rollTurn()
 	t.emit(Event{Kind: "turn"})
 }
 func (t *transaction) draw() {
@@ -81,10 +79,21 @@ func (t *transaction) roll(d copyID) {
 }
 
 func (t *transaction) fight(c Command) error {
-	if c.Action == "end" {
+	switch c.Action {
+	case "end":
 		t.endTurn()
-		return nil
+	case "redraw":
+		t.redraw(c)
+	case "ability":
+		t.ability(c.Roll)
+	case "borrow":
+		t.borrow()
+	case "play":
+		return t.cast(c)
 	}
+	return nil
+}
+func (t *transaction) cast(c Command) error {
 	def, mark := t.pay(c)
 	if def.Block > 0 {
 		t.block(c.Source, def.Block)
@@ -212,6 +221,9 @@ func (t *transaction) settle() {
 	default:
 		t.Wins++
 		t.Decision = Reward
+		if t.pack.Rooms[t.Board.active().Key].Kind == "boss" {
+			t.Decision = Victory
+		}
 	}
 	t.Combat = nil
 }

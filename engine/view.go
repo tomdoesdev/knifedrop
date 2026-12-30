@@ -7,7 +7,17 @@ import (
 
 // View contains only disclosed facts, with no references into writable
 // storage. In particular neither draw order nor a seed reaches the client.
+type Item struct {
+	ID         ID
+	Name, Text string
+}
 type View struct {
+	Gear                                     []Item
+	Lantern, Hook                            bool
+	Heal                                     int
+	Active                                   Room
+	Below                                    [3]Room
+	Ability, AbilityText                     string
 	Offers                                   []Card
 	Number                                   int
 	Decision                                 Decision
@@ -18,18 +28,21 @@ type View struct {
 	Combat                                   *Combat
 }
 type Room struct {
-	ID         ID
-	Kind, Name string
-	Team       []string
-	Count      int
+	Text, Prize, Benefit string
+	ID                   ID
+	Kind, Name           string
+	Team                 []string
+	Count                int
 }
 type Combat struct {
+	NextDice                   int
 	Hand                       []Card
 	Foes                       []Enemy
 	Rolls                      []Roll
 	Turn, Block, Draw, Discard int
 }
 type Card struct {
+	Upgrades              []Card
 	ID                    ID
 	Name, Art, Cost, Mark string
 	Damage, Block, Bonus  int
@@ -72,6 +85,9 @@ func (s *state) view(p *core.Pack, start Start) View {
 		}
 	}
 	v.Deck = cards(s.Hero.Deck, p)
+	v.journey(s, p, start)
+	ability := p.Abilities[h.Ability]
+	v.Ability, v.AbilityText = ability.Name, ability.Text
 	if s.Combat != nil {
 		v.Combat = s.Combat.view(p)
 		if s.Combat.Pending != nil {
@@ -89,18 +105,32 @@ func visibleRoom(p *core.Pack, pile []copyID) Room {
 			room.Team = append(room.Team, p.Enemies[key].Art)
 		}
 	}
+	room.describe(p, r)
 	return room
 }
 func cards(list []copyID, p *core.Pack) []Card {
 	out := make([]Card, 0, len(list))
 	for _, x := range list {
 		c := p.Cards[x.Key].With(x.Branch)
-		out = append(out, Card{ID: x.ID, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: c.Mark, Damage: c.Damage, Block: c.Block, Bonus: c.Bonus})
+		card := face(x.ID, c)
+		if x.Branch == 0 {
+			for i := range c.Branches {
+				card.Upgrades = append(card.Upgrades, face(x.ID, c.With(i+1)))
+			}
+		}
+		out = append(out, card)
 	}
 	return out
 }
+func face(id ID, c core.Card) Card {
+	return Card{ID: id, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: c.Mark, Damage: c.Damage, Block: c.Block, Bonus: c.Bonus}
+}
 func (b *battle) view(p *core.Pack) *Combat {
 	c := &Combat{Turn: b.Turn, Block: b.Block, Hand: cards(b.Hand, p), Rolls: slices.Clone(b.Rolled), Draw: len(b.Draw), Discard: len(b.Discard)}
+	c.NextDice = len(b.Pool)
+	if b.Borrowed {
+		c.NextDice--
+	}
 	for _, e := range b.Foes {
 		d, m := p.Enemies[e.Key], e.plan(p)
 		c.Foes = append(c.Foes, Enemy{ID: e.ID, Name: d.Name, Art: d.Art, HP: e.HP, MaxHP: d.HP, Intent: m.Name, Damage: m.Damage, Due: e.Due, Break: max(0, m.Threshold-e.Taken)})

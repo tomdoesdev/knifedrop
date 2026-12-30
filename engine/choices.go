@@ -7,6 +7,10 @@ import "knifedrop/engine/internal/core"
 func (r *Run) Choices() []Command {
 	out := options{number: r.live.Number}
 	switch r.live.Decision {
+	case Reward:
+		out.add(Command{Action: "claim", Source: r.live.Board.active().ID})
+	case Camp:
+		out.camp(&r.live)
 	case Pick:
 		for _, card := range r.live.Combat.Pending.Cards {
 			out.add(Command{Action: "keep", Source: card.ID})
@@ -15,6 +19,9 @@ func (r *Run) Choices() []Command {
 		out.table(r.live.Board, r.content.p)
 	case Fight:
 		out.fight(r.live.Combat, r.content.p)
+	}
+	if r.live.Decision == Table || r.live.Decision == Fight {
+		out.upgrades(&r.live, r.content.p)
 	}
 	return out.all
 }
@@ -29,15 +36,34 @@ func (o *options) add(c Command) {
 	o.all = append(o.all, c)
 }
 func (o *options) table(b board, p *core.Pack) {
-	for _, pile := range b.Stacks {
-		if len(pile) > 0 && p.Rooms[pile[0].Key].Encounter != "" {
-			o.add(Command{Action: "enter", Source: pile[0].ID})
+	for i, pile := range b.Stacks {
+		if len(pile) == 0 {
+			continue
 		}
+		id := pile[0].ID
+		o.add(Command{Action: "enter", Source: id})
+		kind := p.Rooms[pile[0].Key].Kind
+		if passable(kind) {
+			o.add(Command{Action: "pass", Source: id})
+		}
+		if len(pile) > 1 {
+			o.tools(b, i, pile)
+		}
+	}
+}
+func passable(kind string) bool { return kind != "fight" && !terminal(kind) }
+func (o *options) tools(b board, i int, pile []copyID) {
+	if b.Hook {
+		o.add(Command{Action: "swap", Source: pile[0].ID})
+	}
+	if b.Lantern && b.Seen[i] != pile[1].ID {
+		o.add(Command{Action: "peek", Source: pile[0].ID})
 	}
 }
 
 func (o *options) fight(b *battle, p *core.Pack) {
 	o.add(Command{Action: "end"})
+	o.luck(b)
 	for _, card := range b.Hand {
 		def := p.Cards[card.Key].With(card.Branch)
 		if def.Cost == "free" {

@@ -69,7 +69,7 @@ func revealing(t *testing.T) *Run {
 		return strings.Replace(s, "faces={1,2,3,4,5,6}", "faces={2,2,2,2,2,2}", 1)
 	})
 	r := begin(t, c)
-	play(t, r, choice(t, r, "enter"))
+	enter(t, r, "fight")
 	return r
 }
 

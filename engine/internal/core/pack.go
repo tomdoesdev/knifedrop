@@ -53,7 +53,7 @@ type Branch struct {
 	Name, Cost    string
 	Damage, Block int
 }
-type Gear struct{ Name, Art, OnHit string }
+type Gear struct{ Name, Art, Text, OnHit string }
 type Script struct{ proto *lua.FunctionProto }
 type Request struct {
 	Op     string
@@ -76,7 +76,7 @@ type Reward struct {
 	Name, Gear string
 	Upgrades   int
 }
-type Room struct{ Name, Kind, Encounter, Reward string }
+type Room struct{ Name, Kind, Text, Encounter, Reward string }
 type Chapter struct {
 	Name, Hall, Next string
 	Phases           []Phase

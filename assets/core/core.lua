@@ -22,7 +22,7 @@ return {
             branches={{name="Iron guard",block=20},{name="Instinct",cost="free"}}}
     },
     gear = {
-        glove={name="Studded glove", art="jab", onhit="thorns"}
+        glove={name="Studded glove", art="jab", text="After a direct hit, deal 2 more damage.", onhit="thorns"}
     },
     -- Hooks receive only the stated argument. They request an operation in Go.
     scripts = {thorns=function(damage) return {op="damage", amount=2} end},
@@ -44,12 +44,12 @@ return {
         gloves={name="Studded glove", gear="glove"}
     },
     rooms = {
-        sentries={kind="fight", encounter="sentries"},
-        hoard={kind="chest", name="Iron chest", reward="gloves"},
-        spark={kind="event", name="Lost spark", reward="spark"},
-        gate={kind="portal",name="Portal"},
-        fire={kind="camp",name="Camp"},
-        throne={kind="boss",encounter="throne"}
+        sentries={kind="fight", text="Two Skeleton Warriors", encounter="sentries"},
+        hoard={kind="chest", text="Take the equipment inside.", name="Iron chest", reward="gloves"},
+        spark={kind="event", text="A spark flickers in the dark.", name="Lost spark", reward="spark"},
+        gate={kind="portal",text="Leave these stacks for the next phase.", name="Portal"},
+        fire={kind="camp",text="Rest or forget a card.", name="Camp"},
+        throne={kind="boss",text="Defeat the King to escape.",encounter="throne"}
     },
     chapters = {
         gaol={name="The Gaol",hall="crown", phases={

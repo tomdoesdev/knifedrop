@@ -16,8 +16,19 @@ func startFight(t *testing.T) *Run {
 	if err != nil {
 		t.Fatal(err)
 	}
-	play(t, r, choice(t, r, "enter"))
+	enter(t, r, "fight")
 	return r
+}
+
+func enter(t *testing.T, r *Run, kind string) {
+	t.Helper()
+	for _, room := range r.View().Stacks {
+		if room.Kind == kind {
+			play(t, r, Command{Number: r.live.Number, Action: "enter", Source: room.ID})
+			return
+		}
+	}
+	t.Fatalf("missing %s", kind)
 }
 
 func choice(t *testing.T, r *Run, action string) Command {

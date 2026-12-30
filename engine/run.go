@@ -44,6 +44,7 @@ const (
 // Command is also the recording format. Source names the copy, not a slot or
 // a definition. A roll is a distinct payment even when the same die rolls twice.
 type Command struct {
+	Redraw               [5]ID
 	Number               int
 	Action               string
 	Source, Roll, Target ID
@@ -161,7 +162,15 @@ func (r *Run) Play(c Command) ([]Step, error) {
 }
 
 func (t *transaction) resolve(c Command) error {
+	if c.Action == "upgrade" {
+		t.upgrade(c)
+		return nil
+	}
 	switch t.Decision {
+	case Reward:
+		t.claim()
+	case Camp:
+		t.camp(c)
 	case Fight:
 		return t.fight(c)
 	case Pick:
