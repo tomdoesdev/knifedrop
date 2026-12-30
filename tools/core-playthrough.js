@@ -1,0 +1,109 @@
+// Run from the project root with a display. Each invocation owns a new
+// directory. No client may open its normal player folder during this check.
+import { $ } from "bun";
+import { mkdir, mkdtemp, readdir, copyFile, symlink } from "node:fs/promises";
+import { resolve } from "node:path";
+import assert from "node:assert/strict";
+
+await mkdir("dist", { recursive: true });
+const out = await mkdtemp("dist/core-run-");
+console.log("Screens and disposable profiles", out);
+const game = out + "/core";
+await $`go build -o ${game} ./cmd/rebuild`;
+await $`go build -o ${out}/terminal ./cmd/terminal`;
+await $`go build -o ${out}/original ./cmd/game`;
+
+// Scripts go through the same buttons as a person. Check the recorded
+// decision too so a missed click cannot count as a successful launch.
+async function play(name, folder, decision, count, archived = false) {
+  const dir = out + "/" + folder;
+  const input = out + "/" + name + ".input";
+  const script = await Bun.file("cmd/rebuild/testdata/" + name + ".input").text();
+  await Bun.write(input, script.replaceAll("dist/new/", out + "/"));
+  await $`${game} -seed 7 -dir ${dir} -script ${input}`;
+  const files = (await readdir(dir)).filter(file => file.startsWith("previous-"));
+  if (archived) assert.equal(files.length, 1, "expected restart");
+  const path = dir + "/" + (archived ? files[0] : "current.json");
+  await $`${game} -verify ${path}`;
+  const run = (await Bun.file(path).json()).Data;
+  assert.equal(run.State.Decision, decision, name);
+  assert.equal(run.Commands.length, count, name);
+  if (archived) {
+    const record = await Bun.file(dir + "/last-run.json").json();
+    assert.deepEqual(record.Commands, run.Commands);
+    assert.deepEqual(record.Start, run.Start);
+  }
+  return { path, run };
+}
+
+await play("start", "win", "fight", 2);
+const won = await play("escape", "win", "victory", 15, true);
+await play("defeat", "loss", "defeat", 5, true);
+const loan = await play("borrow", "loan", "fight", 3);
+assert.equal(loan.run.State.Combat.Repaying, true);
+assert.equal(loan.run.State.Combat.Rolled.length, 3);
+
+// Only copy the earned profile. Exercise a new start and the shared
+// Continue from the other client without replaying a player's save.
+const dir = out + "/fresh";
+await mkdir(dir);
+await copyFile(out + "/win/chapters.json", dir + "/chapters.json");
+const next = await play("vault", "fresh", "fight", 13);
+assert.equal(next.run.Start.Chapter, "vault");
+assert.equal(next.run.Start.Class, "shaman");
+for (const action of ["buy", "combine", "upgrade", "play"]) {
+  assert(next.run.Commands.some(c => c.Action === action), "missing " + action);
+}
+// The Vault script fills both sockets before aiming. A missed drop must
+// not pass as a one-die attack on another card.
+const pair = next.run.Commands.at(-1);
+assert.equal(pair.Action, "play");
+assert(pair.Roll && pair.Extra[0] && pair.Roll !== pair.Extra[0]);
+assert.equal(pair.Extra[1], 0);
+const before = await Bun.file(next.path).text();
+const keys = out + "/continue.input";
+await Bun.write(keys, "0\nq\n");
+const terminal = await $`${out}/terminal -dir ${dir} < ${keys}`.quiet();
+assert(terminal.text().includes("The Vault · Phase"));
+
+// Load an isolated Lua variation with this very same executable. The
+// paid pick and roll references must survive closing the window entirely.
+async function paidPick() {
+  const trial = out + "/pick";
+  await mkdir(trial + "/assets/core", { recursive: true });
+  await symlink(resolve("assets/look"), trial + "/assets/look", "dir");
+  const source = (await Bun.file("assets/core/core.lua").text())
+    .replace("damage=12", 'damage=4, reveal={"guard"}, thenblock=3, extradice=1')
+    .replace("faces={1,2,3,4,5,6}", "faces={2,2,2,2,2,2}");
+  await Bun.write(trial + "/assets/core/core.lua", source);
+  const binary = resolve(game);
+  async function launch(name) {
+    const keys = resolve("cmd/rebuild/testdata/" + name + ".input");
+    await $`${binary} -seed 7 -dir slot -script ${keys}`.cwd(trial);
+    await $`${binary} -verify slot/current.json`.cwd(trial);
+    return (await Bun.file(trial + "/slot/current.json").json()).Data;
+  }
+  const paid = await launch("pick");
+  const offers = paid.State.Combat.Pending.Cards;
+  assert.deepEqual(offers.map(x => x.Key), ["guard", "guard", "guard"]);
+  assert.equal(new Set(offers.map(x => x.ID)).size, 3);
+  assert.equal(paid.State.Combat.Pool.length, 5);
+  const kept = await launch("keep");
+  assert.equal(kept.Commands.length, paid.Commands.length + 1);
+  assert.equal(kept.Commands.at(-1).Action, "keep");
+  assert.equal(kept.Commands.at(-1).Source, offers[1].ID);
+  assert.equal(kept.State.Combat.Block, 3);
+  assert.deepEqual(kept.State.Combat.Rolled, paid.State.Combat.Rolled);
+}
+await paidPick();
+
+// Start the original engine again, with a real legacy character and a
+// separate profile. Recheck both the active and finished Core decisions.
+const script = out + "/original.input";
+await Bun.write(script, "wait 1500\nshot " + out + "/original.png\nwait 200\n");
+await $`${out}/original -seed 7 -as pip -mute -dir ${out}/legacy -script ${script}`;
+assert(await Bun.file(out + "/original.png").exists());
+assert.equal(await Bun.file(next.path).text(), before);
+await $`${game} -verify ${next.path}`;
+await $`${game} -verify ${won.path}`;
+console.log("Core playthrough, Continue and return to original passed.");

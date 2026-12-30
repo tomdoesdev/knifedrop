@@ -1,7 +1,8 @@
 // Runs in the browser. It draws everything in the mockups as separate pictures, and posts
 // each one back to bake.js to save.
 const SVG = 'http://www.w3.org/2000/svg'
-const ROUGH = `<defs>${DEFS.match(/<filter[^]*<\/filter>/)[0].replace('x="-20%" y="-30%" width="140%" height="150%"', 'filterUnits="userSpaceOnUse" x="-400" y="-400" width="2800" height="2000"')}</defs>`
+// Extend the filter beyond the picture so rough edges aren't clipped.
+const ROUGH = `<defs><filter id="rough" filterUnits="userSpaceOnUse" x="-400" y="-400" width="2800" height="2000"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter></defs>`
 const wrap = (inside, [x, y, w, h], scale, { rough = true, color = '#f4e8cf', cut = K, hue = '#55506f' } = {}) =>
   `<svg xmlns="${SVG}" viewBox="${x} ${y} ${w} ${h}" width="${w * scale}" height="${h * scale}" style="color:${color};--cut:${cut};--hue:${hue}">${ROUGH}<g ${rough ? 'filter="url(#rough)"' : ''}>${inside}</g></svg>`
 
@@ -52,9 +53,6 @@ const SAME = 'then or no sweep twice heal hurt delay miss dodge push drag swap s
 // Symbols that only the client needs.
 const OURS = 'heart loud vault crypt chest event memory keepsake bag tool door skull fang pip shield burst scroll drum merchant unknown'
 const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')
-
-// Cards that are out of the game until they have a new design. Take one out of here to build its picture again.
-const WITHDRAWN = ['keen_eye', 'snap', 'shelter', 'swoop', 'stand_together']
 
 const COINS = {
   bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', interrupted: 'crack', howling: 'loud', immobilized: 'knot', vulnerability: 'tilt', weaken: 'dull',
@@ -186,7 +184,7 @@ const JOBS = {
   },
   async cards() {
     for (const kind of Object.keys(FRAMES)) await frame(kind)
-    await each(async id => save(`cards/${id}.png`, cardArt(id, CARD_FINE, posed)), Object.keys(CARD_ART).filter(id => !WITHDRAWN.includes(id)))
+    await each(async id => save(`cards/${id}.png`, cardArt(id, CARD_FINE, posed)), Object.keys(CARD_ART))
   },
   async missing() { await save('no-picture.png', await paint(wrap(NO_PICTURE(), [0, 0, 206, 142], 2.5))) },
   // The cards that stay in the line.

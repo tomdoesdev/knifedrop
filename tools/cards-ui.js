@@ -35,7 +35,7 @@ const classFile = id => join(dir, "assets/content/classes", id, "class.lua");
 const dir = await mkdtemp(join(tmpdir(), "knifedrop-ui-"));
 let server, browser;
 try {
-  for (const folder of ["assets/content", "assets/look", "internal/budget", "scenarios/content"]) {
+  for (const folder of ["assets/core","assets/content", "assets/look", "internal/budget", "scenarios/content"]) {
     await cp(folder, join(dir, folder), { recursive: true });
   }
   await writeFile(join(dir, "assets/content/cards/test_slip.lua"), testCard);
@@ -83,7 +83,7 @@ try {
     if (location.protocol !== "data:" && location.origin !== url) errors.push(location.origin);
   });
   await page.goto(url);
-  try { await exercise(page); } catch (error) { console.error((await page.locator("body").innerText()).slice(0,1100)); throw error; }
+  try { await exercise(page); await tryCore(page); } catch (error) { console.error((await page.locator("body").innerText()).slice(0,1100)); throw error; }
   assert.deepEqual(errors, []);
   console.log("Card builder browser checks passed.");
 } finally {
@@ -1975,4 +1975,32 @@ async function checkDice(page,{jump,button,pick,field,fresh,find,tab,savedWork})
     await $("#documents").getByText(name,{exact:true}).waitFor({state:"detached"});
   }
   assert.equal((await file()).replace(/\s+/g," ").trim(),before.replace(/\s+/g," ").trim());
+}
+
+// Exercise the same schema that drives Core's real form in a disposable
+// project. The effect lists and scripts come from the loaded definitions.
+async function tryCore(page) {
+  const click = id => page.locator("#core-" + id).click();
+  await click("open");
+  await page.locator("#core-group").selectOption("Gear");
+  await page.locator("#core-entry").selectOption("gauntlet");
+  const amount = page.locator("#core-fields input[type=number]").last();
+  await amount.fill("6");
+  await click("validate");
+  await page.locator("#core-status").getByText("Valid Core pack.").waitFor();
+  await page.locator("#core-chapter").selectOption("vault");
+  await page.locator("#core-phase").fill("2");
+  await click("trial");
+  await page.locator("#core-output").getByText("Candidate deals").waitFor();
+  assert.match(await page.locator("#core-output").innerText(),/limit 1/);
+  await click("mode");
+  await page.locator("#core-source .cm-editor").waitFor();
+  await click("mode");
+  await click("save");
+  await page.locator("dialog.question").getByRole("button",{name:"Save Core",exact:true}).click();
+  await page.locator("#core-status").getByText("Saved Core.").waitFor();
+  const saved = await readFile(join(dir,"assets/core/core.lua"),"utf8");
+  assert.match(saved,/amount=6/);
+  assert.match(saved,/thorns=function\(damage\)/);
+  await click("close");
 }

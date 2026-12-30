@@ -1,0 +1,84 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"log"
+	"os"
+
+	"knifedrop/engine"
+	"knifedrop/session/core"
+)
+
+// The window holds presentation state only. Both clients share the same
+// locking, recovery, chapter profile and publication path.
+type journal struct {
+	dir string
+	*core.Slot
+	saved   *engine.Run
+	warning string
+}
+
+func openJournal(dir string, content *engine.Content) (journal, error) {
+	s, err := core.Open(dir, content)
+	if err != nil {
+		return journal{}, err
+	}
+	j := journal{dir: dir, Slot: s, warning: s.Warning}
+	j.remember()
+	return j, nil
+}
+func (j *journal) remember() {
+	j.saved = j.Run
+	if j.saved != nil && j.saved.Finished() {
+		j.saved = nil
+	}
+}
+func (a *app) starts() []engine.Start {
+	if a.slot.Slot == nil {
+		return a.content.Starts(a.seed, nil)
+	}
+	return a.slot.Starts(a.seed)
+}
+func (a *app) start() engine.Start {
+	options := a.starts()
+	return options[a.origin%len(options)]
+}
+func (a *app) fresh() error {
+	if a.slot.Slot == nil {
+		j, err := openJournal(a.slot.dir, a.content)
+		if err != nil {
+			return err
+		}
+		a.slot = j
+	}
+	return a.slot.Start(a.start())
+}
+
+// verify compares a direct restore with replay from the initial seed. It
+// never opens the player's journal or writes a save.
+func verify(content *engine.Content, path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	original, err := content.Restore(data)
+	if err != nil {
+		return err
+	}
+	rec := original.Recording()
+	other, err := content.Replay(rec)
+	if err != nil {
+		return err
+	}
+	encoded, err := other.Save()
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(data, encoded) {
+		return errors.New("replay and checkpoint disagree")
+	}
+	v := other.View()
+	log.Printf("Verified seed %d, %d commands, %s, %d HP, %d wins", rec.Start.Seed, len(rec.Commands), v.Decision, v.HP, v.Wins)
+	return nil
+}

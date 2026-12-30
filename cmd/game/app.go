@@ -168,7 +168,7 @@ func (a *app) carryOn() {
 		return
 	}
 	a.complain(err)
-	if aside, moved := session.SetAside(a.dir); moved == nil {
+	if aside, moved := session.SetAside(err); moved == nil {
 		log.Printf("Your last run can't be carried on, so it's been kept in %s", aside)
 	}
 	a.showScene(a.title())

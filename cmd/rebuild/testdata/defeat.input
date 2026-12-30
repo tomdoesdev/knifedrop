@@ -1,0 +1,27 @@
+wait 420
+click 820 856
+wait 450
+key 2
+wait 1680
+key E
+wait 165
+key Space
+wait 170
+key E
+wait 165
+key Space
+wait 170
+key E
+wait 165
+key Space
+wait 300
+shot dist/new/fatal.png
+key E
+wait 165
+key Space
+wait 170
+wait 750
+shot dist/new/defeat.png
+click 1470 930
+wait 560
+shot dist/new/retry.png

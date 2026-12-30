@@ -37,6 +37,8 @@ func (s *server) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(web))
 	mux.HandleFunc("POST /ask", s.ask)
+	mux.HandleFunc("GET /core", s.core)
+	mux.HandleFunc("POST /core", s.core)
 	mux.HandleFunc("GET /look.json", func(w http.ResponseWriter, r *http.Request) { s.show(w, r, pictures+"/look.json") })
 	mux.HandleFunc("GET /pictures/{kind}/{name}", s.picture)
 	mux.HandleFunc("GET /people/{who}/{part}", s.person)

@@ -21,6 +21,20 @@ func Revision(data []byte) string {
 	return fmt.Sprintf("%x", sha256.Sum256(data))
 }
 
+// Exclusive serializes a group of related files across processes. Use a
+// distinct group name so Update can still protect each individual file.
+func Exclusive(group string, apply func() error) (err error) {
+	file, err := os.OpenFile(group+".lock", os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, file.Close()) }()
+	if err = lock(file); err != nil {
+		return err
+	}
+	return apply()
+}
+
 // Update compares and publishes under an OS lock shared by all app instances.
 // Lock a stable sibling, since renaming the data changes its file identity.
 // A nil expected revision explicitly starts a new game. Nil data retires a slot.

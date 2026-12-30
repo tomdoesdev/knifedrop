@@ -1,4 +1,4 @@
-/* The outline and colour of each kind of card. bake/page.js makes the frames from them. */
+/* The artwork generator reads these colours and outlines to draw each card frame. */
 .attack { --hue: #b8372b; --shape: polygon(0 5%, 50% 0, 100% 5%, 100% 100%, 0 100%); }
 .defend { --hue: #24599b; --shape: polygon(0 4%, 4% 1%, 12% 0, 88% 0, 96% 1%, 100% 4%, 100% 90%, 50% 100%, 0 90%); }
 .trick  { --hue: #a4620f; --shape: polygon(9% 0, 91% 0, 100% 6.500%, 100% 93.500%, 91% 100%, 9% 100%, 0 93.500%, 0 6.500%); }

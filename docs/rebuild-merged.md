@@ -1,6 +1,6 @@
 # Rebuild the engine: merged plan [Idea]
 
-This joins [my first plan](rebuild.md) with a second report on the same question. If you’re happy with it, it replaces both.
+This is the original implementation plan. The “what we have” sections describe the starting point. See the [playable rebuild](rebuild-progress.md) and [verification record](rebuild-checks.md) for the current branch. Switching the default is still a separate release decision.
 
 [DESIGN.md](../DESIGN.md) is the source of design intent. The [decision table](#decisions-for-you) separates settled choices from proposals for the engine and migration. This roadmap proposes how to build and verify those choices.
 
@@ -87,9 +87,9 @@ Most of the bugs we’ve fixed lately came from the same few causes. The second 
 | Discounts from drawing did nothing for dice costs | There were two cost systems | [One sum](#7-numbers-and-costs) |
 | Lua settings were dropped without an error | Each kind of content has its own reader | [One reader](#14-content-and-lua) |
 
-Two problems are still in the game. I reproduced both in a throwaway copy. Neither needs a rebuild to fix.
+The initial review reproduced two problems in a throwaway copy. Both now have [fixes and regression tests](rebuild-checks.md#safety) in the original game on this branch.
 
-| Still open | What happens |
+| Original fault | What happened |
 |---|---|
 | **A good save can be set aside by mistake** | One window can’t load a save. Before it tidies up, a second window starts a new run. The first window then sets aside the new run. A copy is kept, but Continue disappears and the second window can’t save. See [recovery](#13-recording-saving-and-recovery) |
 | **Studio can undo someone else’s edit** | If saving several files fails partway, [undoing it](../cmd/studio/transaction.go) restores the old text without checking whether another editor has changed the file since |
@@ -669,7 +669,7 @@ Stages 3 and 4 cover about 15,600 lines of today’s code. That’s most of the 
 
 - Use [the design in main](../DESIGN.md) to classify existing behaviour. Keep legacy rules only where the design or an agreed compatibility need calls for them.
 - Review the [open proposals](#decisions-for-you) that affect the first fight, including whether to try a mid-play pick.
-- Fix [the two open problems](#whats-tangled-and-how-we-know) in the current game. They don’t depend on any of this.
+- Fix [the two recovery problems](#whats-tangled-and-how-we-know) in the current game. They don’t depend on any of this.
 
 **Done when** we’ve chosen the first examples and their expected outcomes, and each independent fix has a test.
 

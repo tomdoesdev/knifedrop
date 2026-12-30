@@ -1,0 +1,54 @@
+package dungeon
+
+import (
+	core "knifedrop/content"
+	"knifedrop/engine/internal/luck"
+	"knifedrop/internal/check"
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestMysteryCountsAsShop(t *testing.T) {
+	p, err := core.Load(os.DirFS("../../../assets/core"))
+	check.NoError(t, err)
+	ph := p.Chapters["vault"].Phases[1]
+	s := luck.Stream(7)
+	_, rows, err := Compare(p, ph, luck.Source{Stream: &s})
+	check.NoError(t, err)
+	rejected, selected, best := 0, -1, -1
+	for _, r := range rows {
+		if r.Selected {
+			selected = r.Score
+		}
+		if r.Rejection != "" {
+			rejected++
+			continue
+		}
+		best = max(best, r.Score)
+	}
+	check.ErrorIf(t, selected != best || selected < 0 || rejected == 0, "wrong deal %+v", rows)
+	p.Rooms["unknown"] = core.Room{Kind: "mystery", Outcomes: []string{"wares"}}
+	_, _, err = Compare(p, ph, luck.Source{Stream: &s})
+	check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), "2 shop"), "missing diagnostic %v", err)
+}
+
+// Only the order beyond the three-pick sample differs. A repeat separated
+// by another encounter should score differently from immediate repetition.
+func TestLaterChoices(t *testing.T) {
+	p, err := core.Load(os.DirFS("../../../assets/core"))
+	check.NoError(t, err)
+	a := [3][]string{{"sentries", "hoard", "spark", "line", "sentries", "gate"}, {"wares"}, {"smith"}}
+	b := a
+	b[0] = []string{"sentries", "hoard", "spark", "sentries", "line", "gate"}
+	ph := core.Phase{Spacing: 1}
+	first, second := assess(p, ph, a), assess(p, ph, b)
+	if first.Score <= second.Score {
+		t.Fatalf("ignored spacing: %+v and %+v", first, second)
+	}
+	for _, route := range first.Routes {
+		if route.Picks[len(route.Picks)-1] != "1 gate" {
+			t.Fatal("missed portal", route)
+		}
+	}
+}

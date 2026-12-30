@@ -95,4 +95,4 @@ A [temporary enchantment](../scenarios/dice-enchant-ends-alone.jsonl) can wear o
 
 [Pay and borrow in combat](combat.md#dice) · [Costs and enchantments in Lua](../assets/content/README.md#dice) · [Edit in Studio](content.md#studio)
 
-[Budget scores](content.md#points-and-scores) count dice without measuring how hard a cost is to meet. The [Roller prototype](../prototypes/dice/content/dice.lua) is a separate experiment with a wider mix of costs. Try it with `mise run dice`, `mise run dice-game` or `mise run dice-fight`. Its cards don’t ship with the game.
+[Budget scores](content.md#points-and-scores) count dice without measuring how hard a cost is to meet.

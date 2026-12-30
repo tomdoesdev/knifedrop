@@ -1,0 +1,9 @@
+wait 404
+click 800 856
+wait 515
+shot restore.png
+click 960 866
+click 960 866
+wait 710
+point 500 400
+shot kept.png

@@ -1,9 +1,6 @@
-// What the build needs that isn't an ink drawing or an icon.
+// SVG polygons used by the card frames and the placeholder picture.
 const P = (fill, ...shapes) => shapes.map(s => `<polygon points="${s}" fill="${fill}"/>`).join('')
 const K = '#120d1d' // ink
-
-// The rough edge on some of the pictures.
-const DEFS = `<svg width="0" height="0" style="position:absolute"><defs><filter id="rough" x="-20%" y="-30%" width="140%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>`
 
 // For any card that hasn't been drawn yet. It's meant to look wrong, so nobody thinks it's done.
 const NO_PICTURE = () => {

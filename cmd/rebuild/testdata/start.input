@@ -1,0 +1,41 @@
+wait 450
+shot dist/new/title.png
+click 820 856
+wait 620
+shot dist/new/stacks.png
+key 2
+wait 1840
+point 167 460
+shot dist/new/fight.png
+point 345 894
+wait 100
+shot dist/new/die.png
+point 345 927
+wait 120
+shot dist/new/badge.png
+point 580 910
+wait 220
+shot dist/new/inspect.png
+point 484 768
+wait 100
+shot dist/new/socket.png
+point 633 994
+wait 100
+shot dist/new/keyword.png
+click 580 910
+point 700 500
+wait 160
+shot dist/new/quick.png
+drag 345 893 580 910
+point 700 500
+wait 225
+shot dist/new/target.png
+click 700 500
+wait 278
+shot dist/new/impact.png
+wait 1230
+key Escape
+wait 180
+click 960 695
+wait 515
+shot dist/new/saved.png

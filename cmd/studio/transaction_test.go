@@ -3,10 +3,12 @@ package main
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"testing"
 
 	"knifedrop/internal/budget"
+	"knifedrop/internal/check"
 	"knifedrop/sim"
 )
 
@@ -97,5 +99,27 @@ func TestStaleExport(t *testing.T) {
 	put(t, filepath.Join(b.folder, cardFile), "-- extra comment\n"+testCards)
 	if _, err = b.export(deck, plan.Was); !errors.Is(err, errMoved) {
 		t.Fatal("exported a stale preview", err)
+	}
+}
+
+func TestRollbackKeepsConcurrentChanges(t *testing.T) {
+	dir := t.TempDir()
+	put(t, filepath.Join(dir, "old.lua"), "original")
+	edit, err := beginLua(dir, ".")
+	check.NoError(t, err)
+	root, err := os.OpenRoot(dir)
+	check.NoError(t, err)
+	defer func() { check.NoError(t, root.Close()) }()
+	for _, file := range []string{"new.lua", "old.lua"} {
+		edit.set(file, "ours")
+		put(t, filepath.Join(dir, file), "second editor")
+	}
+	if err := edit.rollback(root, edit.diff()); !errors.Is(err, errMoved) {
+		t.Fatalf("expected a conflict, got %v", err)
+	}
+	for _, change := range edit.diff() {
+		if data, err := root.ReadFile(change.File); err != nil || string(data) != "second editor" {
+			t.Fatalf("%s: %q %v", change.File, data, err)
+		}
 	}
 }

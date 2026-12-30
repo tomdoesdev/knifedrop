@@ -24,10 +24,37 @@ linters:
             - pkg: github.com/wailsapp/wails
               desc: "only the card builder is a web page in a window"
         graphics:
-          files: ["$all", "!**/cmd/game/**"]
+          files: ["$all", "!**/cmd/game/**", "!**/cmd/rebuild/**"]
           deny:
             - pkg: github.com/hajimehoshi/ebiten
-              desc: "only cmd/game draws the game"
+              desc: "only the two graphical clients draw the game"
+        engine:
+          files: ["**/engine/**/*.go", "**/content/*.go", "!$test"]
+          deny:
+            - pkg: knifedrop/sim
+              desc: "the rebuild resolves its own rules"
+            - pkg: knifedrop/session
+              desc: "storage belongs outside the engine"
+            - pkg: knifedrop/player
+              desc: "project only the rebuild's public view"
+            - pkg: knifedrop/headless
+              desc: "scenario adapters depend on the engine"
+            - pkg: os
+              desc: "pass a filesystem to the loader"
+            - pkg: time
+              desc: "commands advance the simulation"
+            - pkg: math/rand
+              desc: "use deterministic run streams"
+        fight:
+          files: ["**/engine/internal/fight/**/*.go", "**/engine/internal/fight/*.go"]
+          deny:
+            - pkg: knifedrop/engine/internal/dungeon
+              desc: "only the run coordinates combat and exploration"
+        dungeon:
+          files: ["**/engine/internal/dungeon/*.go"]
+          deny:
+            - pkg: knifedrop/engine/internal/fight
+              desc: "only the run coordinates combat and exploration"
         sim:
           files: ["**/sim/*.go", "!$test"]
           deny:

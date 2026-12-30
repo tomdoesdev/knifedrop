@@ -24,7 +24,7 @@ func main() {
 	log.SetFlags(0)
 	seed := flag.Uint64("seed", rand.Uint64N(1_000_000), "replays the same shuffles and enemy plans")
 	dir := flag.String("dir", defaultRunDir(), "where to record and save")
-	with := flag.String("with", "", "a folder of Lua and pictures to add, to try something that isn't in the game, such as prototypes/dice")
+	with := flag.String("with", "", "load extra Lua and pictures from this folder's content and look directories")
 	as := flag.String("as", "", "go straight to your last run, or start one as this adventurer")
 	replay := flag.String("replay", "", "carry on from the end of a recording or a scenario")
 	script := flag.String("script", "", "play by itself from this file, or - to read what's piped in. cmd/game/script.go says how")
