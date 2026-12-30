@@ -80,21 +80,24 @@ func (t *Resolver) take(id ID) result {
 	return d
 }
 
-func (t *Resolver) charge(c Command) {
+type Charge struct{ Source, Roll ID }
+
+func (c Charge) Apply(t *Resolver) error {
 	b := t.Combat
 	if b.Charges == nil {
 		b.Charges = map[ID][]result{}
 	}
 	b.Charges[c.Source] = append(b.Charges[c.Source], t.take(c.Roll))
 	t.Emit(Event{Kind: "charge", Source: c.Source, Target: c.Roll, Amount: b.Charged(c.Source, t.Pack)})
+	return nil
 }
 
-func (t *Resolver) enchant(c Command, mark string, parent int) {
-	if c.Modify == 0 {
+func (t *Resolver) enchant(source, roll ID, mark string, parent int) {
+	if roll == 0 {
 		return
 	}
 	dice := t.Combat.Rolled
-	index := slices.IndexFunc(dice, func(r result) bool { return r.ID == c.Modify })
+	index := slices.IndexFunc(dice, func(r result) bool { return r.ID == roll })
 	dice[index].Enchantment = mark
-	t.Emit(Event{Kind: "enchant", Source: c.Source, Target: c.Modify, Parent: parent})
+	t.Emit(Event{Kind: "enchant", Source: source, Target: roll, Parent: parent})
 }

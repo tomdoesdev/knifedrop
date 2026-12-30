@@ -4,18 +4,21 @@ import (
 	"slices"
 )
 
-func (t *Resolver) redraw(c Command) {
+type Redraw [5]ID
+
+func (c Redraw) Apply(t *Resolver) error {
 	b := t.Combat
 	b.Redrawn = true
 	t.Disclose(func() { t.replaceCards(c) })
+	return nil
 }
 
-func (t *Resolver) replaceCards(c Command) {
+func (t *Resolver) replaceCards(c Redraw) {
 	b := t.Combat
 	kept := b.Hand[:0]
 	n := 0
 	for i, card := range b.Hand {
-		if c.Redraw[i] != 0 {
+		if c[i] != 0 {
 			b.Discard = append(b.Discard, card)
 			n++
 			continue

@@ -95,27 +95,15 @@ func (t *Resolver) roll(d copyID) {
 	t.Private(Event{Kind: "rolled", Source: d.ID, Target: t.Next, Amount: face + 1})
 }
 
-func (t *Resolver) Play(c Command) error {
-	switch c.Action {
-	case "end":
-		return t.EndTurn()
-	case "redraw":
-		t.redraw(c)
-	case "ability":
-		t.ability(c.Roll)
-	case "borrow":
-		t.borrow()
-	case "charge":
-		t.charge(c)
-	case "play":
-		return t.cast(c)
-	}
-	return nil
+// PlayCard carries just the payment and targets chosen before the play.
+type PlayCard struct {
+	Source, Target, Modify ID
+	Dice                   [3]ID
 }
 
-func (t *Resolver) cast(c Command) error {
+func (c PlayCard) Apply(t *Resolver) error {
 	def, at := t.pay(c)
-	t.enchant(c, def.Enchant, at.parent)
+	t.enchant(c.Source, c.Modify, def.Enchant, at.parent)
 	if c.Target != 0 {
 		index := slices.IndexFunc(t.Combat.Foes, func(f foe) bool { return f.ID == c.Target })
 		at.target = &t.Combat.Foes[index]
@@ -140,7 +128,7 @@ func (t *Resolver) cast(c Command) error {
 
 // pay consumes the chosen result once. The conditional bonus below examines
 // that payment, never another eligible die in the tray.
-func (t *Resolver) pay(c Command) (core.Card, trigger) {
+func (t *Resolver) pay(c PlayCard) (core.Card, trigger) {
 	b := t.Combat
 	at := slices.IndexFunc(b.Hand, func(x copyID) bool { return x.ID == c.Source })
 	card := b.Hand[at]
@@ -149,12 +137,12 @@ func (t *Resolver) pay(c Command) (core.Card, trigger) {
 	paid := trigger{card: card, when: "played"}
 	paid.dice = b.Charges[c.Source]
 	delete(b.Charges, c.Source)
-	for _, id := range c.Payment() {
+	for _, id := range c.Dice {
 		if id != 0 {
 			paid.dice = append(paid.dice, t.take(id))
 		}
 	}
-	paid.parent = t.Emit(Event{Kind: "paid", Source: c.Source, Target: c.Roll})
+	paid.parent = t.Emit(Event{Kind: "paid", Source: c.Source, Target: c.Dice[0]})
 	return t.Hero.Card(card, t.Pack), paid
 }
 

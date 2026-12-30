@@ -49,7 +49,7 @@ func visibleRoom(p *core.Pack, pile []copyID, class string) Room {
 		}
 	}
 	describe(&room, p, r)
-	room.Price, room.MaxCost = r.Price, r.MaxCost
+	room.Price, room.MaxCost = price(pile[0], p).Total(), r.MaxCost
 	if key := reward(p, r).Cards[class]; key != "" {
 		room.Benefit = p.Cards[key].Name
 	}
@@ -115,7 +115,7 @@ func combatView(b *battle, p *core.Pack, h hero) *Combat {
 
 func journey(v *View, s *state, p *core.Pack, start Start) {
 	v.Lantern, v.Hook = s.Board.Lantern, s.Board.Hook
-	v.Heal = s.recovery()
+	v.Heal = s.recovery().Total()
 	if s.Decision != Table {
 		v.Active = v.Stacks[s.Board.Active]
 	}

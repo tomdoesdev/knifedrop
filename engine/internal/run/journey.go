@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	core "knifedrop/content"
+	"knifedrop/engine/player"
 )
 
 func (t *transaction) clearRoom() {
@@ -13,25 +14,35 @@ func (t *transaction) clearRoom() {
 	t.Decision = Table
 }
 
-func (t *transaction) enter(c Command) error {
-	b := &t.Board
-	b.Active = b.Position(c.Source)
-	pile := b.Stacks[b.Active]
-	switch c.Action {
-	case "peek":
-		b.Seen[b.Active] = pile[1].ID
-		b.Lantern = false
-	case "swap":
-		b.Seen[b.Active] = pile[0].ID
-		pile[1], pile[0] = pile[0], pile[1]
-		b.Hook = false
-		b.Expose()
-	case "pass":
-		t.clearRoom()
-	case "enter":
-		return t.visit(t.pack.Rooms[pile[0].Key])
-	}
+// Pile commands name the exposed copy. Choose the pile only after
+// validating that the same card is still there.
+type peek struct{ room ID }
+type swap struct{ room ID }
+type pass struct{ room ID }
+type enterRoom struct{ room ID }
+
+func (t *transaction) selectPile(id ID) []copyID {
+	t.Board.Active = t.Board.Position(id)
+	return t.Board.Stacks[t.Board.Active]
+}
+func (c peek) apply(t *transaction) error {
+	pile := t.selectPile(c.room)
+	t.Board.Seen[t.Board.Active] = pile[1].ID
+	t.Board.Lantern = false
 	return nil
+}
+func (c swap) apply(t *transaction) error {
+	pile := t.selectPile(c.room)
+	t.Board.Seen[t.Board.Active] = pile[0].ID
+	pile[1], pile[0] = pile[0], pile[1]
+	t.Board.Hook = false
+	t.Board.Expose()
+	return nil
+}
+func (c pass) apply(t *transaction) error { t.selectPile(c.room); t.clearRoom(); return nil }
+func (c enterRoom) apply(t *transaction) error {
+	pile := t.selectPile(c.room)
+	return t.visit(t.pack.Rooms[pile[0].Key])
 }
 
 func (t *transaction) visit(room core.Room) error {
@@ -51,25 +62,34 @@ func (t *transaction) visit(room core.Room) error {
 	return nil
 }
 
-func (s *state) recovery() int {
+func (s *state) recovery() player.Sum {
 	hp := s.Hero.MaxHP
-	return min(hp-s.Hero.HP, max(1, hp*40/100))
+	gain := player.Base(0, "camp", max(1, hp*40/100))
+	gain.Limit(hp-s.Hero.HP, "missing health")
+	return gain
 }
 
-// A player can browse, take one service, or pass up the opportunity.
-func (t *transaction) camp(c Command) {
-	switch c.Action {
-	case "leave":
-		t.Decision = Table
-		return
-	case "rest":
-		t.Hero.HP += t.recovery()
-	case "forget":
-		delete(t.Hero.Branches, c.Source)
-		t.Hero.Deck = slices.DeleteFunc(t.Hero.Deck, func(x copyID) bool { return x.ID == c.Source })
-	}
+// Browsing leaves a service available. Rest and removal each consume it.
+type leave struct{}
+type rest struct{}
+type forget struct{ card ID }
+type claim struct{}
+
+func (leave) apply(t *transaction) error { t.Decision = Table; return nil }
+func (rest) apply(t *transaction) error {
+	gain := t.recovery()
+	t.Hero.HP += gain.Total()
+	t.private(Event{Kind: "rest", Source: t.Board.Top().ID, Amount: gain.Total(), Parts: gain})
 	t.clearRoom()
+	return nil
 }
+func (c forget) apply(t *transaction) error {
+	delete(t.Hero.Branches, c.card)
+	t.Hero.Deck = slices.DeleteFunc(t.Hero.Deck, func(x copyID) bool { return x.ID == c.card })
+	t.clearRoom()
+	return nil
+}
+func (claim) apply(t *transaction) error { t.claim(); return nil }
 
 func reward(p *core.Pack, room core.Room) core.Reward {
 	if room.Encounter != "" {
@@ -92,9 +112,15 @@ func (t *transaction) claim() {
 }
 
 // Charge once, then update the owned copy. Combat piles carry only IDs.
-func (t *transaction) upgrade(c Command) {
+type upgrade struct {
+	card   ID
+	branch int
+}
+
+func (c upgrade) apply(t *transaction) error {
 	t.Hero.Upgrades--
-	t.Hero.Branches[c.Source] = c.Branch
+	t.Hero.Branches[c.card] = c.branch
+	return nil
 }
 
 func (o *options) camp(s *state) {

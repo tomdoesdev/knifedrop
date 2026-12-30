@@ -229,30 +229,6 @@ func (r *Run) stage(t *transaction, record func([]byte) error) error {
 	return record(data)
 }
 
-func (t *transaction) resolve(c Command) error {
-	if c.Action == "upgrade" {
-		t.upgrade(c)
-		return nil
-	}
-	switch t.Decision {
-	case Reward:
-		t.claim()
-	case Visit:
-		t.service(c)
-	case Camp:
-		t.camp(c)
-	case Fight:
-		return t.fighter().Play(c)
-	case Pick:
-		t.fighter().Keep(c.Source)
-	case Table:
-		return t.enter(c)
-	default:
-		return fmt.Errorf("unsupported decision: %s", t.Decision)
-	}
-	return nil
-}
-
 // Hidden work runs only while committing. Public consequences on either
 // side of a draw still use the same rules for forecasts and real decisions.
 func (t *transaction) disclose(work func()) {
