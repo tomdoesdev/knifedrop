@@ -8,6 +8,7 @@ import (
 // battle is discarded as a unit on every exit. Pool holds the persistent
 // dice by identity plus any temporary dice. Spending a roll affects neither.
 type battle struct {
+	Pending             *pending
 	Turn, Block         int
 	Hand, Draw, Discard []copyID
 	Pool                []copyID
@@ -26,6 +27,11 @@ func (b battle) clone() *battle {
 	b.Pool = slices.Clone(b.Pool)
 	b.Rolled = slices.Clone(b.Rolled)
 	b.Foes = slices.Clone(b.Foes)
+	if b.Pending != nil {
+		p := *b.Pending
+		p.Cards = slices.Clone(p.Cards)
+		b.Pending = &p
+	}
 	return &b
 }
 
@@ -89,6 +95,7 @@ func (t *transaction) fight(c Command) error {
 		}
 	}
 	t.settle()
+	t.follow(c.Source, def)
 	return nil
 }
 

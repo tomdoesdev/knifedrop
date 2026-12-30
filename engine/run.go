@@ -164,6 +164,8 @@ func (t *transaction) resolve(c Command) error {
 	switch t.Decision {
 	case Fight:
 		return t.fight(c)
+	case Pick:
+		t.keep(c.Source)
 	case Table:
 		t.enter(c)
 	default:

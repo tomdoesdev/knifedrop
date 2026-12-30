@@ -7,6 +7,10 @@ import "knifedrop/engine/internal/core"
 func (r *Run) Choices() []Command {
 	out := options{number: r.live.Number}
 	switch r.live.Decision {
+	case Pick:
+		for _, card := range r.live.Combat.Pending.Cards {
+			out.add(Command{Action: "keep", Source: card.ID})
+		}
 	case Table:
 		out.table(r.live.Board, r.content.p)
 	case Fight:

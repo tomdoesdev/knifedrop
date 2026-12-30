@@ -8,6 +8,7 @@ import (
 // View contains only disclosed facts, with no references into writable
 // storage. In particular neither draw order nor a seed reaches the client.
 type View struct {
+	Offers                                   []Card
 	Number                                   int
 	Decision                                 Decision
 	Name, Art, Chapter, Hall                 string
@@ -73,6 +74,9 @@ func (s *state) view(p *core.Pack, start Start) View {
 	v.Deck = cards(s.Hero.Deck, p)
 	if s.Combat != nil {
 		v.Combat = s.Combat.view(p)
+		if s.Combat.Pending != nil {
+			v.Offers = cards(s.Combat.Pending.Cards, p)
+		}
 	}
 	return v
 }
@@ -124,6 +128,10 @@ func (r *Run) Forecast(c Command) (Forecast, error) {
 		before := r.live.Combat.health(c.Target)
 		after := t.Combat.health(c.Target)
 		f.Loss, f.Kill = before-after, after == 0
+	}
+	if t.Decision == Pick {
+		f.Uncertain = true
+		return f, nil
 	}
 	if c.Action != "end" && t.Decision == Fight {
 		t.endTurn()
