@@ -1,7 +1,6 @@
 package main
 
 import (
-	"image"
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -38,46 +37,6 @@ func TestOnlyOpaquePanelsHideTheScene(t *testing.T) {
 	check.ErrorIf(t, !a.covered(), "the deck covers the scene")
 	a.panels[0].opened = a.now
 	check.ErrorIf(t, a.covered(), "the deck is fading in")
-	a.now += panelFade
-	a.openMap()
-	if _, deck := a.top().(*deckPanel); !deck {
-		t.Fatal("missing map replaced the deck")
-	}
-	a.view.Row = &player.Row{}
-	a.openMap()
-	a.now += panelFade
-	a.view.Row = nil
-	check.ErrorIf(t, a.covered(), "there's no map to show")
-	a.view.Row = &player.Row{}
-	check.ErrorIf(t, !a.covered(), "the map covers the scene")
-}
-
-// The path layer must survive idle frames and change when the view,
-// choices, or pixel coordinates change, even if the window doesn't resize.
-func TestMapLayerLifetime(t *testing.T) {
-	var layer pathLayer
-	row := &player.Row{}
-	screen := ebiten.NewImage(90, 60)
-	defer screen.Deallocate()
-	p := pen{on: screen, alpha: 1}
-	draws := 0
-	frame := func(p pen, panel overlay, want int) {
-		t.Helper()
-		layer.paint(p, row, panel, func(pen) { draws++ })
-		layer.tidy()
-		check.ErrorIf(t, draws != want, "redrew %d times, want %d", draws, want)
-	}
-	frame(p, nil, 1)
-	frame(p, nil, 1)
-	frame(p, &mapPanel{}, 2)
-	row = &player.Row{}
-	frame(p, &mapPanel{}, 3)
-	frame(p.sized(.8), &mapPanel{}, 4)
-	p.on = screen.SubImage(image.Rect(4, 6, 80, 54)).(*ebiten.Image)
-	frame(p, &mapPanel{}, 5)
-	frame(p, &mapPanel{}, 5)
-	frame(p.faded(.5), &mapPanel{}, 6)
-	check.ErrorIf(t, layer.img != nil, "an unused map still owns a screen-sized texture")
 }
 
 // Leaving a scene drops both resident copies and pending uploads. A

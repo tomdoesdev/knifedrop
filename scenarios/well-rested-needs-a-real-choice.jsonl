@@ -1,0 +1,4 @@
+{"note":"You can only choose what the card offers. Being Well Rested can't clear a Strain."}
+{"setup":{"seed":1,"health":40,"hand":["debug_well_rested","strain"],"draw":["debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"play":"debug_well_rested","choose":"clear","fails":"choose what to do"}
+{"play":"debug_well_rested","choose":"heal","expect":{"health":48,"strains":1}}

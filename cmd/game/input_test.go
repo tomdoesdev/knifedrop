@@ -73,10 +73,10 @@ func (c controls) click(t *testing.T, id string) {
 }
 
 // camping is having just reached a camp, with nothing on the way but somewhere to rest.
-func camping(t *testing.T, bringing headless.Bringing, then ...string) controls {
+func camping(t *testing.T, bringing headless.Bringing, then ...sim.DelveCardID) controls {
 	t.Helper()
 	delve := oneFight("quiet_corner")
-	delve.Path = append([]string{"debug_camp"}, then...)
+	delve.Grids = []sim.Grid{{Ends: append([]sim.DelveCardID{"debug_camp"}, then...)}}
 	c := newBoard(t, bringing, delve)
 	c.commitFight(t)
 	c.finish(t)
@@ -91,14 +91,11 @@ func camping(t *testing.T, bringing headless.Bringing, then ...string) controls 
 	return c
 }
 
-// visiting is somewhere on the map that has something for you.
-func visiting(t *testing.T, bringing headless.Bringing, stop string) controls {
+// visiting is having just reached a stop, after walking away from a camp.
+func visiting(t *testing.T, bringing headless.Bringing, stop sim.DelveCardID) controls {
 	t.Helper()
 	c := camping(t, bringing, stop)
 	c.click(t, "go")
-	c.finish(t)
-	c.frame(t, input{})
-	c.click(t, "cave2")
 	c.finish(t)
 	c.frame(t, input{})
 	return c
@@ -132,12 +129,12 @@ func TestAddingAStarAtACamp(t *testing.T) {
 	c.click(t, "confirm")
 	c.settle(t)
 	check.FatalIf(t, r.Memories != 4 || r.Cards[0].Stars() != 1 || r.Cards[1].Stars() != 2, "the wrong card has it, or it cost too much: %+v, %d memories", r.Cards, r.Memories)
-	if c.where() != "map" {
-		t.Errorf("you've used the camp, so it should be the map, and not %q", c.where())
+	if c.where() == "stop" {
+		t.Error("you've used the camp, so there's nothing left to do there")
 	}
 }
 
-// You're shown every quiet stop as you reach it, even straight after you've walked away from another.
+// You're shown every stop as you reach it, even straight after you've walked away from another.
 func TestReachingAMerchant(t *testing.T) {
 	c := visiting(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Memories: 3}, "debug_market")
 	if c.where() != "stop" {
@@ -152,8 +149,8 @@ func TestReachingAMerchant(t *testing.T) {
 	c.button(t, fmt.Sprintf("offer%d", i), false)
 	c.click(t, "go")
 	c.settle(t)
-	if c.where() != "map" {
-		t.Errorf("it's at %q, and not on the map", c.where())
+	if c.where() != string(sim.Placing) {
+		t.Errorf("it's at %q, and not on the next grid", c.where())
 	}
 }
 
@@ -253,6 +250,8 @@ func (c controls) commitFight(t *testing.T) {
 	c.do(sim.Command{Kind: sim.SelectSlot, Place: 1})
 	c.finish(t)
 	c.do(sim.Command{Kind: sim.CommitLine})
+	c.finish(t)
+	c.keepsHand()
 }
 
 var twoRats = oneFight("rats[debug_rat+debug_rat]")
@@ -339,7 +338,7 @@ func TestAFailedSaveStillShows(t *testing.T) {
 	if err := os.Mkdir(a.path("save.json.new"), 0o755); err != nil { // so it can't be written
 		t.Fatal(err)
 	}
-	a.do(player.Look(s.Run).Choices[0].Command)
+	a.do(s.Run.Legal()[0])
 	a.finish(t)
 	a.checkView(t)
 	check.ErrorIf(t, a.trouble == "", "you should know it might not be saved")
@@ -444,7 +443,7 @@ func TestPipCanReachLastSlot(t *testing.T) {
 	check.FatalIf(t, c.view.Block != 5 || c.view.Equipped[4].Uses != 1, "fifth slot is obscured by the hand")
 }
 
-// Merge from the map, then swap what's left at a merchant.
+// Merge at a merchant, then swap what's left at a merchant.
 func TestMergingAndSwapping(t *testing.T) {
 	c := visiting(t, headless.Bringing{Deck: []sim.CardID{"debug_hit", "debug_shield", "debug_shield", "debug_shield", "debug_hook", "debug_hook", "debug_hook"}}, "debug_market")
 	check.FatalIf(t, !c.view.CanMerge, "you should be able to merge something")
@@ -535,20 +534,18 @@ func TestLeavingARunRetiresItsControls(t *testing.T) {
 	check.ErrorIf(t, c.top() != nil || len(c.ptr.last) != 0, "old controls survived the restart")
 }
 
-// A command can change legal routes in place. Neither the old callback
-// nor the old path highlight may survive the new view before a redraw.
+// A command can change what you can do in place. The old callback can't survive the new view, even
+// before a redraw.
 func TestVisibleViewRetiresOldLayoutAndInput(t *testing.T) {
 	a := runUI{}
-	v := player.View{Row: &player.Row{}, Deck: []player.DeckCard{{Count: 3}}, Choices: []player.Choice{{Command: sim.Command{Kind: sim.TakePath, Num: 1}}}}
+	v := player.View{Row: &player.Row{}, Deck: []player.DeckCard{{Count: 3}}}
 	a.present(v)
-	g := a.chart(0)
-	check.FatalIf(t, g.paths[1] == nil || a.hud.deck != "3", "missing route or deck total")
+	check.FatalIf(t, a.hud.deck != "3", "missing deck total")
 	a.zone(zone{id: "go", do: func() { t.Fatal("stale action") }})
-	v.Choices, v.Deck = nil, nil
+	v.Deck = nil
 	a.present(v)
 	a.press1("go")
-	check.ErrorIf(t, a.chart(0).paths[1] != nil || a.hud.deck != "0", "old layout survived its view")
-	check.ErrorIf(t, a.chart(90).down <= g.down, "the chart did not resize")
+	check.ErrorIf(t, a.hud.deck != "0", "old layout survived its view")
 }
 
 // Choosing the upgraded card must leave the other copy selectable. Drive
@@ -577,7 +574,7 @@ func TestLeaveRetriesCheckpoint(t *testing.T) {
 	a.enter(s)
 	temp := a.path("save.json.new")
 	check.NoError(t, os.Mkdir(temp, 0755))
-	a.do(player.Look(s.Run).Choices[0].Command)
+	a.do(s.Run.Legal()[0])
 	a.finish(t)
 	// Compare the entire playable checkpoint. Two adjacent positions
 	// can have the same number of available moves.

@@ -30,6 +30,7 @@ const (
 	PlayerAttacked                   // Amount got through, Blocked hit your guard, Incoming.Dodge is what you avoided
 	CardAdded                        // Name is a card an enemy put in your discard pile
 	Reshuffled                       // the discard pile became the draw pile
+	CardsRedrawn                     // Amount, from your first hand
 	ItemUsed                         // Name, Amount is how many uses are left, if it had several
 	NoiseMade                        // Amount of threat. If an effect did it, Text is which, and Name is who, or nobody for you
 	Healed                           // Amount
@@ -40,21 +41,18 @@ const (
 	// These come from a run, not a fight.
 	FightStarted // Amount is its number
 	ItemFound
-	StillStrained   // Amount is how many Strains you've come out of the fight with
-	StrainRested    // Amount is how many are left
 	MemoriesGained  // Amount
 	MemoriesSpent   // Amount
 	SlotGained      // Amount is how many equipment slots you have now
 	ImbueSlotGained // Amount is how many imbue slots you have now
 	CardFound       // Name
-	BecameExhausted // Amount is your new maximum health
 	Rested
 	RunEnded      // Name is the outcome
 	PlayedAgain   // Name, Text is why
 	BlockKept     // your turn started, and Amount of your block became permanent
 	BreathKept    // you overexerted, but it didn't lock anything. Text is why
 	PipsLocked    // Amount, and Blocked is how many you can still use
-	PipsBack      // Amount, Blocked is how many you can use now, and Text is there if that's all of them
+	OutOfBreath   // you overexerted with nothing left to lock, so you lose your next turn
 	FightEnded    // Name is the outcome, Amount is the round
 	EnemyJoined   // Name, Target
 	EnemyMissed   // Name, Target
@@ -79,15 +77,12 @@ const (
 	CardGrew         // Name, Amount is its new level
 	ThreatChanged    // Amount, Blocked is what it is now
 	ThreatRose       // Amount is the level it reached, Text is what that does to monsters
-	PathTaken        // Name is the stop it goes to
-	StopReached      // Name
-	StopOpened       // Name
+	StopReached      // Name is what it turned out to be
 	DeckRefilled     // with the dungeon's cards
 	LevelDone        // Amount
 	KeeperMet        // Name
 	CardReached      // Name
 	Wounded          // Amount, outside a fight
-	StrainGained     // Amount, outside a fight
 	CardsOffered     // for your own deck. Amount is how many you can take
 	FragmentsOffered // Amount is how many you can take
 	RolledAgain      // for other fragments

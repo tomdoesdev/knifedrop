@@ -30,10 +30,10 @@ const (
 	CheatSlots      CheatKind = "slots"
 	CheatImbueSlots CheatKind = "imbue_slots"
 
-	CheatTeleport CheatKind = "teleport" // puts you at a stop on the map
-	CheatSetOff   CheatKind = "set_off"  // deals you the stair to one, wherever you are
-	CheatRefresh  CheatKind = "refresh"  // gives back your exertion, ability and charges
-	CheatWin      CheatKind = "win"      // ends the fight
+	CheatMeet    CheatKind = "meet"    // walks you straight into a card on the board, such as a stop or an elite
+	CheatGrid    CheatKind = "grid"    // deals one of this level's grids
+	CheatRefresh CheatKind = "refresh" // gives back your exertion, ability and charges
+	CheatWin     CheatKind = "win"     // ends the fight
 )
 
 // Cheat is one change. What it needs depends on what it does.
@@ -41,7 +41,7 @@ type Cheat struct {
 	Do  CheatKind `json:"do"`
 	ID  string    `json:"id,omitempty"`  // of what it gives you
 	Num int       `json:"num,omitempty"` // which of your own cards it's for
-	To  int       `json:"to,omitempty"`  // how many you'll have, or a stop on the map
+	To  int       `json:"to,omitempty"`  // how many you'll have, or a grid on this level
 }
 
 const mostCheated = 999 // of anything you can count
@@ -50,7 +50,8 @@ var (
 	errOnlyInFight = errors.New("you can only do that in a fight")
 	errNotInFight  = errors.New("you can't do that during a fight")
 	errTooStarry   = errors.New("that card can't have that many stars")
-	errNoStop      = errors.New("there's no stop with that number on the map")
+	errNoGrid      = errors.New("there's no grid with that number on this level")
+	errCannotMeet  = errors.New("you can't walk into that card")
 )
 
 type cheating = operation[Run, Cheat]
@@ -85,10 +86,12 @@ var cheats = map[CheatKind]cheating{
 	CheatSlots:      numberCheat(func(r *Run, n int) { r.Slots = n; r.Worn = slices.Clone(r.Worn[:min(n, len(r.Worn))]) }),
 	CheatImbueSlots: numberCheat(func(r *Run, n int) { r.ImbueSlots = n }),
 
-	CheatTeleport: {checks(notFighting, checkCheatStop), func(r *Run, c Cheat) { r.delve(func(v *delver) { v.leaveStair(); v.Delve.To = c.To; v.arrive() }) }},
-	CheatSetOff:   {checks(notFighting, checkCheatStop), func(r *Run, c Cheat) { r.delve(func(v *delver) { v.leaveStair(); v.takePath(c.To) }) }},
-	CheatRefresh:  {fighting, func(r *Run, _ Cheat) { r.Fight.refresh() }},
-	CheatWin:      {fighting, func(r *Run, _ Cheat) { r.Fight.Enemies, r.Fight.fallen = nil, nil }},
+	CheatMeet: {checks(notFighting, exists[DelveCardID]("board card"), checkCheatMeet), (*Run).cheatMeet},
+	CheatGrid: {checks(notFighting, checkCheatGrid), func(r *Run, c Cheat) {
+		r.delve(func(v *delver) { v.leaveStair(); v.Delve.Round = c.To - 1; v.nextGrid() })
+	}},
+	CheatRefresh: {fighting, func(r *Run, _ Cheat) { r.Fight.refresh() }},
+	CheatWin:     {fighting, func(r *Run, _ Cheat) { r.Fight.Enemies, r.Fight.fallen = nil, nil }},
 }
 
 func fighting(r *Run, _ Cheat) error    { return errorIf(r.Between(), errOnlyInFight) }
@@ -162,8 +165,22 @@ func checkCheatDeck(r *Run, c Cheat) error {
 	return exists[ClassID]("class")(r, c)
 }
 
-func checkCheatStop(r *Run, c Cheat) error {
-	return errorIf(c.To == wayIn || !r.Delve.has(c.To), errNoStop)
+func checkCheatGrid(r *Run, c Cheat) error {
+	return errorIf(r.Delve == nil || c.To < 1 || c.To > len(r.Delve.Grids), errNoGrid)
+}
+
+func checkCheatMeet(r *Run, c Cheat) error {
+	return errorIf(r.Delve == nil || !DelveCardID(c.ID).kind(r.Catalog).CanEnd(), errCannotMeet)
+}
+
+// cheatMeet is a grid with only one card on it, and you've already set off.
+func (r *Run) cheatMeet(c Cheat) {
+	r.delve(func(v *delver) {
+		v.leaveStair()
+		d := v.Delve
+		d.Row, d.Stair.Steps, d.Phase = []*DelveCard{v.anchor(DelveCardID(c.ID))}, []StairStep{{Span: 1}}, Walking
+		v.walkStair()
+	})
 }
 
 // cheatCard gives you a card. A second copy of some equipment is a spare, as usual. A card that could
@@ -276,7 +293,6 @@ func (v *delver) leaveStair() {
 
 // refresh is as if you hadn't done anything tiring yet.
 func (f *Fight) refresh() {
-	f.temporaryExertion = 0
 	f.Exertion, f.Locked, f.Winded, f.tooFar = 0, 0, false, false
 	f.abilitySpent, f.AbilityUsed, f.UsedAbility, f.UsedItem = 0, false, false, false
 	f.Equipped = slices.Clone(f.Equipped)

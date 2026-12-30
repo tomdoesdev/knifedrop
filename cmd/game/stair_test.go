@@ -52,19 +52,16 @@ func TestStairInput(t *testing.T) {
 	check.FatalIf(t, c.where() != "fight" || len(c.view.Enemies) != 4, "expected mixed fight")
 }
 
-func TestStairMotion(t *testing.T) {
+// Undoing a pick puts you back where you were, with the same choices.
+func TestStairUndoing(t *testing.T) {
 	c := forkControls(t)
-	c.prefs.Still = false
 	c.click(t, "slot2")
 	c.settle(t)
-	check.FatalIf(t, c.scene.(*stairScene).stair.slide == nil, "no slide")
-	c.button(t, "slot4", false)
-	c.now += 300
-	c.frame(t, input{})
 	c.button(t, "slot4", true)
 	c.click(t, "undo")
 	c.settle(t)
-	check.FatalIf(t, c.scene.(*stairScene).stair.slide == nil || !c.scene.(*stairScene).stair.slide.reverse, "no reverse slide")
+	c.button(t, "slot4", false)
+	c.button(t, "slot1", true)
 }
 
 func TestStairLayout(t *testing.T) {
@@ -95,7 +92,7 @@ func TestStairLight(t *testing.T) {
 	c.checkLight(t, "pointing at the second", litOther, litOpen, litBeyond, litOpen)
 	c.key(t, ebiten.KeyEnter)
 	c.settle(t)
-	c.checkLight(t, "once you've picked it", litLater, litLater, litLocked, litOpen)
+	c.checkLight(t, "once you've picked it", litLocked, litRoute, litLocked, litOpen)
 }
 
 func (c controls) checkLight(t *testing.T, when string, want ...float64) {

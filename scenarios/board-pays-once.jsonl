@@ -3,7 +3,7 @@
 {"select":1}
 {"select":2}
 {"select":3}
-{"expect":{"run":{"delve":{"ahead":{"danger":[1,1],"tired":[false,true],"prizes":["items to find: 1"]}}}}}
+{"expect":{"run":{"delve":{"ahead":{"danger":[1,1],"prizes":["items to find: 1"]}}}}}
 {"commit":true}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}
@@ -15,4 +15,4 @@
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}
 {"walk":true}
-{"expect":{"run":{"delve":{"phase":"map","offer":0}}}}
+{"expect":{"run":{"delve":{"phase":"place","offer":0}}}}

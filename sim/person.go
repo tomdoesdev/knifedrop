@@ -145,21 +145,4 @@ func (p *Person) forget(when Until) []AuraID {
 
 // These are for between fights, when nothing of yours is in one.
 
-func (p *Person) strains() int { return countOf(Strain, p.Added) }
-
 func (p *Person) mostHealth() int { return p.maxHealth(p.outsideAuras()) }
-
-// exhaust swaps five Strains for something that never goes away. That gives you your hand
-// back, so that being tired doesn't only ever make you more tired. Any others stay.
-func (p *Person) exhaust() {
-	for range ExhaustedAt {
-		takeOut(&p.Added, indexOf(p.Added, Strain))
-	}
-	i := slices.IndexFunc(p.Lasting, func(l Lasting) bool { return l.Aura == Exhausted })
-	if i < 0 {
-		i = len(p.Lasting)
-		p.Lasting = append(p.Lasting, Lasting{Aura: Exhausted, Until: Exhausted.Kind(p.Catalog).usual.Until})
-	}
-	p.Lasting[i].Stacks++
-	p.Health = min(p.Health, p.mostHealth())
-}

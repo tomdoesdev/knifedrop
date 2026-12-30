@@ -1,9 +1,9 @@
--- Elites, who are people you could have been. Beat one at an Elite stop to get an imbue slot, and to
--- choose a memory fragment from one of its "classes".
+-- Elites, who are people you could have been. You don't know who one is until you reach it, and "led_by" in
+-- dungeons.lua says who it could be, for each level. What you get for beating one is in hidden.lua, and the
+-- memory fragments are from one of its "classes".
 --
--- Which elites a level can have is in "led_by" in dungeons.lua. They're never dealt onto a stair. An
--- elite is always a level above the dungeon, so it always has the first list in "gains", and the
--- second on the last level. All names and numbers are examples.
+-- An elite is always a level above the dungeon, so it always has the first list in "gains", and the second
+-- on the last level. All names and numbers are examples.
 
 delve_card {
   id = "champion", name = "Fallen Champion", kind = "monster", classes = { "pugilist" },

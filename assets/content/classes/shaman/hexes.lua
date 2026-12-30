@@ -2,7 +2,7 @@
 -- and numbers are examples.
 --
 -- A hex's stacks are its level, from 1 to 3. It goes off as it lands, and again as each of your turns starts. A higher
--- level does more. After each turn's, it loses a level. At 0 it's over, and its spirit comes home dormant: it's ready a
+-- level does more, and raising one does the extra at once. After each turn's, it loses a level. At 0 it's over, and its spirit comes home dormant: it's ready a
 -- turn later.
 --
 -- A hex never ends on its first turn. So one that lands at level 1 goes off 3 times: as it lands, and on your next 2 turns.
@@ -73,17 +73,22 @@ local function guards(level)
   return 8
 end
 
+-- on_raised is when Channel Spirits raises its level. The hex has already gone off this turn, so this only adds what the
+-- new level does on top of the old one. aura.size is the level now, and aura.stacks is how many of those are new.
+--
 -- on_turn gives 2 turns, because the first ends as this turn starts, right after the hex goes off. So you get 1.
 effect {
   id = "saps", name = "Saps", bad = true, signs = { "each_turn > -6 damage or -10 damage or -16 damage" },
   text = "it gets Weaken 6, 10 or 16 now, and each turn, depending on the level",
   on_applied = function(game, me, aura) game:apply(me, "weaken", weakens(aura.amount), 1) end,
+  on_raised = function(game, me, aura) game:apply(me, "weaken", weakens(aura.size) - weakens(aura.size - aura.stacks), 1) end,
   on_turn = function(game, me, aura) game:apply(me, "weaken", weakens(aura.amount), 2) end,
 }
 effect {
   id = "stands_guard", name = "Stands Guard", bad = true, signs = { "each_turn > 3 block or 5 block or 8 block" },
   text = "you gain 3, 5 or 8 block now, and each turn, depending on the level",
   on_applied = function(game, me, aura) game:gain_block(guards(aura.amount)) end,
+  on_raised = function(game, me, aura) game:gain_block(guards(aura.size) - guards(aura.size - aura.stacks)) end,
   on_turn = function(game, me, aura) game:gain_block(guards(aura.amount)) end,
 }
 effect {
@@ -138,11 +143,12 @@ effect {
   id = "bites", name = "Bites", bad = true, signs = { "each_turn > 6 hurt or 9 hurt or 12 hurt" },
   text = "it takes 6, 9 or 12 damage now, and each turn, depending on the level",
   on_applied = function(game, me, aura) game:hurt(me, bites(aura.amount)) end,
+  on_raised = function(game, me, aura) game:hurt(me, bites(aura.size) - bites(aura.size - aura.stacks)) end,
   on_turn = function(game, me, aura) game:hurt(me, bites(aura.amount)) end,
 }
 effect {
   id = "tears", name = "Tears", bad = true, text = "it gets Bleeding {n} now, and each turn",
-  on_applied = { apply("bleeding", n) }, on_turn = { apply("bleeding", n) },
+  on_applied = { apply("bleeding", n) }, on_raised = { apply("bleeding", n) }, on_turn = { apply("bleeding", n) },
 }
 effect {
   id = "bitten_called", name = "Wolf at the Door Called Back", bad = true,
@@ -295,7 +301,7 @@ local function raise(game, target, hexed)
   if can_rise(game, target, hexed) then game:apply(target, hexed, 1) end
 end
 
--- Channel Spirits raises every hex on an enemy by 1 level, copies too. You can't aim it at an enemy with nothing to raise.
+-- Channel Spirits raises every hex on an enemy by 1 level, copies too. Each does what the new level adds at once. You can't aim it at an enemy with nothing to raise.
 
 -- How much more than the card's own cost it is, for the highest level on whoever you aim it at.
 local more_at_1, more_at_2 = 0, 1
@@ -316,18 +322,18 @@ effect {
 }
 card {
   id = "spirit_bolt", name = "Channel Spirits", cost = 1, role = "neutral", targeted = true,
-  description = "Every hex on it goes up 1 level. Costs 1 more if one is already above level 1.",
-  text = "every hex on it goes up 1 level", signs = { "held > +1 held" },
+  description = "Every hex on it goes up 1 level, and does the extra now. Costs 1 more if one is already above level 1.",
+  text = "every hex on it goes up 1 level, and does what the new level adds now", signs = { "held > +1 held" },
   can_target = function(game, target)
     return can_rise(game, target, "gripped") or can_rise(game, target, "bitten") or can_rise(game, target, "shadowed")
       or can_rise(game, target, "gripped_copy") or can_rise(game, target, "bitten_copy")
   end,
   on_use = function(game, target)
     raise(game, target, "gripped")
-    raise(game, target, "bitten")
-    raise(game, target, "shadowed")
     raise(game, target, "gripped_copy")
+    raise(game, target, "shadowed")
     raise(game, target, "bitten_copy")
+    raise(game, target, "bitten") -- last, because it can defeat them
   end,
   while_used = { effects = { deepening = true } },
   suits = 2,

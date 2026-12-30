@@ -72,7 +72,7 @@ func TestTakingAnUnknownMemory(t *testing.T) {
 		t.Fatalf("%s must stop at a card offer", name)
 	}
 	card := d.Found[0].Cards[0]
-	for _, line := range []string{`{"pick":"` + string(card) + `"}`, `{"walk":true}`, `{"go":2,"expect":{"run":{"delve":{"round":2,"offer":0}}}}`} {
+	for _, line := range []string{`{"pick":"` + string(card) + `"}`, `{"walk":true}`, `{"walk":true,"expect":{"run":{"delve":{"round":2,"offer":0}}}}`} {
 		if err := p.line([]byte(line)); err != nil {
 			t.Fatal(err)
 		}
@@ -165,11 +165,11 @@ func TestMistakesAreCaught(t *testing.T) {
 		{run + `{"eat":"ration"}`, `unknown field "eat"`},
 		{fighting + `{"take":"debug_sleep"}`, "during a fight"},
 		{run + `{"walk":true,"reroll":true}`, "only have one"},
-		{fighting + `{"expect":{"run":{"fight":2,"strains":1,"between":true}}}`, "fight: got 1, want 2\nbetween fights: got false, want true\nstrains: got 0, want 1"},
+		{fighting + `{"expect":{"run":{"fight":2,"between":true}}}`, "fight: got 1, want 2\nbetween fights: got false, want true"},
 		{with(`"added":["daze"]`), "lasts from fight to fight"},
-		{with(`"auras":{"exhausted":1},"health":41`), "from 1 to 40"},
+		{with(`"auras":{"debug_worn_down":1},"health":41`), "from 1 to 40"},
 		{with(`"auras":{"burning":1}`), `burning wouldn't outlast a fight`},
-		{with(`"auras":{"exhausted":6}`), "from 1 to 5"},
+		{with(`"auras":{"debug_worn_down":6}`), "from 1 to 5"},
 		{`{"setup":{"seed":1,"enemies":[{"id":"debug_skeleton","at":"r1","health":-5}]}}`, "needs 1 health or more, not -5"},
 		{with(`"class":"spoon"`), `no class called "spoon"`},
 		{with(`"always":["spoon"]`), `no aura called "spoon"`},
@@ -196,7 +196,7 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 		checkReplay(t, seed, r, file)
 	}
 	for kind := sim.PlayCard; kind < sim.CommandKinds; kind++ {
-		if tried[kind] == 0 {
+		if tried[kind] == 0 && !kind.Retired() {
 			t.Errorf("command %d never came up, so recording it wasn't tested", kind)
 		}
 	}
@@ -214,7 +214,7 @@ func checkReplay(t *testing.T, seed uint64, r *sim.Run, file *bytes.Buffer) {
 }
 
 func howItWent(r *sim.Run) []any {
-	return []any{r.Outcome, r.Number, r.Fight.Round, r.Health, r.Strains(), r.Threat}
+	return []any{r.Outcome, r.Number, r.Fight.Round, r.Health, r.Threat}
 }
 
 // anyRun is a different run for every seed.
@@ -229,7 +229,10 @@ func anyRun(t *testing.T, cat *sim.Catalog, seed uint64) (RunSetup, *sim.Run) {
 		setup.Always, setup.Deck = []sim.AuraID{"debug_shifting_ground"}, []sim.CardID{"debug_stand", "debug_stand", "debug_hit", "debug_hit", "debug_block"} // or there's nothing to move
 	}
 	if n%7 == 3 {
-		setup.Delve = DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_passage"}, Path: []string{"debug_shrine", "debug_shrine"}} // or fragments are rare
+		setup.Delve = DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_passage"}, Grids: []sim.Grid{{Ends: []sim.DelveCardID{"debug_shrine", "debug_shrine"}}}} // or fragments are rare
+	}
+	if n%11 == 5 {
+		setup.Deck = []sim.CardID{"debug_hit", "debug_hit", "debug_hook", "debug_hook", "debug_hook"} // or spares are rare
 	}
 	setup.Class, setup.Fragments, setup.ImbueSlots = "debug_first", []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
 	r, _, err := StartRun(cat, setup)
@@ -279,7 +282,7 @@ func likely(r *sim.Run, choose *rand.Rand) sim.Command {
 	if !r.Between() && choose.IntN(2) == 0 {
 		c = attackIfYouCan(r.Fight, legal, c) // or nobody would ever win
 	}
-	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.TakePath }); i >= 0 && choose.IntN(4) == 0 {
+	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn }); i >= 0 && choose.IntN(4) == 0 {
 		c = legal[i]
 	}
 	return c

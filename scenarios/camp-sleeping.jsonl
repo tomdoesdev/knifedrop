@@ -1,12 +1,12 @@
-{"note":"Sleeping at a camp heals part of your maximum health, and clears some Strain. You can only do one thing at each camp, and quitting doesn't give you another go."}
-{"run":{"seed":1,"health":20,"added":["strain","strain","strain"],"deck":["debug_hit","debug_hit"],"delve":{"id":"debug_dungeon","path":["debug_camp","debug_camp"],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
+{"note":"Sleeping at a camp heals part of your maximum health. You can only do one thing at each camp, and quitting doesn't give you another go."}
+{"run":{"seed":1,"health":20,"deck":["debug_hit","debug_hit"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp"]},{"ends":["debug_camp"]},{}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
 {"select":1}
 {"take":"debug_sleep","fails":"nobody's offering"}
 {"commit":true}
 {"walk":true,"expect":{"run":{"delve":{"offers":["debug_sleep","debug_star","debug_forget"],"can":["debug_sleep","debug_forget"]}}}}
-{"take":"debug_sleep","expect":{"said":["You sleep","You heal 25 health"],"run":{"health":45,"strains":1,"threat":1}}}
+{"take":"debug_sleep","expect":{"said":["You sleep","You heal 25 health"],"run":{"health":45,"threat":1}}}
 {"take":"debug_sleep","fails":"already chosen"}
 {"take":"debug_forget","on":"debug_hit","fails":"already chosen"}
-{"reload":true,"expect":{"run":{"health":45,"delve":{"at":"debug_camp","phase":"map","can":[]}}}}
+{"reload":true,"expect":{"run":{"health":45,"delve":{"at":"debug_camp","phase":"walk","can":[]}}}}
 {"take":"debug_sleep","fails":"already chosen"}
-{"go":2,"expect":{"run":{"delve":{"to":"debug_camp","offers":[]}}}}
+{"walk":true,"expect":{"run":{"delve":{"round":2,"phase":"place","offers":[]}}}}

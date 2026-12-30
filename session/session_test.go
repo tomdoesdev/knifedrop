@@ -239,7 +239,6 @@ func checkUnreadable(t *testing.T, dir, text, want string) {
 func TestAFailedSaveIsNotARefusal(t *testing.T) {
 	dir := t.TempDir()
 	s := start(t, dir, 7, marta)
-	do(t, s, sim.Command{Kind: sim.TakePath, Num: 1})
 	s.saves = filepath.Join(dir, "nowhere", saveFile)
 	legal := s.Run.Legal()
 	put := legal[slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.ReplaceSlot })]
@@ -284,8 +283,8 @@ func TestACrashStopsTheSession(t *testing.T) {
 func TestCarryingOnFromAFile(t *testing.T) {
 	dir := t.TempDir()
 	text := `{"note":"walking"}
-{"start":{"seed":7,"adventurer":"debug_marta"}}
-{"go":1}`
+{"run":{"seed":7,"adventurer":"debug_marta","deck":["debug_hit"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":2},"row":["debug_pack","debug_passage"],"links":[[1]]}}}
+{"select":1}`
 	cat := testCatalog(t)
 	first, err := Replay(cat, dir, "file", strings.NewReader(text))
 	if err != nil {
@@ -523,7 +522,6 @@ func withNewEnemy(t *testing.T) *sim.Catalog {
 func TestCarryingOnAfterContentChanges(t *testing.T) {
 	dir := t.TempDir()
 	s := start(t, dir, 7, marta)
-	do(t, s, sim.Command{Kind: sim.TakePath, Num: 1})
 	was, _ := json.Marshal(s.Run.Delve)
 	mustClose(t, s)
 

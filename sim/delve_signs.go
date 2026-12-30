@@ -7,6 +7,9 @@ import "slices"
 // Signs summarizes the card at its current level.
 func (c *DelveCard) Signs(cat *Catalog) []Signs {
 	k := c.kind(cat)
+	if k.Kind == Stopping {
+		return StopID(c.ID).kind(cat).Signs(cat, c.Level)
+	}
 	lines := k.own.at(0)
 	if k.fights() {
 		lines = append(lines, Signs{{Means: SignDanger, N: c.Level}})
@@ -50,9 +53,9 @@ func (k DelveCardKind) holds(level int) []Signs {
 	return lines
 }
 
-// Signs is what a stop on the map has for you, on a level of the dungeon.
+// Signs is what a stop has for you, on a level of the dungeon.
 func (k StopKind) Signs(cat *Catalog, level int) []Signs {
-	lines := slices.Concat(k.own.at(0), showsOf(cat, k.onArrive, level), showsOf(cat, k.onOpen, level))
+	lines := slices.Concat(k.own.at(0), showsOf(cat, k.onArrive, level))
 	for _, o := range k.Offers {
 		lines = append(lines, o.Signs(cat, level)...)
 	}

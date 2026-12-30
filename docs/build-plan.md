@@ -1,6 +1,6 @@
 # What was built, and what to decide
 
-Memory fragments, stars, elites, merchants and the bigger map are all in the game. This page lists what was chosen for you along the way, so you can change it. The guides to [classes](classes.md) and [the map](dungeon.md) have the rules. The [design note](talent-redesign.md) says why.
+Memory fragments, stars, elites, merchants and linked grids are all in the game. This page lists what was chosen for you along the way, so you can change it. The guides to [classes](classes.md) and [each level](dungeon.md) have the rules. The [design note](talent-redesign.md) says why.
 
 ## Play it
 
@@ -12,12 +12,20 @@ Each of these was picked to finish the build. Keep it, or change the number or r
 
 | What | Picked | Where to change it |
 |---|---|---|
-| Elites on every path | 2 on level 1, and 3 on level 2 | `map(2)` and `map(3)` in [dungeons.lua](../assets/content/dungeons.lua) |
+| Grids on each level | 4 on level 1, and 5 on level 2 | `count`, under `grids` in [dungeons.lua](../assets/content/dungeons.lua) |
+| Ways to start a grid | 3 | `starts`, in the same place |
+| Paths on a grid | 5, which leaves about 9 of the 25 squares empty | `paths`, in the same place |
+| First row for elites and rests | 3 | `from_row` in [hidden.lua](../assets/content/monsters/hidden.lua) and [events.lua](../assets/content/board/events.lua) |
+| Elites | 2 in each deck | `deck`, in the same place |
+| Easy fights at the start | 3, against rats or skeletons | `easy` and `early` in [dungeons.lua](../assets/content/dungeons.lua) |
+| Who a fight could be | Harder groups are more likely on level 2 | `meets` in [dungeons.lua](../assets/content/dungeons.lua) |
+| How often each card turns up | About half are fights | `deck` in [dungeons.lua](../assets/content/dungeons.lua) |
+| Rests | 3 Quiet Corners in each deck. A simple auto-player won 43 runs in 300, or 14%. With the map we had before, it won 20% | `deck` in [dungeons.lua](../assets/content/dungeons.lua) |
 | Memories after a fight | 2, and 1 for each danger. Turning down the cards adds 3, and 1 for each danger | `learn` in [dungeons.lua](../assets/content/dungeons.lua) |
 | A star | 12 memories for the second, and 24 for the third. A merchant asks for 4 more | [stops.lua](../assets/content/board/stops.lua) |
 | Imbue slots from merchants | Up to 2 in a run, for 24 and then 40 | [stops.lua](../assets/content/board/stops.lua) |
 | Sleeping at a camp | Heals 40% of your maximum health | [stops.lua](../assets/content/board/stops.lua) |
-| A quiet stop | Adds 1 threat | [stops.lua](../assets/content/board/stops.lua) |
+| A camp, merchant or event | Adds 1 threat | [stops.lua](../assets/content/board/stops.lua) |
 | Looking for other fragments | Once for each elite | [rewards.go](../sim/rewards.go) |
 | The Pugilist’s 2 new starting cards | Punch and Guard | [class.lua](../assets/content/classes/pugilist/class.lua) |
 | Cards from Heavy hands and Grappler | The Pugilist can find them | [cards.lua](../assets/content/classes/pugilist/cards.lua) |
@@ -25,7 +33,7 @@ Each of these was picked to finish the build. Keep it, or change the number or r
 
 ## What the auto-player found [Example]
 
-A simple auto-player played 100 runs for each row. It isn’t as clever as a person, so only use this to compare.
+A simple auto-player played 100 runs for each row. It isn’t as clever as a person, so only use this to compare. These runs were before the map was replaced by grids, so they’re out of date.
 
 | Adventurer and Keeper | Runs won |
 |---|---|

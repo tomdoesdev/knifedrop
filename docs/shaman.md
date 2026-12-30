@@ -162,7 +162,9 @@ Each of these could be a [fragment](classes.md#memory-fragments-decided) instead
 
 ### Strengthening a hex [Direction]
 
-**Channelling is the only way to raise a hex’s level.** It raises every hex on one enemy by 1, up to 3. It does nothing else, and [you can’t use it on an enemy with nothing to raise](../scenarios/haunting-feeding-needs-a-hex.jsonl). A hex loses a level each turn, so you’re choosing which ones to feed.
+**Channelling is the only way to raise a hex’s level.** It raises every hex on one enemy by 1, up to 3. [You can’t use it on an enemy with nothing to raise](../scenarios/haunting-feeding-needs-a-hex.jsonl). A hex loses a level each turn, so you’re choosing which ones to feed.
+
+**The new level helps straight away.** The hex [does the extra as you channel it](../scenarios/haunting-feeding-does-the-extra-now.jsonl), but it doesn’t do everything again. [Example] Raise a Bear’s Grip from 1 to 2, and its Weaken goes from 6 to 10, not to 16. You gain 2 more block, for 5 in all. This can [defeat the enemy](../scenarios/haunting-feeding-can-defeat-them.jsonl). It used to do nothing until your next turn, which surprised players.
 
 **What it costs [depends on the hex](../scenarios/haunting-price-goes-by-its-level.jsonl) [Direction].** If an enemy has more than one, it [goes by the highest level](../scenarios/haunting-price-goes-by-the-highest-level.jsonl). [Example] These are the costs for Channel Spirits:
 
@@ -265,7 +267,7 @@ This is why there’s no wildcard spirit any more. It only filled gaps, and few 
 
 | Card | Cost | What it does |
 |---|---|---|
-| Channel Spirits | 1 or 2, [depending on the hex](#strengthening-a-hex-direction) | Every hex on it goes up 1 level. |
+| Channel Spirits | 1 or 2, [depending on the hex](#strengthening-a-hex-direction) | Every hex on it goes up 1 level, and does the extra now. |
 | Feeding Frenzy | 3 | Every Bear and Wolf hex on it does all its turns now, and then ends. |
 
 **Cards that spend more than one kind**

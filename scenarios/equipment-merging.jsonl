@@ -1,5 +1,5 @@
 {"note":"3 copies merge into 1 piece with 2 stars, and 3 more make it 3 stars. It stays in its slot, and does what its new stars say. You merge it yourself."}
-{"run":{"seed":1,"adventurer":"debug_pip","deck":["debug_hit","debug_shield","debug_shield","debug_shield","debug_shield","debug_shield","debug_shield","debug_hook","debug_hook"],"delve":{"id":"debug_dungeon","path":["debug_camp"],"shape":{"columns":1,"rows":1},"row":["ogre[debug_ogre]"],"links":[]}}}
+{"run":{"seed":1,"adventurer":"debug_pip","deck":["debug_hit","debug_shield","debug_shield","debug_shield","debug_shield","debug_shield","debug_shield","debug_hook","debug_hook"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp"]}],"shape":{"columns":1,"rows":1},"row":["ogre[debug_ogre]"],"links":[]}}}
 {"select":1,"expect":{"run":{"merges":["debug_shield"],"stars":{}}}}
 {"merge":"debug_hook","fails":"more copies"}
 {"equip":"debug_shield"}

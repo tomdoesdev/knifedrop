@@ -1,0 +1,6 @@
+{"note":"What's at the end of a grid is there whichever way you go. You see it before you choose, and what the later grids end with."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp"]},{"ends":["debug_elite","debug_camp"]}],"row":["quiet_corner","chest"],"shape":{"columns":2,"rows":1},"links":[]}}}
+{"select":2,"expect":{"run":{"delve":{"phase":"place","at":"","grids":[{"ends":["debug_camp"]},{"ends":["debug_elite","debug_camp"]}]}}}}
+{"commit":true}
+{"walk":true,"expect":{"said":["Next: Debug Camp"],"run":{"choices":{"Leave the Debug Camp":"can't come back"},"delve":{"at":"debug_camp","phase":"walk"}}}}
+{"reload":true,"expect":{"run":{"delve":{"at":"debug_camp","phase":"walk"}}}}

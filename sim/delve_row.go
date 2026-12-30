@@ -15,18 +15,14 @@ type Clash struct {
 	OpeningAuras
 	Why    []string // what caused all that
 	Keeper bool
-	Tired  bool
 	Rested bool
 	Danger int
+	Hidden bool // you don't know who some of them are yet
 }
 
-// arrive is how you are when you get there, which depends on when you last rested.
+// arrive is how you are when you get there. A rest helps, and going without one costs nothing.
 func (m *muster) arrive() {
-	m.Tired, m.Rested = m.d.Tired, m.d.Rested
-	switch {
-	case m.Tired:
-		m.start(onTired, "You haven't rested since the last fight")
-	case m.Rested:
+	if m.Rested = m.d.Rested; m.Rested {
 		m.start(onRested, "You rested just before this fight")
 	}
 }
@@ -86,7 +82,8 @@ func (s *side) bringTeam(cat *Catalog, team []EnemyID) {
 func (m *muster) addLate() {
 	late := m.d.waiting()
 	for _, c := range late {
-		m.join(c.Who(m.d.Catalog)[:1], nil)
+		who := c.Who(m.d.Catalog)
+		m.join(who[:min(1, len(who))], nil)
 	}
 	if len(late) > 0 {
 		m.because("Monsters you skipped that now fight beside the Keeper: %d", len(late))
@@ -143,7 +140,7 @@ type Ahead struct {
 	Prizes  []Payout
 
 	// How each would change.
-	Health, Threat, Strain, Items int
+	Health, Threat, Items int
 
 	Memories int
 

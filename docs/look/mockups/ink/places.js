@@ -148,15 +148,6 @@ const SCENES = {
   // Behind a door you're pointing at.
   'doors/lit': [560, 620, 2, g => poly(g, archway(280, 604, 498, 548), '#e0a236')],
 
-  // The game tints this twice: once for the edge, and once for the inside. The greys are what's left in shadow.
-  'map/cave': [200, 170, 2, g => {
-    const mouth = [[14, 152], [10, 112], [24, 96], [26, 66], [50, 48], [66, 24], [98, 20], [124, 26], [146, 42], [168, 62], [172, 88], [190, 108], [186, 152], [140, 148], [104, 154], [60, 149]]
-    poly(g, mouth, '#fff'); inArch(g, mouth, b => {
-      fade(b, 0, 20, 0, 160, 'rgba(0,0,0,0)', 'rgba(0,0,0,.3)', 200, 170)
-      for (const p of [[[10, 112], [40, 104], [52, 120], [40, 152], [10, 152]], [[190, 108], [160, 98], [146, 120], [160, 152], [190, 152]], [[26, 66], [52, 62], [44, 84], [24, 96]], [[168, 62], [146, 56], [152, 80], [172, 88]]]) poly(b, p, 'rgba(0,0,0,.24)')
-      for (const p of [[[66, 24], [74, 44], [70, 58], [64, 42]], [[124, 26], [118, 44], [124, 56], [130, 40]], [[40, 104], [54, 98], [50, 112]], [[160, 98], [146, 92], [152, 110]]]) poly(b, p, 'rgba(0,0,0,.5)')
-    })
-  }],
   ...Object.fromEntries(Object.entries(ROOM).map(([kind, of], i) => [`rooms/${kind}`, [400, 206, 2, roomOf(of, i + 3)]])),
 
   'board/chest': find(d => {

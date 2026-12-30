@@ -78,7 +78,6 @@ type ExpectRun struct {
 	Between   *bool        `json:"between,omitempty"` // whether you're between fights
 	Health    *int         `json:"health,omitempty"`
 	MaxHealth *int         `json:"max_health,omitempty"`
-	Strains   *int         `json:"strains,omitempty"`
 	Added     []sim.CardID `json:"added,omitempty"`  // what's in your deck until you deal with it, between fights
 	Cards     []sim.CardID `json:"cards,omitempty"`  // your own deck, without those
 	Spares    []sim.CardID `json:"spares,omitempty"` // other copies of your equipment
@@ -347,7 +346,6 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	same(m, "between fights", r.Between(), want.Between)
 	same(m, "run health", r.Health, want.Health)
 	same(m, "run maximum health", r.MaxHealth(), want.MaxHealth)
-	same(m, "strains", r.Strains(), want.Strains)
 	m.pile("added", r.Added, want.Added)
 	if want.Spares != nil {
 		m.cards("spares", slices.Clone(r.Spares), want.Spares)

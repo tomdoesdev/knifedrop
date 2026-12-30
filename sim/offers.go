@@ -7,7 +7,7 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
-// Some stops on the map offer you things, such as a camp, an event or a merchant. Each offer has a
+// Some stops offer you things, such as a camp, an event or a merchant. Each offer has a
 // price in memories, which can be nothing, and a list of what it does. They're all written in Lua,
 // so a new kind of stop needs no new rules.
 
@@ -157,7 +157,7 @@ func (p *Person) ownCard(num int) int {
 
 // canTake says why you can't take an offer, or returns nil if you can.
 func (d *Delve) canTake(p *Person, c purchase) error {
-	if d.Phase != Routing {
+	if d.Phase != Walking {
 		return ErrNotNow
 	}
 	if d.Visit == nil || c.Index < 0 || c.Index >= len(d.Visit.Wares) {

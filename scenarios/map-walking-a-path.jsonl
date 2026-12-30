@@ -1,7 +1,0 @@
-{"note":"Every path is one board. Walk it, and you've arrived, so you choose where to go next."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","path":["debug_camp"],"row":["quiet_corner"],"deck":["chest","chest","chest","chest","chest","chest","chest"],"shape":{"columns":1,"rows":1},"links":[]}}}
-{"select":1}
-{"expect":{"run":{"delve":{"to":"debug_camp","phase":"place"}}}}
-{"commit":true}
-{"walk":true,"expect":{"run":{"choices":{"Debug Stairs":"way down"},"delve":{"at":"debug_camp","phase":"map"}}}}
-{"go":2,"expect":{"said":["You set off for the Debug Stairs"],"run":{"delve":{"to":"debug_stairs","round":2,"phase":"place"}}}}

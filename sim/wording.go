@@ -78,7 +78,6 @@ var eventWords = map[EventKind]eventPhrase{
 
 	FightStarted:     fixedText("You're in a fight!"),
 	ItemFound:        fixedText("You find some equipment."),
-	StillStrained:    withAmount("You overexerted yourself. Strain in your deck until you rest: %d."),
 	SlotGained:       withAmount("You can carry more equipment into a fight. Equipment slots: %d."),
 	ImbueSlotGained:  withAmount("You can use another memory fragment. Imbue slots: %d."),
 	CardStarred:      withNameAndAmount("%s now has %d stars."),
@@ -88,13 +87,11 @@ var eventWords = map[EventKind]eventPhrase{
 	FragmentFound: func(e Event) string {
 		return fmt.Sprintf("You find a memory fragment from the %s: %s.", e.Text, e.Name)
 	},
-	NewClass:        withName("You were a %s too."),
-	MemoriesSpent:   withAmount("Memories spent: %d."),
-	CardFound:       withName("You find a %s."),
-	StrainRested:    withAmount("You clear some Strain. Strain left in your deck: %d."),
-	BecameExhausted: withAmount("You're exhausted. 5 Strain leave your deck. Your maximum health is %d for the rest of the run."),
-	MemoriesGained:  withAmount("You remember something from your old life. Memories: +%d."),
-	Rested:          fixedText("You sleep."),
+	NewClass:       withName("You were a %s too."),
+	MemoriesSpent:  withAmount("Memories spent: %d."),
+	CardFound:      withName("You find a %s."),
+	MemoriesGained: withAmount("You remember something from your old life. Memories: +%d."),
+	Rested:         fixedText("You sleep."),
 	RunEnded: func(e Event) string {
 		return pick(e.Name == string(Won), "You made it out.", "Your run ends here.")
 	},
@@ -102,7 +99,7 @@ var eventWords = map[EventKind]eventPhrase{
 	PlayedAgain: func(e Event) string { return fmt.Sprintf("%s happens again because of %s.", e.Name, e.Text) },
 	BreathKept:  func(e Event) string { return e.Text + ". None of your exertion locks." },
 	PipsLocked:  Event.locked,
-	PipsBack:    Event.unlocked,
+	OutOfBreath: fixedText("You're out of breath. You lose your next turn."),
 
 	EnemyJoined: withRank("The %s joins the fight in %s."),
 	EnemyMissed: withName("The %s attacks you and misses."),
@@ -135,15 +132,12 @@ var eventWords = map[EventKind]eventPhrase{
 	ThreatRose: func(e Event) string {
 		return fmt.Sprintf("Threat is now level %d. The Keeper adds some cards to the dungeon's deck. From the next round, %s.", e.Amount, e.Text)
 	},
-	PathTaken:        withName("You set off for the %s."),
-	StopReached:      withName("You reach the %s."),
-	StopOpened:       withName("You open the %s."),
+	StopReached:      withName("It's the %s."),
 	DeckRefilled:     fixedText("The dungeon's deck is empty, so the dungeon adds more cards."),
 	LevelDone:        withAmount("You finish level %d."),
 	KeeperMet:        withName("The Keeper is here: %s. This is your last board."),
 	CardReached:      withName("Next: %s."),
 	Wounded:          withAmount("You lose %d health."),
-	StrainGained:     withAmount("This tires you out. Strain added to your deck: %d."),
 	CardsOffered:     withAmount("Cards you can take: %d."),
 	CardChosen:       withName("%s is yours for the rest of the run."),
 	SpareKept:        withName("You put a spare %s in your inventory."),
@@ -152,6 +146,7 @@ var eventWords = map[EventKind]eventPhrase{
 	CardStands:       withName("The %s survived the fight, so it takes a place on the board."),
 	RowMatters:       func(e Event) string { return e.Text + "." },
 	Reshuffled:       fixedText("You shuffle your discard pile into your draw pile."),
+	CardsRedrawn:     withAmount("Cards you redraw: %d."),
 	FightEnded: func(e Event) string {
 		return fmt.Sprintf(pick(e.Name == string(Won), "You won in round %d.", "You died in round %d."), e.Amount)
 	},
@@ -331,7 +326,7 @@ func (a Aura) named(stacks int, t Term) string {
 func (c CardKind) clearCost() error {
 	switch {
 	case c.stuck:
-		return fmt.Errorf("you can't clear a %s in a fight. Rest at a camp to remove it", c.Name)
+		return fmt.Errorf("you can't clear a %s. It goes when the fight ends", c.Name)
 	case c.clearAttacks == 1:
 		return fmt.Errorf("to clear a %s, discard 1 attack", c.Name)
 	case c.clearAttacks > 1:
@@ -350,18 +345,7 @@ func article(name string) string {
 }
 
 func (e Event) locked() string {
-	if e.Blocked == 0 {
-		return "All of your exertion is locked. You lose your next turn. Then you get it all back."
-	}
-	return fmt.Sprintf("%d of your exertion is locked. You can use up to %d until it comes back.", e.Amount, e.Blocked)
-}
-
-func (e Event) unlocked() string {
-	what := fmt.Sprintf("%d of your exertion is unlocked", e.Amount)
-	if e.Text != "" {
-		return what + ". " + e.Text + "."
-	}
-	return fmt.Sprintf("%s. You can use up to %d now.", what, e.Blocked)
+	return fmt.Sprintf("%d of your exertion is locked for the rest of this fight. You can use up to %d.", e.Amount, e.Blocked)
 }
 
 // Describe explains the remaining dodge capacity even when the bar still

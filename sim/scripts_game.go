@@ -23,6 +23,8 @@ var gameFields = map[string]func(*Fight) lua.LValue{
 	"locked":     func(f *Fight) lua.LValue { return lua.LNumber(f.Locked) },
 	"attacks":    func(f *Fight) lua.LValue { return lua.LNumber(f.attacks) },
 	"winded":     func(f *Fight) lua.LValue { return lua.LBool(f.Winded) },
+	// Whether you overexerted last turn.
+	"overexerted": func(f *Fight) lua.LValue { return lua.LBool(f.history.last.Overexerted > 0) },
 }
 
 // enemyFields is what an enemy knows about itself.
@@ -115,13 +117,12 @@ var actions = withQuestions(map[string]lua.LGFunction{
 	"go_off":            auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.goOff(who, id) }),
 	"as_if_called_back": auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.asIfCalledBack(who, id) }),
 
-	"gain_block":    numberAction("game", (*Fight).gainBlock),
-	"heal":          numberAction("game", (*Fight).heal),
-	"recover":       numberAction("game", (*Fight).calm),
-	"tire":          numberAction("game", (*Fight).tire),
-	"tire_for_turn": numberAction("game", (*Fight).tireForTurn),
-	"draw":          numberAction("game", (*Fight).drawSoon),
-	"add_card":      addCard,
+	"gain_block": numberAction("game", (*Fight).gainBlock),
+	"heal":       numberAction("game", (*Fight).heal),
+	"recover":    numberAction("game", (*Fight).calm),
+	"tire":       numberAction("game", (*Fight).tire),
+	"draw":       numberAction("game", (*Fight).drawSoon),
+	"add_card":   addCard,
 
 	"summon": summon,
 })

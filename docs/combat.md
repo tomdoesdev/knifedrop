@@ -12,6 +12,8 @@ You don’t have to answer every attack. If you can survive a small hit, you rec
 
 [Example] You draw [5 cards each turn](../scenarios/a-new-hand-each-turn.jsonl). A bonus card you didn’t play goes [with the rest](../scenarios/found-cards-are-discarded-too.jsonl), and gives you no recovery. If an enemy’s move gives you a card after your turn ends, you have it [next turn](../scenarios/a-card-handed-late-waits.jsonl).
 
+**You can fix a bad first hand.** Before you do anything else in a fight, choose any cards you don’t want and [redraw them](../scenarios/redraw-your-first-hand.jsonl). It’s free, and you can do it once each fight. You draw the new cards first, then the old ones go back into your draw pile. So you only get one back if there’s [nothing else to draw](../scenarios/redraw-more-than-you-have-left.jsonl). Once you’ve done anything else, it’s [too late](../scenarios/redraw-too-late.jsonl).
+
 Played cards usually go to the discard pile. When you run out of cards to draw, you shuffle the discards. Cards in the graveyard stay out of that shuffle.
 
 ### Keywords
@@ -91,7 +93,7 @@ Each turn, you can use [1 item and your ability](../scenarios/one-item-and-your-
 - **An item:** spend a charge to [use equipment](items.md) you’re wearing. You can only use 1 item each turn, however many you wear [Idea].
 - **Your ability:** spend a use of your [adventurer’s ability](character.md). Both starting abilities have one use per fight. With Shifting ground, you can move a card you placed instead [Idea].
 
-You can still play cards afterwards unless you’re winded.
+You can still play cards afterwards, unless overexerting has cost you this turn.
 
 ## Block
 
@@ -103,19 +105,17 @@ Block stops damage from attacks. What’s left goes when your next turn starts.
 
 Cards fill your exertion bar. Most cards from your deck that you discard at the end of your turn help you recover exertion, on top of your [adventurer’s base recovery](character.md). Playing less now lets you do more next turn.
 
-[Tired arrival](board.md#read-the-fights) leaves you 7 exertion for the first turn. Its temporary cost goes away before turn 2 effects. You still recover normally, and any locks follow the usual rules.
-
-[Example] Pip plays [two Thick Hides](../scenarios/board-tired-first-turn.jsonl) for 4 exertion. With 2 cards left that give breath, Pip recovers 4 and has 10 available on turn 2. With only Strain left, Pip recovers 2 and has 8 available.
-
 ### Overexertion
 
 A card that fills or exceeds the usable part of your bar makes you overexert. A free card never does.
 
 - The card usually takes effect twice. Equipment is [free](../scenarios/equipment-free.jsonl), so it never does this.
-- You add a Strain card to your discard pile, [even if you win](../scenarios/overexerting-to-win.jsonl).
-- Your turn ends. Part of your bar locks unless that card defeated an enemy or an effect prevented the lock.
+- You add a Strain card to your discard pile.
+- Your turn ends. Part of your bar [locks until the fight ends](../scenarios/locked-until-the-fight-ends.jsonl), unless that card defeated an enemy or an effect prevented the lock.
 
-You regain more of the locked bar each turn. Overexert again and [recovery starts over](../scenarios/locked-pips-start-over.jsonl). If the whole bar locks, you’re winded. You draw nothing and can only use an item, use your ability or end your turn. The bar then opens again.
+[Example] Each time, 2 of your 10 exertion lock. The last 4 never do. Once they’re all you have, overexerting [costs you your next turn](../scenarios/overexerting-again-and-again.jsonl) instead. You draw nothing and can only use an item, use your ability or end your turn. To change these numbers, edit `overexertion` in [overexerting.lua](../assets/content/cards/overexerting.lua).
+
+**Overexerting only costs you in that fight.** You start the next one with [your whole bar and no Strain](../scenarios/overexerting-ends-with-the-fight.jsonl). So if you know a card will win the fight, there’s no reason to hold back.
 
 ### Hard to hurt
 
@@ -123,12 +123,8 @@ A Pugilist is safest in the middle of the fight. Each attack card they play give
 
 [Example] Each attack card gives [2 Protection](../scenarios/attacking-gives-protection.jsonl). A card that hits several times still counts as one attack card. An attack that overexerts you happens twice, so it gives Protection twice.
 
-## Strain and Exhaustion
+## Strain and other negative cards
 
-**Strain takes the place of a better card.** You can’t play it. You discard it at the end of your turn, but it stays in your deck. [Sleep at a camp or take a Quiet Corner](dungeon.md#at-a-camp) to remove it.
-
-[Example] At the end of a won fight, every 5 Strain become 1 stack of Exhaustion. Each stack cuts your maximum health by 20% for the rest of the run. The fifth [ends the run even after a win](../scenarios/dying-of-exhaustion.jsonl).
-
-Exhaustion also adds Worn Out to later fights. It has Retain. While you hold it, the cards you discard give no extra recovery. Discard 2 cards to clear it.
+**Strain takes the place of a better card.** You can’t play it or clear it. You discard it at the end of your turn, but you can draw it again. It leaves your deck when the fight ends.
 
 Other negative cards have their own costs. To clear Fumble, you must discard an attack card. If you need that attack this turn, you can clear Fumble later, but you’ll draw 1 less card until you do.

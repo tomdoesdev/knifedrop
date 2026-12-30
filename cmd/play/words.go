@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
+	"slices"
 	"strings"
 
 	"knifedrop/headless"
@@ -20,21 +20,20 @@ const help = `The Hollow Stair
   commit               start walking, once you've picked a card from every row
   walk                 go on to the next card on your route
   equip war horn       put equipment in a slot, so you start fights with it. You can do this
-                       here or on the map. To put it back in your deck, use "unequip war horn"
+                       any time before a fight. To put it back in your deck, use "unequip war horn"
   merge war horn       use up spare copies to give your equipment another star
   pick grit            take a card or memory fragment you've been offered, or "pick none"
   reroll               ask for other memory fragments. You can do this once
   If you have two of a card, add its number, such as "force rats#12 13"
 
-The map
-  go 3                 go to a stop, by its number on the map
-  open                 open a vault
-  take sleep           take what a camp, merchant or event offers you
+Stops
+  take sleep           take what a camp, merchant, vault or event offers you
   take dream on punch  the same, for one of your cards
   take catch the echo copy ember
                        the same, for one of your memory fragments
   take war horn give shepherds crook shepherds crook
                        swap spare copies for equipment on sale, instead of paying
+  walk                 leave, and go on to the next card on your route
 
 Your cards, any time between fights
   imbue ember into punch
@@ -54,13 +53,16 @@ Fighting
   play war horn        wear equipment from your hand for this fight. It's free, and doesn't need a slot
   clear daze punch     clear a negative card, by discarding the cards you name
   ability [r2]         use your adventurer's ability, aiming if needed
+  redraw daze punch    before you do anything else in a fight, swap cards from your first hand
+                       for others. The ones you name go back into your draw pile
   end                  end your turn
 
 Looking
   inspect r1           see what an enemy is doing, and what affects it. Leave out the rank to see them all
   log                  see what has happened in this fight, and why
   signs                see what everything does, as the symbols in the real game
-  look, map, classes, deck, piles, help, quit
+  level                see every grid on this level, and what each ends with
+  look, classes, deck, piles, help, quit
   help cheat           see how to change your run, to test something
 
 A line from a scenario works too, such as {"walk":true}.
@@ -70,7 +72,7 @@ A line from a scenario works too, such as {"walk":true}.
 var plain = map[string]headless.Line{
 	"undo": {Undo: true}, "commit": {Commit: true},
 	"reroll": {Reroll: true}, "end": {End: true},
-	"walk": {Walk: true}, "open": {Open: true}, "ability": {Ability: true},
+	"walk": {Walk: true}, "ability": {Ability: true},
 }
 
 // named are the ones that take a single name, which can be more than one word.
@@ -102,6 +104,8 @@ func read(text string) (headless.Line, error) {
 		return readCheat(rest)
 	case "clear":
 		return headless.Line{Clear: headless.CardRef(rest[0]), Discard: cards[headless.CardRef](rest[1:])}, nil
+	case "redraw":
+		return headless.Line{Redraw: cards[headless.CardRef](rest)}, nil
 	case "move":
 		return readMove(rest)
 	case "imbue":
@@ -110,8 +114,6 @@ func read(text string) (headless.Line, error) {
 		return readTake(rest), nil
 	case "select", "swap", "force":
 		return readSlot(word, rest)
-	case "go":
-		return readGo(rest)
 	case "play":
 		return readUse(headless.Line{Play: headless.CardRef(rest[0])}, rest[1:])
 	case "ability":
@@ -127,14 +129,6 @@ func readPlain(word string) (headless.Line, error) {
 		return l, nil
 	}
 	return headless.Line{}, fmt.Errorf("%q needs something after it. Type help to see how to use it", word)
-}
-
-func readGo(words []string) (headless.Line, error) {
-	to, err := strconv.Atoi(words[0])
-	if err != nil || len(words) != 1 || to < 1 {
-		return headless.Line{}, errors.New("type the number of the stop to go to, such as: go 3")
-	}
-	return headless.Line{Go: to}, nil
 }
 
 // readImbue also accepts names with spaces, on either side of "into".
@@ -206,14 +200,14 @@ func verb(l headless.Line) []any {
 		return takeWords(l)
 	case l.Clear != "":
 		return []any{"clear", l.Clear}
+	case len(l.Redraw) > 0:
+		return []any{"redraw"}
 	case l.Select > 0:
 		return []any{"select", l.Select}
 	case l.Swap != "":
 		return []any{"swap", l.Swap, l.In}
 	case l.Force != "":
 		return []any{"force", l.Force, l.In}
-	case l.Go != 0:
-		return []any{"go", l.Go}
 	case l.Equip != "":
 		return []any{"equip", l.Equip}
 	case l.Unequip != "":
@@ -233,7 +227,7 @@ func verb(l headless.Line) []any {
 // details is everything after that.
 func details(l headless.Line) []any {
 	var words []any
-	for _, id := range l.Discard {
+	for _, id := range slices.Concat(l.Discard, l.Redraw) {
 		words = append(words, id)
 	}
 	if l.At != nil {

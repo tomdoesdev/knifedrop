@@ -8,12 +8,14 @@ import (
 // Passage preserves the relation between a forecast fight and its source
 // rows even when a forced foe inserted a step before a prize.
 type Passage struct {
-	Kind                   DelveKind
-	Effect                 string
-	Place, Row, Span       int
-	Name                   string
-	Guard, Forced, Pending bool
-	Match                  int
+	ID               DelveCardID
+	Kind             DelveKind
+	Effect           string
+	Place, Row, Span int
+	Name             string
+	Guard            bool // a monster that's always there
+	Forced, Pending  bool
+	Match            int
 }
 
 // Journey lists committed steps, including completed fights, so the walk
@@ -34,19 +36,20 @@ func (d *Delve) route(after int) []Passage {
 
 func (d *Delve) passage(i int, step StairStep) Passage {
 	c := d.Row[i]
-	p := Passage{Kind: c.kind(d.Catalog).Kind, Place: i + 1, Row: step.Row + 1, Span: step.Span, Name: c.Name(d.Catalog), Guard: c.Fixed, Forced: step.Forced}
-	if p.Kind == Happening {
-		p.Effect = c.Summary(d.Catalog)
-	}
-	if p.Kind == Prize {
-		p.Effect = "Gives nothing without a fight"
-	}
+	k := c.kind(d.Catalog)
+	p := Passage{ID: c.ID, Kind: k.Kind, Place: i + 1, Row: step.Row + 1, Span: step.Span, Name: c.Name(d.Catalog), Forced: step.Forced}
 	p.Pending = d.pairable(i) && step.Span == 1 && i == len(d.Row)-1 && p.Row < d.Stair.Shape.Floors
-	if step.Span == 2 && c.ID == d.Row[i+1].ID {
-		p.Match = promoted(c, d.Row[i+1])
-	}
-	if c.kind(d.Catalog).fights() {
+	switch {
+	case k.fights():
+		p.Guard = c.Fixed && !k.elite()
 		p.Name = d.encounterName(i)
+		if step.Span == 2 && c.matches(d.Catalog, d.Row[i+1]) {
+			p.Match = promoted(c, d.Row[i+1])
+		}
+	case k.Kind == Prize:
+		p.Effect = "Gives nothing without a fight"
+	case k.Kind == Happening || k.Kind == Stopping:
+		p.Effect = c.Summary(d.Catalog)
 	}
 	return p
 }
@@ -63,6 +66,11 @@ func (d *Delve) encounterName(i int) string {
 	return strings.Join(names, " + ")
 }
 
+// matches is whether two cards make a stronger group. You can't tell while they're hidden.
+func (c *DelveCard) matches(cat *Catalog, other *DelveCard) bool {
+	return c.ID == other.ID && !c.kind(cat).Hidden
+}
+
 func promoted(a, b *DelveCard) int { return min(TopLevel, max(a.Level, b.Level)+1) }
 
 // lockStair compiles the draft once, before the first combat snapshot.
@@ -76,10 +84,12 @@ func (v *delver) lockStair() {
 	for i, c := range p.Line {
 		d.addStep(i, c, p.Extras[i])
 	}
-	if s.Guard != nil && len(p.Line) == s.Shape.Floors {
-		d.addStep(s.Shape.Floors, s.Guard, nil)
+	if len(p.Line) == s.Shape.Floors {
+		for i, c := range s.Ends {
+			d.addStep(s.Shape.Floors+i, c, nil)
+		}
 	}
-	s.Guard = nil
+	s.Ends = nil
 	d.pairSteps()
 	v.addThreat(p.Cost(v.Catalog))
 	v.settle()
@@ -116,6 +126,7 @@ func (d *Delve) pairable(i int) bool {
 // walkStair advances on explicit continuation, stopping for actual combat or queued loot. The cursor always precedes the next step.
 func (v *delver) walkStair() {
 	d := v.Delve
+	d.Visit = nil // you're leaving wherever you were
 	if d.At+1 == len(d.Row) {
 		v.finishStair()
 		return
@@ -123,6 +134,9 @@ func (v *delver) walkStair() {
 	d.At++
 	c := d.Row[d.At]
 	if c.kind(v.Catalog).fights() {
+		if !v.looking {
+			v.reveal(d.At)
+		}
 		c := d.stairClash(d.At)
 		d.Stair.Pending = freeze(c)
 		v.met = &c
@@ -143,6 +157,8 @@ func (v *delver) crossStair(c *DelveCard) {
 		}
 	case Treasure:
 		v.take(c.worth(v.Catalog))
+	case Stopping:
+		v.stopAt(c)
 	default:
 		v.happen(k.onReach, c.Level, passing{from: k.Name, card: c})
 	}
@@ -170,10 +186,10 @@ func (v *delver) finishStair() {
 		v.happen(c.kind(v.Catalog).onHeld, c.Level, passing{from: c.Name(v.Catalog), card: c})
 	}
 	d.At, d.Row, d.Victories = -1, nil, nil
-	d.Tired, d.Rested = false, len(d.Stair.Echoes) > 0
+	d.Rested = len(d.Stair.Echoes) > 0
 	d.Stair.Steps = nil
 	if !v.settle() {
-		v.arrive()
+		v.nextGrid()
 	}
 }
 
@@ -195,7 +211,7 @@ func (v *delver) stairKeeper() {
 	d.Row = []*DelveCard{k}
 	d.Stair.Steps = []StairStep{{Span: 1, Extra: owed}}
 	d.At, d.Phase, d.Door = -1, Walking, true
-	d.To, d.Visit = 0, nil
+	d.Visit = nil
 	v.emit(Event{Kind: KeeperMet, Name: k.Name(v.Catalog)})
 }
 
@@ -212,7 +228,7 @@ func (v *delver) beatStair(standing []CardID) {
 		v.outcome = Won
 		return
 	}
-	d.Tired, d.Rested = true, false
+	d.Rested = false
 	d.Stair.Echoes = nil
 	for _, id := range standing {
 		v.queueStanding(id)
@@ -221,6 +237,9 @@ func (v *delver) beatStair(standing []CardID) {
 		v.leadingPrizes(c)
 	}
 	d.Victories = append(d.Victories, w)
+	if !c.Cards[0].kind(v.Catalog).elite() {
+		d.Fought++
+	}
 	for _, source := range c.Cards {
 		v.pass(source)
 		if loot := source.kind(v.Catalog).Becomes; loot != "" {
@@ -271,6 +290,7 @@ func (d *Delve) stairClash(from int) Clash {
 	m.Danger = len(base) - 1
 	for _, c := range m.Cards {
 		m.Danger += c.Level
+		m.Hidden = m.Hidden || c.kind(d.Catalog).Hidden
 	}
 	m.stairOpening()
 	return m.Clash
@@ -280,7 +300,7 @@ func (m *muster) stairTeams(base []*DelveCard) {
 	switch {
 	case len(base) == 1:
 		m.stairSide(base[0], 3)
-	case base[0].ID == base[1].ID:
+	case base[0].matches(m.d.Catalog, base[1]):
 		c := base[0].clone()
 		c.Level = promoted(c, base[1])
 		m.because("Matching pair of %s: level %d", c.Name(m.d.Catalog), c.Level)
@@ -331,7 +351,7 @@ func (m *muster) standingAuras() {
 }
 
 // Preview executes the same events and prize hooks on copies. A partial
-// line is a prefix only: it never receives a guard, map arrival or exit loot.
+// line is a prefix only: it never gets as far as what's at the end.
 func (r *Run) stairAhead() (a Ahead) {
 	d := r.Delve
 	if !r.Between() || d.Phase != Placing && d.Phase != Walking {
@@ -349,7 +369,7 @@ func (r *Run) stairAhead() (a Ahead) {
 	}
 	a.Keeper, a.Dies = v.Delve.Door, v.outcome == Lost
 	a.Prizes = v.prizes
-	a.Health, a.Threat, a.Strain = v.Health-r.Health, v.Threat-r.Threat, v.strains()-r.strains()
+	a.Health, a.Threat = v.Health-r.Health, v.Threat-r.Threat
 	a.Items = v.count(ItemFound)
 	a.Memories = v.Memories - r.Memories
 	return a

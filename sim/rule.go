@@ -74,7 +74,7 @@ func scriptOnly(w When) string {
 	switch w {
 	case onDeath, onGiverDied, onHurting, onMiss, onSwing:
 		return "requires an enemy holder"
-	case onApplied, beforeRemoved, afterRemoved, onTimeUp, onCalledBack:
+	case onApplied, onRaised, beforeRemoved, afterRemoved, onTimeUp, onCalledBack:
 		return "requires aura lifecycle context"
 	case beforeStrike, beforeBreak, beforeHitBehind, beforeHit, beforeHeal, beforeDodge, beforeUnbreakable, beforeAbsorb, beforeShift, beforeDodgeCost, beforeDodgeRoom:
 		return "specialized modifier"

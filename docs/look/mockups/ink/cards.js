@@ -137,7 +137,6 @@ const CARD_ART = {
   fumble: ['junk', d => { bigFist(d, 52, 36, .5, .3); cards(d, 142, 52, .72, .4, () => d.ink('-20,-30 14,34|18,-28 -16,32', 9, { colour: '#6b2a5e', from: 1, to: 1 }), '#b9a9c0'); d.ink('96,30 108,36|98,48 110,48|94,66 106,60', 6, { free: true, colour: '#cbb8d6' }) }],
   daze: ['junk', (d, back, pose) => { someone(d.g, pose('marta', 'dazed'), 'head', 98, 76, .9); for (const [x, y, r] of [[48, 40, 13], [72, 14, 8], [150, 24, 14], [172, 58, 10]]) spark(d.g, x, y, r, '#c78be0') }],
   strain: ['junk', d => { d.moved({ dy: -4 }, () => d.part('103,8* 164,70* 103,134* 42,70*', '#d08a1e', { black: .42, line: 6 }).ink('100,24 60,68', 6, { colour: '#f6d48a' }).blot('112,2* 96,44* 116,58* 92,84* 106,96* 98,140* 112,104* 128,90* 108,84* 134,56* 112,42*', { free: true })) }],
-  worn_out: ['junk', (d, back, pose) => { someone(d.g, pose('marta', 'tired'), 'head', 92, 58, .84); for (const [x, y] of [[156, 26], [170, 48], [154, 66]]) d.part(`${x + 3},${y - 13}* ${x + 5},${y + 2} ${x},${y + 7} ${x - 6},${y + 2}`, '#8fc4d8', { black: .2, line: 3 }) }],
 
   // The Shaman's. The colours mean what they do in a fight: pale for a spirit you call, orange for one you spend, and
   // purple for one that haunts somebody.

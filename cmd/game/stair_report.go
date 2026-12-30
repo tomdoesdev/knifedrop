@@ -21,8 +21,8 @@ func (a *stairScene) stairReport(p pen) {
 func (a *stairScene) stairRoute(p pen) {
 	r := a.view.Row
 	preview, scouting := a.stairAhead()
-	p.write(bold, 38, 1682, 131, pale, middle, "Hollow Stair")
-	p.fitted(label, 25, 1682, 182, 390, bone, middle, fmt.Sprintf("%s: %d of %d picked", r.Map.Stops[r.Map.To].Name, len(r.Stair.Picks), r.Floors))
+	p.write(bold, 38, 1682, 131, pale, middle, whichGrid(r))
+	p.fitted(label, 25, 1682, 182, 390, bone, middle, fmt.Sprintf("%d of %d cards picked", len(r.Stair.Picks), r.Floors))
 	p.box(1494, 214, 376, 2, slate)
 	title := pick(scouting, "With this pick", "Your route")
 	p.write(bold, 29, 1494, 252, lamp, left, title)
@@ -54,8 +54,8 @@ func (a *stairScene) stairHint(p pen, v player.Ahead) {
 		text = "You can't change your route after you start. Press Enter to start."
 	case a.carrying != 0:
 		text = "Choose a marked card. To cancel, click the card in your hand again."
-	case r.Stair.Guard != nil:
-		text = "After the last row, you fight: " + r.Stair.Guard.Name + "."
+	case len(r.Stair.Ends) > 0:
+		text = "Whichever way you go, after the last row: " + strings.Join(r.Grids[r.Round-1].Names(), ", then ") + "."
 	}
 	p.fittedParagraph(24, 1682, 815, 376, 94, pick(v.Keeper, rose, pale), text)
 }
@@ -78,22 +78,15 @@ func (a *stairScene) stairSteps(p pen, v player.Ahead) {
 	}
 }
 
-func arrival(f player.Clash) string {
-	if f.Tired {
-		return "tired"
-	}
-	return pick(f.Rested, "rested", "fresh")
-}
-
 // Resolve labels by the timeline place. A forced fight can share a row with
 // its reward, so the row number alone is ambiguous.
 func stepDetail(v player.Ahead, step sim.Passage, title string) (string, string, func() *tip) {
 	if f := first(v.Fights, func(f player.Clash) bool { return f.From == step.Place }); f != nil {
-		detail := fmt.Sprintf("Danger %d, %s", f.Danger, arrival(*f))
-		return detail, "fang", saying(title, append([]string{detail, f.Who}, f.Why...)...)
+		detail := fmt.Sprintf("Danger %d", f.Danger) + pick(f.Rested, ", rested", "")
+		return detail, cardSign(step.ID, step.Kind), saying(title, append([]string{detail, f.Who}, f.Why...)...)
 	}
 	detail, _, _ := strings.Cut(step.Effect, ". You catch")
-	sign := kindSign(step.Kind)
+	sign := cardSign(step.ID, step.Kind)
 	if z := first(v.Prizes, func(z player.Prize) bool { return z.Place == step.Place }); z != nil {
 		detail, sign = strings.Join(z.Gives, ", "), "chest"
 	}
@@ -103,7 +96,7 @@ func stepDetail(v player.Ahead, step sim.Passage, title string) (string, string,
 func (a *stairScene) stairButton(p pen, id, title string, x, w float64, kind sim.CommandKind) {
 	z := zone{id: id, x: x, y: 942, w: w, h: 102}
 	edge, on := stone, fog
-	if c := a.offers(kind); c != nil && a.stair.slide == nil {
+	if c := a.offers(kind); c != nil {
 		z.do = func() { a.do(c.Command) }
 		z.tip = saying(c.Name, c.Note, pick(kind == sim.UndoPick, "Or press Z", "Or press Enter"))
 		edge, on = pick(a.hot(id), pale, lamp), ink

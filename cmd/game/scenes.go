@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"slices"
 
 	"knifedrop/player"
@@ -61,7 +60,7 @@ type roomScene struct {
 func (a *roomScene) arrivedHere() { a.since = a.now }
 
 // destination only runs after accepted commands. Retain controls while
-// revisiting the same room, including after manually leaving a shop.
+// staying in the same room.
 func (a *app) destination(v player.View, from scene) scene {
 	r := roomScene{runUI: &a.runUI}
 	switch {
@@ -73,13 +72,10 @@ func (a *app) destination(v player.View, from scene) scene {
 		return keep(from, &stairScene{runUI: &a.runUI, scout: a.session.Scout})
 	case v.Row.Phase == sim.Choosing:
 		return keep(from, &rewardScene{r})
-	case v.Row.Phase == sim.Routing:
-		if _, left := from.(*mapScene); !left && staying(v) {
-			return keep(from, &stopScene{r})
-		}
-		return keep(from, &mapScene{&a.runUI})
+	case staying(v):
+		return keep(from, &stopScene{r})
 	default:
-		return a.walkTo(v.Row.At, from)
+		return keep(from, &pathScene{roomScene: r, onlyPassing: a.onlyPassing})
 	}
 }
 
@@ -90,10 +86,10 @@ func keep[S scene](from scene, next S) S {
 	return next
 }
 
-// where labels screenshots and diagnostic output. Routing never parses
+// where labels screenshots and diagnostic output. Nothing else parses
 // this text or depends on display names.
 func (a *app) where() string {
-	switch s := a.scene.(type) {
+	switch a.scene.(type) {
 	case *titleScene:
 		return "title"
 	case *cellScene:
@@ -106,8 +102,8 @@ func (a *app) where() string {
 		return "fight"
 	case *stopScene:
 		return "stop"
-	case *walkScene:
-		return fmt.Sprintf("walk %d", s.at)
+	case *pathScene:
+		return "path"
 	}
 	return string(a.view.Row.Phase)
 }

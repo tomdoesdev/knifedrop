@@ -11,10 +11,7 @@ import (
 func uneven(fight string) string {
 	return `delve { id = "d", name = "D", text = "?", keeper = "debug_boss", on_win = function() end, on_notice = function() end,
 		equipment = { finds = { "debug_sword" }, choices = 1, owned = 0, copies = 2, salvage = 1 },
-		fights = { { ` + fight + ` } }, levels = { { deck = { "debug_pack", "debug_passage" }, map = {
-			steps = 5, wide = 3, paths = 3, fights = 1, elites = 1, camps = 1, mix = 20, loud = { debug_vault = 1 }, quiet = { debug_market = 1 },
-			camp = "debug_camp", elite = "debug_den", down = "debug_stairs", led_by = { "debug_first_elite" },
-		} } } }`
+		fights = { { ` + fight + ` } }, levels = { { deck = { "debug_pack", "debug_passage" }, grids = { count = 1, starts = 1, paths = 1 } } } }`
 }
 
 // Turning every setting off leaves an empty list, which is fine.

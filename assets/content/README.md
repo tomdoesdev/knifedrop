@@ -177,7 +177,7 @@ Put these in an `effect`, at one of [its moments](#when-things-happen).
 | `use_up()` | Uses up one stack of this |
 | `stop()` | Stops what was about to happen. Only for [a moment that can be stopped](#stop-something) |
 | `get_up()` | They get back up next turn. For `on_death` |
-| `shuffle_in("worn_out")` | Adds a negative card to your deck. For `before_fight` |
+| `shuffle_in("fumble")` | Adds a negative card to your deck. For `before_fight` |
 | `start_chains()`, `restart_chain()`, `break_chains()` | Starts every chain, starts one again, or breaks them all |
 | `at_everyone()` | Your attack hits the whole line. For `before_again` |
 | `others_act()` | Everything else you've put in the line acts. For `on_act` |
@@ -388,7 +388,7 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 
 | For | Moments |
 |---|---|
-| Whoever has it | `on_applied`, `on_turn`, `on_time_up`, `on_giver_died`, `on_called_back`, `before_removed`, `after_removed` |
+| Whoever has it | `on_applied`, `on_raised`, `on_turn`, `on_time_up`, `on_giver_died`, `on_called_back`, `before_removed`, `after_removed` |
 | You, around the fight | `before_fight`, `on_fight_start`, `on_fight_end` |
 | You, attacking | `on_attack`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_push`, `on_moved`, `on_collide`, `on_strike` |
 | You, being attacked | `on_hurt`, `on_unhurt`, `on_guarded`, `on_dodge`, `on_blind`, `on_blind_early`, `on_landing` |
@@ -398,7 +398,9 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 | You, after actual health loss, including conditions | `on_health_loss` (you), `on_enemy_loss` (an enemy) |
 | An enemy | `on_hurting`, `on_miss`, `on_swing` (its attack is over, whatever happened), `on_death` |
 
-`size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, `on_swing`, `on_guarded`, `on_wait`, `on_enemy_move`, `on_health_loss` and `on_enemy_loss`. [Moments](../../docs/content.md#moments) says what it is for each.
+`on_applied` happens when someone first gets an aura. `on_raised` happens when they already have it and get more stacks. Its strength only counts the new stacks, and `size` is how many there are now. So `on_raised = { hurt(n) }` tops up what `on_applied = { hurt(n) }` did, and doesn’t do it all again.
+
+`size` only works in `on_raised`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, `on_swing`, `on_guarded`, `on_wait`, `on_enemy_move`, `on_health_loss` and `on_enemy_loss`. [Moments](../../docs/content.md#moments) says what it is for each.
 
 `consumes_own_stacks = true` restricts a script like Bleeding to its own single-effect aura at strength one. Other attachments would spend the wrong stacks.
 `once_a_turn = true` makes it happen only the first time each turn. `only_if` is a script that says whether it happens at all.
@@ -466,7 +468,6 @@ before_repeat = 1                   -- repeat the attack once
 | `game:hurt(who, n)` | Damage that isn't a hit. Only in an effect or an aura |
 | `game:gain_block(n)` | Block. It isn't called `block`, because `game.block` is how much you have |
 | `game:heal(n)`, `game:recover(n)`, `game:tire(n)`, `game:draw(n)` | The same as in a list |
-| `game:tire_for_turn(n)` | Uses up to `n` exertion until the next turn starts. Only the part still used comes back, before other turn effects. [Tired arrival](board/arriving.lua) uses `lasts = 1` to end the status at the same time. |
 | `game:add_card("daze")` | Puts a bad card in your discard pile |
 | `game:summon("skeleton")` | Someone new joins. It returns `false` if there's no room. Only for an enemy's move |
 
@@ -477,7 +478,8 @@ Every script can use these.
 | Write | What it is |
 |---|---|
 | `game.health`, `game.max_health`, `game.block` | Yours |
-| `game.exertion`, `game.locked`, `game.winded`, `game.strains` | Your exertion, the pips you can't use, whether you're winded, and how many Strains you have |
+| `game.exertion`, `game.locked`, `game.strains` | Your exertion, the pips that are locked until the fight ends, and how many Strains you have |
+| `game.overexerted`, `game.winded` | Whether you overexerted last turn, and whether you're losing this turn because of it |
 | `game.round`, `game.attacks` | Which turn it is, and how many attacks you've played this turn |
 | `game.you` | You, for anything that needs a `who` |
 | `game:stacks(who, "burning")` | How much of an aura they have |
@@ -511,23 +513,21 @@ You can call it anything. The files often use `hit`, `attack`, or `card`.
 
 ## The board
 
-A `delve_pair` gives exactly one grant, for example `gives = { apply("fierce", 2) }`. The pair always reads the first level. Use one record for `equipment` and one `map` per level. Lists of levels and offers use consecutive positions starting at 1. Keep named fields inside each record.
+A `delve_pair` gives exactly one grant, for example `gives = { apply("fierce", 2) }`. The pair always reads the first level. Use one record for `equipment`, one for `early` and one `grids` plan per level. Lists of levels and offers use consecutive positions starting at 1. Keep named fields inside each record.
 
 Board cards have their own list, even where a name is the same. **A list of three is for levels 1, 2, and 3,** such as `hurt { 4, 6, 8 }`. [The board](../../docs/content.md#the-board) has the hooks, such as `on_reach`.
 
 | Write | What it does |
 |---|---|
 | `hurt(4)`, `heal(4)` | Takes or gives you health |
-| `strain(1)`, `clear_strain(2)` | Adds or clears Strain |
 | `threat(6)` | Raises threat |
 | `memories(2)`, `items(1)`, `offer_memory(3)` | Memories, items, or one of 3 cards to choose |
 | `catch_breath()` | Rest before your next fight |
 | `gain("patient")` | Gives you an aura |
 | `apply("burning")`, `apply_one("calling")` | Gives monsters an aura, or only the first of them |
 | `grow()` | The card goes up a level |
-| `go_down()` | Only at a stop: it's the way down |
 
-**These are mostly for [stops on the map](board/stops.lua),** in `on_arrive` or in what they offer you.
+**These are mostly for [stops](board/stops.lua),** in `on_arrive` or in what they offer you.
 
 | Write | What it does |
 |---|---|

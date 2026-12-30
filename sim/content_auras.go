@@ -244,8 +244,15 @@ func (in *interpreter) readHooks(d *definition) hooks {
 			h.asks[when] = ask
 		}
 	}
+	h.cheaper = alwaysCheaper(d, h)
 	d.reject(h.onlyIf != nil && !h.reacts(), "only_if is for something it does at a moment")
 	return h
+}
+
+// alwaysCheaper is how much less a card costs whatever's happening, so it's true before a fight too.
+func alwaysCheaper(d *definition, h hooks) int {
+	n, fixed := whole(d.fields.RawGetString(string(beforeCost)))
+	return countIf(fixed && h.onlyIf == nil, n)
 }
 
 // Stops and pre-fight shuffles must be inspectable without executing a script.

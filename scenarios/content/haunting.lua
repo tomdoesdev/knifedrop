@@ -3,7 +3,7 @@
 -- older version of the hexes. Only tests and scenarios load this file. All names and numbers are examples.
 --
 -- A hex's stacks are its level. It goes off as it lands, and as each of your turns starts. It does its effect for each
--- level. After each turn's, it loses a level. At 0 it's over. Only 1 spirit is ever in a hex, so nothing has to count them.
+-- level. If it's raised, it does the extra level's at once. After each turn's, it loses a level. At 0 it's over. Only 1 spirit is ever in a hex, so nothing has to count them.
 --
 -- A hex never ends on its first turn. So one that lands at level 1 goes off 3 times: as it lands, and on your next 2 turns.
 -- A hidden aura marks one that has just landed. It clears itself if the hex is pulled back first. A copy doesn't get one.
@@ -49,8 +49,8 @@ local function fades(id, name, hex, spirit, after)
   }
 end
 
-effect { id = "debug_gnaws", name = "Gnaws", bad = true, text = "{n} damage now, and each turn", on_applied = { hurt(n) }, on_turn = { hurt(n) } }
-effect { id = "debug_opens_up", name = "Opens Up", bad = true, text = "Bleeding {n} now, and each turn", on_applied = { apply("bleeding", n) }, on_turn = { apply("bleeding", n) } }
+effect { id = "debug_gnaws", name = "Gnaws", bad = true, text = "{n} damage now, and each turn", on_applied = { hurt(n) }, on_raised = { hurt(n) }, on_turn = { hurt(n) } }
+effect { id = "debug_opens_up", name = "Opens Up", bad = true, text = "Bleeding {n} now, and each turn", on_applied = { apply("bleeding", n) }, on_raised = { apply("bleeding", n) }, on_turn = { apply("bleeding", n) } }
 effect { id = "debug_pounces", name = "Pounces", bad = true, text = "{n} damage if you pull it back", on_called_back = { hurt(n) } }
 -- You get this when the Wolf comes home by itself. For 2 turns, because the first can end as this turn starts.
 aura { id = "debug_howl", name = "Debug Howl", max_stacks = 99, lasts = 2, effects = { fierce = 1 } }
@@ -74,8 +74,8 @@ aura {
 }
 
 -- on_turn gives 2 turns, because the first ends as this turn starts, right after the hex goes off.
-effect { id = "debug_saps", name = "Saps", bad = true, text = "Weaken {n} now, and each turn", on_applied = { apply("weaken", n) }, on_turn = { apply("weaken", n, 2) } }
-effect { id = "debug_lays_bare", name = "Lays Bare", bad = true, text = "Vulnerability {n} now, and each turn", on_applied = { apply("vulnerability", n, 1) }, on_turn = { apply("vulnerability", n, 2) } }
+effect { id = "debug_saps", name = "Saps", bad = true, text = "Weaken {n} now, and each turn", on_applied = { apply("weaken", n) }, on_raised = { apply("weaken", n) }, on_turn = { apply("weaken", n, 2) } }
+effect { id = "debug_lays_bare", name = "Lays Bare", bad = true, text = "Vulnerability {n} now, and each turn", on_applied = { apply("vulnerability", n, 1) }, on_raised = { apply("vulnerability", n, 1) }, on_turn = { apply("vulnerability", n, 2) } }
 effect {
   id = "debug_shields", name = "Shields", bad = true, text = "{n} block for you if you pull it back", signs = { "held > n block" },
   on_called_back = { block(n) },

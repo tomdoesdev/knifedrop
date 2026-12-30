@@ -10,6 +10,7 @@ import "slices"
 type FightKind struct {
 	Name     string
 	from, to int  // how much danger, and 0 means any
+	after    int  // only once you've won this many ordinary fights
 	keeper   bool // it's only for the Keeper. No other kind ever is
 	gives    []rowDeed
 }
@@ -21,7 +22,7 @@ func (in *interpreter) readFights(d *definition) []FightKind {
 			continue
 		}
 		t.need("name", "gives")
-		k := FightKind{Name: t.text("name"), from: t.number("from", 1), to: t.number("up_to", 1), keeper: t.flag("keeper"),
+		k := FightKind{Name: t.text("name"), from: t.number("from", 1), to: t.number("up_to", 1), after: t.number("after", 0), keeper: t.flag("keeper"),
 			gives: in.readRowList(t, "gives", func(r rowDeed) bool { return r.name != "apply" })}
 		t.reject(k.keeper && k.from+k.to > 0, "from and up_to are how much danger, so they aren't for the Keeper")
 		t.reject(k.to > 0 && k.to < k.from, "up_to can't be less than from")
@@ -31,17 +32,17 @@ func (in *interpreter) readFights(d *definition) []FightKind {
 	return all
 }
 
-func (k FightKind) means(c Clash) bool {
+func (k FightKind) means(c Clash, fought int) bool {
 	if k.keeper || c.Keeper {
 		return k.keeper && c.Keeper
 	}
-	return c.Danger >= k.from && (k.to == 0 || c.Danger <= k.to)
+	return fought >= k.after && c.Danger >= k.from && (k.to == 0 || c.Danger <= k.to)
 }
 
 // toughen gives everyone who's there what their kind of fight does. Whoever joins later doesn't get it.
 func (m *muster) toughen() {
 	for _, k := range m.d.plan().Fights {
-		if !k.means(m.Clash) {
+		if !k.means(m.Clash, m.d.Fought) {
 			continue
 		}
 		cat := m.d.Catalog

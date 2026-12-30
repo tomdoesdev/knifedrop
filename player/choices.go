@@ -21,7 +21,7 @@ func choices(r *sim.Run) []Choice {
 		switch c.Kind {
 		case sim.SelectSlot, sim.ReplaceSlot, sim.ForceSlot, sim.Equip, sim.Unequip, sim.Merge, sim.PickCard, sim.Imbue, sim.TakeOffer:
 			continue
-		case sim.UndoPick, sim.CommitLine, sim.WalkOn, sim.TakePath, sim.OpenUp, sim.Reroll:
+		case sim.UndoPick, sim.CommitLine, sim.WalkOn, sim.Reroll:
 			choice.Name, choice.Note = delveChoice(r, c)
 		}
 		all = append(all, choice)

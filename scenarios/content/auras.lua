@@ -490,3 +490,21 @@ card {
   text = "the target gets Weaken 3 for 2 turns", signs = { "-3 damage 2 later" },
   on_use = function(game, target) game:apply(target, "weaken", 3, 2) end,
 }
+
+-- What overexerting costs in a test. The game has its own numbers, and changing those can't break a scenario.
+overexertion { id = "debug_overexertion", name = "Debug Overexertion", locks = 3, leaves = 4 }
+
+-- Something that lasts for the whole run. It takes some of your health, and puts a card in your way in every fight.
+effect { id = "debug_frail", name = "Debug Frail", bad = true, text = "your maximum health is {n}% lower", adds = "max_health_lost" }
+aura {
+  id = "debug_worn_down", name = "Debug Worn Down", max_stacks = 5, ends = "run", effects = { debug_frail = 20 },
+  before_fight = { shuffle_in("debug_burden") },
+  text = "you have a Debug Burden card in your deck",
+}
+card {
+  id = "debug_burden", name = "Debug Burden", keywords = { "retain" },
+  description = "Unplayed cards don't help you recover. Discard 2 cards to clear this.",
+  clear = { cards = 2 },
+  before_breath = 0, signs = { "no breath" },
+  text = "unplayed cards don't help you recover exertion. Discard 2 cards to clear this",
+}

@@ -8,6 +8,7 @@ import (
 
 	"knifedrop/headless"
 	"knifedrop/internal/check"
+	"knifedrop/player"
 	"knifedrop/session"
 	"knifedrop/sim"
 )
@@ -73,13 +74,25 @@ func TestBuildingACharacterInTheTestMenu(t *testing.T) {
 	check.ErrorIf(t, session.CanContinue(a.dir), "it saved a run you were only testing with")
 }
 
-func TestTeleportingFromTheTestMenu(t *testing.T) {
-	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}}, headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"quiet_corner"}, Path: []string{"debug_camp", "debug_vault"}})
+func TestDealingAGridFromTheTestMenu(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}}, headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"quiet_corner"}, Grids: []sim.Grid{{}, {}, {}}})
 	c = opensTests(t, c.app)
-	c.presses(t, "page Map", "cave2")
+	c.presses(t, "page Grid", "grid 3")
 	c.finish(t)
-	if at := c.session.Run.Delve.Here().ID; at != "debug_vault" || c.top() != nil {
-		t.Errorf("you're at %q with %T open", at, c.top())
+	if at := c.session.Run.Delve.Round; at != 3 {
+		t.Errorf("you're on grid %d", at)
+	}
+}
+
+// Any place in the menu takes you straight there, and closes the menu so you can see it.
+func TestGoingSomewhereFromTheTestMenu(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}}, headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"quiet_corner"}})
+	c = opensTests(t, c.app)
+	c.debug.all, c.debug.allStars = player.Catalogue{Places: []player.RowCard{{ID: "debug_vault", Name: "Debug Vault", Kind: sim.Stopping}}}, c.debug.stars
+	c.presses(t, "page Grid", "test debug_vault")
+	c.finish(t)
+	if at := c.session.Run.Delve.Visit; at == nil || at.Stop != "debug_vault" || c.top() != nil {
+		t.Errorf("you're at %+v with %T open", at, c.top())
 	}
 }
 

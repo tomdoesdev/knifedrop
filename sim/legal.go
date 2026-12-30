@@ -16,6 +16,9 @@ func (f *Fight) Legal() []Command {
 		all = append(all, f.waysToUse(f.kind(card).Gear.Active, Command{Kind: Activate, Num: card.Num})...)
 	}
 	all = append(all, f.waysToShift()...)
+	for _, card := range f.Hand { // you can redraw several at once too, but that's every combination of them
+		all = append(all, Command{Kind: Redraw, Discard: []int{card.Num}})
+	}
 	return slices.DeleteFunc(all, func(c Command) bool { return f.Check(c) != nil })
 }
 

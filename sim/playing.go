@@ -126,8 +126,9 @@ func (f *Fight) useUp(card Card, c playInput, target Subject) {
 	f.happens(You, onPlay, m)
 }
 
-// pushTooFar puts a Strain in your deck. Locked pips are what it costs you now, so this is for later.
+// pushTooFar puts a Strain in your deck until the fight ends. Locked pips are what it costs you now, so this is for later.
 func (f *Fight) pushTooFar() {
+	f.history.record(func(t *TurnFacts) { t.Overexerted++ })
 	strain := f.newCard(Strain)
 	f.Discard = append(f.Discard, strain)
 	f.emit(cardEvent(f.Catalog, Overexerted, strain))

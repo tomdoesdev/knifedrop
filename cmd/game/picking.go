@@ -14,7 +14,32 @@ import (
 type combatScene struct {
 	*playfield
 	sprites []*sprite
+	kept    bool // you're happy with your first hand
 	combatInput
+}
+
+// redrawing is while you choose which cards from your first hand to swap. You can't do anything else until you have.
+func (a *combatScene) redrawing() bool { return a.view.CanRedraw && !a.kept }
+
+// redraw swaps the cards you've marked, or keeps your whole hand if there aren't any.
+func (a *combatScene) redraw() {
+	if a.busy() {
+		return
+	}
+	if len(a.giving) == 0 {
+		a.kept = true
+		a.ptr.retire()
+		return
+	}
+	a.do(sim.Command{Kind: sim.Redraw, Discard: a.giving})
+}
+
+// marks is choosing a card to swap, if that's what you're doing. Clicking anything else does nothing until then.
+func (a *combatScene) marks(from string, i int) bool {
+	if a.redrawing() && from == "hand" && !a.view.Hand[i].BonusCard {
+		a.giving = toggled(a.giving, a.view.Hand[i].Num)
+	}
+	return a.redrawing()
 }
 
 type combatInput struct {
@@ -68,6 +93,9 @@ func (a *combatScene) targetAt(at sim.Rank) *player.Target {
 
 // pickUp takes hold of something, to aim it or drop it.
 func (a *combatScene) pickUp(from string, i int) {
+	if a.redrawing() {
+		return
+	}
 	a.letGo()
 	a.from, a.which = from, i
 }
@@ -96,7 +124,7 @@ func (a *combatScene) use(at sim.Rank, way sim.Way, find []int) {
 
 // choose is clicking a card.
 func (a *combatScene) choose(from string, i int) {
-	if from == "hand" && a.gives(i) {
+	if a.marks(from, i) || a.gives(from, i) {
 		return
 	}
 	if a.from == from && a.which == i {
@@ -117,9 +145,9 @@ func (a *combatScene) choose(from string, i int) {
 }
 
 // gives is choosing a card to give up, if that's what you're doing.
-func (a *combatScene) gives(i int) bool {
+func (a *combatScene) gives(from string, i int) bool {
 	c := a.held()
-	if c == nil || !c.Clears || a.from == "hand" && a.which == i {
+	if from != "hand" || c == nil || !c.Clears || a.from == "hand" && a.which == i {
 		return false
 	}
 	if a.view.Hand[i].Spare {
@@ -162,7 +190,11 @@ func (a *combatScene) finds(num int) {
 	}
 }
 
-func (a *combatScene) endTurn() { a.do(sim.Command{Kind: sim.EndTurn}) }
+func (a *combatScene) endTurn() {
+	if !a.redrawing() {
+		a.do(sim.Command{Kind: sim.EndTurn})
+	}
+}
 
 var numberKeys = []ebiten.Key{ebiten.Key1, ebiten.Key2, ebiten.Key3, ebiten.Key4, ebiten.Key5, ebiten.Key6, ebiten.Key7, ebiten.Key8, ebiten.Key9}
 var gearKeys = []ebiten.Key{ebiten.KeyZ, ebiten.KeyX, ebiten.KeyC, ebiten.KeyV, ebiten.KeyB}
@@ -190,7 +222,7 @@ func (a *combatScene) chooseKey(from string, keys []ebiten.Key, count int) bool 
 
 func (a *combatScene) ability() {
 	switch {
-	case !a.view.CanAbility:
+	case !a.view.CanAbility || a.redrawing():
 	case len(a.view.AbilityTargets) > 0:
 		a.choose("ability", 0)
 	default:
@@ -244,6 +276,8 @@ func (a *combatScene) confirm() {
 	c := a.held()
 	t := a.selectedTarget()
 	switch {
+	case a.redrawing():
+		a.redraw()
 	case c == nil:
 	case canPlayOrClear(c) && len(a.giving) == 0:
 		a.use(0, "", nil)

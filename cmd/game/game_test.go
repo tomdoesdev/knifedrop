@@ -210,9 +210,25 @@ func beatRats(t *testing.T) controls {
 	return c
 }
 
-// You go from one fight to the next without stopping at anything on the way.
-func TestWalkingStraightToTheNextFight(t *testing.T) {
+// You go past anything on the way without stopping, and then wait until you're ready to fight.
+func TestGettingReadyForTheNextFight(t *testing.T) {
 	c := beatRats(t)
+	c.now += 2 * lookRound
+	c.scene.tick()
+	c.finish(t)
+	if r := c.view.Row; c.where() != "path" || r.At != 2 || nextStep(r) == nil || nextStep(r).Place != 3 {
+		t.Fatalf("it's at %q, place %d, and not getting ready for the last one", c.where(), r.At)
+	}
+	c.script = &script{}
+	c.frame(t, input{})
+	c.click(t, "gear")
+	c.click(t, "off0")
+	c.finish(t)
+	check.ErrorIf(t, len(c.session.Run.Worn) != 0, "you couldn't change your equipment")
+	c.pop()
+	c.frame(t, input{})
+	c.click(t, "go")
+	c.finish(t)
 	if c.where() != "fight" || c.session.Run.Number != 2 {
 		t.Errorf("it's at %q in fight %d, and not in the second", c.where(), c.session.Run.Number)
 	}

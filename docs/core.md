@@ -8,7 +8,7 @@ See the [design index](../DESIGN.md#the-documents) for the full list of guides.
 
 ## Plan a route
 
-Choose a stop on the [map](dungeon.md). Some are quiet, such as a camp or a merchant. The rest are across the stair. On the [Hollow Stair](board.md), pick a card from each row to reach the end. You can see the fights and possible rewards before you commit.
+Each [level](dungeon.md) is a row of grids. On each grid, or [Hollow Stair](board.md), pick a card from each row to reach the end. You can see where the fights, prizes, merchants and events are before you commit. You can’t see who you’ll fight until you get there.
 
 You can keep a monster in your hand for later. That gives you a way to force a locked path. It also makes the monster stronger and brings the [Keeper](threat.md) closer.
 

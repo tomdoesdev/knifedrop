@@ -60,6 +60,7 @@ func (a *combatScene) inFront(p pen) {
 	a.topBar(p)
 	a.atTop(p, a.waiting)
 	a.atBottom(p, a.waysToPlay)
+	a.atBottom(p, a.firstHand)
 	a.searching(p)
 }
 
@@ -302,7 +303,6 @@ func (a *runUI) aboutYou() *tip {
 	t.line(v.Loses > 0, pick(v.Dies, "Health you lose when your turn ends. This kills you", "Health you lose when your turn ends"), sim.Sign{Means: sim.SignHurting, N: v.Loses})
 	t.line(v.Dodges.Damage > 0, fmt.Sprintf("Damage you dodge. This uses %d exertion", v.Dodges.Cost), sim.Sign{Means: sim.SignDodged, N: v.Dodges.Damage})
 	t.rows = append(t.rows, a.aurasInWords(a.affecting(v.Auras))...)
-	t.line(v.Warning != "", v.Warning, sim.Sign{Means: sim.SignBadCard})
 	return t
 }
 

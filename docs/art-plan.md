@@ -244,7 +244,7 @@ Pip can find some cards that show Marta, such as Weave. A card has one picture, 
 
 ![The title, the cell, the doors, the map, the stair and a merchant, in ink.](look/pictures/ink-rooms.png)
 
-The game’s code colours the caves and tunnels on the map. Gold is where you can go next, red is an elite, and everything else is bare stone. To change them, edit the 10 colours under “The map” in [palette.go](../cmd/game/palette.go).
+The map has since been [replaced by grids](dungeon.md), so its caves are gone. A hidden fight, an elite and an Unknown card only have a symbol for now. [Open] Should they have pictures of their own?
 
 ![A totem and lightning in a fight, and the 6 small items.](look/pictures/ink-things.png)
 

@@ -205,6 +205,16 @@ func checkUsable(d *definition, a Aura) {
 	}
 }
 
+// UsualCost is what this copy costs before you're in a fight. It only counts what's always the same,
+// such as a fragment that takes 1 off, because anything else depends on the fight.
+func (g Growth) UsualCost(cat *Catalog, id CardID) int {
+	k, cheaper := g.of(cat, id), 0
+	for _, a := range g.whileUsed(cat, id) {
+		cheaper += sumOf(a.Kind(cat).parts, func(p part) int { return p.cheaper })
+	}
+	return max(k.leastCost(), k.Cost-cheaper)
+}
+
 // imbuing does something with everything that one card changes in force. It's fine to be in the
 // middle of using that card already.
 func (f *Fight) imbuing(card Card, do func()) {

@@ -23,7 +23,7 @@ Find the file under [assets/look](../../assets/look/). For a card, use its Lua I
 | Character, [in ink](../art-plan.md) | [People](mockups/ink/people.js) or [other enemies](mockups/ink/foes.js), and their joints in `INKED` in [puppets.js](bake/puppets.js) | `people/` |
 | Lamp that shows your exertion | `lamp/` in `SCENES` in [places.js](mockups/ink/places.js). The [game](../../cmd/game/lamp.go) draws the oil and the iron band | `lamp/` |
 | Hall you fight in | `PLACES` in [rooms.js](mockups/ink/rooms.js) | `halls/` |
-| Anywhere else, such as the cell, a door, a room on the stair or a stop | `SCENES` in [places.js](mockups/ink/places.js), under the file’s name | `halls/`, `cell/`, `doors/`, `map/`, `rooms/`, `board/` and `stops/` |
+| Anywhere else, such as the cell, a door, a room on the stair or a stop | `SCENES` in [places.js](mockups/ink/places.js), under the file’s name | `halls/`, `cell/`, `doors/`, `rooms/`, `board/` and `stops/` |
 
 On a card, draw one big shape doing one thing, because you mostly see it about 170 dots wide. Keep it away from the top left corner, where the cost goes. On a card that gets in your way, keep it near the top, because labels cover the lower half. `pose('marta', 'block')` gives you someone from the game in one of their poses, so they always match the fight. To build only the cards, run `bun docs/look/bake/bake.js cards`.
 

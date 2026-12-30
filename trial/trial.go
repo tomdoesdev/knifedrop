@@ -102,6 +102,9 @@ func (p player) play(f *sim.Fight) played {
 func (p player) choose(f *sim.Fight) sim.Command {
 	best, most := sim.Command{Kind: sim.EndTurn}, math.Inf(-1)
 	for _, c := range f.Legal() {
+		if c.Kind == sim.Redraw { // it ends its turn after each move it tries, so it can't tell what a redraw is worth
+			continue
+		}
 		if worth := p.try(f, c); worth > most {
 			best, most = c, worth
 		}

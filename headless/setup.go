@@ -17,7 +17,7 @@ type Setup struct {
 	Enemies   []EnemySetup `json:"enemies"`
 
 	Exertion int   `json:"exertion,omitempty"`
-	Locked   int   `json:"locked,omitempty"` // pips you can't use, from overexerting
+	Locked   int   `json:"locked,omitempty"` // pips you can't use for the rest of the fight, from overexerting
 	Auras    Auras `json:"auras,omitempty"`  // yours, with their stacks
 
 	// Set a hand to choose exactly what you hold and draw, instead of a deck. You still get any
@@ -30,7 +30,7 @@ type Setup struct {
 type RunSetup struct {
 	Seed uint64 `json:"seed"`
 	Bringing
-	Added []sim.CardID `json:"added,omitempty"` // cards that are still in your deck from before, such as Strain
+	Added []sim.CardID `json:"added,omitempty"` // cards that are still in your deck from before
 	Auras Auras        `json:"auras,omitempty"` // ones that outlast a fight, with their stacks
 	Delve DelveSetup   `json:"delve"`
 

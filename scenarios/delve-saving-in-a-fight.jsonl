@@ -1,5 +1,5 @@
 {"note": "Reload after a turn and settle a real fight with two defeated rats."}
-{"run": {"seed": 1, "deck": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_block", "debug_block", "debug_block", "debug_block"], "delve": {"id": "debug_dungeon", "shape": {"columns": 1, "rows": 1}, "row": ["rats[debug_rat+debug_rat]"], "links": [], "hand": [], "path": ["debug_camp"]}, "threat": 0, "equipped": ["debug_sword"]}}
+{"run": {"seed": 1, "deck": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_block", "debug_block", "debug_block", "debug_block"], "delve": {"id": "debug_dungeon", "shape": {"columns": 1, "rows": 1}, "row": ["rats[debug_rat+debug_rat]"], "links": [], "hand": [], "grids": [{"ends": ["debug_camp"]}]}, "threat": 0, "equipped": ["debug_sword"]}}
 {"select": 1}
 {"commit": true}
 {"end": true}

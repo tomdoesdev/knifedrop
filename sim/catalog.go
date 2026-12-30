@@ -14,7 +14,6 @@ func (id FragmentID) Kind(cat *Catalog) Fragment       { return id.kind(cat).cop
 func (id DelveCardID) Kind(cat *Catalog) DelveCardKind { return id.kind(cat).copy() }
 func (c *DelveCard) Kind(cat *Catalog) DelveCardKind   { return c.kind(cat).copy() }
 func (id StopID) Kind(cat *Catalog) StopKind           { return id.kind(cat).copy() }
-func (s Stop) Kind(cat *Catalog) StopKind              { return s.kind(cat).copy() }
 
 // A copy of the outer slice would still let a draft edit an individual
 // sign or change a monster in an encounter band.
@@ -75,15 +74,14 @@ func (c DelveCardKind) copy() DelveCardKind {
 	return c
 }
 
-// Levels are shared between seeds, including the map's weighted choices.
+// Levels are shared between seeds, including who you could meet on them.
 func (p DelvePlan) copy() DelvePlan {
 	p.Loot.Finds = slices.Clone(p.Loot.Finds)
 	p.Levels, p.Fights = slices.Clone(p.Levels), slices.Clone(p.Fights)
 	for i := range p.Levels {
 		level := &p.Levels[i]
-		level.Deck = slices.Clone(level.Deck)
-		m := &level.Map
-		m.LedBy, m.Loud, m.Quiet = slices.Clone(m.LedBy), slices.Clone(m.Loud), slices.Clone(m.Quiet)
+		level.Deck, level.Meets, level.Grids.LedBy = slices.Clone(level.Deck), slices.Clone(level.Meets), slices.Clone(level.Grids.LedBy)
 	}
+	p.Early.Meets = slices.Clone(p.Early.Meets)
 	return p
 }

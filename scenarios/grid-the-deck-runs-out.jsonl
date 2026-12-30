@@ -1,0 +1,6 @@
+{"note":"If the deck runs out as the next grid is dealt, the dungeon shuffles in more of its own cards, and none of yours."}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp"]},{}],"deck":["chest"],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"walk":true,"expect":{"said":["The dungeon's deck is empty"],"run":{"delve":{"phase":"place","round":2,"deck":13,"hand":["chest","ghouls"]}}}}

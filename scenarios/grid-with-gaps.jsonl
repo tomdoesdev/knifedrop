@@ -1,0 +1,14 @@
+{"note":"A grid can have empty squares. Paths go round them, and you can't pick or force your way into one."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","shape":{"columns":3,"rows":3},"row":["debug_pack","","debug_pack","","debug_passage","debug_corner","debug_pack","","debug_corner"],"links":[[2],[],[2,3],[],[1],[3]],"hand":["debug_crowd","debug_corner"]}}}
+{"expect":{"run":{"delve":{"row":["debug_pack","","debug_pack","","debug_passage","debug_corner","debug_pack","","debug_corner"],"reachable":[1,3]}}}}
+{"select":2,"fails":"isn't a place"}
+{"reload":true}
+{"select":1,"expect":{"run":{"delve":{"reachable":[5]}}}}
+{"force":"debug_crowd","in":4,"fails":"isn't a place"}
+{"force":"debug_crowd","in":6,"expect":{"run":{"delve":{"reachable":[9]}}}}
+{"undo":true}
+{"select":5}
+{"swap":"debug_corner","in":8,"fails":"isn't a place"}
+{"select":7}
+{"commit":true}
+{"reload":true,"expect":{"run":{"fight":1,"between":false}}}

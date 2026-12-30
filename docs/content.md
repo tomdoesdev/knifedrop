@@ -17,8 +17,9 @@ Keep each enemy or item in the same file as its own cards and effects. A class h
 | A star | An entry in the card’s `stars`, with only what’s different | Nothing |
 | A memory fragment | A `fragment` with a `class`, in the class’s `fragments.lua` | Nothing |
 | A class | A folder in `classes/`, with a `class` and at least 3 fragments | An adventurer’s `class`, to start as one. An elite’s `classes`, to win its fragments |
-| An elite | A `delve_card` with `classes`, and an `enemy` | `led_by` in `dungeons.lua` |
-| A stop on the map | A `delve_stop`, in `board/stops.lua` | `loud` or `quiet` in `dungeons.lua`, or `one_of` for an event |
+| An elite | A `delve_card` with `classes`, and an `enemy` | `led_by` in `dungeons.lua`. To see more of them, list `elite` more than once in a `deck` |
+| Someone a hidden Fight could be | A `delve_card` with `teams`, in `monsters/` | `meets` in `dungeons.lua`. For the first few fights, `meets` under `early` |
+| A stop on the grid | A `delve_stop`, in `board/stops.lua` | A `deck` or `ends` in `dungeons.lua`, or `one_of` for an event |
 | A card for anyone to find | A `card` with `suits`, in `cards/unknown_memories.lua` | Nothing |
 | Equipment | A file in `items/` | `finds`, under `equipment` in `dungeons.lua` |
 | An enemy | An `enemy`, in the file for its kind | The monster card’s `teams` for the stair and `enemies` for other encounters |
@@ -38,11 +39,11 @@ Run `mise run fields` to list the top-level Lua fields and types the game checks
 | Classes and what’s always true | [Classes](../sim/classes.go) | [The Pugilist](../assets/content/classes/pugilist/class.lua) |
 | Fragments | [Fragments](../sim/fragments.go) | [The Pugilist’s fragments](../assets/content/classes/pugilist/fragments.lua) |
 | Stars | [Stars](../sim/growth.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
-| Maps and what a stop offers | [Maps](../sim/map_plan.go), [offers](../sim/offers.go) | [Dungeons](../assets/content/dungeons.lua), [stops](../assets/content/board/stops.lua) |
+| Levels, hidden fights and what a stop offers | [Levels](../sim/grid_plan.go), [hidden fights](../sim/encounters.go), [offers](../sim/offers.go) | [Dungeons](../assets/content/dungeons.lua), [stops](../assets/content/board/stops.lua) |
 | Chains | [Chains](../sim/content_chains.go) | [A debug chain](../scenarios/content/debug.lua) |
 | Adventurers and enemy plans | [People](../sim/content_people.go) | [Adventurers](../assets/content/adventurers.lua), [Rats](../assets/content/monsters/rats.lua) |
 
-Each `ability` slot, `map`, `equipment`, `always`, `while_used`, `clear`, `choose` and `rule` takes one record. A one-record wrapper still works. An ability can also name a shared definition. For plans, levels, offers and lists of actions, keep entries in order without gaps or named fields alongside the entries.
+Each `ability` slot, `grids` plan, `early`, `equipment`, `always`, `while_used`, `clear`, `choose` and `rule` takes one record. A one-record wrapper still works. An ability can also name a shared definition. For plans, levels, offers and lists of actions, keep entries in order without gaps or named fields alongside the entries.
 
 For an unknown memory, set a fixed weight with `suits = 2`. Use a callback for a weight that changes with the person. Studio writes a number for new memories and leaves existing functions in place. An explicit zero never wins a draw. Omitting the field leaves the card outside this pool.
 
@@ -273,6 +274,8 @@ A hook runs when an event happens. Check the [list of moments](../sim/moments.go
 
 `on_swing` runs when an enemy’s attack is over, even if it missed or you blocked it all. `on_hurting` only runs if some of it got through.
 
+`on_applied` runs when someone first gets an aura. `on_raised` runs when they already have it and get more. Its strength only counts what’s new, and its amount is how many stacks they have now. [Example] A [hex](shaman.md#strengthening-a-hex-direction) uses it to do the extra as you raise its level.
+
 `on_called_back` runs when a script ends an aura early with `game:call_back`. It has already gone by then, but its strength still counts. [Example] A [hex](shaman.md#hexes-direction) does something different if you call its spirits back.
 
 [Example] `on_dodge` runs when a Blinded enemy misses. [Dodging with exertion](../sim/dodging.go) can prevent damage without triggering that hook.
@@ -287,9 +290,9 @@ For a [move you can stop](../assets/content/README.md#stop-something), use a lis
 
 ## The board
 
-Each `delve_pair` needs exactly one `apply` in `gives`. The pair stores one grant for the enemy group. A level deck can contain ordinary monsters, prizes and events. [The loader](../sim/content_delve.go) checks that the Stair can deal a hand and link each row at every alert level. Keepers, elites, loot and surviving summons enter separately.
+Each `delve_pair` needs exactly one `apply` in `gives`. The pair stores one grant for the enemy group. A level deck can contain ordinary monsters, prizes and events. [The loader](../sim/content_delve.go) checks that the Stair can deal a hand and link each row at every alert level. Keepers, loot and surviving summons enter separately.
 
-[Board cards, stops and teams](../sim/content_delve.go) · [Arrival rules](../sim/delve_rules.go) · [Board actions in Lua](../sim/scripts_row.go)
+[Board cards, stops and teams](../sim/content_delve.go) · [Arrival rules](../sim/delve_rules.go) · [Board actions in Lua](../sim/scripts_row.go) · [What overexerting costs](../sim/pips.go)
 
 ## Rules for scripts
 

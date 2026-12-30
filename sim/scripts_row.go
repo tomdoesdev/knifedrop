@@ -38,7 +38,6 @@ var rowActions = map[string]lua.LGFunction{
 var youFields = map[string]func(*Person) lua.LValue{
 	"cards":      func(p *Person) lua.LValue { return lua.LNumber(len(p.Cards)) },
 	"attacks":    func(p *Person) lua.LValue { return lua.LNumber(p.attacks()) },
-	"strains":    func(p *Person) lua.LValue { return lua.LNumber(p.strains()) },
 	"health":     func(p *Person) lua.LValue { return lua.LNumber(p.Health) },
 	"max_health": func(p *Person) lua.LValue { return lua.LNumber(p.mostHealth()) },
 }

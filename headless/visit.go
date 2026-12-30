@@ -8,7 +8,7 @@ import (
 	"knifedrop/sim"
 )
 
-// A stop on the map can have things to offer you. "take" names one by the name of the offer, or by the
+// A stop can have things to offer you. "take" names one by the name of the offer, or by the
 // card it sells. "on" is which of your cards it's for, and "copy" is which memory fragment. "give" is
 // spares to swap for some equipment.
 
@@ -68,7 +68,6 @@ type ExpectVisit struct {
 	Fragments *[]sim.FragmentID `json:"offered,omitempty"` // the memory fragments you're choosing between, in any order
 	Rerolls   *int              `json:"rerolls,omitempty"` // how many more times you can ask for others
 	Decline   *int              `json:"decline,omitempty"` // memories you'd get for taking nothing
-	Elites    []sim.DelveCardID `json:"elites,omitempty"`  // who leads the fights you could go to next
 	Price     map[string]int    `json:"price,omitempty"`   // of an offer. Add "@" and a card if it depends on that
 }
 
@@ -88,7 +87,6 @@ func (want ExpectVisit) check(m *mismatches, r *sim.Run) {
 	}
 	same(m, "re-rolls", found.Again, want.Rerolls)
 	same(m, "memories for taking nothing", found.Decline, want.Decline)
-	sameList(m, "elites ahead", elitesAhead(r.Delve), want.Elites)
 	want.prices(m, r)
 }
 
@@ -100,16 +98,6 @@ func canTake(r *sim.Run) []string {
 		}
 	}
 	return can
-}
-
-func elitesAhead(d *sim.Delve) []sim.DelveCardID {
-	var all []sim.DelveCardID
-	for _, to := range d.Stops[d.From].Paths {
-		if led := d.Stops[to].Guard; led != "" {
-			all = append(all, led)
-		}
-	}
-	return all
 }
 
 func (want ExpectVisit) prices(m *mismatches, r *sim.Run) {

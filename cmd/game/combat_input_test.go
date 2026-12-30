@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -37,6 +38,7 @@ func authoredControls(t *testing.T, mod, setup string) controls {
 	s, err := session.Replay(cat, a.dir, "fixture", strings.NewReader(`{"setup":{"seed":1,`+setup+`}}`))
 	check.NoError(t, err)
 	a.enter(s)
+	a.keepsHand()
 	t.Cleanup(func() {
 		if err := a.close(); err != nil {
 			t.Error(err)
@@ -95,12 +97,6 @@ func TestFindEveryResultFits(t *testing.T) {
 	c.click(t, "find0")
 	c.settle(t)
 	check.FatalIf(t, c.combat().way != nil || len(c.view.Hand) != 2, "could not select last result")
-}
-
-func TestMapShortcutNeedsARow(t *testing.T) {
-	c := fightControls(t, findHand)
-	c.key(t, ebiten.KeyM)
-	check.FatalIf(t, c.top() != nil || len(c.ptr.last) == 0, "Map shortcut overlay is invisible, intercepts every pointer callback: %T", c.top())
 }
 
 func TestMouseLeavingEnemyClearsAim(t *testing.T) {
@@ -187,4 +183,46 @@ func checkBorrowedChoice(t *testing.T, mod, way string) {
 	} else {
 		check.FatalIf(t, f.Block != 4, "%s did not play Brace", way)
 	}
+}
+
+// You mark cards from your first hand to swap, and nothing else in the fight works until you've decided.
+func TestRedrawingYourFirstHand(t *testing.T) {
+	const hand = `"hand":["debug_hit","debug_dear_hit","debug_hit"],"draw":["debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]`
+	start := func(t *testing.T) controls {
+		c := fightControls(t, hand)
+		c.combat().kept = false
+		c.settle(t)
+		return c
+	}
+	held := func(c controls) (ids []sim.CardID) {
+		for _, card := range c.view.Hand {
+			ids = append(ids, card.ID)
+		}
+		return ids
+	}
+	t.Run("swapping", func(t *testing.T) {
+		c := start(t)
+		c.button(t, "end", false)
+		c.key(t, ebiten.KeyE)
+		c.key(t, ebiten.KeyA)
+		check.FatalIf(t, c.next != nil || c.view.Round != 1, "a shortcut did something before you chose your hand")
+		c.click(t, cardZone(0))
+		c.key(t, ebiten.Key2)
+		c.key(t, ebiten.Key3)
+		c.click(t, cardZone(2)) // and changing your mind
+		c.click(t, "redraw")
+		c.settle(t)
+		check.FatalIf(t, !slices.Equal(held(c), []sim.CardID{"debug_hit", "debug_block", "debug_block"}), "you have %v", held(c))
+		c.button(t, "end", true)
+		check.ErrorIf(t, c.ptr.named("redraw") != nil, "you can only do it once")
+	})
+	t.Run("keeping", func(t *testing.T) {
+		c := start(t)
+		c.key(t, ebiten.KeyEnter)
+		c.settle(t)
+		check.ErrorIf(t, c.view.Round != 1 || !c.view.CanRedraw, "keeping your hand isn't a move")
+		c.button(t, "end", true)
+		c.key(t, ebiten.Key1)
+		check.ErrorIf(t, c.combat().held() == nil, "you should be able to pick up a card")
+	})
 }

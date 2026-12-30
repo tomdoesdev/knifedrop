@@ -36,7 +36,7 @@ func TestCatalogOwnsDungeon(t *testing.T) {
 	cat := &Catalog{content: content{
 		delveCards: map[DelveCardID]DelveCardKind{"band": {ID: "band", Kind: Monsters, Teams: [][]EnemyID{{"rat"}}}},
 		stops:      map[StopID]StopKind{"camp": {Offers: []Offer{{Name: "rest"}}}},
-		delves:     []DelvePlan{{ID: "dungeon", Levels: []DelveLevel{{Deck: []DelveCardID{"band"}, Map: MapPlan{LedBy: []DelveCardID{"band"}}}}}},
+		delves:     []DelvePlan{{ID: "dungeon", Levels: []DelveLevel{{Deck: []DelveCardID{"band"}, Meets: []DelveCardID{"band"}, Grids: GridPlan{LedBy: []DelveCardID{"band"}}}}}},
 	}}
 	cat.DelveCards()[0].Teams[0][0] = "edited"
 	dungeon := &Delve{Catalog: cat}
@@ -45,8 +45,8 @@ func TestCatalogOwnsDungeon(t *testing.T) {
 	card.Band[0] = "edited"
 	cat.Stops()[0].Offers[0].Name = "edited"
 	d := cat.Delves()[0]
-	d.Levels[0].Deck[0], d.Levels[0].Map.LedBy[0] = "edited", "edited"
+	d.Levels[0].Deck[0], d.Levels[0].Meets[0], d.Levels[0].Grids.LedBy[0] = "edited", "edited", "edited"
 	plan, ok := cat.FindDelve("dungeon")
-	check.FatalIf(t, !ok || plan.Levels[0].Deck[0] != "band" || plan.Levels[0].Map.LedBy[0] != "band", "mutated the level")
+	check.FatalIf(t, !ok || plan.Levels[0].Deck[0] != "band" || plan.Levels[0].Meets[0] != "band" || plan.Levels[0].Grids.LedBy[0] != "band", "mutated the level")
 	check.ErrorIf(t, DelveCardID("band").Kind(cat).Teams[0][0] != "rat" || StopID("camp").Kind(cat).Offers[0].Name != "rest", "mutated an encounter or shop")
 }

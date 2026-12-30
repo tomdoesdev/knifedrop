@@ -7,10 +7,8 @@ import (
 	"slices"
 )
 
-const (
-	FullThreat  = 100 // when the Keeper comes for you
-	ExhaustedAt = 5   // how many Strains turn into Exhaustion
-)
+// FullThreat is when the Keeper comes for you.
+const FullThreat = 100
 
 var (
 	ErrInFight    = errors.New("you can't do that during a fight")
@@ -208,55 +206,18 @@ func (r *Run) catchUp() {
 		return
 	}
 
-	r.tire()
-	switch {
-	case r.MaxHealth() <= 0:
-		r.finish(Lost)
-	case r.Delve == nil:
+	if r.Delve == nil {
 		r.finish(Won)
-	default:
-		standing := r.Fight.left
-		if r.delve(func(v *delver) { v.beatStair(standing) }); r.Outcome != Ongoing {
-			return
-		}
-		r.delve(func(v *delver) {
-			v.heedThreat()
-			v.settle()
-		})
+		return
 	}
-}
-
-// tire sees what your Strain has done to you. It's still in your deck for the next
-// fight, unless there's too much.
-func (r *Run) tire() {
-	for r.strains() >= ExhaustedAt {
-		r.exhaust()
-		r.emit(Event{Kind: BecameExhausted, Amount: r.mostHealth()})
+	standing := r.Fight.left
+	if r.delve(func(v *delver) { v.beatStair(standing) }); r.Outcome != Ongoing {
+		return
 	}
-	if n := r.strains(); n > 0 {
-		r.emit(Event{Kind: StillStrained, Amount: n})
-	}
-}
-
-// Strains is how many are in your deck, in a fight or between them.
-func (r *Run) Strains() int {
-	if r.Fight.Outcome == Won {
-		return r.strains()
-	}
-	return r.Fight.Strains()
-}
-
-// Exhaustion is how many stacks you have.
-func (r *Run) Exhaustion() int {
-	a, _ := find(r.Auras(), func(a AuraOn) bool { return a.ID == Exhausted })
-	return a.Stacks
-}
-
-// WouldExhaust says whether winning this fight with some more Strains would be
-// enough to exhaust you, and whether that would kill you.
-func (r *Run) WouldExhaust(more int) (exhausts, kills bool) {
-	stacks := (r.Fight.Strains() + more) / ExhaustedAt
-	return stacks > 0, stacks > 0 && r.maxHealth(append(r.Auras(), AuraOn{Aura: Exhausted.Kind(r.Catalog), Stacks: stacks})) <= 0
+	r.delve(func(v *delver) {
+		v.heedThreat()
+		v.settle()
+	})
 }
 
 func (r *Run) finish(o Outcome) {

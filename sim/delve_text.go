@@ -10,6 +10,9 @@ import (
 func (c *DelveCard) Text(cat *Catalog) string {
 	var s sentences
 	k := c.kind(cat)
+	if k.Kind == Stopping {
+		return StopID(c.ID).kind(cat).Text(cat, c.Level)
+	}
 	s.say(k.Says != "", "the reward depends on the danger of the last fight before it, or the first fight after it if there was none: %s", k.Says)
 	s.monsters(cat, c)
 	s.reaching(cat, c)
@@ -94,7 +97,9 @@ func (id AuraID) stacked(cat *Catalog, n int) string {
 // monsters is who you'd fight.
 func (s *sentences) monsters(cat *Catalog, c *DelveCard) {
 	k := c.kind(cat)
-	if k.fights() {
+	if k.Hidden {
+		s.say(true, "a fight. You find out who it is when you get there")
+	} else if k.fights() {
 		names := project(c.Who(cat), func(id EnemyID) string { return cat.NewEnemy(id, 0).Name() })
 		s.say(true, "fight: %s", together(names))
 	}
@@ -154,33 +159,26 @@ func together(names []string) string {
 
 // Names is who's in the fight, for the player.
 func (c Clash) Names() string {
-	return together(project(c.Enemies, Enemy.Name))
+	names := project(c.Enemies, Enemy.Name)
+	if c.Hidden {
+		names = append(names, "someone you can't see yet")
+	}
+	return together(names)
 }
 
-// Text is what a stop on the map is for, on a level of the dungeon.
+// Text is what a stop is for, on a level of the dungeon.
 func (k StopKind) Text(cat *Catalog, level int) string {
 	var s sentences
 	s.say(k.Says != "", "%s", strings.TrimSuffix(k.Says, "."))
-	for _, r := range k.onArrive {
-		s.say(r.here != "", "%s", r.here)
-	}
-	if k.Guard != "" {
-		s.say(true, "a level %d %s guards it. Higher threat can make it a higher level", guardLevel(level), k.Guard.kind(cat).Name)
-	}
 	found, costs := gives(k.onArrive, level, false), gives(k.onArrive, level, true)
 	s.say(found != "", "you find %s", found)
 	s.say(costs != "", "you %s", costs)
-	s.say(k.opens(), "open it to get %s", k.finds(k.onOpen, level))
-	return s.text()
-}
-
-// finds is what there is to find, and then what it costs you.
-func (k StopKind) finds(all []rowDeed, level int) string {
-	found, costs := gives(all, level, false), gives(all, level, true)
-	if costs != "" && found != "" {
-		return found + ", but " + costs
+	if len(k.Offers) == 1 { // so there's room to say exactly what it is
+		s.say(true, "%s: %s", k.Offers[0].Name, k.Offers[0].Says(cat, level))
+	} else if k.Says == "" {
+		s.say(len(k.Offers) > 0, "%s", together(project(k.Offers, func(o Offer) string { return o.Name })))
 	}
-	return found
+	return s.text()
 }
 
 // gives is only the ones that cost you something, or only the others.

@@ -143,6 +143,8 @@ type TurnPreview struct {
 type Bar struct {
 	Used   int `json:"used"`
 	Locked int `json:"locked"`
+
+	Winded bool `json:"winded,omitempty"` // you'd lose that turn
 }
 
 // Left is how much you can still use. A card that costs that much or more overexerts you.
@@ -153,7 +155,7 @@ func (f *Fight) barNow() *Bar {
 	if f.Outcome != Ongoing {
 		return nil
 	}
-	return &Bar{Used: f.Exertion, Locked: f.Locked}
+	return &Bar{Used: f.Exertion, Locked: f.Locked, Winded: f.Winded}
 }
 
 // PreviewTurn uses one copy so health, dodges and the first attack clock
@@ -177,7 +179,7 @@ func (f *Fight) previewTurn(health int) TurnPreview {
 	if t.next != nil {
 		t.NextBar = t.next.Used
 	} else {
-		t.NextBar = max(0, f.Exertion-f.temporaryExertion-f.Recovery())
+		t.NextBar = max(0, f.Exertion-f.Recovery())
 	}
 	return t
 }

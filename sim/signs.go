@@ -351,7 +351,7 @@ func (s signing) when(moment Signs, all []Deed) []Signs {
 // momentSigns is how to say when something happens. The ones left out happen as soon as
 // someone has the aura, or are too rare to have a sign.
 var momentSigns = map[When]Signs{
-	onApplied: means(SignStarting), onTurn: means(SignEachTurn), onTimeUp: means(SignLater),
+	onApplied: means(SignStarting), onRaised: means(SignHoldingOn), onTurn: means(SignEachTurn), onTimeUp: means(SignLater),
 	onDeath: means(SignDying), onHurting: means(SignThrough), onMiss: means(SignMissing), onSwing: means(SignLater), onCalledBack: means(SignHoldingOn), onLand: nil,
 	onFightStart: means(SignStarting), onAttack: means(SignAttackCard), onBlow: means(SignDamaging), onBreak: means(SignBreaking),
 	onBlind: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),

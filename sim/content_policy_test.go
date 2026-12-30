@@ -34,16 +34,18 @@ func shippedDefinitions(t *testing.T) []*definition {
 // A new field in the Go reader must not silently turn a one-off effect into
 // a rule. Only these facts belong directly on the corresponding definitions.
 var contentFacts = map[string][]string{
-	"placeholder": {"times", "divide", "add", "minimum", "cap", "round_up", "reveal"},
-	"adventurer":  {"slots", "recovery"},
-	"ability":     {"charges", "targeted"},
-	"aura":        {"bad", "hidden", "lasts", "max_stacks"},
-	"card":        {"cost", "targeted", "suits"},
-	"chain":       {"consecutive"},
-	"delve_stop":  {"quiet", "picks"}, // where it is, and how many of its offers you can take
-	"effect":      {"bad", "once_a_turn", "marker", "consumes_own_stacks"},
-	"enemy":       {"fixed_start", "health", "worth"},
-	"item":        {"cost", "charges", "targeted"},
+	"placeholder":  {"times", "divide", "add", "minimum", "cap", "round_up", "reveal"},
+	"adventurer":   {"slots", "recovery"},
+	"ability":      {"charges", "targeted"},
+	"aura":         {"bad", "hidden", "lasts", "max_stacks"},
+	"card":         {"cost", "targeted", "suits"},
+	"chain":        {"consecutive"},
+	"delve_card":   {"hidden", "elite", "from_row"}, // what you're told about it, and where it's dealt
+	"delve_stop":   {"picks", "from_row"},           // how many of its offers you can take, and where it's dealt
+	"effect":       {"bad", "once_a_turn", "marker", "consumes_own_stacks"},
+	"enemy":        {"fixed_start", "health", "worth"},
+	"item":         {"cost", "charges", "targeted"},
+	"overexertion": {"locks", "leaves"}, // what the rules cost you
 }
 
 func TestContentUsesHooks(t *testing.T) {

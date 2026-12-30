@@ -56,14 +56,14 @@ const rerolls = 1
 
 // findFragments offers memory fragments from whoever you've beaten. If there was nobody to beat, they're
 // from the classes you have.
-func (v *delver) findFragments(n int) {
+func (v *delver) findFragments(m passing) {
 	d := v.Delve
 	of := v.Classes()
-	if led := d.Stops[d.From].Guard; led != "" {
-		of = led.kind(v.Catalog).Classes
+	if m.card != nil && m.card.kind(v.Catalog).elite() {
+		of = m.card.kind(v.Catalog).Classes
 	}
 	found := Found{Picks: 1, Again: rerolls, Of: of}
-	if found.Fragments = someOf(v, fragmentsFrom(v.Catalog, of), v.OwnFragments(), n); len(found.Fragments) > 0 {
+	if found.Fragments = someOf(v, fragmentsFrom(v.Catalog, of), v.OwnFragments(), m.n); len(found.Fragments) > 0 {
 		d.Found = append(d.Found, found)
 	}
 }

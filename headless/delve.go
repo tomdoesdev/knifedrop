@@ -66,10 +66,6 @@ func (l Line) delve(r *sim.Run) (sim.Command, error) {
 		return l.stairMove(r.Delve)
 	case l.Walk:
 		return sim.Command{Kind: sim.WalkOn}, nil
-	case l.Go != 0:
-		return sim.Command{Kind: sim.TakePath, Num: l.Go}, nil
-	case l.Open:
-		return sim.Command{Kind: sim.OpenUp}, nil
 	case l.Pick == pickNone:
 		return sim.Command{Kind: sim.PickCard}, nil
 	default:
@@ -140,17 +136,13 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 		return recordTake(r, c)
 	case sim.WalkOn:
 		return Line{Walk: true}
-	case sim.TakePath:
-		return Line{Go: c.Num}
-	case sim.OpenUp:
-		return Line{Open: true}
 	}
 	return Line{}
 }
 
 // DelveSetup is which dungeon to walk. With only an ID, it's the whole thing.
-// Anything else sets out exactly one round, and nothing you didn't ask for. The path
-// is every stop on the way to the stairs, and you're already on your way to the first.
+// Anything else sets out exactly one grid, and nothing you didn't ask for. "grids" is what comes
+// after that one, and after each of the others on the level. Without it, there's only the way down.
 //
 // A card can specify a team and level, for example "rats[debug_rat+debug_rat]:2".
 type DelveSetup struct {
@@ -158,10 +150,10 @@ type DelveSetup struct {
 	Links [][]int    `json:"links,omitempty"`
 	ID    string     `json:"id"`
 	Level int        `json:"level,omitempty"`
-	Row   []string   `json:"row,omitempty"` // every place on the board, a floor at a time
+	Row   []string   `json:"row,omitempty"` // every place on the board, a floor at a time. An empty one is ""
 	Hand  []string   `json:"hand,omitempty"`
 	Deck  []string   `json:"deck,omitempty"` // the first one listed is drawn first
-	Path  []string   `json:"path,omitempty"`
+	Grids []sim.Grid `json:"grids,omitempty"`
 }
 
 func (s DelveSetup) build(cat *sim.Catalog) (sim.DelveStart, error) {
@@ -169,20 +161,31 @@ func (s DelveSetup) build(cat *sim.Catalog) (sim.DelveStart, error) {
 	if !ok {
 		return sim.DelveStart{}, noDelve(cat, s.ID)
 	}
-	start := sim.DelveStart{ID: s.ID, Level: s.Level}
-	start.Exact = s.Level != 0 || s.Row != nil || s.Hand != nil || s.Deck != nil || s.Path != nil
+	if err := s.checkEnds(cat); err != nil {
+		return sim.DelveStart{}, err
+	}
+	start := sim.DelveStart{ID: s.ID, Level: s.Level, Grids: s.Grids}
+	start.Exact = s.Level != 0 || s.Row != nil || s.Hand != nil || s.Deck != nil || s.Grids != nil
 	if start.Exact && s.Shape == nil && s.Links == nil {
 		return start, errors.New("this recording uses the retired placement board; an exact stair needs a shape or links")
 	}
 	return s.stairStart(cat, start, plan)
 }
 
+func (s DelveSetup) checkEnds(cat *sim.Catalog) error {
+	for _, g := range s.Grids {
+		for _, id := range g.Ends {
+			if !id.Known(cat) || !id.Kind(cat).CanEnd() {
+				return fmt.Errorf("%q can't be at the end of a grid", id)
+			}
+		}
+	}
+	return nil
+}
+
 // fill reads everything that's written as text.
 func (s DelveSetup) fill(cat *sim.Catalog, start *sim.DelveStart) error {
 	var err error
-	if start.Path, err = readPath(cat, s.Path); err != nil {
-		return err
-	}
 	for _, pile := range []struct {
 		from []string
 		to   *[]*sim.DelveCard
@@ -194,23 +197,6 @@ func (s DelveSetup) fill(cat *sim.Catalog, start *sim.DelveStart) error {
 	return nil
 }
 
-// readPath reads stops such as "camp", or "elite:ogre" if it says who's waiting there.
-func readPath(cat *sim.Catalog, texts []string) ([]sim.Stop, error) {
-	var path []sim.Stop
-	for _, text := range texts {
-		id, guard, guarded := strings.Cut(text, ":")
-		stop := sim.Stop{ID: sim.StopID(id), Guard: sim.DelveCardID(guard)}
-		if !stop.ID.Known(cat) {
-			return nil, fmt.Errorf("there's nothing on a map called %q", id)
-		}
-		if guarded && !stop.Guard.Known(cat) {
-			return nil, fmt.Errorf("there's no card for the board called %q", guard)
-		}
-		path = append(path, stop)
-	}
-	return path, nil
-}
-
 func readDelveCards(cat *sim.Catalog, texts []string) ([]*sim.DelveCard, error) {
 	var cards []*sim.DelveCard
 	for _, text := range texts {
@@ -218,12 +204,15 @@ func readDelveCards(cat *sim.Catalog, texts []string) ([]*sim.DelveCard, error) 
 		if err != nil {
 			return nil, err
 		}
-		cards = append(cards, c)
+		cards = append(cards, c) // which is nil for an empty square
 	}
 	return cards, nil
 }
 
 func readDelveCard(cat *sim.Catalog, text string) (*sim.DelveCard, error) {
+	if text == "" {
+		return nil, nil
+	}
 	rest, band, err := cutBand(cat, text)
 	if err != nil {
 		return nil, err
@@ -308,8 +297,8 @@ type ExpectDelve struct {
 	Picks     *int         `json:"picks,omitempty"`  // and how many of them you can take
 	Copies    []sim.CardID `json:"copies,omitempty"` // the equipment you're choosing from, or that's on sale, if you have some already
 	Deck      *int         `json:"deck,omitempty"`   // how many are left
-	At        sim.StopID   `json:"at,omitempty"`     // the last stop you reached
-	To        sim.StopID   `json:"to,omitempty"`     // the one you're on your way to
+	At        sim.StopID   `json:"at,omitempty"`     // the stop you're at
+	Grids     []sim.Grid   `json:"grids,omitempty"`  // what each one on this level ends with
 	Seen      *int         `json:"threat_level,omitempty"`
 	Collars   *int         `json:"collars,omitempty"`
 	Door      *bool        `json:"keeper,omitempty"` // the Keeper's on the board
@@ -320,13 +309,11 @@ type ExpectDelve struct {
 // ExpectAhead checks what you're told would happen if you walked the board.
 type ExpectAhead struct {
 	Danger   []int    `json:"danger,omitempty"` // for each fight in walking order
-	Tired    []bool   `json:"tired,omitempty"`
 	Rested   []bool   `json:"rested,omitempty"`
 	Prizes   []string `json:"prizes,omitempty"` // what each would give you, in the order you walk them
 	Memories *int     `json:"memories,omitempty"`
 	Health   *int     `json:"health,omitempty"`
 	Threat   *int     `json:"threat,omitempty"`
-	Strain   *int     `json:"strain,omitempty"`
 	Items    *int     `json:"items,omitempty"`
 	Keeper   *bool    `json:"keeper,omitempty"` // threat would fill up
 	Fights   []string `json:"fights,omitempty"` // who's in each, such as "2 Rats, Ogre"
@@ -349,8 +336,7 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	want.choosing(m, d)
 	want.ExpectVisit.check(m, r)
 	same(m, "board's deck", len(d.Deck), want.Deck)
-	same(m, "last stop", d.Here().ID, unlessEmpty(want.At))
-	same(m, "heading to", d.Heading().ID, unlessEmpty(want.To))
+	want.checkTravel(m, d.Travel)
 	same(m, "threat level", d.Seen, want.Seen)
 	same(m, "collars", d.Collars, want.Collars)
 	same(m, "keeper", d.Door, want.Door)
@@ -359,23 +345,38 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	}
 }
 
+func (want ExpectDelve) checkTravel(m *mismatches, t sim.Travel) {
+	at := sim.StopID("")
+	if t.Visit != nil {
+		at = t.Visit.Stop
+	}
+	same(m, "the stop you're at", at, unlessEmpty(want.At))
+	sameList(m, "what each grid ends with", endsOf(t.Grids), endsOf(want.Grids))
+}
+
+func endsOf(grids []sim.Grid) []string {
+	var all []string
+	for _, g := range grids {
+		all = append(all, fmt.Sprint(g.Ends))
+	}
+	return all
+}
+
 func (want ExpectAhead) check(m *mismatches, a sim.Ahead) {
 	same(m, "health ahead", a.Health, want.Health)
 	same(m, "threat ahead", a.Threat, want.Threat)
-	same(m, "Strain ahead", a.Strain, want.Strain)
 	same(m, "items ahead", a.Items, want.Items)
 	same(m, "the Keeper coming", a.Keeper, want.Keeper)
 	var fights []string
 	var danger []int
-	var tired, rested []bool
+	var rested []bool
 	for _, c := range a.Clashes {
 		fights = append(fights, c.Names())
 		danger = append(danger, c.Danger)
-		tired, rested = append(tired, c.Tired), append(rested, c.Rested)
+		rested = append(rested, c.Rested)
 	}
 	want.pays(m, a)
 	sameList(m, "danger ahead", danger, want.Danger)
-	sameList(m, "arriving tired", tired, want.Tired)
 	sameList(m, "arriving rested", rested, want.Rested)
 	sameList(m, "fights ahead", fights, want.Fights)
 }

@@ -17,7 +17,7 @@ func TestRandomRuns(t *testing.T) {
 		outcomes[same.a.Outcome]++
 	}
 	check.ErrorIf(t, outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0, "want every run finished, with some won and some lost: %v", outcomes)
-	for _, kind := range []EventKind{Rested, SlotGained, ImbueSlotGained, MemoriesSpent, CardStarred, CardForgotten, FragmentsOffered, RolledAgain, FragmentFound, NewClass, StillStrained, BecameExhausted, StrainRested, CardFound, AbilityUsed, ItemUsed, ItemFound, MemoriesGained, CardPlaced, StrikeLanded, PlacedActed, PlacedMoved, CardAbsorbed} {
+	for _, kind := range []EventKind{Rested, SlotGained, ImbueSlotGained, MemoriesSpent, CardStarred, CardForgotten, FragmentsOffered, RolledAgain, FragmentFound, NewClass, CardFound, AbilityUsed, ItemUsed, ItemFound, MemoriesGained, CardPlaced, StrikeLanded, PlacedActed, PlacedMoved, CardAbsorbed} {
 		check.ErrorIf(t, saw[kind] == 0, "event %d never happened", kind)
 	}
 }
@@ -77,7 +77,7 @@ func (s *sameRun) check() {
 		s.t.Fatalf("seed %d, after fight %d: threat dropped from %d to %d", s.seed, a.Number, s.threat, a.Threat)
 	}
 	s.threat = a.Threat
-	if a.Health > a.MaxHealth() || a.Health < 0 || a.Between() && a.Strains() >= ExhaustedAt || a.Outcome == Ongoing && a.MaxHealth() <= 0 {
+	if a.Health > a.MaxHealth() || a.Health < 0 || a.Between() && countOf(Strain, a.Added) > 0 || a.Outcome == Ongoing && a.MaxHealth() <= 0 {
 		s.t.Fatalf("seed %d: impossible numbers: %+v", s.seed, a)
 	}
 }
@@ -99,26 +99,4 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 	}
 	check.ErrorIf(t, slices.Equal(first, hands[0]), "the first and second fights are shuffled the same way")
 	check.ErrorIf(t, !slices.Equal(hands[0], hands[1]) || !slices.Equal(hands[1], hands[2]), "the second fight started differently: %v", hands)
-}
-
-// The game warns you before you overexert once too often, so it has to be right.
-func TestExhaustionWarnings(t *testing.T) {
-	for _, tc := range []struct {
-		strains, more, exhaustion int
-		exhausts, kills           bool
-	}{
-		{4, 0, 0, false, false},
-		{4, 1, 0, true, false},
-		{5, 0, 3, true, false},
-		{9, 0, 3, true, false},
-		{9, 1, 3, true, true},
-		{4, 0, 4, false, false},
-		{4, 1, 4, true, true},
-	} {
-		f, _ := testCatalog().NewFight(1, Setup{Health: 1, MaxHealth: 50, Deck: testDeck(), Lasting: []Lasting{{Aura: Exhausted, Stacks: tc.exhaustion}}}, someEnemies(0))
-		f.Discard = made(slices.Repeat([]CardID{Strain}, tc.strains)...)
-		if exhausts, kills := SingleFight(f).WouldExhaust(tc.more); exhausts != tc.exhausts || kills != tc.kills {
-			t.Errorf("%+v: warned %t and %t", tc, exhausts, kills)
-		}
-	}
 }

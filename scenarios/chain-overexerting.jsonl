@@ -1,4 +1,4 @@
 {"note": "Overexerting ends your turn, so finishing a chain that way earns you nothing."}
 {"setup": {"seed": 1, "hand": ["debug_chain_hit", "debug_chain_hit"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}], "exertion": 6}}
 {"play": "debug_chain_hit"}
-{"play": "debug_chain_hit", "expect": {"locked":2, "graveyard": [], "chains": {}}}
+{"play": "debug_chain_hit", "expect": {"locked":3, "graveyard": [], "chains": {}}}

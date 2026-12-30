@@ -163,6 +163,9 @@ func TestContentMistakes(t *testing.T) {
 		{"an aura's card that never reaches your deck", `aura { id = "a", name = "A", lasts = 2, text = "?", before_fight = { shuffle_in("rock") } }`, "has to last for the whole fight"},
 		{"more cards for more stacks", `aura { id = "a", name = "A", before_fight = { shuffle_in("rock", n) } }`, "shuffle_in can't use n"},
 		{"an aura that does nothing", `aura { id = "a", name = "A", lasts = 2 }`, "does nothing"},
+		{"overexerting without a number", `overexertion { id = "o", name = "O", locks = 2 }`, "needs leaves"},
+		{"overexerting with nothing left to use", `overexertion { id = "o", name = "O", locks = 2, leaves = 0 }`, "leaves"},
+		{"overexerting that keeps more than there is", `overexertion { id = "o", name = "O", locks = 2, leaves = 11 }`, "the whole bar"},
 		{"two of an aura", hurts + hurts, "there are two of these"},
 		{"a delve card of no kind", `delve_card { id = "a", name = "A", kind = "hat" }`, `there's no kind called "hat"`},
 		{"a delve monster with nobody in it", `delve_card { id = "a", name = "A", kind = "monster" }`, "a monster needs teams"},
@@ -171,7 +174,7 @@ func TestContentMistakes(t *testing.T) {
 		{"a delve card with two levels", `delve_card { id = "a", name = "A", kind = "event", on_reach = { hurt { 1, 2 } } }`, "hurt needs a number for each of 3 levels"},
 		{"hurting at no level", row(`kind = "event", on_reach = { hurt { 0, 0, 0 } }`), "hurt needs health, at some level"},
 		{"a fight's deed in the board", row(`kind = "event", on_reach = { damage(1) }`), "on_reach: damage is only for fights"},
-		{"the board's deed in a fight", card(`cost = 1, on_use = { clear_strain(1) }`), "on_use: clear_strain is only for the board"},
+		{"the board's deed in a fight", card(`cost = 1, on_use = { catch_breath() }`), "on_use: catch_breath is only for the board"},
 		{"a board card giving a missing aura", row(`kind = "event", on_reach = { gain("a") }`), `there's no aura called "a"`},
 		{"becoming nothing", row(`kind = "event", becomes = "b"`), `there's no delve card called "b"`},
 		{"a prize that never pays", row(`kind = "prize"`), "on_claim is for prizes, and they need it"},
@@ -182,18 +185,20 @@ func TestContentMistakes(t *testing.T) {
 		{"a fractional weight", card(`cost = 1, on_use = { damage(1) }, suits = 0.5`), "suits should be a whole number"},
 		{"a string weight", card(`cost = 1, on_use = { damage(1) }, suits = "2"`), "suits should be a number"},
 		{"two abilities", who(`slots=1, ability={{},{}}`), "ability needs a single record"},
-		{"two maps", `delve{id="x", name="X", levels={{deck={"x"},map={{},{}}}}}`, "map needs a single record"},
-		{"two sets of equipment", `delve{id="x",name="X",text="X",keeper="x",on_win=function() end,on_notice=function() end,levels={deck={"x"},map={steps=2,wide=2,paths=2,fights=0,camps=1,loud={x=1},quiet={x=1},camp="x",down="x"}},equipment={{},{}}}`, "equipment needs a single record"},
+		{"two grid plans", `delve{id="x", name="X", levels={{deck={"x"},grids={{},{}}}}}`, "grids needs a single record"},
+		{"two sets of equipment", `delve{id="x",name="X",text="X",keeper="x",on_win=function() end,on_notice=function() end,levels={deck={"x"},grids={count=2,starts=1,paths=1}},equipment={{},{}}}`, "equipment needs a single record"},
 		{"overwritten clear", card(`text="?",clear={{cards=1},{attacks=1}}`), "clear needs a single record"},
 		{"mixed moves", enemy(`plan={{damage=1},also={damage=2}}`), "dense list"},
 		{"sparse moves", enemy(`plan={{damage=1},[3]={damage=2}}`), "dense list"},
-		{"a quiet guard", `delve_stop { id = "a", name = "A", quiet = true, guard = "rats" }`, "nobody guards a quiet stop"},
+		{"a stop with the name of a card", `delve_stop { id = "a", name = "A" } delve_card { id = "a", name = "A", kind = "event" }`, "there are two of these"},
+		{"a stop that isn't one", `delve_card { id = "a", name = "A", kind = "stop" }`, "use delve_stop"},
+		{"a hidden fight that says who it is", `delve_card { id = "a", name = "A", kind = "monster", hidden = true, teams = { { "debug_rat", "debug_rat" } } }`, "unless it's hidden"},
+		{"a hidden treasure", `delve_card { id = "a", name = "A", kind = "treasure", hidden = true }`, "hidden is for a monster"},
 		{"picks with nothing to pick", `delve_stop { id = "a", name = "A", picks = 1 }`, "it needs offers"},
 		{"an offer of nothing", `delve_stop { id = "a", name = "A", offers = { { name = "B" } } }`, "either does or stock"},
 		{"a strange stock", `delve_stop { id = "a", name = "A", offers = { { name = "B", stock = "tea", count = 1 } } }`, "stock should be cards or items"},
 		{"an offer only for fights", `delve_stop { id = "a", name = "A", offers = { { name = "B", does = { damage(1) } } } }`, "only for fights"},
 		{"a stop that could be nothing", `delve_stop { id = "a", name = "A", one_of = { "b" } }`, `"b" can't be one_of these`},
-		{"paying for nothing", `delve_stop { id = "a", name = "A", on_open = { threat(1) } }`, "on_open needs something to find"},
 		{"a catch on a card of yours", card(`cost = 1, on_use = { block(1) }, on_caught = { hurt(1) }`), "on_caught isn't something"},
 		{"a trap from a class", card(`cost = 1, on_use = { damage(1) }, on_spring = { damage(1) }`), "on_spring isn't something"},
 		{"a strike that does nothing", card(`cost = 1, on_strike = {}`), "on_strike is empty"},
@@ -219,7 +224,7 @@ func TestContentMistakes(t *testing.T) {
 		{"half an effect", helpless + `aura { id = "a", name = "A", effects = { helpless = "1" } }`, "helpless should be a whole number"},
 		{"an aura's hook without text", `aura { id = "a", name = "A", on_turn = { hurt(n) } }`, "needs text"},
 		{"aura text that could be wrong", helpless + `aura { id = "a", name = "A", text = "?", effects = { helpless = true } }`, "doesn't need text"},
-		{"giving monsters what's yours", hurts + `delve_rule { id = "r", name = "R", on_tired = { apply("a") } }`, "on_tired: apply can't be used here"},
+		{"giving monsters what's yours", hurts + `delve_rule { id = "r", name = "R", on_rested = { apply("a") } }`, "on_rested: apply can't be used here"},
 		{"giving you what's theirs", hurts + `delve_rule { id = "r", name = "R", on_deeper = { gain("a") } }`, "on_deeper: gain can't be used here"},
 		{"a rule about a missing aura", `delve_rule { id = "r", name = "R", on_rested = { gain("rock") } }`, `there's no aura called "rock"`},
 		{"reach without a target", `card { id = "c", name = "C", cost = 1, only_ranks = { 1, 2 }, on_use = { block(1) } }`, "only_ranks needs something to aim at"},
@@ -515,7 +520,8 @@ func TestNoNameMeansTwoThings(t *testing.T) {
 // A fixed plan can't tell us whether a script saw both sides of the fight
 // before committing to its first attack.
 func TestEnemyChoosesAfterOpeningAuras(t *testing.T) {
-	lib := withContent(t, `enemy { id = "observer", name = "Observer", health = 9,
+	lib := withContent(t, `aura { id = "debug_weary", name = "Weary", text = "start with 3 exertion used", on_fight_start = { tire(3) } }
+	enemy { id = "observer", name = "Observer", health = 9,
 		plan = { { name = "wait", damage = 1 }, { name = "strike", damage = 9 } },
 		choose = function(game, me)
 			if game.exertion == 3 and game:stacks(me, "slow") == 1 then return "strike" end
@@ -523,7 +529,7 @@ func TestEnemyChoosesAfterOpeningAuras(t *testing.T) {
 		end }`)
 	you := newPerson(lib, Setup{Health: 50, MaxHealth: 50})
 	f, _ := startFight(1, you, []Enemy{lib.NewEnemy("observer", 0)}, OpeningAuras{
-		Yours:      []AuraStack{{Aura: "arriving_tired", Stacks: 1}},
+		Yours:      []AuraStack{{Aura: "debug_weary", Stacks: 1}},
 		AllEnemies: []AuraStack{{Aura: "slow", Stacks: 1}},
 	})
 	if got := f.PlannedDamage(f.Enemies[0]); got != 9 {

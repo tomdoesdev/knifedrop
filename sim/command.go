@@ -26,9 +26,7 @@ const (
 	WalkOn    CommandKind = 10 // to the next thing on the board that needs you
 	PickCard  CommandKind = 11 // or a memory fragment, if that's what you're choosing
 	Reroll    CommandKind = 12 // to choose from others
-	TakePath  CommandKind = 13 // to another stop on the map
-	OpenUp    CommandKind = 14 // whatever's at this one
-	TakeOffer CommandKind = 15 // from this one. Offer is which, and Num or Fragment is what it's for
+	TakeOffer CommandKind = 15 // from the stop you're at. Offer is which, and Num or Fragment is what it's for
 
 	SelectSlot  CommandKind = 16 // Place is the original slot, numbered bottom-up from one.
 	ReplaceSlot CommandKind = 17
@@ -36,11 +34,16 @@ const (
 	UndoPick    CommandKind = 19
 	CommitLine  CommandKind = 20
 
-	CommandKinds CommandKind = 21 // how many there are in a real game
+	Redraw CommandKind = 21 // Discard is the cards from your first hand to swap for others
+
+	CommandKinds CommandKind = 22 // how many there are in a real game
 
 	// This one is for testing. It isn't one of the kinds above, so nothing ever suggests it to a player.
 	Cheating CommandKind = 22
 )
+
+// Retired is whether only old recordings have it. These two were for the map, and their numbers can't mean anything else.
+func (k CommandKind) Retired() bool { return k == 13 || k == 14 }
 
 // PicksSlot identifies the choices that can be replayed on a stair.
 func (k CommandKind) PicksSlot() bool {
@@ -57,7 +60,7 @@ func (k CommandKind) combat() bool {
 // receive only the typed selection for their own operation.
 type Command struct {
 	Kind     CommandKind `json:"kind"`
-	Num      int         `json:"num,omitempty"` // physical card, path stop or reward choice
+	Num      int         `json:"num,omitempty"` // physical card, or reward choice
 	Target   Rank        `json:"target,omitempty"`
 	Way      Way         `json:"way,omitempty"`
 	Find     []int       `json:"find,omitempty"`    // copy numbers in the draw pile

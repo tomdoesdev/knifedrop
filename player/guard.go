@@ -67,7 +67,7 @@ func (g *Guard) Frame(r *sim.Run) View { return project(r, g, true) }
 // Scout is deliberately outside the command stream. Only the focused fork
 // needs an assumed-victory preview, even on a large board.
 func (g *Guard) Scout(r *sim.Run, c sim.Command) (a Ahead) {
-	if g.Try(func() { a = aheadOf(r.Delve, r.PreviewSlot(c)) }) {
+	if g.Try(func() { a = aheadOf(r.PreviewSlot(c)) }) {
 		return Ahead{Unknown: true, Fights: []Clash{}, Prizes: []Prize{}}
 	}
 	return a

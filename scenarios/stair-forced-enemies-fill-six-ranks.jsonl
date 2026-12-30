@@ -1,5 +1,5 @@
-{"note":"Two forced attackers join the mixed pair. All six ranks are occupied after a reload."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","shape":{"columns":2,"rows":3},"row":["quiet_corner","quiet_corner","rats","rats","skeletons","skeletons"],"links":[[1],[2],[1],[2]],"hand":["ghouls","ogre"],"path":["debug_camp"]},"threat":0}}
+{"note":"Two mixed themes and two forced attackers occupy six ranks."}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","shape":{"columns":2,"rows":3},"row":["quiet_corner","quiet_corner","rats","rats","skeletons","skeletons"],"links":[[1],[2],[1],[2]],"hand":["ghouls","ogre"],"grids":[{"ends":["debug_camp"]}]},"threat":0}}
 {"select":1}
 {"force":"ghouls","in":4}
 {"force":"ogre","in":5}

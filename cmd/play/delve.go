@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -24,14 +25,12 @@ func (s screen) cards(v *player.Row) {
 	name := namer(v)
 	s.summary(v)
 	switch v.Phase {
-	case sim.Routing:
-		s.level(v.Map)
-		s.visit(v.Visit, s.v.Memories)
 	case sim.Choosing:
 		s.found(v)
 	default:
-		s.heading(v.Map)
+		s.level(v)
 		s.stair(v, name)
+		s.visit(v.Visit, s.v.Memories)
 		s.ahead(v.Ahead)
 	}
 	s.holding(v, name)
@@ -57,57 +56,23 @@ func (s screen) found(v *player.Row) {
 	s.notes(notesIn(v.Found))
 }
 
-// level draws the map. Each stop has the number you'd type to go there.
-func (s screen) level(m player.Map) {
-	s.say("\nThe map of this level. There's a stair to climb before each stop, unless it says there isn't:")
-	for i, stop := range m.Stops {
-		s.say(" %s%-2d %-28s %-46s %s", mark(m, i), i, stopName(stop), paths(m, stop), stop.Text)
+// level is every grid on this one, and what each ends with.
+func (s screen) level(v *player.Row) {
+	s.say("\nThe grids on this level, and what each ends with:")
+	for i, g := range v.Grids {
+		mark := " "
+		if i+1 == v.Round {
+			mark = "@"
+		}
+		s.say(" %s%d  %s", mark, i+1, cmp.Or(strings.Join(g.Names(), ", then "), "nothing extra"))
 	}
-}
-
-// stopName says who you'd meet, if it's an elite.
-func stopName(stop player.Stop) string {
-	switch {
-	case stop.Elite != nil:
-		return fmt.Sprintf("%s (%s, %s)", stop.Name, stop.Elite.Name, strings.Join(stop.Elite.Classes, " and "))
-	case stop.Quiet:
-		return stop.Name + " (no stair)"
-	}
-	return stop.Name
-}
-
-// mark is where you are, and where you're going.
-func mark(m player.Map, stop int) string {
-	switch {
-	case stop == m.From:
-		return "@"
-	case stop == m.To && m.To > 0:
-		return ">"
-	}
-	return " "
-}
-
-// heading is the part of the map you're on. You can look at the rest whenever you like.
-func (s screen) heading(m player.Map) {
-	if m.To > 0 {
-		s.say("On your way to the %s. %s", m.Stops[m.To].Name, m.Stops[m.To].Text)
-	}
-}
-
-// paths is everywhere you can go from a stop, such as "-> 4 Camp".
-func paths(m player.Map, from player.Stop) string {
-	var all []string
-	for _, to := range from.Paths {
-		all = append(all, fmt.Sprintf("-> %d %s", to, m.Stops[to].Name))
-	}
-	return strings.Join(all, ", ")
 }
 
 func inShort(place int, c *player.RowCard) string {
 	switch {
 	case c == nil:
 		return fmt.Sprintf("%d -", place)
-	case c.Level > 1:
+	case c.Level > 1 && c.Kind != sim.Stopping:
 		return fmt.Sprintf("%d %s %d", place, c.Name, c.Level)
 	}
 	return fmt.Sprintf("%d %s", place, c.Name)
@@ -123,7 +88,7 @@ func (s screen) holding(v *player.Row, name func(player.RowCard) string) {
 		}
 		s.row(name(c), text)
 	}
-	s.loadout(v.Phase == sim.Placing || v.Phase == sim.Routing)
+	s.loadout(v.Phase == sim.Placing || v.Visit != nil)
 	if v.NoWalk != "" {
 		s.say("You can't start yet: %s", v.NoWalk)
 	}
@@ -168,7 +133,7 @@ func changes(a player.Ahead) string {
 	for _, n := range []struct {
 		what string
 		n    int
-	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"items to find", a.Items}, {"memories", a.Memories}} {
+	}{{"health", a.Health}, {"threat", a.Threat}, {"items to find", a.Items}, {"memories", a.Memories}} {
 		if n.n != 0 {
 			parts = append(parts, fmt.Sprintf("%+d %s", n.n, n.what))
 		}
@@ -185,14 +150,11 @@ func (s screen) clash(f player.Clash) {
 		where = fmt.Sprintf("from %d to %d", f.From, f.Last)
 	}
 	if f.Danger > 0 {
-		arrival := "fresh"
-		switch {
-		case f.Tired:
-			arrival = "arrive tired"
-		case f.Rested:
-			arrival = "arrive rested"
+		arrival := ""
+		if f.Rested {
+			arrival = ", arrive rested"
 		}
-		where += fmt.Sprintf(" (danger %d, %s)", f.Danger, arrival)
+		where += fmt.Sprintf(" (danger %d%s)", f.Danger, arrival)
 	}
 	s.say("  Fight %s: %s", where, f.Who)
 	for _, why := range f.Why {
@@ -202,6 +164,9 @@ func (s screen) clash(f player.Clash) {
 }
 
 func describe(c player.RowCard) string {
+	if c.Kind == sim.Stopping {
+		return c.Name + ". " + c.Text
+	}
 	text := fmt.Sprintf("%s, level %d", c.Name, c.Level)
 	if c.Fixed {
 		text += ", fixed"
@@ -239,12 +204,16 @@ func everyCard(v *player.Row) []player.RowCard {
 	return all
 }
 
-// showMap is for looking at it on the way somewhere, or in a fight.
-func (s screen) showMap() {
+// showLevel is for looking at it in a fight.
+func (s screen) showLevel() {
 	if s.v.Row == nil {
-		s.say("There's no map here.")
+		s.say("There are no grids here.")
 		return
 	}
-	s.level(s.v.Row.Map)
-	s.heading(s.v.Row.Map)
+	s.level(s.v.Row)
+	for _, g := range s.v.Row.Grids {
+		for _, c := range g.Ends {
+			s.say("  %s", describe(c))
+		}
+	}
 }

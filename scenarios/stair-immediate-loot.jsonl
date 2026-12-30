@@ -1,5 +1,5 @@
 {"note":"The Rats drop an item immediately. Resume the walk after declining it."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]"],"deck":["chest"],"path":["debug_camp"],"shape":{"columns":1,"rows":1},"links":[]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]"],"deck":["chest"],"grids":[{"ends":["debug_camp"]},{}],"shape":{"columns":1,"rows":1},"links":[]},"equipped":["debug_sword"]}}
 {"select":1}
 {"commit":true}
 {"activate":"debug_sword"}
@@ -7,4 +7,4 @@
 {"reload":true}
 {"pick":"none"}
 {"walk":true}
-{"go":2,"expect":{"run":{"delve":{"round":2}}}}
+{"walk":true,"expect":{"run":{"delve":{"round":2}}}}

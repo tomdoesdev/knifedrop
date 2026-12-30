@@ -132,18 +132,11 @@ func (a *doorScene) door(p pen, d entrance, x float64) {
 	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.choose(d.DelvePlan) }, tip: saying(d.Name, d.Text)})
 }
 
-// Use the door fade to decode the first map's possible leaders. The
-// session still chooses the actual encounters when the screen goes dark.
+// Use the door fade to decode the symbols on the first grid.
 func (a *app) chooseDungeon(d sim.DelvePlan) {
 	a.choice.Delve = d.ID
 	a.turn(a.begin)
-	if len(d.Levels) == 0 {
-		return
-	}
-	for _, id := range d.Levels[0].Map.LedBy {
-		a.kit.prepare(a.kit.parts(string(player.LeaderOf(id.Kind(a.catalog))))...)
-	}
-	for _, name := range stopSigns {
+	for _, name := range cardSigns {
 		a.kit.prepare("symbols/" + name)
 	}
 	a.kit.prepare("symbols/heart", "symbols/"+sim.SignLearning, "symbols/"+sim.SignAnyCard, "symbols/"+sim.SignImbuing)
@@ -237,7 +230,6 @@ func (a *endingScene) outcome(p pen, x float64, words string) {
 	if v.Row != nil {
 		line = append(line, sim.Sign{Means: sim.SignGoingDown, N: v.Row.Level}, sim.Sign{Means: sim.SignCollar, N: v.Row.Collars})
 	}
-	line = append(line, sim.Sign{Means: sim.SignBadCard, N: v.Strains})
 	line = slices.DeleteFunc(line, func(s sim.Sign) bool { return s.N == 0 })
 	for i, s := range line {
 		p.signs(sim.Signs{s}, x+110+float64(i%3)*190, 552+float64(i/3)*92, 44, middle, onDark)

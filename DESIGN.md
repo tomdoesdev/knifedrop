@@ -34,7 +34,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 2. **Push yourself now, pay for it later.** You can always do more this turn, but it costs you for the rest of the fight, and maybe the rest of the run.
 3. **Greed has a price.** You can always take the treasure, but it brings the Keeper closer. The question is whether you'll be ready for him.
 4. **Plan, then adapt.** You can always set out to build something. What the dungeon gives you is how you cope, or why you change your mind.
-5. **You can always see what's coming.** Enemies show you their plans, and the board shows you what's on it before you walk. What you can't see is what you'll draw next.
+5. **You can always see what's coming.** Enemies show you their plans, and the grid shows you where every fight and prize is before you walk. What you can't see is who's waiting there, and what you'll draw next.
 6. **Losing hurts, but it isn't the end.** You lose who you'd become, and go again as someone else.
 7. **The climb shows your power.** You should be able to feel yourself getting stronger by how far up you get.
 

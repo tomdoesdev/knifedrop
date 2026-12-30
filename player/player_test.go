@@ -53,7 +53,7 @@ func TestChoicesWork(t *testing.T) {
 			playOn(t, r, luck)
 		}
 	}
-	for _, want := range []string{"Walk the stair", "Undo", "Walk on", "Camp", "Stairs", "Open the Vault"} {
+	for _, want := range []string{"Walk the stair", "Undo", "Walk on", "Leave the Camp", "Leave the Vault"} {
 		if !names[want] {
 			t.Errorf("%q never came up in %v", want, names)
 		}
@@ -66,7 +66,7 @@ func checkChoices(t *testing.T, r *sim.Run, names map[string]bool) {
 	v := player.Look(r)
 	// A reload has no last fight. The board should show the same information
 	// whether we got here by winning a fight or resuming its save.
-	check.ErrorIf(t, v.Between && (v.Round != 0 || v.UsedItem || v.UsedAbility || v.Warning != ""), "the board still reports the previous fight's turn")
+	check.ErrorIf(t, v.Between && (v.Round != 0 || v.UsedItem || v.UsedAbility), "the board still reports the previous fight's turn")
 	for _, c := range v.Choices {
 		check.FatalIf(t, c.Name == "" || c.Note == "", "a choice with nothing on it: %+v", c)
 		names[c.Name] = true
@@ -83,7 +83,7 @@ func playOn(t *testing.T, r *sim.Run, luck *rand.Rand) {
 	}
 	legal := r.Legal()
 	c := legal[luck.IntN(len(legal))]
-	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.TakePath }); i >= 0 && luck.IntN(3) == 0 {
+	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn }); i >= 0 && luck.IntN(3) == 0 {
 		c = legal[i]
 	}
 	if _, err := r.Apply(c); err != nil {
@@ -120,10 +120,10 @@ func TestHowYouAreStanding(t *testing.T) {
 	}
 }
 
-// Blinding someone gets your footing back after overexerting, but only if you kept a card, and
+// Blinding someone gets your footing back after overexerting, but only if you kept some cards, and
 // so got enough breath back to play it. Otherwise it would overexert you again.
 func TestBlindingSaysItSteadiesYou(t *testing.T) {
-	for hand, want := range map[string]bool{`"debug_far_hit","debug_block"`: true, `"debug_far_hit"`: false} {
+	for hand, want := range map[string]bool{`"debug_far_hit","debug_block","debug_block"`: true, `"debug_far_hit"`: false} {
 		v := lookAt(t, fmt.Sprintf(`{"setup":{"seed":1,"always":["debug_striker"],"hand":[%s],"draw":["debug_blind","debug_block"],"exertion":9,"enemies":[{"id":"debug_rat","at":"r1","health":40}]}}`, hand),
 			`{"play":"debug_far_hit","at":"r1"}`)
 		i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return c.ID == "debug_blind" })

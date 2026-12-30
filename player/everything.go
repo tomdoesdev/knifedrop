@@ -15,6 +15,7 @@ type Catalogue struct {
 	Auras       []Aura
 	Adventurers []Adventurer
 	Classes     []Class
+	Places      []RowCard // that you could be taken straight to
 }
 
 // Everything is the whole game, with each card at some number of stars, or the most it can have.
@@ -36,6 +37,11 @@ func Everything(cat *sim.Catalog, stars int) Catalogue {
 	slices.SortStableFunc(all.Auras, func(a, b Aura) int { return cmp.Compare(a.Name, b.Name) })
 	all.Adventurers = list(cat.Adventurers(), viewAdventurer)
 	all.Classes = Classes(cat)
+	for _, id := range cat.EveryDelveCard() {
+		if id.Kind(cat).CanEnd() {
+			all.Places = append(all.Places, d.rowCard(&sim.DelveCard{ID: id, Level: 1}))
+		}
+	}
 	return all
 }
 

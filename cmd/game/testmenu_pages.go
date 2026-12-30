@@ -273,19 +273,37 @@ func (a *testMenu) become(who player.Adventurer) {
 	a.cheat(sim.Cheat{Do: sim.CheatAdventurer, ID: string(who.ID)}, "You're "+who.Name)
 }
 
-func (a *testMenu) testMap(p pen) {
+// testGrids deals you any grid on this level, or takes you straight to something that could be on one.
+func (a *testMenu) testGrids(p pen) {
 	if a.view.Row == nil {
-		p.write(label, 32, 960, 500, bone, middle, "There's no map, because this is only a fight")
+		p.write(label, 32, 960, 500, bone, middle, "There are no grids, because this is only a fight")
 		return
 	}
-	a.caves(p, false)
 	if !a.view.Between {
-		x := 40 + a.testButton(p, "win", 40, 984, "Win this fight", false, a.winNow) + 20
-		p.write(label, 28, x, 1010, bone, left, "You can only leave a fight once it's over.")
+		x := 40 + a.testButton(p, "win", 40, 160, "Win this fight", false, a.winNow) + 20
+		p.write(label, 28, x, 186, bone, left, "You can only leave a fight once it's over.")
 		return
 	}
-	x := 40.0
-	x += a.testButton(p, "teleport", x, 984, "Go straight there", !a.climbs, func() { a.climbs = false }) + 8
-	x += a.testButton(p, "climb", x, 984, "Climb the stair to it", a.climbs, func() { a.climbs = true }) + 24
-	p.write(label, 26, x, 1010, pale, left, pick(a.climbs, "Click any stop to get the stair to it, with its fights.", "Click any stop to be there now. You skip any fights on the way."))
+	a.testLine(p, "Click a grid to deal it, or a place to be there now.")
+	x := 760.0
+	for i := range a.view.Row.Grids {
+		words := fmt.Sprintf("Grid %d", i+1)
+		x += a.testButton(p, fmt.Sprintf("grid %d", i+1), x, 90, words, i+1 == a.view.Row.Round, a.changeRun(sim.Cheat{Do: sim.CheatGrid, To: i + 1}, "Dealt "+words)) + 8
+	}
+	a.testList(p, testBox, 3, a.testPlaces())
+}
+
+func (a *testMenu) testPlaces() []testRow {
+	var rows []testRow
+	for _, c := range a.everything().Places {
+		if !a.matches(c.Name, c.Text, string(c.ID)) {
+			continue
+		}
+		rows = append(rows, testRow{id: "test " + string(c.ID), sign: sim.Sign{Means: cardSign(c.ID, c.Kind)}, name: c.Name, text: c.Text, do: func() {
+			if a.do(cheating(sim.Cheat{Do: sim.CheatMeet, ID: string(c.ID)})) {
+				a.panels = nil
+			}
+		}})
+	}
+	return rows
 }

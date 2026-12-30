@@ -1,12 +1,12 @@
 # Equipment
 
-**Equipment rewards [Decided].** You can find equipment after a fight, in a Chest, at a vault, in a crypt or with a merchant. Each find lets you [choose 1 of 3 different pieces](../scenarios/equipment-choosing-a-find.jsonl), or leave them all. A new piece becomes a card in your combat deck for the rest of the run. It takes no space in your hand on the stair.
+**Equipment rewards [Decided].** You can find equipment after a fight, in a Chest, at a vault or with a merchant. Each find lets you [choose 1 of 3 different pieces](../scenarios/equipment-choosing-a-find.jsonl), or leave them all. A new piece becomes a card in your combat deck for the rest of the run. It takes no space in your hand on the stair.
 
 **Equipment is [free to play](../scenarios/equipment-free.jsonl).** It never overexerts you. It [never breaks a chain](../scenarios/equipment-never-breaks-a-chain.jsonl) either [Decided].
 
 ## Slots [Decided]
 
-Open **Equipment** while planning a route, or [at any stop on the map](../scenarios/equipment-on-the-map.jsonl). Put a piece in a slot to start every fight wearing it. Take it out to put it back in your deck. Your choices stay in place until you change them.
+Open **Equipment** [any time before a fight](../scenarios/equipment-before-every-fight.jsonl). Put a piece in a slot to start every fight wearing it. Take it out to put it back in your deck. Your choices stay in place until you change them.
 
 A slot fits any piece. You can buy a slot from a [merchant](dungeon.md#merchants), or find one in an [event](dungeon.md#events).
 

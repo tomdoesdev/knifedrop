@@ -143,7 +143,7 @@ func (a *combatScene) endButton(p pen) {
 	if a.view.Over {
 		return
 	}
-	lit := !a.busy()
+	lit := !a.busy() && !a.redrawing()
 	c, words := pick(lit, red, slate), pick(lit, cream, fog)
 	p.glow(endAt, (top+low)/2, half, (low-top)*.62, blood, pick(lit, pick(a.hot("end"), 1, .62), .15))
 	for _, y := range []float64{top, low} {

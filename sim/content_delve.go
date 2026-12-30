@@ -29,7 +29,7 @@ func (d *definition) levels(field string) Levels {
 
 func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	k := DelveCardKind{
-		Opens: DelveKind(d.text("opens")), ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"), own: d.signsIn("signs"),
+		FromRow: d.number("from_row", 1), ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Hidden: d.flag("hidden"), Elite: d.flag("elite"), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"), own: d.signsIn("signs"),
 		gains: in.readGains(d),
 		Items: d.levels("items"), Collars: d.levels("collars"),
 		StandsFor: CardID(d.text("stands_for")), Classes: ids[ClassID](d.list("classes")), debug: d.debug,
@@ -47,6 +47,7 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	}
 	d.need("kind")
 	d.reject(!slices.Contains(delveKinds, k.Kind), "there's no kind called %q", k.Kind)
+	d.reject(k.Kind == Stopping, "use delve_stop for a stop")
 	in.readMoments(d, &k)
 	if teams := d.lists("enemies"); len(teams) > 0 {
 		d.reject(k.Kind != KeeperCard || len(teams) != 1 || len(teams[0]) != keeperSize, "enemies needs a single Keeper team of %d", keeperSize)
@@ -63,7 +64,6 @@ func (k *DelveCardKind) readTeams(d *definition) {
 		d.reject(len(team) < 2 || len(team) > 3, "teams need two or three enemies")
 		k.Teams = append(k.Teams, ids[EnemyID](team))
 	}
-	d.reject(k.Opens != "" && !slices.Contains(delveKinds, k.Opens), "unknown onward kind %q", k.Opens)
 }
 
 // readMoments reads a card's hooks: what happens at each moment, as a list or a function.
@@ -88,26 +88,13 @@ func (k DelveCardKind) checkContents(d *definition) {
 // A monster needs a team at every alert tier. Higher tiers reuse the last
 // team if there are fewer teams than tiers. Keepers always have two escorts.
 func (k DelveCardKind) checkWho(d *definition) {
-	gains := countIf(k.Kind == Monsters, TopLevel-1)
-	d.reject((len(k.Teams) > 0) != (k.Kind == Monsters), "a monster needs teams and only monsters have them")
+	known := k.Kind == Monsters && !k.Hidden
+	gains := countIf(known, TopLevel-1)
+	d.reject(k.Hidden && (k.Kind != Monsters || k.Classes != nil || k.Becomes != ""), "hidden is for a monster that turns into another one, so it can't have classes or becomes")
+	d.reject(k.Elite && !k.Hidden, "elite is for a hidden one. Give any other elite its classes")
+	d.reject((len(k.Teams) > 0) != known, "a monster needs teams and only monsters have them, unless it's hidden")
 	d.reject(k.Kind == KeeperCard && len(k.KeeperTeam) == 0, "a Keeper needs enemies")
 	d.reject(len(k.gains) != gains, "gains needs %d lists for a %s, one for each level after the first", gains, k.Kind)
-}
-
-func (in *interpreter) readStop(d *definition) StopKind {
-	k := StopKind{ID: StopID(d.id), Name: d.text("name"), Says: d.text("text"), Guard: DelveCardID(d.text("guard")), Quiet: d.flag("quiet"), own: d.signsIn("signs"),
-		onArrive: in.readFinds(d, "on_arrive", true), onOpen: in.readFinds(d, "on_open", false),
-		Offers: in.readOffers(d), Picks: d.number("picks", 1), OneOf: ids[StopID](d.list("one_of"))}
-	k.Down = doing(k.onArrive, goesDown)
-	k.checkStop(d)
-	return k
-}
-
-func (k StopKind) checkStop(d *definition) {
-	d.reject(k.opens() && k.finds(k.onOpen, 1) == "", "on_open needs something to find")
-	d.reject(k.Quiet && k.Guard != "", "nobody guards a quiet stop")
-	d.reject(k.Picks > 0 && len(k.Offers) == 0, "picks is how many offers you can take, so it needs offers")
-	d.reject(len(k.OneOf) > 0 && len(k.Offers) > 0, "it can have offers or one_of, but not both")
 }
 
 func (in *interpreter) readPair(d *definition) Pair {
@@ -138,27 +125,18 @@ func readLoot(d *definition) Loot {
 func (in *interpreter) readDelve(d *definition) DelvePlan {
 	d.need("text", "keeper", "equipment", "levels", "on_win", "on_notice")
 	p := DelvePlan{ID: d.id, Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")),
-		Loot: readLoot(d), Fights: in.readFights(d), debug: d.debug, onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
+		Loot: readLoot(d), Fights: in.readFights(d), Early: readEarly(d), debug: d.debug, onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
 	for _, level := range d.records("levels", "level") {
-		level.need("deck", "map")
-		read := DelveLevel{Deck: ids[DelveCardID](level.list("deck"))}
-		if m := level.record("map"); m != nil {
-			read.Map = readMapPlan(m)
-			m.finish()
+		level.need("deck", "grids")
+		read := DelveLevel{Deck: ids[DelveCardID](level.list("deck")), Meets: ids[DelveCardID](level.list("meets"))}
+		if g := level.record("grids"); g != nil {
+			read.Grids = readGridPlan(g)
+			g.finish()
 		}
 		p.Levels = append(p.Levels, read)
 		level.finish()
 	}
 	return p
-}
-
-// checkStop makes sure that everything a stop mentions exists.
-func (in *interpreter) checkStop(k StopKind) error {
-	if err := in.haveDelveCards(k.Guard); err != nil {
-		return err
-	}
-	other, stray := find(k.OneOf, func(other StopID) bool { return in.stops[other].ID == "" || len(in.stops[other].OneOf) > 0 })
-	return invalidIf(stray, "%q can't be one_of these, because it has to be a stop that isn't", other)
 }
 
 func (c content) checkDelveCard(k DelveCardKind) error {
@@ -199,28 +177,38 @@ func (c content) checkLevels(p DelvePlan) error {
 		if err := c.haveDelveCards(level.Deck...); err != nil {
 			return fmt.Errorf("level %d: %w", i+1, err)
 		}
-		if err := c.checkMap(level.Map); err != nil {
-			return fmt.Errorf("level %d's map: %w", i+1, err)
+		if err := c.checkGrids(level.Grids); err != nil {
+			return fmt.Errorf("level %d's grids: %w", i+1, err)
 		}
 	}
-	return nil
+	return c.checkEncounters(p)
 }
 
 // An appearance hook borrows a ready interpreter. Running this during
 // interpreter construction would recursively build another interpreter.
 func (c content) checkStairs() error {
 	for _, p := range c.delves {
-		for level, pack := range p.Levels {
-			if err := c.checkStairDeck(pack.Deck); err != nil {
-				return fmt.Errorf("%s, level %d: %w", p.ID, level+1, err)
-			}
+		if err := c.checkAllMeet(p); err != nil {
+			return fmt.Errorf("%s: %w", p.ID, err)
+		}
+		if err := c.checkStairDecks(p); err != nil {
+			return err
 		}
 	}
 	return nil
 }
 
-// checkStairDeck proves refills can supply each hand kind and every
-// required outlet at every alert tier. No deal relies on a lucky reroll.
+func (c content) checkStairDecks(p DelvePlan) error {
+	for level, pack := range p.Levels {
+		if err := c.checkStairDeck(pack.Deck); err != nil {
+			return fmt.Errorf("%s, level %d: %w", p.ID, level+1, err)
+		}
+	}
+	return nil
+}
+
+// checkStairDeck proves refills can supply the first row and each hand kind
+// at every alert tier. No deal relies on a lucky reroll.
 func (c content) checkStairDeck(deck []DelveCardID) error {
 	for _, id := range deck {
 		if !c.delveCards[id].dealable() {
@@ -228,37 +216,22 @@ func (c content) checkStairDeck(deck []DelveCardID) error {
 		}
 	}
 	for alert := 0; alert <= mostSeen; alert++ {
-		if err := c.checkOutlets(deck, alert); err != nil {
+		if err := c.checkSupply(deck, alert); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (c content) checkOutlets(deck []DelveCardID, alert int) error {
-	available := map[DelveKind]bool{}
-	needed := map[DelveKind]bool{Monsters: true}
-	for _, id := range deck {
-		k := c.delveCards[id]
-		if !k.Appears(alert) {
-			continue
-		}
-		if k.Opens == "" {
-			available[k.Kind] = true
-		} else {
-			needed[k.Opens] = true
-		}
+// checkSupply needs an ordinary fight that can be on any row, and something for your hand that isn't one.
+func (c content) checkSupply(deck []DelveCardID, alert int) error {
+	has := func(want func(DelveCardKind) bool) bool {
+		return slices.ContainsFunc(deck, func(id DelveCardID) bool { k := c.delveCards[id]; return k.Appears(alert) && want(k) })
 	}
-	return verifyKinds(available, needed, alert)
-}
-
-func verifyKinds(available, needed map[DelveKind]bool, alert int) error {
-	for _, kind := range delveKinds {
-		if needed[kind] && !available[kind] {
-			return fmt.Errorf("missing unrestricted %s at alert %d", kind, alert)
-		}
+	if !has(func(k DelveCardKind) bool { return k.fits(1) }) {
+		return fmt.Errorf("missing an ordinary monster for the first row at alert %d", alert)
 	}
-	return invalidIf(len(available) < 2, "missing a non-monster at alert %d", alert)
+	return invalidIf(!has(func(k DelveCardKind) bool { return k.Kind != Monsters && !k.anchored() }), "missing a non-monster at alert %d", alert)
 }
 
 // haveDelveCards says which card is missing, if any are. One that was left out

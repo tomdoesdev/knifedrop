@@ -27,7 +27,7 @@ func (a *ui) soonAt(s scene) {
 // The escape animation gives the doors and keepers time to load.
 // Don't reserve that memory while choosing a prisoner.
 func (a *ui) soonDoors() {
-	a.kit.prepare("halls/stone", "doors/lit", "map/cave")
+	a.kit.prepare("halls/stone", "doors/lit")
 	for _, d := range a.catalog.Delves() {
 		a.kit.prepare("doors/" + d.ID)
 		a.kit.prepare(a.kit.parts(string(d.Keeper))...)
@@ -104,33 +104,30 @@ func (a *app) soonDealt(cards []player.DeckCard) {
 }
 
 func (a *app) soonOnBoard(r *player.Row) {
-	a.kit.prepare("map/cave")
 	a.soonDealt(r.Found)
 	for _, c := range cardsOn(r) {
 		if c != nil {
-			a.kit.prepare("rooms/" + string(c.Kind))
-			a.kit.prepare(a.kit.drawnOn(rowFace(*c))...)
-		}
-	}
-	a.soonAtStops(r)
-}
-
-// soonAtStops is whoever's on the map, and what's at the stops you could reach next.
-func (a *app) soonAtStops(r *player.Row) {
-	for _, s := range r.Map.Stops {
-		a.kit.prepare("symbols/" + stopSign(s.ID))
-		if s.Elite != nil {
-			a.kit.prepare(a.kit.parts(string(s.Elite.Leader))...)
-		}
-	}
-	if r.Map.From < len(r.Map.Stops) {
-		for _, to := range r.Map.Stops[r.Map.From].Paths {
-			a.kit.prepare("stops/" + string(r.Map.Stops[to].ID))
+			a.kit.prepare(a.kit.roomArt(*c)...)
 		}
 	}
 	if r.Visit != nil {
 		a.kit.prepare("stops/" + string(r.Visit.ID))
 	}
+}
+
+// roomArt is the pictures of a place on the grid, and whoever's in it.
+func (k *kit) roomArt(c player.RowCard) []string {
+	names := []string{"rooms/" + roomOf(c.Kind), "symbols/" + cardSign(c.ID, c.Kind)}
+	switch {
+	case c.Kind == sim.Stopping:
+		names = append(names, "stops/"+string(c.ID))
+	case !c.Hidden && len(c.Who) == 0:
+		names = append(names, "board/"+string(c.ID))
+	}
+	for _, id := range c.Who {
+		names = append(names, k.parts(string(id))...)
+	}
+	return names
 }
 
 // drawnOn is the pictures it takes to put a card together.

@@ -41,9 +41,9 @@ type runUI struct {
 	runControls
 	view      player.View
 	hud       hud
-	paths     pathLayer
 	history   *logbook
 	deckIndex int
+	travelled float64 // how many steps along your route the dot is
 }
 
 type runControls interface {
@@ -111,7 +111,6 @@ func (a *app) retireRun() {
 		log.Printf("The recording of your last run might not be complete: %v", err)
 	}
 	a.session, a.next, a.debug, a.panels = nil, nil, nil, nil
-	a.paths.release()
 	a.theatre, a.runUI = theatre{}, runUI{ui: a.ui}
 }
 
@@ -215,7 +214,6 @@ func (a *app) send(c sim.Command) ([]sim.Event, bool) {
 func (a *runUI) present(v player.View) {
 	a.cover()
 	a.view, a.hud, a.deckIndex = v, layoutHUD(v), 0
-	a.paths.chart, a.paths.row = chartLayout{}, nil
 	if a.history != nil {
 		a.history.rows = nil
 	}
@@ -260,9 +258,12 @@ func (a *app) reveal(to scene, now player.View) {
 	a.offerImbue(old)
 }
 
-// moved is whether you've reached another stop on the map.
+// moved is whether you've come to another grid, or another stop.
 func moved(old, now *player.Row) bool {
-	return old != nil && now != nil && (old.Map.From != now.Map.From || old.Level != now.Level)
+	if old == nil || now == nil {
+		return false
+	}
+	return old.Level != now.Level || old.Round != now.Round || now.Visit != nil && old.At != now.At
 }
 
 // offers is how you'd do something between fights, or nothing if you can't.
@@ -321,6 +322,7 @@ func (a *app) Update() error {
 	if a.fade == nil || a.fade.change == nil {
 		a.press(playing)
 	}
+	a.travel()
 	a.move()
 	a.listen()
 	return nil
@@ -408,7 +410,7 @@ func (a *app) Draw(screen *ebiten.Image) {
 	a.cover()
 	// A slow machine may run several updates before presenting. Give
 	// background uploads a single budget for the whole frame. Decode
-	// during the door fade, but reuse the doors' texture space for the map.
+	// during the door fade, but reuse the doors' texture space for the grid.
 	if _, doors := a.scene.(*doorScene); !doors || a.fade == nil || a.fade.change == nil {
 		a.kit.hangSome()
 	}
@@ -420,7 +422,6 @@ func (a *app) Draw(screen *ebiten.Image) {
 	if !a.busy() && a.fade == nil && len(a.panels) == 0 {
 		a.warmDeck()
 	}
-	a.paths.tidy()
 	a.kit.gallery.tidy(textureBudget)
 	a.kit.cards.tidy()
 	a.kit.edged.tidy()

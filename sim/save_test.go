@@ -165,18 +165,19 @@ func TestSavesShareNothing(t *testing.T) {
 	}
 }
 
-// Round-tripping through JSON would hide aliases between the original map,
+// Round-tripping through JSON would hide aliases between the original level,
 // the save and a game resumed directly from that save.
-func TestSaveOwnsMapPaths(t *testing.T) {
+func TestSaveOwnsGrids(t *testing.T) {
 	cat := testCatalog()
 	r, _ := cat.NewRun(1, anyRun(1))
 	s := mustSave(t, r)
 	again, _, err := s.Continue(cat)
 	check.NoError(t, err)
-	exit := s.Delve.Stops[wayIn].Paths[0]
-	s.Delve.Stops[wayIn].Paths[0] = -1
+	last := len(s.Delve.Grids) - 1
+	end := s.Delve.Grids[last].Ends[0]
+	s.Delve.Grids[last].Ends[0] = "edited"
 	for _, run := range []*Run{r, again} {
-		check.ErrorIf(t, run.Delve.Stops[wayIn].Paths[0] != exit, "editing a save redirected a live path")
+		check.ErrorIf(t, run.Delve.Grids[last].Ends[0] != end, "editing a save changed a live grid")
 	}
 }
 
@@ -202,16 +203,17 @@ func TestSavesThatCannotWork(t *testing.T) {
 		`needs an aura called "smug"`:      func(s *Save) { s.You.Lasting = []Lasting{{Aura: "smug"}} },
 		"isn't in a dungeon":               func(s *Save) { s.Delve = nil },
 		`needs a dungeon called "attic"`:   func(s *Save) { s.Delve.ID = "attic" },
-		"a broken map":                     func(s *Save) { s.Delve.From = 99 },
-		"broken map":                       func(s *Save) { s.Delve.Stops[0].Paths = []int{99} },
-		"empty stair fork":                 func(s *Save) { s.Delve.Stair.Links[0] = nil },
+		"a broken level":                   func(s *Save) { s.Delve.Round = 99 },
+		"has a broken level":               func(s *Save) { s.Delve.Grids[0].Ends = []DelveCardID{"chest"} },
+		`needs a card called "moat"`:       func(s *Save) { s.Delve.Grids[0].Ends = []DelveCardID{"moat"} },
+		"empty stair fork":                 func(s *Save) { s.Delve.Stair.Links[s.Delve.starts()[0]] = nil },
 		"wrong number of stair cards":      func(s *Save) { s.Delve.Row = nil },
 		`needs a card called "sofa"`:       func(s *Save) { s.Delve.Hand[0].ID = "sofa" },
 		"a broken rats":                    func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "rats", Level: 9} },
-		"unreachable stair slot": func(s *Save) {
-			for i := range s.Delve.Stair.Shape.Wide {
-				s.Delve.Stair.Links[i] = []int{0}
-				s.Delve.Row[i].ID = "rats"
+		"unreachable or empty stair slot": func(s *Save) {
+			links, starts := s.Delve.Stair.Links, s.Delve.starts()
+			for _, i := range starts {
+				links[i] = links[starts[0]][:1]
 			}
 		},
 		"invalid saved stair journey": func(s *Save) { s.Delve.Stair.Picks = []SlotPick{{Kind: SelectSlot, Place: 999}} },
@@ -221,7 +223,6 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"invalid saved stair":         func(s *Save) { s.Fighting = true },
 	} {
 		r, _ := cat.NewRun(1, anyRun(0))
-		mustDo(t, r, Command{Kind: TakePath, Num: 1})
 		saved, _ := r.Save()
 		s := throughJSON(t, saved)
 		spoil(&s)
@@ -232,6 +233,11 @@ func TestSavesThatCannotWork(t *testing.T) {
 	if _, err := SingleFight(cat.skeletonFight(1)).Save(); !errors.Is(err, ErrSingleFight) {
 		t.Errorf("saving a fight set up by hand: %v", err)
 	}
+}
+
+// starts is every place you could begin, from 0.
+func (d *Delve) starts() []int {
+	return slices.DeleteFunc(d.Stair.Shape.onFloor(0), func(i int) bool { return d.Row[i] == nil })
 }
 
 // A permanent and a temporary copy may share a name. Only the temporary

@@ -31,7 +31,7 @@ The deck builder says which reason it is when you choose a card or change a deck
 | **Will the first hand let you down?** | It works out the chance of starting with no attack, or no defense. | Above 10%, add 1 more of what’s missing, or make the deck smaller. |
 | **Do its cards work together?** | It shows how often you start with a whole [chain](combat.md#chains), and plays the same test fights with this deck and another one. | Trust the fights over the points if they disagree. Then play it yourself. |
 
-The first-hand odds deal Innate cards before filling the remaining spaces from the rest of the deck. An all-Innate opening can grow to ten. If more than ten qualify, the game draws ten from those cards. The same rule applies to chain odds.
+The first-hand odds deal Innate cards before filling the remaining spaces from the rest of the deck. An all-Innate opening can grow to ten. If more than ten qualify, the game draws ten from those cards. The same rule applies to chain odds. These odds are for the hand you’re dealt, before you [redraw any of it](combat.md#how-a-turn-works). The auto-player never redraws.
 
 ## How far to trust the test fights
 

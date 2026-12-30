@@ -1,10 +1,9 @@
 {"note":"Your fragments can come from any number of classes. Only your imbue slots limit how many you can use."}
-{"run":{"seed":1,"class":"debug_first","imbue_slots":1,"grown":[{"card":"debug_sweep","fragment":"debug_heavy"}],"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","row":["debug_passage"],"path":["debug_den:debug_third_elite"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"run":{"seed":1,"class":"debug_first","imbue_slots":1,"grown":[{"card":"debug_sweep","fragment":"debug_heavy"}],"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","row":["debug_passage"],"grids":[{"ends":["debug_third_elite"]}],"shape":{"columns":1,"rows":1},"links":[]}}}
 {"select":1}
 {"commit":true}
 {"walk":true}
 {"play":"debug_sweep","at":"r1"}
-{"play":"debug_sweep","at":"r1"}
-{"walk":true,"expect":{"run":{"imbue_slots":2,"classes":["debug_first","debug_second"],"delve":{"phase":"choose"}}}}
-{"pick":"debug_again","expect":{"said":["You were a Debug Third too"],"run":{"classes":["debug_first","debug_second","debug_third"],"fragments":["debug_again"],"delve":{"phase":"map"}}}}
+{"play":"debug_sweep","at":"r1","expect":{"run":{"imbue_slots":2,"classes":["debug_first","debug_second"],"delve":{"phase":"choose"}}}}
+{"pick":"debug_again","expect":{"said":["You were a Debug Third too"],"run":{"classes":["debug_first","debug_second","debug_third"],"fragments":["debug_again"],"delve":{"phase":"walk"}}}}
 {"reload":true,"expect":{"run":{"classes":["debug_first","debug_second","debug_third"]}}}

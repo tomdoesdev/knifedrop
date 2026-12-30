@@ -10,8 +10,8 @@ import (
 // File layout and deterministic rules change independently. Only the latter
 // is relevant to a recording that starts from a seed.
 const (
-	SaveVersion  = 27
-	RulesVersion = 26
+	SaveVersion  = 30
+	RulesVersion = 29
 )
 
 var (
@@ -226,7 +226,7 @@ func (s Save) checkJourney(plan DelvePlan) error {
 	if d.Level < 1 || d.Level > len(plan.Levels) || d.At < -1 || d.At > len(d.Row) {
 		return errors.New("this save has a broken board")
 	}
-	if err := cmp.Or(d.checkMap(), checkCards(d.Catalog, "on the board", d.Row), checkCards(d.Catalog, "in your hand", d.Hand), d.checkContents()); err != nil {
+	if err := cmp.Or(d.checkSaved(d.Catalog, d.Round), needs(d.Catalog, "a card", d.Led), checkCards(d.Catalog, "on the board", dealt(d.Row)), checkCards(d.Catalog, "in your hand", d.Hand), d.checkContents(), d.checkVisit()); err != nil {
 		return err
 	}
 	if d.Stair == nil {
@@ -234,25 +234,6 @@ func (s Save) checkJourney(plan DelvePlan) error {
 	}
 	return d.checkStairSave(s.Fighting)
 }
-
-func (d *Delve) checkMap() error {
-	t, cat := d.Travel, d.Catalog
-	if s, lost := find(t.Stops[min(len(t.Stops), wayIn+1):], func(s Stop) bool { return !s.ID.Known(cat) }); lost {
-		return fmt.Errorf("this save needs a stop on the map called %q", s.ID)
-	}
-	if s, lost := find(t.Stops, func(s Stop) bool { return s.Guard != "" && !s.Guard.Known(cat) }); lost {
-		return fmt.Errorf("this save needs a card called %q", s.Guard)
-	}
-	broken := func(s Stop) bool { return slices.ContainsFunc(s.Paths, t.leadsNowhere) }
-	if !t.has(t.From) || !t.has(t.To) || slices.ContainsFunc(t.Stops, broken) {
-		return errors.New("this save has a broken map")
-	}
-	return t.Visit.check(cat)
-}
-
-func (t Travel) leadsNowhere(to int) bool { return !t.has(to) }
-
-func (t Travel) has(stop int) bool { return stop >= 0 && stop < len(t.Stops) }
 
 // checkContents makes sure that everything on the board, and around it, exists.
 func (d *Delve) checkContents() error {
@@ -267,7 +248,7 @@ func (d *Delve) checkContents() error {
 
 // checkFound makes sure there's something to choose from, if you're choosing.
 func (d *Delve) checkFound() error {
-	if d.Resume != "" && (d.Phase != Choosing || !slices.Contains([]Phase{Walking, Routing}, d.Resume)) {
+	if d.Resume != "" && (d.Phase != Choosing || d.Resume != Walking) {
 		return errors.New("invalid return from loot")
 	}
 	return checkOffers(d.Catalog, d.Found, d.Phase == Choosing)
@@ -290,7 +271,7 @@ func (c *DelveCard) check(cat *Catalog, where string) error {
 	if c == nil {
 		return fmt.Errorf("this save has no card %s where there should be one", where)
 	}
-	if err := cmp.Or(needs(cat, "a card", []DelveCardID{c.ID}), needs(cat, "an enemy", c.Band)); err != nil {
+	if err := cmp.Or(needs(cat, "a card", unlessNone([]DelveCardID{c.ID, c.Was})), needs(cat, "an enemy", c.Band)); err != nil {
 		return err
 	}
 	return invalidIf(c.Level < 1 || c.Level > TopLevel || c.Free < 0 || c.Free >= c.Level, "this save has a broken %s", c.ID)

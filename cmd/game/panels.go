@@ -56,12 +56,7 @@ func toggle[P overlay](a *runUI, next P) {
 }
 
 func (a *runUI) openDeck() { toggle(a, &deckPanel{a}) }
-func (a *runUI) openMap() {
-	if a.view.Row != nil {
-		toggle(a, &mapPanel{a})
-	}
-}
-func (a *runUI) openOwn() { toggle(a, &cardPanel{runUI: a}) }
+func (a *runUI) openOwn()  { toggle(a, &cardPanel{runUI: a}) }
 
 func (a *ui) testing() bool {
 	_, ok := a.top().(*testMenu)
@@ -78,7 +73,7 @@ func (a *app) handleKeys() {
 		return
 	}
 	if a.session != nil && !a.testing() && a.shortcut([]shortcut{
-		{ebiten.KeyD, a.openDeck}, {ebiten.KeyI, a.openOwn}, {ebiten.KeyM, a.openMap},
+		{ebiten.KeyD, a.openDeck}, {ebiten.KeyI, a.openOwn},
 	}) {
 		return
 	}

@@ -96,15 +96,4 @@ var (
 )
 
 // The map. Lamplight is where you can go, red is an elite, and everything else is bare stone.
-var (
-	tunnelEdge = hex("#0b090c")
-	tunnelOpen = hex("#7a5a34")
-	tunnelShut = hex("#4a443c")
-	caveOpen   = hex("#8a5626")
-	caveHere   = hex("#6e5d45")
-	cavePast   = hex("#221f1e")
-	caveElite  = hex("#6a221c")
-	caveShut   = hex("#4d4a45")
-	caveRim    = hex("#8a806f")
-	caveFaded  = hex("#857c6c") // the sign on one you've been to
-)
+var ()

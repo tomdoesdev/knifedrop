@@ -2,6 +2,7 @@
 // controls, especially where a similar name hides different timing or scope.
 export const triggers = {
   on_applied: "When the holder first gains this status.",
+  on_raised: "When a status the holder already has gains stacks. The strength counts only the new stacks.",
   before_removed: "While the final stacks still count, just before the status ends.",
   after_removed: "After the status ends and its stacks stop counting.",
   on_time_up: "Only when the status runs out of turns.",

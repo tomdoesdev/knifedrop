@@ -79,9 +79,6 @@ type OpeningAuras struct {
 	AllEnemies []AuraStack
 }
 
-// Exhausted is what too much Strain turns into.
-const Exhausted AuraID = "exhausted"
-
 // EffectID names something an aura does, such as "burning". Look for effects
 // rather than auras, because many auras can share one.
 type EffectID string

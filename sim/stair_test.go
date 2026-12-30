@@ -11,7 +11,7 @@ import (
 // selection commands, so a solo at the end of a partial route can become a pair.
 func (cat *Catalog) singleFile(t *testing.T, ids ...DelveCardID) *Run {
 	t.Helper()
-	start := DelveStart{ID: "debug_dungeon", Exact: true, Shape: Board{1, len(ids)}, Path: []Stop{{ID: "debug_camp"}}}
+	start := DelveStart{ID: "debug_dungeon", Exact: true, Shape: Board{1, len(ids)}, Grids: []Grid{{Ends: []DelveCardID{"debug_camp"}}, {}}}
 	for i, id := range ids {
 		start.Row = append(start.Row, placed(id))
 		if i > 0 {
@@ -57,9 +57,7 @@ func TestStairDeals(t *testing.T) {
 
 func dealSize(t *testing.T, b Board, seed uint64) *Run {
 	cat := testCatalog()
-	r := startDelve(seed, cat.Delves()[seed%3].ID)
-	r.Delve.Stair.Shape = b
-	mustDo(t, r, Command{Kind: TakePath, Num: 1})
+	r := cat.startOn(seed, DelveStart{ID: cat.Delves()[seed%3].ID, Shape: b})
 	if err := b.CheckDeal(cat, r.Delve.Row, r.Delve.Stair.Links); err != nil {
 		t.Fatalf("%v / %d: %v", b, seed, err)
 	}
@@ -85,16 +83,16 @@ func firstSlot(t *testing.T, r *Run, kind CommandKind) Command {
 // shares its name. Refused commands and scouting must leave the RNG alone.
 func TestStairUndo(t *testing.T) {
 	r := startDelve(7, "debug_dungeon")
-	mustDo(t, r, Command{Kind: TakePath, Num: 1})
 	d := r.Delve
-	d.Row[0].ID = "rats"
-	swap := Command{Kind: ReplaceSlot, Place: 1, Num: d.Hand[0].Num}
+	first := d.starts()[0]
+	d.Row[first] = d.newCard("rats", 1)
+	swap := Command{Kind: ReplaceSlot, Place: first + 1, Num: d.Hand[0].Num}
 	before := stateOf(r)
 	r.PreviewSlot(swap)
 	check.FatalIf(t, stateOf(r) != before, "scouting mutated state")
 	mustDo(t, r, swap)
 	extra := firstSlot(t, r, ForceSlot)
-	check.FatalIf(t, extra.Num != d.Row[0].Num, "lost displaced monster")
+	check.FatalIf(t, extra.Num != d.Row[first].Num, "lost displaced monster")
 	mustDo(t, r, extra)
 	r = comeBack(t, mustSave(t, r))
 	check.FatalIf(t, r.Check(extra) == nil || r.Check(Command{Kind: CommitLine}) == nil, "accepted stale action or early commit")
@@ -137,8 +135,8 @@ func TestStairKeeper(t *testing.T) {
 	check.FatalIf(t, r.Outcome != Won, "did not finish")
 }
 
-// A deferred group stays the same physical card across the map. Spending
-// it on the next journey must open a locked choice and leave a refill.
+// A deferred group stays the same physical card across grids. Spending
+// it on the next grid must open a locked choice and leave a refill.
 func TestStairCarry(t *testing.T) {
 	r := testCatalog().singleFile(t, "quiet_corner")
 	d := r.Delve
@@ -147,15 +145,15 @@ func TestStairCarry(t *testing.T) {
 	mustDo(t, r, Command{Kind: CommitLine})
 	check.FatalIf(t, r.Threat != 3 || d.Hand[0].Level != 1, "charge before growth")
 	mustDo(t, r, Command{Kind: WalkOn})
-	check.FatalIf(t, d.From != 1 || d.Hand[0].Level != 2, "did not arrive and grow once")
+	check.FatalIf(t, d.Visit == nil || d.Hand[0].Level != 1, "did not arrive, or grew too early")
+	d.Stair.Shape = Board{Wide: 5, Floors: 2}
+	mustDo(t, r, Command{Kind: WalkOn})
 	spendCarried(t, r, held)
 }
 
 func spendCarried(t *testing.T, r *Run, held int) {
 	t.Helper()
 	d := r.Delve
-	d.Stair.Shape = Board{Wide: 5, Floors: 2}
-	mustDo(t, r, Command{Kind: TakePath, Num: 2})
 	check.FatalIf(t, d.Hand[0].Num != held || d.Hand[0].Level != 2, "lost the deferred copy")
 	mustDo(t, r, firstSlot(t, r, SelectSlot))
 	mustDo(t, r, firstSlot(t, r, ForceSlot))
@@ -163,14 +161,13 @@ func spendCarried(t *testing.T, r *Run, held int) {
 		t.Fatal("spending still charged the hand")
 	}
 	finishJourney(t, r)
-	mustDo(t, r, firstSlot(t, r, TakePath))
 	check.FatalIf(t, len(d.Hand) != StairHand || d.Find(held) != nil, "spent slot did not refill")
 }
 
 func finishJourney(t *testing.T, r *Run) {
 	t.Helper()
 	mustDo(t, r, Command{Kind: CommitLine})
-	for r.Delve.Phase != Routing {
+	for r.Delve.Phase != Placing {
 		switch {
 		case !r.Between():
 			r.winFight()
@@ -194,7 +191,7 @@ func TestStairThresholdDuringFight(t *testing.T) {
 	}
 	mustDo(t, r, Command{Kind: PickCard})
 	r = comeBack(t, mustSave(t, r))
-	check.FatalIf(t, !r.Delve.Door || len(r.Delve.Found) > 0 || r.Delve.From != 0, "interrupted too late")
+	check.FatalIf(t, !r.Delve.Door || len(r.Delve.Found) > 0, "interrupted too late")
 	mustDo(t, r, Command{Kind: WalkOn})
 	check.FatalIf(t, r.Between() || r.Number != 2, "missing Keeper fight")
 }

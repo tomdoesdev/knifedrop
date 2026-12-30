@@ -5,7 +5,7 @@
 {"select":3}
 {"commit":true,"expect":{"run":{"fight":1,"between":false}}}
 {"walk":true,"fails":"during a fight"}
-{"play":"debug_sweep","at":"r1","expect":{"run":{"outcome":"ongoing","between":true,"health":40,"strains":0,"threat":6}}}
+{"play":"debug_sweep","at":"r1","expect":{"run":{"outcome":"ongoing","between":true,"health":40,"threat":6}}}
 {"play":"debug_sweep","at":"r1","fails":"fight is over"}
 {"walk":true}
 {"walk":true,"expect":{"health":40,"round":1,"exertion":0,"threat":6,"run":{"fight":2,"between":false}}}

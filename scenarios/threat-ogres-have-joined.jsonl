@@ -1,6 +1,6 @@
 {"note":"Once threat reaches 20, Ogres in the deck are dealt like anything else."}
-{"run":{"seed":1,"threat":20,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","path":["debug_camp"],"row":["quiet_corner"],"deck":["ogre","chest","rats","unknown_memory"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"run":{"seed":1,"threat":20,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp"]},{}],"row":["quiet_corner"],"deck":["ogre","chest","rats","unknown_memory"],"shape":{"columns":1,"rows":1},"links":[]}}}
 {"select":1}
 {"commit":true}
 {"walk":true}
-{"go":2,"expect":{"run":{"delve":{"round":2,"hand":["chest","ogre"],"deck":1}}}}
+{"walk":true,"expect":{"run":{"delve":{"round":2,"hand":["chest","ogre"],"deck":1}}}}

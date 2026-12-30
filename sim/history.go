@@ -8,11 +8,11 @@ import (
 // TurnFacts records gross changes. Healing cannot erase damage already taken,
 // and recovery cannot change the price paid for earlier actions.
 type TurnFacts struct {
-	Opening, Peak, CardsPaid, DodgePaid, Forced, Recovered, Locked int
-	Plays, Attacks, Hits, EnemyAttacks, Preparations               int
-	Lost, Healed, EnemyLost, EnemyHealed                           int
-	Items, Abilities, FromAuras, EnemyFromAuras                    int
-	targets                                                        map[Subject]int
+	Opening, Peak, CardsPaid, DodgePaid, Forced, Recovered, Locked, Overexerted int
+	Plays, Attacks, Hits, EnemyAttacks, Preparations                            int
+	Lost, Healed, EnemyLost, EnemyHealed                                        int
+	Items, Abilities, FromAuras, EnemyFromAuras                                 int
+	targets                                                                     map[Subject]int
 }
 
 func (t TurnFacts) copy() TurnFacts {

@@ -1,5 +1,5 @@
 {"note":"A forced enemy counts towards the danger of a pair. Nine danger lets you take two cards."}
-{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","row":["debug_pack:3","rats","rats","debug_pack:3","unknown_memory","rats"],"path":["debug_camp"],"deck":["chest","chest","chest","chest","chest"],"shape":{"columns":2,"rows":3},"links":[[1],[2],[1],[1,2]],"hand":["debug_pack:2"]}}}
+{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","row":["debug_pack:3","rats","rats","debug_pack:3","unknown_memory","rats"],"grids":[{"ends":["debug_camp"]}],"deck":["chest","chest","chest","chest","chest"],"shape":{"columns":2,"rows":3},"links":[[1],[2],[1],[1,2]],"hand":["debug_pack:2"]}}}
 {"select":1}
 {"force":"debug_pack","in":4}
 {"select":5}

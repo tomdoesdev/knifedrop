@@ -1,37 +1,56 @@
-# Choose a destination
+# What’s on each level
 
-The map shows every stop on the level, and the paths between them. You can plan a way to a camp, a merchant or an elite several stops ahead.
+A level is a row of [grids](board.md). You choose a route through one, then the next is dealt. There’s no map. Merchants, vaults and events are cards on the grid, next to the fights and the prizes.
 
-Some stops have a [stair](board.md) on the way, and you fight to reach them. You arrive at the others at once. Those are quiet stops.
+A strip along the top shows every grid on the level and what each one ends with. So you know when the next camp is.
 
-## What each stop offers
+## What each card offers
 
-| Stop | What happens | What to weigh |
+| Card | What happens | What to weigh |
 |---|---|---|
-| Fight | You cross a stair. Nothing guards the end. | It’s the easiest way to earn memories and cards. |
-| Elite | A strong enemy guards the end. Beat it for a [memory fragment and an imbue slot](classes.md#memory-fragments-decided). | The map shows its class. Is that the one your deck needs? |
-| Vault | You cross a stair, then open it for equipment or leave it shut. | Opening it raises [threat](threat.md) a lot. |
-| Crypt | An Ogre guards the equipment. | Can you survive one more fight after the route? |
-| Camp | You choose 1 of 3 things to do. | What does your deck need most? |
+| Fight | You find out who it is when you get there. | It brings memories and cards, and makes a prize worth having. |
+| Elite | You find out who it is when you get there. It’s a level above the other fights, and always [fights alone](../scenarios/elite-on-the-grid.jsonl). | It gives you a [memory fragment and an imbue slot](classes.md#memory-fragments-decided). Go through several, or go around them all? |
+| Chest or Unknown memory | You get a [prize](board.md#danger-and-rewards-decided) for the last fight you won. | How hard a fight can you put before it? |
+| Quiet Corner | You [rest](#rest-on-the-way). There’s never one before row 3 [Example]. | It costs a pick. |
+| Vault | You open it for equipment, or leave it shut. | Opening it raises [threat](threat.md) a lot. |
 | Merchant | You spend memories. | Is anything here worth more than a star? |
-| Unknown | You find out when you get there. | It’s quiet, but you can’t plan for it. |
-| Stairs | You go to the next level, or face the Keeper at the last exit. | Enemies on the next level hit harder. |
+| Unknown | You find out what it is when you get there. | It’s safe, but you can’t plan for it. |
 
-**A quiet stop adds 1 threat [Example].** So a long, safe path brings the Keeper closer.
+A merchant, a vault, an event or a camp is a **stop**. You can’t [take one into your hand](../scenarios/stop-on-the-board.jsonl), or an elite, but you can force a way to it. Merchants, events and camps each add 1 threat [Example], so stopping at all of them brings the Keeper closer.
 
-## What every map promises
+## What every level promises
 
-However you go through a level, you meet the same number of elites and pass at least 1 camp. No path is a dead end.
+After the last row of the last grid, you always reach a **camp**, and then **the way down**, or the Keeper on the last level.
 
-[Example] Each level has 8 stops before its stairs. Every path meets 2 elites on level 1, and 3 on level 2. To change that, change 1 number for each level in the [dungeon’s file](../assets/content/dungeons.lua).
+Elites aren’t promised. They’re dealt like any other card, so how many you meet is up to your route.
 
-[How a map is drawn](../sim/map_plan.go) · [Every stop](../assets/content/board/stops.lua) · [Checks on hundreds of maps](../sim/delve_map_test.go)
+[Example] Level 1 has 4 grids, and level 2 has 5. Each deck has 2 elites, and you can’t meet one before row 3 of a grid. To change that, change `count` and `deck` in the [dungeon’s file](../assets/content/dungeons.lua).
+
+## On the way
+
+You don’t walk through each room. A [small map](look/screens.md#where-am-i) shows your route from left to right, with a dot for you. You go straight past prizes and rests, and get what they give you.
+
+**You stop to get ready before every fight**, unless you’ve just come from a stop or the grid. In all of those places you can [change your equipment](../scenarios/equipment-before-every-fight.jsonl), merge spares and imbue cards.
+
+[How a level is laid out](../sim/grid_plan.go) · [Every stop](../assets/content/board/stops.lua) · [Tests](../sim/grid_plan_test.go)
+
+## Who you’ll fight [Direction]
+
+A Fight card shows how dangerous it is, but not who’s there. An elite doesn’t say who it is either. Each could be easy or hard for you, so a route is a risk and not a sum.
+
+- **The first 3 fights of a run are easy [Example].** They’re only against the weakest groups, and [small fights](board.md#how-tough-a-fight-is-example) aren’t any tougher yet.
+- **After that, a fight is anyone from the level’s list.** To make a level harder, put harder groups in `meets`. To make a group more likely, list it more than once.
+- **An elite is anyone from `led_by`.** You meet each one once before any comes back.
+
+The [game](../sim/encounters.go) decides who it is as you arrive, so no forecast can give it away. [See one](../scenarios/hidden-fight.jsonl).
+
+[Open] You choose how many elites to fight, but luck chooses your next class. [Should you win fragments in another way?](classes.md#memory-fragments-decided)
 
 ## At a camp
 
 Choose 1 [Decided]. You can also leave without doing any of them.
 
-- **Sleep** to heal 40% of your maximum health and remove 3 [Strain](combat.md#strain-and-exhaustion) [Example]. It also ends anything that lasts until you rest.
+- **Sleep** to heal 40% of your maximum health [Example]. It also ends anything that lasts until you rest.
 - **Dream** to spend memories on a [star](classes.md#stars-decided) for 1 card. You see the card before and after.
 - **Forget** to take 1 card out of your deck for the rest of the run.
 
@@ -45,7 +64,7 @@ A camp is cheaper, but you only get to do 1 thing. [See a visit](../scenarios/me
 
 ## Events
 
-An Unknown stop is one of these [Example]:
+An Unknown card is one of these [Example]:
 
 - **Echoing Hall.** Copy a fragment you already have, or take some memories.
 - **Old Bandolier.** Gain an equipment slot, or take a piece of equipment.
@@ -53,4 +72,4 @@ An Unknown stop is one of these [Example]:
 
 ## Rest on the way
 
-A Quiet Corner on the stair heals 15% of the health you’ve lost on that stair, removes Strain, and lets you start the next fight with an extra card. It costs a pick. A Chest can separate 2 fights too, but it won’t help you recover.
+A Quiet Corner heals 15% of the health you’ve lost on that grid, and lets you start the next fight with an extra card. It costs a pick. A Chest can separate 2 fights too, but it won’t help you recover.

@@ -13,48 +13,25 @@ import (
 type stopScene struct{ roomScene }
 
 func (a *stopScene) tick() {
-	a.walkIn(pick(a.view.Row.Visit != nil, visitorAt, stopAt))
+	a.walkIn(visitorAt)
 }
 
-// staying is whether there's still something for you to do where you are.
+// staying is whether there's still something for you to do at the stop you've reached.
 func staying(view player.View) bool {
-	if v := view.Row.Visit; v != nil {
-		return v.Left != 0
-	}
-	return offered(view, sim.OpenUp) != nil
+	return view.Row.Phase == sim.Walking && view.Row.Visit != nil && view.Row.Visit.Left != 0
 }
 
-// stop is somewhere on the map that has something for you.
+// draw keeps showing the stop while the next screen fades in, even though you've left it.
 func (a *stopScene) draw(p pen) {
 	a.hall(p)
 	if v := a.view.Row.Visit; v != nil {
 		a.visit(p, v)
-	} else {
-		a.closed(p)
 	}
 	a.gearButton(p)
 	a.topBar(p)
 }
 
-func (a *stopScene) leaveStop() { a.turn(func() { a.showScene(&mapScene{a.runUI}) }) }
-
-// closed is a vault, which is up to you to open.
-func (a *stopScene) closed(p pen) {
-	r := a.view.Row
-	here := r.Map.Stops[r.Map.From]
-	p.glow(1150, 480, 460, 430, candle, .45)
-	p.picture(a.kit.picture("stops/"+string(here.ID)), 850, 140, 600, 570)
-	a.standAt(p, stopAt)
-	x := 650.0
-	if do := a.offers(sim.OpenUp); do != nil {
-		line := sim.Signs{{Means: sim.SignHoldingOn}, {Means: sim.SignThen}}
-		if len(here.Signs) > 0 {
-			line = append(line, here.Signs[0]...)
-		}
-		x += 40 + a.offer(p, x, "do", line, true, func() { a.do(do.Command) }, saying(do.Name, do.Note))
-	}
-	a.offer(p, x, "go", sim.Signs{{Means: sim.SignStarting}}, false, a.leaveStop, saying("Move on"))
-}
+func (a *stopScene) leaveStop() { a.do(sim.Command{Kind: sim.WalkOn}) }
 
 // Where everything that a stop offers you goes.
 const visitX, visitWide = 800.0, 1080.0
@@ -83,7 +60,9 @@ func (a *stopScene) visiting(p pen) {
 	v := a.view.Row.Visit
 	p.fitted(bold, 54, visitX+8, 142, 700, lamp, left, v.Name)
 	p.signs(sim.Signs{{Means: sim.SignLearning, N: a.view.Memories}}, visitX+visitWide-16, 142, 50, right, onDark)
-	p.fitted(plain, 26, visitX+8, 194, visitWide-20, bone, left, sentence(v.Text))
+	if len(v.Offers) != 1 { // or it would only say what the offer does
+		p.fitted(plain, 26, visitX+8, 194, visitWide-20, bone, left, sentence(v.Text))
+	}
 }
 
 func (a *stopScene) stopAround(p pen, id sim.StopID) {
@@ -286,4 +265,12 @@ func toggled(all []int, i int) []int {
 		return slices.Delete(slices.Clone(all), at, at+1)
 	}
 	return append(slices.Clone(all), i)
+}
+
+// dawdle is how much something bobs about, for whatever's asking you to look at it.
+func (a *ui) dawdle(by, pace float64) float64 {
+	if a.prefs.Still {
+		return 0
+	}
+	return by * math.Sin(a.now/pace)
 }

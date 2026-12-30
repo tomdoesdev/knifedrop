@@ -27,11 +27,7 @@ func (s screen) row(typed, about string) { s.say("  %-26s %s", typed, about) }
 
 // whereabouts is how far you've got. There's no round while you choose a path.
 func whereabouts(row *player.Row) string {
-	level := fmt.Sprintf("%s: level %d of %d", row.Name, row.Level, row.Levels)
-	if row.Phase == sim.Routing {
-		return level
-	}
-	return fmt.Sprintf("%s, round %d", level, row.Round)
+	return fmt.Sprintf("%s: level %d of %d, grid %d of %d", row.Name, row.Level, row.Levels, row.Round, len(row.Grids))
 }
 
 // block says how much of it is permanent, if any is.
@@ -54,8 +50,8 @@ func (s screen) draw() {
 		health += "   " + block(v)
 	}
 	s.say("%s   %s   %s", v.Adventurer.Name, health, threat)
-	if v.Strains > 0 || v.Exhaustion > 0 {
-		s.say("Strain %d (you become exhausted at %d)   Exhaustion %d", v.Strains, v.ExhaustedAt, v.Exhaustion)
+	if v.Strains > 0 {
+		s.say("Strain in your deck until this fight ends: %d", v.Strains)
 	}
 	for _, a := range v.Auras {
 		s.condition("Condition: ", a)
@@ -90,10 +86,7 @@ func (s screen) fight() {
 	s.dodging()
 	s.footing()
 	if v.Winded {
-		s.say("All your exertion is locked. You can only use an item or your ability, then end your turn. You get all of it back next turn")
-	}
-	if v.Warning != "" {
-		s.say("%s", v.Warning)
+		s.say("You're out of breath. You can only use an item or your ability, then end your turn")
 	}
 	s.say("\nEnemies, from front to back. Close attacks come from the front %d ranks. Ranged attacks come from the back %d:", v.FrontRanks, v.BackRanks)
 	for _, e := range v.Enemies {
@@ -114,6 +107,9 @@ func (s screen) fight() {
 }
 
 func exertionLeft(b sim.Bar) string {
+	if b.Winded {
+		return "none, because you lose that turn"
+	}
 	if b.Locked > 0 {
 		return fmt.Sprintf("%d left and %d locked", b.Left(), b.Locked)
 	}
@@ -123,10 +119,10 @@ func exertionLeft(b sim.Bar) string {
 // locked is what overexerting has done to the bar, or could do next.
 func (s screen) locked() {
 	v := s.v
-	if v.Locked > 0 && !v.Winded {
-		s.say("Locked exertion: %d of %d. Next turn it'll be %d if you don't overexert", v.Locked, v.BarSize, v.NextLocked)
+	if v.Locked > 0 {
+		s.say("Locked until this fight ends: %d of %d exertion", v.Locked, v.BarSize)
 	}
-	if !v.Winded && v.Locks > 0 && v.Locks == v.BarSize-v.Locked {
+	if !v.Winded && v.CostsATurn {
 		s.say("Warning: if you overexert and don't defeat an enemy, you lose your next turn")
 	}
 }
@@ -198,6 +194,9 @@ func (s screen) coming() {
 func (s screen) held() {
 	v := s.v
 	s.say("\nHand:")
+	if v.CanRedraw {
+		s.say("  This is your first hand. Before you do anything else, you can swap cards you don't want: redraw, and then their names")
+	}
 	for _, c := range v.Chains {
 		s.say("  Chain: you've played %s. Play %s to earn %s", strings.Join(c.Done, ", "), strings.Join(c.Left, ", "), c.Earns)
 	}
@@ -508,7 +507,7 @@ func auras(all []player.Aura) string {
 	return text
 }
 
-// loadout only offers changes while you plan a stair, or on the map.
+// loadout only offers changes while you plan a grid, or at a stop.
 func (s screen) loadout(edit bool) {
 	s.say("Equipment slots used: %d of %d", len(s.v.Equipped), s.v.Slots)
 	for _, c := range s.v.Equipped {

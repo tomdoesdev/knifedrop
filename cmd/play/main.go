@@ -134,8 +134,8 @@ func answer(s *session.Session, out io.Writer, text string) error {
 		look(s, out).log()
 	case "signs":
 		look(s, out).signs()
-	case "map":
-		look(s, out).showMap()
+	case "level":
+		look(s, out).showLevel()
 	default:
 		if action, ok := strings.CutPrefix(text, "scout "); ok {
 			look(s, out).scout(s, action)

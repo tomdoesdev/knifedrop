@@ -124,8 +124,8 @@ func gameCode(t *testing.T) string {
 // A whole run, listening to all of it.
 func TestAWholeRunHasSound(t *testing.T) {
 	a := newTestApp(t)
-	stopSigns["debug_camp"] = sim.SignCamping
-	t.Cleanup(func() { delete(stopSigns, "debug_camp") })
+	cardSigns["debug_camp"] = sim.SignCamping
+	t.Cleanup(func() { delete(cardSigns, "debug_camp") })
 	lib := newLibrary(t)
 	first, rest := steps(t)
 	s, err := session.New(a.catalog, a.dir, *first.Run)

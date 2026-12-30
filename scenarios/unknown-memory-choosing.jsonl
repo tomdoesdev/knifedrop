@@ -1,5 +1,5 @@
 {"note":"Choose one of three cards. Reloading keeps the offer open. TestTakingAnUnknownMemory continues this position with one of the offered cards."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","unknown_memory"],"path":["debug_camp"],"shape":{"columns":1,"rows":2},"links":[[1]]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","unknown_memory"],"grids":[{"ends":["debug_camp"]},{}],"shape":{"columns":1,"rows":2},"links":[[1]]},"equipped":["debug_sword"]}}
 {"select":1}
 {"select":2}
 {"expect":{"run":{"delve":{"ahead":{"prizes":["choose 1 of 3 cards"]}}}}}

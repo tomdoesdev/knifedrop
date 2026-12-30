@@ -32,7 +32,6 @@ type testMenu struct {
 	rows   int  // how many there are
 	fits   int  // and how many fit
 	about  int  // the number of the card you're changing
-	climbs bool // the map gives you the stair to a stop, instead of taking you there
 	sheds  bool // clicking an effect takes it away
 	news   string
 
@@ -47,7 +46,7 @@ type testPage struct {
 
 var testPages = []testPage{
 	{"Cards", (*testMenu).testCards}, {"Equipment", (*testMenu).testGear}, {"Fragments", (*testMenu).testFragments}, {"Effects", (*testMenu).testAuras},
-	{"Your cards", (*testMenu).testOwn}, {"You", (*testMenu).testYou}, {"Map", (*testMenu).testMap},
+	{"Your cards", (*testMenu).testOwn}, {"You", (*testMenu).testYou}, {"Grid", (*testMenu).testGrids},
 }
 
 func (a *app) toggleTests() {
@@ -187,18 +186,6 @@ func (a *testMenu) long(p pen, box gridBox, across int, tall float64, n int, dra
 		p.box(box.x+box.w+6, box.y, 8, box.h, ink)
 		p.box(box.x+box.w+6, box.y+(box.h-h)*float64(a.first)/float64(a.rows-a.fits), 8, h, fog)
 	}
-}
-
-// anyway is every stop on the map, whether or not there's a path to it.
-func (a *testMenu) anyway(m player.Map) map[int]*player.Choice {
-	all := map[int]*player.Choice{}
-	do := pick(a.climbs, sim.CheatSetOff, sim.CheatTeleport)
-	for i := range m.Stops {
-		if c := cheating(sim.Cheat{Do: do, To: i}); a.can(c) {
-			all[i] = &player.Choice{Command: c}
-		}
-	}
-	return all
 }
 
 // Both physical keys open the developer menu on supported keyboard layouts.

@@ -146,7 +146,7 @@ func (a *combatScene) placeOf(i int) (x, y, turn, k float64) {
 	x, y, turn, k, _ = a.inRow(i)
 	switch {
 	case slices.Contains(a.giving, a.view.Hand[i].Num):
-		y -= 70
+		y += pick(a.redrawing(), 60.0, -70)
 	case a.dragged(i):
 		x, y, turn, k = a.in.x, a.in.y+170, 0, .95
 	case a.raised(i) && a.from == "hand" && a.view.Hand[i].Targeted:
@@ -260,6 +260,9 @@ func (a *combatScene) warnings(q pen, i int, c player.Card) {
 
 func (a *combatScene) dull(i int) bool {
 	c := a.view.Hand[i]
+	if a.redrawing() {
+		return c.BonusCard
+	}
 	if h := a.held(); h != nil && h.Clears && a.which != i {
 		return !c.Spare
 	}
@@ -286,7 +289,7 @@ func (a *combatScene) aboutCard(c player.Card) *tip {
 // shimmers is whether a card stands out because now's the moment for it. None do while you're
 // choosing what to give up.
 func (a *combatScene) shimmers(i int) bool {
-	return a.view.Hand[i].Timely && !a.dull(i) && len(a.giving) == 0
+	return a.view.Hand[i].Timely && !a.dull(i) && len(a.giving) == 0 && !a.redrawing()
 }
 
 // costNow is what the card you're holding or pointing at would take.
@@ -358,6 +361,24 @@ func (a *combatScene) waysToPlay(p pen) {
 	if c.Absorbs > 0 {
 		a.option(p, x, "absorb", fmt.Sprintf("Recover %d exertion", c.Absorbs), true, func() { a.use(0, sim.Absorb, nil) }, saying(c.Name, fmt.Sprintf("Use this on yourself to recover %d exertion", c.Absorbs)))
 	}
+}
+
+// firstHand asks which cards you'd like to swap before the fight starts. The fight stays in view, because who you're
+// facing decides which cards you want.
+func (a *combatScene) firstHand(p pen) {
+	if !a.redrawing() {
+		return
+	}
+	const y, between, edge, words = 758.0, 24.0, 18.0, "Choose any cards to redraw"
+	n := len(a.giving)
+	button := pick(n == 0, "Keep this hand", fmt.Sprintf("Redraw %d", n))
+	asks, does := p.kit.width(label, 26, words), p.kit.width(bold, 24, button)+36
+	first, _, _, _, _ := a.inRow(0)
+	last, _, _, _, _ := a.inRow(len(a.view.Hand) - 1)
+	x := (first + last - asks - between - does) / 2
+	p.notched(x-edge, y-29, asks+between+does+2*edge, 58, 10, ink)
+	p.write(label, 26, x, y, bone, left, words)
+	a.smallButton(p, "redraw", x+asks+between+does/2, y, button, a.redraw, saying(button, "You draw the new cards first. Then the old ones go back into your draw pile", "You can only do this before anything else in a fight", "Or press Enter"))
 }
 
 // option is a labeled choice. It says how wide it was.

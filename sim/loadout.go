@@ -57,8 +57,9 @@ func (p *Person) gearCommands() []Command {
 	return all
 }
 
-// canDress is whether you have time to see to your equipment. That's as you plan a stair, or on the map.
-func (d *Delve) canDress() bool { return d.Phase == Placing || d.Phase == Routing }
+// canDress is whether you have time to see to your equipment. That's any time before a fight, unless
+// you still have a reward to choose.
+func (d *Delve) canDress() bool { return d.Phase == Placing || d.Phase == Walking }
 
 func (r *Run) checkLoadout(c gearInput) error {
 	if r.Delve == nil || !r.Delve.canDress() {

@@ -1,6 +1,8 @@
 # Why memory fragments replaced talents
 
-You start as one class, beat an elite to win a piece of another, and put that piece into one of your own cards. This is built. The guides to [classes](classes.md) and [the map](dungeon.md) have the rules as they are now, and [what was built](build-plan.md) lists the choices to check. This note keeps the reasons.
+You start as one class, beat an elite to win a piece of another, and put that piece into one of your own cards. This is built. The guides to [classes](classes.md) and [each level](dungeon.md) have the rules as they are now, and [what was built](build-plan.md) lists the choices to check. This note keeps the reasons.
+
+**Since then, the map has gone and elites are hidden.** You choose whether to fight an elite, but not which one, so steps 3 and 7 below can’t happen, and nor can choosing your direction that way. [Open] What should let you choose it now?
 
 ## How a run goes [Example]
 

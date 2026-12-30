@@ -1,5 +1,5 @@
 {"note":"A Debug Refuge gives back half of the health you've lost since you set off. Health you'd lost before that doesn't count."}
-{"run":{"seed":1,"health":30,"deck":["debug_hit"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","row":["debug_refuge","rats[debug_rat+debug_rat]","debug_refuge"],"path":["debug_camp"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]}}}
+{"run":{"seed":1,"health":30,"deck":["debug_hit"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","row":["debug_refuge","rats[debug_rat+debug_rat]","debug_refuge"],"grids":[{"ends":["debug_camp"]}],"shape":{"columns":1,"rows":3},"links":[[1],[1]]}}}
 {"select":1}
 {"select":2}
 {"select":3}

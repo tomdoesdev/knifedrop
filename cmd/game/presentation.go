@@ -48,6 +48,15 @@ func (a *app) showDiscarded(sim.Event) {
 	}
 }
 
+// showRedrawn sends the cards you swapped back to your draw pile.
+func (a *app) showRedrawn(sim.Event) {
+	for _, s := range a.activeHand() {
+		if s.card != nil && a.next != nil && !slices.ContainsFunc(a.next.Hand, s.matches) {
+			s.send(&a.playfield, drawX, pilesY+a.spare(), .12)
+		}
+	}
+}
+
 // Match the physical copy in both lists. Skipping can send several cards
 // before the next frame rematches sprites to hand positions.
 func (a *app) throwCard(num int, x, y, k float64) {
@@ -240,10 +249,6 @@ func (a *app) showTurn(sim.Event) {
 	a.view.Hand, a.view.Exertion, a.view.Block, a.view.KeptBlock, a.view.Locked = n.Hand, n.Exertion, n.Block, n.KeptBlock, n.Locked
 	a.view.Draw, a.view.Discard, a.view.Round = n.Draw, n.Discard, n.Round
 	a.act(sim.You, "")
-}
-
-func (a *app) showRested(sim.Event) {
-	a.riseOver(sim.You, 46, sim.Sign{Means: sim.SignBadCard}, sim.Sign{Means: sim.SignClearing})
 }
 
 func (a *app) showWounded(e sim.Event) {

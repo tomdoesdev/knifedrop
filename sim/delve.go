@@ -19,7 +19,6 @@ const (
 	Placing  Phase = "place"
 	Walking  Phase = "walk"
 	Choosing Phase = "choose" // a reward
-	Routing  Phase = "map"    // choosing a path
 )
 
 // Delve is where you are in a dungeon made of cards. It's all plain data. Threat
@@ -34,19 +33,21 @@ type Delve struct {
 	At      int      `json:"at"`             // which place you've reached, or -1
 	Door    bool     `json:"door,omitempty"` // the Keeper's in the board, so this is the last round
 
-	Row    []*DelveCard `json:"row"` // all slots while drafting, then only the committed route
+	Row    []*DelveCard `json:"row"` // all slots while drafting, with nil for an empty one, then only the committed route
 	Hand   []*DelveCard `json:"hand"`
 	Deck   []*DelveCard `json:"deck"`             // draw the first eligible card
-	Resume Phase        `json:"resume,omitempty"` // after loot found while walking or at a map stop
+	Resume Phase        `json:"resume,omitempty"` // after loot
 	Found  []Found      `json:"found,omitempty"`
 
-	Tired     bool      `json:"tired,omitempty"`     // no rest since the last fight
 	Rested    bool      `json:"rested,omitempty"`    // you rested on the last step
 	Victories []Victory `json:"victories,omitempty"` // fights won in this board
 
-	Travel // where you are on this level's map
+	Travel // the grids on this level, and the stop you're at
 
-	SetOut  int            `json:"setOut,omitempty"`  // your health as you set off for the next stop
+	Fought int           `json:"fought,omitempty"` // ordinary fights you've won this run
+	Led    []DelveCardID `json:"led,omitempty"`    // every elite you've met
+
+	SetOut  int            `json:"setOut,omitempty"`  // your health as you set off
 	Bought  map[string]int `json:"bought,omitempty"`  // how many of each offer you've taken this run
 	Seen    int            `json:"seen"`              // threat levels you've reached
 	Alert   int            `json:"alert,omitempty"`   // how many you'd reached as this round began, which is what monsters go by
@@ -68,19 +69,19 @@ type DelveStart struct {
 	Row   []*DelveCard // one card per slot
 	Hand  []*DelveCard
 	Deck  []*DelveCard // the first is drawn first
-	Path  []Stop       // every stop on the way to the stairs. Only its ID and its guard matter
+	Grids []Grid       // from this one to the end of the level
 }
 
 var (
-	ErrNoSuchCard    = errors.New("you don't have that card")
-	ErrNoPlace       = errors.New("that isn't a place on the board")
-	ErrNotNow        = errors.New("you can't do that now")
-	ErrNoPath        = errors.New("there's no path there from here")
-	ErrNothingToOpen = errors.New("there's nothing to open here")
+	ErrNoSuchCard = errors.New("you don't have that card")
+	ErrNoPlace    = errors.New("that isn't a place on the board")
+	ErrNotNow     = errors.New("you can't do that now")
+	ErrNoPath     = errors.New("there's no path there from here")
+	ErrAnchored   = errors.New("you can't take that card into your hand")
 )
 
-// clone gives each save and resumed game its own board, down to the paths
-// inside each stop. A caller can edit a snapshot before encoding it.
+// clone gives each save and resumed game its own board, down to the
+// what each grid ends with. A caller can edit a snapshot before encoding it.
 func (d *Delve) clone() *Delve {
 	if d == nil {
 		return nil
@@ -92,9 +93,10 @@ func (d *Delve) clone() *Delve {
 	}
 	c.Victories, c.Found = slices.Clone(d.Victories), project(d.Found, Found.clone)
 	c.Visit, c.Bought = d.Visit.clone(), maps.Clone(d.Bought)
-	c.Stops = slices.Clone(d.Stops)
-	for i, stop := range c.Stops {
-		c.Stops[i].Paths = slices.Clone(stop.Paths)
+	c.Led = slices.Clone(d.Led)
+	c.Grids = slices.Clone(d.Grids)
+	for i, g := range c.Grids {
+		c.Grids[i].Ends = slices.Clone(g.Ends)
 	}
 	return &c
 }
@@ -112,11 +114,11 @@ func (d *Delve) newCard(id DelveCardID, level int) *DelveCard {
 	return &DelveCard{ID: id, Num: d.Made, Level: max(1, level)}
 }
 
-// descend goes down a level. The cards in your hand come too.
+// descend goes down a level, and deals its first grid. The cards in your hand come too.
 func (v *delver) descend() {
 	d := v.Delve
 	d.Level++
-	d.Round, d.Phase, d.At = 0, Routing, -1
+	d.Round, d.At = 0, -1
 	d.Row = nil
 	v.emit(Event{Kind: WentDown, Amount: d.Level})
 	for _, id := range v.forget(atLevelEnd) {
@@ -131,7 +133,8 @@ func (v *delver) descend() {
 		d.plan().onNotice(v)
 	}
 	shuffled(v.luck(), d.Deck)
-	v.drawMap()
+	d.layOut()
+	v.nextGrid()
 }
 
 func (v *delver) grow(c *DelveCard) {
@@ -193,5 +196,5 @@ func (d *Delve) Find(num int) *DelveCard {
 	return card
 }
 
-// Shown lists the hand and all slots in display order.
-func (d *Delve) Shown() []*DelveCard { return slices.Concat(d.Hand, d.Row) }
+// Shown lists the hand and every card on the grid in display order.
+func (d *Delve) Shown() []*DelveCard { return slices.Concat(d.Hand, dealt(d.Row)) }

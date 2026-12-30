@@ -171,7 +171,7 @@ function factForm(state, w, set, change) {
     state.options.Metrics,
   );
   const named = state.auras.find((a) => a.id === w.Value.split(":")[2]);
-  const lifecycle = ["on_applied", "before_removed", "after_removed", "on_time_up", "on_giver_died", "on_called_back"];
+  const lifecycle = ["on_applied", "on_raised", "before_removed", "after_removed", "on_time_up", "on_giver_died", "on_called_back"];
   const exposure = named?.hidden || lifecycle.includes(w.When) || /^(offensive:|defensive:|strength$)/.test(w.Value);
   return [
     formSection(

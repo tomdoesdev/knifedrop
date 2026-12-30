@@ -18,7 +18,7 @@ Type `help` in the terminal to see the commands. During a fight, try `inspect r2
 To try a route without committing to it, pipe commands into the terminal.
 
 ```sh
-printf 'select 2\nscout select 9\n' | mise run play -- -from scenarios/stair-start.jsonl
+printf 'select 3\nscout select 9\n' | mise run play -- -from scenarios/stair-start.jsonl
 ```
 
 To capture the start of a fight, give the game a [script](../cmd/game/script.go).
@@ -38,7 +38,7 @@ Press the key under Escape in the game, which is `~` or `§` on most keyboards. 
 - give yourself any effect
 - change your health, memories, threat and slots
 - swap your adventurer, class or whole deck
-- go straight to any stop on the map, or get the stair to it
+- deal any grid on this level, or go straight to any stop, fight or elite
 
 During a fight, a card you add goes into your hand. You can also win the fight, or get back your exertion, ability and charges. Your adventurer, class and stars only change between fights.
 

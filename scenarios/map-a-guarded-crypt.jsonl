@@ -1,6 +1,0 @@
-{"note":"A mandatory guard cannot pair with the last selected monster."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["ghouls"],"links":[],"hand":[],"path":["debug_crypt"]},"threat":0}}
-{"select":1}
-{"expect":{"run":{"delve":{"ahead":{"danger":[1,2],"tired":[false,true]}}}}}
-{"commit":true}
-{"reload":true,"expect":{"run":{"fight":1,"between":false},"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3"}]}}

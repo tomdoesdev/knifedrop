@@ -1,0 +1,12 @@
+{"note":"An elite is a card on the grid, so you can go to it or around it. It's a level above the others, it always fights alone, and you can't take it into your hand."}
+{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_hidden","row":["debug_pack","debug_elite","debug_passage","debug_pack"],"hand":["debug_pack","chest"],"shape":{"columns":2,"rows":2},"links":[[1,2],[1,2]]}}}
+{"swap":"chest","in":2,"fails":"can't take that card"}
+{"select":1}
+{"select":3,"expect":{"run":{"delve":{"ahead":{"danger":[1]}}}}}
+{"undo":true}
+{"undo":true}
+{"select":2}
+{"select":4,"expect":{"run":{"hides":["debug second"],"delve":{"ahead":{"danger":[2,1]}}}}}
+{"reload":true}
+{"commit":true,"expect":{"run":{"between":false,"delve":{"row":["debug_second_elite:2!","debug_pack"]}}}}
+{"cheat":{"do":"win"},"expect":{"said":["Imbue slots: 1"],"run":{"imbue_slots":1,"delve":{"phase":"choose"}}}}

@@ -88,10 +88,6 @@ func costOf(cost int, quick, stuck bool) string {
 	return fmt.Sprint(cost)
 }
 
-func rowFace(c player.RowCard) face {
-	return face{Frame: string(c.Kind), Art: "board/" + string(c.ID), Who: c.Who, Name: c.Name, Words: sim.Description{{Text: c.Summary}}, Lines: c.Signs, Hold: c.Holding, Level: c.Level}
-}
-
 // card draws one with its top middle at 0, 0.
 func (p pen) card(f face) {
 	img := p.kit.cardImage(f, p.grain()/cardFine)

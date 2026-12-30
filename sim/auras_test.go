@@ -419,9 +419,9 @@ func TestConditionsShowTheirTotal(t *testing.T) {
 			t.Errorf("%d %s: got %q, want %q", tc.stacks, tc.aura, got, tc.want)
 		}
 	}
-	tired := Exhausted.Kind(cat)
+	tired := AuraID("debug_worn_down").Kind(cat)
 	if got := (AuraOn{Aura: tired, Stacks: 2}).Explain(); got != tired.Text {
-		t.Errorf("exhausted: got %q, want %q", got, tired.Text)
+		t.Errorf("weary: got %q, want %q", got, tired.Text)
 	}
 }
 
@@ -454,5 +454,20 @@ aura { id = "debug_single", name = "Single", effects = { debug_strong = 1 } }`)
 		if got := f.Auras(ogre)[0].Lasts(); got != tc.want {
 			t.Errorf("%s from %+v lasts %q, want %q", tc.aura, tc.gives, got, tc.want)
 		}
+	}
+}
+
+// Getting more of an aura only counts what's new, so a top-up can't do everything again. At the limit, nothing is new.
+func TestRaisingAnAuraCountsWhatsNew(t *testing.T) {
+	cat := withContent(t, `aura { id = "debug_rising", name = "Rising", max_stacks = 4, effects = { debug_rises = 2 } }
+		effect { id = "debug_rises", name = "Rises", bad = true, text = "?", on_applied = { block(100) },
+		on_raised = function(game, me, aura) game:gain_block(aura.amount + 10 * aura.size) end }`)
+	f, _ := cat.ogreFight()
+	who := f.Enemies[0].num
+	f.enter(Playing)
+	for _, tc := range []struct{ more, block int }{{1, 100}, {2, 4 + 30}, {3, 2 + 40}, {1, 0}} {
+		before := f.Block
+		f.giveAura(who, "debug_rising", tc.more, Term{})
+		check.ErrorIf(t, f.Block-before != tc.block, "%d more gave %d block, want %d", tc.more, f.Block-before, tc.block)
 	}
 }

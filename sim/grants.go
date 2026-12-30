@@ -299,11 +299,15 @@ func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 		f.tell(who, Event{Kind: AuraRefused, Aura: id, Text: a.Name})
 		return
 	}
-	already := f.holds(heldAura{who, id})
+	already, before := f.holds(heldAura{who, id}), f.Stacks(who, id)
 	f.put(who, id, f.source, stacks, t)
 	say()
-	if !already {
-		f.react(who, id, onApplied, moment{stacks: f.Stacks(who, id)})
+	now := f.Stacks(who, id)
+	switch {
+	case !already:
+		f.react(who, id, onApplied, moment{stacks: now})
+	case now > before:
+		f.react(who, id, onRaised, moment{stacks: now - before, size: now})
 	}
 	f.dropGuard(who)
 	if a.listensFor(beforeHurting, theyHave) && who != You {

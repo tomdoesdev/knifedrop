@@ -20,11 +20,10 @@ type stairScene struct {
 func (a *stairScene) selected() bool  { return a.carrying != 0 }
 func (a *stairScene) clearSelection() { a.carrying = 0 }
 
-// Drafts live in the simulation. Only pointer intent, animation and a
+// Drafts live in the simulation. Only pointer intent, light and a
 // disposable preview of the focused command belong to the screen.
 type stairInput struct {
 	focus       int
-	slide       *stairSlide
 	place, hand int
 	forecast    player.Ahead
 	rooms       []roomLight
@@ -55,40 +54,13 @@ func (a *stairScene) lightRooms() {
 	}
 }
 
-type stairSlide struct {
-	row, slot     int
-	card          player.RowCard
-	start, amount float64
-	reverse       bool
-}
-
-// Compare accepted views rather than clicks. This also animates keyboard
-// picks and leaves restored games at rest, without replaying a transition.
-func (a *stairScene) refresh(old *player.Row) {
-	a.stair = stairInput{rooms: a.stair.rooms}
-	r := a.view.Row
-	before, after := len(old.Stair.Picks), len(r.Stair.Picks)
-	if before == after || a.prefs.Still {
-		return
-	}
-	chosen := pick(before > after, old, r)
-	row := max(before, after) - 1
-	slot := chosen.Stair.Picks[row].Place
-	a.stair.slide = &stairSlide{row: row, slot: slot, card: *chosen.Places[slot-1].Card, start: a.now, reverse: before > after}
-}
+// refresh forgets what you were pointing at, because the choices have changed.
+func (a *stairScene) refresh(*player.Row) { a.stair = stairInput{rooms: a.stair.rooms} }
 
 // Advance only on Update. A stale zone still carries the original slot,
 // which the simulation rejects if another pick was accepted first.
 func (a *stairScene) tick() {
 	a.lightRooms()
-	if m := a.stair.slide; m != nil {
-		t := min(1., (a.now-m.start)/230)
-		m.amount = t * t * (3 - 2*t)
-		if t == 1 || a.prefs.Still {
-			a.stair.slide = nil
-		}
-		return
-	}
 	if a.ptr.quiet || a.top() != nil || a.busy() {
 		return
 	}
@@ -110,9 +82,6 @@ func stairID(n int) string { return fmt.Sprintf("slot%d", n) }
 // Tab cycles the hand, including the empty selection. The same monster
 // can replace an open slot or force a locked one, never both on one slot.
 func (a *stairScene) keys() {
-	if a.stair.slide != nil {
-		return
-	}
 	undo := func() { a.press1("undo") }
 	a.shortcut([]shortcut{
 		{ebiten.KeyZ, undo}, {ebiten.KeyBackspace, undo},
@@ -156,7 +125,7 @@ func (a *stairScene) focusSlot(dir int) {
 func (a *stairScene) stairAhead() (player.Ahead, bool) {
 	r := a.view.Row
 	c, ok := r.Stair.Action(a.stair.focus, a.carrying)
-	if !ok || a.busy() || a.stair.slide != nil {
+	if !ok || a.busy() {
 		return r.Ahead, false
 	}
 	if a.stair.place != c.Place || a.stair.hand != c.Num {

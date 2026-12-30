@@ -65,7 +65,7 @@ func TestScoutingDoesNotPlay(t *testing.T) {
 		return r
 	}
 	seen, control := replay(), replay()
-	for _, slot := range []int{2, 9, 12, 20, 22} {
+	for _, slot := range []int{3, 9, 13, 18, 22} {
 		v := player.Look(seen)
 		for _, action := range v.Row.Stair.Actions {
 			player.Scout(seen, action)

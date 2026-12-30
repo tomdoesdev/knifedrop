@@ -86,3 +86,28 @@ func TestBlockReplacesLethalForecast(t *testing.T) {
 		t.Fatalf("loss %d, death %t, actually %d health in round %d", lost, dies, a.view.Health, a.view.Round)
 	}
 }
+
+// Once nothing more can lock, the lamp warns you that overexerting would lose you your next turn. A blow that
+// defeats someone costs you nothing, and neither does one that wins the fight.
+func TestTheLampWarnsOfALostTurn(t *testing.T) {
+	const ogre, dying = `{"id":"debug_ogre","at":"r1"}`, `{"id":"debug_ogre","at":"r1","health":1}`
+	for _, tc := range []struct {
+		name, setup string
+		locks       int
+		costly      bool
+	}{
+		{"nothing left to lock", `"locked":6,"enemies":[` + ogre + `]`, 0, true},
+		{"defeating someone", `"locked":6,"enemies":[` + dying + `,{"id":"debug_ogre","at":"r2"}]`, 0, false},
+		{"winning", `"locked":6,"enemies":[` + dying + `]`, 0, false},
+		{"something left to lock", `"exertion":9,"enemies":[` + ogre + `]`, 3, false},
+		{"winning with something left to lock", `"exertion":9,"enemies":[` + dying + `]`, 0, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := fighting(t, `"hand":["debug_dear_hit"],`+tc.setup).scene.(*combatScene)
+			c.pickUp("hand", 0)
+			c.keyed = true // aiming at the first of them
+			o := c.oilNow()
+			check.ErrorIf(t, !o.over || o.locks != tc.locks || o.costly != tc.costly, "the lamp says %+v", o)
+		})
+	}
+}

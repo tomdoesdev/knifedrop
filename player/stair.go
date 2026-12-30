@@ -14,7 +14,7 @@ type Stair struct {
 	Actions []sim.Command
 	Links   [][]int
 	Extras  []*RowCard
-	Guard   *RowCard
+	Ends    []RowCard // what's after the last row, whichever way you go
 }
 
 // Action returns the legal command for a slot and a selected hand copy.
@@ -34,7 +34,7 @@ func (v *Row) showStair(r *sim.Run) {
 	d, s := r.Delve, r.Delve.Stair
 	show := display{r.Catalog}
 	v.Wide, v.Floors = s.Shape.Wide, s.Shape.Floors
-	v.Stair = &Stair{Guard: show.maybe(s.Guard)}
+	v.Stair = &Stair{Ends: list(s.Ends, show.rowCard)}
 	v.Advice = "Pick 1 card from each row. Enemy cards that come one after another fight you in pairs. If a pair matches, it gains a level."
 	for _, c := range d.Row {
 		v.Places = append(v.Places, Spot{Card: show.maybe(c)})

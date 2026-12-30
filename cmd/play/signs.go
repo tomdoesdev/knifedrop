@@ -44,17 +44,10 @@ func (s screen) boardSigns(row *player.Row) {
 	for _, c := range everyCard(row) {
 		s.signed(c.Name, c.Signs)
 	}
-	s.stopSigns(row.Map.Stops)
-}
-
-// stopSigns is each kind of stop on the map, once.
-func (s screen) stopSigns(all []player.Stop) {
-	said := map[sim.StopID]bool{}
-	for _, stop := range all {
-		if !said[stop.ID] {
-			s.signed(stop.Name, stop.Signs)
+	for _, g := range row.Grids {
+		for _, c := range g.Ends {
+			s.signed(c.Name, c.Signs)
 		}
-		said[stop.ID] = true
 	}
 }
 

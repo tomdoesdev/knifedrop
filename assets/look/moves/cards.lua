@@ -41,7 +41,7 @@ card { id = "wild_hunt", moves = { "call" }, target = "blade" }
 card { id = "bears_grip", moves = { "call" }, target = "possessed" }
 card { id = "wolf_at_the_door", moves = { "call" }, target = "possessed" }
 card { id = "hawks_shadow", moves = { "call" }, target = "possessed" }
-card { id = "call_back", moves = { "grab" } }
+card { id = "call_back", moves = { "toss" } }
 
 -- Storms
 

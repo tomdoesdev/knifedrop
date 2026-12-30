@@ -29,12 +29,13 @@ type Line struct {
 	At       *sim.Rank      `json:"at,omitempty"`     // can be left out if there's only one enemy
 	Clear    CardRef        `json:"clear,omitempty"`
 	Discard  []CardRef      `json:"discard,omitempty"` // the cards given up to clear one
+	Redraw   []CardRef      `json:"redraw,omitempty"`  // from your first hand, before you do anything else
 	End      bool           `json:"end,omitempty"`
 	Activate CardRef        `json:"activate,omitempty"` // an item, with its number if there are two the same
 	Ability  bool           `json:"ability,omitempty"`
 	Choose   sim.Way        `json:"choose,omitempty"` // for a card that gives you a choice
 	Find     []CardRef      `json:"find,omitempty"`   // which cards to find with it
-	Take     string         `json:"take,omitempty"`   // what a stop on the map offers you, by name
+	Take     string         `json:"take,omitempty"`   // what a stop offers you, by name
 	On       CardRef        `json:"on,omitempty"`     // which of your cards that's for
 	Copy     sim.FragmentID `json:"copy,omitempty"`   // or which memory fragment
 	Reroll   bool           `json:"reroll,omitempty"` // the memory fragments you're choosing from
@@ -46,8 +47,6 @@ type Line struct {
 	Give     []sim.CardID   `json:"give,omitempty"`  // with "take", spares to swap for it instead of paying
 	Pick     CardRef        `json:"pick,omitempty"`  // a card or memory fragment you've been offered, or "none"
 	Walk     bool           `json:"walk,omitempty"`  // to the next card on the board
-	Go       int            `json:"go,omitempty"`    // to another stop on the map, counting from the way in, which is 0
-	Open     bool           `json:"open,omitempty"`  // what's at the stop you've reached
 	Imbue    sim.FragmentID `json:"imbue,omitempty"` // a memory fragment, with "into"
 	Into     CardRef        `json:"into,omitempty"`  // one of your own cards
 	Cheat    *Cheat         `json:"cheat,omitempty"` // for testing, and never part of a real game
@@ -115,8 +114,8 @@ func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
 	return count(l.Imbue != "", l.Equip != "", l.Unequip != "", l.Merge != "", l.Play != "", l.Clear != "", l.Activate != "",
-		l.Ability, l.End, l.Take != "", l.Reroll, l.Move != "", l.Reload,
-		l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Cheat != nil)
+		l.Ability, l.End, len(l.Redraw) > 0, l.Take != "", l.Reroll, l.Move != "", l.Reload,
+		l.Pick != "", l.Walk, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Cheat != nil)
 }
 
 func count(set ...bool) int {
@@ -149,7 +148,7 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 		return l.cheat(r)
 	case l.Equip != "", l.Unequip != "", l.Merge != "":
 		return l.loadout(r)
-	case l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Pick != "", l.Walk, l.Go != 0, l.Open:
+	case l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Pick != "", l.Walk:
 		return l.delve(r)
 	case l.Imbue != "":
 		return l.imbue(r)
@@ -163,6 +162,9 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 		return l.ability(f)
 	case l.End:
 		return sim.Command{Kind: sim.EndTurn}, nil
+	case len(l.Redraw) > 0:
+		nums, err := toGiveUp(f, nil, l.Redraw)
+		return sim.Command{Kind: sim.Redraw, Discard: nums}, err
 	case l.Clear != "":
 		return l.clear(f)
 	case l.Activate != "":
@@ -200,18 +202,15 @@ func (l Line) clear(f *sim.Fight) (sim.Command, error) {
 		return sim.Command{}, err
 	}
 	discard, err := toGiveUp(f, []int{at}, l.Discard)
-	for i, index := range discard {
-		discard[i] = f.Hand[index].Num
-	}
 	return sim.Command{Kind: sim.ClearCard, Num: f.Hand[at].Num, Discard: discard}, err
 }
 
-// toGiveUp finds cards to discard, leaving out some you're already using. If there are two
-// copies and only one can be discarded, it's that one.
+// toGiveUp finds the numbers of cards to discard or redraw, leaving out some you're already using. If there are
+// two copies and only one can be discarded, it's that one.
 func toGiveUp(f *sim.Fight, used []int, cards []CardRef) ([]int, error) {
 	hand := f.Hand
 	spoken := slices.Concat(used, notSpare(f))
-	var found []int
+	var found, nums []int
 	for _, ref := range cards {
 		at, err := ref.notIn(f.Catalog, slices.Concat(spoken, found), hand)
 		if at < 0 && err == nil { // the rules say why, if you're holding one
@@ -223,9 +222,9 @@ func toGiveUp(f *sim.Fight, used []int, cards []CardRef) ([]int, error) {
 		case at < 0:
 			return nil, fmt.Errorf("%s isn't in your hand: %v", ref, hand)
 		}
-		found = append(found, at)
+		found, nums = append(found, at), append(nums, hand[at].Num)
 	}
-	return found, nil
+	return nums, nil
 }
 
 func notSpare(f *sim.Fight) []int {
@@ -368,6 +367,8 @@ func Record(r *sim.Run, c sim.Command) Line {
 		return Line{Ability: true}
 	case sim.EndTurn:
 		return Line{End: true}
+	case sim.Redraw:
+		return Line{Redraw: references(f.Hand, c.Discard)}
 	case sim.ClearCard:
 		return Line{Clear: nameInHand(f, sim.CardByNumber(f.Hand, c.Num)), Discard: references(f.Hand, c.Discard)}
 	case sim.PlayCard, sim.Activate:

@@ -18,9 +18,10 @@ const (
 	KeeperCard DelveKind = "keeper"
 	Treasure   DelveKind = "treasure"
 	Happening  DelveKind = "event"
+	Stopping   DelveKind = "stop" // every delve_stop is one of these
 )
 
-var delveKinds = []DelveKind{Monsters, KeeperCard, Treasure, Happening, Prize}
+var delveKinds = []DelveKind{Monsters, KeeperCard, Treasure, Happening, Prize, Stopping}
 
 const (
 	TopLevel   = 3 // the highest level a card can reach
@@ -35,11 +36,13 @@ func (l Levels) At(level int) int { return l[max(1, min(level, TopLevel))-1] }
 
 // DelveCardKind describes a board card. readDelveCard validates its Lua fields.
 type DelveCardKind struct {
-	Opens   DelveKind   // optional restriction on the next row when dealing links
+	FromRow int         // the lowest row it can be dealt on, or 0 for any
 	Teams   [][]EnemyID // small encounter bands by alert tier
 	ID      DelveCardID
 	Name    string
 	Kind    DelveKind
+	Hidden  bool // you find out who it is when you get there
+	Elite   bool // a hidden one. Any other elite has classes
 	Becomes DelveCardID
 	Says    string   // what a function of its own does, because its text can't be written from that
 	own     ownSigns // the same, in signs
@@ -81,6 +84,7 @@ type DelvePlan struct {
 	Keeper         DelveCardID
 	Loot           Loot
 	Levels         []DelveLevel
+	Early          EarlyFights
 	Fights         []FightKind // how tough some of them are
 
 	// These are its hooks. Each is told about the board, and can change it.
@@ -91,8 +95,9 @@ type DelvePlan struct {
 }
 
 type DelveLevel struct {
-	Deck []DelveCardID
-	Map  MapPlan
+	Deck  []DelveCardID
+	Meets []DelveCardID // who a hidden fight could be
+	Grids GridPlan
 }
 
 // Delves is every dungeon you can explore. That leaves out the ones that are only for tests.
@@ -153,6 +158,7 @@ func (k DelveCardKind) gained(level int) []rowDeed {
 // could be two the same.
 type DelveCard struct {
 	ID    DelveCardID `json:"id"`
+	Was   DelveCardID `json:"was,omitempty"` // the hidden card it was, until you got there
 	Num   int         `json:"num"`
 	Level int         `json:"level"`
 
@@ -178,6 +184,9 @@ func (c *DelveCard) Who(cat *Catalog) []EnemyID {
 		return c.Band
 	}
 	k := c.kind(cat)
+	if k.Hidden {
+		return nil
+	}
 	if k.Kind == KeeperCard {
 		return slices.Clone(k.KeeperTeam)
 	}

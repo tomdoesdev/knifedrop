@@ -18,6 +18,7 @@ type When string
 const (
 	// These happen to whoever has the aura.
 	onApplied     When = "on_applied"     // they have it now, and didn't before
+	onRaised      When = "on_raised"      // they had it already, and now they have more. Its strength only counts what's new
 	onTurn        When = "on_turn"        // as each of your turns starts
 	beforeRemoved When = "before_removed" // the last of it is about to go, but still counts
 	onTimeUp      When = "on_time_up"     // the same, but only because it's run out of turns
@@ -121,7 +122,7 @@ type momentKind struct {
 var moments = []momentKind{
 	{when: onAbility, nobody: true}, {when: onItem, nobody: true}, {when: onEnemyMove, size: "damage through"},
 	{when: onHealthLoss, nobody: true, size: "health lost"}, {when: onEnemyLoss, size: "enemy health lost"},
-	{when: onApplied}, {when: onTurn}, {when: beforeRemoved}, {when: onTimeUp}, {when: afterRemoved}, {when: onGiverDied}, {when: onCalledBack},
+	{when: onApplied}, {when: onRaised, size: "how many stacks there are now"}, {when: onTurn}, {when: beforeRemoved}, {when: onTimeUp}, {when: afterRemoved}, {when: onGiverDied}, {when: onCalledBack},
 	{when: onHurting, size: "how much got through"},
 	{when: onMiss}, {when: onSwing, size: "how much got through"}, {when: onDeath},
 	{when: onFightStart, nobody: true},
@@ -220,6 +221,7 @@ type hooks struct {
 	onlyIf        question[bool] // false means that none of the rest happens this time
 	on            map[When]hook
 	does          map[When][]Deed // what those are made of, unless they're scripts
+	cheaper       int             // what before_cost says, if it's always the same
 }
 
 // A question reads state without modifying it, even during a forecast.

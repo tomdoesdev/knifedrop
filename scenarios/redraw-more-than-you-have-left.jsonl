@@ -1,0 +1,3 @@
+{"note":"If you redraw more cards than there are in your draw pile, you get some of the old ones back."}
+{"setup":{"seed":1,"hand":["debug_dear_hit","debug_dear_hit","debug_dear_hit"],"draw":["debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"redraw":["debug_dear_hit","debug_dear_hit","debug_dear_hit"],"expect":{"hand":["debug_block","debug_dear_hit","debug_dear_hit"],"draw":["debug_dear_hit"]}}

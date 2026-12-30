@@ -54,7 +54,7 @@ func newSameFight(t *testing.T, seed uint64) *sameFight {
 	cat := testCatalog()
 	n := int(seed)
 	setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Deck: someCards(n), Lasting: someAuras(n),
-		Added: []CardID{"strain", "strain"}, Equipped: testGear}
+		Added: []CardID{"debug_well_rested", "debug_well_rested"}, Equipped: testGear}
 	enemies := someEnemies(n / 4)
 	a, _ := cat.NewFight(seed, setup, enemies)
 	b, _ := cat.NewFight(seed, setup, enemies)

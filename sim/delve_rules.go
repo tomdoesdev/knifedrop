@@ -1,18 +1,17 @@
 package sim
 
-// Some things are true of any fight on the board, such as arriving tired. The rules only say
+// Some things are true of any fight on the board, such as arriving rested. The rules only say
 // that they've happened, and Lua says which auras that gives someone.
 //
 // To add one, put it in rulesForYou or rulesForThem, and look for it with ruled where it matters.
 const (
-	onTired  = "on_tired"  // you're in a fight, without resting since the last one
 	onRested = "on_rested" // you rested just before it
 	onDeeper = "on_deeper" // for every level you've gone down, for everyone you fight
 	onCollar = "on_collar" // for every collar you've found, for the Keeper
 )
 
 var (
-	rulesForYou  = []string{onTired, onRested}
+	rulesForYou  = []string{onRested}
 	rulesForThem = []string{onDeeper, onCollar}
 )
 

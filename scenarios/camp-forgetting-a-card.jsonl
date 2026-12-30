@@ -1,5 +1,5 @@
 {"note":"You can forget one card at a camp, and it leaves your deck for the rest of the run. If it held a memory fragment, you get that back to use again. You can't forget your last attack."}
-{"run":{"seed":1,"class":"debug_first","imbue_slots":1,"grown":[{"card":"debug_block","fragment":"debug_steadying"}],"deck":["debug_hit","debug_block"],"delve":{"id":"debug_dungeon","path":["debug_camp"],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
+{"run":{"seed":1,"class":"debug_first","imbue_slots":1,"grown":[{"card":"debug_block","fragment":"debug_steadying"}],"deck":["debug_hit","debug_block"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp"]}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
 {"select":1}
 {"commit":true}
 {"walk":true}

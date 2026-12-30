@@ -4,7 +4,7 @@ import (
 	"knifedrop/sim"
 )
 
-// Visit is what a stop on the map has for you.
+// Visit is what a stop has for you.
 type Visit struct {
 	ID     sim.StopID `json:"id"`
 	Name   string     `json:"name"`

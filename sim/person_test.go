@@ -183,7 +183,7 @@ func TestLastingAuras(t *testing.T) {
 	}
 	r.winFight()
 	r.Health = 10
-	r.Delve.atCamp()
+	atCamp(t, r)
 	events := mustDo(t, r, sleepHere)
 	ended := countWhere(events, func(e Event) bool { return e.String() == "Your Vulnerability ends." })
 	if ended != 1 || len(r.Auras()) != 0 {
@@ -197,7 +197,7 @@ func TestSomeAurasOutlastARest(t *testing.T) {
 	r.Fight.giveAura(You, "x", 1, Term{})
 	r.Fight.giveAura(You, "vulnerability", 1, Term{Until: atRest})
 	r.winFight()
-	r.Delve.atCamp()
+	atCamp(t, r)
 	if _, err := r.Apply(sleepHere); err != nil {
 		t.Fatal(err)
 	}

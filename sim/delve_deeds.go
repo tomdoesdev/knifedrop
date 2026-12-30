@@ -19,8 +19,7 @@ import (
 type rowAction struct {
 	then       Signs            // additional icons after the amount
 	unit, sign string           // a unit means the operation accepts a number per level
-	say, found func(int) string // what happens to you and what a map stop offers
-	here       string
+	say, found func(int) string // what happens to you and what a stop offers
 	costly     bool
 	on         holder // a grant uses the Aura's own words, duration and icon
 	leader     bool
@@ -41,15 +40,14 @@ type rowDeed struct {
 // passing is what a deed gets to know about what you're walking past.
 type passing struct {
 	from string     // its name
-	card *DelveCard // nil for a stop on the map
+	card *DelveCard // nil for a stop
+	n    int        // how much, at this level
 
 	chose purchase // for an offer
 }
 
-// The rules look for these, to know which stop goes down, which offer gives a card a star, and when
-// a card on the board grows.
+// The rules look for these, to know which offer gives a card a star, and when a card on the board grows.
 const (
-	goesDown = "go_down"
 	starring = "add_star"
 	growing  = "grow"
 )
@@ -61,8 +59,6 @@ var rowDeeds = map[string]*rowAction{
 	"gain":         {on: youHave},
 	"apply":        {on: theyHave},
 	"apply_one":    {on: theyHave, leader: true},
-	"strain":       {unit: "Strain", say: counting("add %d Strain to your deck"), sign: SignBadCard, apply: (*delver).strain},
-	"clear_strain": {unit: "Strain", say: counting("clear %d Strain"), then: means(SignThen, SignClearing), sign: SignBadCard, apply: (*delver).ease},
 	"heal":         {unit: "health", say: counting("heal %d health"), sign: SignHealing, apply: (*delver).recover},
 	"catch_breath": {say: wordsOnly("you start the next fight rested"), sign: SignResting, apply: func(v *delver, _ int) { v.catchBreath() }},
 	"memories":     {unit: "memories", say: counting("gain %d memories"), sign: SignLearning, apply: (*delver).recallSome},
@@ -70,17 +66,16 @@ var rowDeeds = map[string]*rowAction{
 	"items":        {unit: "items", say: func(n int) string { return "find " + plural("item")(n) }, found: plural("item"), sign: SignItems, apply: (*delver).findItems},
 	growing:        {sign: SignGrowing, choose: func(v *delver, m passing) { v.grow(m.card) }},
 
-	// Map stops can use the same action as a reward or a price.
+	// Stops can use the same action as a reward or a price.
 	"rest":            {say: wordsOnly("sleep, which ends anything that lasts until you rest"), sign: SignResting, apply: func(v *delver, _ int) { v.sleep() }},
 	"heal_part":       {unit: "a percentage", say: counting("heal %d%% of your maximum health"), sign: SignHealing, apply: (*delver).healPart},
 	"heal_lost":       {unit: "a percentage", say: counting("heal %d%% of the health you've lost on this stair"), sign: SignHealing, apply: (*delver).healLost},
 	"equipment_slot":  {unit: "equipment slots", say: counting("gain %d equipment slot"), found: counting("%d more equipment slot"), sign: SignSlot, allowed: canHoldMore, apply: (*delver).gainSlots},
 	"imbue_slot":      {unit: "imbue slots", say: counting("gain %d imbue slot, so you can use another memory fragment"), found: counting("%d more imbue slot"), sign: SignImbuing, apply: (*delver).gainImbueSlots},
-	"offer_fragments": {unit: "fragments to choose from", say: counting("1 of %d memory fragments"), found: counting("1 of %d memory fragments"), sign: SignFragment, apply: (*delver).findFragments},
+	"offer_fragments": {unit: "fragments to choose from", say: counting("choose 1 of %d memory fragments"), found: counting("1 of %d memory fragments"), sign: SignFragment, choose: (*delver).findFragments},
 	starring:          {say: wordsOnly("add a star to 1 of your cards"), sign: SignStar, needs: needsCard, allowed: canStar, choose: (*delver).addStar},
 	"forget_card":     {say: wordsOnly("forget 1 of your cards, which takes it out of your deck"), sign: SignForgetting, needs: needsCard, allowed: canForget, choose: (*delver).forgetCard},
 	"copy_fragment":   {say: wordsOnly("copy a memory fragment that you already have"), sign: SignFragment, needs: needsFragment, allowed: canCopy, choose: (*delver).copyFragment},
-	goesDown:          {here: "the way down", sign: SignGoingDown}, // the map handles the descent
 }
 
 func wordsOnly(text string) func(int) string { return func(int) string { return text } }
@@ -122,6 +117,7 @@ func (r rowDeed) do(v *delver, n int, m passing) {
 	case r.apply != nil:
 		r.apply(v, n)
 	case r.choose != nil:
+		m.n = n
 		r.choose(v, m)
 	}
 }

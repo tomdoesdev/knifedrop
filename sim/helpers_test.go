@@ -135,7 +135,7 @@ func anyRun(n int) RunSetup {
 	}
 	return RunSetup{
 		Setup: Setup{Adventurer: who.ID, Class: who.Class, Deck: someCards(n), Lasting: someAuras(n * 7)[:n%5], Memories: n % 10,
-			Health: health, MaxHealth: health, Threat: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt)},
+			Health: health, MaxHealth: health, Threat: n % 60, Added: slices.Repeat([]CardID{"debug_well_rested"}, n%3)},
 		Delve: DelveStart{ID: cat.delves[n%len(cat.delves)].ID},
 	}
 }
@@ -203,11 +203,10 @@ func withContent(t testing.TB, text string) *Catalog {
 	return cat
 }
 
-// atCamp puts you at a camp on the map, with nowhere to go but down.
-func (d *Delve) atCamp() {
-	d.line([]Stop{{ID: "debug_camp"}})
-	d.From, d.To, d.Phase = 1, 0, Routing
-	newDelver(&Person{Catalog: d.Catalog}, d, 1).openVisit(d.Here())
+// atCamp puts you at a camp, wherever you were.
+func atCamp(t *testing.T, r *Run) {
+	t.Helper()
+	mustDo(t, r, Command{Kind: Cheating, Cheat: &Cheat{Do: CheatMeet, ID: "debug_camp"}})
 }
 
 // sleepHere is what to do there. It's the first offer at a debug_camp.

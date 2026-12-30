@@ -16,8 +16,7 @@ const (
 	leastDraw = 2  // however many bad cards you're still holding
 	mostHeld  = 10 // drawing as a turn starts never takes you past this
 
-	BarSize  = 10 // how many pips the exertion bar has, before any auras add to it. Filling the ones that aren't locked overexerts you
-	lockSize = 3  // how many of them overexerting locks
+	BarSize = 10 // how many pips the exertion bar has, before any auras add to it. Filling the ones that aren't locked overexerts you
 )
 
 // These are for working out what a deck can do, without playing it.
@@ -58,11 +57,9 @@ type fightState struct {
 	Enemies   []Enemy // only the living ones, in the order they act
 	Outcome   Outcome
 
-	temporaryExertion int // portion of Exertion that expires when the next turn starts
-
 	Exertion  int  // how many pips are full
-	Locked    int  // how many pips you can't use, from overexerting
-	Winded    bool // you've locked them all, so you're spending this turn catching your breath
+	Locked    int  // how many pips you can't use for the rest of the fight, from overexerting
+	Winded    bool // you overexerted with nothing left to lock, so you're spending this turn catching your breath
 	attacks   int  // how many you've played this turn
 	dodgeCost int  // spent across all hits, even if something restores breath
 	history   combatHistory
@@ -72,11 +69,11 @@ type fightState struct {
 	wasHurt      bool      // an attack has got past your block since your turn started
 	moved        []Subject // every enemy who's been moved since then
 	once         []reacted // what's already happened since then, if it only can once
-	eased        int       // how many turns pips have been coming back for, since you last overexerted
 	left         []CardID  // what you've left standing on the board, now you've won
 	pendingDraws []handChange
 	owed         int // cards you'll draw when it is
 
+	begun        bool // you've done something, so it's too late to redraw your first hand
 	abilitySpent int
 	AbilityUsed  bool
 	UsedAbility  bool // this turn. An item has a turn of its own
@@ -127,7 +124,7 @@ var (
 	ErrNoTarget    = errors.New("there's no enemy there")
 	ErrTooFar      = errors.New("you can't reach that rank with this")
 	ErrWrongTarget = errors.New("you can't use this on that enemy now")
-	ErrWinded      = errors.New("all of your exertion is locked, so you can only use an item or your ability, or end your turn")
+	ErrWinded      = errors.New("you're out of breath, so you can only use an item or your ability, or end your turn")
 	ErrNotClear    = errors.New("that card doesn't need clearing")
 	ErrBadDiscard  = errors.New("you can only discard other cards from your deck that you could play")
 )
@@ -318,6 +315,7 @@ var fightCommands = map[CommandKind]operation[Fight, Command]{
 	Activate:   handle(Command.aim, (*Fight).canUseItem, (*Fight).useItem),
 	UseAbility: handle(Command.ability, (*Fight).canUseAbility, (*Fight).useAbility),
 	Shift:      handle(Command.aim, (*Fight).canShift, (*Fight).shift),
+	Redraw:     handle(Command.redraw, (*Fight).canRedraw, (*Fight).redraw),
 	EndTurn:    {func(_ *Fight, c Command) error { return c.noArguments() }, func(f *Fight, _ Command) { f.stopping = true }},
 }
 
@@ -350,6 +348,7 @@ func (f *Fight) resolve(c Command, preview func()) []Event {
 	}
 	f.events = make([]Event, 0, room)
 	f.enter(Playing)
+	defer func() { f.begun = true }()
 	before := f.history.startAction(c.Kind)
 	left, endTurn := f.playCommand(c)
 	if preview != nil {
@@ -415,7 +414,6 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.wasHurt, f.once, f.stopping, f.tooFar = false, nil, false, false
 	f.UsedItem, f.UsedAbility, f.moved, f.movedBefore = false, false, nil, 0
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
-	f.expireTemporaryExertion()
 	f.blockFades()
 	f.getUp()
 	if f.advanceAurasAndCards() {
@@ -433,7 +431,7 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 		return // you draw nothing
 	}
 	if f.Round > 1 {
-		f.recoverBar()
+		f.recoverExertion(f.breath)
 	}
 	f.enemiesChoose()
 	if !f.forecasting {

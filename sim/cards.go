@@ -58,7 +58,7 @@ func idsOf(cards []Card) []CardID {
 
 // The rules name these themselves. Everything else is only in assets/content/.
 const (
-	Strain CardID = "strain" // what overexerting puts in your deck
+	Strain CardID = "strain" // what overexerting puts in your deck until the fight ends
 
 )
 

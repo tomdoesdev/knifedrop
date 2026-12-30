@@ -317,7 +317,7 @@ func (s *Session) crash(broke error) {
 // differently.
 func ending(r *sim.Run) *headless.Expect {
 	return &headless.Expect{Round: &r.Fight.Round, Run: &headless.ExpectRun{
-		Outcome: r.Outcome, Fight: &r.Number, Health: &r.Health, Strains: new(r.Strains()), Threat: &r.Threat,
+		Outcome: r.Outcome, Fight: &r.Number, Health: &r.Health, Threat: &r.Threat,
 	}}
 }
 

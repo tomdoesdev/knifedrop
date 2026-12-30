@@ -124,8 +124,8 @@ func (d *definition) refuseRow(field string, all []rowDeed, wrong func(rowDeed) 
 	}
 }
 
-// readFinds reads what happens at a stop on the map. It's described as what you find there, so it can't
-// be anything else. The way down is only for getting there.
-func (in *interpreter) readFinds(d *definition, field string, arriving bool) []rowDeed {
-	return in.readRowList(d, field, func(r rowDeed) bool { return r.found == nil && (r.here == "" || !arriving) })
+// readFinds reads what happens at a stop. It's described as what you find there, so it can't be anything
+// else.
+func (in *interpreter) readFinds(d *definition, field string) []rowDeed {
+	return in.readRowList(d, field, func(r rowDeed) bool { return r.found == nil })
 }

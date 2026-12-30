@@ -30,10 +30,10 @@ type View struct {
 	KeptBlock  int         `json:"keptBlock"` // how much of that is permanent
 	Exertion   int         `json:"exertion"`
 	BarSize    int         `json:"barSize"`
-	Locked     int         `json:"locked"`  // how many of its pips you can't use, from overexerting
-	Locks      int         `json:"locks"`   // how many more overexerting would lock, if it kills nobody
-	NextBar    int         `json:"nextBar"` // where the bar would be next turn if you stopped now
-	NextLocked int         `json:"nextLocked"`
+	Locked     int         `json:"locked"`     // how many of its pips you can't use for the rest of the fight, from overexerting
+	Locks      int         `json:"locks"`      // how many more overexerting would lock, if it kills nobody
+	NextBar    int         `json:"nextBar"`    // where the bar would be next turn if you stopped now
+	CostsATurn bool        `json:"costsATurn"` // overexerting would lose you your next turn, if it kills nobody
 	Winded     bool        `json:"winded"`
 	Auras      []Aura      `json:"auras"`  // yours
 	Chains     []Chain     `json:"chains"` // the ones you've started this turn
@@ -47,7 +47,8 @@ type View struct {
 	Placed     []Placed    `json:"placed"`     // the cards you've put in the line, from the front
 	Search     []DeckCard  `json:"search"`     // what's in your draw pile, in no order
 	Hand       []Card      `json:"hand"`
-	Draw       []string    `json:"draw"` // sorted, so it doesn't give away the order
+	CanRedraw  bool        `json:"canRedraw"` // you haven't done anything yet, so you can swap cards in your hand for others
+	Draw       []string    `json:"draw"`      // sorted, so it doesn't give away the order
 	Discard    []string    `json:"discard"`
 	Graveyard  []string    `json:"graveyard"`
 
@@ -65,12 +66,9 @@ type View struct {
 
 	Row            *Row       `json:"row"` // nothing, if it's only a fight that was set up by hand
 	Between        bool       `json:"between"`
-	Choices        []Choice   `json:"-"` // what you can do between fights
-	Strains        int        `json:"strains"`
-	ExhaustedAt    int        `json:"exhaustedAt"` // how many Strains turn into Exhaustion
-	Exhaustion     int        `json:"exhaustion"`
-	Warning        string     `json:"warning"`   // how winning this fight could exhaust you
-	Toughness      int        `json:"toughness"` // your maximum health, before Exhaustion
+	Choices        []Choice   `json:"-"`         // what you can do between fights
+	Strains        int        `json:"strains"`   // in your deck, for this fight
+	Toughness      int        `json:"toughness"` // your maximum health, before any auras lower it
 	Adventurer     Adventurer `json:"adventurer"`
 	AbilityLeft    int        `json:"abilityLeft,omitempty"`
 	AbilityTargets []Target   `json:"abilityTargets,omitempty"`
@@ -298,7 +296,7 @@ func project(r *sim.Run, g *Guard, lazy bool) View {
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
 		Adventurer: viewAdventurer(r.Adventurer.Kind(r.Catalog)), Health: r.Health, MaxHealth: r.MaxHealth(),
-		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Toughness: r.Toughness, Threat: r.Threat,
+		Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), display{r.Catalog}.viewDeck),
 
 		Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: sim.BarSize, Slots: r.Slots,
@@ -310,7 +308,6 @@ func project(r *sim.Run, g *Guard, lazy bool) View {
 		v.showLoadout(r)
 		v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
 	} else {
-		v.Warning = warning(r)
 		v.showFight(f, g, lazy)
 	}
 	return v
@@ -326,8 +323,9 @@ func (v *View) showFight(f *sim.Fight, g *Guard, lazy bool) {
 		v.AbilityTargets = targetsOf(f, g, sim.Command{Kind: sim.UseAbility}, enemies, nil)
 		v.CanAbility = len(v.AbilityTargets) > 0
 	}
-	v.Locked, v.NextLocked, v.KeptBlock = f.Locked, f.NextLocked(), f.KeptBlock
-	g.Try(func() { v.Locks, v.Footing = f.Locks(), f.Footing() })
+	v.CanRedraw = f.CanRedraw()
+	v.Strains, v.Locked, v.KeptBlock = f.Strains(), f.Locked, f.KeptBlock
+	g.Try(func() { v.Locks, v.CostsATurn, v.Footing = f.Locks(), f.CostsATurn(), f.Footing() })
 	turn := sim.TurnPreview{Coming: []int{}, NextBar: f.Exertion}
 	v.Unknown = g.Try(func() { turn = f.PreviewTurn() })
 	v.Block, v.Exertion, v.NextBar, v.Winded = f.Guard(), f.Exertion, turn.NextBar, f.Winded
@@ -407,19 +405,6 @@ func list[From, To any](from []From, show func(From) To) []To {
 	return shown
 }
 
-// warning says if the Strains you'd win with would exhaust you.
-func warning(r *sim.Run) string {
-	for more, how := range []string{"If you won now,", "If you overexerted to win now,"} {
-		switch exhausts, kills := r.WouldExhaust(more); {
-		case kills:
-			return how + " you'd die of exhaustion"
-		case exhausts:
-			return how + " you'd be exhausted"
-		}
-	}
-	return ""
-}
-
 // ending says how the run went, or nothing if it isn't over.
 func ending(r *sim.Run) string {
 	d := r.Delve
@@ -432,8 +417,6 @@ func ending(r *sim.Run) string {
 		return fmt.Sprintf("You defeated the Keeper on level %d, much earlier than expected! You leave with %d health.", d.Level, r.Health)
 	case r.Outcome == sim.Won:
 		return fmt.Sprintf("You defeated the Keeper with %d health left.", r.Health)
-	case r.Fight.Outcome == sim.Won && r.MaxHealth() <= 0:
-		return "You won the fight, but died of exhaustion."
 	case d == nil:
 		return "You lost the fight."
 	case d.Door:
@@ -459,7 +442,7 @@ func (h handView) cardOf(held sim.Card, use sim.Command) Card {
 func (d display) printed(held sim.Card) Card {
 	k := held.Kind(d.Catalog)
 	return Card{
-		ID: held.ID, Num: held.Num, Name: k.Name, Text: k.Text, Face: d.grownFace(k, held.Growth), Super: k.Super, Cost: k.Cost,
+		ID: held.ID, Num: held.Num, Name: k.Name, Text: k.Text, Face: d.grownFace(k, held.Growth), Super: k.Super, Cost: held.UsualCost(d.Catalog, held.ID),
 		Negative: k.Negative(), Targeted: k.Targeted, Item: k.Item(), Targets: []Target{}, Ways: []Way{},
 	}
 }
@@ -622,7 +605,7 @@ func aurasOf(auras []sim.AuraOn) []Aura {
 
 func (d display) viewDeck(e sim.DeckEntry) DeckCard {
 	card, from := e.Kind(d.Catalog), cmp.Or(e.From, "added this fight")
-	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: d.grownFace(card, e.Growth), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: d.grownFace(card, e.Growth), Super: card.Super, Cost: e.UsualCost(d.Catalog, e.Card), Negative: card.Negative(), Item: card.Item(),
 		From: from, Numbers: e.Numbers, Count: e.Count, Cleared: e.Cleared}
 }
 
@@ -640,4 +623,4 @@ func viewAdventurer(a sim.Adventurer) Adventurer {
 func (v View) Left() int { return sim.Bar{Used: v.Exertion, Locked: v.Locked}.Left() }
 
 // Next is your exertion next turn, if you ended your turn now.
-func (v View) Next() sim.Bar { return sim.Bar{Used: v.NextBar, Locked: v.NextLocked} }
+func (v View) Next() sim.Bar { return sim.Bar{Used: v.NextBar, Locked: v.Locked} }

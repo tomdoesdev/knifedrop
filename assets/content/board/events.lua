@@ -1,5 +1,5 @@
 delve_card {
-  id = "quiet_corner", name = "Quiet Corner", kind = "event",
+  id = "quiet_corner", name = "Quiet Corner", kind = "event", from_row = 3,
   on_descend = { grow() },
-  on_reach = { clear_strain { 2, 3, 4 }, heal_lost(15), catch_breath() },
+  on_reach = { heal_lost(15), catch_breath() },
 }

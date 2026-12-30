@@ -1,6 +1,9 @@
 package sim
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+)
 
 // Board operations also settle any encounters or outcomes they trigger.
 // Gear changes only touch the player and need no board pass.
@@ -26,8 +29,6 @@ var betweenCommands = map[CommandKind]operation[Run, Command]{
 		return r.Delve.canReroll()
 	}, func(r *Run, _ Command) { r.delve((*delver).reroll) }},
 	TakeOffer:  onBoard(Command.offer, func(r *Run, c purchase) error { return r.Delve.canTake(r.Person, c) }, (*delver).takeOffer),
-	TakePath:   onBoard(Command.route, (*Run).checkTravel, func(v *delver, c route) { v.takePath(c.Num) }),
-	OpenUp:     onBoard(Command.route, (*Run).checkTravel, func(v *delver, _ route) { v.openUp() }),
 	SelectSlot: selectSlot, ReplaceSlot: selectSlot, ForceSlot: selectSlot,
 	UndoPick: onBoard(Command.slot, (*Run).checkStair, func(v *delver, _ SlotPick) {
 		s := v.Delve.Stair
@@ -49,10 +50,7 @@ func (d *Delve) commands() []Command {
 }
 
 func (d *Delve) sharedCommands() []Command {
-	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: OpenUp}, {Kind: Reroll}}
-	for _, to := range d.Stops[d.From].Paths {
-		all = append(all, Command{Kind: TakePath, Num: to})
-	}
+	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: Reroll}}
 	if d.Phase == Choosing {
 		for i := range d.Found[0].size() {
 			all = append(all, Command{Kind: PickCard, Num: i + 1})
@@ -61,19 +59,8 @@ func (d *Delve) sharedCommands() []Command {
 	return all
 }
 
-// catchBreath clears fatigue for the next fight.
-func (v *delver) catchBreath() { v.Delve.Tired, v.Delve.Rested = false, true }
-
-// ease gets rid of some of the Strain in your deck, if there is any.
-func (v *delver) ease(n int) {
-	if n = min(n, v.strains()); n <= 0 {
-		return
-	}
-	for range n {
-		takeOut(&v.Added, indexOf(v.Added, Strain))
-	}
-	v.emit(Event{Kind: StrainRested, Amount: v.strains()})
-}
+// catchBreath is a rest, which helps you in the next fight.
+func (v *delver) catchBreath() { v.Delve.Rested = true }
 
 // last gives you an aura that outlasts a fight.
 func (v *delver) last(id AuraID, n int, until Until, from string) {
@@ -104,27 +91,11 @@ func (v *delver) recover(n int) {
 	}
 }
 
-// strain puts Strain in your deck, the same as overexerting yourself in a fight.
-func (v *delver) strain(n int) {
-	if n == 0 {
-		return
-	}
-	for range n {
-		v.Added = append(v.Added, v.newCard(Strain))
-	}
-	v.emit(Event{Kind: StrainGained, Amount: n})
-	for v.strains() >= ExhaustedAt {
-		v.exhaust()
-		v.emit(Event{Kind: BecameExhausted, Amount: v.mostHealth()})
-	}
-	if v.mostHealth() <= 0 {
-		v.outcome = Lost
-	}
-}
-
-// pass is what happens once you're past a card.
+// pass is what happens once you're past a card. If it was hidden, you get what that promised, whoever
+// it turned out to be.
 func (v *delver) pass(c *DelveCard) {
-	v.happen(c.kind(v.Catalog).onPast, c.Level, passing{from: c.kind(v.Catalog).Name, card: c})
+	k := cmp.Or(c.Was, c.ID).kind(v.Catalog)
+	v.happen(k.onPast, c.Level, passing{from: c.kind(v.Catalog).Name, card: c})
 }
 
 // take gives you what the treasure in a place was worth.

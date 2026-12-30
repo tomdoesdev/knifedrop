@@ -1,0 +1,8 @@
+{"note":"If the last of your threat comes from a stop, the Keeper finds you there."}
+{"run":{"seed":1,"threat":98,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp","debug_market"]},{}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"take":"debug_sleep","expect":{"run":{"threat":99,"delve":{"keeper":false}}}}
+{"walk":true,"expect":{"run":{"threat":100,"delve":{"phase":"walk","keeper":true,"offers":[]}}}}
+{"take":"debug_star","on":"debug_hit","fails":"nobody's offering"}

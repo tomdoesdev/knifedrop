@@ -29,6 +29,7 @@ type oilNow struct {
 	locked     int
 	over       bool
 	locks      int      // how much more would lock, if it's over
+	costly     bool     // it would lose you your next turn
 	next       *sim.Bar // if it's known
 }
 
@@ -36,11 +37,23 @@ func (a *combatScene) oilNow() oilNow {
 	v := a.view
 	o := oilNow{left: v.Left(), locked: v.Locked, over: a.wouldOverexert(), next: a.nextTurn()}
 	o.then = pick(o.over, 0, max(0, o.left-a.costNow()))
-	// Defeating someone means nothing locks, so whatever was locked before keeps coming back.
-	if o.over && (o.next == nil || o.next.Locked > v.NextLocked) {
-		o.locks = v.Locks
+	if o.over {
+		o.locks, o.costly = a.overexertionCosts(o.next)
 	}
 	return o
+}
+
+// overexertionCosts is how much would lock, and whether you'd lose your next turn. Neither happens if you defeat
+// someone. If it's known what the card does, but there's no next turn, that's because the fight would be over.
+func (a *combatScene) overexertionCosts(next *sim.Bar) (locks int, costly bool) {
+	v := a.view
+	switch {
+	case next != nil:
+		return next.Locked - v.Locked, next.Winded
+	case a.aftermath().Turn != nil:
+		return 0, false
+	}
+	return v.Locks, v.CostsATurn
 }
 
 // nextTurn is your exertion next turn, after whatever you're holding. Before you aim it, it's only known if it's
@@ -258,6 +271,9 @@ func (a *combatScene) overexerting(p pen, o oilNow, x, y, room float64) {
 	if o.locks > 0 {
 		parts = append(parts, part{sim.SignLocking, fmt.Sprint(o.locks)})
 	}
+	if o.costly {
+		parts = append(parts, part{sim.SignReeling, "Next turn too"})
+	}
 	const size, icon, gap = 18.0, 23.0, 13.0
 	wide := -gap
 	for _, each := range parts {
@@ -280,6 +296,9 @@ var underHealth = [2]float64{floor + 44, tipEnd}
 func (a *combatScene) panelEdges() [2]float64 { return [2]float64{panelX, a.panelEnd()} }
 
 func haveLeft(next sim.Bar) string {
+	if next.Winded {
+		return "You lose your next turn"
+	}
 	if next.Locked > 0 {
 		return fmt.Sprintf("Next turn you'd have %d left, with %d locked", next.Left(), next.Locked)
 	}
@@ -294,6 +313,7 @@ func (a *combatScene) aboutExertion() *tip {
 		tipRow{signs: sim.Signs{{Means: sim.SignBreathing}}, text: haveLeft(v.Next()) + ", if you ended your turn now"})
 	t.line(v.Dodges.Cost > 0, fmt.Sprintf("Dodging would use %d, if you ended your turn now", v.Dodges.Cost), sim.Sign{Means: sim.SignDodged})
 	t.line(v.Footing.Describe() != "", v.Footing.Describe(), sim.Sign{Means: sim.SignDodged})
-	t.line(v.Locks > 0, "Exertion that locks if you overexert and don't defeat an enemy", sim.Sign{Means: sim.SignOverexerts}, sim.Sign{Means: sim.SignThen}, sim.Sign{Means: sim.SignLocking, N: v.Locks})
+	t.line(v.Locks > 0, "Exertion that locks until the fight ends, if you overexert and don't defeat an enemy", sim.Sign{Means: sim.SignOverexerts}, sim.Sign{Means: sim.SignThen}, sim.Sign{Means: sim.SignLocking, N: v.Locks})
+	t.line(v.CostsATurn, "No more of your exertion can lock. If you overexert and don't defeat an enemy, you lose your next turn", sim.Sign{Means: sim.SignOverexerts}, sim.Sign{Means: sim.SignThen}, sim.Sign{Means: sim.SignReeling})
 	return t
 }

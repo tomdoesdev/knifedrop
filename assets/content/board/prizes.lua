@@ -14,7 +14,7 @@ delve_card {
 }
 
 delve_card {
-  id = "chest", opens = "monster", name = "Chest", kind = "prize",
+  id = "chest", name = "Chest", kind = "prize",
   text = "find 1 item. With 5 or more danger, find 2 items. With 9 or more danger, find 3 items",
   signs = { "danger > items", "5 danger > +1 items" },
   on_claim = function(row, danger)

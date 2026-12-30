@@ -1,6 +1,0 @@
-{"note": "While you're holding a Worn Out, you only recover what your adventurer always does. Leaving cards unplayed gets you nothing. You keep it until you clear it."}
-{"setup": {"seed": 1, "adventurer": "debug_pip", "exertion": 9, "hand": ["debug_block", "debug_block", "debug_block", "debug_block", "worn_out"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
-{"play": "worn_out", "fails": "can't be played"}
-{"end": true, "expect": {"exertion": 7, "hand": ["worn_out", "debug_block", "debug_block", "debug_block", "debug_block"]}}
-{"clear": "worn_out", "discard": ["debug_block", "debug_block"]}
-{"end": true, "expect": {"exertion": 3, "hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"]}}

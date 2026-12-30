@@ -1,0 +1,17 @@
+{"note":"A stop is a card on the board. You can't take it into your hand, but you can still force your way to one. You stay as long as you like, and it adds a little threat."}
+{"run":{"seed":1,"threat":5,"memories":20,"deck":["debug_hit","debug_hit"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","row":["debug_corner","debug_passage","debug_market","quiet_corner"],"hand":["debug_pack","chest"],"shape":{"columns":2,"rows":2},"links":[[1,2],[2]]}}}
+{"select":1}
+{"swap":"chest","in":3,"fails":"can't take that card"}
+{"undo":true}
+{"select":2}
+{"select":3,"fails":"no path"}
+{"force":"debug_pack","in":3,"expect":{"run":{"delve":{"hand":["chest"],"ahead":{"danger":[1],"threat":2}}}}}
+{"commit":true,"expect":{"run":{"threat":6}}}
+{"walk":true}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
+{"walk":true,"expect":{"said":["Next: Debug Market","Threat: +1"],"run":{"threat":7,"delve":{"at":"debug_market","phase":"walk"}}}}
+{"take":"debug_equipment_slot"}
+{"reload":true,"expect":{"run":{"delve":{"at":"debug_market"}}}}
+{"walk":true,"expect":{"run":{"delve":{"level":2,"phase":"place","offers":[]}}}}
+{"take":"debug_star","on":"debug_hit","fails":"nobody's offering"}

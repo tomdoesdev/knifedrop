@@ -44,6 +44,8 @@ type content struct {
 	pairs         []Pair
 	delves        []DelvePlan
 	rules         map[string][]rowDeed // what every fight starts with, by when. delve_rules.go has them
+
+	overexertion overexertion
 }
 
 // Version identifies the shipped Lua program used for saves and recordings.
@@ -67,8 +69,8 @@ func (c content) checkRules() error {
 	if _, ok := c.cards[Strain]; !ok {
 		return fmt.Errorf("the rules need a card or an item called %q", Strain)
 	}
-	if _, ok := c.auras[Exhausted]; !ok {
-		return fmt.Errorf("the rules need an aura called %q", Exhausted)
+	if c.overexertion.leaves == 0 {
+		return errors.New("the rules need an overexertion, which says how much exertion locks")
 	}
 	hasRule := func(field string) bool { return c.rules[field] != nil }
 	if field, ok := lacking(slices.Concat(rulesForYou, rulesForThem), hasRule); ok {
@@ -329,10 +331,14 @@ func (in *interpreter) kinds() map[string]func(*definition) {
 		"adventurer":  func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) },
 		"enemy":       func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) },
 		"delve_card":  func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) },
-		"delve_stop":  func(d *definition) { in.stops[StopID(d.id)] = in.readStop(d) },
-		"delve_pair":  func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) },
-		"delve_rule":  in.readRule,
-		"delve":       func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) },
+		"delve_stop": func(d *definition) {
+			k := in.readStop(d)
+			in.stops[k.ID], in.delveCards[DelveCardID(k.ID)] = k, k.card(d.debug)
+		},
+		"delve_pair":   func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) },
+		"delve_rule":   in.readRule,
+		"overexertion": in.readOverexertion,
+		"delve":        func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) },
 	}
 }
 
@@ -413,9 +419,13 @@ func (in *interpreter) readOne(d *definition, taken map[string]bool, read func(*
 	d.reject(!d.debug && strings.HasPrefix(d.id, "debug_"), "debug definitions belong in the scenario overlay")
 	d.need("id", "name")
 	// Equipment also appears in hands, so cards and items share one namespace.
+	// A stop is a card on the board too.
 	key := d.what
-	if d.kind == "item" {
+	switch d.kind {
+	case "item":
 		key = called("card", d.id)
+	case "delve_stop":
+		key = called("delve_card", d.id)
 	}
 	d.reject(taken[key], "there are two of these")
 	taken[key], in.where[d.what] = true, d.where

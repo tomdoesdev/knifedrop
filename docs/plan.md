@@ -10,7 +10,7 @@ Ask someone to play a full run. Watch what they choose and ask why. A [recorded 
 |---|---|
 | First route they change after scouting | What made the risk worth taking? |
 | First camp | What would have made you choose something else? |
-| First elite, and first fragment | Did you change your path to reach it? When did the card you changed start to feel exciting? |
+| First elite, and first fragment | What did you do to get ready for it? When did the card you changed start to feel exciting? |
 | Each card they turn down | What were the memories for? |
 | First serious setback | Could you recover? Did you understand what it cost? |
 | Keeper’s arrival | When did you expect the Keeper? What did you still want to do? |
@@ -19,17 +19,22 @@ If the run drags, separate time spent deciding from time spent waiting. Try the 
 
 ## 2. Compare two mixes of classes
 
-Give 2 players the same map and the same starting deck. Ask one to go after the Stormcaller, and the other the Red Butcher.
+Give 2 players the same seed and the same starting deck. Use the [test menu](tech.md#test-anything-without-playing-up-to-it) to give one a Shaman fragment, and the other a Berserker one.
 
 Check whether they choose different paths, cards and equipment. Watch how often each player changes their plan after seeing 3 fragments. Ask which card in their deck they were most pleased to draw.
 
 ## Decisions to revisit [Open]
 
 - **[Fight toughness](board.md#how-tough-a-fight-is-example).** Do small fights matter now, without dragging on? Does the Keeper feel hard but fair? The auto-player wins fewer runs than before.
-- **Elites.** How many should there be? It’s [1 number for each level](dungeon.md#what-every-map-promises), so try a few. With too many, they feel normal.
+- **Elites.** Do players go out of their way for one, or around it? If everyone does the same, the reward or the danger is wrong. To change how many there are, list `elite` more or fewer times in each [deck](../assets/content/dungeons.lua).
 - **Deck size.** Do players turn cards down? If they take one every time, they rarely see the card they changed.
 - **Memories.** Do they run out before players have bought everything they want? The auto-player finishes with about 40.
-- **Recovery.** Can players explain the difference between Strain, Exhaustion and Worn Out? Which one changed their last decision?
+- **Redrawing.** Do players look at the enemies before they choose which cards to redraw? Does being asked every fight slow them down?
+- **Overexertion.** Does it now feel like a choice about this fight? Do players save it for the last blow, or use it early and live with a smaller bar?
 - **Defense.** Can a Pugilist avoid all damage from two Rats just by ending turns? Does a group still pose a threat?
-- **Route choice.** Do players plan several stops ahead? If they only look one stop ahead, what does the full map add?
+- **Hidden fights.** Does not knowing who’s there make a route exciting, or does it feel like a coin toss? Do players still think before they pick a Fight?
+- **The first fights.** Are the first 3 easy enough to learn from, without being dull?
+- **Planning ahead.** Do players use the strip of grids to get ready for a camp? A merchant could be on any grid. Do they miss being able to plan for one?
+- **Paths.** Do players look ahead before their first pick? Are there enough ways to go, or does one path always look best?
+- **Length.** Does a level of 4 or 5 grids drag, now that you don’t walk through each room?
 - **Dungeon variety.** Can players tell whose dungeon they’re in before they meet the Keeper?

@@ -43,7 +43,7 @@ func TestEverythingCanBeTyped(t *testing.T) {
 
 func checkTypedKinds(t *testing.T, tried map[sim.CommandKind]int) {
 	for kind := range sim.CommandKinds {
-		if tried[kind] == 0 {
+		if tried[kind] == 0 && !kind.Retired() {
 			t.Errorf("command %d never came up, so typing it wasn't tested", kind)
 		}
 	}
@@ -107,7 +107,7 @@ func weaken(r *sim.Run) {
 // not, it's anything, but more often something that gets you further.
 func somethingNew(legal []sim.Command, luck *rand.Rand, tried map[sim.CommandKind]int) sim.Command {
 	c := legal[luck.IntN(len(legal))]
-	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.TakePath }); i >= 0 && luck.IntN(3) == 0 {
+	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn }); i >= 0 && luck.IntN(3) == 0 {
 		c = legal[i]
 	}
 	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return tried[c.Kind] == 0 }); i >= 0 {
@@ -169,13 +169,13 @@ func TestReading(t *testing.T) {
 		"cheat win":                              `{"cheat":{"do":"win"}}`,
 
 		"select 2": `{"select":2}`, "force rats#12 3": `{"force":"rats#12","in":3}`, "swap quiet_corner 3": `{"swap":"quiet_corner","in":3}`, "undo": `{"undo":true}`, "commit": `{"commit":true}`,
-		"equip debug_shield": `{"equip":"debug_shield"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
+		"equip debug_shield": `{"equip":"debug_shield"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "cheat grid 3": `{"cheat":{"do":"grid","to":3}}`,
 		"imbue debug burning into debug_hit#3": `{"imbue":"debug_burning","into":"debug_hit#3"}`, "move debug_stand#12 r3": `{"move":"debug_stand#12","at":"r3"}`,
-		"play debug_strike choose absorb": `{"play":"debug_strike","choose":"absorb"}`, "open": `{"open":true}`,
+		"play debug_strike choose absorb": `{"play":"debug_strike","choose":"absorb"}`, "take debug open": `{"take":"debug_open"}`,
 	} {
 		checkReading(t, typed, want)
 	}
-	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play debug_hit z9", `{"walk":`, "play debug_hit r1 r2 on", "move debug_stand", "imbue ember", "put rats", "put rats there", "go", "go down", "go 0"} {
+	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play debug_hit z9", `{"walk":`, "play debug_hit r1 r2 on", "move debug_stand", "imbue ember", "put rats", "put rats there"} {
 		if l, err := read(wrong); err == nil {
 			t.Errorf("%q was read as %+v", wrong, l)
 		}
@@ -236,7 +236,7 @@ func rowShown(v player.View) (want []string) {
 	for _, c := range v.Row.Hand {
 		want = append(want, describe(c))
 	}
-	if v.Row.Phase == sim.Routing || v.Row.Phase == sim.Choosing {
+	if v.Row.Phase == sim.Choosing {
 		return want
 	}
 	return append(want, stairShown(v)...)
@@ -316,9 +316,9 @@ func shows(t *testing.T, got string, wants ...string) {
 }
 
 // typing is what the terminal says, once you've done each of these.
-func typing(t *testing.T, you headless.Bringing, stop string, lines ...headless.Line) string {
+func typing(t *testing.T, you headless.Bringing, stop sim.DelveCardID, lines ...headless.Line) string {
 	t.Helper()
-	r, _, err := headless.StartRun(testCatalog(t), headless.RunSetup{Seed: 1, Bringing: you, Delve: headless.DelveSetup{ID: "debug_dungeon", Path: []string{stop}, Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_passage"}}})
+	r, _, err := headless.StartRun(testCatalog(t), headless.RunSetup{Seed: 1, Bringing: you, Delve: headless.DelveSetup{ID: "debug_dungeon", Grids: []sim.Grid{{Ends: []sim.DelveCardID{stop}}}, Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_passage"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -339,12 +339,12 @@ func typing(t *testing.T, you headless.Bringing, stop string, lines ...headless.
 func TestTheScreenSaysWhatSparesAreFor(t *testing.T) {
 	you := headless.Bringing{Deck: []sim.CardID{"debug_hit", "debug_shield", "debug_hook", "debug_hook", "debug_hook"}}
 	for _, tc := range []struct {
-		stop string
+		stop sim.DelveCardID
 		says []string
 		do   []headless.Line
 	}{
 		{"debug_market", []string{"merge debug_hook", "Spare copies: 2. The next star needs 2, but doesn't change", "take debug_shield", "or give 2 spares: debug_hook (you have 2)"}, nil},
-		{"debug_vault", []string{"pick debug_shield", "Spare copies: 0. The next star needs 2", "You don't have this yet"}, []headless.Line{{Open: true}}},
+		{"debug_vault", []string{"pick debug_shield", "Spare copies: 0. The next star needs 2", "You don't have this yet"}, []headless.Line{{Take: "debug_open"}}},
 	} {
 		got := typing(t, you, tc.stop, tc.do...)
 		for _, want := range tc.says {

@@ -16,13 +16,25 @@ After you choose **Go on**, a hooded stranger unlocks the gate and you run throu
 
 Change how long each part takes in [escape.lua](../../assets/look/moves/escape.lua). Everyone you can play as needs the poses there to run.
 
-## Where can I go?
+## What’s on this level?
 
-![Stops joined by paths. Pointing at the Stormcaller shows that it gives an imbue slot and a Shaman fragment.](built/map.png)
+![A strip along the top shows 4 grids. The first is lit, and the last ends with a camp and the stairs. Below it is a grid with some empty squares. Lines join the cards, and Pip stands under 3 fights. One card further up is an elite, with a gold skull.](built/grid.png)
 
-Read the map from left to right. Stops with a gold edge are where you can go next. An elite shows its picture and its [class](../classes.md), so you can plan a way to it. Point at any stop to see what it does.
+The strip along the top is every grid on the level. The one you’re on has a gold edge. Point at any of them to see what’s after its last row. If there’s nothing in one, it ends when you reach the top.
 
-The numbers at the top right are the fragments in your bag, your imbue slots, your memories and your cards.
+The lines are your ways up. The bright ones are those you can take next. A square with nothing in it has no way through.
+
+A Fight and an elite don’t say who’s there. You find out when you arrive. An elite has a gold skull, so you can plan a way to it or around it.
+
+The numbers at the top right are the fragments in your bag, your imbue slots, your memories and your cards. Your health is next to you, at the bottom.
+
+## Where am I?
+
+![A line runs from left to right, with a symbol for each place on the route. A pale dot is under the third, which is a skull. Below, Pip is next to a picture of the next fight, with buttons for equipment, cards and Fight.](built/ready.png)
+
+The line is your route across the grid, and the dot is you. A smaller one stays at the top of the screen in fights, at stops and as you choose rewards. Red is a fight, and gold is an elite. Point at any symbol to see what it is.
+
+You don’t see the places you pass. You only stop here to get ready for the next fight.
 
 ## Which fragment should I take?
 
@@ -42,13 +54,17 @@ To try the choices below, run `mise run game -- -replay scenarios/stair-start.js
 
 ## Which path can I take?
 
-![The Chest opens Skeletons and Rats. A lock covers the Unknown memory between them.](built/board.png)
+![The Chest leads to Skeletons and Rats. A lock covers the Unknown memory next to them.](built/board.png)
 
-Read the stair from the bottom up. The lit cards are your next choices. Point at one to light up the cards it leads to. Everything else falls into shadow. To try the locked memory, select Skeletons in **Your hand** on the left, then the memory. You’ll have to fight the Skeletons first. Choose **Undo** to return to the fork.
+Read the stair from the bottom up. The gold line is the way you’ve picked, and the lit cards are your next choices. Point at one to light up the cards it leads to. Everything else falls into shadow. To try the locked memory, select Skeletons in **Your hand** on the left, then the memory. You’ll have to fight the Skeletons first. Choose **Undo** to return to the fork.
 
 **Why does the route cost 3 threat?** The journey costs 1. Keeping Skeletons in hand costs another 2. Point at a choice to see how it changes the forecast on the right. The rewards assume you win every fight.
 
 Use the left and right arrows to compare choices. **Tab** cycles through your hand and back to an empty selection. **Enter** picks a card. **Z** or **Backspace** undoes a pick. Once you’ve picked every row, **Enter** starts the journey.
+
+## Is this first hand any good?
+
+Each fight starts by asking which cards you’d like to redraw. The enemies and their next moves stay in view, because they decide which cards you need. A card you mark sinks and gets a cross. **Keep this hand** becomes **Redraw 2** when you’ve marked 2. You can’t end your turn or play anything until you choose, so you can’t lose the redraw by accident.
 
 ## How much damage will I take?
 

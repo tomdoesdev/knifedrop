@@ -1,6 +1,0 @@
-{"note":"The dungeon announces the empty deck, refills it, and deals the next Stair with the remaining Chest in hand."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","path":["debug_camp"],"deck":["chest"],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
-{"select":1}
-{"commit":true}
-{"walk":true}
-{"go":2,"expect":{"said":["The dungeon's deck is empty"],"run":{"delve":{"phase":"place","round":2,"deck":9,"hand":["chest","rats"]}}}}

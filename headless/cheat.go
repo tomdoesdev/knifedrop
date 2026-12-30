@@ -7,7 +7,7 @@ type Cheat struct {
 	Do sim.CheatKind `json:"do"`
 	ID string        `json:"id,omitempty"` // of what it gives you
 	On CardRef       `json:"on,omitempty"` // which of your cards it's for
-	To int           `json:"to,omitempty"` // how many you'll have, or a stop on the map
+	To int           `json:"to,omitempty"` // how many you'll have, or a grid on this level
 }
 
 func (l Line) cheat(r *sim.Run) (sim.Command, error) {

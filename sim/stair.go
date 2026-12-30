@@ -14,7 +14,7 @@ type Stair struct {
 	Shape   Board
 	Links   [][]int // zero-based next columns, flat bottom-up slots, no top row entries
 	Picks   []SlotPick
-	Guard   *DelveCard
+	Ends    []*DelveCard // what's after the last row, whichever way you go
 	Steps   []StairStep
 	Echoes  []*DelveCard // standing cards waiting for the next encounter
 }
@@ -39,7 +39,7 @@ func (s *Stair) clone() *Stair {
 	for i, l := range c.Links {
 		c.Links[i] = slices.Clone(l)
 	}
-	c.Guard = s.Guard.clone()
+	c.Ends = cloneCards(s.Ends)
 	c.Steps = slices.Clone(s.Steps)
 	for i, step := range c.Steps {
 		c.Steps[i].Extra = cloneCards(step.Extra)
@@ -114,11 +114,14 @@ func (r *Run) checkStair(c SlotPick) error {
 
 func (d *Delve) checkSlot(c SlotPick) error {
 	i, s := c.Place-1, d.Stair
-	if !s.Shape.has(i) || s.Shape.floorOf(i) != len(s.Picks) {
+	if !s.Shape.has(i) || s.Shape.floorOf(i) != len(s.Picks) || d.Row[i] == nil {
 		return ErrNoPlace
 	}
 	if s.open(i) == (c.Kind == ForceSlot) {
 		return ErrNoPath
+	}
+	if c.Kind == ReplaceSlot && d.Row[i].kind(d.Catalog).anchored() {
+		return ErrAnchored
 	}
 	return d.checkSpend(c)
 }
@@ -187,20 +190,13 @@ func (d *Delve) checkStairPhase(fighting bool) error {
 		return d.checkDraft()
 	case d.Phase == Walking || d.Resume == Walking:
 		return d.checkTimeline(fighting)
-	case d.Phase == Routing || d.Resume == Routing:
-		if len(d.Row) == 0 && d.At == -1 {
-			return nil
-		}
 	}
 	return errStairSave
 }
 
 func (d *Delve) checkStairCards() error {
 	s := d.Stair
-	all := slices.Concat(d.Row, d.Hand, d.Deck, s.Echoes)
-	if s.Guard != nil {
-		all = append(all, s.Guard)
-	}
+	all := slices.Concat(dealt(d.Row), d.Hand, d.Deck, s.Echoes, s.Ends)
 	for _, step := range s.Steps {
 		all = append(all, step.Extra...)
 	}
@@ -219,7 +215,7 @@ func (d *Delve) checkStairCards() error {
 
 func (d *Delve) checkDraft() error {
 	s := d.Stair
-	if d.At != -1 || len(s.Steps) > 0 || !d.Catalog.ValidStairCards(d.Hand) {
+	if d.At != -1 || len(s.Steps) > 0 || !d.Catalog.ValidStairHand(d.Hand) {
 		return errStairSave
 	}
 	if err := s.Shape.CheckDeal(d.Catalog, d.Row, s.Links); err != nil {
@@ -238,7 +234,7 @@ func (d *Delve) checkDraft() error {
 
 func (d *Delve) checkTimeline(fighting bool) error {
 	steps := d.Stair.Steps
-	if len(steps) != len(d.Row) || len(steps) == 0 || d.At >= len(steps) || len(d.Stair.Picks) > 0 {
+	if len(steps) != len(d.Row) || len(steps) == 0 || d.At >= len(steps) || len(d.Stair.Picks) > 0 || slices.Contains(d.Row, nil) {
 		return errStairSave
 	}
 	for i := range steps {
@@ -254,7 +250,7 @@ func (d *Delve) checkTimeline(fighting bool) error {
 func (d *Delve) validStep(i int) bool {
 	s := d.Stair
 	step := s.Steps[i]
-	if step.Row < 0 || step.Row > s.Shape.Floors || len(step.Extra) > StairHand {
+	if step.Row < 0 || step.Row >= s.Shape.Floors+len(d.Grid().Ends) || len(step.Extra) > StairHand {
 		return false
 	}
 	if step.Span == 0 {

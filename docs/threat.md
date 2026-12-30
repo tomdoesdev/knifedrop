@@ -5,7 +5,7 @@ You’ve [broken out of your cell](../DESIGN.md#pitch), and the Keeper is huntin
 ## What raises threat?
 
 - **Starting a route** costs threat. Each monster you keep in hand adds more. Other cards in hand cost nothing.
-- **Opening a vault** brings the Keeper a lot closer. Each [quiet stop](dungeon.md#what-each-stop-offers), such as a camp or a merchant, adds a little.
+- **Opening a vault** brings the Keeper a lot closer. Each camp, merchant and event [adds a little](dungeon.md#what-each-card-offers).
 - **In a fight [Decided]**, some cards raise threat when you play them. Taking damage and spending turns cost no threat by themselves.
 
 [Example] Start a route holding a level 1 Ogre and a Quiet Corner. You pay 1 for the journey and 2 for the Ogre. The Quiet Corner adds nothing. The Ogre grows after the journey. On the next stair, you could spend it to force a path instead of paying to keep it again.
@@ -14,7 +14,7 @@ You’ve [broken out of your cell](../DESIGN.md#pitch), and the Keeper is huntin
 
 ## What changes as threat rises?
 
-New enemies can appear, including Ogres. Later deals can bring stronger groups. You can rely on the teams you’ve already seen on the stair. [The deal](../sim/stair_deal.go) fixes them before you choose.
+New enemies can appear, including Ogres. Later deals can bring stronger groups. If a card shows you a team, that’s who you’ll meet. [The deal](../sim/stair_deal.go) fixes it before you choose. A hidden fight stays hidden until you arrive.
 
 **When threat fills, the Keeper cuts the journey short.** Finish any fight in progress and choose any rewards you’ve earned. You lose the rest of the route, including prizes you haven’t reached. A full threat bar can bring the Keeper as soon as you commit.
 

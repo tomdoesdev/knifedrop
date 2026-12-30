@@ -10,7 +10,7 @@ card {
   id = "steady_breath", name = "Steady Breath", cost = 0,
   description = "Recover {recover}. Gain Alacrity {alacrity} for 2 turns.",
   on_use = { recover(1), gain("alacrity", 1, 2) },
-  suits = function(you) return 2 + you.strains end,
+  suits = 2,
 }
 
 card {
