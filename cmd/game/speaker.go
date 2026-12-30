@@ -140,6 +140,7 @@ type speaker struct {
 	out     *audio.Context
 	fx      *effectMixer
 	stream  *audio.Player // one continuous stream for all effects
+	buffer  time.Duration
 	playing map[string]*playing
 	hush    float64 // how much the music's making way for something, from 0 to 1
 	settles float64 // how many seconds dread takes to rise all the way
@@ -162,9 +163,32 @@ func newSpeaker(files fs.FS, settles float64) (*speaker, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Keep the read-ahead short so a hover needn't wait for a music-sized buffer.
-	s.stream.SetBufferSize(10 * time.Millisecond)
+	s.bufferEffects()
 	return s, nil
+}
+
+// Oto fills short device pulls with silence. After a stall macOS can ask
+// for all four 1,536-frame blocks before the music and effects worker runs.
+// Queue one block of idle silence so the next hover has less to wait behind.
+func (m *effectMixer) bufferSize() time.Duration {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if len(m.active) == 0 {
+		return 35 * time.Millisecond
+	}
+	return 140 * time.Millisecond
+}
+
+// Only change the refill target at the edges of activity. Oto lets queued
+// tails drain when the target shrinks, so ending a sound can't truncate it.
+func (s *speaker) bufferEffects() {
+	if s.stream == nil {
+		return
+	}
+	if size := s.fx.bufferSize(); size != s.buffer {
+		s.stream.SetBufferSize(size)
+		s.buffer = size
+	}
 }
 
 // hushes is what's worth turning the music down for.

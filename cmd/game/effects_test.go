@@ -3,9 +3,11 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"io"
 	"math"
 	"slices"
 	"testing"
+	"time"
 
 	"knifedrop/internal/check"
 )
@@ -38,7 +40,7 @@ func soundsAtOnce(names ...string) soundBatch {
 func (m *effectMixer) pull(t *testing.T, frames int) []byte {
 	t.Helper()
 	buf := make([]byte, frames*8)
-	n, err := m.Read(buf)
+	n, err := io.ReadFull(m, buf)
 	check.NoError(t, err)
 	check.FatalIf(t, n != len(buf), "only filled %d of %d bytes", n, len(buf))
 	return buf
@@ -46,6 +48,58 @@ func (m *effectMixer) pull(t *testing.T, frames int) []byte {
 
 func sampleAt(buf []byte, i int) float64 {
 	return float64(math.Float32frombits(binary.LittleEndian.Uint32(buf[i*8:])))
+}
+
+// Oto fills each player to its target between device pulls. A pull consumes
+// only what's queued and pads a shortfall with silence. Reading the mixer
+// directly with a device-sized slice misses that failure completely.
+func TestEffectPlayerKeepsUpWithDevice(t *testing.T) {
+	t.Chdir("../..")
+	lib := newLibrary(t)
+	for _, tc := range []struct {
+		platform string
+		frames   int
+		cue      string
+	}{
+		{"darwin", 1536, "lantern"},
+		{"darwin", 4 * 1536, "press"}, // a full queue after a stall
+		{"windows", 2205, "lantern"},
+		{"linux", 4410, "press"},
+	} {
+		t.Run(tc.platform+"/"+tc.cue, func(t *testing.T) {
+			m := newEffectMixer(lib)
+			idle := m.bufferSize()
+			check.FatalIf(t, idle > 40*time.Millisecond, "first hover would wait behind %v of silence", idle)
+			m.play(soundsAtOnce(tc.cue), 1)
+			got := deviceOutput(t, m, tc.frames)
+			want := newEffectMixer(lib)
+			want.play(soundsAtOnce(tc.cue), 1)
+			check.ErrorIf(t, !bytes.Equal(got, want.pull(t, len(got)/8)), "device output differs from uninterrupted playback")
+			check.ErrorIf(t, m.bufferSize() != idle, "continued to buffer silence after the last effect")
+		})
+	}
+}
+
+// The refill worker requests the whole target even when a previous pull
+// left some audio queued. Limit excess read-ahead so new hovers stay timely.
+func deviceOutput(t *testing.T, m *effectMixer, frames int) []byte {
+	t.Helper()
+	target := int(m.bufferSize() * soundRate / time.Second)
+	buf := make([]byte, target*8)
+	var queued, out []byte
+	for len(out) < soundRate*8/3 {
+		for len(queued) < len(buf) {
+			n, err := m.Read(buf)
+			check.NoError(t, err)
+			check.FatalIf(t, n == 0 || n%8 != 0, "invalid stereo read of %d bytes", n)
+			queued = append(queued, buf[:n]...)
+		}
+		check.FatalIf(t, len(queued) < frames*8, "player supplied %d of %d frames", len(queued)/8, frames)
+		check.FatalIf(t, len(queued)/8 > target+soundRate/100, "more than 10 ms of excess read-ahead")
+		out = append(out, queued[:frames*8]...)
+		queued = queued[frames*8:]
+	}
+	return out
 }
 
 func (m *effectMixer) names() []string {

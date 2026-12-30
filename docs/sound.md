@@ -54,7 +54,9 @@ The [effects mixer](../cmd/game/effect_mixer.go) counts audio samples, so the le
 - **Capacity.** Up to 12 effects can play, including fades. Two places are reserved for impacts and important results. When full, the mixer prefers to replace a fading or quiet low-priority sound, easing out the old sample. It drops other excess requests. Only sounds that start advance the take rotation or turn down the music.
 - **Skipping.** Skipping combat keeps the highest-priority result from the skipped events. Skipping or leaving a scene fades its effects over 40 ms. Sounds that announce a transition, such as victory or meeting a Keeper, can carry across rooms.
 
-The [device-free tests](../cmd/game/effects_test.go) advance the mixer by an exact number of frames. Check `effectMixer.stats` for starts and counts of fades and drops by reason when tuning a busy sequence.
+The [effects player](../cmd/game/speaker.go) targets 35 ms of silence between cues so the first hover responds quickly. During playback it buffers up to four 1,536-frame macOS requests (140 ms) in case they arrive together after a stall. Short refills keep the excess below 6 ms. Playback and volume changes reach the speakers after already queued audio.
+
+The [device-free tests](../cmd/game/effects_test.go) check both the mixer and the player's refill pattern. When upgrading the audio engine, check that a whole device request fits in the player buffer. A short pull inserts silence even when the source WAV and the mix are clean. Check `effectMixer.stats` for starts and counts of fades and drops by reason when tuning a busy sequence.
 
 ## Change a sound
 

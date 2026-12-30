@@ -46,6 +46,7 @@ func (a *app) listen() {
 	if a.speaker.fx.play(batch, volume(a.prefs.Sound)) {
 		a.speaker.hush = 1
 	}
+	a.speaker.bufferEffects()
 	a.tune = a.tuneNow()
 	if err := a.speaker.score(a.tune, a.mix(), volume(a.prefs.Music)*musicLoud); err != nil {
 		log.Printf("The music's stopped: %v", err)

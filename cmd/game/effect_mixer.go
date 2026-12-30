@@ -131,12 +131,14 @@ func (m *effectMixer) gain() float64 {
 	return m.level
 }
 
-// Read supplies stereo float32 frames, including silence when no cue is
-// playing. Keeping the reader alive lets the next cue start on the next pull.
+// Read supplies stereo float32 frames, including silence between cues.
+// Oto asks for the entire buffer on each refill, even if it only needs a
+// few frames. Short reads bound the extra delay for a new cue to under 6 ms.
 func (m *effectMixer) Read(buf []byte) (int, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	n := len(buf) / 8 * 8
+	const refillFrames = 256
+	n := min(len(buf)/8, refillFrames) * 8
 	m.frame += int64(n / 8)
 	if len(m.active) == 0 {
 		clear(buf[:n])
