@@ -167,6 +167,13 @@ var ErrInvalid = errors.New("stale or illegal command")
 // Play validates against the same exact choices the client was given. A
 // rejected move, including a late script failure, cannot advance live luck.
 func (r *Run) Play(c Command) ([]Step, error) {
+	return r.PlayRecorded(c, nil)
+}
+
+// PlayRecorded validates and prepares an entire decision off to the side.
+// The recorder can refuse publication without exposing cues or advancing
+// live luck. A client with no durable progress (a trial) can omit it.
+func (r *Run) PlayRecorded(c Command, record func([]byte) error) ([]Step, error) {
 	if !slices.Contains(r.Choices(), c) {
 		return nil, ErrInvalid
 	}
@@ -178,9 +185,26 @@ func (r *Run) Play(c Command) ([]Step, error) {
 	if err := t.seal(); err != nil {
 		return nil, err
 	}
+	if err := r.stage(t, record); err != nil {
+		return nil, err
+	}
 	r.live, r.last = t.accepted, t.facts
 	r.history = append(r.history, c)
 	return t.steps, nil
+}
+
+func (r *Run) stage(t *transaction, record func([]byte) error) error {
+	if record == nil {
+		return nil
+	}
+	next := *r
+	next.live = t.accepted
+	next.history = append(slices.Clone(r.history), t.command)
+	data, err := next.Save()
+	if err != nil {
+		return err
+	}
+	return record(data)
 }
 
 func (t *transaction) resolve(c Command) error {

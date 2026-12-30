@@ -19,7 +19,7 @@ func main() {
 	seed := flag.Uint64("seed", rand.Uint64N(1000000), "reproducible first run")
 	script := flag.String("script", "", "file of mouse and keyboard input")
 	width := flag.Int("width", 1280, "window width")
-	dir := flag.String("dir", "runs/core", "separate rebuild save folder")
+	dir := flag.String("dir", "runs/core-v3", "separate rebuild save folder")
 	audio := flag.Bool("audio", false, "also play audio with scripted controls")
 	check := flag.String("verify", "", "replay a rebuild checkpoint and compare the full state without starting a game")
 	flag.Parse()
@@ -81,6 +81,8 @@ func (a *app) configure(path string, audio bool) error {
 // app holds input and presentation time. All legal actions come from the
 // last committed engine decision. Drawing and skipping cannot settle a fight.
 type app struct {
+	failure error
+	origin  int
 	sound
 	controls
 	changed    float64
@@ -155,6 +157,10 @@ func (a *app) Update() error {
 	if a.until > a.now {
 		return nil
 	}
+	if a.failure != nil {
+		a.recoverInput()
+		return nil
+	}
 	a.handle()
 	return a.err
 }
@@ -166,6 +172,9 @@ func (a *app) Draw(screen *ebiten.Image) {
 	a.zones = a.zones[:0]
 	p := pen{kit: a.kit, on: screen, alpha: 1}.sized(float64(screen.Bounds().Dx()) / wide)
 	a.scene(p)
+	if a.failure != nil {
+		a.saveNotice(p)
+	}
 	a.kit.tidy(textureBudget)
 	if a.script.capturing() {
 		a.err = savePicture(a.script.shot, screen)

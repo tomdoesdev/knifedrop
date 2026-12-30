@@ -106,6 +106,9 @@ func (r *Run) validate() error {
 	if err := s.validateDanger(p.Chapters[r.start.Chapter]); err != nil {
 		return err
 	}
+	return r.validateState(p, &s)
+}
+func (r *Run) validateState(p *core.Pack, s *state) error {
 	if err := s.validateDecision(); err != nil {
 		return err
 	}
@@ -114,9 +117,11 @@ func (r *Run) validate() error {
 	}
 
 	if s.Combat != nil {
-		return s.Combat.Validate(r.content.p, s.Decision)
+		if err := s.Combat.Validate(r.content.p, s.Decision); err != nil {
+			return err
+		}
 	}
-	return nil
+	return r.integrity()
 }
 
 func (s *state) validateDanger(ch core.Chapter) error {

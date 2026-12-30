@@ -80,6 +80,8 @@ func (a *app) click(z zone) {
 	switch z.kind {
 	case "audio":
 		a.muted = !a.muted
+	case "origin":
+		a.origin = (a.origin + 1) % len(a.starts())
 	case "new":
 		a.newRun()
 	case "continue":

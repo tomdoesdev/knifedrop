@@ -9,6 +9,19 @@ import (
 )
 
 func (a *app) scene(p pen) {
+	a.screen(p)
+	if a.run != nil && !a.run.Finished() {
+		a.menuButton(p, 1872, 32)
+	}
+	if a.panel != "" {
+		a.overlay(p)
+	}
+	if t := a.now - a.changed; t < 260 {
+		a.veil(p, faint(ink, 1-t/260))
+	}
+}
+
+func (a *app) screen(p pen) {
 	switch a.view.Decision {
 	case "":
 		a.title(p)
@@ -22,15 +35,9 @@ func (a *app) scene(p pen) {
 		a.pickCard(p)
 	case engine.Victory, engine.Defeat:
 		a.ending(p)
-	}
-	if a.run != nil && !a.run.Finished() {
-		a.menuButton(p, 1872, 32)
-	}
-	if a.panel != "" {
-		a.overlay(p)
-	}
-	if t := a.now - a.changed; t < 260 {
-		a.veil(p, faint(ink, 1-t/260))
+		if a.slot.Slot != nil && a.slot.Unlocked != "" {
+			p.fitted(bold, 45, 960, 135, 1320, candle, middle, "Chapter unlocked · "+a.slot.Unlocked)
+		}
 	}
 }
 

@@ -38,9 +38,9 @@ The second review removed duplicated upgrade state. A branch lives once on the o
 
 ### Saving, continuing and replaying
 
-[The journal](../cmd/rebuild/journal.go) atomically replaces `runs/core/current.json` after each accepted decision. The complete checkpoint is saved before animation. Starting over archives the previous slot as `previous-*.json`. The last completed command recording is `last-run.json`. Use `-dir` for a separate slot. Save files contain private state. They are local files with corruption checks, and require a matching rules version and Core fingerprint.
+The [shared session](../session/core/slot.go) records the next complete decision before publishing it and atomically replaces `runs/core-v3/current.json` after each accepted decision. A failed recording cancels the move. A failed checkpoint keeps the recorded decision available for retry or recovery, including a pending pick. Chapter access lives in a separate profile. Both clients share the new folder and leave previous versions alone. Starting over archives the previous slot as `previous-*.json`. The last completed command recording is `last-run.json`. Use `-dir` for a separate slot. Save files contain private state. They are local files with corruption checks, and require a matching rules version and Core fingerprint.
 
-[Restore](../engine/internal/run/record.go) reads a checkpoint directly. [A paid reveal](../engine/internal/fight/continuation.go) stores three distinct options and the work left to do. No suspended interpreter is needed. To independently check a checkpoint, including one waiting on a choice, run `go run ./cmd/rebuild -verify runs/core/current.json`. This replays the embedded recording through ordinary validation and compares the full serialized result without writing anything.
+[Restore](../engine/internal/run/record.go) reads a checkpoint directly. [A paid reveal](../engine/internal/fight/continuation.go) stores three distinct options and the work left to do. No suspended interpreter is needed. To independently check a checkpoint, including one waiting on a choice, run `go run ./cmd/rebuild -verify runs/core-v3/current.json`. This replays the embedded recording through ordinary validation and compares the full serialized result without writing anything.
 
 ### Authoring Core
 

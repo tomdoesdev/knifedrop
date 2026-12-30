@@ -3,6 +3,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -12,27 +13,34 @@ import (
 	"strings"
 
 	"knifedrop/engine"
+	"knifedrop/session/core"
 )
 
 func main() {
 	seed := flag.Uint64("seed", 7, "first deal")
+	dir := flag.String("dir", "runs/core-v3", "Core player profile")
 	flag.Parse()
 	p, err := engine.Load(os.DirFS("assets/core"))
 	if err != nil {
 		log.Fatal(err)
 	}
-	r, err := p.New(p.First(*seed))
+	slot, err := core.Open(*dir, p)
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err = play(r, os.Stdin, os.Stdout); err != nil {
+	if err = title(slot, p, *seed, os.Stdin, os.Stdout); err != nil {
 		log.Fatal(err)
 	}
 }
 
 // Regenerate numbers from the exact current decision after every command.
 func play(r *engine.Run, input io.Reader, out io.Writer) error {
-	lines := bufio.NewScanner(input)
+	return loop(r, bufio.NewScanner(input), out, r.Play)
+}
+
+type decision func(engine.Command) ([]engine.Step, error)
+
+func loop(r *engine.Run, lines *bufio.Scanner, out io.Writer, decide decision) error {
 	for {
 		v := r.View()
 		show(out, v)
@@ -41,12 +49,20 @@ func play(r *engine.Run, input io.Reader, out io.Writer) error {
 		}
 		choices := r.Choices()
 		menu(out, v, choices)
-		if !lines.Scan() || strings.TrimSpace(lines.Text()) == "q" {
+		if stopped(lines) {
 			return lines.Err()
 		}
 		raw := strings.TrimSpace(lines.Text())
-		submit(out, choose(r, choices, raw, out))
+		err := choose(r, choices, raw, out, decide)
+		if errors.Is(err, errPending) {
+			return err
+		}
+		submit(out, err)
 	}
+}
+
+func stopped(lines *bufio.Scanner) bool {
+	return !lines.Scan() || strings.TrimSpace(lines.Text()) == "q"
 }
 
 // Invalid input leaves the current decision available.
@@ -63,7 +79,7 @@ func menu(out io.Writer, v engine.View, choices []engine.Command) {
 	fmt.Fprintln(out, "Choose a number, ?number to preview or q to stop.")
 }
 
-func choose(r *engine.Run, choices []engine.Command, raw string, out io.Writer) error {
+func choose(r *engine.Run, choices []engine.Command, raw string, out io.Writer, decide decision) error {
 	num, preview := strings.CutPrefix(raw, "?")
 	i, err := strconv.Atoi(num)
 	if err != nil || i < 1 || i > len(choices) {
@@ -73,7 +89,7 @@ func choose(r *engine.Run, choices []engine.Command, raw string, out io.Writer) 
 	if preview {
 		return forecast(out, r, c)
 	}
-	steps, err := r.Play(c)
+	steps, err := decide(c)
 	for _, step := range steps {
 		fmt.Fprintf(out, "%s #%d → #%d (%d)\n", step.Kind, step.Source, step.Target, step.Amount)
 	}
@@ -104,15 +120,16 @@ func show(out io.Writer, v engine.View) {
 			fmt.Fprintf(out, "Under %d: %s\n", i+1, room.Name)
 		}
 	}
+	showTable(out, v)
 	if v.Active.ID != 0 {
-		fmt.Fprintln(out, v.Active.Text, v.Active.Benefit)
+		fmt.Fprintln(out, v.Active.Text, v.Active.Prize, v.Active.Benefit, engine.Terms(v))
 	}
 }
 
 func showFight(out io.Writer, b *engine.Combat) {
 	fmt.Fprintf(out, "Turn %d · %d block\n", b.Turn, b.Block)
 	for _, e := range b.Foes {
-		fmt.Fprintf(out, "%s #%d · %d HP · %s (%d) in %d · %d to break\n", e.Name, e.ID, e.HP, e.Intent, e.Damage, e.Due, e.Break)
+		fmt.Fprintf(out, "%s #%d · %d HP · %s (%d) in %d · %d to break\n", e.Name, e.ID, e.HP, engine.Intent(e), e.Damage, e.Due, e.Break)
 	}
 	for _, c := range b.Hand {
 		fmt.Fprintf(out, "%s #%d · %s · attack %d · block %d\n", c.Name, c.ID, c.Cost, c.Damage, c.Block)

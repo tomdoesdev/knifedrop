@@ -123,12 +123,14 @@ func (a *app) try(target engine.ID) {
 
 func (a *app) newRun() {
 	a.clear()
-	a.run, a.err = a.content.New(a.content.First(a.seed))
-	if a.err != nil {
+	if err := a.fresh(); err != nil {
+		a.failure = err
 		return
 	}
 	a.seed++
-	a.err = a.slot.store(a.run, true)
+	a.run = a.slot.Run
+	a.slot.warning = ""
+	a.slot.remember()
 	a.refresh()
 }
 
@@ -150,12 +152,12 @@ func (a *app) refresh() {
 
 // Commit and checkpoint the complete decision first. Playback is disposable.
 func (a *app) commit(c engine.Command) {
-	a.steps, a.err = a.run.Play(c)
-	if a.err != nil {
+	a.steps, a.failure = a.slot.Decide(c)
+	if a.failure != nil && !a.slot.Dirty() {
 		return
 	}
 	a.hear(commands[c.Action])
-	a.err = a.slot.store(a.run, false)
+	a.slot.remember()
 	a.choices = nil
 	a.clear()
 	a.advance()

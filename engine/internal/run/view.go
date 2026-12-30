@@ -151,7 +151,7 @@ func describe(r *Room, p *core.Pack, def core.Room) {
 // Forecast answers "play this, then stop". Use ordinary resolution until a
 // new decision or a hidden draw. Never run a second implementation of hits.
 func (r *Run) Forecast(c Command) (Forecast, error) {
-	if r.live.Decision != Fight || !slices.Contains(r.Choices(), c) {
+	if (r.live.Decision != Fight && r.live.Decision != Pick) || !slices.Contains(r.Choices(), c) {
 		return Forecast{}, ErrInvalid
 	}
 	t := r.begin(true)

@@ -2,110 +2,57 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"log"
 	"os"
-	"path/filepath"
 
 	"knifedrop/engine"
+	"knifedrop/session/core"
 )
 
-// journal owns a private slot. All rules, including what can resume, live
-// in the engine. A finished checkpoint is a summary, never a live Continue.
+// The window holds presentation state only. Both clients share the same
+// locking, recovery, chapter profile and publication path.
 type journal struct {
-	dir     string
+	dir string
+	*core.Slot
 	saved   *engine.Run
 	warning string
 }
 
 func openJournal(dir string, content *engine.Content) (journal, error) {
-	j := journal{dir: dir}
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return j, err
-	}
-	b, err := os.ReadFile(filepath.Join(dir, "current.json"))
-	if errors.Is(err, os.ErrNotExist) {
-		return j, nil
-	}
+	s, err := core.Open(dir, content)
 	if err != nil {
-		return j, err
+		return journal{}, err
 	}
-	r, err := content.Restore(b)
-	if err != nil {
-		j.warning = "Different or damaged save. Starting fresh will keep a backup."
-		return j, nil
-	}
-	j.remember(r)
+	j := journal{dir: dir, Slot: s, warning: s.Warning}
+	j.remember()
 	return j, nil
 }
-
-func (j *journal) remember(r *engine.Run) {
-	j.saved = r
-	if r.Finished() {
+func (j *journal) remember() {
+	j.saved = j.Run
+	if j.saved != nil && j.saved.Finished() {
 		j.saved = nil
 	}
 }
-
-// A recording and the snapshot of its last decision live in one atomic
-// file. Archive the previous slot before the first save of a new run.
-func (j *journal) store(r *engine.Run, fresh bool) error {
-	path := filepath.Join(j.dir, "current.json")
-	if fresh {
-		if err := archive(path); err != nil {
-			return err
-		}
+func (a *app) starts() []engine.Start {
+	if a.slot.Slot == nil {
+		return a.content.Starts(a.seed, nil)
 	}
-	b, err := r.Save()
-	if err != nil {
-		return err
-	}
-	if err := replace(path, b); err != nil {
-		return err
-	}
-	j.warning = ""
-	j.remember(r)
-	return j.writeResult(r)
+	return a.slot.Starts(a.seed)
 }
-
-func (j *journal) writeResult(r *engine.Run) error {
-	if r.Finished() {
-		data, err := json.MarshalIndent(r.Recording(), "", "  ")
+func (a *app) start() engine.Start {
+	options := a.starts()
+	return options[a.origin%len(options)]
+}
+func (a *app) fresh() error {
+	if a.slot.Slot == nil {
+		j, err := openJournal(a.slot.dir, a.content)
 		if err != nil {
 			return err
 		}
-		return replace(filepath.Join(j.dir, "last-run.json"), data)
+		a.slot = j
 	}
-	return nil
-}
-
-func archive(path string) error {
-	b, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	f, err := os.CreateTemp(filepath.Dir(path), "previous-*.json")
-	if err != nil {
-		return err
-	}
-	_, err = f.Write(b)
-	return errors.Join(err, f.Close())
-}
-
-func replace(path string, b []byte) error {
-	f, err := os.CreateTemp(filepath.Dir(path), ".saving-*")
-	if err != nil {
-		return err
-	}
-	defer func() { _ = os.Remove(f.Name()) }() // best effort if the rename fails
-	_, err = f.Write(b)
-	if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), path)
+	return a.slot.Start(a.start())
 }
 
 // verify compares a direct restore with replay from the initial seed. It
