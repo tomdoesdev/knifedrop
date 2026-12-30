@@ -464,6 +464,8 @@ func ending(r *sim.Run) string {
 		return "You lost the fight."
 	case d.Door:
 		return fmt.Sprintf("The Keeper defeated you on level %d.", d.Level)
+	case d.Stacks != nil:
+		return fmt.Sprintf("You died on level %d after %d of %d victories.", d.Level, d.Stacks.Wins, d.Stacks.Goal)
 	}
 	return fmt.Sprintf("You died on level %d in round %d.", d.Level, d.Round)
 }

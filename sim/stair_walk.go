@@ -266,7 +266,11 @@ func (v *delver) queueStanding(id CardID) {
 	}
 	d := v.Delve
 	c := d.newCard(k, 1)
-	d.Stair.Echoes = append(d.Stair.Echoes, c)
+	if d.Stacks != nil {
+		d.Stacks.Echoes = append(d.Stacks.Echoes, c)
+	} else {
+		d.Stair.Echoes = append(d.Stair.Echoes, c)
+	}
 	v.happen(c.kind(v.Catalog).onReach, 1, passing{from: c.Name(v.Catalog), card: c})
 	v.emit(Event{Kind: CardStands, Name: id.kind(v.Catalog).Name})
 }
@@ -292,7 +296,7 @@ func (d *Delve) stairClash(from int) Clash {
 		m.Danger += c.Level
 		m.Hidden = m.Hidden || c.kind(d.Catalog).Hidden
 	}
-	m.stairOpening()
+	m.opening()
 	return m.Clash
 }
 
@@ -324,9 +328,9 @@ func (m *muster) stairSide(c *DelveCard, n int) {
 	side.bringTeam(m.d.Catalog, team[:min(n, len(team))])
 }
 
-func (m *muster) stairOpening() {
+func (m *muster) opening() {
 	d := m.d
-	if m.Keeper {
+	if m.Keeper && d.Stair != nil {
 		m.addLate()
 	}
 	m.toughen()
@@ -339,8 +343,15 @@ func (m *muster) stairOpening() {
 	}
 }
 
+func (d *Delve) standingCards() []*DelveCard {
+	if d.Stacks != nil {
+		return d.Stacks.Echoes
+	}
+	return d.Stair.Echoes
+}
+
 func (m *muster) standingAuras() {
-	for _, c := range m.d.Stair.Echoes {
+	for _, c := range m.d.standingCards() {
 		for _, r := range c.kind(m.d.Catalog).onNextFight {
 			m.AllEnemies = append(m.AllEnemies, r.gives(r.n.At(c.Level), c.Name(m.d.Catalog)))
 			if !r.aura.Kind(m.d.Catalog).Hidden {

@@ -47,7 +47,7 @@ func (a *app) toDoors() {
 	a.turn(func() {
 		doors := &doorScene{ui: &a.ui, back: a.toCell, choose: a.chooseDungeon}
 		for _, d := range a.catalog.Delves() {
-			doors.choices = append(doors.choices, entrance{d, a.findsIn(d)})
+			doors.choices = append(doors.choices, a.preview(d))
 		}
 		a.wakeAt(doors)
 	})
@@ -126,16 +126,34 @@ func (a *doorScene) door(p pen, d entrance, x float64) {
 	p.notched(x-244, 688, 488, 278, 15, ink)
 	p.fitted(bold, 36, x, 728, 450, bone, middle, d.Keeper.Kind(a.catalog).Name)
 	p.paragraph(plain, 23, x, 762, 440, faint(bone, .8), middle, d.Text)
+	if d.Stacks != nil {
+		a.stackPreview(p, x, d.Stacks)
+	}
 	for i, room := range d.rooms {
 		a.room(p.to(x+(float64(i)-1)*146-66, 868), room, .33)
 	}
 	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.choose(d.DelvePlan) }, tip: saying(d.Name, d.Text)})
 }
 
-// Use the door fade to decode the symbols on the first grid.
+// Preview the three wings without promising a specific card. Their
+// labels and symbols match the table the player is about to see.
+func (a *doorScene) stackPreview(p pen, x float64, plan *sim.StackPlan) {
+	for i, pile := range plan.Piles {
+		at := x + float64(i-1)*148
+		if img := a.kit.picture("stacks/piles/" + pile.Art); img != nil {
+			p.tinted(img, at-24, 862, 48, 48, candle)
+		}
+		p.fitted(label, 24, at, 935, 139, pale, middle, pile.Name)
+	}
+}
+
+// Use the door fade to decode the first table's symbols.
 func (a *app) chooseDungeon(d sim.DelvePlan) {
 	a.choice.Delve = d.ID
 	a.turn(a.begin)
+	if d.Stacks != nil {
+		a.kit.prepare("stacks/table")
+	}
 	for _, name := range cardSigns {
 		a.kit.prepare("symbols/" + name)
 	}
@@ -147,6 +165,16 @@ func (a *ui) room(p pen, id sim.DelveCardID, k float64) {
 	q := p.sized(k)
 	q.picture(p.kit.picture("rooms/"+string(id.Kind(a.catalog).Kind)), 0, 0, roomWide, roomHigh)
 	q.picture(p.kit.picture("board/"+string(id)), 0, 0, roomWide, roomHigh)
+}
+
+// Only legacy dungeons preview their deck. A stack table keeps its
+// actual cards hidden until the player enters.
+func (a *ui) preview(d sim.DelvePlan) entrance {
+	door := entrance{DelvePlan: d}
+	if d.Stacks == nil {
+		door.rooms = a.findsIn(d)
+	}
+	return door
 }
 
 // findsIn previews the visible prizes and rests in this dungeon.

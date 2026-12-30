@@ -31,7 +31,6 @@ func (c Choice) Setup(cat *sim.Catalog, seed uint64) (RunSetup, error) {
 	if !c.Adventurer.Known(cat) {
 		return RunSetup{}, fmt.Errorf("there's no adventurer called %q", c.Adventurer)
 	}
-	shape := sim.TheBoard()
 	return RunSetup{
 		Seed:    seed,
 		Content: cat.Version(), Version: sim.RulesVersion,
@@ -39,7 +38,7 @@ func (c Choice) Setup(cat *sim.Catalog, seed uint64) (RunSetup, error) {
 			Adventurer: c.Adventurer, Health: sim.StartingHealth,
 			Classes: Classes{Class: c.Adventurer.Kind(cat).Class},
 		},
-		Delve: DelveSetup{ID: c.Delve, Shape: &shape},
+		Delve: DelveSetup{ID: c.Delve},
 	}, nil
 }
 

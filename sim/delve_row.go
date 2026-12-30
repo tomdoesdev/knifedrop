@@ -151,7 +151,7 @@ type Ahead struct {
 // Ahead finds out by walking a copy of the board, and winning every fight. So it
 // can't disagree with what really happens.
 func (r *Run) Ahead() Ahead {
-	if r.Delve == nil {
+	if r.Delve == nil || r.Delve.Stacks != nil {
 		return Ahead{}
 	}
 	return r.stairAhead()

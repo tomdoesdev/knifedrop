@@ -110,7 +110,7 @@ func (a *runUI) standAt(p pen, x float64) {
 // route is a small map of your way across the grid, from left to right. The dot is you.
 func (a *runUI) route(p pen, x, y, w, size float64) {
 	r := a.view.Row
-	if r == nil || len(r.Stair.Journey) == 0 {
+	if r == nil || r.Stair == nil || len(r.Stair.Journey) == 0 {
 		return
 	}
 	steps := r.Stair.Journey
@@ -149,7 +149,7 @@ func (a *runUI) placeOnRoute(p pen, s sim.Passage, x, y, size float64) {
 // travel moves the dot to wherever you've reached. A new route starts from the beginning.
 func (a *runUI) travel() {
 	at := 0.0
-	if r := a.view.Row; r != nil {
+	if r := a.view.Row; r != nil && r.Stair != nil {
 		for _, s := range r.Stair.Journey {
 			at += pick(s.Place <= r.At, 1.0, 0)
 		}

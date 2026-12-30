@@ -118,6 +118,14 @@ func foundNames(found sim.Found) []CardRef {
 
 func recordDelve(r *sim.Run, c sim.Command) Line {
 	switch c.Kind {
+	case sim.UseStack, sim.UseTool:
+		return Line{Stack: c.Stack, Source: c.Source, Tool: c.Tool}
+	case sim.PassStack:
+		return Line{Pass: c.Stack, Source: c.Source}
+	case sim.LeaveStop:
+		return Line{Leave: true}
+	case sim.FaceKeeper:
+		return Line{Keeper: true}
 	case sim.SelectSlot:
 		return Line{Select: c.Place}
 	case sim.UndoPick:
@@ -140,20 +148,20 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 	return Line{}
 }
 
-// DelveSetup is which dungeon to walk. With only an ID, it's the whole thing.
-// Anything else sets out exactly one grid, and nothing you didn't ask for. "grids" is what comes
-// after that one, and after each of the others on the level. Without it, there's only the way down.
+// DelveSetup with only an ID starts the authored dungeon. Stacks scripts the
+// top of each pile. Shape and links select the older stair fixture format.
 //
 // A card can specify a team and level, for example "rats[debug_rat+debug_rat]:2".
 type DelveSetup struct {
-	Shape *sim.Board `json:"shape,omitempty"`
-	Links [][]int    `json:"links,omitempty"`
-	ID    string     `json:"id"`
-	Level int        `json:"level,omitempty"`
-	Row   []string   `json:"row,omitempty"` // every place on the board, a floor at a time. An empty one is ""
-	Hand  []string   `json:"hand,omitempty"`
-	Deck  []string   `json:"deck,omitempty"` // the first one listed is drawn first
-	Grids []sim.Grid `json:"grids,omitempty"`
+	Stacks [][]string `json:"stacks,omitempty"`
+	Shape  *sim.Board `json:"shape,omitempty"`
+	Links  [][]int    `json:"links,omitempty"`
+	ID     string     `json:"id"`
+	Level  int        `json:"level,omitempty"`
+	Row    []string   `json:"row,omitempty"` // every place on the board, a floor at a time. An empty one is ""
+	Hand   []string   `json:"hand,omitempty"`
+	Deck   []string   `json:"deck,omitempty"` // the first one listed is drawn first
+	Grids  []sim.Grid `json:"grids,omitempty"`
 }
 
 func (s DelveSetup) build(cat *sim.Catalog) (sim.DelveStart, error) {
@@ -161,6 +169,17 @@ func (s DelveSetup) build(cat *sim.Catalog) (sim.DelveStart, error) {
 	if !ok {
 		return sim.DelveStart{}, noDelve(cat, s.ID)
 	}
+	if s.Stacks != nil || plan.Stacks != nil && !s.gridFields() {
+		return s.stackStart(cat)
+	}
+	if plan.Stacks != nil && len(plan.Levels[0].Deck) == 0 {
+		return sim.DelveStart{}, errors.New("this dungeon only supports stacks")
+	}
+	return s.boardStart(cat, plan)
+}
+
+// A scripted grid is only for fixtures that still exercise the old rules.
+func (s DelveSetup) boardStart(cat *sim.Catalog, plan sim.DelvePlan) (sim.DelveStart, error) {
 	if err := s.checkEnds(cat); err != nil {
 		return sim.DelveStart{}, err
 	}
@@ -285,24 +304,25 @@ func writeDelveCards(cards []*sim.DelveCard) []string {
 
 // ExpectDelve checks the board, and everything around it.
 type ExpectDelve struct {
-	Line      []string     `json:"line,omitempty"`
-	Reachable []int        `json:"reachable,omitempty"`
-	Extra     []string     `json:"extra,omitempty"`
-	Level     *int         `json:"level,omitempty"`
-	Round     *int         `json:"round,omitempty"`
-	Phase     sim.Phase    `json:"phase,omitempty"`
-	Row       []string     `json:"row,omitempty"`    // the visible cards in slot order, with levels and guard marks
-	Hand      []string     `json:"hand,omitempty"`   // in any order
-	Offer     *int         `json:"offer,omitempty"`  // how many cards you can pick from, in an unknown memory
-	Picks     *int         `json:"picks,omitempty"`  // and how many of them you can take
-	Copies    []sim.CardID `json:"copies,omitempty"` // the equipment you're choosing from, or that's on sale, if you have some already
-	Deck      *int         `json:"deck,omitempty"`   // how many are left
-	At        sim.StopID   `json:"at,omitempty"`     // the stop you're at
-	Grids     []sim.Grid   `json:"grids,omitempty"`  // what each one on this level ends with
-	Seen      *int         `json:"threat_level,omitempty"`
-	Collars   *int         `json:"collars,omitempty"`
-	Door      *bool        `json:"keeper,omitempty"` // the Keeper's on the board
-	Ahead     *ExpectAhead `json:"ahead,omitempty"`
+	Stacks    *ExpectStacks `json:"stacks,omitempty"`
+	Line      []string      `json:"line,omitempty"`
+	Reachable []int         `json:"reachable,omitempty"`
+	Extra     []string      `json:"extra,omitempty"`
+	Level     *int          `json:"level,omitempty"`
+	Round     *int          `json:"round,omitempty"`
+	Phase     sim.Phase     `json:"phase,omitempty"`
+	Row       []string      `json:"row,omitempty"`    // the visible cards in slot order, with levels and guard marks
+	Hand      []string      `json:"hand,omitempty"`   // in any order
+	Offer     *int          `json:"offer,omitempty"`  // how many cards you can pick from, in an unknown memory
+	Picks     *int          `json:"picks,omitempty"`  // and how many of them you can take
+	Copies    []sim.CardID  `json:"copies,omitempty"` // the equipment you're choosing from, or that's on sale, if you have some already
+	Deck      *int          `json:"deck,omitempty"`   // how many are left
+	At        sim.StopID    `json:"at,omitempty"`     // the stop you're at
+	Grids     []sim.Grid    `json:"grids,omitempty"`  // what each one on this level ends with
+	Seen      *int          `json:"threat_level,omitempty"`
+	Collars   *int          `json:"collars,omitempty"`
+	Door      *bool         `json:"keeper,omitempty"` // the Keeper's on the board
+	Ahead     *ExpectAhead  `json:"ahead,omitempty"`
 	ExpectVisit
 }
 
@@ -328,6 +348,9 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	same(m, "level", d.Level, want.Level)
 	same(m, "round of the board", d.Round, want.Round)
 	same(m, "phase", d.Phase, unlessEmpty(want.Phase))
+	if want.Stacks != nil {
+		want.Stacks.check(m, r)
+	}
 	if want.Copies != nil {
 		m.cards("copies on offer", copiesFound(r), want.Copies)
 	}

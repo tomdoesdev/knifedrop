@@ -10,8 +10,9 @@ import "math/rand/v2"
 // differ in what they do about a fight.
 type delver struct {
 	*Person
-	Delve *Delve
-	seed  uint64
+	Delve  *Delve
+	seed   uint64
+	stream *rand.Rand // card-local rolls keep looking at a shop independent of future loot
 
 	prizes  []Payout // what each prize gave you
 	gives   []string // what the one you're claiming now has given you so far
@@ -39,6 +40,9 @@ func (v *delver) count(kind EventKind) int {
 // luck is random, but the same every time for the same run. It's counted instead
 // of kept, so that it can be saved.
 func (v *delver) luck() *rand.Rand {
+	if v.stream != nil {
+		return v.stream
+	}
 	v.Delve.Rolled++
 	return rand.New(rand.NewPCG(v.seed, 2<<32+uint64(v.Delve.Rolled)))
 }

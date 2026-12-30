@@ -12,6 +12,7 @@ import (
 // rowFields is everything a script can know about the board. Leave out anything that's
 // hidden from the player, because a card's text can't warn them about it.
 var rowFields = map[string]func(*delver) lua.LValue{
+	"stacks":       func(v *delver) lua.LValue { return lua.LBool(v.Delve.Stacks != nil) },
 	"level":        func(v *delver) lua.LValue { return lua.LNumber(v.Delve.Level) },
 	"round":        func(v *delver) lua.LValue { return lua.LNumber(v.Delve.Round) },
 	"threat":       func(v *delver) lua.LValue { return lua.LNumber(v.Threat) },

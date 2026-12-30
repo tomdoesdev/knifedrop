@@ -24,14 +24,15 @@ const (
 // Delve is where you are in a dungeon made of cards. It's all plain data. Threat
 // belongs to you, so noise in a fight counts too.
 type Delve struct {
-	Catalog *Catalog `json:"-"` // bound at creation or resume
-	Stair   *Stair   `json:"stair,omitempty"`
-	ID      string   `json:"id"`
-	Level   int      `json:"level"` // from 1
-	Round   int      `json:"round"`
-	Phase   Phase    `json:"phase"`
-	At      int      `json:"at"`             // which place you've reached, or -1
-	Door    bool     `json:"door,omitempty"` // the Keeper's in the board, so this is the last round
+	Catalog *Catalog    `json:"-"` // bound at creation or resume
+	Stacks  *StackState `json:"stacks,omitempty"`
+	Stair   *Stair      `json:"stair,omitempty"`
+	ID      string      `json:"id"`
+	Level   int         `json:"level"` // from 1
+	Round   int         `json:"round"`
+	Phase   Phase       `json:"phase"`
+	At      int         `json:"at"`             // which place you've reached, or -1
+	Door    bool        `json:"door,omitempty"` // the Keeper's in the board, so this is the last round
 
 	Row    []*DelveCard `json:"row"` // all slots while drafting, with nil for an empty one, then only the committed route
 	Hand   []*DelveCard `json:"hand"`
@@ -57,9 +58,10 @@ type Delve struct {
 	Rolled int `json:"rolled"`
 }
 
-// DelveStart is which dungeon to start in. Everything after ID is for setting up
-// exactly what you want, and only works together.
+// DelveStart normally needs only an ID. A teaching scenario can supply
+// three pile prefixes, or an explicit board for older stair scenarios.
 type DelveStart struct {
+	Piles [3][]*DelveCard
 	Shape Board
 	Links [][]int
 	ID    string
@@ -80,14 +82,15 @@ var (
 	ErrAnchored   = errors.New("you can't take that card into your hand")
 )
 
-// clone gives each save and resumed game its own board, down to the
-// what each grid ends with. A caller can edit a snapshot before encoding it.
+// A snapshot owns every mutable card, reminder and visit. Encoders and
+// forecasts can work with that snapshot independently of the live run.
 func (d *Delve) clone() *Delve {
 	if d == nil {
 		return nil
 	}
 	c := *d
 	c.Stair = d.Stair.clone()
+	c.Stacks = d.Stacks.clone()
 	for _, cards := range []*[]*DelveCard{&c.Row, &c.Hand, &c.Deck} {
 		*cards = cloneCards(*cards)
 	}
@@ -180,6 +183,10 @@ func leastLevel(seen int) int { return 1 + seen/2 }
 
 // settle checks for the Keeper, who interrupts everything once threat is full.
 func (v *delver) settle() bool {
+	if v.Delve.Stacks != nil {
+		v.settleStacks()
+		return true
+	}
 	if v.outcome != Ongoing {
 		return true
 	}
@@ -196,5 +203,10 @@ func (d *Delve) Find(num int) *DelveCard {
 	return card
 }
 
-// Shown lists the hand and every card on the grid in display order.
-func (d *Delve) Shown() []*DelveCard { return slices.Concat(d.Hand, dealt(d.Row)) }
+// Shown lists disclosed copies only, including a remembered second card.
+func (d *Delve) Shown() []*DelveCard {
+	if d.Stacks != nil {
+		return d.Stacks.knownCards()
+	}
+	return slices.Concat(d.Hand, dealt(d.Row))
+}

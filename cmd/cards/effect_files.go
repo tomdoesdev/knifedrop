@@ -101,19 +101,31 @@ func (w effectWorkspace) compile() (*sim.Catalog, error) {
 
 var effectSlots = map[string]string{"class": "always", "card": "while_used", "item": "while_worn", "adventurer": "", "aura": "", "fragment": ""}
 
+// The combat editor can only attach effects to loaded combat definitions.
+// Optional auras may be absent, and exploration gear shares the item syntax
+// but has no combat slot. Both remain accessible in the Lua source editor.
+func (w effectWorkspace) ownerBlocks(kind string) (map[string]block, error) {
+	blocks, err := findBlocks(w.files, kind)
+	if err != nil {
+		return nil, err
+	}
+	switch kind {
+	case "aura":
+		maps.DeleteFunc(blocks, func(id string, _ block) bool { return !sim.AuraID(id).Known(w.catalog) })
+	case "item":
+		maps.DeleteFunc(blocks, func(id string, _ block) bool { return !sim.CardID(id).Known(w.catalog) })
+	}
+	return blocks, nil
+}
+
 func (w effectWorkspace) shelf(b *builder) (*effectShelf, error) {
 	p := &effectShelf{Revision: w.revision, Tags: w.catalog.TagChoices(), Triggers: sim.RuleTriggers(), Auras: auras(w.catalog)}
 	p.Negatives = negativeOptions(w.catalog)
 	uses := map[string][]string{}
 	for _, kind := range slices.Sorted(maps.Keys(effectSlots)) {
-		blocks, err := findBlocks(w.files, kind)
+		blocks, err := w.ownerBlocks(kind)
 		if err != nil {
 			return nil, err
-		}
-		if kind == "aura" {
-			// Optional Lua expressions can evaluate to nil. Only show
-			// statuses registered by the loader.
-			maps.DeleteFunc(blocks, func(id string, _ block) bool { return !sim.AuraID(id).Known(w.catalog) })
 		}
 		p.collectOwners(w.catalog, kind, blocks, uses)
 	}

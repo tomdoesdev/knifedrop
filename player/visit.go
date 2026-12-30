@@ -6,24 +6,30 @@ import (
 
 // Visit is what a stop has for you.
 type Visit struct {
-	ID     sim.StopID `json:"id"`
-	Name   string     `json:"name"`
-	Text   string     `json:"text"`
-	Left   int        `json:"left"` // how many offers you can still take, or -1 for as many as you like
-	Offers []Offer    `json:"offers"`
+	Threat   int        `json:"threat,omitempty"`
+	Warning  string     `json:"warning,omitempty"`
+	Merchant bool       `json:"merchant,omitempty"`
+	ID       sim.StopID `json:"id"`
+	Name     string     `json:"name"`
+	Text     string     `json:"text"`
+	Left     int        `json:"left"` // how many offers you can still take, or -1 for as many as you like
+	Offers   []Offer    `json:"offers"`
 }
 
 // Offer is one thing you could take there.
 type Offer struct {
-	Index int         `json:"index"`
-	Name  string      `json:"name"`
-	Text  string      `json:"text"`
-	Signs []sim.Signs `json:"signs"`
-	Card  *DeckCard   `json:"card,omitempty"` // what it sells, if it's a card or some equipment
-	Price int         `json:"price"`          // in memories. If it's for one of your cards, it's the lowest it could be
-	Can   bool        `json:"can"`
-	Why   string      `json:"why"`   // you can't, or nothing
-	Needs string      `json:"needs"` // what you have to choose for it: "card", "fragment", or nothing
+	Sold    bool        `json:"sold,omitempty"`
+	Threat  int         `json:"threat,omitempty"`
+	Warning string      `json:"warning,omitempty"`
+	Index   int         `json:"index"`
+	Name    string      `json:"name"`
+	Text    string      `json:"text"`
+	Signs   []sim.Signs `json:"signs"`
+	Card    *DeckCard   `json:"card,omitempty"` // what it sells, if it's a card or some equipment
+	Price   int         `json:"price"`          // in memories. If it's for one of your cards, it's the lowest it could be
+	Can     bool        `json:"can"`
+	Why     string      `json:"why"`   // you can't, or nothing
+	Needs   string      `json:"needs"` // what you have to choose for it: "card", "fragment", or nothing
 
 	Swap    int        `json:"swap"`   // how many spares you could give for it instead of paying, or 0
 	Spares  []DeckCard `json:"spares"` // the ones you could give, with how many of each
@@ -60,6 +66,9 @@ func visitOf(r *sim.Run) *Visit {
 	for i := range d.Visit.Wares {
 		v.Offers = append(v.Offers, offerOf(r, i))
 	}
+	if d.Stacks != nil {
+		v.stackTerms(r, k)
+	}
 	return v
 }
 
@@ -82,6 +91,7 @@ func offerOf(r *sim.Run, i int) Offer {
 		o.Why = why(r, command)
 		o.Can = o.Why == ""
 	}
+	o.Sold = !o.Can && !o.CanSwap && r.Check(command) == sim.ErrSoldOut
 	return o
 }
 

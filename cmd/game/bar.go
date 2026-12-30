@@ -23,7 +23,7 @@ func layoutHUD(v player.View) hud {
 	h := hud{deck: fmt.Sprint(countCards(v.Deck)), gear: gearCount(v), imbue: canImbue(v)}
 	if r := v.Row; r != nil {
 		h.level, h.levels = fmt.Sprint(r.Level), fmt.Sprintf("/%d", r.Levels)
-		h.levelTip = saying(r.Name, fmt.Sprintf("Level %d of %d. %s", r.Level, r.Levels, whichGrid(r)))
+		h.levelTip = saying(r.Name, fmt.Sprintf("Level %d of %d. %s", r.Level, r.Levels, progress(r)))
 	}
 	h.fragments, h.slots, h.memories = fmt.Sprint(len(v.Fragments)), fmt.Sprintf("%d/%d", v.Imbued, v.ImbueSlots), fmt.Sprint(v.Memories)
 	info := "You can put a memory fragment in one of your cards"
@@ -48,7 +48,9 @@ func (a *runUI) bar(p pen) {
 		p.write(bold, 27, 100, 31, faint(bone, .4), left, a.hud.levels)
 		a.zone(zone{id: "level", x: 24, y: 6, w: 130, h: 54, tip: a.hud.levelTip})
 	}
-	if _, here := a.scene.(*pathScene); !here { // it has a bigger one
+	if r := a.view.Row; r != nil && r.Stacks != nil {
+		a.stackProgress(p, r.Stacks)
+	} else if _, here := a.scene.(*pathScene); !here { // it has a bigger one
 		a.route(p, 190, 26, 620, 30)
 	}
 	a.eye(p)
@@ -72,7 +74,11 @@ func (a *runUI) eye(p pen) {
 	iris := min(15, open*.98)
 	p.dot(x, y, iris, violet)
 	p.shape(ink, x, y-iris, x+5, y, x, y+iris, x-5, y)
-	p.write(bold, 27, 1056, 32, violet, left, fmt.Sprint(a.view.Threat))
+	amount := fmt.Sprint(a.view.Threat)
+	if r := a.view.Row; r != nil && r.Stacks != nil {
+		amount = fmt.Sprintf("%d/%d", a.view.Threat, sim.FullThreat)
+	}
+	p.write(bold, 27, 1056, 32, violet, left, amount)
 	a.zone(zone{id: "eye", x: 850, y: 4, w: 280, h: 66, tip: a.aboutThreat})
 }
 

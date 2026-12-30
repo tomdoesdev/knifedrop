@@ -21,18 +21,17 @@ See [how to read a scenario](tech.md#runs-as-files) or [how to play a run](core.
 
 | Question | Examples and rules |
 |---|---|
-| What can I change on the stair? | [Try the fork](board.md#try-the-fork-example), [swap, force and undo](../scenarios/stair-fork.jsonl), [pairs](../scenarios/stair-mixed-pairs.jsonl) |
-| Who will I fight? | [A hidden fight](../scenarios/hidden-fight.jsonl), [who it could be](../assets/content/dungeons.lua), [when it’s decided](../sim/encounters.go) |
-| What comes after a grid? | [The next one](../scenarios/grid-the-next-one.jsonl), [the way down](../scenarios/grid-the-way-down.jsonl), [the Keeper](../scenarios/grid-the-last-one.jsonl) |
-| What starts the next fight? | [Enemy teams](../assets/content/monsters/), [arrival effects](../assets/content/board/arriving.lua), [who joins](../sim/stair_walk.go) |
-| Which rewards will I get? | [Prize amounts](../assets/content/board/prizes.lua), [eligible cards](../assets/content/cards/unknown_memories.lua), [payment and Keeper interruptions](../sim/stair_test.go) |
-| Why do these enemies have more health? | [Small, big and Keeper fights](board.md#how-tough-a-fight-is-example) |
+| What can I do with a stack? | [Try a shop](board.md#try-the-fork-example), [tools and passing](../sim/stack_actions.go), [merchant and combat](../scenarios/stacks-merchant.jsonl) |
+| Who will I fight? | [The deal](../sim/stack_deal.go), [possible encounters](../assets/content/dungeons.lua), [revealed teams](../player/stacks.go) |
+| What comes after the sixth victory? | [Camp and the Keeper](../sim/stack_fight.go), [whole run](../scenarios/whole-run-three-stacks.jsonl) |
+| Which rewards will I get? | [Prizes](../assets/content/board/prizes.lua), [eligible cards](../assets/content/cards/unknown_memories.lua), [vault at 94 threat](../scenarios/stacks-vault.jsonl) |
+| Why do these enemies have more health? | [Small fights and Keepers](board.md#how-tough-a-fight-is-example) |
 | What do I get for a win? | [Cards or memories](../scenarios/fight-rewards.jsonl), [amounts](../assets/content/dungeons.lua) |
-| Where are the elites? | [On the grid](../scenarios/elite-on-the-grid.jsonl), [who it could be](../assets/content/dungeons.lua) |
+| Where are the elites? | [On two piles](../sim/stack_deal_test.go), [who it could be](../assets/content/dungeons.lua) |
 | When can I change my equipment? | [Before every fight](../scenarios/equipment-before-every-fight.jsonl) |
 | What does an elite teach me? | [A fragment and a slot](../scenarios/elite.jsonl), [mixing 3 classes](../scenarios/elite-from-a-third-class.jsonl), [which card it changes](../scenarios/fragment-only-its-own-card.jsonl), [copying one](../scenarios/event-copying-a-fragment.jsonl) |
 | What can I do at a camp? | [Sleep](../scenarios/camp-sleeping.jsonl), [add a star](../scenarios/camp-adding-a-star.jsonl), [forget a card](../scenarios/camp-forgetting-a-card.jsonl) |
-| What can I buy? | [A visit to a merchant](../scenarios/merchant.jsonl), [prices](../assets/content/board/stops.lua) |
+| What can I buy? | [A visit to a merchant](../scenarios/stacks-merchant.jsonl), [prices](../assets/content/board/stops.lua) |
 | Where can I get equipment? | [Dungeon rewards](../assets/content/dungeons.lua), [stops](../assets/content/board/stops.lua), [playing it without a slot](../scenarios/equipment-without-slots.jsonl) |
 
 ## The combat log

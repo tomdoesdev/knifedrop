@@ -9,6 +9,7 @@ import (
 // Row is the board, and everything around it, as you know it. You're never told what's in the
 // deck, or what's in the treasure.
 type Row struct {
+	Stacks *Stacks    `json:"stacks,omitempty"`
 	Stair  *Stair     `json:"stair,omitempty"`
 	ID     string     `json:"id"`
 	Name   string     `json:"name"`
@@ -123,19 +124,22 @@ func rowOf(r *sim.Run) *Row {
 	if d == nil {
 		return nil
 	}
-	plan, a := d.Plan(), r.Ahead()
+	plan := d.Plan()
 
 	v := &Row{
 		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1,
 		Hand: list(d.Hand, display{d.Catalog}.rowCard), Found: []DeckCard{}, FoundFragments: []Fragment{}, Of: []string{}, Visit: visitOf(r),
-		Deck: len(d.Deck), Keeper: d.Door, Grids: gridsOf(d), Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: d.Catalog.Rouses(d.Seen + 1),
-		Holding: d.Holding(), Collars: d.Collars,
-		Ahead: aheadOf(a),
+		Keeper: d.Door, Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: d.Catalog.Rouses(d.Seen + 1), Collars: d.Collars,
 	}
 	switch d.Phase {
 	case sim.Choosing:
 		v.choose(r, d.Found[0])
 	}
+	if d.Stacks != nil {
+		v.showStacks(r, plan.Stacks)
+		return v
+	}
+	v.Deck, v.Grids, v.Holding, v.Ahead = len(d.Deck), gridsOf(d), d.Holding(), aheadOf(r.Ahead())
 	if d.Door {
 		v.Waiting = len(slices.DeleteFunc(slices.Clone(d.Hand), func(c *sim.DelveCard) bool { return c.Kind(d.Catalog).Kind != sim.Monsters }))
 	}
@@ -217,6 +221,10 @@ func growsEach(k sim.DelveCardKind) string {
 // delveChoice describes something you can do on the board that isn't about one card.
 func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 	switch c.Kind {
+	case sim.FaceKeeper:
+		return "Fight", "Face the Keeper with your current equipment"
+	case sim.LeaveStop:
+		return leaveChoice(r.Delve)
 	case sim.Reroll:
 		return "Look for others", "Swap these memory fragments for different ones. You can only do this once"
 	case sim.UndoPick:

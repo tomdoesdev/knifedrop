@@ -174,6 +174,8 @@ func (want ExpectRun) validate() error {
 		return errors.New("empty delve checks nothing")
 	case emptyGroup(want.Delve.Ahead):
 		return errors.New("empty ahead checks nothing")
+	case emptyGroup(want.Delve.Stacks):
+		return errors.New("empty stacks checks nothing")
 	case emptySelection(want.Delve.Price):
 		return errors.New("price needs an offer")
 	}

@@ -12,7 +12,7 @@ import (
 	"knifedrop/sim"
 )
 
-const help = `The Hollow Stair
+const stairHelp = `The Hollow Stair (recorded grids)
   select 2             pick an open card in this row
   swap quiet_corner 12 swap a card from your hand with an open card
   force skeletons 13   use a monster to reach a locked card. You fight that monster too
@@ -20,12 +20,26 @@ const help = `The Hollow Stair
   undo                 take back your last pick
   commit               start walking, once you've picked a card from every row
   walk                 go on to the next card on your route
+  level                see this level's grids
+`
+
+const stackHelp = `Three Stacks
+  use 2                fight or visit the face-up encounter on stack 2
+  pass 1               give up this room and any unsold stock for the run
+  tool <name> 1        use a carried tool on stack 1, using the name shown on the table
+  leave                leave the merchant here or move on from Camp
+  keeper               fight the Keeper when you reach the approach
+  level                see this level's progress and remembered cards
+`
+
+const help = `
+Between fights
   equip war horn       put equipment in a slot, so you start fights with it. You can do this
                        any time before a fight. To put it back in your deck, use "unequip war horn"
   merge war horn       use up spare copies to give your equipment another star
   pick grit            take a card or memory fragment you've been offered, or "pick none"
   reroll               ask for other memory fragments. You can do this once
-  If you have two of a card, add its number, such as "force rats#12 13"
+  If you have two of a card, add its number, such as "equip war_horn#12"
 
 Stops
   take sleep           take what a camp, merchant, vault or event offers you
@@ -34,7 +48,6 @@ Stops
                        the same, for one of your memory fragments
   take war horn give shepherds crook shepherds crook
                        swap spare copies for equipment on sale, instead of paying
-  walk                 leave, and go on to the next card on your route
 
 Your cards, any time between fights
   imbue ember into punch
@@ -71,15 +84,15 @@ Looking
   inspect r1           see what an enemy is doing, and what affects it. Leave out the rank to see them all
   log                  see what has happened in this fight, and why
   signs                see what everything does, as the symbols in the real game
-  level                see every grid on this level, and what each ends with
   look, classes, deck, piles, help, quit
   help cheat           see how to change your run, to test something
 
-A line from a scenario works too, such as {"walk":true}.
+A line from a scenario works too, such as {"pick":"none"}.
 `
 
 // plain are the commands that are just one word.
 var plain = map[string]headless.Line{
+	"leave": {Leave: true}, "keeper": {Keeper: true},
 	"undo": {Undo: true}, "commit": {Commit: true},
 	"reroll": {Reroll: true}, "end": {End: true},
 	"walk": {Walk: true}, "ability": {Ability: true}, "borrow": {Borrow: true},
@@ -122,6 +135,8 @@ func read(text string) (headless.Line, error) {
 		return readImbue(rest)
 	case "take":
 		return readTake(rest), nil
+	case "use", "pass", "tool":
+		return readStack(word, rest)
 	case "select", "swap", "force":
 		return readSlot(word, rest)
 	case "play":
@@ -231,6 +246,8 @@ func verb(l headless.Line) []any {
 		return []any{"imbue", l.Imbue, "into", l.Into}
 	case l.Take != "":
 		return takeWords(l)
+	case l.Stack != 0, l.Pass != 0:
+		return stackWords(l)
 	case l.Clear != "":
 		return []any{"clear", l.Clear}
 	case len(l.Redraw) > 0:

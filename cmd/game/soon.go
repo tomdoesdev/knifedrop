@@ -31,9 +31,19 @@ func (a *ui) soonDoors() {
 	for _, d := range a.catalog.Delves() {
 		a.kit.prepare("doors/" + d.ID)
 		a.kit.prepare(a.kit.parts(string(d.Keeper))...)
-		for _, room := range a.findsIn(d) {
-			a.kit.prepare("rooms/"+string(room.Kind(a.catalog).Kind), "board/"+string(room))
+		a.soonPreview(a.preview(d))
+	}
+}
+
+// Load only the symbols actually used on a door.
+func (a *ui) soonPreview(d entrance) {
+	if d.Stacks != nil {
+		for _, pile := range d.Stacks.Piles {
+			a.kit.prepare("stacks/piles/" + pile.Art)
 		}
+	}
+	for _, room := range d.rooms {
+		a.kit.prepare("rooms/"+string(room.Kind(a.catalog).Kind), "board/"+string(room))
 	}
 }
 
@@ -105,6 +115,9 @@ func (a *app) soonDealt(cards []player.DeckCard) {
 
 func (a *app) soonOnBoard(r *player.Row) {
 	a.soonDealt(r.Found)
+	if r.Stacks != nil {
+		a.kit.soonStacks(r.Stacks)
+	}
 	for _, c := range cardsOn(r) {
 		if c != nil {
 			a.kit.prepare(a.kit.roomArt(*c)...)

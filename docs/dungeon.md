@@ -1,50 +1,34 @@
 # What’s on each level
 
-A level is a row of [grids](board.md). You choose a route through one, then the next is dealt. There’s no map. Merchants, vaults and events are cards on the grid, next to the fights and the prizes.
-
-A strip along the top shows every grid on the level and what each one ends with. So you know when the next camp is.
+Each of the three dungeons has two levels. Win six fights on a level to reach Camp. The [three stacks](board.md) stay in place while you decide what to do next.
 
 ## What each card offers
 
-| Card | What happens | What to weigh |
-|---|---|---|
-| Fight | You find out who it is when you get there. | It brings memories and cards, and makes a prize worth having. |
-| Elite | You find out who it is when you get there. It’s a level above the other fights, and always [fights alone](../scenarios/elite-on-the-grid.jsonl). | It gives you a [memory fragment and an imbue slot](classes.md#memory-fragments-decided). Go through several, or go around them all? |
-| Chest or Unknown memory | You get a [prize](board.md#danger-and-rewards-decided) for the last fight you won. | How hard a fight can you put before it? |
-| Quiet Corner | You [rest](#rest-on-the-way). There’s never one before row 3 [Example]. | It costs a pick. |
-| Vault | You open it for equipment, or leave it shut. | Opening it raises [threat](threat.md) a lot. |
-| Merchant | You spend memories. | Is anything here worth more than a star? |
-| Unknown | You find out what it is when you get there. | It’s safe, but you can’t plan for it. |
-
-A merchant, a vault, an event or a camp is a **stop**. You can’t [take one into your hand](../scenarios/stop-on-the-board.jsonl), or an elite, but you can force a way to it. Merchants, events and camps each add 1 threat [Example], so stopping at all of them brings the Keeper closer.
+| Card | Why choose it? |
+|---|---|
+| Fight | Earn memories and a choice of cards. See the actual team and danger before starting. |
+| Elite | Win a [memory fragment and an imbue slot](classes.md#memory-fragments-decided) from a tougher team. |
+| Chest or Unknown memory | Take a [prize](board.md#danger-and-rewards-decided) based on the last fight won when you first saw the prize. |
+| Quiet Corner | [Heal](#rest-on-the-way) and prepare for the next fight. |
+| Vault | Find several pieces of equipment at a high [threat](threat.md) cost. |
+| Merchant | Check stock, trade or spend memories, then come back later. |
+| Unknown | Discover an [event](#events) as soon as it comes into view. You still choose whether to use it. |
 
 ## What every level promises
 
-After the last row of the last grid, you always reach a **camp**, and then **the way down**, or the Keeper on the last level.
+Gaol starts with a merchant, Chapel opens with a fight and Vault contains a vault. Two elites are deeper in the piles. Each pile has enough fights to finish the level, even if you hold both other cards the entire time. Services are finite.
 
-Elites aren’t promised. They’re dealt like any other card, so how many you meet is up to your route.
-
-[Example] Level 1 has 4 grids, and level 2 has 5. Each deck has 2 elites, and you can’t meet one before row 3 of a grid. To change that, change `count` and `deck` in the [dungeon’s file](../assets/content/dungeons.lua).
+At six wins, collect the last fight’s rewards. The table closes. If the Keeper hasn’t caught you, take a free visit to Camp. Leaving the first Camp starts a fresh level with both tools recharged. Leaving the last one brings you to your Keeper.
 
 ## On the way
 
-You don’t walk through each room. A [small map](look/screens.md#where-am-i) shows your route from left to right, with a dot for you. You go straight past prizes and rests, and get what they give you.
-
-**You stop to get ready before every fight**, unless you’ve just come from a stop or the grid. In all of those places you can [change your equipment](../scenarios/equipment-before-every-fight.jsonl), merge spares and imbue cards.
-
-[How a level is laid out](../sim/grid_plan.go) · [Every stop](../assets/content/board/stops.lua) · [Tests](../sim/grid_plan_test.go)
+Change [equipment](items.md), merge spares and imbue cards before selecting a fight. After combat and rewards you return directly to your next decision. Check the [level and win count](look/screens.md#where-am-i) before leaving something for later.
 
 ## Who you’ll fight [Direction]
 
-A Fight card shows how dangerous it is, but not who’s there. An elite doesn’t say who it is either. Each could be easy or hard for you, so a route is a risk and not a sum.
+Until your third ordinary victory, ordinary draws come from Rats and Skeletons. Elites count toward Camp but leave this introductory count alone. After that the [dealer](../sim/stack_deal.go) uses eligible groups in each level’s or pile’s `meets` list, plus enemies sent by the Keeper. Repeating a group makes it more likely.
 
-- **The first 3 fights of a run are easy [Example].** They’re only against the weakest groups, and [small fights](board.md#how-tough-a-fight-is-example) aren’t any tougher yet.
-- **After that, a fight is anyone from the level’s list.** To make a level harder, put harder groups in `meets`. To make a group more likely, list it more than once.
-- **An elite is anyone from `led_by`.** You meet each one once before any comes back.
-
-The [game](../sim/encounters.go) decides who it is as you arrive, so no forecast can give it away. [See one](../scenarios/hidden-fight.jsonl).
-
-[Open] You choose how many elites to fight, but luck chooses your next class. [Should you win fragments in another way?](classes.md#memory-fragments-decided)
+Elites rotate through eligible leaders from `led_by`. A team stays fixed once it’s shown, even if the Lantern revealed it and you then crossed a threat threshold elsewhere.
 
 ## At a camp
 
@@ -60,11 +44,11 @@ Try [sleeping](../scenarios/camp-sleeping.jsonl), [dreaming](../scenarios/camp-a
 
 A merchant sells cards from your classes, equipment, stars, equipment slots and imbue slots. They’ll also make you forget a card, for a high price. Buy as much as you can pay for, or [swap spare copies](items.md#copies-and-stars-decided) for equipment.
 
-A camp is cheaper, but you only get to do 1 thing. [See a visit](../scenarios/merchant.jsonl).
+A camp is cheaper, but you only get one action. [Visit a shop](../scenarios/stacks-merchant.jsonl), leave and return after a fight. The same wares remain, including sold items. Prices for upgrades can change with your cards and past purchases.
 
 ## Events
 
-An Unknown card is one of these [Example]:
+An Unknown card reveals one of three encounters.
 
 - **Echoing Hall.** Copy a fragment you already have, or take some memories.
 - **Old Bandolier.** Gain an equipment slot, or take a piece of equipment.
@@ -72,4 +56,4 @@ An Unknown card is one of these [Example]:
 
 ## Rest on the way
 
-A Quiet Corner heals 15% of the health you’ve lost on that grid, and lets you start the next fight with an extra card. It costs a pick. A Chest can separate 2 fights too, but it won’t help you recover.
+Quiet Corner heals 15% of maximum health and gives you an extra opening card in the next fight. It adds 2 threat.

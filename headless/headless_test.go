@@ -191,9 +191,11 @@ func TestMistakesAreCaught(t *testing.T) {
 func TestRecordedRunsReplayExactly(t *testing.T) {
 	cat := testCatalog(t)
 	tried := map[sim.CommandKind]int{}
-	for seed := range uint64(240) { // enough to clear a card, which is rare when you play at random
-		r, file := recordRun(t, cat, seed, tried)
-		checkReplay(t, seed, r, file)
+	for _, legacy := range []bool{false, true} {
+		for seed := range uint64(240) { // enough to clear a card, which is rare when you play at random
+			r, file := recordRun(t, cat, seed, tried, legacy)
+			checkReplay(t, seed, r, file)
+		}
 	}
 	for kind := sim.PlayCard; kind < sim.CommandKinds; kind++ {
 		if tried[kind] == 0 && kind.Real() {
@@ -211,6 +213,11 @@ func checkReplay(t *testing.T, seed uint64, r *sim.Run, file *bytes.Buffer) {
 	if got, want := howItWent(again), howItWent(r); !slices.Equal(got, want) {
 		t.Fatalf("seed %d: ended with %v, then %v", seed, want, got)
 	}
+	// An identical fight result could still leave different stock, hidden
+	// pile order, or knowledge for the continuation of this recording.
+	if !reflect.DeepEqual(again.Delve.Stacks, r.Delve.Stacks) {
+		t.Fatalf("seed %d: replay diverged on the exploration table", seed)
+	}
 }
 
 func howItWent(r *sim.Run) []any {
@@ -226,12 +233,18 @@ func classFor(who sim.AdventurerID, n int) sim.ClassID {
 }
 
 // anyRun is a different run for every seed.
-func anyRun(t *testing.T, cat *sim.Catalog, seed uint64) (RunSetup, *sim.Run) {
+func anyRun(t *testing.T, cat *sim.Catalog, seed uint64, legacy bool) (RunSetup, *sim.Run) {
 	t.Helper()
 	n := int(seed)
 	setup, err := Choice{Delve: cat.Delves()[n%len(cat.Delves())].ID, Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip", "debug_roller"}[n/4%3]}.Setup(cat, seed)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if legacy {
+		board := sim.TheBoard()
+		setup.Delve.Shape = &board
+	} else if n%5 == 0 {
+		setup.Threat = 98 // random combat can kill us long before the final camp
 	}
 	if n%5 == 4 {
 		setup.Always, setup.Deck = []sim.AuraID{"debug_shifting_ground"}, []sim.CardID{"debug_stand", "debug_stand", "debug_hit", "debug_hit", "debug_block"} // or there's nothing to move
@@ -251,9 +264,9 @@ func anyRun(t *testing.T, cat *sim.Catalog, seed uint64) (RunSetup, *sim.Run) {
 }
 
 // recordRun plays at random, and counts each kind of command it tried.
-func recordRun(t *testing.T, cat *sim.Catalog, seed uint64, tried map[sim.CommandKind]int) (*sim.Run, *bytes.Buffer) {
+func recordRun(t *testing.T, cat *sim.Catalog, seed uint64, tried map[sim.CommandKind]int, legacy bool) (*sim.Run, *bytes.Buffer) {
 	t.Helper()
-	setup, r := anyRun(t, cat, seed)
+	setup, r := anyRun(t, cat, seed, legacy)
 	var file bytes.Buffer
 	save := json.NewEncoder(&file)
 	if err := save.Encode(Line{Run: &setup}); err != nil {

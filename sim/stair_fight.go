@@ -60,12 +60,20 @@ func (d *Delve) checkPending(fighting bool) error {
 // resumeClash restores the initial actors, never their mid-turn state.
 // Save.Continue replays accepted combat commands after this point.
 func (d *Delve) resumeClash() Clash {
-	f := d.Stair.Pending
+	f := d.pendingFight()
 	c := Clash{OpeningAuras: f.Opening, Why: f.Why, Keeper: d.Door}
 	for _, e := range f.Team {
 		c.Enemies = append(c.Enemies, d.Catalog.NewEnemy(e.ID, e.At))
 	}
 	return c
+}
+
+// Both exploration layouts resume through the same combat replay.
+func (d *Delve) pendingFight() *StairFight {
+	if d.Stacks != nil {
+		return d.Stacks.Pending
+	}
+	return d.Stair.Pending
 }
 
 // wonStep settles the exact encounter that opened. Resolve each physical

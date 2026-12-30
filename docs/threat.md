@@ -1,24 +1,26 @@
 # Threat and the Keeper
 
-You’ve [broken out of your cell](../DESIGN.md#pitch), and the Keeper is hunting you. Threat shows how close he is to finding you. It can only rise. You can take as long as you like to think.
+The Keeper is hunting you. Threat rises from 0 to 100 and follows you into the next level. Take as long as you like to think.
 
 ## What raises threat?
 
-- **Starting a route** costs threat. Each monster you keep in hand adds more. Other cards in hand cost nothing.
-- **Opening a vault** brings the Keeper a lot closer. Each camp, merchant and event [adds a little](dungeon.md#what-each-card-offers).
-- **In a fight [Decided]**, some cards raise threat when you play them. Taking damage and spending turns cost no threat by themselves.
+| Action | Threat |
+|---|---:|
+| Win an ordinary fight, including a Hound pack | +4 |
+| Win an elite fight | +6 total |
+| Claim a stack prize, rest in Quiet Corner or consume an event | +2 |
+| First purchase or trade at each merchant | +2 once |
+| Open a vault | +10 on level 1, +14 on level 2 |
 
-[Example] Start a route holding a level 1 Ogre and a Quiet Corner. You pay 1 for the journey and 2 for the Ogre. The Quiet Corner adds nothing. The Ogre grows after the journey. On the next stair, you could spend it to force a path instead of paying to keep it again.
-
-[The cost calculation](../sim/stair.go) leaves out levels a monster gained from threat. Otherwise, a high threat level would make the next increase harder to avoid.
+Combat cards can make noise of their own. Taking combat rewards is free. So are passing, browsing, returning to a merchant, changing gear, using tools and visiting Camp. Unchosen enemies add nothing. The [vault](../assets/content/board/stops.lua) has an 18-point third rank for longer dungeons. Its cost replaces the usual service charge.
 
 ## What changes as threat rises?
 
-New enemies can appear, including Ogres. Later deals can bring stronger groups. If a card shows you a team, that’s who you’ll meet. [The deal](../sim/stair_deal.go) fixes it before you choose. A hidden fight stays hidden until you arrive.
+At 20, 40, 60 and 80 the Keeper sends Hounds and can strengthen unseen groups. [Revealed encounters](../sim/stack_deal.go) stay fixed, including Lantern discoveries. Shops keep their wares.
 
-**When threat fills, the Keeper cuts the journey short.** Finish any fight in progress and choose any rewards you’ve earned. You lose the rest of the route, including prizes you haven’t reached. A full threat bar can bring the Keeper as soon as you commit.
+**At 100, finish what you started.** Death ends the run. If you survive, take your earned rewards, including fragments, collars or item choices. The Keeper then takes priority over Camp, the next level and any further shopping. You can still equip gear and imbue cards before the fight. Only the Keeper’s own team enters. Defeat that Keeper to escape.
 
-Monsters you kept in hand can join the Keeper. So can enemies you still owe for forcing a path. See [how the interruption works](../sim/stair_walk.go) and [when it happens](../sim/stair_test.go).
+For example, [open a vault at 94](../scenarios/stacks-vault.jsonl). Its 10 threat fills the meter. You get both item choices and go straight to the Keeper. You can’t buy another item on the way.
 
 ## The Keeper [Decided]
 

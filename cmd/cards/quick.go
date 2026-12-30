@@ -80,7 +80,7 @@ func (w effectWorkspace) planQuick(req workshopRequest) (string, error) {
 	if !slices.Contains([]string{"item", "adventurer"}, q.Kind) {
 		return "", errCode
 	}
-	all, err := findBlocks(w.files, q.Kind)
+	all, err := w.ownerBlocks(q.Kind)
 	if err != nil {
 		return "", err
 	}

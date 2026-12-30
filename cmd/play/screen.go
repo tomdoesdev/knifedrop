@@ -27,6 +27,9 @@ func (s screen) row(typed, about string) { s.say("  %-26s %s", typed, about) }
 
 // whereabouts is how far you've got. There's no round while you choose a path.
 func whereabouts(row *player.Row) string {
+	if v := row.Stacks; v != nil {
+		return fmt.Sprintf("%s · Level %d of %d · %d/%d wins", row.Name, row.Level, row.Levels, v.Wins, v.Goal)
+	}
 	return fmt.Sprintf("%s: level %d of %d, grid %d of %d", row.Name, row.Level, row.Levels, row.Round, len(row.Grids))
 }
 
@@ -71,7 +74,9 @@ func (s screen) between() {
 	if v.Row != nil {
 		s.cards(v.Row)
 	}
-	s.say("\nYou can:")
+	if len(v.Choices) > 0 {
+		s.say("\nYou can:")
+	}
 	for _, c := range v.Choices {
 		s.row(write(headless.Record(nil, c.Command)), c.Name+". "+c.Note)
 	}

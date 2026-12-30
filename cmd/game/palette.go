@@ -55,6 +55,17 @@ var (
 // The panel with your things in it.
 var panelLine = hex("#322f2b") // the inner line
 
+// A coloured ribbon binds an encounter's title, frame and action together.
+var (
+	fightRibbon = hex("#7c271d")
+	eliteRibbon = hex("#573578")
+	shopRibbon  = hex("#75441d")
+	eventRibbon = hex("#255544")
+	prizeRibbon = hex("#24546b")
+	stackInk    = hex("#141018")
+	stackPurple = hex("#dba4ff")
+)
+
 // Exertion.
 var (
 	amber    = hex("#e0a236")

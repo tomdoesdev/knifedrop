@@ -15,7 +15,12 @@ func gearCount(v player.View) string {
 // gearButton stays outside the fan of board cards even on a full board. It has a star on it if you
 // have enough spares to merge.
 func (a *runUI) gearButton(p pen) {
-	x, y := 22., 942+a.spare()
+	a.equipmentButton(p, 942+a.spare())
+}
+
+// A belt that already moved to the bottom uses its own local coordinate.
+func (a *runUI) equipmentButton(p pen, y float64) {
+	x := 22.
 	p.notched(x-4, y-4, 236, 110, 16, ridge)
 	p.notched(x, y, 228, 102, 14, pick(a.hot("gear"), slate, ink))
 	p.write(bold, 30, x+114, y+32, lamp, middle, "Equipment")

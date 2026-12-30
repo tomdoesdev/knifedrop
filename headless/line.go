@@ -14,6 +14,12 @@ import (
 // Line is one line of a file: a setup or run, a command, or a check on its own.
 // Any of them can also carry an Expect, which is checked afterwards.
 type Line struct {
+	Stack    int            `json:"stack,omitempty"`  // play a top card, or aim the named tool at this pile
+	Pass     int            `json:"pass,omitempty"`   // discard this pile's top service
+	Source   int            `json:"source,omitempty"` // recorded top copy, inferred for typed commands
+	Tool     string         `json:"tool,omitempty"`
+	Leave    bool           `json:"leave,omitempty"`
+	Keeper   bool           `json:"keeper,omitempty"`
 	Select   int            `json:"select,omitempty"`
 	Swap     CardRef        `json:"swap,omitempty"`
 	Force    CardRef        `json:"force,omitempty"`
@@ -83,6 +89,9 @@ func (l Line) check() error {
 	if err := l.checkArguments(); err != nil {
 		return err
 	}
+	if err := l.checkStack(); err != nil {
+		return err
+	}
 	if l.Expect != nil {
 		return l.Expect.validate()
 	}
@@ -128,6 +137,7 @@ func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
 	return count(l.Imbue != "", l.Equip != "", l.Unequip != "", l.Merge != "", l.Play != "", l.Clear != "", l.Activate != "",
+		l.Stack != 0, l.Pass != 0, l.Leave, l.Keeper,
 		l.Charge != "", l.Borrow, l.Ability, l.End, len(l.Redraw) > 0, l.Take != "", l.Reroll, l.Move != "", l.Reload,
 		l.Pick != "", l.Walk, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Cheat != nil)
 }
@@ -158,6 +168,8 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
 	switch {
+	case l.Stack != 0, l.Pass != 0, l.Leave, l.Keeper:
+		return l.stackMove(r)
 	case l.Cheat != nil:
 		return l.cheat(r)
 	case l.Equip != "", l.Unequip != "", l.Merge != "":

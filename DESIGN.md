@@ -8,7 +8,7 @@
 
 ## Pitch
 
-A 2D roguelite dungeon crawler where **you wake at the bottom of a dungeon and have to fight your way out**. You have no gear, and no idea who you were. You're dealt a hand of trouble, and you build your own fights out of it: who you face, where, and what it's worth. As you win, you remember, and you choose what kind of person you turned out to have been.
+A 2D roguelite dungeon crawler where **you wake at the bottom of a dungeon and have to fight your way out**. You can’t remember who you were. Three stacks offer a way out. Keep a shop open while you fight for memories, or give it up to look for healing. The Keeper gets closer with each victory. As you win, you remember, and you choose what kind of person you turned out to have been.
 
 You can put things off, but you can't hold back the bad ones forever. The more you avoid, and the greedier you are, the more **threat** builds. When it's full, the dungeon's **Keeper** comes for you, ready or not.
 
@@ -34,7 +34,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 2. **Push yourself now, pay for it later.** You can always do more this turn, but it costs you for the rest of the fight, and maybe the rest of the run.
 3. **Greed has a price.** You can always take the treasure, but it brings the Keeper closer. The question is whether you'll be ready for him.
 4. **Plan, then adapt.** You can always set out to build something. What the dungeon gives you is how you cope, or why you change your mind.
-5. **You can always see what's coming.** Enemies show you their plans, and the grid shows you where every fight and prize is before you walk. What you can't see is who's waiting there, and what you'll draw next.
+5. **Show the stakes.** Enemies show their plans. Each face-up card shows its cost and what you stand to gain. Looking under a card takes a Lantern charge.
 6. **Losing hurts, but it isn't the end.** You lose who you'd become, and go again as someone else.
 7. **The climb shows your power.** You should be able to feel yourself getting stronger by how far up you get.
 
@@ -43,7 +43,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | Design question | Read together |
 |---|---|
 | What makes a run worth playing? | [Core](docs/core.md), [playtest plan](docs/plan.md), [later ideas](docs/later.md) |
-| What risks can I take? | [Hollow Stair](docs/board.md), [dungeon](docs/dungeon.md), [threat](docs/threat.md), [stair playtest](docs/hollow-stair-plan.md) |
+| What risks can I take? | [Three Stacks](docs/board.md), [dungeon](docs/dungeon.md), [threat](docs/threat.md), [implementation plan](docs/three-stacks-plan.md) |
 | Who am I becoming? | [Character](docs/character.md), [items](docs/items.md), [equipment plan](docs/equipment-plan.md), [classes](docs/classes.md), [Shaman design](docs/shaman.md), [why fragments](docs/talent-redesign.md), [what was built](docs/build-plan.md) |
 | What can I do this turn? | [Combat](docs/combat.md), [dice plan](docs/dice-plan.md), [dice effects plan](docs/dice-effects-plan.md), [auras](docs/auras.md), [enemy ability plan](docs/enemy-plan.md), [executable rules](docs/rules.md) |
 | What can I see and hear? | [Visual design](docs/look.md), [screens](docs/look/screens.md), [symbols](docs/look/symbols.md), [art and animation](docs/look/building.md), [sound](docs/sound.md) |

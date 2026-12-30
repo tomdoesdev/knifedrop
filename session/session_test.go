@@ -587,6 +587,14 @@ func TestPrototypesLoad(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, folder := range folders {
+		// Some prototypes are standalone games. Validate their entry point
+		// instead of attempting to compile a nonexistent Lua overlay.
+		if _, err := os.Stat(filepath.Join(folder, "content")); errors.Is(err, os.ErrNotExist) {
+			html, err := os.ReadFile(filepath.Join(folder, "index.html"))
+			check.NoError(t, err)
+			check.ErrorIf(t, !bytes.Contains(html, []byte("<script")) || !bytes.Contains(html, []byte("</html>")), "%s has no playable HTML entry", folder)
+			continue
+		}
 		_, err := LoadContentWith(folder)
 		check.NoError(t, err)
 	}

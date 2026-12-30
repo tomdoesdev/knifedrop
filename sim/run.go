@@ -16,8 +16,8 @@ var (
 	ErrFullHealth = errors.New("you already have full health")
 )
 
-// Run is one trip through a dungeon: a board of cards to set out and walk, over and
-// over, and the fights you meet on the way.
+// Run owns the adventurer across encounters. A Fight shares that person
+// so combat and exploration always see the same gear, health and threat.
 type Run struct {
 	*Person // you, shared with the fight
 
@@ -46,7 +46,7 @@ func (cat *Catalog) NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	r := &Run{Person: newPerson(cat, s.Setup), Outcome: Ongoing, seed: seed}
 	r.Fight = noFight(r.Person)
 	r.Delve = &Delve{Catalog: cat, ID: s.Delve.ID, At: -1, Seen: min(mostSeen, s.Threat/ThreatLevel)}
-	r.delve(func(v *delver) { v.enterStair(s.Delve) })
+	r.delve(func(v *delver) { v.enterDungeon(s.Delve) })
 	return r, r.takeEvents()
 }
 
@@ -135,6 +135,9 @@ func (r *Run) Check(c Command) error {
 	case !r.Between():
 		return ErrInFight
 	}
+	if r.Delve.Stacks != nil && c.Kind == Imbue && !r.Delve.canDress() {
+		return ErrNotNow
+	}
 	if action, ok := betweenCommands[c.Kind]; ok {
 		return action.check(r, c)
 	}
@@ -211,6 +214,10 @@ func (r *Run) catchUp() {
 		return
 	}
 	standing := r.Fight.left
+	if r.Delve.Stacks != nil {
+		r.delve(func(v *delver) { v.beatStack(standing) })
+		return
+	}
 	if r.delve(func(v *delver) { v.beatStair(standing) }); r.Outcome != Ongoing {
 		return
 	}

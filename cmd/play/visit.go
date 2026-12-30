@@ -16,6 +16,9 @@ func (s screen) visit(v *player.Visit, memories int) {
 		return
 	}
 	s.say("\n%s. %s. You have %d memories.", v.Name, v.Text, memories)
+	if v.Merchant && v.Threat > 0 {
+		s.say("Only your first purchase or trade here adds %d threat. %s", v.Threat, v.Warning)
+	}
 	switch {
 	case v.Left > 0:
 		s.say("Offers you can still take: %d", v.Left)
@@ -23,18 +26,25 @@ func (s screen) visit(v *player.Visit, memories int) {
 		s.say("You've chosen what to do here")
 	}
 	for _, o := range v.Offers {
-		s.offer(o)
+		s.offer(o, !v.Merchant || v.Threat != o.Threat)
 	}
 }
 
-func (s screen) offer(o player.Offer) {
+func (s screen) offer(o player.Offer, showCost bool) {
 	name := strings.ReplaceAll(strings.ToLower(o.Name), " ", "_")
 	if o.Card != nil {
 		name = string(o.Card.ID)
 	}
+	if o.Sold {
+		s.row("(sold)", o.Name)
+		return
+	}
 	text := o.Text + having(o.Card)
 	if o.Price > 0 {
 		text = fmt.Sprintf("%d memories. %s", o.Price, text)
+	}
+	if showCost && o.Threat > 0 {
+		text += stackCost(text, o.Threat, false, o.Warning)
 	}
 	if o.Why != "" {
 		text += fmt.Sprintf(" (you can't: %s)", o.Why)

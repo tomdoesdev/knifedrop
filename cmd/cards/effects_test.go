@@ -30,6 +30,23 @@ func shelfOf(t *testing.T, b *builder, space string) *effectShelf {
 	return got.(*effectShelf)
 }
 
+// Exploration items can be authored as Lua without becoming combat powers
+// or targets for attaching combat effects.
+func TestExplorationItemInWorkshop(t *testing.T) {
+	b := sourceProject(t)
+	const file = "items/wick.lua"
+	const source = `item { id = "wick", name = "Wick", exploration = "peek", charges = 1, text = "Peek" }`
+	put(t, filepath.Join(b.folder, file), source)
+	s := shelfOf(t, b, "game")
+	if slices.ContainsFunc(s.Quick, func(e effectEntry) bool { return e.ID == "item:wick" }) ||
+		slices.ContainsFunc(s.Owners, func(o effectOwner) bool { return o.Kind == "item" && o.ID == "wick" }) {
+		t.Fatal("exploration item listed in combat editor")
+	}
+	if doc := openLua(t, b, contentFolder+"/"+file); doc.Text != source {
+		t.Fatal("source not available for editing")
+	}
+}
+
 func experiment(s *effectShelf) workshopRequest {
 	return workshopRequest{Workspace: "debug", Revision: s.Revision,
 		Draft: effectDraft{ID: "debug_extra", Name: "Test reaction", Text: "gain block", Rule: sim.Rule{When: "on_play", Do: "block", Formula: sim.Formula{Value: "one", Times: 2, Divide: 1, Cap: 10}}},

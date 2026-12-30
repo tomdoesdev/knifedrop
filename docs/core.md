@@ -6,15 +6,13 @@ You wake up in a dungeon with no equipment. You can fight, but you can’t remem
 
 See the [design index](../DESIGN.md#the-documents) for the full list of guides.
 
-## Plan a route
+## Pick a stack
 
-Each [level](dungeon.md) is a row of grids. On each grid, or [Hollow Stair](board.md), pick a card from each row to reach the end. You can see where the fights, prizes, merchants and events are before you commit. You can’t see who you’ll fight until you get there.
-
-You can keep a monster in your hand for later. That gives you a way to force a locked path. It also makes the monster stronger and brings the [Keeper](threat.md) closer.
+Each [level](dungeon.md) gives you [three stacks](board.md) to explore. Keep a shop for later while you earn memories elsewhere, pass it to see what’s underneath or spend a tool charge to look or swap. Win six fights to reach Camp. Watch [threat](threat.md) if you want to get there before the Keeper finds you.
 
 ## Decide which attack to stop
 
-Enemies show what they plan to do and when. You draw a new hand each turn, so work out which hits your cards can stop. Cards you don’t play help you recover exertion for the next turn. If the next hit would kill you, you can [overexert](combat.md#overexertion) to survive. The cost can follow you into later fights.
+Enemies show what they plan to do and when. Roll your [dice](combat.md#dice), then decide which moves to interrupt and which hits you can afford to take. A card that saves health now might cost you the die you need to finish a fight.
 
 ## Choose who you become
 

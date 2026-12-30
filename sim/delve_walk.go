@@ -17,6 +17,8 @@ var selectSlot = onBoard(Command.slot, (*Run).checkStair, func(v *delver, c Slot
 })
 
 var betweenCommands = map[CommandKind]operation[Run, Command]{
+	UseStack: stackAction, PassStack: stackAction, UseTool: stackAction,
+	LeaveStop: stackAction, FaceKeeper: stackAction,
 	Equip:    handle(Command.gear, (*Run).checkLoadout, (*Run).dress),
 	Unequip:  handle(Command.gear, (*Run).checkLoadout, (*Run).dress),
 	Merge:    handle(Command.gear, (*Run).checkLoadout, (*Run).merge),
@@ -43,6 +45,9 @@ var betweenCommands = map[CommandKind]operation[Run, Command]{
 
 // commands lists what the board might allow.
 func (d *Delve) commands() []Command {
+	if d.Stacks != nil && d.Phase != Choosing {
+		return d.stackCommands()
+	}
 	if d.Phase == Placing || d.Phase == Walking {
 		return d.stairCommands()
 	}

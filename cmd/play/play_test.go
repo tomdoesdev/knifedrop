@@ -35,6 +35,7 @@ func TestEverythingCanBeTyped(t *testing.T) {
 			ended++
 		}
 	}
+	typeStackMoves(t, catalog, tried)
 	checkTypedKinds(t, tried)
 	if ended == 0 {
 		t.Error("no run was played to the end")
@@ -196,11 +197,21 @@ func TestTheScreenShowsYourChoices(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		luck := rand.New(rand.NewPCG(seed, 4))
-		for n := 0; n < 120 && s.Run.Outcome == sim.Ongoing; n++ {
-			checkScreen(t, seed, s)
-			wander(t, s, luck)
+		checkScreens(t, s, seed)
+	}
+}
+
+func checkScreens(t *testing.T, s *session.Session, seed uint64) {
+	t.Helper()
+	t.Cleanup(func() {
+		if err := s.Close(); err != nil {
+			t.Error(err)
 		}
+	})
+	luck := rand.New(rand.NewPCG(seed, 4))
+	for n := 0; n < 120 && s.Run.Outcome == sim.Ongoing; n++ {
+		checkScreen(t, seed, s)
+		wander(t, s, luck)
 	}
 }
 
@@ -238,6 +249,9 @@ func fightShown(v player.View) (want []string) {
 func rowShown(v player.View) (want []string) {
 	if !v.Between {
 		return nil
+	}
+	if v.Row.Stacks != nil {
+		return stacksShown(v.Row.Stacks)
 	}
 	for _, c := range v.Row.Hand {
 		want = append(want, describe(c))

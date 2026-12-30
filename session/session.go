@@ -67,7 +67,9 @@ func New(cat *sim.Catalog, dir string, setup headless.RunSetup) (*Session, error
 	}
 	if r.Delve != nil {
 		setup.Version, setup.Content = sim.RulesVersion, cat.Version()
-		setup.Delve.Shape = &r.Delve.Stair.Shape
+		if r.Delve.Stair != nil {
+			setup.Delve.Shape = &r.Delve.Stair.Shape
+		}
 	}
 	s := newSession(r, opening, setup.Seed)
 	return s, s.begin(dir, headless.Line{Run: &setup})
@@ -116,8 +118,8 @@ func attempt(do func() error) (err error) {
 	return do()
 }
 
-// Start begins what was chosen. It's also saved, so you can carry on with it
-// later. That replaces the last one.
+// Start begins what was chosen. Only replace the exact checkpoint inspected,
+// preserving an incompatible run even if the player never tries Continue.
 func Start(cat *sim.Catalog, dir string, seed uint64, choice headless.Choice) (*Session, error) {
 	setup, err := choice.Setup(cat, seed)
 	if err != nil {
@@ -129,10 +131,32 @@ func Start(cat *sim.Catalog, dir string, seed uint64, choice headless.Choice) (*
 	}
 	s.Choice = headless.Choice{Delve: setup.Delve.ID, Adventurer: setup.Adventurer}
 	s.saves = filepath.Join(dir, saveFile)
-	if err := s.save(nil); err != nil {
+	if err := s.replaceSlot(); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}
 	return s, nil
+}
+
+// Treat unreadable or incompatible saves as opaque data. Starting a new run
+// must not destroy the old one, nor execute a previous game's Lua commands.
+func (s *Session) replaceSlot() error {
+	data, err := os.ReadFile(s.saves)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err == nil && !currentSave(data, s.Catalog()) {
+		if _, err := preserve(filepath.Dir(s.saves), data); err != nil {
+			return fmt.Errorf("keeping the previous save: %w", err)
+		}
+	}
+	was := checkpoint.Revision(data)
+	return s.save(&was)
+}
+
+func currentSave(data []byte, cat *sim.Catalog) bool {
+	var saved savedRun
+	return json.Unmarshal(data, &saved) == nil && saved.Run.Delve != nil &&
+		saved.Run.Version == sim.SaveVersion && cat.CheckReplay(saved.Run.Rules, saved.Run.Content) == nil
 }
 
 // CanContinue says whether there's a run to carry on with.
@@ -141,11 +165,32 @@ func CanContinue(dir string) bool {
 	return err == nil
 }
 
-// SetAside renames a save that can't be read, so that a new run doesn't replace it.
-// Another version of the game might still read it.
+// SetAside retires the old slot only after a durable copy exists. Leave a newer
+// game alone if another instance saved while the copy was being written.
 func SetAside(dir string) (string, error) {
-	aside := filepath.Join(dir, fmt.Sprintf("save-from-%s.json", time.Now().Format("2006-01-02-150405.000")))
-	return aside, os.Rename(filepath.Join(dir, saveFile), aside)
+	path := filepath.Join(dir, saveFile)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	aside, err := preserve(dir, data)
+	if err != nil {
+		return "", err
+	}
+	was := checkpoint.Revision(data)
+	return aside, checkpoint.Update(path, &was, nil)
+}
+
+// Use a unique path even for two restarts within the same millisecond.
+func preserve(dir string, data []byte) (string, error) {
+	out, err := os.CreateTemp(dir, "save-from-"+time.Now().Format("2006-01-02-150405")+"-*.json")
+	if err != nil {
+		return "", err
+	}
+	if _, err = out.Write(data); err == nil {
+		err = out.Sync()
+	}
+	return out.Name(), errors.Join(err, out.Close())
 }
 
 // Continue carries on with the run that was saved.

@@ -130,12 +130,14 @@ var eventWords = map[EventKind]eventPhrase{
 	CardGrew:      withNameAndAmount("%s is now level %d."),
 	ThreatChanged: func(e Event) string { return fmt.Sprintf("Threat: %+d. It's now %d.", e.Amount, e.Blocked) },
 	ThreatRose: func(e Event) string {
-		return fmt.Sprintf("Threat is now level %d. The Keeper adds some cards to the dungeon's deck. From the next round, %s.", e.Amount, e.Text)
+		return fmt.Sprintf("Threat reaches tier %d. The Keeper adds monsters. For future encounters, %s.", e.Amount, e.Text)
 	},
 	StopReached:      withName("It's the %s."),
+	RoomPassed:       withName("You pass up %s."),
+	ToolUsed:         func(e Event) string { return fmt.Sprintf("You use %s and uncover %s.", e.Name, e.Text) },
 	DeckRefilled:     fixedText("The dungeon's deck is empty, so the dungeon adds more cards."),
 	LevelDone:        withAmount("You finish level %d."),
-	KeeperMet:        withName("The Keeper is here: %s. This is your last board."),
+	KeeperMet:        withName("The Keeper is here: %s. Prepare for the last fight."),
 	CardReached:      withName("Next: %s."),
 	Wounded:          withAmount("You lose %d health."),
 	CardsOffered:     withAmount("Cards you can take: %d."),

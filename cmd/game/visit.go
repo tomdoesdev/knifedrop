@@ -6,6 +6,8 @@ import (
 	"math"
 	"slices"
 
+	"github.com/hajimehoshi/ebiten/v2"
+
 	"knifedrop/player"
 	"knifedrop/sim"
 )
@@ -16,8 +18,24 @@ func (a *stopScene) tick() {
 	a.walkIn(visitorAt)
 }
 
+// Reuse the visible controls so a sold or unaffordable offer cannot
+// be bought by key. Enter always leaves, retaining the stock.
+func (a *stopScene) keys() {
+	if a.onEnter("go") || a.view.Row.Stacks == nil {
+		return
+	}
+	if a.pressed(ebiten.KeyE) {
+		a.press1("gear")
+	} else if i := slices.IndexFunc(numberKeys, a.pressed); i >= 0 {
+		a.press1(fmt.Sprintf("offer%d", i))
+	}
+}
+
 // staying is whether there's still something for you to do at the stop you've reached.
 func staying(view player.View) bool {
+	if view.Row.Phase == sim.Visiting {
+		return true
+	}
 	return view.Row.Phase == sim.Walking && view.Row.Visit != nil && view.Row.Visit.Left != 0
 }
 
@@ -31,7 +49,13 @@ func (a *stopScene) draw(p pen) {
 	a.topBar(p)
 }
 
-func (a *stopScene) leaveStop() { a.do(sim.Command{Kind: sim.WalkOn}) }
+func (a *stopScene) leaveStop() {
+	if s := a.view.Row.Stacks; s != nil {
+		a.do(*s.Leave)
+		return
+	}
+	a.do(sim.Command{Kind: sim.WalkOn})
+}
 
 // Where everything that a stop offers you goes.
 const visitX, visitWide = 800.0, 1080.0
@@ -52,7 +76,13 @@ func (a *stopScene) visit(p pen, v *player.Visit) {
 		}
 	}
 	a.deals(p, deals, a.wares(p, cards))
-	a.bigButton(p, "go", visitX+visitWide-190, 990+s, sim.SignStarting, "Move on", false, a.leaveStop)
+	words, x := "Move on", visitX+visitWide-190
+	if leave := a.offers(sim.LeaveStop); leave != nil {
+		words, x = leave.Name, visitX+visitWide-238
+		p.fitted(label, 23, visitX+12, 975+s, 550, pale, left, leave.Note)
+		p.fitted(label, 22, visitX+12, 1011+s, 550, candle, left, "Number  Choose   ·   Enter  Leave")
+	}
+	a.bigButton(p, "go", x, 990+s, sim.SignStarting, words, false, a.leaveStop)
 }
 
 // visiting is where you are, and what you have to spend.
@@ -60,7 +90,17 @@ func (a *stopScene) visiting(p pen) {
 	v := a.view.Row.Visit
 	p.fitted(bold, 54, visitX+8, 142, 700, lamp, left, v.Name)
 	p.signs(sim.Signs{{Means: sim.SignLearning, N: a.view.Memories}}, visitX+visitWide-16, 142, 50, right, onDark)
-	if len(v.Offers) != 1 { // or it would only say what the offer does
+	if v.Threat > 0 {
+		text := fmt.Sprintf("+%d threat when you choose", v.Threat)
+		if v.Merchant {
+			text = fmt.Sprintf("+%d threat on your first purchase or trade", v.Threat)
+		}
+		if v.Warning != "" {
+			text += "   ·   " + v.Warning
+		}
+		p.symbol(sim.SignThreat, visitX+27, 194, 30, stackPurple)
+		p.fitted(label, 27, visitX+56, 194, visitWide-80, stackPurple, left, text)
+	} else if len(v.Offers) != 1 { // or it would only say what the offer does
 		p.fitted(plain, 26, visitX+8, 194, visitWide-20, bone, left, sentence(v.Text))
 	}
 }
@@ -97,11 +137,40 @@ func (a *stopScene) ware(p pen, o player.Offer, x, y, k float64) {
 	do := pick(o.Can, func() { a.do(sim.Command{Kind: sim.TakeOffer, Offer: o.Index}) }, nil)
 	why := pick(o.Can, "Click to buy it", o.Why)
 	a.gridCard(p.faded(pick(o.Can, 1, .5)), fmt.Sprintf("offer%d", o.Index), deckFace(c), x, y, k, 1, deckTip(c, c.Copies.Describe(), why), do)
+	a.offerKey(p, o, x+73, y+21)
+	if o.Sold {
+		p.notched(x-76, y+cardHigh*k/2-26, 152, 52, 10, ink)
+		p.write(bold, 28, x, y+cardHigh*k/2, candle, middle, "Sold")
+		return
+	}
 	beside := pick(o.CanSwap, 48., 0.)
 	p.plaque(priced(o), x-beside, y+cardHigh*k+30, 32, ink, pick(o.Can, onDark, onlyIn(fog)))
+	if note := a.offerThreat(o); note != "" {
+		p.fitted(label, 20, x, y+cardHigh*k+59, 197, stackPurple, middle, note)
+	}
 	if o.CanSwap {
 		a.smallButton(p, fmt.Sprintf("swap%d", o.Index), x+beside, y+cardHigh*k+30, "Swap", func() { a.push(&swapPanel{cardPanel: cardPanel{runUI: a.runUI, offered: o.Index}}) }, saying("Swap spares", fmt.Sprintf("Give %d spare copies of other equipment for this, instead of paying", o.Swap)))
 	}
+}
+
+// An offer keeps its key when the others sell out or the shop reopens.
+func (a *stopScene) offerKey(p pen, o player.Offer, x, y float64) {
+	if a.view.Row.Stacks != nil && o.Index < len(numberKeys) {
+		p.notched(x-16, y-16, 32, 32, 5, ink)
+		p.write(label, 22, x, y, pale, middle, fmt.Sprint(o.Index+1))
+	}
+}
+
+// Identical costs share the visit heading. A custom stop can instead
+// charge different amounts, even when only one choice summons the Keeper.
+func (a *stopScene) offerThreat(o player.Offer) string {
+	if a.view.Row.Visit.Threat != 0 || o.Threat == 0 {
+		return ""
+	}
+	if o.Warning != "" {
+		return fmt.Sprintf("+%d threat · Keeper", o.Threat)
+	}
+	return fmt.Sprintf("+%d threat", o.Threat)
 }
 
 // deals is everything else you could do there, in two columns if there are a lot.
@@ -126,7 +195,11 @@ func (a *stopScene) deal(p pen, o player.Offer, x, y, w, h float64) {
 	middleY := max(y+h/2-20, y+46) // so the name stays inside a short one
 	q.fitted(bold, 35, x+178, middleY-22, pick(o.Price > 0, room-110, room), bone, left, o.Name)
 	text := sentence(cmp.Or(o.Why, o.Text))
+	if note := a.offerThreat(o); note != "" {
+		text = note + ". " + text
+	}
 	q.fittedParagraphLeft(23, x+178, middleY+2, room, y+h-middleY-14, pick(o.Can, pale, rose), text)
+	a.offerKey(q, o, x+24, y+24)
 	if o.Price > 0 {
 		p.plaque(priced(o), x+w-72, y+34, 32, ink, pick(o.Can, onDark, onlyIn(fog)))
 	}

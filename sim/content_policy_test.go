@@ -40,8 +40,8 @@ var contentFacts = map[string][]string{
 	"aura":         {"bad", "hidden", "lasts", "max_stacks"},
 	"card":         {"cost", "charge", "targeted", "suits"},
 	"chain":        {"consecutive"},
-	"delve_card":   {"hidden", "elite", "from_row"}, // what you're told about it, and where it's dealt
-	"delve_stop":   {"picks", "from_row"},           // how many of its offers you can take, and where it's dealt
+	"delve_card":   {"hidden", "elite", "from_row"},   // what you're told about it, and where it's dealt
+	"delve_stop":   {"picks", "from_row", "merchant"}, // how many offers, where it's dealt, and whether stock persists
 	"effect":       {"bad", "once_a_turn", "marker", "consumes_own_stacks"},
 	"enemy":        {"fixed_start", "health", "worth"},
 	"item":         {"cost", "charges", "targeted"},

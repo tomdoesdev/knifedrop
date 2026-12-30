@@ -18,29 +18,29 @@ Change how long each part takes in [escape.lua](../../assets/look/moves/escape.l
 
 ## What’s on this level?
 
-![A strip along the top shows 4 grids. The first is lit, and the last ends with a camp and the stairs. Below it is a grid with some empty squares. Lines join the cards, and Pip stands under 3 fights. One card further up is an elite, with a gold skull.](built/grid.png)
+![The Gaol offers a merchant, Chapel has three Skeletons and Vault has a chest. The two charged items sit below the table.](built/stacks.png)
 
-The strip along the top is every grid on the level. The one you’re on has a gold edge. Point at any of them to see what’s after its last row. If there’s nothing in one, it ends when you reach the top.
-
-The lines are your ways up. The bright ones are those you can take next. A square with nothing in it has no way through.
-
-A Fight and an elite don’t say who’s there. You find out when you arrive. An elite has a gold skull, so you can plan a way to it or around it.
-
-The numbers at the top right are the fragments in your bag, your imbue slots, your memories and your cards. Your health is next to you, at the bottom.
+Click a card or press **1**, **2** or **3**. The arrows focus a stack. **Enter** takes the shown action and **X** permanently passes a service or prize. A fight starts immediately. To compare what you can buy, visit the merchant. Leaving keeps the shop on the table.
 
 ## Where am I?
 
-![A line runs from left to right, with a symbol for each place on the route. A pale dot is under the third, which is a skull. Below, Pip is next to a picture of the next fight, with buttons for equipment, cards and Fight.](built/ready.png)
+The top left tracks your level and wins toward Camp. The eye shows threat across both levels. The counters on the right show health, fragments, imbue slots, memories and deck size. Use **E** to change equipment.
 
-The line is your route across the grid, and the dot is you. A smaller one stays at the top of the screen in fights, at stops and as you choose rewards. Red is a fight, and gold is an elite. Point at any symbol to see what it is.
+![The Lantern shows Quiet Corner beneath the merchant. Its healing and threat are visible while the shop remains in place.](built/stacks-peek.png)
 
-You don’t see the places you pass. You only stop here to get ready for the next fight.
+Press **L** for Lantern or **H** for Hook, then select a stack. **Escape** cancels before spending a charge. Click the reminder under a known card or press **R** on its stack to review it. Try the [wounded start](../board.md#try-the-fork-example).
+
+## Can I come back to the shop?
+
+![The same shop after using Quiet Corner. Marta has 35 health, 24 memories and the choice of a Ragged Cloak or Grudge Plate.](built/stacks-shop.png)
+
+**Leave shop** keeps the merchant and the stock you saw. Buy with a number key or click an offer. Only the first purchase or trade at this shop raises threat. **× Pass** on the table gives up the whole shop for this run.
 
 ## Which fragment should I take?
 
 ![Three memory fragments to choose from: Chain Lightning, Ember and Spirit Ward.](built/fragments.png)
 
-Each one says what it adds to a card. **Look for others** swaps all 3, once. To put a fragment into a card, press **I** while you plan a route.
+Each one says what it adds to a card. **Look for others** swaps all 3, once. To put a fragment into a card, press **I** between fights.
 
 ## What would a star change?
 
@@ -48,19 +48,11 @@ Each one says what it adds to a card. **Look for others** swaps all 3, once. To 
 
 Point at a card to see what it turns into. The price is in memories, and goes up for a card that has 2 stars already.
 
-## Try a stair and a fight
+## What happens at 100 threat?
 
-To try the choices below, run `mise run game -- -replay scenarios/stair-start.jsonl`. Pick Ghouls, then the Chest. You can also [try the same route in the terminal](../board.md#try-the-fork-example).
+![At 100 threat the Bone King appears with a Skeleton Warrior and an Archer. Marta can prepare gear and cards before fighting.](built/stacks-keeper.png)
 
-## Which path can I take?
-
-![The Chest leads to Skeletons and Rats. A lock covers the Unknown memory next to them.](built/board.png)
-
-Read the stair from the bottom up. The gold line is the way you’ve picked, and the lit cards are your next choices. Point at one to light up the cards it leads to. Everything else falls into shadow. To try the locked memory, select Skeletons in **Your hand** on the left, then the memory. You’ll have to fight the Skeletons first. Choose **Undo** to return to the fork.
-
-**Why does the route cost 3 threat?** The journey costs 1. Keeping Skeletons in hand costs another 2. Point at a choice to see how it changes the forecast on the right. The rewards assume you win every fight.
-
-Use the left and right arrows to compare choices. **Tab** cycles through your hand and back to an empty selection. **Enter** picks a card. **Z** or **Backspace** undoes a pick. Once you’ve picked every row, **Enter** starts the journey.
+Finish choosing earned rewards. You can then change gear, merge spares or imbue cards before facing the Keeper. **Enter** starts the final fight.
 
 ## Is this hand any good?
 
@@ -68,7 +60,7 @@ Use the left and right arrows to compare choices. **Tab** cycles through your ha
 
 ## How much damage will I take?
 
-From the Chest, pick Skeletons on the stair. Choose Quiet Corner on the far right, then Unknown memory. Choose **Start**.
+The example below uses a fixed combat scenario.
 
 ![Two attacks on the red line deal 9 and 3 damage. The forecast above the adventurer shows 12.](built/fight.png)
 

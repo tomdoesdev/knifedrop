@@ -29,6 +29,7 @@ func (d *definition) levels(field string) Levels {
 
 func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	k := DelveCardKind{
+		Art: stackArt(d), tiers: readPrizeTiers(d),
 		FromRow: d.number("from_row", 1), ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Hidden: d.flag("hidden"), Elite: d.flag("elite"), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"), own: d.signsIn("signs"),
 		gains: in.readGains(d),
 		Items: d.levels("items"), Collars: d.levels("collars"),
@@ -68,6 +69,7 @@ func (k *DelveCardKind) readTeams(d *definition) {
 
 // readMoments reads a card's hooks: what happens at each moment, as a list or a function.
 func (in *interpreter) readMoments(d *definition, k *DelveCardKind) {
+	k.onStack = in.readHappenings(d, "on_stack")
 	k.onReach, k.onPast = in.readHappenings(d, "on_reach"), in.readHappenings(d, "on_past")
 	k.onHeld = in.readRowList(d, "on_held", rowDeed.notToACard)
 	k.onDescend = in.readRowList(d, "on_descend", rowDeed.notToACard)
@@ -77,6 +79,8 @@ func (in *interpreter) readMoments(d *definition, k *DelveCardKind) {
 
 // checkContents makes sure it only has what goes with its kind.
 func (k DelveCardKind) checkContents(d *definition) {
+	d.reject(k.onStack != nil && k.Kind != Happening, "on_stack is only for an event")
+	d.reject(len(k.tiers) > 0 && k.Kind != Prize, "tiers are only for a prize")
 	k.checkWho(d)
 	d.reject((k.Kind == Prize) != (k.onClaim != nil), "on_claim is for prizes, and they need it")
 	d.reject((k.onClaim != nil) != (k.Says != ""), "text is for prizes, and they need it, because a function can't be described. Everything else is written from what it does")
@@ -125,18 +129,37 @@ func readLoot(d *definition) Loot {
 func (in *interpreter) readDelve(d *definition) DelvePlan {
 	d.need("text", "keeper", "equipment", "levels", "on_win", "on_notice")
 	p := DelvePlan{ID: d.id, Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")),
-		Loot: readLoot(d), Fights: in.readFights(d), Early: readEarly(d), debug: d.debug, onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
+		Stacks: readStackPlan(d.record("stacks")),
+		Loot:   readLoot(d), Fights: in.readFights(d), Early: readEarly(d), debug: d.debug, onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
 	for _, level := range d.records("levels", "level") {
+		p.Levels = append(p.Levels, readDelveLevel(level, p.Stacks != nil))
+	}
+	if p.Stacks != nil {
+		d.reject(slices.ContainsFunc(p.Levels, func(l DelveLevel) bool {
+			return (len(l.Deck) == 0) != (len(p.Levels[0].Deck) == 0)
+		}), "either all levels include a legacy deck and grids or none do")
+	}
+	return p
+}
+
+// A stack-only dungeon needs encounters, but no unused grid geometry.
+// Dual-mode content still supplies a complete legacy deck on every level.
+func readDelveLevel(level *definition, stacks bool) DelveLevel {
+	read := DelveLevel{Meets: ids[DelveCardID](level.list("meets"))}
+	if !stacks || level.has("grids") || level.has("deck") {
 		level.need("deck", "grids")
-		read := DelveLevel{Deck: ids[DelveCardID](level.list("deck")), Meets: ids[DelveCardID](level.list("meets"))}
+		read.Deck = ids[DelveCardID](level.list("deck"))
 		if g := level.record("grids"); g != nil {
 			read.Grids = readGridPlan(g)
 			g.finish()
 		}
-		p.Levels = append(p.Levels, read)
-		level.finish()
 	}
-	return p
+	if stacks && level.has("led_by") {
+		level.reject(len(read.Grids.LedBy) > 0, "declare led_by only once per level")
+		read.Grids.LedBy = ids[DelveCardID](level.list("led_by"))
+	}
+	level.finish()
+	return read
 }
 
 func (c content) checkDelveCard(k DelveCardKind) error {
@@ -188,6 +211,9 @@ func (c content) checkLevels(p DelvePlan) error {
 // interpreter construction would recursively build another interpreter.
 func (c content) checkStairs() error {
 	for _, p := range c.delves {
+		if err := c.checkStacks(p); err != nil {
+			return fmt.Errorf("%s: %w", p.ID, err)
+		}
 		if err := c.checkAllMeet(p); err != nil {
 			return fmt.Errorf("%s: %w", p.ID, err)
 		}
@@ -200,6 +226,9 @@ func (c content) checkStairs() error {
 
 func (c content) checkStairDecks(p DelvePlan) error {
 	for level, pack := range p.Levels {
+		if p.Stacks != nil && len(pack.Deck) == 0 {
+			continue
+		}
 		if err := c.checkStairDeck(pack.Deck); err != nil {
 			return fmt.Errorf("%s, level %d: %w", p.ID, level+1, err)
 		}

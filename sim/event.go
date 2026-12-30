@@ -105,6 +105,8 @@ const (
 	DieTurned   // Dice is the one, which showed Blocked, and now shows Amount
 	DieKept     // Dice is the one, which shows Amount
 	CardCharged // Name has Amount of charge now, out of Blocked. Dice are what you added
+	RoomPassed  // Name is permanently given up
+	ToolUsed    // Name of the tool, Text is the newly revealed card
 )
 
 // Stage identifies the part of combat responsible for an event. These

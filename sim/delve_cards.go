@@ -40,6 +40,7 @@ type DelveCardKind struct {
 	Teams   [][]EnemyID // small encounter bands by alert tier
 	ID      DelveCardID
 	Name    string
+	Art     string // the key for optional encounter art, independent of the rules ID
 	Kind    DelveKind
 	Hidden  bool // you find out who it is when you get there
 	Elite   bool // a hidden one. Any other elite has classes
@@ -48,12 +49,14 @@ type DelveCardKind struct {
 	own     ownSigns // the same, in signs
 
 	// What happens at each moment. These are the hooks a card has in Lua.
-	onReach   []rowDeed // you get to it
-	onPast    []rowDeed // you're past it
-	onHeld    []rowDeed // you finish the stair while holding it
-	onDescend []rowDeed // you go down a level, and it's still in your hand
-	onClaim   callback  // for a prize when a fight supplies its danger
-	appears   callback  // whether you could meet it yet, or nil if you always could
+	onReach   []rowDeed   // you get to it
+	onStack   []rowDeed   // replaces onReach if a grid-specific effect needs different rules
+	tiers     []prizeTier // the reward shown at each single-fight danger
+	onPast    []rowDeed   // you're past it
+	onHeld    []rowDeed   // you finish the stair while holding it
+	onDescend []rowDeed   // you go down a level, and it's still in your hand
+	onClaim   callback    // for a prize when a fight supplies its danger
+	appears   callback    // whether you could meet it yet, or nil if you always could
 
 	// Immediate loot.
 	Items, Collars Levels
@@ -86,6 +89,7 @@ type DelvePlan struct {
 	Levels         []DelveLevel
 	Early          EarlyFights
 	Fights         []FightKind // how tough some of them are
+	Stacks         *StackPlan  // nil on legacy stair scenarios
 
 	// These are its hooks. Each is told about the board, and can change it.
 	onWin    callback // you win a fight

@@ -99,7 +99,7 @@ func (a *app) tuneNow() string {
 		return pick(a.view.Won, "escaped", "died")
 	case *combatScene:
 		return pick(a.tune == "keeper" || a.keeperHere(), "keeper", "fight")
-	case *stairScene:
+	case *stairScene, *stackScene, *keeperScene:
 		return "stair"
 	case *stopScene:
 		return pick(a.camping(), "camp", "stair")
@@ -123,6 +123,7 @@ func (a *app) keeperHere() bool {
 // ordered is what doing something sounds like, before anything's come of it. Most things aren't
 // here, because what comes of them is louder.
 var ordered = map[sim.CommandKind]string{
+	sim.PassStack: "discard", sim.UseTool: "slide", sim.FaceKeeper: "commit",
 	sim.EndTurn: "end", sim.SelectSlot: "slide", sim.ReplaceSlot: "slide", sim.ForceSlot: "slide", sim.UndoPick: "undo", sim.CommitLine: "commit",
 	sim.Equip: "equipped", sim.Unequip: "put_down", sim.Imbue: "remembered", sim.Reroll: "slide",
 }

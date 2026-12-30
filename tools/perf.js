@@ -63,7 +63,7 @@ const fight = await profile("combat", { setup }, [
 ]);
 assert(fight.some(r => +r.enemies === 6 && +r.panels > 0), "the deck did not open");
 
-const lines = (await Bun.file("scenarios/whole-run-through-the-board.jsonl").text())
+const lines = (await Bun.file("scenarios/whole-run-three-stacks.jsonl").text())
   .trim().split("\n").map(line => JSON.parse(line));
 const commands = lines.filter(l => !l.run && !l.note && !l.expect);
 const dungeon = await profile("dungeon", lines.find(l => l.run), commands.map(l => "line " + JSON.stringify(l) + "; dismiss"));

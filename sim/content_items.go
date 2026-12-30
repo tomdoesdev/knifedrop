@@ -5,6 +5,21 @@ import (
 	"strings"
 )
 
+// Exploration items share the item namespace, but belong to a level loadout.
+// Keeping them out of the combat catalog prevents accidental draws or equips.
+func (in *interpreter) registerItem(d *definition) {
+	if !d.has("exploration") {
+		in.cards[CardID(d.id)] = in.readItem(d)
+		return
+	}
+	d.need("text", "charges")
+	t := StackTool{ID: d.id, Name: d.text("name"), Effect: d.text("exploration"),
+		Text: d.text("text"), Art: stackArt(d), Charges: d.number("charges", 1)}
+	d.reject(t.Effect != "peek" && t.Effect != "swap", "exploration should be peek or swap")
+	d.reject(t.ID == "" || t.Name == "" || t.Text == "", "an exploration item needs an id, name and text")
+	in.tools[t.ID] = t
+}
+
 // readItem reads a piece, and what each star changes about it.
 func (in *interpreter) readItem(d *definition) CardKind {
 	c := in.itemRules(d)

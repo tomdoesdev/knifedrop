@@ -8,6 +8,10 @@ Start with a [scenario](tech.md#runs-as-files) that shows what the player should
 
 Keep each enemy or item in the same file as its own cards and effects. A class has a folder, with a file for its cards and another for its fragments. Put shared effects in [conditions](../assets/content/conditions/). Files load in path order. They can refer to one another in either direction. Use `after` when the order of effects matters.
 
+### Add an encounter or exploration item
+
+Start with the [Lua examples](../assets/content/README.md#three-stacks-and-exploration-items). Declare cards and items once, then edit the [dungeon](../assets/content/dungeons.lua) to choose which piles use them. A pile’s `orders` fix the sequence. Each `"*"` takes one eligible draw from its weighted pool. The dungeon grants up to two exploration items independently of combat equipment.
+
 ### Adding an ability
 
 | To add | Write | Where to register it |
@@ -17,13 +21,14 @@ Keep each enemy or item in the same file as its own cards and effects. A class h
 | A star | An entry in the card’s `stars`, with only what’s different | Nothing |
 | A memory fragment | A `fragment` with a `class`, in the class’s `fragments.lua` | Nothing |
 | A class | A folder in `classes/`, with a `class` and at least 3 fragments | An adventurer’s `class`, to start as one. An elite’s `classes`, to win its fragments |
-| An elite | A `delve_card` with `classes`, and an `enemy` | `led_by` in `dungeons.lua`. To see more of them, list `elite` more than once in a `deck` |
-| Someone a hidden Fight could be | A `delve_card` with `teams`, in `monsters/` | `meets` in `dungeons.lua`. For the first few fights, `meets` under `early` |
-| A stop on the grid | A `delve_stop`, in `board/stops.lua` | A `deck` or `ends` in `dungeons.lua`, or `one_of` for an event |
+| An elite | A `delve_card` with `classes`, and an `enemy` | `led_by` in `dungeons.lua`. To see more of them, add `elite` to another pile order |
+| An ordinary encounter | A `delve_card` with `teams`, in `monsters/` | `meets` in `dungeons.lua`. For the first few fights, `meets` under `early` |
+| A stop in a pile | A `delve_stop`, in `board/stops.lua` | A pile order or pool in `dungeons.lua`, or `one_of` for an event |
 | A card for anyone to find | A `card` with `suits`, in `cards/unknown_memories.lua` | Nothing |
 | Equipment | A file in `items/` | `finds`, under `equipment` in `dungeons.lua` |
-| An enemy | An `enemy`, in the file for its kind | The monster card’s `teams` for the stair and `enemies` for other encounters |
-| A card on the board | A `delve_card`, in `monsters/` or `board/` | A `deck` in `dungeons.lua` |
+| An enemy | An `enemy`, in the file for its kind | The monster card’s `teams` for stacks and `enemies` for other encounters |
+| A room or prize | A `delve_card`, in `monsters/` or `board/` | A pile order or pool in `dungeons.lua` |
+| A tool | An `item` with `exploration` and `charges` | `stacks.tools` in `dungeons.lua` |
 | [A tougher kind of fight](board.md#how-tough-a-fight-is-example) | An `aura`, in `dungeons.lua` | `fights` in `dungeons.lua` |
 
 See [how to animate a swing or finisher](look/building.md#how-everyone-moves).
@@ -39,11 +44,11 @@ Run `mise run fields` to list the top-level Lua fields and types the game checks
 | Classes and what’s always true | [Classes](../sim/classes.go) | [The Pugilist](../assets/content/classes/pugilist/class.lua) |
 | Fragments | [Fragments](../sim/fragments.go) | [The Pugilist’s fragments](../assets/content/classes/pugilist/fragments.lua) |
 | Stars | [Stars](../sim/growth.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
-| Levels, hidden fights and what a stop offers | [Levels](../sim/grid_plan.go), [hidden fights](../sim/encounters.go), [offers](../sim/offers.go) | [Dungeons](../assets/content/dungeons.lua), [stops](../assets/content/board/stops.lua) |
+| Stack orders, enemies and services | [Loading](../sim/stack_content.go), [dealing](../sim/stack_deal.go), [offers](../sim/offers.go) | [Dungeons](../assets/content/dungeons.lua), [stops](../assets/content/board/stops.lua) |
 | Chains | [Chains](../sim/content_chains.go) | [A debug chain](../scenarios/content/debug.lua) |
 | Adventurers and enemy plans | [People](../sim/content_people.go) | [Adventurers](../assets/content/adventurers.lua), [Rats](../assets/content/monsters/rats.lua) |
 
-Each `ability` slot, `grids` plan, `early`, `equipment`, `always`, `while_used`, `clear`, `choose` and `rule` takes one record. A one-record wrapper still works. An ability can also name a shared definition. For plans, levels, offers and lists of actions, keep entries in order without gaps or named fields alongside the entries.
+Each `ability` slot, `stacks` plan, `early`, `equipment`, `always`, `while_used`, `clear`, `choose` and `rule` takes one record. A one-record wrapper still works. An ability can also name a shared definition. For plans, levels, offers and lists of actions, keep entries in order without gaps or named fields alongside the entries.
 
 For an unknown memory, set a fixed weight with `suits = 2`. Use a callback for a weight that changes with the person. Studio writes a number for new memories and leaves existing functions in place. An explicit zero never wins a draw. Omitting the field leaves the card outside this pool.
 
@@ -290,7 +295,9 @@ For a [move you can stop](../assets/content/README.md#stop-something), use a lis
 
 ## The board
 
-Each `delve_pair` needs exactly one `apply` in `gives`. The pair stores one grant for the enemy group. A level deck can contain ordinary monsters, prizes and events. [The loader](../sim/content_delve.go) checks that the Stair can deal a hand and link each row at every alert level. Keepers, loot and surviving summons enter separately.
+Three Stacks resolves one team per encounter. Add an ordinary group in `meets` or an elite in `led_by`. The [loader](../sim/stack_content.go) checks the pools at each threat tier, the supply of rooms and the exploration items. The [Lua guide](../assets/content/README.md#three-stacks-and-exploration-items) includes a complete three-pile example.
+
+Explicit stair fixtures still support pairs. Each `delve_pair` needs exactly one `apply` in `gives`. The [legacy checks](../sim/content_delve.go) verify the supply for those fixtures.
 
 [Board cards, stops and teams](../sim/content_delve.go) · [Arrival rules](../sim/delve_rules.go) · [Board actions in Lua](../sim/scripts_row.go) · [What overexerting costs](../sim/pips.go)
 

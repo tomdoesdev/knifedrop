@@ -71,11 +71,13 @@ func (s StopKind) copy() StopKind {
 
 func (c DelveCardKind) copy() DelveCardKind {
 	c.Teams, c.Classes, c.KeeperTeam = copyRows(c.Teams), slices.Clone(c.Classes), slices.Clone(c.KeeperTeam)
+	c.tiers = slices.Clone(c.tiers)
 	return c
 }
 
 // Levels are shared between seeds, including who you could meet on them.
 func (p DelvePlan) copy() DelvePlan {
+	p.Stacks = p.Stacks.clone()
 	p.Loot.Finds = slices.Clone(p.Loot.Finds)
 	p.Levels, p.Fights = slices.Clone(p.Levels), slices.Clone(p.Fights)
 	for i := range p.Levels {

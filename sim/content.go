@@ -41,6 +41,7 @@ type content struct {
 	delveCards    map[DelveCardID]DelveCardKind
 	standingCards map[CardID]DelveCardID
 	stops         map[StopID]StopKind
+	tools         map[string]StackTool // exploration equipment shares item IDs with combat gear
 	pairs         []Pair
 	delves        []DelvePlan
 	rules         map[string][]rowDeed // what every fight starts with, by when. delve_rules.go has them
@@ -280,7 +281,7 @@ func compileFile(text []byte, path string) (*lua.FunctionProto, error) {
 func (lib *Catalog) declarations() (*interpreter, error) {
 	in := &interpreter{
 		content: content{placeholders: map[string]Placeholder{}, cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, fragments: map[FragmentID]Fragment{},
-			rules: map[string][]rowDeed{}, delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}},
+			rules: map[string][]rowDeed{}, delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}, tools: map[string]StackTool{}},
 		lib: lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
 		scripts: map[string]*lua.LFunction{}, where: map[string]string{},
 	}
@@ -323,7 +324,7 @@ func (in *interpreter) kinds() map[string]func(*definition) {
 		"effect":      func(d *definition) { in.effects = append(in.effects, in.readEffect(d)) },
 		"aura":        func(d *definition) { in.auras[AuraID(d.id)] = in.readAura(d) },
 		"card":        func(d *definition) { in.cards[CardID(d.id)] = in.readCard(d) },
-		"item":        func(d *definition) { in.cards[CardID(d.id)] = in.readItem(d) },
+		"item":        in.registerItem,
 		"class":       func(d *definition) { in.classes = append(in.classes, in.readClass(d)) },
 		"fragment":    func(d *definition) { in.fragments[FragmentID(d.id)] = in.readFragment(d) },
 		"chain":       func(d *definition) { in.chains = append(in.chains, readChain(d)) },

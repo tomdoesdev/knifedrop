@@ -59,7 +59,13 @@ func (p *Person) gearCommands() []Command {
 
 // canDress is whether you have time to see to your equipment. That's any time before a fight, unless
 // you still have a reward to choose.
-func (d *Delve) canDress() bool { return d.Phase == Placing || d.Phase == Walking }
+func (d *Delve) canDress() bool {
+	switch d.Phase {
+	case Placing, Walking, Browsing, Visiting, Approaching:
+		return true
+	}
+	return false
+}
 
 func (r *Run) checkLoadout(c gearInput) error {
 	if r.Delve == nil || !r.Delve.canDress() {

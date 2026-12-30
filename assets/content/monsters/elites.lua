@@ -1,12 +1,13 @@
--- Elites, who are people you could have been. You don't know who one is until you reach it, and "led_by" in
--- dungeons.lua says who it could be, for each level. What you get for beating one is in hidden.lua, and the
--- memory fragments are from one of its "classes".
+-- Elites are people you could have been. "led_by" in dungeons.lua supplies
+-- the pool for a hidden elite. That slot grants its own reward in hidden.lua.
+-- A pile naming a particular elite directly gets the same reward here.
 --
 -- An elite is always a level above the dungeon, so it always has the first list in "gains", and the second
 -- on the last level. All names and numbers are examples.
+local reward = { imbue_slot(1), offer_fragments(3) }
 
 delve_card {
-  id = "champion", name = "Fallen Champion", kind = "monster", classes = { "pugilist" },
+  id = "champion", name = "Fallen Champion", kind = "monster", classes = { "pugilist" }, on_past = reward,
   teams = { { "champion", "cutthroat" }, { "champion", "cutthroat" }, { "champion", "cutthroat", "goblin_slinger" } },
   gains = { { apply_one("fierce", 2) }, { apply_one("stability") } },
 }
@@ -22,7 +23,7 @@ enemy {
 }
 
 delve_card {
-  id = "stormcaller", name = "Stormcaller", kind = "monster", classes = { "shaman" },
+  id = "stormcaller", name = "Stormcaller", kind = "monster", classes = { "shaman" }, on_past = reward,
   teams = { { "skeleton_warrior", "stormcaller" }, { "skeleton_warrior", "stormcaller" }, { "skeleton_brute", "stormcaller", "drummer" } },
   gains = { { apply("mending", 2) }, { apply("protection", 1) } },
 }
@@ -38,7 +39,7 @@ enemy {
 }
 
 delve_card {
-  id = "butcher", name = "Red Butcher", kind = "monster", classes = { "berserker" },
+  id = "butcher", name = "Red Butcher", kind = "monster", classes = { "berserker" }, on_past = reward,
   teams = { { "butcher", "whelp" }, { "butcher", "whelp" }, { "butcher", "whelp", "whelp" } },
   gains = { { apply_one("fierce", 3) }, { apply("gnawing") } },
 }
@@ -54,7 +55,7 @@ enemy {
 }
 
 delve_card {
-  id = "poacher", name = "Poacher", kind = "monster", classes = { "trapper" },
+  id = "poacher", name = "Poacher", kind = "monster", classes = { "trapper" }, on_past = reward,
   teams = { { "hound", "poacher" }, { "hound", "poacher" }, { "hound", "stalker", "poacher" } },
   gains = { { apply_one("fierce", 2) }, { apply("harrying") } },
 }

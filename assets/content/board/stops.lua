@@ -1,7 +1,7 @@
--- Places on the grid with something for you. A level's "deck" in dungeons.lua says which ones there are, and
--- "ends" says what's always there at the end. You can't take one into your hand.
---
--- What's in "on_arrive" happens when you get there.
+-- Place a stop in an order or pool in dungeons.lua. A merchant keeps its
+-- wares between visits. Other stops leave the pile after one choice.
+-- Arrival threat is only for legacy stairs. Stacks charge the first
+-- transaction or the amount in an offer, so a look around is free.
 --
 -- "offers" is what you can choose from, and "picks" is how many you can take. Leave "picks" out for
 -- as many as you can pay for. Each offer has a "price" in memories, which can be a function of
@@ -21,7 +21,7 @@ delve_stop {
   offers = { { name = "Open it", does = { items { 2, 3, 3 }, threat { 10, 14, 18 } } } },
 }
 
--- Quiet places. Each adds a little threat, so stopping at all of them costs you something.
+-- The guaranteed Camp gives you one service before leaving the level.
 
 -- A star costs more if the card has one already.
 local function star_price(offer) return 12 * offer.stars end
@@ -49,11 +49,11 @@ local function wares(cheaper)
 end
 
 delve_stop {
-  id = "merchant", name = "Merchant", on_arrive = { threat(1) },
+  id = "merchant", name = "Merchant", merchant = true, on_arrive = { threat(1) },
   text = "spend your memories on cards, stars, equipment and slots", offers = wares(0),
 }
 
--- Events. You don't know which one it is until you get there.
+-- Resolve an event once when you first see it, including a Lantern peek.
 
 delve_stop {
   id = "event", name = "Unknown", on_arrive = { threat(1) }, text = "anything could be here",
@@ -79,7 +79,7 @@ delve_stop {
 }
 
 delve_stop {
-  id = "strange_merchant", name = "Strange Merchant",
+  id = "strange_merchant", name = "Strange Merchant", merchant = true, art = "merchant",
   text = "sells what other merchants do, for less",
   offers = wares(4),
 }

@@ -37,14 +37,14 @@ These aren’t in the game. Each one needs a clear reason to play it before it n
 
 ## Memory fragments [Decided]
 
-An elite is a card on the [grid](dungeon.md#what-each-card-offers), so you can go to it or around it. You find out who it is, and which class it teaches, when you get there. Beat it, and you get:
+An elite blocks one [stack](dungeon.md#what-each-card-offers). You see who it is as soon as the card is revealed. Winning the fight earns both rewards below.
 
 1. **An imbue slot**, whatever its class.
 2. **1 of 3 fragments** from its class. You can look for others once.
 
 [Open] You choose whether to fight an elite, but not which class it teaches. Does winning a fragment still feel like your choice?
 
-Put a fragment into 1 copy of a card while you plan a route. It stays there until the run ends, and your other copies don’t change. A fragment only works while you use its card. Some fit any card, and some only fit attacks.
+Put a fragment into 1 copy of a card between fights. It stays there until the run ends, and your other copies don’t change. A fragment only works while you use its card. Some fit any card, and some only fit attacks.
 
 [Example] Chain Lightning fits an attack. Put it into one Flurry of Blows, and half the damage that copy does also hits the enemies on each side.
 

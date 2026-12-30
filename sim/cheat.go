@@ -170,12 +170,21 @@ func checkCheatGrid(r *Run, c Cheat) error {
 }
 
 func checkCheatMeet(r *Run, c Cheat) error {
+	if d := r.Delve; d != nil && d.Stacks != nil {
+		if d.Phase != Browsing || !r.Catalog.canRevealStack(d.plan(), d.Level, DelveCardID(c.ID)) {
+			return errCannotMeet
+		}
+	}
 	return errorIf(r.Delve == nil || !DelveCardID(c.ID).kind(r.Catalog).CanEnd(), errCannotMeet)
 }
 
-// cheatMeet is a grid with only one card on it, and you've already set off.
+// cheatMeet runs the regular encounter rules for the current layout.
 func (r *Run) cheatMeet(c Cheat) {
 	r.delve(func(v *delver) {
+		if v.Delve.Stacks != nil {
+			v.testStackRoom(DelveCardID(c.ID))
+			return
+		}
 		v.leaveStair()
 		d := v.Delve
 		d.Row, d.Stair.Steps, d.Phase = []*DelveCard{v.anchor(DelveCardID(c.ID))}, []StairStep{{Span: 1}}, Walking

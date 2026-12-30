@@ -11,20 +11,20 @@ Review [mise.toml](../mise.toml), then run `mise trust` and `mise install` from 
 | Play in the terminal | `mise run play` |
 | Try a specific adventurer and seed | `mise run play -- -seed 7 -as pip` |
 | Resume the last terminal run | `mise run play -- -continue` |
-| Try the [Chest fork](board.md#try-the-fork-example) with graphics | `mise run game -- -replay scenarios/stair-start.jsonl` |
+| Try the [wounded start](board.md#try-the-fork-example) with graphics | `mise run game -- -replay scenarios/stacks-start.jsonl` |
 
 Type `help` in the terminal to see the commands. During a fight, try `inspect r2` or `log`.
 
-To try a route without committing to it, pipe commands into the terminal.
+To try a Lantern peek, a Hook swap and a rest, pipe commands into the terminal.
 
 ```sh
-printf 'select 3\nscout select 9\n' | mise run play -- -from scenarios/stair-start.jsonl
+printf 'tool lantern 1\ntool hook 1\nuse 1\n' | mise run play -- -from scenarios/stacks-start.jsonl
 ```
 
 To capture the start of a fight, give the game a [script](../cmd/game/script.go).
 
 ```sh
-echo 'wait 500; point 960 950; wait 700; shot fight.png' | mise run game -- -replay scenarios/stair-fork.jsonl -script -
+echo 'wait 800; key 2; wait 2800; shot fight.png' | mise run game -- -replay scenarios/stacks-start.jsonl -script -
 ```
 
 See also [profiling](../cmd/game/probe.go) and [sound settings](sound.md#playing-it).
@@ -38,7 +38,7 @@ Press the key under Escape in the game, which is `~` or `§` on most keyboards. 
 - give yourself any effect
 - change your health, memories, threat and slots
 - swap your adventurer, class or whole deck
-- deal any grid on this level, or go straight to any stop, fight or elite
+- try a stop, fight or elite from the table
 
 During a fight, a card you add goes into your hand. You can also win the fight, or get back your exertion, ability and charges. Your adventurer, class and stars only change between fights.
 
@@ -52,11 +52,13 @@ Cheats are recorded like any other move, so you can replay a run that used them.
 
 Run `mise run check` for vet, lint and tests, including [scenario replay](../headless/headless_test.go). Run `mise run fix` for formatting. To run checks before each commit and push, install the optional hooks with `mise run hooks`. They check unstaged changes too.
 
-Use `mise run headless` to replay all scenarios or `mise run headless -- scenarios/stair-fork.jsonl` to trace a failure to its file and line. Run `go test ./headless -run "^TestScenarios$" -count=1` to check the suite’s conventions too. Exact dungeon scenarios need a Stair shape or links. The game rejects placement layouts and incompatible save or recording versions before play.
+Use `mise run headless` to replay all scenarios or `mise run headless -- scenarios/stacks-merchant.jsonl` to trace a failure to its file and line. Run `go test ./headless -run "^TestScenarios$" -count=1` to check the suite’s conventions too. A dungeon ID uses its configured [stacks](../assets/content/README.md#three-stacks-and-exploration-items). Only legacy fixtures provide an explicit stair shape or links. Older content packs without stacks still use the stair.
 
 ## Runs as files
 
-A recording can double as a test. Start with a [fight](../scenarios/fumble.jsonl), a [specific deal](../scenarios/stair-fork.jsonl) or a [whole run](../scenarios/whole-run-through-the-board.jsonl). Write one JSON object per line. Each line can contain one setup or one action, plus any checks.
+A recording can double as a test. Start with a [fight](../scenarios/fumble.jsonl), a [specific deal](../scenarios/stacks-start.jsonl) or a [whole run](../scenarios/whole-run-three-stacks.jsonl). Write one JSON object per line. Each line can contain one setup or one action, plus any checks.
+
+For an exact opening, supply three nonempty arrays in `run.delve.stacks`, top first. Each tail gets enough fights to reach Camp. Use `{"stack":1}`, `{"pass":1}`, `{"stack":1,"tool":"lantern"}`, `{"leave":true}` or `{"keeper":true}`. A recording also includes the expected top copy in `source`. See [merchant and combat](../scenarios/stacks-merchant.jsonl) and [reloading a vault reward](../scenarios/stacks-vault.jsonl).
 
 A combat command names each physical card by its number. In a scenario, use an ID such as `debug_star_hit` or a numbered reference such as `debug_star_hit#4` to select a specific copy. The same notation works in `play`, `clear`, `discard`, `activate` and `find`. A repeated Find only takes copies still in the draw pile.
 
@@ -92,7 +94,7 @@ Use the real content only to check the content itself, such as whether a card's 
 |---|---|
 | Commands and which arguments go together | [Line](../headless/line.go) and [rejected examples](../headless/headless_test.go) |
 | Starting cards, effects and enemies | [Setup and RunSetup](../headless/setup.go), [aura durations](../headless/auras.go) |
-| Board, slots and links | [DelveSetup](../headless/delve.go) and [stair setup](../headless/stair.go) |
+| Piles, tools and checks | [DelveSetup](../headless/delve.go) and [stack commands](../headless/stacks.go) |
 | Results and previews | [Expect](../headless/expect.go), [forecast](../headless/delve.go), [visible and hidden information](../headless/shown.go) |
 
 For someone who rolls dice, set them with `"dice":[1,5,3,2]` in the setup. Choose them by what they show, such as `{"play":"debug_odd_even","dice":[1,2]}`. If you leave `dice` out, it uses the lowest ones that work. See [filling sockets](../scenarios/dice-sockets.jsonl).
@@ -100,6 +102,8 @@ For someone who rolls dice, set them with `"dice":[1,5,3,2]` in the setup. Choos
 Run `go doc ./headless Line` or `go doc ./headless Expect` to see the JSON keys.
 
 ## Recorded runs
+
+To play a complete seeded dungeon automatically, run `go run ./tools/stacks -seed 2 -delve crown > runs/example.jsonl`, then `mise run headless -- runs/example.jsonl`. Choose `crown`, `chapel` or `forge`. The [automated player](../tools/stacks/main.go) uses public actions and combat forecasts. Its recording checks for stalls and deterministic outcomes. Measure pacing with [human playtests](plan.md).
 
 A recorded run with rules and content stamps is checked before the first deal. To investigate an incompatible recording, start with its original content and rules. Handwritten scenarios may omit both stamps.
 
@@ -121,7 +125,7 @@ The [builder](../cmd/cards/builder.go) stages Lua changes in a [shared transacti
 
 ## What the player knows
 
-[Session](../session/session.go) handles recording and saving. The terminal and graphics share the same [view](../player/view.go) and [route preview](../player/stair.go). [Privacy tests](../player/knowledge_test.go) check that the draw order stays hidden and scouting leaves play unchanged.
+[Session](../session/session.go) handles recording and saving. The terminal and graphics share the same [view](../player/view.go) and [table](../player/stacks.go). [Stack tests](../player/stacks_test.go) compare frames across different concealed cards. [Combat privacy tests](../player/knowledge_test.go) check that the draw order stays hidden and scouting leaves play unchanged.
 
 [Predictions](../sim/forecast.go) resolve the same command as live combat. They use public pile contents without consulting draw order. A draw with an uncertain outcome shows a question mark in the attack forecast and leaves the next exertion marker blank. The selected forecast covers the entire turn, including any forced enemy response.
 
@@ -134,6 +138,8 @@ If a rule breaks during a preview, a [guard](../player/guard.go) shows that resu
 [Scenes](../cmd/game/scenes.go) own selections and animation updates. The top [panel](../cmd/game/panels.go) gets input first. Switching scenes retires the previous frame’s pointer callbacks.
 
 If saving a move fails, **Save and leave** retries the latest position. A session that has fallen behind another writer cannot replace that writer's save. Keep playing, or save a separate copy in the `recovered-…` folder shown by the game. To continue that copy in the terminal with the same game version and content, use `mise run play -- -continue -dir "/path/to/recovered-…"`. Leaving without saving discards progress since the last successful checkpoint.
+
+Three Stacks uses save layout 31 and rules 30. The [session](../session/session.go) preserves incompatible saves before starting fresh and stops if it can’t keep a copy. Play older recordings with the original build. Explicit grid scenarios have a separate entry path. Existing grid journeys have no automatic conversion.
 
 Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/save_test.go) replays accepted commands against the compiled Lua program. Changing that program stops you from resuming that fight. Between fights there are no moves to replay, so you can carry on as long as everything in the save still exists. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
 

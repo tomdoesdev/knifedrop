@@ -157,7 +157,7 @@ func (p *Person) ownCard(num int) int {
 
 // canTake says why you can't take an offer, or returns nil if you can.
 func (d *Delve) canTake(p *Person, c purchase) error {
-	if d.Phase != Walking {
+	if d.Phase != Walking && d.Phase != Visiting {
 		return ErrNotNow
 	}
 	if d.Visit == nil || c.Index < 0 || c.Index >= len(d.Visit.Wares) {
@@ -222,6 +222,10 @@ func (v *delver) takeOffer(c purchase) {
 		v.keep(ware.Card)
 	}
 	v.happen(o.does, d.Level, passing{from: o.Name, chose: c})
+	if d.Stacks != nil {
+		v.finishStackOffer(o)
+		return
+	}
 	if v.outcome == Ongoing && !v.offerLoot() {
 		v.settle()
 	}

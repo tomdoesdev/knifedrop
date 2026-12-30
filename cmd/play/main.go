@@ -129,7 +129,7 @@ func answer(s *session.Session, out io.Writer, text string) error {
 	case "", "look":
 		look(s, out).draw()
 	case "help":
-		fmt.Fprint(out, help)
+		look(s, out).help()
 	case "help cheat":
 		fmt.Fprint(out, cheatHelp)
 	case "classes":

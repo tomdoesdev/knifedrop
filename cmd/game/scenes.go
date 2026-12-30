@@ -71,6 +71,10 @@ func (a *app) destination(v player.View, from scene) scene {
 		return keep(from, &endingScene{roomScene: r, retry: a.toCell, flying: func() bool { return len(a.fliers) > 0 }})
 	case !v.Between || v.Row == nil:
 		return keep(from, &combatScene{playfield: &a.playfield})
+	case v.Row.Phase == sim.Browsing:
+		return keep(from, &stackScene{runUI: &a.runUI, health: v.Health})
+	case v.Row.Phase == sim.Approaching:
+		return keep(from, &keeperScene{roomScene: r})
 	case v.Row.Phase == sim.Placing:
 		return keep(from, &stairScene{runUI: &a.runUI, scout: a.session.Scout})
 	case v.Row.Phase == sim.Choosing:

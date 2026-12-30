@@ -47,16 +47,27 @@ func TestChoicesWork(t *testing.T) {
 	cat := testCatalog(t)
 	names := map[string]bool{}
 	for seed := range uint64(12) {
-		r, luck := startUsual(t, cat, seed), rand.New(rand.NewPCG(seed, 1))
-		for n := 0; n < 400 && r.Outcome == sim.Ongoing; n++ {
-			checkChoices(t, r, names)
-			playOn(t, r, luck)
-		}
+		// The same seeds still exercise archived grid choices as well as the new table.
+		setup, err := headless.Choice{}.Setup(cat, seed)
+		check.NoError(t, err)
+		tryChoices(t, start(t, cat, setup), seed, names)
+		board := sim.TheBoard()
+		setup.Delve.Shape = &board
+		tryChoices(t, start(t, cat, setup), seed, names)
 	}
-	for _, want := range []string{"Walk the stair", "Undo", "Walk on", "Leave the Camp", "Leave the Vault"} {
+	for _, want := range []string{"Walk the stair", "Undo", "Walk on", "Leave the Camp", "Leave the Vault", "Leave shop", "Leave camp", "Fight"} {
 		if !names[want] {
 			t.Errorf("%q never came up in %v", want, names)
 		}
+	}
+}
+
+func tryChoices(t *testing.T, r *sim.Run, seed uint64, names map[string]bool) {
+	t.Helper()
+	luck := rand.New(rand.NewPCG(seed, 1))
+	for n := 0; n < 400 && r.Outcome == sim.Ongoing; n++ {
+		checkChoices(t, r, names)
+		playOn(t, r, luck)
 	}
 }
 

@@ -22,6 +22,10 @@ func (s screen) summary(v *player.Row) {
 
 // cards draws the board, what's ahead of you, and what you're holding.
 func (s screen) cards(v *player.Row) {
+	if v.Stacks != nil {
+		s.table(v)
+		return
+	}
 	name := namer(v)
 	s.summary(v)
 	switch v.Phase {
@@ -195,6 +199,9 @@ func namer(v *player.Row) func(player.RowCard) string {
 
 // everyCard is all the ones you can see, apart from what's on top of others.
 func everyCard(v *player.Row) []player.RowCard {
+	if v.Stacks != nil {
+		return stackFaces(v.Stacks)
+	}
 	all := slices.Clone(v.Hand)
 	for _, p := range v.Places {
 		if p.Card != nil {
@@ -206,6 +213,11 @@ func everyCard(v *player.Row) []player.RowCard {
 
 // showLevel is for looking at it in a fight.
 func (s screen) showLevel() {
+	if r := s.v.Row; r != nil && r.Stacks != nil {
+		s.say("%s", whereabouts(r))
+		s.stackSummary(r)
+		return
+	}
 	if s.v.Row == nil {
 		s.say("There are no grids here.")
 		return

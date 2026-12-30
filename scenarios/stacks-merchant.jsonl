@@ -1,0 +1,27 @@
+{"run":{"seed":11,"adventurer":"marta","class":"pugilist","memories":10,"health":38,"delve":{"id":"crown","stacks":[["merchant","quiet_corner","hound"],["rats","chest","skeletons"],["elite","vault","ghouls"]]}}}
+{"expect":{"run":{"health":38,"memories":10,"threat":0,"hides":["quiet_corner","ghouls"],"delve":{"phase":"stacks","stacks":{"tops":["merchant","rats","stormcaller"],"below":["","",""],"wins":0,"goal":6,"charges":{"lantern":1,"hook":1},"costs":[2,4,6]}}}}}
+{"pass":2,"fails":"must fight this enemy"}
+{"stack":1,"expect":{"run":{"threat":0,"delve":{"phase":"visit","at":"merchant","offers":["brace","pocket_sand","throw","lead_bracers","ragged_cloak","star","equipment_slot","imbue_slot","forget_a_card"],"price":{"lead_bracers":14}}}}}
+{"take":"lead_bracers","fails":"enough memories"}
+{"leave":true}
+{"stack":1,"tool":"lantern"}
+{"reload":true,"expect":{"run":{"threat":0,"health":38,"memories":10,"delve":{"stacks":{"below":["quiet_corner","",""],"charges":{"lantern":0,"hook":1}}}}}}
+{"stack":1,"tool":"lantern","fails":"cannot use that item"}
+{"stack":1,"tool":"hook","expect":{"run":{"threat":0,"health":38,"memories":10,"delve":{"stacks":{"tops":["quiet_corner","rats","stormcaller"],"below":["merchant","",""],"charges":{"lantern":0,"hook":0}}}}}}
+{"pass":1,"source":1,"fails":"no longer on top"}
+{"stack":1,"expect":{"run":{"health":46,"threat":2,"delve":{"stacks":{"tops":["merchant","rats","stormcaller"],"below":["","",""]}}}}}
+{"stack":2}
+{"play":"jab","at":"r1","dice":[1]}
+{"reload":true}
+{"play":"haymaker","at":"r2","dice":[2]}
+{"play":"flurry_of_blows","at":"r3","dice":[4],"expect":{"run":{"health":46,"threat":7,"memories":13,"delve":{"phase":"choose","stacks":{"wins":1,"tops":[]}}}}}
+{"pick":"none"}
+{"pick":"none","expect":{"run":{"memories":17,"threat":7,"delve":{"stacks":{"tops":["merchant","chest","stormcaller"],"costs":[2,2,6]}}}}}
+{"stack":1,"expect":{"run":{"threat":7,"delve":{"at":"merchant","offers":["brace","pocket_sand","throw","lead_bracers","ragged_cloak","star","equipment_slot","imbue_slot","forget_a_card"],"price":{"lead_bracers":14}}}}}
+{"take":"lead_bracers","expect":{"run":{"memories":3,"threat":9}}}
+{"leave":true}
+{"reload":true,"expect":{"run":{"delve":{"stacks":{"costs":[0,2,6],"wins":1}}}}}
+{"stack":1}
+{"take":"lead_bracers","fails":"none of that left"}
+{"leave":true}
+{"pass":1,"expect":{"run":{"threat":9,"memories":3,"delve":{"stacks":{"tops":["hound","chest","stormcaller"],"below":["","",""],"charges":{"lantern":0,"hook":0}}}}}}

@@ -42,7 +42,13 @@ const (
 	Charge CommandKind = 23 // Dice go towards a card. It waits for you to play it
 	Borrow CommandKind = 24 // a die from your next turn
 
-	CommandKinds CommandKind = 25 // how many there are
+	UseStack   CommandKind = 25
+	PassStack  CommandKind = 26
+	UseTool    CommandKind = 27
+	LeaveStop  CommandKind = 28
+	FaceKeeper CommandKind = 29
+
+	CommandKinds CommandKind = 30 // how many there are
 )
 
 // Retired is whether only old recordings have it. These two were for the map, and their numbers can't mean anything else.
@@ -74,6 +80,9 @@ type Command struct {
 	Dice     []int       `json:"dice,omitempty"`    // numbers of the dice themselves, not what they show
 	To       int         `json:"to,omitempty"`      // what to raise a die to
 	Place    int         `json:"place,omitempty"`   // stair slot, from one
+	Stack    int         `json:"stack,omitempty"`   // one-based pile
+	Source   int         `json:"source,omitempty"`  // expected top copy, so a second click cannot take its successor
+	Tool     string      `json:"tool,omitempty"`    // equipped exploration item
 	Offer    int         `json:"offer,omitempty"`   // shop index
 	Fragment FragmentID  `json:"fragment,omitempty"`
 	Give     []CardID    `json:"give,omitempty"` // interchangeable equipment spares
@@ -241,6 +250,6 @@ var errArguments = errors.New("unexpected command arguments")
 // Any argument left over after decoding belongs to a different operation.
 func (c Command) noArguments() error {
 	extra := c.Offer != 0 || c.Target != 0 || c.Way != "" || c.Num != 0 || c.Place != 0 || c.To != 0 || c.Fragment != "" ||
-		c.Cheat != nil || len(c.Discard)+len(c.Give)+len(c.Find)+len(c.Dice) != 0
+		c.Stack != 0 || c.Source != 0 || c.Tool != "" || c.Cheat != nil || len(c.Discard)+len(c.Give)+len(c.Find)+len(c.Dice) != 0
 	return errorIf(extra, errArguments)
 }

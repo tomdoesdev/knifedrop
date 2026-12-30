@@ -10,8 +10,8 @@ import (
 // File layout and deterministic rules change independently. Only the latter
 // is relevant to a recording that starts from a seed.
 const (
-	SaveVersion  = 30
-	RulesVersion = 29
+	SaveVersion  = 31
+	RulesVersion = 30
 )
 
 var (
@@ -223,6 +223,9 @@ func (s Save) checkDelve() error {
 
 func (s Save) checkJourney(plan DelvePlan) error {
 	d := s.Delve
+	if d.Stacks != nil {
+		return s.checkStackSave(plan)
+	}
 	if d.Level < 1 || d.Level > len(plan.Levels) || d.At < -1 || d.At > len(d.Row) {
 		return errors.New("this save has a broken board")
 	}

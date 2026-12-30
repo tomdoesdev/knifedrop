@@ -1,4 +1,4 @@
--- The dungeons. Each level lists what's in its deck.
+-- Each dungeon supplies its own Keeper, encounters and response to threat.
 -- They're in one file because they share the functions below, and the first is the default.
 --
 -- "on_win" is after each
@@ -28,8 +28,8 @@ end
 -- "health" and "damage" are percentages, and 0 leaves that alone. Health can go down too, such as -20.
 -- Every enemy that's there at the start of the fight gets them, as an aura the player can see.
 --
--- A small fight is worth up to "danger", and a big one is worth that much or more. Danger is the levels of
--- the monster cards added up, and 1 more for a pair. Neither is ever the Keeper's fight.
+-- A stack has one team at danger 1 to 3. The old big-fight adjustment
+-- remains for explicit stair scenarios with several teams.
 local small  = { danger = 1, health = 40, damage = 50 }
 local big    = { danger = 5, health = -20, damage = 0 }
 local keeper = { health = 25, damage = 15 }
@@ -66,98 +66,100 @@ tough("desperate", "Desperate", small, { name = "Small fight", up_to = small.dan
 tough("bedraggled", "Bedraggled", big, { name = "Big fight", from = big.danger })
 tough("unleashed", "Unleashed", keeper, { name = "The Keeper", keeper = true })
 
--- What's in each level below. Every number and list here is an example.
---
--- "deck" is what's dealt onto the grids. A "fight" doesn't say who's there. It turns out to be someone from
--- "meets" when you get to it. To make someone more likely, list them more than once. To make a level harder,
--- list harder ones.
---
--- An "elite" shows that it's an elite, but not who. It turns out to be someone from "led_by". It's a level
--- above the other fights. To see more of them, list it more than once.
---
--- "grids" is how a level is laid out. "count" is how many grids there are, and "ends" is what's at the very
--- end, before the way down. "starts" is how many cards you can choose from in the first row, and "paths" is
--- how many paths go up from those. They split and join on the way. A square that no path goes through is
--- empty, so more paths leave fewer empty squares.
---
--- The first row only has ordinary fights. To keep a card out of the rows after that, set "from_row" where
--- the card is, such as from_row = 3 for the third row and up.
+-- A level has three independent piles. Pick one order per pile and replace
+-- each "*" with a weighted draw from that pile's pool, without replacement.
+-- Each order promises four fights. Padding gives a player who keeps two
+-- useful rooms open enough ordinary fights to finish in the third pile.
+local stacks = {
+  goal = 6, padding = "fight", camp = "camp",
+  tools = { "lantern", "hook" },
+  threat = { fight = 4, elite = 6, service = 2 },
+  piles = {
+    {
+      name = "Gaol", art = "gaol",
+      orders = {
+        { "merchant", "*", "fight", "fight", "*", "elite", "fight" },
+        { "merchant", "fight", "*", "fight", "*", "elite", "fight" },
+      },
+      pool = {
+        { id = "quiet_corner", weight = 3 }, { id = "chest" }, { id = "unknown_memory" },
+        { id = "event", from_level = 2 },
+      },
+    },
+    {
+      name = "Chapel", art = "chapel",
+      orders = {
+        { "fight", "*", "fight", "*", "elite", "*", "fight" },
+        { "fight", "fight", "*", "elite", "*", "fight", "*" },
+      },
+      pool = {
+        { id = "unknown_memory", weight = 2 }, { id = "quiet_corner" }, { id = "event" },
+        { id = "chest" }, { id = "unknown_memory", from_tier = 2 },
+      },
+    },
+    {
+      name = "Vault", art = "vault",
+      orders = {
+        { "*", "fight", "fight", "vault", "fight", "*", "fight" },
+        { "fight", "vault", "fight", "*", "fight", "*", "fight" },
+      },
+      pool = {
+        { id = "chest", weight = 2 }, { id = "event" }, { id = "unknown_memory" },
+        { id = "quiet_corner", from_level = 2 },
+      },
+    },
+  },
+}
+
+-- Each level chooses its regular opponents below. Repeating a name adds
+-- weight. Elites rotate through these leaders in all three dungeons.
+local leaders = { "champion", "stormcaller", "butcher", "poacher" }
+
+-- Explicit stair scenarios still need their old supply and geometry.
+-- Stack-only content can simply use { meets = opponents, led_by = leaders }.
+local function level(number, opponents)
+  return {
+    meets = opponents, led_by = leaders,
+    deck = { "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight",
+             "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "chest",
+             "quiet_corner", "quiet_corner", "quiet_corner", "elite", "elite", "merchant", "event", "vault" },
+    grids = { count = 3 + number, starts = 3, paths = 5, ends = "camp" },
+  }
+end
 
 delve {
   id = "crown", name = "The Bone King", text = "Skeletons and archers. He keeps bringing them back from the dead",
-  keeper = "bone_king", equipment = equipment, on_win = learn, fights = fights, early = early,
+  keeper = "bone_king", equipment = equipment, on_win = learn, fights = fights, early = early, stacks = stacks,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
     row:shuffle_in("fight", 2)
   end,
   levels = {
-    {
-      deck = { "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight",
-               "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "chest",
-               "quiet_corner", "quiet_corner", "quiet_corner", "elite", "elite", "merchant", "event", "vault" },
-      meets = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" },
-      grids = { count = 4, starts = 3, paths = 5, ends = "camp",
-                led_by = { "champion", "stormcaller", "butcher", "poacher" } },
-    },
-    {
-      deck = { "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight",
-               "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "chest",
-               "quiet_corner", "quiet_corner", "quiet_corner", "elite", "elite", "merchant", "event", "vault" },
-      meets = { "rats", "skeletons", "skeletons", "ghouls", "ogre", "ogre" },
-      grids = { count = 5, starts = 3, paths = 5, ends = "camp",
-                led_by = { "champion", "stormcaller", "butcher", "poacher" } },
-    },
+    level(1, { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" }),
+    level(2, { "rats", "skeletons", "skeletons", "ghouls", "ogre", "ogre" }),
   },
 }
 
 delve {
   id = "chapel", name = "The Drowned Abbess", text = "Hounds and the undead. She adds Strain cards to your deck",
-  keeper = "abbess", equipment = equipment, on_win = learn, fights = fights, early = early,
+  keeper = "abbess", equipment = equipment, on_win = learn, fights = fights, early = early, stacks = stacks,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
   end,
   levels = {
-    {
-      deck = { "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight",
-               "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "chest",
-               "quiet_corner", "quiet_corner", "quiet_corner", "elite", "elite", "merchant", "event", "vault" },
-      meets = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" },
-      grids = { count = 4, starts = 3, paths = 5, ends = "camp",
-                led_by = { "champion", "stormcaller", "butcher", "poacher" } },
-    },
-    {
-      deck = { "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight",
-               "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "chest",
-               "quiet_corner", "quiet_corner", "quiet_corner", "elite", "elite", "merchant", "event", "vault" },
-      meets = { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre" },
-      grids = { count = 5, starts = 3, paths = 5, ends = "camp",
-                led_by = { "champion", "stormcaller", "butcher", "poacher" } },
-    },
+    level(1, { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" }),
+    level(2, { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre" }),
   },
 }
 
 delve {
   id = "forge", name = "The Furnace", text = "Ghouls and Ogres. It makes 1 huge attack every 3 turns",
-  keeper = "furnace", equipment = equipment, on_win = learn, fights = fights, early = early,
+  keeper = "furnace", equipment = equipment, on_win = learn, fights = fights, early = early, stacks = stacks,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
   end,
   levels = {
-    {
-      deck = { "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight",
-               "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "chest",
-               "quiet_corner", "quiet_corner", "quiet_corner", "elite", "elite", "merchant", "event", "vault" },
-      meets = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" },
-      grids = { count = 4, starts = 3, paths = 5, ends = "camp",
-                led_by = { "champion", "stormcaller", "butcher", "poacher" } },
-    },
-    {
-      deck = { "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight",
-               "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "chest",
-               "quiet_corner", "quiet_corner", "quiet_corner", "elite", "elite", "merchant", "event", "vault" },
-      meets = { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre" },
-      grids = { count = 5, starts = 3, paths = 5, ends = "camp",
-                led_by = { "champion", "stormcaller", "butcher", "poacher" } },
-    },
+    level(1, { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" }),
+    level(2, { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre" }),
   },
 }

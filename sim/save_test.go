@@ -170,7 +170,9 @@ func TestSavesShareNothing(t *testing.T) {
 // the save and a game resumed directly from that save.
 func TestSaveOwnsGrids(t *testing.T) {
 	cat := testCatalog()
-	r, _ := cat.NewRun(1, anyRun(1))
+	setup := anyRun(1)
+	setup.Delve.Shape = DefaultBoard // exercise explicit stair compatibility
+	r, _ := cat.NewRun(1, setup)
 	s := mustSave(t, r)
 	again, _, err := s.Continue(cat)
 	check.NoError(t, err)
@@ -223,7 +225,9 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"an invalid reward":           func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"debug_hit"}, Picks: 2}} },
 		"invalid saved stair":         func(s *Save) { s.Fighting = true },
 	} {
-		r, _ := cat.NewRun(1, anyRun(0))
+		setup := anyRun(0)
+		setup.Delve.Shape = DefaultBoard // these corruptions target stair fields
+		r, _ := cat.NewRun(1, setup)
 		saved, _ := r.Save()
 		s := throughJSON(t, saved)
 		spoil(&s)

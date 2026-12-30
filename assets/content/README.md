@@ -12,6 +12,7 @@ Run `mise run cards` and choose [**Edit Lua**](../../docs/content.md#edit-lua-in
 - [When things happen](#when-things-happen): `on_turn`, `on_kill`, and the rest
 - [Scripts](#scripts): `game:damage(target, 4)`, and what you can ask
 - [The board](#the-board)
+- [Three Stacks and exploration items](#three-stacks-and-exploration-items)
 
 ## Which kind do I need?
 
@@ -557,7 +558,48 @@ You can call it anything. The files often use `hit`, `attack`, or `card`.
 
 ## The board
 
-A `delve_pair` gives exactly one grant, for example `gives = { apply("fierce", 2) }`. The pair always reads the first level. Use one record for `equipment`, one for `early` and one `grids` plan per level. Lists of levels and offers use consecutive positions starting at 1. Keep named fields inside each record.
+### Three Stacks and exploration items
+
+Start with [dungeons.lua](dungeons.lua). Each dungeon grants exploration items and defines three piles in display order. Use the same [item](items/lantern.lua) declaration as combat equipment with an `exploration` effect. The item stays in the exploration loadout and uses no combat slot.
+
+For example, this adds a two-charge lamp and a room that gives memories. Put the item in `items/wick.lua`, the room in `board/events.lua` and the local table above a dungeon in `dungeons.lua`. Set that dungeon’s `stacks = expedition`.
+
+```lua
+item {
+  id = "wick", name = "Tallow Wick", exploration = "peek", charges = 2,
+  art = "lantern", text = "Look below a card.",
+}
+delve_card {
+  id = "letter", name = "Lost Letter", kind = "event", art = "chest",
+  on_reach = { memories(5) },
+}
+local expedition = {
+  goal = 6, padding = "fight", camp = "camp",
+  tools = { "wick", "hook" },
+  threat = { fight = 4, elite = 6, service = 2 },
+  piles = {
+    { name = "Cells", art = "gaol",
+      orders = { { "merchant", "*", "fight" }, { "merchant", "fight", "*" } },
+      pool = { { id = "letter", weight = 2 }, { id = "quiet_corner" },
+               { id = "chest", from_level = 2, from_tier = 1 } } },
+    { name = "Crypt", art = "chapel", orders = { { "fight", "fight", "event", "elite" } },
+      meets = { "skeletons", "skeletons", "ghouls" } },
+    { name = "Treasury", art = "vault", orders = { { "letter", "fight", "vault" } } },
+  },
+}
+```
+
+- **Order.** The seed picks one list per pile, top first. Reserve at least one pile that always starts with an ordinary monster. The dealer pads each pile with the hidden ordinary `padding` card until it contains at least `goal` fights. Services never refill.
+- **Pool.** Each `"*"` draws a room from that pile without replacement. Weight defaults to 1. In Cells, the letter is twice as likely as Quiet Corner. List an entry twice for two copies. Conditions use the level and threat tier at deal time. Tier 1 starts at 20 threat. Leave enough unconditional entries for every draw.
+- **Encounters.** New stack-only delves can use `levels = { { meets = { "rats", "ghouls" }, led_by = { "champion" } } }`. A pile’s optional `meets` overrides the level after the opening `early` fights. Repeat names to add weight. Hidden elites draw from `led_by`. The monster’s `appears` script filters both pools at first sight, so leave at least one valid choice per tier. `on_notice` can add Hounds for future ordinary encounters. A peek fixes the team or the outcome of `one_of`.
+- **Tools.** List up to two distinct item IDs or omit `tools` entirely. Positive `charges` reset on each level. The `"peek"` effect remembers the second card. The `"swap"` effect trades the first two without triggering either. The ID and picture can change independently.
+- **Pictures.** Set `name` for the label and an optional lowercase `art` key for the picture. Store PNGs in `assets/look/stacks/` for cards and stops, `gear/` underneath for tools and `piles/` for pile icons. Missing art uses the game’s default drawing. Do not put paths or extensions in Lua.
+- **Stops.** Set `merchant = true` on a [shop](board/stops.lua) to retain its wares after leaving. The first purchase or trade adds the service cost once. For a vault, the offer’s own `threat` deed supplies its whole cost. Browsing, passing and Camp are free. Reserve the level’s `camp` stop for the end of the level, including when choosing outcomes for `one_of`. The old `on_arrive` threat applies only to stair scenarios.
+- **Prizes and rests.** A prize fixes the previous victory’s danger when first seen, or 1 before any win. See [prizes.lua](board/prizes.lua) for matching `tiers` text and signs at danger 1, 2 and 3. The hook can check `row.stacks`. For events, `on_stack` overrides `on_reach` when a grid-based effect needs different rules, as in [Quiet Corner](board/events.lua).
+
+### Board hooks
+
+Legacy scenarios can still supply `deck` and a `grids` plan on every level. A `delve_pair` gives exactly one grant, for example `gives = { apply("fierce", 2) }`. Pairs apply only to the stair and always read the first level. Lists of levels and offers use consecutive positions starting at 1. Keep named fields inside each record.
 
 Board cards have their own list, even where a name is the same. **A list of three is for levels 1, 2, and 3,** such as `hurt { 4, 6, 8 }`. [The board](../../docs/content.md#the-board) has the hooks, such as `on_reach`.
 
