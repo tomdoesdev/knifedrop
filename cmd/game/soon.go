@@ -14,7 +14,7 @@ import (
 // soonAt is for a screen that isn't part of a run, and the one after it.
 func (a *ui) soonAt(s scene) {
 	clear(a.kit.wanted)
-	a.kit.prepare("halls/title", "halls/cell", "halls/passage", "cell/gate", "stops/lamp", "cell/ring", "cell/link")
+	a.kit.prepare("halls/title", "halls/cell", "halls/passage", "cell/gate", "stops/lamp")
 	a.kit.prepare(a.kit.parts("stranger")...)
 	for _, one := range a.catalog.Adventurers() {
 		a.kit.prepare(a.kit.parts(string(one.ID))...)

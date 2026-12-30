@@ -1,11 +1,35 @@
 package main
 
 import (
+	"bytes"
 	"math"
 	"math/rand/v2"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
+
+// A clean build and an upgrade must both leave only the approved master.
+func TestLanternRebuild(t *testing.T) {
+	t.Chdir("../..")
+	master, err := os.ReadFile("cmd/compose/recordings/lantern.wav")
+	check.NoError(t, err)
+	to := t.TempDir()
+	for _, old := range []string{"", "lantern-2.wav", "lantern-3.wav"} {
+		if old != "" {
+			check.NoError(t, write(filepath.Join(to, old), []byte("retired")))
+		}
+		check.NoError(t, run(to, "lantern"))
+		got, err := os.ReadFile(filepath.Join(to, "lantern.wav"))
+		check.NoError(t, err)
+		files, err := filepath.Glob(filepath.Join(to, "lantern*.wav"))
+		check.NoError(t, err)
+		check.ErrorIf(t, len(files) != 1 || !bytes.Equal(got, master), "expected only Warm Flare, found %v", files)
+	}
+}
 
 func testRand() *rand.Rand { return rand.New(rand.NewPCG(1, 1)) }
 

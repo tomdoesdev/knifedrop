@@ -8,12 +8,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/headless"
-	"knifedrop/look"
 	"knifedrop/sim"
 )
 
-// Choosing who to be. Everyone's chained up in the dark. The lamp comes on over whoever you point
-// at, and they stay where they are. Whoever you choose gets up.
+// Pointing at someone lights their lamp. Only the person you choose gets up.
 
 const (
 	cellFloor = 742.0
@@ -80,7 +78,6 @@ func (a *cellScene) tick() {
 		chosen := who.id == a.choice.Adventurer
 		if chosen != who.awake {
 			who.wake(chosen, a.now, a.prefs.Still)
-			a.hearIf(chosen, "chain")
 		}
 		if lit := chosen || !a.escaping() && a.hot(who.zone()); lit != who.lit {
 			who.lit = lit
@@ -171,39 +168,9 @@ func (a *cellScene) whoToBe(p pen) {
 
 func (a *cellScene) prisoner(p pen, who *prisoner) {
 	a.lantern(p, who.x, 172, .8, who.light)
-	q := p.shaded(.6 * (1 - who.light))
-	q.chain(look.Point{who.x - 200, cellFloor - 200}, a.chainEnd(who))
-	a.body(q, who, false)
+	a.body(p.shaded(.6*(1-who.light)), who, false)
 	room := min(500, 600/math.Ceil(float64(len(a.prisoners))/2))
 	a.zone(zone{id: who.zone(), x: who.x - room/2, y: 130, w: room, h: 650, do: func() { a.choice.Adventurer = who.id }})
-}
-
-// ankle is where their chain's fastened, on the screen.
-func (w *prisoner) ankle() look.Point {
-	at, k := w.puppet.Stand(w.pose)["shin_a"].Move(look.Point{114, 330}), cellTall/look.Tall
-	return look.Point{w.x + (at[0]-look.Feet[0])*k, cellFloor + (at[1]-look.Feet[1])*k}
-}
-
-// chain hangs from a ring in the wall. It's always as long, so when it's slack it lies on the
-// floor.
-func (p pen) chain(from, to look.Point) {
-	const links, long = 19, 400.0
-	p.picture(p.kit.picture("cell/ring"), from[0]-26, from[1]-44, 52, 58)
-	far := math.Hypot(to[0]-from[0], to[1]-from[1])
-	sag := math.Sqrt(3 * far * max(0, long-far) / 8)
-	l := make(line, links)
-	for i := range l {
-		t := float64(i) / (links - 1)
-		l[i] = look.Point{from[0] + (to[0]-from[0])*t, min(from[1]+(to[1]-from[1])*t+sag*4*t*(1-t), max(cellFloor, to[1]))}
-	}
-	for i, at := range l {
-		way := l.along(i)
-		q := p.to(at[0], at[1]).turned(math.Atan2(way[1], way[0]) * 180 / math.Pi)
-		if i%2 == 1 {
-			q = q.stretched(1, .4) // it's edge on
-		}
-		q.picture(p.kit.picture("cell/link"), -15, -9, 30, 18)
-	}
 }
 
 // Where the words are, and how big.

@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/audio"
@@ -137,7 +138,8 @@ func (s runUp) Seek(offset int64, whence int) (int64, error) {
 type speaker struct {
 	*library
 	out     *audio.Context
-	turns   map[string]int // which take is next
+	fx      *effectMixer
+	stream  *audio.Player // one continuous stream for all effects
 	playing map[string]*playing
 	hush    float64 // how much the music's making way for something, from 0 to 1
 	settles float64 // how many seconds dread takes to rise all the way
@@ -155,23 +157,14 @@ func newSpeaker(files fs.FS, settles float64) (*speaker, error) {
 	if err != nil {
 		return nil, fmt.Errorf("the game's sounds can't be read: %w", err)
 	}
-	return &speaker{library: lib, out: audio.NewContext(soundRate), turns: map[string]int{}, playing: map[string]*playing{}, settles: settles}, nil
-}
-
-// play starts one sound, over the top of any others.
-func (s *speaker) play(c cue, volume float64) {
-	name := s.find(c)
-	if name == "" || volume == 0 {
-		return
+	s := &speaker{library: lib, out: audio.NewContext(soundRate), fx: newEffectMixer(lib), playing: map[string]*playing{}, settles: settles}
+	s.stream, err = s.out.NewPlayerF32(s.fx)
+	if err != nil {
+		return nil, err
 	}
-	takes := s.effects[name]
-	p := s.out.NewPlayerFromBytes(takes[s.turns[name]%len(takes)])
-	s.turns[name]++
-	p.SetVolume(volume)
-	p.Play()
-	if hushes[name] {
-		s.hush = 1
-	}
+	// Keep the read-ahead short so a hover needn't wait for a music-sized buffer.
+	s.stream.SetBufferSize(10 * time.Millisecond)
+	return s, nil
 }
 
 // hushes is what's worth turning the music down for.

@@ -233,7 +233,7 @@ To see one, open [exertion.html](look/mockups/ink/exertion.html) with `?idea=lam
 | Cards | 44 | **All of them, and they’re in the game** |
 | Halls | 9 | **All of them, and they’re in the game** |
 | The stair, map, rooms, doors and stops | 24 | **All of them, and they’re in the game** |
-| The cell’s chain and gate | 3 | **All of them, and they’re in the game** |
+| The cell gate | 1 | **In the game** |
 | Small items and things you place | 8 | **All of them, and they’re in the game** |
 
 ![Every card picture in ink.](look/pictures/ink-cards.png)

@@ -186,10 +186,16 @@ func (a *app) rolling() {
 
 // hurry skips to the end of whatever's playing.
 func (a *app) hurry() {
+	// do also calls hurry before an ordinary command, when there's nothing to skip.
+	skipping := a.next != nil && a.fighting()
 	a.playOut()
 	for a.next != nil { // walking on by yourself gives it more to play
 		a.arrive()
 		a.playOut()
+	}
+	if skipping {
+		a.leaveSounds("skip")
+		a.skipped = len(a.cues)
 	}
 	a.camera = camera{}
 	if a.fade != nil && a.fade.change != nil {

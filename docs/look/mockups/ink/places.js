@@ -1,5 +1,5 @@
 // Everywhere that isn't a fight: the title, the cell, the doors, the map, the rooms on the stair, and the stops. Each one
-// is [wide, high, dots to a unit, how to draw it]. The game puts people, chains and light on top, so the floors, the hole
+// is [wide, high, dots to a unit, how to draw it]. The game puts people and light on top, so the floors, the hole
 // for the gate and the doorways have to stay where they are.
 const WARM = ['#d9a75c', '#a97a40', '#6e4c2b', '#33241a', '#120e0e'], OAK = '#8a6440', OAK2 = '#6d4c31', BARE_IRON = '#6f7276', BRASS = '#c9963c', CLOTH = '#d2c3a0', EMBER = '#e0762a', ICE = '#a9d6de'
 const box = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]
@@ -95,8 +95,7 @@ const SCENES = {
     const r = random(6); for (let i = 0; i < 44; i++) { const t = r(), x = mix(1360, 800, t) + (r() - .5) * 700, y = 872 + t * 190, w = 40 + r() * 100; poly(g, [[x - w, y], [x, y - 3], [x + w, y + 1], [x, y + 3]], 'rgba(20,14,12,.45)') }
     fade(g, 0, 0, 900, 0, 'rgba(9,7,10,.78)'); fade(g, 0, 0, 0, 260, 'rgba(9,7,10,.8)')
   }],
-  // Where you choose who to be. The game adds everyone in it, their lamps and their chains. You can see the passage
-  // through the hole where the gate goes.
+  // The game adds the prisoners and their lamps. Leave the gate opening clear so the passage shows through.
   'halls/cell': [1920, 1080, 4 / 3, g => {
     const floor = 742, gate = 935
     soft(g, 1920, 1080, 1.2, b => {
@@ -128,8 +127,6 @@ const SCENES = {
     for (const y of [184, 386]) { d.part(`5,${y - 10}* 265,${y - 10}* 265,${y + 10}* 5,${y + 10}*`, '#6a6662', { black: .46, shade: [0, 1] }); for (let i = 0; i < 5; i++) rivet(d, 24 + i * 55.5, y, 3) }
     d.part('48,242* 108,242* 106,320* 50,320*', '#8a7a62', { black: .4 }); keyhole(d, 78, 268, .8)
   }, { line: 4.500, edge: 2, fall: .2 })],
-  'cell/ring': [52, 58, 3, g => inkOn(g, 52, 58, d => { d.part('7,5* 45,5* 43,40* 9,40*', '#5d5a56', { black: .44 }); for (const [x, y] of [[13, 11], [39, 11]]) d.dot(x, y, 2.6, BLACK); d.g.lineWidth = 12; d.g.strokeStyle = BLACK; d.g.beginPath(); d.g.arc(26, 38, 13, 0, 7); d.g.stroke(); d.g.lineWidth = 6; d.g.strokeStyle = '#8f8a80'; d.g.stroke() }, { line: 3, edge: 1, fall: 0 })],
-  'cell/link': [30, 18, 4, g => { for (const [w, c] of [[6.5, BLACK], [3.2, '#b3ab9a']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.roundRect(3.5, 3.5, 23, 11, 5.5); g.stroke() } }],
   // The lamp that shows your exertion. The game draws the oil and the glass behind the tank, 14,42 to 90,230.
   'lamp/tank': [104, 244, 3, g => inkOn(g, 104, 244, d => {
     for (const x of [5, 89]) d.part(`${x},34* ${x + 10},34* ${x + 10},236* ${x},236*`, '#6a645a', { black: .4, shaky: .3 })

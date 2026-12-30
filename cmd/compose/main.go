@@ -1,5 +1,4 @@
-// Command compose makes every sound in the game, and all of its music, from nothing but sums. It's
-// to sounds what docs/look/bake is to pictures.
+// Command compose builds the game's sounds from recordings and synthesized effects and music.
 //
 // Nothing here runs while you're playing. It fills assets/sound, and the game plays whatever's
 // there. docs/sound.md says how it's meant to sound, and how to change it.
@@ -36,7 +35,7 @@ func main() {
 
 func run(to, only string) error {
 	loops := map[string]int{}
-	var jobs []func() error
+	jobs := wanted(nil, "lantern", only, func() error { return saveLantern(to) })
 	for _, e := range effects() {
 		jobs = wanted(jobs, e.name, only, func() error { return e.save(to) })
 	}
@@ -51,6 +50,24 @@ func run(to, only string) error {
 		return err
 	}
 	return errors.Join(atOnce(jobs), write(filepath.Join(to, "music", "loops.json"), append(b, '\n')))
+}
+
+// Warm Flare is already mixed. Copy it unchanged and retire the two old takes
+// because the game rotates through every numbered file it finds.
+func saveLantern(to string) error {
+	b, err := os.ReadFile("cmd/compose/recordings/lantern.wav")
+	if err != nil {
+		return err
+	}
+	if err := write(filepath.Join(to, "lantern.wav"), b); err != nil {
+		return err
+	}
+	for _, old := range []string{"lantern-2.wav", "lantern-3.wav"} {
+		if err := os.Remove(filepath.Join(to, old)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
 }
 
 func wanted(jobs []func() error, name, only string, job func() error) []func() error {

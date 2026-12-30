@@ -20,7 +20,7 @@ description = "Turn the drawings in docs/look/mockups into the pictures the game
 run = "bun docs/look/bake/bake.js"
 
 [tasks.sound]
-description = "Make every sound and all of the music from scratch. Needs ffmpeg"
+description = "Build the sound effects and music. Needs ffmpeg for music"
 run = "go run ./cmd/compose"
 
 [tasks.play]

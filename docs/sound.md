@@ -19,7 +19,7 @@ Keep common sounds quiet. Picking up a card happens often. Breaking an enemy’s
 
 Use sounds that suit the scene. Cards rustle like old skin, buttons click like bone and iron strikes stone. Start each sound when the action happens, even when the player changes the speed.
 
-Build an effect from layers: what happened, the weight behind it, and something that shouldn’t be there. Keep the first layer the clearest. A lantern catches fire, then something scuttles out of the light.
+Build an effect from layers that make the action clear. Leave room for sounds you hear often. On character select, the lantern catches with a single quiet rush of flame. Choosing someone whose lamp is already lit plays just the button press.
 
 - **Make it from a material.** [Iron, bone, fire and wet things](../cmd/compose/matter.go) sound a little different every time. A few pure notes sound like a bell, however low they are.
 - **Put it somewhere.** Each effect has a place, from `near` to `abyss`. The further in it is, the more echo it has.
@@ -45,13 +45,24 @@ Change when each layer starts and how loud it gets in [dread.lua](../assets/look
 
 ## Playing it
 
-Adjust sound effects and music separately in Settings. Use `mise run game -- -mute` to play without opening an audio device. The terminal is silent.
+Adjust sound effects and music separately in Settings. Changing the effects level takes about 5 ms and includes sounds already playing. Muting clears those sounds once they fade out. Use `mise run game -- -mute` to play without opening an audio device. The terminal is silent.
+
+The [effects mixer](../cmd/game/effect_mixer.go) counts audio samples, so the length of a fade stays the same at every game speed. Music has its own players for crossfades, resuming a tune and layering threat.
+
+- **Lanterns.** Each new light starts immediately. The previous flame fades over 40 ms. If another lamp lights during that fade, its quieter onset replaces the oldest tail. There are at most two flames at once.
+- **Busy fights.** The [playback rules](../cmd/game/effects.go) find the first available file for each cue, merge duplicates and rank sounds before starting up to five per update. Repeated taps and card rustles merge within 50 ms. A swing and its impact can overlap.
+- **Capacity.** Up to 12 effects can play, including fades. Two places are reserved for impacts and important results. When full, the mixer prefers to replace a fading or quiet low-priority sound, easing out the old sample. It drops other excess requests. Only sounds that start advance the take rotation or turn down the music.
+- **Skipping.** Skipping combat keeps the highest-priority result from the skipped events. Skipping or leaving a scene fades its effects over 40 ms. Sounds that announce a transition, such as victory or meeting a Keeper, can carry across rooms.
+
+The [device-free tests](../cmd/game/effects_test.go) advance the mixer by an exact number of frames. Check `effectMixer.stats` for starts and counts of fades and drops by reason when tuning a busy sequence.
 
 ## Change a sound
 
+The lantern uses [Warm Flare](../cmd/compose/recordings/lantern.wav), a 275 ms recording made with Sound and mixed for quick hovers. Run `mise run sound -- -only lantern` from the project root to copy the 44.1 kHz stereo WAV unchanged and clear the two retired takes. Keep this master outside the generated asset folder so a clean build can always restore it.
+
 1. Edit the [effect](../cmd/compose/effects.go), [voice](../cmd/compose/voices.go) or [music](../cmd/compose/tunes.go) in the composer. What the effects are made of is in [matter.go](../cmd/compose/matter.go). The frightening parts that they share with the music are in [dread.go](../cmd/compose/dread.go).
 2. Run `mise run sound -- -only hit` to rebuild names containing `hit`. Run `mise run sound` for all [audio files](../assets/sound/). Building the music requires ffmpeg.
-3. Check for old files after renaming a sound or reducing the number of variations. The composer leaves them in place and the game can still play them.
+3. Check for old files after renaming a sound or reducing the number of variations. Apart from the retired lantern takes, the composer leaves them in place and the game can still play them.
 4. Run `mise run check`. The [composer tests](../cmd/compose/compose_test.go) check pitch and loops. The [game tests](../cmd/game/hearing_test.go) check which sounds play. Listen in a fight to judge whether the player can tell them apart.
 
 [Open] Does the music help players notice rising threat? Can they recognize each Keeper by sound?

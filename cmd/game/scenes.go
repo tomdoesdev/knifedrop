@@ -20,6 +20,9 @@ func (*ui) tick()   {}
 func (a *ui) keys() { a.onEnter("go") }
 
 func (a *ui) showScene(next scene) {
+	if a.scene != nil && a.scene != next {
+		a.leaveSounds("scene")
+	}
 	a.ptr.retire()
 	a.panels = slices.DeleteFunc(a.panels, func(p panel) bool { return p.sceneBound() })
 	a.scene = next

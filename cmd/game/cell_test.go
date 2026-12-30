@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"math"
+	"os"
 	"slices"
 	"testing"
 
@@ -169,7 +171,7 @@ func TestEveryoneHasRoomToSit(t *testing.T) {
 	}
 }
 
-// You hear them once, when they get up, and not all the time that they're chosen.
+// Choosing someone lights their lantern once. Standing up adds no sound.
 func TestHearingSomeoneWake(t *testing.T) {
 	a := newTestApp(t)
 	lib := newLibrary(t)
@@ -179,7 +181,7 @@ func TestHearingSomeoneWake(t *testing.T) {
 		choice sim.AdventurerID
 		want   []cue
 	}{
-		{"", nil}, {who, []cue{{"chain"}, {"lantern"}}}, {who, nil}, {"", nil},
+		{"", nil}, {who, []cue{{"lantern"}}}, {who, nil}, {"", nil},
 	} {
 		a.cues, a.choice.Adventurer = nil, step.choice
 		a.scene.tick()
@@ -188,16 +190,57 @@ func TestHearingSomeoneWake(t *testing.T) {
 	}
 }
 
-// Pointing only lights a lamp, so there's no chain to hear.
+// Hovering lights the lamp once. Choosing the same person should only add the button press.
 func TestHearingALamp(t *testing.T) {
-	a := newTestApp(t)
-	a.wakeAt(a.lockUp())
-	a.cues = nil
-	for _, on := range []string{a.scene.(*cellScene).prisoners[0].zone(), a.scene.(*cellScene).prisoners[0].zone(), ""} {
-		a.ptr.hot = on
-		a.scene.tick()
+	c := inTheCell(t)
+	who := c.chamber().prisoners[0]
+	c.ptr.hot = who.zone()
+	c.scene.tick()
+	c.scene.tick()
+	c.press1(who.zone())
+	c.scene.tick()
+	c.ptr.hot = ""
+	c.scene.tick()
+	want := []cue{{"lantern"}, {"press"}}
+	if !slices.EqualFunc(c.cues, want, slices.Equal[cue]) {
+		t.Errorf("heard %q when choosing under a lit lamp, want %q", c.cues, want)
 	}
-	check.ErrorIf(t, !slices.EqualFunc(a.cues, []cue{{"lantern"}}, slices.Equal[cue]), "you heard %q", a.cues)
+}
+
+// Check the decoded samples as well as the count. A stale numbered take
+// would otherwise bring back the metallic sound every few hovers.
+func TestLanternInGame(t *testing.T) {
+	t.Chdir("../..")
+	master, err := os.ReadFile("cmd/compose/recordings/lantern.wav")
+	check.NoError(t, err)
+	want, err := unpack(master)
+	check.NoError(t, err)
+	takes := newLibrary(t).effects["lantern"]
+	check.FatalIf(t, len(takes) != 1, "got %d lantern takes", len(takes))
+	check.ErrorIf(t, !bytes.Equal(takes[0], want), "the lantern differs from Warm Flare")
+}
+
+// Moving between people lights each new lamp immediately. The keyboard
+// also confirms the choice with a separate press, even if the lamp is lit.
+func TestChangingLamps(t *testing.T) {
+	c := inTheCell(t)
+	for i := range 10 {
+		c.ptr.hot = c.chamber().prisoners[i%2].zone()
+		c.scene.tick()
+		c.scene.tick()
+	}
+	check.FatalIf(t, len(c.cues) != 10, "heard %q while hovering", c.cues)
+	for _, got := range c.cues {
+		check.ErrorIf(t, !slices.Equal(got, cue{"lantern"}), "unexpected hover cue %q", got)
+	}
+	c.cues = nil
+	c.in.keys = []ebiten.Key{ebiten.KeyArrowRight}
+	c.chamber().keys()
+	c.scene.tick()
+	c.chamber().keys()
+	c.scene.tick()
+	want := []cue{{"press"}, {"lantern"}, {"press"}}
+	check.ErrorIf(t, !slices.EqualFunc(c.cues, want, slices.Equal[cue]), "heard %q with arrows, want %q", c.cues, want)
 }
 
 // This is about the words that ship with the game, so it uses the real ones.

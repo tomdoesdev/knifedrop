@@ -31,9 +31,8 @@ type escape struct {
 	way      float64 // 1 if the gate's to your right, or -1
 
 	since  float64
-	opened float64 // when the gate opened and your chain fell off, or 0
+	opened float64 // when the gate started to swing open, or 0
 	ran    float64 // when you started to run, or 0
-	cuff   look.Point
 }
 
 // stroll is walking somewhere at the same speed all the way.
@@ -48,7 +47,13 @@ func (a *ui) escaping() bool {
 	return ok && s.escape.stranger != nil
 }
 
-func (a *app) skipEscape() { a.scene.(*cellScene).leaveCell() }
+// Discard the remaining beats so the gate or footsteps can't start during the fade.
+func (a *app) skipEscape() {
+	s := a.scene.(*cellScene)
+	s.beats = nil
+	a.leaveSounds("skip")
+	s.leaveCell()
+}
 
 // breakOut starts it. Nothing here changes the rules, so for anyone who'd rather nothing moved, it
 // goes straight to what's next.
@@ -88,13 +93,10 @@ func (a *cellScene) does(clip, sound string) {
 	}
 }
 
-// letOut opens the gate, and your chain falls off by itself. Nobody says how.
+// The gate and the runner's turn both start on the sound of the hinges.
 func (a *cellScene) letOut() {
-	e := &a.escape
-	e.cuff = e.you.ankle()
-	e.opened = a.now
+	a.escape.opened = a.now
 	a.hear("gate")
-	a.hear("chain")
 }
 
 func (a *cellScene) makeARun() {
@@ -166,15 +168,4 @@ func (a *cellScene) gate(p pen) {
 	across := 1 - (1-ajar)*open
 	p.to(hinge, 230).stretched(across, 1).picture(a.kit.picture("cell/gate"), 800-hinge, 0, 270, 516)
 	p.box(hinge-263*across-6*open, 237, 12*open, 505, ink) // you see how thick it is as it comes round
-}
-
-// chainEnd is where the end of someone's chain is. Once it's off, it drops to the floor.
-func (a *cellScene) chainEnd(who *prisoner) look.Point {
-	const falls = 230
-	e := a.escape
-	if e.you != who || e.opened == 0 {
-		return who.ankle()
-	}
-	t := min(1, (a.now-e.opened)/falls)
-	return look.Point{e.cuff[0] - 26*t, e.cuff[1] + (cellFloor+4-e.cuff[1])*t*t}
 }

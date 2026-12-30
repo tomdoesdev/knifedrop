@@ -5,7 +5,7 @@
 escape {
   arrives = 1150, -- the stranger comes down the passage
   unlocks = 620,  -- and turns the key
-  opens = 520,    -- the gate swings, and your chain falls off
+  opens = 520,    -- the gate swings open
   waits = 420,    -- the stranger gets out of the way, and waves you through
   speed = .72,    -- you run
   lingers = 420,  -- the stranger's there by themself, before it goes dark

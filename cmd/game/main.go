@@ -71,6 +71,11 @@ func run(o options) error {
 	if err != nil {
 		return err
 	}
+	if a.speaker != nil {
+		// The effects stream belongs to this window, across run restarts.
+		a.speaker.stream.Play()
+		defer a.speaker.stream.PauseAndStopReading()
+	}
 	a.window()
 	if o.probe != "" {
 		return errors.Join(a.probed(o.probe, o.dots), a.close())

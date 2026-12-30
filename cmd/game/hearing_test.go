@@ -217,21 +217,6 @@ func TestDreadFollowsThreat(t *testing.T) {
 	}
 }
 
-// Skipping does everything that's left at once, and you should only hear a little of it.
-func TestSkippingIsntDeafening(t *testing.T) {
-	a := &app{}
-	for range 9 {
-		a.hear("hit")
-	}
-	for _, name := range []string{"a", "b", "c", "d", "e", "break", "won"} {
-		a.hear(name)
-	}
-	got := a.lately()
-	check.ErrorIf(t, len(got) != mostAtOnce || got[0][0] != "won" || got[1][0] != "break", "you'd hear %q", got)
-	a.cues = []cue{{"hit"}, {"hit"}}
-	check.ErrorIf(t, len(a.lately()) != 1, "the same sound twice at once is only louder")
-}
-
 func TestPickingThingsUpMakesASound(t *testing.T) {
 	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}})
 	c.commitFight(t)

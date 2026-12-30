@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"slices"
 
 	"knifedrop/sim"
 )
@@ -14,9 +13,9 @@ type cue []string
 // hearing is what you've heard since the last tick.
 type hearing struct {
 	speaker *speaker // nothing, if it's silent
-	cues    []cue
-	tune    string // the music that's playing
-	before  state
+	soundBatch
+	tune   string // the music that's playing
+	before state
 }
 
 // state is what's in your hands, and in front of you. Picking things up and opening them makes a
@@ -39,31 +38,19 @@ const mostAtOnce = 5
 // listen plays whatever's happened, and keeps the music going.
 func (a *app) listen() {
 	a.notice()
-	cues := a.lately()
-	a.cues = nil
+	batch := a.soundBatch
+	a.soundBatch = soundBatch{}
 	if a.speaker == nil {
 		return
 	}
-	for _, c := range cues {
-		a.speaker.play(c, volume(a.prefs.Sound))
+	if a.speaker.fx.play(batch, volume(a.prefs.Sound)) {
+		a.speaker.hush = 1
 	}
 	a.tune = a.tuneNow()
 	if err := a.speaker.score(a.tune, a.mix(), volume(a.prefs.Music)*musicLoud); err != nil {
 		log.Printf("The music's stopped: %v", err)
 		a.prefs.Music = 0 // only for now. It isn't saved
 	}
-}
-
-// lately is the last few different sounds.
-func (a *app) lately() []cue {
-	var all []cue
-	for _, c := range slices.Backward(a.cues) {
-		same := slices.ContainsFunc(all, func(other cue) bool { return slices.Equal(c, other) })
-		if !same && len(all) < mostAtOnce {
-			all = append(all, c)
-		}
-	}
-	return all
 }
 
 // notice is for things that you've picked up, put down, opened, or closed.

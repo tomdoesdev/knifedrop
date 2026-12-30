@@ -21,8 +21,6 @@ type effect struct {
 func effects() []effect {
 	return append([]effect{
 		// The cell, where you choose who to be. It's the first thing anyone hears, so take your time.
-		{"chain", -17, 3, dungeon, chain},
-		{"lantern", -17, 3, dungeon, lantern},
 		{"unlock", -16, 1, dungeon, unlock},
 		{"gate", -11, 1, vault, gate},
 		{"run", -18, 1, vault, running},
@@ -146,34 +144,6 @@ func effects() []effect {
 
 // The cell.
 
-// chain is somebody getting up off the floor, with a chain on their ankle that's too heavy for them.
-// It goes tight, and then the slack falls back down. They were better off asleep.
-func chain(r *rand.Rand) wave {
-	return stack(
-		layer{0, .8, clang(r, 175+30*r.Float64(), .09)},
-		layer{.02, 1, links(r, 26, 430)},
-		layer{.1, .7, dragged(r, .7, 230)},
-		layer{.16, .35, groan(r, .4, 34, 62, 260)},
-		layer{.5, .9, clang(r, 120+20*r.Float64(), .16)},
-		layer{.54, .55, links(r, 11, 330)},
-		layer{.15, .22, ragged(r, .8)},
-	).crushed(1.5)
-}
-
-// lantern is oil going up over somebody's head. Whatever was sitting in the dark next to them doesn't
-// like it, and gets out of the way.
-func lantern(r *rand.Rand) wave {
-	flint := stack(layer{0, 1, hiss(r, .05).band(slides(3000, 1500, .03), 1.6).shaped(dies(.002, .014))}, layer{0, .7, link(r, 640)})
-	return stack(
-		layer{0, .5, flint},
-		layer{.05, 1, catches(r)},
-		layer{.12, .3, groan(r, .55, 26, 44, 390)}, // it's swinging on its hook
-		layer{.22, .45, skitter(r, .75)},
-		layer{.2, .3, whisper(r, .6).backwards()},
-		layer{.3, .22, horror(r, .5, 260, 150)},
-	).crushed(1.4)
-}
-
 // unlock is a key scraping round in a lock that's nearly rusted shut, and then the bolt.
 func unlock(r *rand.Rand) wave {
 	bolt := stack(layer{0, 1, clang(r, 82, .2)}, layer{0, .6, doom(r, 0, 0, .7)}, layer{.03, .4, links(r, 6, 380)})
@@ -199,13 +169,13 @@ func gate(r *rand.Rand) wave {
 	).crushed(1.6)
 }
 
-// running is feet on wet stone, getting further away, and a chain that isn't yours any more.
+// running fades the footsteps on wet stone as you disappear down the passage.
 func running(r *rand.Rand) wave {
 	var feet wave
 	for n := range 8 {
 		feet = feet.plus(float64(n)*.14, step(r).evened(.3).plus(0, thump(r, 1).evened(.3), .5), 1-float64(n)*.1)
 	}
-	return stack(layer{0, 1, feet}, layer{0, .35, ragged(r, .9)}, layer{.02, .3, links(r, 8, 420)})
+	return stack(layer{0, 1, feet}, layer{0, .35, ragged(r, .9)})
 }
 
 // What they're made from.

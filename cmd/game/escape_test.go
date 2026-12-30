@@ -1,14 +1,12 @@
 package main
 
 import (
-	"math"
 	"slices"
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/internal/check"
-	"knifedrop/look"
 )
 
 // chosen is in the cell, with someone chosen. n counts from the left.
@@ -111,23 +109,9 @@ func TestTheEscapeHasSounds(t *testing.T) {
 	c.cues = nil
 	c.chamber().breakOut()
 	c.chamber().playOut()
-	for _, want := range []string{"steps", "unlock", "gate", "chain", "run"} {
-		check.ErrorIf(t, !slices.ContainsFunc(c.cues, func(got cue) bool { return got[0] == want }), "you never heard %q", want)
+	want := []cue{{"steps"}, {"unlock"}, {"gate"}, {"run"}}
+	if !slices.EqualFunc(c.cues, want, slices.Equal[cue]) {
+		t.Errorf("heard %q during the escape, want %q", c.cues, want)
 	}
 	c.checkCues(t, lib)
-}
-
-// Your chain stays behind, on the floor.
-func TestYourChainFallsOff(t *testing.T) {
-	c := chosen(t, 0)
-	who := c.chamber().prisoners[0]
-	check.ErrorIf(t, c.chamber().chainEnd(who) != who.ankle(), "it should be round your ankle")
-	c.click(t, "go")
-	var end look.Point
-	c.watch(t, func() {
-		if c.escaping() {
-			end = c.chamber().chainEnd(who)
-		}
-	})
-	check.ErrorIf(t, math.Abs(end[0]-who.x) > 120 || math.Abs(end[1]-cellFloor) > 10, "it's at %v", end)
 }
