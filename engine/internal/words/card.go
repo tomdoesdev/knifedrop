@@ -63,6 +63,16 @@ func requirements(c player.Card) []string {
 	return out
 }
 
+// Keep signs aligned with the effect lines. Scripts whose operation is
+// only known at execution time deliberately have no predictive symbol.
+func Signs(effects []core.Effect) []string {
+	var signs []string
+	for _, e := range effects {
+		signs = append(signs, core.ActionOf(e.Op).Sign)
+	}
+	return signs
+}
+
 // A script can depend on the hit. Never present a guessed outcome.
 func Effects(p *core.Pack, effects []core.Effect) []string {
 	var out []string

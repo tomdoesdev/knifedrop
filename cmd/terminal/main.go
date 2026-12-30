@@ -44,6 +44,7 @@ func loop(r *engine.Run, lines *bufio.Scanner, out io.Writer, decide decision) e
 	for {
 		v := r.View()
 		show(out, v)
+		showStakes(out, r, v)
 		if r.Finished() {
 			return nil
 		}
@@ -154,7 +155,7 @@ func showFight(out io.Writer, b *engine.Combat) {
 		fmt.Fprintf(out, "%s #%d · %d HP · %s (%d) in %d · %d to break\n", e.Name, e.ID, e.HP, engine.Intent(e), e.Damage, e.Due, e.Break)
 	}
 	for _, c := range b.Hand {
-		fmt.Fprintf(out, "%s #%d · %s · attack %d · block %d\n", c.Name, c.ID, c.Cost, c.Damage, c.Block)
+		describe(out, c)
 	}
 	for _, d := range b.Rolls {
 		fmt.Fprintf(out, "%d %s (#%d) ", d.Value, d.Mark, d.ID)

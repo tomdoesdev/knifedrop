@@ -95,7 +95,7 @@ func (p *Pack) checkCost(v *checks, id string, card Card) {
 
 // Targeting legality is independent of a rank bonus.
 func (c Card) Targeted() bool {
-	if c.Damage > 0 || c.Delay > 0 || c.Interrupt || c.Dispel {
+	if c.Aim || c.Damage > 0 || c.Delay > 0 || c.Interrupt || c.Dispel {
 		return true
 	}
 	for _, e := range c.Effects {

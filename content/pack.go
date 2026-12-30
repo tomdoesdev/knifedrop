@@ -48,6 +48,7 @@ type Mark struct{ Name string }
 type Ability struct{ Name, Text, Action, Class string }
 type Recipe struct{ Left, Right, Result string }
 type Card struct {
+	Aim                   bool // explicit target for a script whose request depends on the play
 	Class                 string
 	Delay                 int
 	Interrupt, Dispel     bool

@@ -78,7 +78,7 @@ func face(id ID, c core.Card, p *core.Pack) Card {
 		c.Bonus = 0
 	}
 	return Card{
-		Effects: words.Effects(p, c.Effects), Delay: c.Delay, Interrupt: c.Interrupt, Dispel: c.Dispel,
+		Effects: words.Effects(p, c.Effects), EffectSigns: words.Signs(c.Effects), Delay: c.Delay, Interrupt: c.Interrupt, Dispel: c.Dispel,
 		Enchant: p.Marks[c.Enchant].Name, Ranks: slices.Clone(c.Ranks), BonusRanks: slices.Clone(c.BonusRanks), RankBonus: c.RankBonus,
 		ID: id, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: p.Marks[c.Mark].Name,
 		Damage: c.Damage, Block: c.Block, Bonus: c.Bonus, ExtraDice: c.ExtraDice,

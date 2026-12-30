@@ -68,6 +68,7 @@ type Combat struct {
 }
 
 type Card struct {
+	EffectSigns           []string
 	Effects               []string
 	Delay                 int
 	Interrupt, Dispel     bool

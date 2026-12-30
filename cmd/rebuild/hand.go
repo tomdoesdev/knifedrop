@@ -108,7 +108,14 @@ func (q pen) cardText(c engine.Card) {
 	lines := engine.CardText(c)
 	for i, text := range lines {
 		size := min(23., 100./float64(len(lines)))
-		q.fitted(label, size, 110, 204+float64(i)*min(34, 110./float64(len(lines))), 187, pick(i == 0, cream, violet), middle, text)
+		y := 204 + float64(i)*min(34, 110./float64(len(lines)))
+		offset := 0.
+		j := i - (len(lines) - len(c.EffectSigns))
+		if j >= 0 && c.EffectSigns[j] != "" {
+			q.symbol(c.EffectSigns[j], 24, y, size, candle)
+			offset = size / 2
+		}
+		q.fitted(label, size, 110+offset, y, 187-2*offset, pick(i == 0, cream, violet), middle, text)
 	}
 }
 
