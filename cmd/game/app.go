@@ -425,6 +425,7 @@ func (a *app) Draw(screen *ebiten.Image) {
 	a.kit.gallery.tidy(textureBudget)
 	a.kit.cards.tidy()
 	a.kit.edged.tidy()
+	a.kit.plates.tidy()
 	a.snap(on)
 }
 

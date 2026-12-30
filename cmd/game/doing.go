@@ -181,8 +181,13 @@ func (a *app) flareOn(id string, who sim.Subject) {
 // pose, while loose particles keep the spot where the blow landed.
 func (a *app) layerOn(effect look.Effect, who sim.Subject, on *actor) {
 	a.hearEffect(effect)
-	effect = grown(effect)
-	at := on.spot(effect, a.tallOf(who))
+	var at look.Point
+	if effect.Overhead {
+		at = a.overheadFlare(on, who, effect.Size)
+	} else {
+		effect = grown(effect)
+		at = on.spot(effect, a.tallOf(who))
+	}
 	if effect.Falls > 0 {
 		a.flareBetween(effect, look.Point{at[0] + effect.Falls*.12, at[1] - effect.Falls}, at)
 		return

@@ -239,6 +239,12 @@ func (a *playfield) jolt() (x, y float64) {
 
 const floatTakes = 1150.0
 
+// dimensions gives the same growing bounds to the sign and to effects
+// making room for it, including wide damage numbers and stacks.
+func (f float) dimensions(k *kit, now float64) (width, pop float64) {
+	return k.signsWidth(f.line, f.size) + f.size*.7, 1 + .5*max(0, 1-(now-f.since)/130)
+}
+
 func (a *app) rise(x, y, size float64, on ground, line ...sim.Sign) {
 	for _, f := range a.floats { // don't cover one that's just started
 		if math.Abs(f.x-x) < 60 && a.now-f.since < 260 {
@@ -256,9 +262,8 @@ func (a *app) rising(p pen) {
 	p = a.camera.through(p.to(0, a.lowered()))
 	for _, f := range a.floats {
 		t := (a.now - f.since) / floatTakes
-		pop := 1 + .5*max(0, 1-(a.now-f.since)/130)
+		w, pop := f.dimensions(a.kit, a.now)
 		q := p.faded((1-t)*3).to(f.x, f.y-74*look.Ease(t)).sized(pop)
-		w := a.kit.signsWidth(f.line, f.size) + f.size*.7
 		q.arrowed(-w/2, -f.size*.68, w, f.size*1.36, f.size*.25, faint(ink, .86))
 		q.signs(f.line, 0, 0, f.size, middle, f.on)
 	}

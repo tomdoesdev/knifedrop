@@ -10,7 +10,7 @@ aura { id = "torment", lasts = "torment", gained = "dark" }
 aura { id = "stunned", lasts = "dizzy" }
 aura { id = "blinded", lasts = "blind", gained = "dust" }
 aura { id = "immobilized", lasts = "chained" }
-aura { id = "vulnerability", lasts = "cracked" }
+aura { id = "vulnerability", lasts = "split_guard" }
 
 aura { id = "guard", lasts = "guard" }
 aura { id = "protection", gained = "glint" }

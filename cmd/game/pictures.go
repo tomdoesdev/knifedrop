@@ -154,6 +154,7 @@ func (k *kit) retire(leaveRun bool) {
 	if leaveRun {
 		k.cards.clear()
 		k.edged.clear()
+		k.plates.clear()
 	}
 	g := &k.gallery
 	for name := range g.ready {

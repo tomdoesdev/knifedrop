@@ -560,8 +560,16 @@ func (a *combatScene) hangs(p pen, e player.Enemy, x, y float64) {
 
 // planSize is how big the first line of what they're doing is, so that it fits over their rank.
 func (k *kit) planSize(e player.Enemy) float64 {
-	size := pick(e.Lands == 1, 50.0, 40)
-	return min(size, size*170/k.signsWidth(uncounted(e.Signs[0]), size))
+	size, _ := k.planDimensions(e)
+	return size
+}
+
+// Measure the plan once so its symbols and the markers beside it agree
+// about the space left after a long line has been shrunk to fit.
+func (k *kit) planDimensions(e player.Enemy) (size, width float64) {
+	size = pick(e.Lands == 1, 50.0, 40)
+	width = k.signsWidth(uncounted(e.Signs[0]), size)
+	return min(size, size*170/width), min(width, 170)
 }
 
 // underPlan is how far a plan's first line goes below its middle. A flag has a point.
@@ -569,11 +577,12 @@ func underPlan(e player.Enemy, size float64) float64 { return size * pick(e.Land
 
 // planEnds is the bottom of everything that's hanging over someone.
 func (a *combatScene) planEnds(e player.Enemy) float64 {
-	y := a.rungY(e.Lands) + underPlan(e, a.kit.planSize(e))
-	if more := len(e.Signs) - 1; more > 0 {
-		y += planRow * float64(more)
-	}
-	return y
+	return a.rungY(e.Lands) + planDepth(e, a.kit.planSize(e))
+}
+
+// The moving sign and its destination share the same flag and extra rows.
+func planDepth(e player.Enemy, size float64) float64 {
+	return underPlan(e, size) + planRow*float64(max(0, len(e.Signs)-1))
 }
 
 // clearOfPlans is just below everyone's plans and your total, and just above everyone's health. A tip there

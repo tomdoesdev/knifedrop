@@ -44,6 +44,9 @@ type Effect struct {
 	Crosses float64  `json:"crosses"` // how long that picture takes to come from whoever's just lost it. It appears by itself if this is left out
 	Link    Link     `json:"link"`
 	Full    int      `json:"full"` // for one that lasts, how many stacks of an aura it takes to look its strongest
+
+	Overhead bool   `json:"overhead"` // upright above their posed head, clear of their face
+	Split    string `json:"split"`    // shader that cuts an overhead picture into two moving plates
 }
 
 // Hover is where a picture floats. It's always behind someone, so it's never in the way of a fight.
@@ -123,7 +126,22 @@ func (e Effect) check() error {
 	if e.With != "" && e.Reach() != AroundOne {
 		return errors.New("only an effect around one person can use with")
 	}
-	return errors.Join(e.checkParts(), e.checkTravel(), e.checkPicture(), e.checkSkin(), e.checkHovers(), e.checkLasting(), e.checkLink())
+	return errors.Join(e.checkParts(), e.checkTravel(), e.checkPicture(), e.checkSkin(), e.checkHovers(), e.checkOverhead(), e.checkLasting(), e.checkLink())
+}
+
+// An overhead effect has a single moving anchor. Reject competing positions
+// here so a misspecified effect never silently lands back on the torso.
+func (e Effect) checkOverhead() error {
+	if e.Split != "" && (!e.Overhead || e.Picture == "" || e.Shader != "" || e.Reach() != Lasting) {
+		return errors.New("split needs a lasting overhead picture without a second shader")
+	}
+	if !e.Overhead {
+		return nil
+	}
+	if e.Goes || e.Falls > 0 || e.High || e.Low || e.Skin || e.Hovers != "" || e.Drips.Count > 0 {
+		return errors.New("overhead needs a single target without another position, skin or drips")
+	}
+	return nil
 }
 
 // checkLayers follows each chain after all files have loaded. Catch a loop here
@@ -243,7 +261,7 @@ func (m *moving) EffectPictures() []string {
 func (m *moving) Shaders() []string {
 	var names []string
 	for _, e := range m.Effects() {
-		for _, name := range []string{e.Shader, e.Link.Shader} {
+		for _, name := range []string{e.Shader, e.Link.Shader, e.Split} {
 			if name != "" && !slices.Contains(names, name) {
 				names = append(names, name)
 			}

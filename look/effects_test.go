@@ -1,9 +1,39 @@
 package look_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
+
+// The position works independently of the split. The loader must also
+// request the cutting shader even when no ordinary effect names it.
+func TestOverheadEffects(t *testing.T) {
+	const start = `effect { id = "marker", overhead = true, colour = "#ffbb44", takes = 800, size = 48, `
+	for _, fields := range []string{`picture = "badge"`, `shader = "rings"`, `full = 2, picture = "badge"`, `full = 1, shader = "rings"`} {
+		if _, err := loadMoves(start + fields + "}"); err != nil {
+			t.Errorf("%s: %v", fields, err)
+		}
+	}
+	l, err := loadMoves(start + `full = 1, picture = "badge", split = "break" }`)
+	if err != nil || !slices.Contains(l.Shaders(), "break") {
+		t.Fatalf("missing split shader, load error %v", err)
+	}
+}
+
+// A travelling or body-bound effect cannot also follow the head.
+func TestOverheadRejectsConflictingPositions(t *testing.T) {
+	const start = `effect { id = "marker", overhead = true, colour = "#ffffff", takes = 800, size = 48, `
+	for _, fields := range []string{
+		`shader = "s", high = true`, `shader = "s", low = true`, `shader = "s", goes = true`,
+		`shader = "s", skin = true`, `shader = "s", falls = 12`, `picture = "p", full = 1, hovers = "over"`,
+		`picture = "p", split = "break"`, `full = 1, shader = "s", split = "break"`,
+	} {
+		if _, err := loadMoves(start + fields + "}"); err == nil || !strings.Contains(err.Error(), "overhead") {
+			t.Errorf("expected an overhead error for %s, got %v", fields, err)
+		}
+	}
+}
 
 // An effect that lasts can be on someone's own picture, and have a picture as well.
 func TestWhatAnEffectCanHave(t *testing.T) {

@@ -92,7 +92,12 @@ func (a *playfield) flaring(p pen) {
 
 // following moves a picture along with whoever it's on. They could be on their way back from hitting someone.
 func (a *playfield) following(p pen, f flare) pen {
-	if on := a.people[f.on]; f.Picture != "" && on != nil {
+	on := a.people[f.on]
+	if f.Overhead && on != nil {
+		at := a.overheadFlare(on, f.on, f.Size)
+		return p.to(at[0]-(f.from[0]+f.to[0])/2, at[1]-f.from[1])
+	}
+	if f.Picture != "" && on != nil {
 		return p.to(on.x+on.lunge-f.stood, 0)
 	}
 	return p
@@ -123,7 +128,7 @@ func appears(t float64) (size, seen float64) {
 }
 
 func (p pen) appearing(f flare, t float64) {
-	const lower = .12 // how far below their chest it is, so you can still see their face
+	lower := pick(f.Overhead, 0., .12) // only chest pictures need lowering to leave the face clear
 	img := p.kit.picture("effects/" + f.Picture)
 	if img == nil {
 		return

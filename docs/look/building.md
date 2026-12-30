@@ -118,6 +118,8 @@ An effect is there for a moment, such as a slash or a bolt, or for as long as so
 | `crosses` | For a picture that hovers. If someone else loses the same picture as this person gets it, it flies over from them, and takes this many milliseconds. Both effects need this. That’s how a spirit you send gets to an enemy, and how it comes home. If there’s a gap in between, it waits where it is. |
 | `colours` | A colour for each stack, for a picture that hovers. Draw it in greys, because white takes the colour. |
 | `low`, `high` | It’s around their feet, or around their head. Otherwise it’s around their chest. |
+| `overhead` | Set to `true` for an upright picture or shader above one character. It follows the posed head, or the chest on headless creatures. Works for a short effect or a lasting aura. Use `size` for its height in stage units. Leave out `high`, `low`, `hovers`, `skin`, `drips`, `falls` and `goes`. |
+| `split` | Optional cutting shader for a lasting overhead picture. Split Guard uses `picture = "shield"` and `split = "fracture"`. Each gain plays the break once, then the halves stay apart. Less Movement shows the settled break. |
 | `falls` | How far above them it starts, if it comes down on them. |
 | `back` | `true` if it goes back towards whoever did it, such as for a pull. |
 | `after` | How long it waits before it starts. |
@@ -133,6 +135,12 @@ Two settings change where an effect can be used:
 - **For as long as an aura lasts**: set `full` to how many stacks look the strongest. Then `takes` is how long it takes to move on by one step, because it never ends by itself. It can have `drips` that run down them, and a `link` from the enemy who gave them the aura.
 
 The game won’t start if something uses an effect that can’t go there, and it says which.
+
+For example, this creates a short overhead picture that a card can use as `target = "warning"`. Add `full = 1` to the effect to use it as an aura’s `lasts` instead. The anchor makes room for headgear, combat flags and floating numbers.
+
+```lua
+effect { id = "warning", name = "Warning", picture = "hawk", overhead = true, colour = "#ffffff", size = 48, takes = 640 }
+```
 
 To make a new shape, add a `.kage` file to the shaders. Ebitengine has [a guide to the language](https://ebitengine.org/en/documents/shader.html). The game gives each shader a box, and 4 numbers in `custom`: how far along the box this dot is, how far across, how far through the effect it is, and a random number.
 

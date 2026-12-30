@@ -130,6 +130,10 @@ effect { id = "chained", name = "Chained", says = "Chains hold them where they a
 effect { id = "blind", name = "Can’t see", says = "Smoke round their head.", shader = "veil", colour = "#6f6485", takes = 1700, size = 290, solid = true, high = true, full = 1 }
 effect { id = "torment", name = "Torment", says = "Something purple whispers round their head.", shader = "veil", colour = "#b05ce0", takes = 1300, size = 300, solid = true, high = true, full = 4 }
 effect { id = "cracked", name = "Cracked", says = "Glowing cracks, where a blow would hurt most.", shader = "cracks", colour = "#ff5cc0", takes = 1500, size = 230, solid = true, full = 6 }
+effect {
+  id = "split_guard", name = "Split Guard", says = "A shield splits above their head and stays broken while they’re vulnerable.",
+  picture = "shield", split = "fracture", overhead = true, colour = "#c93622", takes = 1500, size = 48, full = 6,
+}
 effect { id = "shelled", name = "In a shell", says = "A thin shell of light round them.", shader = "ward", colour = "#7fb8ff", takes = 1500, size = 290, full = 8 }
 effect { id = "haloed", name = "Halo", says = "A gold halo round their head, and a gold edge.", shader = "gilded", picture = "halo", colour = "#e0b04a", takes = 700, size = 285, skin = true, full = 1 }
 effect { id = "fired_up", name = "Fired up", says = "Red light keeps lifting off them.", shader = "rise", colour = "#ff6a45", takes = 1500, size = 280, full = 8 }
