@@ -36,12 +36,17 @@ type Resolver struct {
 
 // engage leaves the exploration card in place through reward settlement.
 // Combat piles hold references to deck copies. They never own the deck.
-func (t *Resolver) Engage(e core.Encounter) error {
+func (t *Resolver) Engage(e core.Encounter, danger core.Danger) error {
 	b := &battle{Pool: slices.Clone(t.Hero.Dice), Draw: slices.Clone(t.Hero.Deck)}
 	luck.Shuffle(t.source(&t.Draws, "shuffle"), b.Draw)
 	for _, key := range e.Team {
 		def := t.Pack.Enemies[key]
-		b.Foes = append(b.Foes, foe{Copy: t.Copy(key), HP: def.HP, Due: t.Pack.Moves[def.Moves[0]].Turns})
+		f := foe{Copy: t.Copy(key), HP: def.HP}
+		if key == danger.Enemy {
+			f.Opening = danger.Move
+		}
+		f.Due = f.Plan(t.Pack).Turns
+		b.Foes = append(b.Foes, f)
 	}
 	t.Combat = b
 	t.Wait(false)

@@ -140,7 +140,7 @@ func TestPoolAcrossEncounters(t *testing.T) {
 }
 
 func TestFailedReactionIsAtomic(t *testing.T) {
-	pack := edited(t, func(s string) string { return strings.Replace(s, "amount=2", "amount=-1", 1) })
+	pack := edited(t, func(s string) string { return strings.Replace(s, `op="damage", amount=2`, `op="damage", amount=-1`, 1) })
 	r := begin(t, pack)
 	enter(t, r, "chest")
 	play(t, r, choice(t, r, "claim"))

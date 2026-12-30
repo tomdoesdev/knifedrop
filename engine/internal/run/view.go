@@ -19,11 +19,15 @@ func (s *state) view(p *core.Pack, start Start) View {
 	}
 	for i, pile := range s.Board.Stacks {
 		if len(pile) > 0 {
-			v.Stacks[i] = visibleRoom(p, pile, start.Class)
+			v.Stacks[i] = s.roomView(p, pile, start)
 		}
 	}
 	v.Deck = cards(s.Hero, s.Hero.Deck, p)
 	journey(&v, s, p, start)
+	v.Threat, v.MaxThreat = s.Board.Threat, len(ch.Danger)
+	if v.Threat < v.MaxThreat {
+		v.NextDanger = consequence(p, ch.Danger[v.Threat])
+	}
 	ability := p.Abilities[h.Ability]
 	v.Ability, v.AbilityText = ability.Name, ability.Text
 	if s.Combat != nil {
@@ -45,7 +49,7 @@ func visibleRoom(p *core.Pack, pile []copyID, class string) Room {
 		}
 	}
 	describe(&room, p, r)
-	room.Price = r.Price
+	room.Price, room.MaxCost = r.Price, r.MaxCost
 	if key := reward(p, r).Cards[class]; key != "" {
 		room.Benefit = p.Cards[key].Name
 	}
@@ -124,7 +128,7 @@ func journey(v *View, s *state, p *core.Pack, start Start) {
 	}
 	for i, pile := range s.Board.Stacks {
 		if len(pile) > 1 && s.Board.Seen[i] == pile[1].ID {
-			v.Below[i] = visibleRoom(p, pile[1:], start.Class)
+			v.Below[i] = s.roomView(p, pile[1:], start)
 		}
 	}
 }

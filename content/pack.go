@@ -108,15 +108,23 @@ type Reward struct {
 }
 
 type Room struct {
+	Outcomes                            []string
+	MaxCost                             int
 	Name, Kind, Text, Encounter, Reward string
 	Price                               int
 }
+type Danger struct{ Enemy, Move string }
 type Chapter struct {
+	Danger           []Danger
 	Name, Hall, Next string
 	Phases           []Phase
 }
 
-type Phase struct{ Cards, Opening []string }
+type Phase struct {
+	Cards, Opening []string
+	Limits         map[string]int
+	Variety, Swaps int
+}
 
 // With selects a branch on one physical card without editing the definition.
 func (c Card) With(branch int) Card {
@@ -174,7 +182,7 @@ func (p *Pack) heroes(v *checks) {
 		refs(v, id, p.Abilities, h.Ability)
 	}
 	for id, a := range p.Abilities {
-		v.want(a.Action == "flip", id, "unsupported die ability")
+		v.want(a.Action == "flip" || a.Action == "rotate", id, "unsupported die ability")
 	}
 	for id, d := range p.Dice {
 		p.die(v, id, d)
@@ -285,6 +293,11 @@ func (p *Pack) room(v *checks, id string, r Room) {
 	switch r.Kind {
 	case "boss", "fight":
 		refs(v, id, p.Encounters, r.Encounter)
+	case "mystery":
+		p.mystery(v, id, r)
+	case "bargain":
+		refs(v, id, p.Rewards, r.Reward)
+		v.want(r.MaxCost > 0, id, "need an alternative max health cost")
 	case "event", "chest":
 		refs(v, id, p.Rewards, r.Reward)
 	case "camp", "portal", "smith":
@@ -301,8 +314,13 @@ func (p *Pack) chapter(v *checks, id string, h Chapter) {
 		refs(v, id, p.Chapters, h.Next)
 	}
 	v.want(len(h.Phases) > 0, id, "no phases")
+	for _, d := range h.Danger {
+		refs(v, id, p.Enemies, d.Enemy)
+		refs(v, id, p.Moves, d.Move)
+	}
 	for i, ph := range h.Phases {
 		refs(v, id, p.Rooms, ph.Cards...)
+		p.rules(v, id, ph, h)
 		p.phase(v, fmt.Sprintf("%s phase %d", id, i+1), ph, i == len(h.Phases)-1)
 	}
 }

@@ -83,12 +83,18 @@ type state struct {
 
 // Phase transitions replace the table only. Issuing IDs through the run
 // keeps room and combat copies unique across the entire chapter.
-func (s *state) deal(p *core.Pack, chapter string, trace *luck.Tape) {
-	s.Board = dungeon.Deal(p, chapter, s.Board.Phase, luck.Source{Stream: &s.Layout, Purpose: "deal", Tape: trace}, s.Copy)
+func (s *state) deal(p *core.Pack, chapter string, trace *luck.Tape) error {
+	b, err := dungeon.Deal(p, chapter, s.Board.Phase, s.Board.Threat, luck.Source{Stream: &s.Layout, Purpose: "deal", Tape: trace}, s.Copy)
+	if err != nil {
+		return fmt.Errorf("%s phase %d: %w", chapter, s.Board.Phase+1, err)
+	}
+	s.Board = b
+	return nil
 }
 
 // Copy every mutable collection before trying a command or a forecast.
 func (s state) clone() state {
+	s.Board.Exposed = maps.Clone(s.Board.Exposed)
 	s.Hero.Branches = maps.Clone(s.Hero.Branches)
 	s.Hero.Deck = slices.Clone(s.Hero.Deck)
 	s.Hero.Dice = slices.Clone(s.Hero.Dice)
@@ -130,7 +136,9 @@ func (c *Content) New(start Start) (*Run, error) {
 	for _, id := range class.Dice {
 		s.Hero.Dice = append(s.Hero.Dice, s.Copy(id))
 	}
-	s.deal(c.p, start.Chapter, nil)
+	if err := s.deal(c.p, start.Chapter, nil); err != nil {
+		return nil, err
+	}
 	return &Run{content: c, start: start, live: s}, nil
 }
 

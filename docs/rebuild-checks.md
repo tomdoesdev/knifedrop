@@ -24,6 +24,8 @@ The [fight](../engine/internal/fight/) can change the combat field. It has no ac
 - [Team formations](../engine/internal/run/formation_test.go) exercise prevention, active disruption, delaying and breaking a heal, then compare the remaining danger to the forecast.
 - [Hooks and expiry](../engine/internal/run/hook_test.go) check data and script requests against the same action rules.
 
+The [second chapter](../assets/core/core.lua) exercises the [dealer](../engine/internal/dungeon/compare.go) and a second class without Go cases for either. [Held stock and forging](../engine/internal/run/service_test.go) and [threat, the Hook and restored offers](../engine/internal/run/danger_test.go) cover changed rules. The sample counts a revealed mystery by its outcome. Invalid opening mixes fail separately from exhausting candidate attempts. The normal final Camp is guaranteed by its opening position. No legal command discards an exit. Scouting alone leaves a future threat assignment open.
+
 ## Safety
 
 - A failed Continue can retire only the exact bytes it rejected. A read failure doesn't authorize removing anything. See [the second-window regression](../session/session_test.go).

@@ -14,7 +14,7 @@ func (r *Run) Choices() []Command {
 	case Reward:
 		out.add(Command{Action: "claim", Source: r.live.Board.Top().ID})
 	case Visit:
-		out.service(&r.live, r.content.p)
+		out.service(&r.live, r.content.p, r.start)
 	case Camp:
 		out.camp(&r.live)
 	case Pick:

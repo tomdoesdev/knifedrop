@@ -87,7 +87,8 @@ type Link struct {
 }
 
 type Foe struct {
-	Guard Link
+	Opening string
+	Guard   Link
 	model.Copy
 	HP, Move, Due, Taken int
 }
@@ -120,9 +121,18 @@ type Pending struct {
 	Block  int
 }
 
-func (e Foe) Plan(p *core.Pack) core.Move { return p.Moves[p.Enemies[e.Key].Moves[e.Move]] }
+func (e Foe) Plan(p *core.Pack) core.Move {
+	if e.Opening != "" {
+		return p.Moves[e.Opening]
+	}
+	return p.Moves[p.Enemies[e.Key].Moves[e.Move]]
+}
 func (e *Foe) Advance(p *core.Pack) {
-	e.Move = (e.Move + 1) % len(p.Enemies[e.Key].Moves)
+	if e.Opening != "" {
+		e.Opening = ""
+	} else {
+		e.Move = (e.Move + 1) % len(p.Enemies[e.Key].Moves)
+	}
 	e.Due = e.Plan(p).Turns
 	e.Taken = 0
 }

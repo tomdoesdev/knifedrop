@@ -19,6 +19,8 @@ type Merge struct {
 	Name, Text  string
 }
 type View struct {
+	Threat, MaxThreat                        int
+	NextDanger                               string
 	Merges                                   []Merge
 	Coins                                    int
 	Title, LastEnemy                         string
@@ -39,6 +41,8 @@ type View struct {
 }
 
 type Room struct {
+	MaxCost              int
+	Danger               string
 	Price                int
 	Text, Prize, Benefit string
 	ID                   ID

@@ -103,6 +103,9 @@ func (r *Run) validate() error {
 	if _, ok := p.Classes[r.start.Class]; !ok {
 		return errors.New("missing class")
 	}
+	if err := s.validateDanger(p.Chapters[r.start.Chapter]); err != nil {
+		return err
+	}
 	if err := s.validateDecision(); err != nil {
 		return err
 	}
@@ -112,6 +115,18 @@ func (r *Run) validate() error {
 
 	if s.Combat != nil {
 		return s.Combat.Validate(r.content.p, s.Decision)
+	}
+	return nil
+}
+
+func (s *state) validateDanger(ch core.Chapter) error {
+	if s.Board.Threat < 0 || s.Board.Threat > len(ch.Danger) || s.Board.Exposed == nil {
+		return errors.New("invalid threat")
+	}
+	for _, n := range s.Board.Exposed {
+		if n < 0 || n > len(ch.Danger) {
+			return errors.New("invalid exposure")
+		}
 	}
 	return nil
 }

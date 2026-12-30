@@ -9,6 +9,7 @@ import (
 func (t *transaction) clearRoom() {
 	b := &t.Board
 	b.Stacks[b.Active] = b.Stacks[b.Active][1:]
+	b.Expose()
 	t.Decision = Table
 }
 
@@ -24,6 +25,7 @@ func (t *transaction) enter(c Command) error {
 		b.Seen[b.Active] = pile[0].ID
 		pile[1], pile[0] = pile[0], pile[1]
 		b.Hook = false
+		b.Expose()
 	case "pass":
 		t.clearRoom()
 	case "enter":
@@ -36,13 +38,13 @@ func (t *transaction) visit(room core.Room) error {
 	switch room.Kind {
 	case "portal":
 		t.Board.Phase++
-		t.deal(t.pack, t.start.Chapter, &t.random)
-	case "smith", "shop":
+		return t.deal(t.pack, t.start.Chapter, &t.random)
+	case "smith", "shop", "bargain":
 		t.Decision = Visit
 	case "camp":
 		t.Decision = Camp
 	case "fight", "boss":
-		return t.fighter().Engage(t.pack.Encounters[room.Encounter])
+		return t.fighter().Engage(t.pack.Encounters[room.Encounter], t.danger(t.pack, t.start, t.Board.Top().ID))
 	default:
 		t.Decision = Reward
 	}

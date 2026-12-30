@@ -11,6 +11,8 @@ import (
 type ID = model.ID
 type copyID = model.Copy
 type Board struct {
+	Threat        int
+	Exposed       map[ID]int
 	Lantern, Hook bool
 	Seen          [3]ID
 	Phase, Active int
@@ -19,30 +21,39 @@ type Board struct {
 
 // deal materialises the entire winning order once. Only player commands can
 // change it afterwards. The validated final opening guarantees access to Camp.
-func Deal(p *core.Pack, chapter string, phase int, rng luck.Source, allocate func(string) model.Copy) Board {
-	ph := p.Chapters[chapter].Phases[phase]
-	table := Board{Phase: phase, Lantern: true, Hook: true}
-	best := -1
-	var winner [3][]string
-	for range 12 {
-		piles := candidate(p, ph, rng)
-		score := variety(p, piles, "", 3)
-		if score > best {
-			best, winner = score, piles
-		}
+func Deal(p *core.Pack, chapter string, phase, threat int, rng luck.Source, allocate func(string) model.Copy) (Board, error) {
+	winner, _, err := Compare(p, p.Chapters[chapter].Phases[phase], rng)
+	if err != nil {
+		return Board{}, err
 	}
+	table := Board{Phase: phase, Threat: threat, Exposed: map[ID]int{}, Lantern: true, Hook: true}
 	for i, pile := range winner {
 		table.Stacks[i] = nil
 		for _, key := range pile {
 			table.Stacks[i] = append(table.Stacks[i], allocate(key))
 		}
 	}
-	return table
+	table.Expose()
+	return table, nil
+}
+
+// Expose freezes facts on first arrival, including a top later covered by a Hook.
+// Scouting shows the underlying room but does not commit its danger early.
+func (b *Board) Expose() {
+	for _, pile := range b.Stacks {
+		if len(pile) == 0 {
+			continue
+		}
+		id := pile[0].ID
+		if _, seen := b.Exposed[id]; !seen {
+			b.Exposed[id] = b.Threat
+		}
+	}
 }
 
 // candidate places the required opening kinds in random order, then deals
 // the remaining cards. Taking a card moves that pile alone.
-func candidate(p *core.Pack, ph core.Phase, rng luck.Source) [3][]string {
+func candidate(p *core.Pack, ph core.Phase, rng luck.Source, attempt int) [3][]string {
 	deck := slices.Clone(ph.Cards)
 	luck.Shuffle(rng, deck)
 	first := slices.Clone(ph.Opening)
@@ -56,7 +67,25 @@ func candidate(p *core.Pack, ph core.Phase, rng luck.Source) [3][]string {
 	for i, key := range deck {
 		piles[i%3] = append(piles[i%3], key)
 	}
+	return resolveMysteries(p, piles, rng, attempt)
+}
+func resolveMysteries(p *core.Pack, piles [3][]string, rng luck.Source, attempt int) [3][]string {
+	for _, pile := range piles {
+		for i, key := range pile {
+			if options := p.Rooms[key].Outcomes; len(options) > 0 {
+				pile[i] = options[outcome(rng, len(options), attempt)]
+			}
+		}
+	}
 	return piles
+}
+
+// Alternate a random sample with a bounded sweep of the outcomes.
+func outcome(rng luck.Source, n, attempt int) int {
+	if attempt%2 == 1 {
+		return (attempt / 2) % n
+	}
+	return rng.Index(n)
 }
 
 // Compare short sequences of choices, assuming fights can be won. Reward

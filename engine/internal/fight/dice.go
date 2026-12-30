@@ -61,6 +61,8 @@ func (t *Resolver) ability(id ID) {
 	switch t.Pack.Abilities[t.Pack.Classes[t.Class].Ability].Action {
 	case "flip":
 		r.Face = 7 - r.Face
+	case "rotate":
+		r.Face = r.Face%6 + 1
 	}
 	t.Emit(Event{Kind: "ability", Source: id, Amount: r.Value(t.Pack)})
 }
