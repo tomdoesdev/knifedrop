@@ -6,7 +6,7 @@ Every number here is an [Example].
 
 ## Your class [Decided]
 
-Your class gives you 3 things:
+Your class gives you:
 
 - **A starting deck.** The Pugilist starts with 12 cards.
 - **Cards to find.** After every fight, you can take 1 of 3 cards from your class.
