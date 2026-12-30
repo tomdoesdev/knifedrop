@@ -13,12 +13,12 @@ Drag a die onto a card, or click the die and then the card. If you play a card w
 
 ## What's left
 
-1. **Give each deck its own costs.** Every card takes any die for now. Start with the Pugilist, and then the Shaman. Then the cards anyone can find.
-2. **Check the cards that make others cheaper.** They do nothing while every card takes any die.
-3. **Teach the auto-player and the budgets about dice.** They still count exertion, so don't use them to balance.
-4. **Remove exertion,** and with it overexerting and Strain. About 130 scenarios mention it.
-5. **Remove the prototype,** once its cards have nothing left to teach us.
-6. **Try [enchanted dice](#enchanted-dice-idea).**
+1. **Build [dice effects](dice-effects-plan.md).** The decks might depend on them, so they come first.
+2. **Give each deck its own costs.** Every card takes any die for now. Start with the Pugilist, and then the Shaman. Then the cards anyone can find.
+3. **Check the cards that make others cheaper.** They do nothing while every card takes any die.
+4. **Teach the auto-player and the budgets about dice.** They still count exertion, so don't use them to balance.
+5. **Remove exertion,** and with it overexerting and Strain. About 130 scenarios mention it.
+6. **Remove the prototype,** once its cards have nothing left to teach us.
 
 The prototype's cards and abilities are in [prototypes/dice](../prototypes/dice/content/dice.lua), and don't ship with the game.
 
@@ -89,23 +89,13 @@ Your class gives you an ability that changes your dice. You choose when to use i
 
 None of them roll again. A second roll is more luck, and these should feel like skill.
 
-### Enchanted dice [Idea]
+### Enchanted dice [Direction]
 
-You could also change the dice themselves, as you do cards. An enchantment stays on one die for the rest of the run.
+You build your dice during a run, as well as your deck. **[The dice effects plan](dice-effects-plan.md) says how this would work,** and what to build first.
 
-| Enchantment [Example] | What it does |
-|---|---|
-| **Weighted** | Its 1 is another 6. |
-| **Even** or **Odd** | It only has even numbers, or only odd ones. |
-| **Jagged** | Spend it on an attack, and the attack does 2 more damage. |
-| **Guarded** | Spend it on anything, and gain 2 block. |
-| **Hollow** | It always rolls 1 or 6. |
-
+- **A die has a kind,** such as a Spirit Die. That says which numbers it has, and what's always on it.
+- **It can hold several enchantments,** on the whole die or on 1 side.
 - **Some change what you roll, and some change what spending it does.** The second kind gives you a reason to use that die on a certain card.
-- **You see which die is which,** so each one needs its own look.
-- **Once your dice differ, you choose which one to borrow.** You won't have it next turn.
-
-[Open] Where do you get an enchantment: from a camp, a merchant, an elite, or in place of a card after a fight? [Fragments](classes.md#memory-fragments-decided) already make 1 card special. Do enchanted dice add a new choice, or the same one twice?
 
 ## Choices I've made, for you to check
 
