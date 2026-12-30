@@ -17,8 +17,8 @@ card { id = "haymaker", moves = { "smash" } }
 card { id = "hammer_fist", moves = { "bonk" }, target = "crush" }
 card { id = "lunge", moves = { "thrust" }, target = "impact" }
 card { id = "throw", moves = { "throw" } }
-card { id = "shove", moves = { "tackle" }, target = "gust" }
-card { id = "haul", moves = { "grab" } }
+card { id = "shove", moves = { "force_push" } }
+card { id = "haul", moves = { "force_pull" } }
 card { id = "feint", moves = { "feint" } }
 card { id = "sidestep", moves = { "dodge" }, self = "dust_low" }
 card { id = "pocket_sand", moves = { "toss" } }
@@ -35,8 +35,8 @@ card { id = "snap", moves = { "jab" }, target = "blade" }
 card { id = "shelter", moves = { "tackle" } }
 card { id = "feeding_frenzy", moves = { "call" }, target = "blade" }
 card { id = "hawks_cry", moves = { "call" }, target = "gust" }
-card { id = "swoop", moves = { "thrust" }, target = "gust" }
-card { id = "stand_together", moves = { "tackle" }, target = "crush" }
+card { id = "swoop", moves = { "sunwing" } }
+card { id = "stand_together", moves = { "briar_wake" } }
 card { id = "wild_hunt", moves = { "call" }, target = "blade" }
 card { id = "bears_grip", moves = { "call" }, target = "possessed" }
 card { id = "wolf_at_the_door", moves = { "call" }, target = "possessed" }

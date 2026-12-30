@@ -1,0 +1,58 @@
+//kage:unit pixels
+
+package main
+
+// A travelling hedge and its final snapping crown use the same thorns.
+// Measure spacing in floor units, so a longer path grows more stems.
+var Long float
+var Lands float
+var Bright vec3
+
+// The tip bends faster than the base, like a hooked claw. A dark cut
+// separates the bright cutting edge from the shaded belly of the thorn.
+func thorn(x, y, height, bend float, tint vec3) vec4 {
+	h := y / max(.001, height)
+	mid := bend * h * h
+	r := .088 * (1 - h)
+	d := abs(x-mid) - r
+	a := (1 - smoothstep(.004, .02, d)) * smoothstep(-.04, .025, y) * (1 - smoothstep(.96, 1, h)) * smoothstep(0, .08, height)
+	c := mix(tint*.32, tint, step(0, (x-mid)*bend))
+	c = mix(c, Bright, step(-.026, d))
+	c = mix(c, vec3(.045, .04, .047), smoothstep(-.012, .003, d))
+	return vec4(c, 1) * a
+}
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	u, y, t := custom.x, -custom.y-.04, custom.z
+	x := u * Long * 2
+	c := vec4(0)
+	if Lands > 0 {
+		n := max(3, floor(Long*6))
+		// Only immediate neighbours can curve far enough to touch this pixel.
+		for i := -1; i <= 1; i++ {
+			cell := floor(u*n) + float(i)
+			at := (cell + .5) / n
+			age := t - Lands*at
+			if age > 0 && at > 0 && at < 1 {
+				s := fract(sin(custom.w+cell*13.7) * 246.2)
+				grow := smoothstep(0, .095, age) * (1 - smoothstep(.13, .42, age)) * smoothstep(.08, .52, at*Long*2)
+				p := thorn(x-at*Long*2, y, (.32+.44*s)*grow, (.11+.12*s)*grow, color.rgb)
+				c = c*(1-p.a) + p
+			}
+		}
+	} else {
+		for i := 0; i < 6; i++ {
+			n := float(i)
+			side := 1 - 2*mod(n, 2)
+			row := floor(n * .5)
+			grow := smoothstep(.045*row, .17+.045*row, t) * (1 - smoothstep(.58, 1, t))
+			p := thorn(x-1-side*(.17+.19*row), y, (.82-.15*row)*grow, side*(.16-.55*grow), color.rgb)
+			c = c*(1-p.a) + p
+		}
+	}
+	// The fissure glows just before the thorns break through it.
+	age := t - Lands*u
+	crack := abs(y - .014*sin(x*32) - .013*sin(x*14))
+	light := exp(-crack*27) * smoothstep(-.07, .026, age) * (1 - smoothstep(.06, .39, age))
+	return (c + vec4(Bright, 1)*light*(1-c.a)) * color.a * (1 - smoothstep(.84, 1, t)) * smoothstep(0, .06, min(u, 1-u))
+}

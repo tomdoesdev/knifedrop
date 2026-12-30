@@ -1,0 +1,32 @@
+//kage:unit pixels
+
+package main
+
+// A sustained cone of fire. Large scallops roll along the outside of
+// the jet, with faster tongues of yellow flame moving through the core.
+var Long float
+var Lands float
+var Bright vec3
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	u, v, t, seed := custom.x, custom.y, custom.z, custom.w
+	x := u * Long * 2
+	k := x - t*13 + seed
+	front := (t/max(Lands, .001) - u) * Long * 2
+	back := (u - smoothstep(.55, .98, t)) * Long * 2
+	swell := smoothstep(0, .65, front) * smoothstep(-.04, .62, back)
+	wide := (.14 + .61*u) * swell
+	y := v + (.08*sin(2.3*k)+.04*sin(6*k+v))*wide + .06*u
+	r := abs(y)
+	wave := .14*sin(5*k+3*y) + .12*sin(9*k+7*y) + .06*sin(16*k-13*y)
+	d := r - wide*(.84+wave)
+	mask := (1 - smoothstep(-.012, .016, d)) * smoothstep(0, .1, swell)
+	tongue := sin(7*k+11*y-t*22)*.17 + sin(18*y-4*k)*.09
+	heat := 1 - smoothstep(.36, .45, r/max(.01, wide)+tongue)
+	core := 1 - smoothstep(.05, .18, r/max(.01, wide)+.4*wave+u*.1)
+	tint := mix(color.rgb, Bright*color.a, heat)
+	tint = mix(tint, vec3(1, .98, .72)*color.a, core)
+	tint *= .55 + .45*smoothstep(.01, .06, -d)
+	glow := .48 * exp(-abs(d)*8) * swell
+	return vec4(tint*mask+color.rgb*glow, color.a*(.96*mask+.3*glow)) * (1 - smoothstep(.8, 1, t))
+}

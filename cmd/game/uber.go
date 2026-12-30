@@ -134,6 +134,9 @@ func (a *app) tear(who sim.Subject) {
 func (r *remains) pieces(p pen, on *actor) {
 	at := on.puppet.Stand(on.pose)
 	for _, part := range on.puppet.Parts {
+		if !part.Visible(on.pose) {
+			continue
+		}
 		img := p.kit.picture(partOf(on.puppet, part))
 		if img == nil {
 			continue

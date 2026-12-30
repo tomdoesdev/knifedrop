@@ -330,12 +330,17 @@ func (b *builder) showMove(who string, moves []string) (*moving, error) {
 	return m, nil
 }
 
+// Keep one transform per picture so the browser can cache the layers in order.
+// A zero transform gives a hidden hand drawing no area on the canvas.
 func frame(p *look.Puppet, turns look.Turns) [][6]float64 {
 	at := p.Stand(turns)
-	var all [][6]float64
-	for _, part := range p.Parts {
+	all := make([][6]float64, len(p.Parts))
+	for i, part := range p.Parts {
+		if !part.Visible(turns) {
+			continue
+		}
 		m := at[part.Bone]
-		all = append(all, [6]float64{m.A, m.B, m.C, m.D, m.X, m.Y})
+		all[i] = [6]float64{m.A, m.B, m.C, m.D, m.X, m.Y}
 	}
 	return all
 }

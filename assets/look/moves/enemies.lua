@@ -5,7 +5,7 @@
 enemy { id = "skeleton", attack = { moves = { "slash" } }, heavy = { moves = { "smash" }, target = "blade" } }
 enemy { id = "skeleton_warrior", attack = { moves = { "slash" } }, heavy = { moves = { "smash" }, target = "blade" }, prepare = { moves = { "shout" }, self = "taunt" } }
 enemy { id = "skeleton_brute", attack = { moves = { "strike" } }, heavy = { moves = { "smash" }, target = "crush" } }
-enemy { id = "skeleton_mage", attack = { moves = { "cast" }, between = "cold_light", target = "shock", self = "none" }, prepare = { moves = { "call" }, self = "grave_sigil" } }
+enemy { id = "skeleton_mage", attack = { moves = { "frost_lance" } }, prepare = { moves = { "call" }, self = "grave_sigil" } }
 enemy { id = "archer", attack = { moves = { "shoot" } }, heavy = { moves = { "shoot" }, target = "pierce" } }
 enemy { id = "drummer", attack = { moves = { "bonk" }, target = "impact" }, prepare = { moves = { "drum" } } }
 enemy { id = "gravedigger", attack = { moves = { "bonk" } }, prepare = { moves = { "plant" }, self = "grave_sigil" } }
@@ -33,5 +33,5 @@ enemy { id = "stormcaller", attack = { moves = { "cast" }, target = "shock", sel
 enemy { id = "bone_king", attack = { moves = { "slash" } }, heavy = { moves = { "smash" }, target = "quake" }, prepare = { moves = { "call" }, self = "grave_sigil" } }
 enemy { id = "abbess", attack = { moves = { "cast" }, between = "water_bolt", target = "splash", self = "none" }, prepare = { moves = { "call" }, self = "splash" } }
 enemy { id = "drowned", attack = { moves = { "claw" }, target = "splash" } }
-enemy { id = "furnace", attack = { moves = { "shout" }, between = "fireball", target = "fire", self = "none" } }
+enemy { id = "furnace", attack = { moves = { "furnace_breath" } } }
 enemy { id = "cinder", attack = { moves = { "tackle" }, target = "fire" } }

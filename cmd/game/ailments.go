@@ -151,16 +151,29 @@ func (a *playfield) ailing(p pen, who *actor, tall float64) {
 }
 
 func (a *playfield) ailments(p pen, who *actor, tall float64, front bool) {
+	var edge float64 // outer edge of the previous marker, including its opening animation
 	for i, each := range who.ails {
+		if each.Overhead {
+			if front {
+				edge = a.overheadAura(p, who, tall, each, edge)
+			}
+			continue
+		}
 		seed := who.came/997 + float64(i)*7 + who.goal/ranksApart // so nobody burns in time with anyone else
-		if each.Shader != "" {
-			a.shaded(p.standing(who, floor, tall, a.now), who, tall, each, seed, front)
-		}
-		if front {
-			a.dripping(p, who, tall, each, seed)
-		} else {
-			a.pictured(p, who, tall, each)
-		}
+		a.bodyAura(p, who, tall, each, seed, front)
+	}
+}
+
+// Body effects wrap around the puppet. Their shaders may need both
+// passes, while each picture or drop belongs to just one side.
+func (a *playfield) bodyAura(p pen, who *actor, tall float64, each ailment, seed float64, front bool) {
+	if each.Shader != "" {
+		a.shaded(p.standing(who, floor, tall, a.now), who, tall, each, seed, front)
+	}
+	if front {
+		a.dripping(p, who, tall, each, seed)
+	} else if each.Picture != "" {
+		a.pictured(p, who, tall, each)
 	}
 }
 

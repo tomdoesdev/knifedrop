@@ -58,6 +58,7 @@ The quickest way to choose one is **How it looks** in the [card builder](../cont
 | [effects.lua](../../assets/look/moves/effects.lua) | [Every effect](#add-a-visual-effect), and a few `moment` entries that look the same whatever caused them, such as healing. |
 | [everyone.lua](../../assets/look/moves/everyone.lua), [strikes.lua](../../assets/look/moves/strikes.lua), [brawler.lua](../../assets/look/moves/brawler.lua) | Your clips and poses. |
 | [foes.lua](../../assets/look/moves/foes.lua) | Enemies’ clips and poses. |
+| [spells.lua](../../assets/look/moves/spells.lua) | Ranged casting gestures. Adventurers and enemies release each spell on the same beat, with poses for their own bodies. |
 
 A card, an item, an ability, and each part of an enemy can set these. Leave one out to use the movement’s own:
 
@@ -84,6 +85,10 @@ The other entries are for special moments:
 
 Marta and Pip both have knees. A shin hangs from a leg, so it turns with it. Pip has ankles too: turn a `foot` back by as much as its `leg` and `shin` have turned together, and it stays flat on the floor. The bones are listed in [puppets.js](bake/puppets.js), and Marta’s poses are in [rig.js](mockups/rig.js).
 
+Set `open = true` in a pose to spread the casting hand. The rig switches between parts marked `hand = "open"` and `hand = "closed"` halfway through the step. Parts without a mark always show. In the art builder, `hand` names the bone whose cutout changes. A joint can have a second pair of coordinates for its position on the closed hand.
+
+For a ranged spell, put `"hit"` on the release pose. The game then waits for the `between` effect’s `lands` time before showing the result. Force Push holds its pose through contact. Force Pull closes the hand and draws back while the hook is still attached. The card’s rules decide whether the target changes rank.
+
 Flurry of Blows uses a jab, a cross and a hook. Repeated hits on one enemy need separate swings. A sweep that hits several enemies at once uses one swing.
 
 ### Time a finishing blow
@@ -106,14 +111,19 @@ An effect is there for a moment, such as a slash or a bolt, or for as long as so
 | `shader` | The shape. The same one in another colour or size can be a different effect. |
 | `picture` | Use it instead of `shader` for a picture in [effects](../../assets/look/effects/), such as the shield for block. It grows as it fades in, then fades out. If the effect lasts, it’s a halo that turns behind their head, and it can have a `shader` as well. Then `size` is the widest it can be. |
 | `colour`, `size`, `takes` | How it looks, and how many milliseconds it lasts. |
-| `bright` | The colour of its brightest part. Only `blaze`, `drain`, `venom` and `gash` use it. |
+| `bright` | The colour of its brightest part, for shaders that use `Bright`. |
+| `from` | For a travelling effect, the joint it leaves. Use `"cast"` for a palm or the stone on a staff and `"breath"` for the mouth or furnace grate. A body without that joint uses its usual spot. |
+| `tied` | Keep a travelling effect attached to both people while they move. With less movement on, it keeps its original endpoints. |
 | `hovers` | `"high"`, `"middle"`, `"low"` or `"over"`. If the effect lasts, its picture floats behind them, at their shoulder, elbow or hip, or over their head. Then it isn’t a halo. |
 | `crosses` | For a picture that hovers. If someone else loses the same picture as this person gets it, it flies over from them, and takes this many milliseconds. Both effects need this. That’s how a spirit you send gets to an enemy, and how it comes home. If there’s a gap in between, it waits where it is. |
 | `colours` | A colour for each stack, for a picture that hovers. Draw it in greys, because white takes the colour. |
 | `low`, `high` | It’s around their feet, or around their head. Otherwise it’s around their chest. |
+| `overhead` | Set to `true` for an upright picture or shader above one character. It follows the posed head, or the chest on headless creatures. Works for a short effect or a lasting aura. Use `size` for its height in stage units. Leave out `high`, `low`, `hovers`, `skin`, `drips`, `falls` and `goes`. |
+| `split` | Optional cutting shader for a lasting overhead picture. Split Guard uses `picture = "shield"` and `split = "fracture"`. Each gain plays the break once, then the halves stay apart. Less Movement shows the settled break. |
 | `falls` | How far above them it starts, if it comes down on them. |
 | `back` | `true` if it goes back towards whoever did it, such as for a pull. |
 | `after` | How long it waits before it starts. |
+| `with` | Another short effect on the same person. Each layer counts its own `after` from the original event. For instance, `frost_impact` adds `chill` to a shatter. Use `target = "chill"` for just the blue glint and falling snowflakes. |
 | `sound` | A file in [assets/sound](../../assets/sound/). |
 | `sparks` | How many fly off, with their `speed`, `size` and how long each `takes`. `edged` gives them a black edge. |
 | `solid` | `true` if it covers what’s behind it. Otherwise it’s light, and only makes things brighter. |
@@ -126,9 +136,15 @@ Two settings change where an effect can be used:
 
 The game won’t start if something uses an effect that can’t go there, and it says which.
 
+For example, this creates a short overhead picture that a card can use as `target = "warning"`. Add `full = 1` to the effect to use it as an aura’s `lasts` instead. The anchor makes room for headgear, combat flags and floating numbers.
+
+```lua
+effect { id = "warning", name = "Warning", picture = "hawk", overhead = true, colour = "#ffffff", size = 48, takes = 640 }
+```
+
 To make a new shape, add a `.kage` file to the shaders. Ebitengine has [a guide to the language](https://ebitengine.org/en/documents/shader.html). The game gives each shader a box, and 4 numbers in `custom`: how far along the box this dot is, how far across, how far through the effect it is, and a random number.
 
-Draw it as an enemy hitting you, from right to left. The game turns it round when you hit them. A shader can also ask for these:
+For an effect around one person, draw it as an enemy hitting you, from right to left. The game turns it round when you hit them. For a travelling effect, `custom.x` runs from 0 at the caster to 1 at the target in either direction. Use `low` to follow the floor. A shader can also ask for these:
 
 | Name | What it is |
 |---|---|

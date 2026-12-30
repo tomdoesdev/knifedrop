@@ -21,8 +21,9 @@ import (
 type flare struct {
 	look.Effect
 	from, to look.Point
-	since    float64 // it can be later than now
-	seed     float64 // so no two are the same
+	path     *spellPath // only while tied to two moving actors
+	since    float64    // it can be later than now
+	seed     float64    // so no two are the same
 	sparks   []drop
 	flip     bool        // it's the other way round
 	on       sim.Subject // whoever it's on, if it's on someone
@@ -91,7 +92,12 @@ func (a *playfield) flaring(p pen) {
 
 // following moves a picture along with whoever it's on. They could be on their way back from hitting someone.
 func (a *playfield) following(p pen, f flare) pen {
-	if on := a.people[f.on]; f.Picture != "" && on != nil {
+	on := a.people[f.on]
+	if f.Overhead && on != nil {
+		at := a.overheadFlare(on, f.on, f.Size)
+		return p.to(at[0]-(f.from[0]+f.to[0])/2, at[1]-f.from[1])
+	}
+	if f.Picture != "" && on != nil {
 		return p.to(on.x+on.lunge-f.stood, 0)
 	}
 	return p
@@ -108,6 +114,9 @@ func (p pen) flare(f flare, t float64, still bool) {
 		p.appearing(f, t)
 		return
 	}
+	if f.path != nil {
+		f.from, f.to = f.path.ends(f.Effect, p.kit.bones)
+	}
 	p.cast(f.Effect, beam{from: f.from, to: f.to, t: t, seed: f.seed, much: 1, part: whole, flip: f.flip})
 }
 
@@ -119,7 +128,7 @@ func appears(t float64) (size, seen float64) {
 }
 
 func (p pen) appearing(f flare, t float64) {
-	const lower = .12 // how far below their chest it is, so you can still see their face
+	lower := pick(f.Overhead, 0., .12) // only chest pictures need lowering to leave the face clear
 	img := p.kit.picture("effects/" + f.Picture)
 	if img == nil {
 		return
@@ -210,7 +219,7 @@ func (a *app) jumping(e sim.Event) (show func()) {
 	}
 	return func() {
 		a.hearEffect(effect)
-		a.flareBetween(grown(effect), from.chest(foeTall), to.chest(foeTall))
+		a.sendBetween(grown(effect), from, to, foeTall, foeTall)
 	}
 }
 

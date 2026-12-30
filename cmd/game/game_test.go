@@ -42,7 +42,14 @@ effect { id = "debug_shout", shader = "rings", colour = "#ffffff", takes = 200, 
 effect { id = "debug_blade", shader = "slash", colour = "#ffffff", takes = 200, size = 100 }
 effect { id = "debug_shine", shader = "rise", colour = "#ffffff", takes = 200, size = 100 }
 effect { id = "debug_glint", shader = "glint", colour = "#ffffff", takes = 200, size = 100, skin = true }
+effect { id = "debug_shatter", shader = "splinter", colour = "#ffffff", takes = 100, size = 100, with = "debug_chill" }
+effect { id = "debug_chill", shader = "glint", skin = true, colour = "#008bff", after = 50, takes = 200, size = 100, with = "debug_flakes" }
+effect { id = "debug_flakes", shader = "snowflakes", colour = "#ffffff", after = 120, takes = 300, size = 100 }
 effect { id = "debug_picture", picture = "debug", colour = "#ffffff", takes = 200, size = 100 }
+effect { id = "debug_badge", picture = "shield", overhead = true, colour = "#ffffff", takes = 200, size = 40 }
+effect { id = "debug_overhead", shader = "rings", overhead = true, colour = "#ffffff", takes = 200, size = 40 }
+effect { id = "debug_split", picture = "shield", overhead = true, split = "fracture", colour = "#ffcc33", takes = 1500, size = 48, full = 6 }
+aura { id = "debug_exposed", lasts = "debug_split" }
 effect { id = "debug_halo", shader = "glint", picture = "debug", colour = "#ffffff", takes = 200, size = 100, skin = true, full = 1 }
 effect { id = "debug_pull", shader = "gust", colour = "#ffffff", takes = 200, size = 100, back = true }
 effect { id = "debug_guarded", shader = "shields", colour = "#ffffff", takes = 200, size = 100, solid = true, full = 1, link = { shader = "tether", colour = "#ffffff", size = 90, takes = 200 } }

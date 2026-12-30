@@ -108,7 +108,7 @@ async function each(make, ids) {
 }
 // Someone in the game, cut into parts, and the joints between them. fine is how many dots there are to a unit.
 const INK_FEET = [500, 960], INK_TOP = 220
-function cutUp(id, fine) {
+function cutUp(id, fine, open = false) {
   const { bones, stance = {}, size = 1, fall } = INKED[id], SMALL = .4 * size, game = ([x, y]) => [150 + (x - INK_FEET[0]) * SMALL, 350 + (y - INK_FEET[1]) * SMALL]
   const at = b => new DOMPoint(...game(bones[b].slice(1))), moves = {}
   // How each bone gets from the way it's inked to the old stance, with everything it hangs from.
@@ -119,16 +119,29 @@ function cutUp(id, fine) {
   }
   const [x0, y0, w, h] = EVERYWHERE, page = new DOMMatrix().scale(fine).translate(-x0, -y0)
   const cut = { w: w * fine, h: h * fine, moved: b => { if (!bones[b]) throw new Error(`${id} has no bone called ${b}`); return page.multiply(move(b)).translate(150, 350).scale(SMALL).translate(-INK_FEET[0], -INK_FEET[1] - INK_TOP) } }
-  const joints = Object.fromEntries(Object.entries(bones).map(([b, [on]]) => { const p = (on ? move(on) : new DOMMatrix()).transformPoint(at(b)); return [b, { on, at: [round(p.x), round(p.y)] }] }))
-  return { joints, pieces: WHO[id]({ cut }).pieces({ fall }) }
+  // A spell can stay attached as the hand closes. Its pin moves with the new drawing.
+  const joints = Object.fromEntries(Object.entries(bones).map(([b, [on, x, y, closed]]) => {
+    const place = point => {
+      const p = (on ? move(on) : new DOMMatrix()).transformPoint(new DOMPoint(...game(point)))
+      return [round(p.x), round(p.y)]
+    }
+    return [b, { on, at: place([x, y]), closed: closed && place(closed) }]
+  }))
+  return { joints, pieces: WHO[id]({ cut, open }).pieces({ fall }) }
 }
 // A picture for each part of someone, and how the parts fit together.
 async function inked(id) {
-  const { bones, stance, poses, size, fall, ...rest } = INKED[id], { joints, pieces } = cutUp(id, FINE), [x0, y0] = EVERYWHERE, parts = []
-  for (const [i, { bone, c }] of pieces.entries()) {
-    const { cut: picture, x, y } = trim(c), file = `${String(i).padStart(2, '0')}-${bone}.png`
+  const { bones, stance, poses, size, fall, hand, ...rest } = INKED[id], { joints, pieces } = cutUp(id, FINE), [x0, y0] = EVERYWHERE, parts = []
+  // Keep the two drawings at the same depth. Bake them separately so the seeded ink on other parts stays identical.
+  const layer = async ({ bone, c }, file, grip) => {
+    const { cut: picture, x, y } = trim(c)
     await save(`people/${id}/${file}`, picture)
-    parts.push({ bone, file, x: x / FINE + x0, y: y / FINE + y0 })
+    parts.push({ bone, file, x: x / FINE + x0, y: y / FINE + y0, hand: grip })
+  }
+  for (const [i, part] of pieces.entries()) {
+    const changes = part.bone === hand
+    await layer(part, `${String(i).padStart(2, '0')}-${part.bone}.png`, changes ? 'closed' : undefined)
+    if (changes) await layer(cutUp(id, FINE, true).pieces[i], 'open.png', 'open')
   }
   await save(`people/${id}/puppet.json`, { ...rest, ...(poses ? { poses: poses() } : {}), scale: FINE, bones: joints, parts })
 }

@@ -28,6 +28,7 @@ type kit struct {
 	sheet   *ebiten.Image // shared source for reduced card faces
 	mirror  *ebiten.Image // where someone's drawn, for an effect that's on their own picture
 	edged   album[engraving]
+	plates  album[splitPlate]         // both halves of a broken picture, shared across actors
 	spare   mesh                      // for whichever shape's being drawn
 	outline outline                   // reused until the next shape
 	guides  guides                    // the dotted lines behind enemy plans
@@ -47,6 +48,7 @@ func newKit(files fs.FS) (*kit, error) {
 		look: l, halo: newHalo(), dot: newDot(), gallery: newGallery(files),
 		puppets: map[string]*look.Puppet{}, images: map[*look.Puppet][]string{}, bones: map[string]look.Place{},
 		cards: newAlbum[string](mostCards), edged: newAlbum[engraving](mostCarved),
+		plates: newAlbum[splitPlate](4),
 	}
 	if k.shaders, err = readShaders(files, l.Shaders()); err != nil {
 		return nil, err

@@ -1,0 +1,37 @@
+//kage:unit pixels
+
+package main
+
+// A pressure front seen edge on. Each following arc is narrower and travels
+// a little slower. Distances across the arc stay the same at every rank.
+var Long float
+var Lands float
+var Bright vec3
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	u, v, t := custom.x, custom.y, custom.z
+	k := t / max(Lands, .001)
+	width := .24 + .72*smoothstep(0, 1.16, k)
+	y := v / width
+	a := abs(y)
+	x := (k - u) * 2 * Long
+	light, edge := 0.0, 0.0
+	for i := 0; i < 3; i++ {
+		n := float(i)
+		bend := x - .54*y*y - n*(.12+.19*k)
+		strength := (1 - .27*n) * (1 - smoothstep(.54, 1, a+.13*n))
+		edge += (1 - smoothstep(.012, .046, abs(bend))) * strength
+		light += (exp(-abs(bend)*10) + .5*smoothstep(0, .025, bend)*(1-smoothstep(.04, .22, bend))) * strength
+	}
+
+	// Broken lines in the wake are swept outwards from the centre.
+	rows := a*7 + .16*sin(a*11+custom.w)
+	row := floor(rows)
+	back := x - .54*y*y - fract(sin(row*76.1+custom.w)*412.9)*.55
+	line := abs(fract(rows) - .5)
+	edge += (1 - smoothstep(.02, .13, line)) * smoothstep(0, .18, back) * (1 - smoothstep(.23, 1.5, back)) * (1 - smoothstep(.5, .96, a))
+	released := smoothstep(0, .32, u*Long*2)
+	glow := exp(-length(vec2(u*Long*2, v))*8) * (1 - smoothstep(0, .8, k))
+	c := color.rgb*(light*released+.32*glow) + Bright*color.a*(edge*released+.7*glow)
+	return vec4(c, color.a*min(1, light+edge+glow)) * (1 - smoothstep(Lands, 1, t))
+}

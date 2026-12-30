@@ -32,8 +32,18 @@ type Point [2]float64
 
 // Bone is something that turns.
 type Bone struct {
-	On string `json:"on"` // the bone it hangs from
-	At Point  `json:"at"` // where it turns
+	On     string `json:"on"`     // the bone it hangs from
+	At     Point  `json:"at"`     // where it turns
+	Closed *Point `json:"closed"` // position on the alternate drawing when the hand closes
+}
+
+// Pin locates a joint on the active cutout, so both the drawing and anything
+// attached to it use the same pivot when the hand changes shape.
+func (b Bone) Pin(turns Turns) Point {
+	if !turns.Open && b.Closed != nil {
+		return *b.Closed
+	}
+	return b.At
 }
 
 // Part is one picture, and where its top left corner goes.
@@ -42,6 +52,12 @@ type Part struct {
 	File string  `json:"file"`
 	X    float64 `json:"x"`
 	Y    float64 `json:"y"`
+	Hand string  `json:"hand"` // "open" or "closed" for alternate drawings of the casting hand
+}
+
+// Visible selects exactly one hand drawing. Parts without alternatives are always present.
+func (p Part) Visible(pose Turns) bool {
+	return p.Hand == "" || (p.Hand == "open") == pose.Open
 }
 
 // Moves is how a kind of person moves.
@@ -55,6 +71,7 @@ type Moves struct {
 type Turns struct {
 	Hips Point
 	By   map[string]float64
+	Open bool // fingers spread, if the puppet has a second drawing
 }
 
 // High is how far up someone reaches in their drawing, with anything they're holding.
@@ -116,7 +133,15 @@ func (p *Puppet) check() error {
 	if err := p.checkBones(); err != nil {
 		return err
 	}
+	return p.checkParts()
+}
+
+// Check the alternate cutouts as well, even when the starting pose hides them.
+func (p *Puppet) checkParts() error {
 	for _, part := range p.Parts {
+		if part.Hand != "" && part.Hand != "open" && part.Hand != "closed" {
+			return fmt.Errorf("%s: %s needs an open or closed hand", p.ID, part.File)
+		}
 		if _, ok := p.Bones[part.Bone]; !ok {
 			return fmt.Errorf("%s: %s is pinned to %s, which it hasn't got", p.ID, part.File, part.Bone)
 		}
@@ -167,6 +192,11 @@ func (p *Puppet) Pose(name string) Turns { return p.Moves.Poses[name] }
 func Between(a, b Turns, t float64) Turns {
 	mix := func(x, y float64) float64 { return x + (y-x)*t }
 	turns := Turns{Hips: Point{mix(a.Hips[0], b.Hips[0]), mix(a.Hips[1], b.Hips[1])}, By: map[string]float64{}}
+	// Swap at the fastest part of the gesture so there are never two translucent hands.
+	turns.Open = a.Open
+	if t >= .5 {
+		turns.Open = b.Open
+	}
 	for bone := range maps.Keys(a.By) {
 		turns.By[bone] = mix(a.By[bone], b.By[bone])
 	}
@@ -202,7 +232,7 @@ func (p *Puppet) place(id string, turns Turns, at map[string]Place) Place {
 		if id == "chest" {
 			by *= p.Lean
 		}
-		place = p.place(bone.On, turns, at).turned(by, bone.At)
+		place = p.place(bone.On, turns, at).turned(by, bone.Pin(turns))
 	}
 	at[id] = place
 	return place

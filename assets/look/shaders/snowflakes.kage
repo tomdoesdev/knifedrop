@@ -1,0 +1,52 @@
+//kage:unit pixels
+
+package main
+
+var Bright vec3
+
+// Fold the crystal into six identical arms, then mirror each fork. One
+// distance controls the icy centre and blue rim, even as the flake turns.
+func crystal(p vec2, spin float) float {
+	angle := abs(mod(atan2(p.y, p.x)+spin+.523599, 1.047198) - .523599)
+	q := length(p) * vec2(cos(angle), sin(angle))
+	stem := length(q - vec2(min(q.x, .96), 0))
+	root := q - vec2(.47, 0)
+	fork := vec2(.29, .27)
+	branch := length(root - fork*clamp(dot(root, fork)/dot(fork, fork), 0, 1))
+	return min(stem, branch)
+}
+
+// A little frost breaks off the shoulders and chest in the wake of the
+// glint. Spread out first, then flutter down and dissolve above the floor.
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, custom.y), custom.z, custom.w
+	pixel := fwidth(custom.y)
+	ice := vec4(0)
+	// Alternate sides and release the lower pair first. The upper pair
+	// can then fall through the same space without obscuring a neighbour.
+	for i := 0; i < 4; i++ {
+		n := float(i)
+		side := 2*mod(n, 2) - 1
+		luck := fract(sin(seed+n*17.3) * 245.8)
+		age := (t - .085*n) / (.66 + .08*luck)
+		if age <= 0 || age >= 1 {
+			continue
+		}
+		spread := 1 - (1-age)*(1-age)*(1-age)
+		x := side * (.13 + (.37+.14*luck)*spread + .045*sin(10*age+2*n))
+		y := -.17 + .23*mod(n, 2) - .31*floor(n/2) + .74*age*age - .05*sin(6*age+n)
+		radius := (.082 + .019*cos(n*2.0944)) * (.7 + .3*smoothstep(0, .16, age))
+		q := (p - vec2(x, y)) / radius
+		if dot(q, q) > 1.7 {
+			continue
+		}
+		d := crystal(q, seed+n+side*age*1.18)
+		fine := .52 * pixel / radius
+		rim := 1 - smoothstep(.105-fine, .105+fine, d)
+		core := 1 - smoothstep(.053-fine, .053+fine, d)
+		tint := mix(color.rgb, Bright*color.a, core)
+		fade := smoothstep(0, .13, age) * (1 - smoothstep(.56, 1, age))
+		ice += vec4(tint, color.a) * rim * fade * (1 - ice.a)
+	}
+	return ice
+}
