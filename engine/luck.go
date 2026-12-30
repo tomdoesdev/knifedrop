@@ -31,6 +31,7 @@ func (o *options) redraws(hand []copyID) {
 		o.add(c)
 	}
 }
+
 func (t *transaction) redraw(c Command) {
 	b := t.Combat
 	b.Redrawn = true
@@ -65,6 +66,7 @@ func (t *transaction) borrow() {
 	t.roll(t.Hero.Dice[0])
 	t.emit(Event{Kind: "borrow", Target: b.Rolled[len(b.Rolled)-1].ID})
 }
+
 func (t *transaction) rollTurn() {
 	b := t.Combat
 	b.UsedAbility = false
@@ -82,14 +84,11 @@ func (t *transaction) rollTurn() {
 func (t *transaction) ability(id ID) {
 	b := t.Combat
 	b.UsedAbility = true
-	at := slices.IndexFunc(b.Rolled, func(r Roll) bool { return r.ID == id })
+	at := slices.IndexFunc(b.Rolled, func(r result) bool { return r.ID == id })
 	r := &b.Rolled[at]
-	i := slices.IndexFunc(b.Pool, func(d copyID) bool { return d.ID == r.Die })
-	d := t.pack.Dice[b.Pool[i].Key]
 	switch t.pack.Abilities[t.pack.Classes[t.start.Class].Ability].Action {
 	case "flip":
 		r.Face = 7 - r.Face
 	}
-	r.Value = d.Faces[r.Face-1]
-	t.emit(Event{Kind: "ability", Source: id, Amount: r.Value})
+	t.emit(Event{Kind: "ability", Source: id, Amount: r.value(t.pack)})
 }

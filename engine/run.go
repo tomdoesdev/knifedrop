@@ -28,6 +28,7 @@ type Start struct {
 	Seed           uint64
 	Class, Chapter string
 }
+
 type ID int
 type Decision string
 
@@ -74,11 +75,12 @@ type state struct {
 }
 
 type copyID struct {
-	ID     ID
-	Key    string
-	Branch int
+	ID  ID
+	Key string
 }
+
 type hero struct {
+	Branches         map[ID]int // the single upgrade record for each permanent card
 	HP               int
 	Deck, Dice, Gear []copyID
 	Upgrades         int
@@ -87,6 +89,7 @@ type hero struct {
 // clone isolates speculative writes, including the backing arrays of every
 // nested slice. Immutable definitions live in Content and need no copying.
 func (s state) clone() state {
+	s.Hero.Branches = maps.Clone(s.Hero.Branches)
 	s.Hero.Deck = slices.Clone(s.Hero.Deck)
 	s.Hero.Dice = slices.Clone(s.Hero.Dice)
 	s.Hero.Gear = slices.Clone(s.Hero.Gear)
@@ -97,6 +100,11 @@ func (s state) clone() state {
 		s.Combat = s.Combat.clone()
 	}
 	return s
+}
+
+// References in the hand and draw piles stay valid through an upgrade.
+func (h hero) card(x copyID, p *core.Pack) core.Card {
+	return p.Cards[x.Key].With(h.Branches[x.ID])
 }
 
 func (s *state) copy(key string) copyID {
@@ -125,6 +133,7 @@ func (c *Content) New(start Start) (*Run, error) {
 	seed := stream(start.Seed)
 	s := state{Number: 1, Decision: Table, Layout: stream(seed.next()), Draws: stream(seed.next()), Rolls: stream(seed.next()), Offers: stream(seed.next())}
 	s.Hero.HP = class.Health
+	s.Hero.Branches = make(map[ID]int)
 	for _, id := range class.Deck {
 		s.Hero.Deck = append(s.Hero.Deck, s.copy(id))
 	}
@@ -202,6 +211,7 @@ func (s *stream) next() uint64 {
 	x = (x ^ (x >> 27)) * 0x94d049bb133111eb
 	return x ^ (x >> 31)
 }
+
 func (s *stream) index(n int) int { return int(s.next() % uint64(n)) }
 func shuffle[T any](s *stream, all []T) {
 	for i := len(all) - 1; i > 0; i-- {

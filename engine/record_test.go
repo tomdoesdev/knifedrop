@@ -27,6 +27,7 @@ func edited(t *testing.T, change func(string) string) *Content {
 	}
 	return c
 }
+
 func restore(t *testing.T, r *Run) *Run {
 	t.Helper()
 	data, err := r.Save()
@@ -40,12 +41,14 @@ func restore(t *testing.T, r *Run) *Run {
 	identical(t, r, copy)
 	return copy
 }
+
 func identical(t *testing.T, r, other *Run) {
 	t.Helper()
 	if !reflect.DeepEqual(r.live, other.live) || !reflect.DeepEqual(r.Recording(), other.Recording()) || !reflect.DeepEqual(r.Choices(), other.Choices()) {
 		t.Fatal("state, commands or next choices differ")
 	}
 }
+
 func replay(t *testing.T, r *Run) {
 	t.Helper()
 	other, err := r.content.Replay(r.Recording())
@@ -54,6 +57,7 @@ func replay(t *testing.T, r *Run) {
 	}
 	identical(t, r, other)
 }
+
 func begin(t *testing.T, c *Content) *Run {
 	t.Helper()
 	r, err := c.New(c.First(7))
@@ -62,6 +66,7 @@ func begin(t *testing.T, c *Content) *Run {
 	}
 	return r
 }
+
 func revealing(t *testing.T) *Run {
 	t.Helper()
 	c := edited(t, func(s string) string {
@@ -101,6 +106,7 @@ func events(t *testing.T, steps []Step, want ...string) {
 		t.Fatalf("events %v, want %v", got, want)
 	}
 }
+
 func pickSecond(t *testing.T, r *Run) {
 	t.Helper()
 	other := restore(t, r)

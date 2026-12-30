@@ -67,6 +67,7 @@ func TestAim(t *testing.T) {
 		t.Fatal("accepted stale command")
 	}
 }
+
 func attack(t *testing.T, r *Run) Command {
 	t.Helper()
 	for _, c := range r.Choices() {

@@ -1,8 +1,9 @@
 package engine
 
 import (
-	"knifedrop/engine/internal/core"
 	"slices"
+
+	"knifedrop/engine/internal/core"
 )
 
 // pending is the continuation for a keep-one effect. The remaining grant

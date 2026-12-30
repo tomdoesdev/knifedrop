@@ -18,7 +18,7 @@ func (r *Run) Choices() []Command {
 	case Table:
 		out.table(r.live.Board, r.content.p)
 	case Fight:
-		out.fight(r.live.Combat, r.content.p)
+		out.fight(r.live.Combat, r.live.Hero, r.content.p)
 	}
 	if r.live.Decision == Table || r.live.Decision == Fight {
 		out.upgrades(&r.live, r.content.p)
@@ -35,6 +35,7 @@ func (o *options) add(c Command) {
 	c.Number = o.number
 	o.all = append(o.all, c)
 }
+
 func (o *options) table(b board, p *core.Pack) {
 	for i, pile := range b.Stacks {
 		if len(pile) == 0 {
@@ -51,6 +52,7 @@ func (o *options) table(b board, p *core.Pack) {
 		}
 	}
 }
+
 func passable(kind string) bool { return kind != "fight" && !terminal(kind) }
 func (o *options) tools(b board, i int, pile []copyID) {
 	if b.Hook {
@@ -61,25 +63,27 @@ func (o *options) tools(b board, i int, pile []copyID) {
 	}
 }
 
-func (o *options) fight(b *battle, p *core.Pack) {
+func (o *options) fight(b *battle, h hero, p *core.Pack) {
 	o.add(Command{Action: "end"})
 	o.luck(b)
 	for _, card := range b.Hand {
-		def := p.Cards[card.Key].With(card.Branch)
+		def := h.card(card, p)
 		if def.Cost == "free" {
 			o.targets(card.ID, 0, def, b.Foes)
 			continue
 		}
-		o.payments(card.ID, def, b)
+		o.payments(card.ID, def, b, p)
 	}
 }
-func (o *options) payments(id ID, c core.Card, b *battle) {
+
+func (o *options) payments(id ID, c core.Card, b *battle, p *core.Pack) {
 	for _, r := range b.Rolled {
-		if pays(r.Value, c.Cost) {
+		if pays(r.value(p), c.Cost) {
 			o.targets(id, r.ID, c, b.Foes)
 		}
 	}
 }
+
 func (o *options) targets(id, roll ID, c core.Card, foes []foe) {
 	cmd := Command{Action: "play", Source: id, Roll: roll}
 	if c.Damage == 0 {
@@ -93,6 +97,7 @@ func (o *options) targets(id, roll ID, c core.Card, foes []foe) {
 		}
 	}
 }
+
 func pays(value int, cost string) bool {
 	switch cost {
 	case "odd":

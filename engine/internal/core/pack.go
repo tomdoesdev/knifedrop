@@ -34,10 +34,12 @@ type Class struct {
 	Health                    int
 	Deck, Dice                []string
 }
+
 type Die struct {
 	Faces []int
 	Mark  string
 }
+
 type Mark struct{ Name string }
 type Ability struct{ Name, Text, Action string }
 type Card struct {
@@ -49,38 +51,46 @@ type Card struct {
 	Reveal               []string
 	ThenBlock, ExtraDice int
 }
+
 type Branch struct {
 	Name, Cost    string
 	Damage, Block int
 }
+
 type Gear struct{ Name, Art, Text, OnHit string }
 type Script struct{ proto *lua.FunctionProto }
 type Request struct {
 	Op     string
 	Amount int
 }
+
 type Move struct {
 	Name                     string
 	Damage, Turns, Threshold int
 }
+
 type Enemy struct {
 	Name, Art string
 	HP        int
 	Moves     []string
 }
+
 type Encounter struct {
 	Name, Reward string
 	Team         []string
 }
+
 type Reward struct {
 	Name, Gear string
 	Upgrades   int
 }
+
 type Room struct{ Name, Kind, Text, Encounter, Reward string }
 type Chapter struct {
 	Name, Hall, Next string
 	Phases           []Phase
 }
+
 type Phase struct{ Cards, Opening []string }
 
 // With selects a branch on one physical card without editing the definition.
@@ -111,12 +121,14 @@ func (c *checks) want(ok bool, where, detail string) {
 		c.err = append(c.err, fmt.Errorf("%s: %s", where, detail))
 	}
 }
+
 func refs[T any](c *checks, where string, defs map[string]T, ids ...string) {
 	for _, id := range ids {
 		_, ok := defs[id]
 		c.want(ok, where, "unknown reference "+id)
 	}
 }
+
 func (p *Pack) validate() error {
 	v := new(checks)
 	v.want(len(p.Classes) > 0 && len(p.Chapters) > 0, "Core", "need a class and chapter")
@@ -179,6 +191,7 @@ func (p *Pack) card(v *checks, id string, c Card) {
 		c.With(n).check(v, id)
 	}
 }
+
 func (c Card) check(v *checks, id string) {
 	v.want(slices.Contains([]string{"free", "any", "high", "odd", "even"}, c.Cost), id, "unknown cost "+c.Cost)
 	v.want(c.Damage >= 0 && c.Block >= 0 && c.Bonus >= 0, id, "negative card amount")
@@ -189,6 +202,7 @@ func (p *Pack) exploration(v *checks) {
 	p.rewards(v)
 	p.roomsAndChapters(v)
 }
+
 func (p *Pack) rewards(v *checks) {
 	for id, r := range p.Rewards {
 		if r.Gear != "" {
@@ -204,6 +218,7 @@ func (p *Pack) rewards(v *checks) {
 		refs(v, id, p.Enemies, e.Team...)
 	}
 }
+
 func (p *Pack) roomsAndChapters(v *checks) {
 	for id, r := range p.Rooms {
 		p.room(v, id, r)
@@ -212,6 +227,7 @@ func (p *Pack) roomsAndChapters(v *checks) {
 		p.chapter(v, id, h)
 	}
 }
+
 func (p *Pack) room(v *checks, id string, r Room) {
 	switch r.Kind {
 	case "boss", "fight":
@@ -223,6 +239,7 @@ func (p *Pack) room(v *checks, id string, r Room) {
 		v.want(false, id, "unknown room kind "+r.Kind)
 	}
 }
+
 func (p *Pack) chapter(v *checks, id string, h Chapter) {
 	if h.Next != "" {
 		refs(v, id, p.Chapters, h.Next)
@@ -249,6 +266,7 @@ func (p *Pack) phase(v *checks, id string, ph Phase, last bool) {
 		v.want(counts["portal"] == 1 && counts["boss"] == 0, id, "need a single portal")
 	}
 	for _, kind := range ph.Opening {
+		v.want(kind != "portal" && kind != "boss", id, "exit must start hidden")
 		counts[kind]--
 		v.want(counts[kind] >= 0, id, "impossible opening with "+kind)
 	}

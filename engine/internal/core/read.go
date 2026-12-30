@@ -30,6 +30,7 @@ func (b *budget) Done() <-chan struct{} {
 	}
 	return b.stop
 }
+
 func (b *budget) Err() error {
 	if b.remaining <= 0 {
 		return errors.New("content instruction limit exceeded")

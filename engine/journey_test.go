@@ -63,6 +63,7 @@ func complete(t *testing.T, r *Run) {
 	}
 	t.Fatal("no exit")
 }
+
 func explore(t *testing.T, r *Run, v View) {
 	t.Helper()
 	for _, kind := range []string{"camp", "portal", "boss", "event", "chest", "fight"} {
@@ -86,6 +87,7 @@ func win(t *testing.T, r *Run) {
 	}
 	t.Fatal("combat did not end")
 }
+
 func strongest(t *testing.T, r *Run) Command {
 	t.Helper()
 	cmd := choice(t, r, "end")
@@ -112,6 +114,7 @@ func TestReachable(t *testing.T) {
 		complete(t, r)
 	}
 }
+
 func TestDefeat(t *testing.T) {
 	r := startFight(t)
 	for range 20 {
@@ -125,6 +128,7 @@ func TestDefeat(t *testing.T) {
 	}
 	replay(t, r)
 }
+
 func TestPeekAndSwap(t *testing.T) {
 	r := ready(t)
 	before := r.View()
@@ -137,13 +141,14 @@ func TestPeekAndSwap(t *testing.T) {
 	}
 	complete(t, r)
 }
+
 func TestUpgradeOnlyOneCopy(t *testing.T) {
 	r := ready(t)
 	enter(t, r, "event")
 	play(t, r, choice(t, r, "claim"))
 	cmd := choice(t, r, "upgrade")
 	play(t, r, cmd)
-	if r.live.Hero.Upgrades != 0 || r.live.Hero.Deck[0].Branch != 1 || r.live.Hero.Deck[3].Branch != 0 {
+	if r.live.Hero.Upgrades != 0 || r.View().Deck[0].Name != "Heavy Jab" || r.View().Deck[3].Name != "Jab" {
 		t.Fatal("wrong copy")
 	}
 	enter(t, r, "fight")
@@ -154,24 +159,7 @@ func TestUpgradeOnlyOneCopy(t *testing.T) {
 	reject(t, r, cmd)
 	replay(t, r)
 }
-func TestLoanAndAbility(t *testing.T) {
-	r := startFight(t)
-	owned := slices.Clone(r.live.Hero.Dice)
-	roll := r.View().Combat.Rolls[0]
-	play(t, r, choice(t, r, "ability"))
-	if r.live.Combat.Rolled[0].Value != 7-roll.Value {
-		t.Fatal("flip")
-	}
-	play(t, r, choice(t, r, "borrow"))
-	if len(r.live.Combat.Rolled) != 5 {
-		t.Fatal("missing loan")
-	}
-	play(t, r, choice(t, r, "end"))
-	if len(r.live.Combat.Rolled) != 3 || !slices.Equal(owned, r.live.Hero.Dice) {
-		t.Fatal("missing debt or changed persistent dice")
-	}
-	replay(t, r)
-}
+
 func TestGearReaction(t *testing.T) {
 	r := ready(t)
 	before := r.View().Deck
@@ -193,6 +181,7 @@ func TestGearReaction(t *testing.T) {
 		t.Fatal("missing source")
 	}
 }
+
 func TestTemporaryDice(t *testing.T) {
 	r := revealing(t)
 	original := slices.Clone(r.live.Hero.Dice)

@@ -1,8 +1,9 @@
 package engine
 
 import (
-	"knifedrop/engine/internal/core"
 	"slices"
+
+	"knifedrop/engine/internal/core"
 )
 
 type Item struct {
@@ -29,6 +30,7 @@ type View struct {
 	Deck                                     []Card
 	Combat                                   *Combat
 }
+
 type Room struct {
 	Text, Prize, Benefit string
 	ID                   ID
@@ -36,6 +38,7 @@ type Room struct {
 	Team                 []string
 	Count                int
 }
+
 type Combat struct {
 	NextDice                   int
 	Hand                       []Card
@@ -43,28 +46,35 @@ type Combat struct {
 	Rolls                      []Roll
 	Turn, Block, Draw, Discard int
 }
+
 type Card struct {
 	Upgrades              []Card
 	ID                    ID
 	Name, Art, Cost, Mark string
 	Damage, Block, Bonus  int
+	ExtraDice, ThenBlock  int
+	Reveals               bool
 }
+
 type Enemy struct {
 	ID                            ID
 	Name, Art, Intent             string
 	HP, MaxHP, Due, Damage, Break int
 }
+
 type Roll struct {
 	ID, Die     ID
 	Face, Value int
 	Faces       [6]int
 	Mark        string
 }
+
 type Event struct {
 	Kind           string
 	Source, Target ID
 	Amount         int
 }
+
 type Step struct {
 	Event
 	Then View
@@ -77,28 +87,35 @@ func (t *transaction) emit(e Event) {
 		t.steps = append(t.steps, Step{e, t.state.view(t.pack, t.start)})
 	}
 }
+
 func (r *Run) View() View { return r.live.view(r.content.p, r.start) }
 func (s *state) view(p *core.Pack, start Start) View {
 	h := p.Classes[start.Class]
 	ch := p.Chapters[start.Chapter]
-	v := View{Title: h.Title, LastEnemy: s.LastEnemy, Number: s.Number, Decision: s.Decision, Name: h.Name, Art: h.Art, Chapter: ch.Name, Hall: ch.Hall, HP: s.Hero.HP, MaxHP: h.Health, Wins: s.Wins, Phase: s.Board.Phase + 1, Phases: len(ch.Phases), Upgrades: s.Hero.Upgrades}
+	v := View{
+		Number: s.Number, Decision: s.Decision, LastEnemy: s.LastEnemy,
+		Name: h.Name, Title: h.Title, Art: h.Art, HP: s.Hero.HP, MaxHP: h.Health,
+		Chapter: ch.Name, Hall: ch.Hall, Phase: s.Board.Phase + 1, Phases: len(ch.Phases),
+		Wins: s.Wins, Upgrades: s.Hero.Upgrades,
+	}
 	for i, pile := range s.Board.Stacks {
 		if len(pile) > 0 {
 			v.Stacks[i] = visibleRoom(p, pile)
 		}
 	}
-	v.Deck = cards(s.Hero.Deck, p)
+	v.Deck = s.Hero.cards(s.Hero.Deck, p)
 	v.journey(s, p, start)
 	ability := p.Abilities[h.Ability]
 	v.Ability, v.AbilityText = ability.Name, ability.Text
 	if s.Combat != nil {
-		v.Combat = s.Combat.view(p)
+		v.Combat = s.Combat.view(p, s.Hero)
 		if s.Combat.Pending != nil {
-			v.Offers = cards(s.Combat.Pending.Cards, p)
+			v.Offers = s.Hero.cards(s.Combat.Pending.Cards, p)
 		}
 	}
 	return v
 }
+
 func visibleRoom(p *core.Pack, pile []copyID) Room {
 	r := p.Rooms[pile[0].Key]
 	room := Room{ID: pile[0].ID, Kind: r.Kind, Name: r.Name, Count: len(pile)}
@@ -111,29 +128,39 @@ func visibleRoom(p *core.Pack, pile []copyID) Room {
 	room.describe(p, r)
 	return room
 }
-func cards(list []copyID, p *core.Pack) []Card {
+
+func (h hero) cards(list []copyID, p *core.Pack) []Card {
 	out := make([]Card, 0, len(list))
 	for _, x := range list {
-		c := p.Cards[x.Key].With(x.Branch)
-		card := face(x.ID, c)
-		if x.Branch == 0 {
+		c := h.card(x, p)
+		card := face(x.ID, c, p)
+		if h.Branches[x.ID] == 0 {
 			for i := range c.Branches {
-				card.Upgrades = append(card.Upgrades, face(x.ID, c.With(i+1)))
+				card.Upgrades = append(card.Upgrades, face(x.ID, c.With(i+1), p))
 			}
 		}
 		out = append(out, card)
 	}
 	return out
 }
-func face(id ID, c core.Card) Card {
-	return Card{ID: id, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: c.Mark, Damage: c.Damage, Block: c.Block, Bonus: c.Bonus}
+
+func face(id ID, c core.Card, p *core.Pack) Card {
+	return Card{
+		ID: id, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: p.Marks[c.Mark].Name,
+		Damage: c.Damage, Block: c.Block, Bonus: c.Bonus, ExtraDice: c.ExtraDice,
+		ThenBlock: c.ThenBlock, Reveals: len(c.Reveal) > 0,
+	}
 }
-func (b *battle) view(p *core.Pack) *Combat {
-	c := &Combat{Turn: b.Turn, Block: b.Block, Hand: cards(b.Hand, p), Rolls: slices.Clone(b.Rolled), Draw: len(b.Draw), Discard: len(b.Discard)}
+
+func (b *battle) view(p *core.Pack, h hero) *Combat {
+	c := &Combat{
+		Turn: b.Turn, Block: b.Block, Hand: h.cards(b.Hand, p),
+		Rolls: make([]Roll, len(b.Rolled)), Draw: len(b.Draw), Discard: len(b.Discard),
+	}
 	// Render the real side carvings even when two sides have the same value.
-	for i, r := range c.Rolls {
-		at := slices.IndexFunc(b.Pool, func(d copyID) bool { return d.ID == r.Die })
-		c.Rolls[i].Faces = [6]int(p.Dice[b.Pool[at].Key].Faces)
+	for i, r := range b.Rolled {
+		die := p.Dice[r.Die.Key]
+		c.Rolls[i] = Roll{ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.value(p), Faces: [6]int(die.Faces), Mark: p.Marks[die.Mark].Name}
 	}
 	c.NextDice = len(b.Pool)
 	if b.Borrowed {
@@ -146,6 +173,8 @@ func (b *battle) view(p *core.Pack) *Combat {
 	return c
 }
 
+// Loss is health lost by the target. Incoming is the health the player
+// would lose by ending the turn afterward. Uncertain leaves Incoming open.
 type Forecast struct {
 	Loss, Incoming                 int
 	Kill, Lethal, Uncertain, Break bool

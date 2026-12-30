@@ -2,8 +2,9 @@ package engine
 
 import (
 	"fmt"
-	"knifedrop/engine/internal/core"
 	"slices"
+
+	"knifedrop/engine/internal/core"
 )
 
 // The same physical room stays on top while its fight, camp or prize
@@ -62,6 +63,7 @@ func (t *transaction) camp(c Command) {
 	case "rest":
 		t.Hero.HP += t.recovery(t.pack, t.start)
 	case "forget":
+		delete(t.Hero.Branches, c.Source)
 		t.Hero.Deck = slices.DeleteFunc(t.Hero.Deck, func(x copyID) bool { return x.ID == c.Source })
 	}
 	t.clearRoom()
@@ -73,6 +75,7 @@ func reward(p *core.Pack, room core.Room) core.Reward {
 	}
 	return p.Rewards[room.Reward]
 }
+
 func (t *transaction) claim() {
 	prize := reward(t.pack, t.pack.Rooms[t.Board.active().Key])
 	t.Hero.Upgrades += prize.Upgrades
@@ -82,23 +85,10 @@ func (t *transaction) claim() {
 	t.clearRoom()
 }
 
-// Every combat pile refers to a deck copy by ID. Set the branch on that
-// copy and keep the pile reference in sync even for a mid-fight upgrade.
+// Charge once, then update the owned copy. Combat piles carry only IDs.
 func (t *transaction) upgrade(c Command) {
 	t.Hero.Upgrades--
-	branch(t.Hero.Deck, c)
-	if b := t.Combat; b != nil {
-		branch(b.Hand, c)
-		branch(b.Draw, c)
-		branch(b.Discard, c)
-	}
-}
-func branch(pile []copyID, c Command) {
-	for i, card := range pile {
-		if card.ID == c.Source {
-			pile[i].Branch = c.Branch
-		}
-	}
+	t.Hero.Branches[c.Source] = c.Branch
 }
 
 func (o *options) camp(s *state) {
@@ -110,12 +100,13 @@ func (o *options) camp(s *state) {
 		}
 	}
 }
+
 func (o *options) upgrades(s *state, p *core.Pack) {
 	if s.Hero.Upgrades == 0 {
 		return
 	}
 	for _, c := range s.Hero.Deck {
-		if c.Branch != 0 {
+		if s.Hero.Branches[c.ID] != 0 {
 			continue
 		}
 		for i := range p.Cards[c.Key].Branches {

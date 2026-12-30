@@ -1,8 +1,9 @@
 package engine
 
 import (
-	"knifedrop/engine/internal/core"
 	"slices"
+
+	"knifedrop/engine/internal/core"
 )
 
 // battle is discarded as a unit on every exit. Pool holds the persistent
@@ -13,9 +14,22 @@ type battle struct {
 	Turn, Block                    int
 	Hand, Draw, Discard            []copyID
 	Pool                           []copyID
-	Rolled                         []Roll
+	Rolled                         []result
 	Foes                           []foe
 }
+
+// A result points back to the rolled die. Only the face index changes
+// during a flip. The printed number and mark follow from its definition.
+type result struct {
+	ID   ID
+	Die  copyID
+	Face int
+}
+
+func (r result) value(p *core.Pack) int {
+	return p.Dice[r.Die.Key].Faces[r.Face-1]
+}
+
 type foe struct {
 	copyID
 	HP, Move, Due, Taken int
@@ -62,6 +76,7 @@ func (t *transaction) openTurn() {
 	t.rollTurn()
 	t.emit(Event{Kind: "turn"})
 }
+
 func (t *transaction) draw() {
 	b := t.Combat
 	if len(b.Draw) == 0 {
@@ -71,11 +86,12 @@ func (t *transaction) draw() {
 	b.Hand = append(b.Hand, b.Draw[0])
 	b.Draw = b.Draw[1:]
 }
+
 func (t *transaction) roll(d copyID) {
 	def := t.pack.Dice[d.Key]
 	face := t.Rolls.index(len(def.Faces))
 	t.Next++
-	t.Combat.Rolled = append(t.Combat.Rolled, Roll{ID: t.Next, Die: d.ID, Value: def.Faces[face], Face: face + 1, Mark: def.Mark})
+	t.Combat.Rolled = append(t.Combat.Rolled, result{ID: t.Next, Die: d, Face: face + 1})
 }
 
 func (t *transaction) fight(c Command) error {
@@ -93,6 +109,7 @@ func (t *transaction) fight(c Command) error {
 	}
 	return nil
 }
+
 func (t *transaction) cast(c Command) error {
 	def, mark := t.pay(c)
 	if def.Block > 0 {
@@ -118,12 +135,12 @@ func (t *transaction) pay(c Command) (core.Card, string) {
 	b.Hand = slices.Delete(b.Hand, at, at+1)
 	mark := ""
 	if c.Roll != 0 {
-		i := slices.IndexFunc(b.Rolled, func(r Roll) bool { return r.ID == c.Roll })
-		mark = b.Rolled[i].Mark
+		i := slices.IndexFunc(b.Rolled, func(r result) bool { return r.ID == c.Roll })
+		mark = t.pack.Dice[b.Rolled[i].Die.Key].Mark
 		b.Rolled = slices.Delete(b.Rolled, i, i+1)
 	}
 	t.emit(Event{Kind: "paid", Source: c.Source, Target: c.Roll})
-	return t.pack.Cards[card.Key].With(card.Branch), mark
+	return t.Hero.card(card, t.pack), mark
 }
 
 func (t *transaction) block(id ID, n int) {
@@ -162,6 +179,7 @@ func (t *transaction) respond(enemy *foe, n int) error {
 	}
 	return nil
 }
+
 func (t *transaction) hit(e *foe, id ID, n int) {
 	loss := min(n, e.HP)
 	e.HP -= loss
@@ -182,6 +200,7 @@ func (e *foe) advance(p *core.Pack) {
 	e.Due = e.plan(p).Turns
 	e.Taken = 0
 }
+
 func (t *transaction) endTurn() {
 	for i := range t.Combat.Foes {
 		t.act(&t.Combat.Foes[i])
@@ -194,6 +213,7 @@ func (t *transaction) endTurn() {
 		t.openTurn()
 	}
 }
+
 func (t *transaction) act(e *foe) {
 	if e.HP == 0 {
 		return

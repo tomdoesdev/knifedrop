@@ -35,3 +35,23 @@ func TestRestrictions(t *testing.T) {
 		}
 	}
 }
+
+func TestAuthorErrors(t *testing.T) {
+	original, err := os.ReadFile("../../../assets/core/core.lua")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ old, new, want string }{
+		{"cost=\"high\"", "cost=\"unknown\"", "unknown cost"},
+		{"ability=\"turn\"", "ability=\"missing\"", "unknown reference"},
+		{"opening={\"fight\",\"chest\",\"event\"}", "opening={\"fight\",\"chest\",\"chest\"}", "impossible opening"},
+		{"opening={\"camp\"", "opening={\"fight\"", "offer Camp"},
+		{"opening={\"fight\"", "opening={\"portal\"", "exit must start hidden"},
+	} {
+		s := strings.Replace(string(original), tc.old, tc.new, 1)
+		_, err := Load(fstest.MapFS{"core.lua": {Data: []byte(s)}})
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("expected %s, got %v", tc.want, err)
+		}
+	}
+}
