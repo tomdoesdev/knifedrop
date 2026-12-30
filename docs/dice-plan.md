@@ -1,6 +1,8 @@
 # Dice instead of exertion [Idea]
 
-A plan for a prototype. Nothing here is built. All numbers are [Example].
+A plan for a prototype. Steps 1 to 6 are built, so you can play it in the terminal. Dice on the screen and enchanted dice aren't. All numbers are [Example].
+
+Run `mise run dice` to play. Add `-seed 5` to get the same dungeon again. Type `help` for the commands. The cards and abilities are in [prototypes/dice](../prototypes/dice/dice.lua), and don't ship with the game.
 
 ## Why
 
@@ -97,6 +99,9 @@ You could also change the dice themselves, as you do cards. An enchantment stays
 | Can a double include charge? | Not at first. | Two charges on one card are the same as one bigger charge. Try charge with a socket later. |
 | What does a cheaper card mean? | "Number or higher" and the start of a range go down by 1, and so does a charge total. Odd and even stay the same. | There's no "1 less" than odd. |
 | What does a borrowed die show? | You roll it like any other. | It's a gamble, and you can't be sure it saves you. |
+| What does a card without sockets or charge take? | One die that shows its exertion cost or higher. | Cards you find still work, without rewriting them. |
+| Can you still use a die you've kept? | Not this turn. | Otherwise keeping a die would cost you nothing. |
+| Does it matter which die goes in which socket? | No. | You only choose the dice. |
 | Who does the dice ability belong to? | Your class, not your adventurer. | You asked for a theme for each class. An adventurer still has their passive, their equipment slots and how many dice they roll. |
 | Do you get another class's ability with its fragments? | No. | Your own class should always feel different. |
 | What happens to Strain, locked exertion, and cards happening twice? | Dice fights don't have them. | Losing a die is the whole cost, so you can judge it at a glance. |
@@ -149,7 +154,7 @@ This is with 4 dice. The Berserker can pay up to 3 health here. The Trapper isn'
 
 ## Keep both systems during the prototype
 
-Give an adventurer `dice = 4` in [adventurers.lua](../assets/content/adventurers.lua). Without it, they use the exertion bar as they do now. This keeps Marta, Pip and every current scenario the same, and lets you compare the two on the same enemies. If dice lose, delete the new adventurer and the code behind that setting.
+The adventurer in [dice.lua](../prototypes/dice/dice.lua) has `dice = 4`. Without it, they use the exertion bar as they do now. This keeps Marta, Pip and every current scenario the same, and lets you compare the two on the same enemies. If dice lose, delete that folder and the code behind that setting.
 
 ## Steps
 

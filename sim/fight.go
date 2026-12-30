@@ -5,6 +5,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"math/rand/v2"
@@ -86,6 +87,8 @@ type fightState struct {
 	Discard   []Card
 	Graveyard []Card
 
+	tray // if you pay with dice
+
 	Placed []Placed  // the cards you've put in the line
 	fallen []EnemyID // who's died since your last turn, but could get back up
 
@@ -108,13 +111,14 @@ type resolver struct {
 	events     []Event
 	attackContext
 	reactionContext
-	movedBefore int  // prefix of this turn's moves made by previous commands
-	defeated    bool // a defeat during this command survives an immediate replacement
-	discarded   bool // the cleanup this turn has already run
-	away        bool // enemy turn
-	stopping    bool // the action ends your turn
-	tooFar      bool // overexertion forces the turn to end
-	ahead       int  // distance of a future-turn query
+	movedBefore int          // prefix of this turn's moves made by previous commands
+	defeated    bool         // a defeat during this command survives an immediate replacement
+	discarded   bool         // the cleanup this turn has already run
+	away        bool         // enemy turn
+	stopping    bool         // the action ends your turn
+	tooFar      bool         // overexertion forces the turn to end
+	ahead       int          // distance of a future-turn query
+	bent        abilityInput // the dice you chose for your ability
 }
 
 var (
@@ -230,6 +234,7 @@ func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras,
 		Equipped:   you.Loadout(),
 		Outcome:    Ongoing,
 		rng:        rand.New(rand.NewPCG(seed, 0)),
+		tray:       newTray(seed, you.Adventurer.kind(you.Catalog).Dice),
 	}}
 	f.Draw = slices.DeleteFunc(slices.Concat(you.Cards, you.Added), func(c Card) bool { return slices.Contains(you.Worn, c.Num) })
 	f.Draw = append(f.Draw, you.newCards(you.auraCards())...)
@@ -271,6 +276,7 @@ func (f *Fight) keep(num int) {
 	}
 	card, found := find(slices.Concat(f.Hand, f.Draw, f.Discard), same)
 	if found {
+		card.Charge = 0
 		f.Added = append(f.Added, card.afterHolding())
 	}
 }
@@ -315,6 +321,8 @@ var fightCommands = map[CommandKind]operation[Fight, Command]{
 	Activate:   handle(Command.aim, (*Fight).canUseItem, (*Fight).useItem),
 	UseAbility: handle(Command.ability, (*Fight).canUseAbility, (*Fight).useAbility),
 	Shift:      handle(Command.aim, (*Fight).canShift, (*Fight).shift),
+	Charge:     handle(Command.charge, (*Fight).canCharge, (*Fight).charge),
+	Borrow:     {func(f *Fight, c Command) error { return cmp.Or(c.noArguments(), f.canBorrow()) }, func(f *Fight, _ Command) { f.borrow() }},
 	Redraw:     handle(Command.redraw, (*Fight).canRedraw, (*Fight).redraw),
 	EndTurn:    {func(_ *Fight, c Command) error { return c.noArguments() }, func(f *Fight, _ Command) { f.stopping = true }},
 }
@@ -413,6 +421,7 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.attacks, f.dodgeCost = 0, 0
 	f.wasHurt, f.once, f.stopping, f.tooFar = false, nil, false, false
 	f.UsedItem, f.UsedAbility, f.moved, f.movedBefore = false, false, nil, 0
+	f.clearDice()
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	f.blockFades()
 	f.getUp()
@@ -435,6 +444,7 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	}
 	f.enemiesChoose()
 	if !f.forecasting {
+		f.rollDice()
 		f.drawUp()
 	}
 }

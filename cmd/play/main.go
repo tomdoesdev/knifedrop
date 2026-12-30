@@ -28,12 +28,13 @@ func main() {
 	flag.StringVar((*string)(&want.Adventurer), "as", "", "who to play, such as pip")
 	from := flag.String("from", "", "carry on from where a recording or scenario ends")
 	again := flag.Bool("continue", false, "carry on with your last run in the terminal")
+	with := flag.String("with", "", "a folder of Lua to add, to try something that isn't in the game, such as prototypes/dice")
 	dir := flag.String("dir", "runs/terminal", "where to record and save. It's not where the real game saves, so they can't replace each other's runs")
 	flag.Parse()
 	if flag.NArg() > 0 {
 		log.Fatalf("%q isn't an option. Commands are typed once it's running, or piped in", flag.Arg(0))
 	}
-	catalog, err := session.LoadContentFor(*from)
+	catalog, err := contentFor(*from, *with)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -50,6 +51,13 @@ func main() {
 	if err := errors.Join(err, finish(s)); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func contentFor(from, with string) (*sim.Catalog, error) {
+	if with != "" {
+		return session.LoadContentWith(with)
+	}
+	return session.LoadContentFor(from)
 }
 
 // Piped input has no confirmation dialog. Preserve a separate checkpoint

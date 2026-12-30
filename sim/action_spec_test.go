@@ -26,8 +26,8 @@ func TestActionSignatures(t *testing.T) {
 			}
 			call.args = append(call.args, exampleArgument(i, arg.Kind))
 		}
-		action := op.bind(L, call)
-		check.ErrorIf(t, slices.Contains(direct, name) != (action.kind().say != nil), "%s has inconsistent availability and card wording", name)
+		op.bind(L, call)
+		check.ErrorIf(t, slices.Contains(direct, name) != (op.say != nil && op.bend == nil), "%s has inconsistent availability and card wording", name)
 		call.args = append(call.args, exampleOptions(L, spec)...)
 		checkSurvivesJSON(t, op.bind(L, call))
 	}

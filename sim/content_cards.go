@@ -39,6 +39,7 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 		return c
 	}
 	d.need("cost")
+	d.readDiceCost(&c)
 	switch {
 	case d.has("choose"):
 		readChoices(d, &c)
@@ -169,6 +170,7 @@ func (in *interpreter) sortOut(u use, c *CardKind) {
 		c.deals = cmp.Or(c.deals, do.deals())
 	}
 	c.dynamic = u.any(Deed.depends)
+	c.bends = u.bends()
 	c.wide = u.any(Deed.hitsRanks)
 	c.draws = u.any(func(do Deed) bool { return do.kind().draws })
 	c.hits = u.any(func(do Deed) bool { return do.kind().blow })

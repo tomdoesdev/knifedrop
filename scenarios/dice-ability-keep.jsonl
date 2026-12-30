@@ -1,0 +1,6 @@
+{"note":"Keep a die for next turn, with its number. You roll your usual dice as well."}
+{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_keeper","dice":[1,5,3,2],"hand":["debug_high"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"ability":true,"dice":[5],"expect":{"dice":[1,2,3],"next_dice":5}}
+{"play":"debug_high","dice":[5],"fails":"don't have a die"}
+{"end":true,"expect":{"dice_left":5,"next_dice":4}}
+{"play":"debug_high","dice":[5],"expect":{"dice_left":4}}

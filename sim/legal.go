@@ -4,7 +4,7 @@ import "slices"
 
 // Legal lists the commands you could give right now, for tests and bots.
 func (f *Fight) Legal() []Command {
-	all := append([]Command{{Kind: EndTurn}}, f.waysToUse(f.Adventurer.kind(f.Catalog).Active, Command{Kind: UseAbility})...)
+	all := append([]Command{{Kind: EndTurn}}, f.waysToUse(f.who().Active, Command{Kind: UseAbility})...)
 	for _, card := range f.Hand {
 		k := f.kind(card)
 		if k.ClearedByDiscarding() {
@@ -19,7 +19,7 @@ func (f *Fight) Legal() []Command {
 	for _, card := range f.Hand { // you can redraw several at once too, but that's every combination of them
 		all = append(all, Command{Kind: Redraw, Discard: []int{card.Num}})
 	}
-	return slices.DeleteFunc(all, func(c Command) bool { return f.Check(c) != nil })
+	return slices.DeleteFunc(f.withDice(all), func(c Command) bool { return f.Check(c) != nil })
 }
 
 // Cards, equipment activations and abilities share targeting. Generate

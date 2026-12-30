@@ -9,13 +9,16 @@ import (
 )
 
 func (in *interpreter) readAdventurer(d *definition) Adventurer {
-	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Class: ClassID(d.text("class")), Recovery: d.number("recovery", 1), Passive: d.text("passive"), Slots: d.number("slots", 0)}
-	d.need("class", "recovery", "slots", "ability")
+	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Class: ClassID(d.text("class")), Recovery: d.number("recovery", 1), Passive: d.text("passive"), Slots: d.number("slots", 0), Dice: d.number("dice", 1)}
+	d.need("class", "slots")
+	if a.Dice == 0 {
+		d.need("recovery", "ability")
+	}
+	d.reject(a.Dice > mostDice, "dice can be at most %d", mostDice)
+	d.reject(a.Dice > 0 && (d.has("recovery") || d.has("ability")), "rolls dice, so it doesn't need recovery, and its ability comes from its class")
 	in.readPassive(d, &a)
-	active := in.abilityFor(d)
-	a.AbilityID, a.AbilityName, a.Ability = active.ID, active.Name, active.Text
-	a.Charges, a.Active = active.Charges, active.active
-	a.Description, a.Signs = a.Active.Description, a.Active.Signs
+	a.learn(in.abilityFor(d))
+	d.reject(a.Active.bends != nil && a.Dice == 0, "needs dice, because its ability changes them")
 	return a
 }
 

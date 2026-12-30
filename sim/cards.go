@@ -22,6 +22,7 @@ type Card struct {
 	Extra   bool `json:"-"`               // another card drew it, so it's a bonus card for as long as you hold it
 	expires bool // a discount that ends even if retained
 	Cheaper int  `json:"-"` // how much less it costs until then
+	Charge  int  `json:"-"` // from dice you've put towards it. It stays on this copy until you play it, or the fight ends
 }
 
 // afterHolding is the same card once it's left your hand, and back to normal.
@@ -73,6 +74,8 @@ type CardKind struct {
 	Signs       []Signs                     // the same, without words. signs.go explains them
 	Acts        []Act                       // the same, for adding up what it's worth. acts.go explains them
 	Cost        int                         // exertion
+	Sockets     []Socket                    // what it costs in dice instead, one for each. dice.go explains them
+	Charge      int                         // or how much the dice have to add up to
 	OnlyRanks   []Rank                      // the only ones it can be aimed at, or nil for all of them
 	canTarget   func(*Fight, Rank) bool     // whether it can be aimed at whoever's there, or nil for anyone
 	Range       []Rank                      // where it's super effective, or nil. super.go explains it
@@ -81,6 +84,8 @@ type CardKind struct {
 	Keywords    []Keyword                   // keywords.go explains them
 	Targeted    bool                        // needs an enemy to aim at
 	Play        func(f *Fight, target Rank) // nil if it can't be played
+
+	bends *Deed // it changes dice you choose. bending.go explains it
 
 	dynamic bool // conditional amounts need a trial instead of a static budget
 	timed   bool // only Blinds someone for this turn. dodging.go explains it

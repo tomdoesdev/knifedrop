@@ -25,6 +25,7 @@ type Adventurer struct {
 	Ability     string
 	Signs       []Signs // what the ability does
 	Slots       int     // how many equipment slots they start a run with, which can be none
+	Dice        int     // how many they roll each turn, or 0 if they use exertion
 
 	helps   bool // their passive is an aura, which has the same ID
 	Charges int
@@ -64,11 +65,30 @@ func (id AdventurerID) kind(cat *Catalog) Adventurer {
 	return who
 }
 
-// AbilityLeft is per fight, whether or not you've used it this turn.
-func (f *Fight) AbilityLeft() int { return f.Adventurer.kind(f.Catalog).Charges - f.abilitySpent }
+func (a *Adventurer) learn(active ability) {
+	a.AbilityID, a.AbilityName, a.Ability = active.ID, active.Name, active.Text
+	a.Charges, a.Active = active.Charges, active.active
+	a.Description, a.Signs = a.Active.Description, a.Active.Signs
+}
 
-func (f *Fight) canUseAbility(target Rank) error {
-	active := f.Adventurer.kind(f.Catalog).Active
+// who is your adventurer. If they roll dice, their ability comes from your class.
+func (p *Person) who() Adventurer {
+	a := p.Adventurer.kind(p.Catalog)
+	if a.Dice > 0 {
+		c, _ := p.Catalog.class(p.Class)
+		a.learn(c.ability)
+	}
+	return a
+}
+
+// Who is your adventurer, with the ability you have now.
+func (p *Person) Who() Adventurer { return p.who().copy() }
+
+// AbilityLeft is per fight, whether or not you've used it this turn.
+func (f *Fight) AbilityLeft() int { return f.who().Charges - f.abilitySpent }
+
+func (f *Fight) canUseAbility(c abilityInput) error {
+	active := f.who().Active
 	switch {
 	case active.Play == nil:
 		return ErrNoAbility
@@ -77,15 +97,20 @@ func (f *Fight) canUseAbility(target Rank) error {
 	case f.UsedAbility:
 		return ErrAbilityTurn
 	}
-	return f.checkActive(active, target)
+	if err := f.canBend(active, c); err != nil {
+		return err
+	}
+	return f.checkActive(active, c.Target)
 }
 
-func (f *Fight) useAbility(target Rank) {
+// useAbility takes the place of nothing if you roll dice, so you can use it until it runs out.
+func (f *Fight) useAbility(c abilityInput) {
 	f.abilitySpent++
-	f.UsedAbility, f.AbilityUsed, f.movedBefore = true, f.AbilityLeft() == 0, len(f.moved)
-	a := f.Adventurer.kind(f.Catalog)
+	f.UsedAbility, f.AbilityUsed, f.movedBefore = !f.RollsDice(), f.AbilityLeft() == 0, len(f.moved)
+	a := f.who()
+	f.bent = c
 	f.emit(Event{Kind: AbilityUsed, Name: a.AbilityName})
-	f.as(source{name: string(a.ID)}, func() { a.Active.playAt(f, target) })
+	f.as(source{name: string(a.ID)}, func() { a.Active.playAt(f, c.Target) })
 	f.happens(You, onAbility, moment{quickRole: a.Active.actionRole()})
 	f.settle()
 }

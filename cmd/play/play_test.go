@@ -43,7 +43,7 @@ func TestEverythingCanBeTyped(t *testing.T) {
 
 func checkTypedKinds(t *testing.T, tried map[sim.CommandKind]int) {
 	for kind := range sim.CommandKinds {
-		if tried[kind] == 0 && !kind.Retired() {
+		if tried[kind] == 0 && kind.Real() {
 			t.Errorf("command %d never came up, so typing it wasn't tested", kind)
 		}
 	}
@@ -72,14 +72,17 @@ func typeARun(t *testing.T, catalog *sim.Catalog, seed uint64, tried map[sim.Com
 func aRunToType(t *testing.T, catalog *sim.Catalog, seed uint64) *session.Session {
 	t.Helper()
 	n := int(seed)
-	setup, err := headless.Choice{Delve: []string{"debug_dungeon", "debug_rewards"}[n%2], Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip"}[n/3%2]}.Setup(catalog, seed)
+	setup, err := headless.Choice{Delve: []string{"debug_dungeon", "debug_rewards"}[n%2], Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip", "debug_roller"}[n/3%3]}.Setup(catalog, seed)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if n%5 == 4 { // or there's nothing to move
 		setup.Always, setup.Deck = []sim.AuraID{"debug_shifting_ground"}, []sim.CardID{"debug_stand", "debug_stand", "debug_hit", "debug_hit", "debug_block"}
 	}
-	setup.Class, setup.Fragments, setup.ImbueSlots = "debug_first", []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
+	if setup.Adventurer != "debug_roller" {
+		setup.Class = "debug_first"
+	}
+	setup.Fragments, setup.ImbueSlots = []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
 	setup.Memories = 20 // so that there's something to spend at each stop
 	s, err := session.New(catalog, t.TempDir(), setup)
 	if err != nil {
@@ -171,7 +174,10 @@ func TestReading(t *testing.T) {
 		"select 2": `{"select":2}`, "force rats#12 3": `{"force":"rats#12","in":3}`, "swap quiet_corner 3": `{"swap":"quiet_corner","in":3}`, "undo": `{"undo":true}`, "commit": `{"commit":true}`,
 		"equip debug_shield": `{"equip":"debug_shield"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "cheat grid 3": `{"cheat":{"do":"grid","to":3}}`,
 		"imbue debug burning into debug_hit#3": `{"imbue":"debug_burning","into":"debug_hit#3"}`, "move debug_stand#12 r3": `{"move":"debug_stand#12","at":"r3"}`,
-		"play debug_strike choose absorb": `{"play":"debug_strike","choose":"absorb"}`, "take debug open": `{"take":"debug_open"}`,
+		"play debug_odd_even r1 with 1 4": `{"play":"debug_odd_even","at":"r1","dice":[1,4]}`, "charge debug_charged with 5 2": `{"charge":"debug_charged","dice":[5,2]}`, "borrow": `{"borrow":true}`,
+		"ability with 3 5": `{"ability":true,"dice":[3,5]}`, "ability with 3 to 5": `{"ability":true,"dice":[3],"to":5}`,
+		"play debug_well_rested with 3 choose heal": `{"play":"debug_well_rested","dice":[3],"choose":"heal"}`,
+		"play debug_strike choose absorb":           `{"play":"debug_strike","choose":"absorb"}`, "take debug open": `{"take":"debug_open"}`,
 	} {
 		checkReading(t, typed, want)
 	}

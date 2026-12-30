@@ -36,14 +36,20 @@ const (
 
 	Redraw CommandKind = 21 // Discard is the cards from your first hand to swap for others
 
-	CommandKinds CommandKind = 22 // how many there are in a real game
-
-	// This one is for testing. It isn't one of the kinds above, so nothing ever suggests it to a player.
+	// This one is for testing, so nothing ever suggests it to a player.
 	Cheating CommandKind = 22
+
+	Charge CommandKind = 23 // Dice go towards a card, but don't fill it
+	Borrow CommandKind = 24 // a die from your next turn
+
+	CommandKinds CommandKind = 25 // how many there are
 )
 
 // Retired is whether only old recordings have it. These two were for the map, and their numbers can't mean anything else.
 func (k CommandKind) Retired() bool { return k == 13 || k == 14 }
+
+// Real is whether it can come up in a game.
+func (k CommandKind) Real() bool { return !k.Retired() && k != Cheating }
 
 // PicksSlot identifies the choices that can be replayed on a stair.
 func (k CommandKind) PicksSlot() bool {
@@ -65,6 +71,8 @@ type Command struct {
 	Way      Way         `json:"way,omitempty"`
 	Find     []int       `json:"find,omitempty"`    // copy numbers in the draw pile
 	Discard  []int       `json:"discard,omitempty"` // copy numbers in hand
+	Dice     []int       `json:"dice,omitempty"`    // numbers of the dice themselves, not what they show
+	To       int         `json:"to,omitempty"`      // what to raise a die to
 	Place    int         `json:"place,omitempty"`   // stair slot, from one
 	Offer    int         `json:"offer,omitempty"`   // shop index
 	Fragment FragmentID  `json:"fragment,omitempty"`
@@ -75,7 +83,7 @@ type Command struct {
 // clone gives a command its own selections. The UI can reuse a draft as
 // soon as it submits it, and editing a save must never rewrite a live run.
 func (c Command) clone() Command {
-	c.Discard, c.Find, c.Give = slices.Clone(c.Discard), slices.Clone(c.Find), slices.Clone(c.Give)
+	c.Discard, c.Find, c.Give, c.Dice = slices.Clone(c.Discard), slices.Clone(c.Find), slices.Clone(c.Give), slices.Clone(c.Dice)
 	if c.Cheat != nil {
 		c.Cheat = new(*c.Cheat)
 	}
@@ -129,6 +137,16 @@ type playInput struct {
 	Target Rank
 	Way    Way
 	Find   []int
+	Dice   []int
+}
+type chargeInput struct {
+	Num  int
+	Dice []int
+}
+type abilityInput struct {
+	Target Rank
+	Dice   []int
+	To     int
 }
 type clearInput struct {
 	Num     int
@@ -159,7 +177,7 @@ type SlotPick struct {
 }
 
 func (c Command) play() (playInput, error) {
-	p := playInput{Num: take(&c.Num), Target: take(&c.Target), Way: take(&c.Way)}
+	p := playInput{Num: take(&c.Num), Target: take(&c.Target), Way: take(&c.Way), Dice: take(&c.Dice)}
 	if p.Way == Find {
 		p.Find = take(&c.Find)
 	}
@@ -176,9 +194,14 @@ func (c Command) aim() (aimInput, error) {
 	return p, c.noArguments()
 }
 
-func (c Command) ability() (Rank, error) {
-	at := take(&c.Target)
-	return at, c.noArguments()
+func (c Command) ability() (abilityInput, error) {
+	p := abilityInput{take(&c.Target), take(&c.Dice), take(&c.To)}
+	return p, c.noArguments()
+}
+
+func (c Command) charge() (chargeInput, error) {
+	p := chargeInput{take(&c.Num), take(&c.Dice)}
+	return p, c.noArguments()
 }
 
 func (c Command) gear() (gearInput, error) {
@@ -217,7 +240,7 @@ var errArguments = errors.New("unexpected command arguments")
 
 // Any argument left over after decoding belongs to a different operation.
 func (c Command) noArguments() error {
-	extra := c.Offer != 0 || c.Target != 0 || c.Way != "" || c.Num != 0 || c.Place != 0 || c.Fragment != "" ||
-		c.Cheat != nil || len(c.Discard)+len(c.Give)+len(c.Find) != 0
+	extra := c.Offer != 0 || c.Target != 0 || c.Way != "" || c.Num != 0 || c.Place != 0 || c.To != 0 || c.Fragment != "" ||
+		c.Cheat != nil || len(c.Discard)+len(c.Give)+len(c.Find)+len(c.Dice) != 0
 	return errorIf(extra, errArguments)
 }

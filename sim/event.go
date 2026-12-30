@@ -97,6 +97,13 @@ const (
 	CollarFound      // Amount
 	CardStands       // Name is something that's still standing after a fight
 	RowMatters       // Text is how it changed the fight that's starting
+
+	// These are for dice.
+	DiceRolled  // Dice are the new ones, and Text is what they show
+	DieBorrowed // from your next turn. The roll comes next
+	DieTurned   // Dice is the one, which showed Blocked, and now shows Amount
+	DieKept     // Dice is the one, which shows Amount
+	CardCharged // Name has Amount of charge now, out of Blocked
 )
 
 // Stage identifies the part of combat responsible for an event. These
@@ -192,6 +199,7 @@ type Event struct {
 	Blocked  int
 	Text     string
 	Type     DamageType // for damage
+	Dice     []Die
 	// A single swing can reach several enemies. Keep blocked blows in
 	// the same sequence so playback never has to guess from later events.
 	Swing  int  // starts at one for each card, zero for indirect damage

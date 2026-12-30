@@ -35,10 +35,10 @@ func shippedDefinitions(t *testing.T) []*definition {
 // a rule. Only these facts belong directly on the corresponding definitions.
 var contentFacts = map[string][]string{
 	"placeholder":  {"times", "divide", "add", "minimum", "cap", "round_up", "reveal"},
-	"adventurer":   {"slots", "recovery"},
+	"adventurer":   {"slots", "recovery", "dice"},
 	"ability":      {"charges", "targeted"},
 	"aura":         {"bad", "hidden", "lasts", "max_stacks"},
-	"card":         {"cost", "targeted", "suits"},
+	"card":         {"cost", "charge", "targeted", "suits"},
 	"chain":        {"consecutive"},
 	"delve_card":   {"hidden", "elite", "from_row"}, // what you're told about it, and where it's dealt
 	"delve_stop":   {"picks", "from_row"},           // how many of its offers you can take, and where it's dealt

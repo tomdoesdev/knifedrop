@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"knifedrop/headless"
@@ -42,6 +43,15 @@ Your cards, any time between fights
 
 Fighting
   play punch r1        play a card on an enemy. If there's only one, you can leave out the rank
+  play feint r1 with 1 4
+                       if you roll dice, choose which ones to use, by what they show. If you
+                       don't, it uses the lowest ones that work
+  charge haymaker with 5 2
+                       put dice towards a card that needs more than you want to use now. It keeps
+                       them until you play it. To use the dice that fill it, play it
+  ability with 3       change a die. Some abilities need 2, such as "ability with 3 5", or a number,
+                       such as "ability with 3 to 5"
+  borrow               take a die from your next turn, and roll it now
   play lightning choose absorb
                        use Lightning on yourself, if you have an effect that lets you
   move totem r3        move something you've placed, if you have an effect that lets you.
@@ -72,7 +82,7 @@ A line from a scenario works too, such as {"walk":true}.
 var plain = map[string]headless.Line{
 	"undo": {Undo: true}, "commit": {Commit: true},
 	"reroll": {Reroll: true}, "end": {End: true},
-	"walk": {Walk: true}, "ability": {Ability: true},
+	"walk": {Walk: true}, "ability": {Ability: true}, "borrow": {Borrow: true},
 }
 
 // named are the ones that take a single name, which can be more than one word.
@@ -116,6 +126,8 @@ func read(text string) (headless.Line, error) {
 		return readSlot(word, rest)
 	case "play":
 		return readUse(headless.Line{Play: headless.CardRef(rest[0])}, rest[1:])
+	case "charge":
+		return readUse(headless.Line{Charge: headless.CardRef(rest[0])}, rest[1:])
 	case "ability":
 		return readUse(headless.Line{Ability: true}, rest)
 	case "activate":
@@ -163,9 +175,30 @@ func readHow(l *headless.Line, words []string) ([]string, error) {
 	case words[0] == "choose" && len(words) > 1:
 		l.Choose, l.Find = sim.Way(words[1]), cards[headless.CardRef](words[2:])
 		return nil, nil
+	case words[0] == "with" && len(words) > 1:
+		return readDice(l, words[1:])
+	case words[0] == "to" && len(words) > 1:
+		var err error
+		l.To, err = strconv.Atoi(words[1])
+		return words[2:], err
 	}
 	l.At = new(sim.Rank)
 	return words[1:], l.At.UnmarshalText([]byte(words[0]))
+}
+
+// readDice takes every number, and leaves whatever comes after them.
+func readDice(l *headless.Line, words []string) ([]string, error) {
+	for len(words) > 0 {
+		n, err := strconv.Atoi(words[0])
+		if err != nil {
+			break
+		}
+		l.Dice, words = append(l.Dice, n), words[1:]
+	}
+	if l.Dice == nil {
+		return nil, errors.New("type what your dice show after \"with\", such as: play jab with 3")
+	}
+	return words, nil
 }
 
 func cards[ID ~string](words []string) []ID {
@@ -218,6 +251,10 @@ func verb(l headless.Line) []any {
 		return []any{"pick", l.Pick}
 	case l.Play != "":
 		return []any{"play", l.Play}
+	case l.Charge != "":
+		return []any{"charge", l.Charge}
+	case l.Ability:
+		return []any{"ability"}
 	case l.Activate != "":
 		return []any{"activate", l.Activate}
 	}
@@ -233,11 +270,26 @@ func details(l headless.Line) []any {
 	if l.At != nil {
 		words = append(words, *l.At)
 	}
+	words = append(words, usingDice(l)...)
 	if l.Choose != "" {
 		words = append(words, "choose", l.Choose)
 	}
 	for _, id := range l.Find {
 		words = append(words, id)
+	}
+	return words
+}
+
+func usingDice(l headless.Line) []any {
+	var words []any
+	if len(l.Dice) > 0 {
+		words = append(words, "with")
+	}
+	for _, n := range l.Dice {
+		words = append(words, n)
+	}
+	if l.To > 0 {
+		words = append(words, "to", l.To)
 	}
 	return words
 }

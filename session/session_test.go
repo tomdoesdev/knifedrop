@@ -578,3 +578,16 @@ func TestStaleCheckpoint(t *testing.T) {
 	defer mustClose(t, resumed)
 	check.FatalIf(t, resumed.Seed != 2, "lost newer run")
 }
+
+// Nobody plays a prototype for a while, and then it should still load.
+func TestPrototypesLoad(t *testing.T) {
+	t.Chdir("..")
+	folders, err := filepath.Glob("prototypes/*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, folder := range folders {
+		_, err := LoadContentWith(folder)
+		check.NoError(t, err)
+	}
+}

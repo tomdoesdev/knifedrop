@@ -17,8 +17,9 @@ type Class struct {
 
 	Always string // what it does in every fight, if anything. It's an aura with the same ID
 
-	helps bool
-	debug bool
+	ability ability // for an adventurer who rolls dice, if it has one
+	helps   bool
+	debug   bool
 }
 
 // Classes is every class, in the order they're written. That leaves out the ones that are only for
@@ -60,7 +61,7 @@ func (c Class) Signs(cat *Catalog) []Signs {
 // anything that an aura can.
 func (in *interpreter) readClass(d *definition) Class {
 	d.need("text")
-	c := Class{ID: ClassID(d.id), Name: d.text("name"), Text: d.text("text"), Deck: ids[CardID](d.list("deck")), debug: d.debug}
+	c := Class{ID: ClassID(d.id), Name: d.text("name"), Text: d.text("text"), Deck: ids[CardID](d.list("deck")), ability: in.abilityFor(d), debug: d.debug}
 	if always := d.record("always"); always != nil {
 		a := in.passive(d, always, c.Name)
 		always.finish()

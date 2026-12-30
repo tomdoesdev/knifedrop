@@ -46,7 +46,7 @@ func (f *Fight) fork(you *Person, seed uint64) *Fight {
 	c.Person = you
 	c.history = f.history.copy()
 	c.pendingDraws = slices.Clone(f.pendingDraws)
-	c.rng = rand.New(rand.NewPCG(seed, 0))
+	c.rng, c.tray = rand.New(rand.NewPCG(seed, 0)), f.tray.fork(seed)
 	c.cast = slices.Clone(f.cast)
 	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
 	c.played, c.fallen, c.once, c.moved = slices.Clone(f.played), slices.Clone(f.fallen), slices.Clone(f.once), slices.Clone(f.moved)
@@ -151,8 +151,9 @@ type Bar struct {
 func (b Bar) Left() int { return max(0, BarSize-b.Locked-b.Used) }
 
 // barNow is where a copy's exertion ended up, if there's going to be another turn.
+// There's no bar if you roll dice.
 func (f *Fight) barNow() *Bar {
-	if f.Outcome != Ongoing {
+	if f.Outcome != Ongoing || f.RollsDice() {
 		return nil
 	}
 	return &Bar{Used: f.Exertion, Locked: f.Locked, Winded: f.Winded}

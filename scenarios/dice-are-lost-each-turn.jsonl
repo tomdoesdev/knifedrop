@@ -1,0 +1,3 @@
+{"note":"Dice you don't use are lost, and you roll 4 more. Cards you don't play don't help."}
+{"setup":{"seed":1,"adventurer":"debug_roller","dice":[6,6,6,6],"hand":["debug_high"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"end":true,"expect":{"round":2,"exertion":0,"dice_left":4,"next_dice":4}}

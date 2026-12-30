@@ -77,6 +77,9 @@ func (f *Fight) miss(who Subject) bool {
 // dodgeRoom charges each attack card once, including free finishers. A multi-hit
 // card is one commitment. Recovering breath cannot undo an attack already made.
 func (f *Fight) dodgeRoom() int {
+	if f.RollsDice() {
+		return 0 // dodging takes exertion
+	}
 	room := f.Limit() - 1 - f.Exertion
 	if f.answered(beforeDodgeRoom) {
 		room = min(room, f.ask(beforeDodgeRoom)-f.dodgeCost)

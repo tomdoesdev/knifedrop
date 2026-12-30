@@ -18,6 +18,7 @@ type Setup struct {
 
 	Exertion int   `json:"exertion,omitempty"`
 	Locked   int   `json:"locked,omitempty"` // pips you can't use for the rest of the fight, from overexerting
+	Dice     []int `json:"dice,omitempty"`   // what yours show, instead of rolling them
 	Auras    Auras `json:"auras,omitempty"`  // yours, with their stacks
 
 	// Set a hand to choose exactly what you hold and draw, instead of a deck. You still get any
@@ -149,6 +150,11 @@ func (s Setup) you(cat *sim.Catalog) (sim.Setup, error) {
 func (s Setup) adjust(f *sim.Fight) error {
 	if err := s.exert(f); err != nil {
 		return err
+	}
+	if s.Dice != nil {
+		if err := f.SetDice(s.Dice); err != nil {
+			return err
+		}
 	}
 	if err := give(f, sim.You, s.Auras); err != nil {
 		return err

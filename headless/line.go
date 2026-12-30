@@ -28,6 +28,10 @@ type Line struct {
 	Play     CardRef        `json:"play,omitempty"`   // with its number, if there's another that isn't quite the same
 	At       *sim.Rank      `json:"at,omitempty"`     // can be left out if there's only one enemy
 	Clear    CardRef        `json:"clear,omitempty"`
+	Charge   CardRef        `json:"charge,omitempty"`  // with "dice"
+	Dice     []int          `json:"dice,omitempty"`    // what the ones you're using show. If you leave them out, a card takes the lowest that work
+	To       int            `json:"to,omitempty"`      // with "ability", what to raise a die to
+	Borrow   bool           `json:"borrow,omitempty"`  // a die from your next turn
 	Discard  []CardRef      `json:"discard,omitempty"` // the cards given up to clear one
 	Redraw   []CardRef      `json:"redraw,omitempty"`  // from your first hand, before you do anything else
 	End      bool           `json:"end,omitempty"`
@@ -105,6 +109,16 @@ func (l Line) checkArguments() error {
 	case l.Discard != nil && l.Clear == "":
 		return errors.New(`"discard" only goes with "clear"`)
 	}
+	return l.checkDice()
+}
+
+func (l Line) checkDice() error {
+	switch {
+	case l.Dice != nil && l.Play == "" && l.Charge == "" && !l.Ability:
+		return errors.New(`"dice" only goes with "play", "charge" or "ability"`)
+	case l.To != 0 && !l.Ability:
+		return errors.New(`"to" only goes with "ability"`)
+	}
 	return nil
 }
 
@@ -114,7 +128,7 @@ func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
 	return count(l.Imbue != "", l.Equip != "", l.Unequip != "", l.Merge != "", l.Play != "", l.Clear != "", l.Activate != "",
-		l.Ability, l.End, len(l.Redraw) > 0, l.Take != "", l.Reroll, l.Move != "", l.Reload,
+		l.Charge != "", l.Borrow, l.Ability, l.End, len(l.Redraw) > 0, l.Take != "", l.Reroll, l.Move != "", l.Reload,
 		l.Pick != "", l.Walk, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Cheat != nil)
 }
 
@@ -160,6 +174,10 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 		return sim.Command{Kind: sim.Reroll}, nil
 	case l.Ability:
 		return l.ability(f)
+	case l.Borrow:
+		return sim.Command{Kind: sim.Borrow}, nil
+	case l.Charge != "":
+		return l.charge(f)
 	case l.End:
 		return sim.Command{Kind: sim.EndTurn}, nil
 	case len(l.Redraw) > 0:
@@ -174,7 +192,23 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 	if err != nil {
 		return sim.Command{}, err
 	}
-	return l.aim(f, sim.PlayCard, f.Hand[at])
+	c, err := l.aim(f, sim.PlayCard, f.Hand[at])
+	if err != nil {
+		return c, err
+	}
+	if c.Dice, err = f.DiceShowing(l.Dice); err != nil {
+		return c, err
+	}
+	return f.Suggest(c), nil
+}
+
+func (l Line) charge(f *sim.Fight) (sim.Command, error) {
+	at, err := l.Charge.in(f.Catalog, "hand", f.Hand)
+	if err != nil {
+		return sim.Command{}, err
+	}
+	dice, err := f.DiceShowing(l.Dice)
+	return sim.Command{Kind: sim.Charge, Num: f.Hand[at].Num, Dice: dice}, err
 }
 
 // Use a short name only when it uniquely identifies this copy.
@@ -270,18 +304,22 @@ func (l Line) shift(f *sim.Fight) (sim.Command, error) {
 
 // Like cards, a targeted ability may omit its rank only with one enemy.
 func (l Line) ability(f *sim.Fight) (sim.Command, error) {
-	c := sim.Command{Kind: sim.UseAbility}
+	c := sim.Command{Kind: sim.UseAbility, To: l.To}
 	if l.At != nil {
 		c.Target = *l.At
+	}
+	if f == nil {
 		return c, nil
 	}
-	if f != nil && f.Adventurer.Kind(f.Catalog).Active.Targeted {
+	if l.At == nil && f.Who().Active.Targeted {
 		if len(f.Enemies) != 1 {
 			return c, errors.New("ability needs a target")
 		}
 		c.Target = f.Enemies[0].At
 	}
-	return c, nil
+	var err error
+	c.Dice, err = f.DiceShowing(l.Dice)
+	return c, err
 }
 
 // aim is for a card or item that's used. If there's only one enemy to aim at, the line
@@ -361,10 +399,11 @@ func Record(r *sim.Run, c sim.Command) Line {
 	case sim.Shift:
 		return recordShift(f, c)
 	case sim.UseAbility:
-		if f != nil && f.Adventurer.Kind(f.Catalog).Active.Targeted {
-			return Line{Ability: true, At: &c.Target}
-		}
-		return Line{Ability: true}
+		return recordAbility(f, c)
+	case sim.Borrow:
+		return Line{Borrow: true}
+	case sim.Charge:
+		return Line{Charge: nameInHand(f, sim.CardByNumber(f.Hand, c.Num)), Dice: shown(f, c.Dice)}
 	case sim.EndTurn:
 		return Line{End: true}
 	case sim.Redraw:
@@ -375,6 +414,18 @@ func Record(r *sim.Run, c sim.Command) Line {
 		return recordUse(f, c)
 	}
 	return recordDelve(r, c)
+}
+
+func recordAbility(f *sim.Fight, c sim.Command) Line {
+	l := Line{Ability: true, To: c.To}
+	if f == nil {
+		return l
+	}
+	l.Dice = shown(f, c.Dice)
+	if f.Who().Active.Targeted {
+		l.At = &c.Target
+	}
+	return l
 }
 
 // Record the copy numbers of all consumed cards before any pile changes.
@@ -399,10 +450,23 @@ func recordUse(f *sim.Fight, c sim.Command) Line {
 		l.Activate = numbered(card.ID, card.Num)
 	} else {
 		card = sim.CardByNumber(f.Hand, c.Num)
-		l.Play = nameInHand(f, card)
+		l.Play, l.Dice = nameInHand(f, card), shown(f, c.Dice)
 	}
 	if targeted(f, card, c.Kind) && c.Way != sim.Absorb {
 		l.At = &c.Target
 	}
 	return l
+}
+
+// shown is what some of your dice show, in the order you chose them, because that can matter.
+func shown(f *sim.Fight, nums []int) []int {
+	var shows []int
+	for _, num := range nums {
+		for _, d := range f.Dice {
+			if d.Num == num {
+				shows = append(shows, d.Shows)
+			}
+		}
+	}
+	return shows
 }

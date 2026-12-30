@@ -12,6 +12,8 @@ func (f *Fight) canPlay(c playInput) error {
 	}
 	held := f.Hand[i]
 	switch {
+	case len(c.Dice) > 0 && (c.Way == Absorb || held.kind(f.Catalog).Item()):
+		return ErrSpareDie
 	case c.Way == Absorb && f.Absorbs(held) == 0:
 		return ErrNotTaken
 	case c.Way == Absorb:
@@ -19,7 +21,10 @@ func (f *Fight) canPlay(c playInput) error {
 	case held.kind(f.Catalog).Item():
 		return errorIf(c.Way != "", ErrNoChoice) // worn from the hand, equipment needs no slot
 	}
-	return f.canPlayCard(f.kind(held), c)
+	if err := f.canPlayCard(f.kind(held), c); err != nil {
+		return err
+	}
+	return f.canPay(held, f.playedTarget(held, c.Target), c.Dice)
 }
 
 func (f *Fight) canPlayCard(card CardKind, c playInput) error {
@@ -41,6 +46,8 @@ func (f *Fight) play(c playInput) {
 		return
 	}
 	card := takeOut(&f.Hand, cardIndex(f.Hand, c.Num))
+	f.spendDice(c.Dice)
+	card.Charge = 0
 	played := cardEvent(f.Catalog, CardPlayed, card)
 	target := f.playedTarget(card, c.Target)
 	f.beginPlay(played, c.Target, target)
@@ -424,17 +431,22 @@ func (f *Fight) costs(card Card) (least, most int) {
 	return slices.Min(all), slices.Max(all)
 }
 
-// costOn is what a card costs if you aim it at someone, or at nobody. Equipment is always free.
+// costOn is what a card costs if you aim it at someone, or at nobody. Equipment is always free, and
+// dice pay for everything if you have those.
 func (f *Fight) costOn(card Card, target Subject) int {
 	kind := f.kind(card)
-	if kind.Item() {
+	if kind.Item() || f.RollsDice() {
 		return 0 // whatever anything else costs
 	}
-	cheaper := 0
+	return max(kind.leastCost(), kind.Cost-f.cheaper(card, target))
+}
+
+// cheaper is how much less a card costs, because of everything that changes it.
+func (f *Fight) cheaper(card Card, target Subject) (n int) {
 	m := f.about(target, 0)
-	m.isAttack, m.candidate = kind.attack(), card
-	f.imbuing(card, func() { cheaper = f.asks(You, beforeCost, m).total() })
-	return max(kind.leastCost(), kind.Cost-cheaper)
+	m.isAttack, m.candidate = f.kind(card).attack(), card
+	f.imbuing(card, func() { n = f.asks(You, beforeCost, m).total() })
+	return n
 }
 
 // leastCost is what a card costs, however easy it gets. An attack that draws is never free,

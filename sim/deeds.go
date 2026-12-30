@@ -40,6 +40,8 @@ type deedKind struct {
 	wards  bool // it guards another enemy
 	passes bool // it gets you to someone further back
 	deals  bool // it puts a card of yours in your hand
+
+	bend *bending // it changes dice you choose, or nil
 }
 
 type wording func(*content, Deed) string
@@ -105,6 +107,12 @@ func everyDeed() map[string]*deedKind {
 		"end_turn":      fixed(deedKind{do: simply(func(f *Fight) { f.stopping = true }), say: saying("end your turn"), show: showing(SignEnding)}, aUse),
 		"start_chains":  fixed(deedKind{do: simply((*Fight).startChains)}),
 		"restart_chain": fixed(deedKind{do: func(f *Fight, _ Subject, m moment, _ Deed, _ int) { f.startAgain(m.earned) }, show: showing(SignChaining)}).on(onFinisher),
+
+		// To your dice.
+		"match_die": bends(withArgs(), matching, saying("make one die match another")),
+		"flip_die":  bends(withArgs(), flipping, saying("flip a die over, so 1 becomes 6, and 2 becomes 5")),
+		"raise_die": bends(withArgs(number("health")), raising, quoting("raise a die by as much as you like, and lose %d health for each number")),
+		"keep_die":  bends(withArgs(), keeping, saying("keep a die, with its number, for next turn")),
 
 		// To whoever has the aura.
 		"hurt": {ActionSpec: withArgs(scaled("damage"), damageTypeArg).inHook(), whom: toHolder, show: amountOf(SignHurting),

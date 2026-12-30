@@ -1,0 +1,6 @@
+{"note":"A card with no dice cost of its own takes one die that shows its exertion or higher. A cheaper card takes a lower die, but odd stays odd."}
+{"setup":{"seed":1,"adventurer":"debug_roller","dice":[4,4,1,2],"hand":["debug_costly","debug_no_cost","debug_odd"],"grown":[{"card":"debug_odd","fragment":"debug_cheap"}],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"play":"debug_costly","fails":"don't fit"}
+{"play":"debug_no_cost","dice":[1],"fails":"don't need","expect":{"dice":[1,2,4,4]}}
+{"play":"debug_no_cost","expect":{"block":1,"dice":[1,2,4,4],"exertion":0}}
+{"play":"debug_odd","dice":[2],"fails":"don't fit"}

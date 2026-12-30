@@ -49,6 +49,14 @@ func LoadDebugContent() (*sim.Catalog, error) { return load(os.DirFS(debugConten
 
 const debugContent = "scenarios/content"
 
+// LoadContentWith adds a folder of Lua, to try something that doesn't ship with the game.
+func LoadContentWith(folder string) (*sim.Catalog, error) {
+	if _, err := os.Stat(folder); err != nil {
+		return nil, err
+	}
+	return load(os.DirFS(folder))
+}
+
 // LoadContentFor is for carrying on from a file, or from nothing. Only a file that needs debug
 // cards gets them, so a run that someone's playing never has any.
 func LoadContentFor(name string) (*sim.Catalog, error) {

@@ -33,6 +33,7 @@ func stateOf(r *Run) string {
 	if !r.Between() {
 		s += fmt.Sprintf(" %d %d %d %v %#v %#v %#v", f.Round, f.Block, f.Exertion, f.Enemies, f.Hand, f.Draw, f.Equipped)
 		s += fmt.Sprintf(" %d %t %t %t %d %#v %#v %#v", f.KeptBlock, f.UsedItem, f.UsedAbility, f.AbilityUsed, f.AbilityLeft(), f.moved, f.Discard, f.Graveyard)
+		s += fmt.Sprint(" ", f.Dice, f.Kept, f.Borrowed, f.repaying)
 	}
 	return s
 }
@@ -277,7 +278,7 @@ func TestCommandsRejectStrayFields(t *testing.T) {
 		{Kind: EndTurn, Target: 1}, {Kind: EndTurn, Fragment: "extra"},
 		{Kind: PlayCard, Discard: []int{1}}, {Kind: PlayCard, Find: []int{1}},
 		{Kind: Activate, Cheat: &Cheat{}}, {Kind: Shift, Give: []CardID{"debug_tap"}},
-		{Kind: UseAbility, Offer: 1}, {Kind: Cheating, Num: 1},
+		{Kind: UseAbility, Offer: 1}, {Kind: EndTurn, Dice: []int{1}}, {Kind: Borrow, Num: 1}, {Kind: Cheating, Num: 1},
 	} {
 		_, err := r.Apply(c)
 		check.FatalIf(t, err != errArguments, "malformed command %+v returned %v", c, err)

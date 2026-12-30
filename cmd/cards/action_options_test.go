@@ -164,6 +164,7 @@ func TestActionCoverage(t *testing.T) {
 	reserved := map[string]string{
 		"guard": "enemy plan", "summon": "enemy plan", "retreat": "enemy plan",
 		"apply_others": "other monsters", "keep": "on_fight_end of a card",
+		"match_die": "class ability", "flip_die": "class ability", "raise_die": "class ability", "keep_die": "class ability",
 	}
 	for _, name := range sim.ActionNames() {
 		_, editable := waysByName[name]

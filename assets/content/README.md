@@ -99,6 +99,17 @@ If either enemy is Immobilized, neither moves. Add `"allow_immobilized"` as the 
 | `threat(1)` | Makes some noise |
 | `end_turn()` | Your turn ends, once everything else has happened |
 
+**Change a die**
+
+Only an ability can use these, for someone who [rolls dice](#dice).
+
+| Write | What it does |
+|---|---|
+| `match_die()` | You choose 2 dice. The first one becomes the same as the second |
+| `flip_die()` | You flip a die over, so a 1 becomes a 6 |
+| `raise_die(1)` | You raise a die by as much as you like, and lose 1 health for each number |
+| `keep_die()` | You keep a die, with its number, for next turn |
+
 ### Set targets and calculate amounts
 
 An optional last table changes one action. Use `target` with `damage`, `apply` or `delay`.
@@ -252,6 +263,27 @@ class {
 ```
 
 A card joins a class's rewards with `class = "pugilist"`.
+
+### Dice
+
+This is a [prototype](../../docs/dice-plan.md). An adventurer with `dice = 4` rolls 4 dice each turn, and pays for cards with those instead of exertion. Leave out `recovery` and `ability`. Their ability comes from their class, and they can use it as often as they like in a turn until its `charges` run out:
+
+```lua
+ability { id = "one_two", name = "One-two", charges = 4, description = "Make one die match another.", on_use = { match_die() } }
+class { id = "gambler", name = "Gambler", text = "You make your own luck", ability = "one_two", deck = { "jab" } }
+```
+
+A card says what it costs in dice as well as in exertion:
+
+| Write | What it takes |
+|---|---|
+| `sockets = { 5 }` | A die that shows 5 or higher |
+| `sockets = { { 1, 3 } }` | A die that shows 1, 2 or 3 |
+| `sockets = { "odd" }`, `sockets = { "even" }` | An odd die, or an even one |
+| `sockets = { "odd", 4 }` | 2 dice at once, one for each. You can have up to 3 |
+| `charge = 12` | Any dice that add up to 12. The card keeps what you've added until you play it, or the fight ends |
+
+Without either, it takes a die that shows its exertion `cost` or higher. A `cost` of 0 is free. `before_cost` makes a card take a lower die or less charge, but odd stays odd.
 
 **A memory fragment** changes one copy of a card, for the rest of the run. It's written like an aura, but it only works while you use that card. So it can use any moment or question that comes up then:
 

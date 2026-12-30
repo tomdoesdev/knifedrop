@@ -24,8 +24,13 @@ type Expect struct {
 	Strains   *int                       `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
 	Locked    *int                       `json:"locked,omitempty"`  // pips you can't use
 	Winded    *bool                      `json:"winded,omitempty"`
-	Auras     Auras                      `json:"auras,omitempty"`  // all of yours, with their stacks
-	Chains    map[sim.ChainID]int        `json:"chains,omitempty"` // every one you've started, with how many of its cards you've played
+	Dice      []int                      `json:"dice,omitempty"`       // what each one you have left shows, in any order
+	DiceLeft  *int                       `json:"dice_left,omitempty"`  // how many that is
+	NextDice  *int                       `json:"next_dice,omitempty"`  // how many you'd have next turn
+	CanBorrow *bool                      `json:"can_borrow,omitempty"` // a die from next turn
+	Charged   map[CardRef]int            `json:"charged,omitempty"`    // what your dice have added to cards in your hand
+	Auras     Auras                      `json:"auras,omitempty"`      // all of yours, with their stacks
+	Chains    map[sim.ChainID]int        `json:"chains,omitempty"`     // every one you've started, with how many of its cards you've played
 	Threat    *int                       `json:"threat,omitempty"`
 	Item      *bool                      `json:"item,omitempty"`      // whether you can still use an item this turn
 	Permanent *int                       `json:"permanent,omitempty"` // how much of your block is permanent
@@ -141,6 +146,8 @@ func (want Expect) validateLookups() error {
 		return errors.New("reads needs a card")
 	case emptySelection(want.Costs):
 		return errors.New("costs needs a card")
+	case emptySelection(want.Charged):
+		return errors.New("charged needs a card")
 	case emptySelection(want.After):
 		return errors.New("after needs a card")
 	}
@@ -260,6 +267,7 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	if want.AbilityLeft != nil {
 		same(&m, "ability charges left", f.AbilityLeft(), want.AbilityLeft)
 	}
+	want.checkDice(&m, f)
 	m.checkAuras("your auras", f.Auras(sim.You), want.Auras)
 	m.chains(f.Chains(), want.Chains)
 	m.pile("equipped", f.Equipped, want.Equipped)
@@ -282,6 +290,23 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 		want.Run.check(&m, r)
 	}
 	return errors.Join(m...)
+}
+
+func (want Expect) checkDice(m *mismatches, f *sim.Fight) {
+	if want.Dice != nil {
+		got := []int{}
+		for _, d := range f.Dice {
+			got = append(got, d.Shows)
+		}
+		slices.Sort(got)
+		if !slices.Equal(got, slices.Sorted(slices.Values(want.Dice))) {
+			m.add("dice", got, want.Dice)
+		}
+	}
+	same(m, "how many dice", len(f.Dice), want.DiceLeft)
+	same(m, "dice next turn", f.NextDice(), want.NextDice)
+	same(m, "whether you can borrow a die", f.CanBorrow(), want.CanBorrow)
+	checkHand(m, f, "charge on ", want.Charged, func(c sim.Card) int { return c.Charge })
 }
 
 // Only a forecast assertion needs to simulate ending the turn. An

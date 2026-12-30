@@ -34,6 +34,14 @@ func (u use) any(is func(Deed) bool) bool {
 	return slices.ContainsFunc(u.deeds, is) || slices.ContainsFunc(u.near.deeds, is)
 }
 
+// bends is the deed that changes dice, if there is one.
+func (u use) bends() *Deed {
+	if i := slices.IndexFunc(u.deeds, func(d Deed) bool { return d.kind().bend != nil }); i >= 0 {
+		return &u.deeds[i]
+	}
+	return nil
+}
+
 // reach is how many ranks it reaches without you aiming it.
 func (u use) reach() int {
 	most := 0

@@ -27,6 +27,10 @@ run = "go run ./cmd/compose"
 description = "Play the game in your terminal, or pipe commands into it"
 run = "go run ./cmd/play"
 
+[tasks.dice]
+description = "Try the dice prototype in your terminal. Add -seed 5 to play the same dungeon again, or -continue to carry on"
+run = "go run ./cmd/play -with prototypes/dice -as roller -dir runs/dice"
+
 [tasks.headless]
 description = "Run fights from JSON Lines files, or everything in scenarios/"
 run = "go run ./cmd/headless"

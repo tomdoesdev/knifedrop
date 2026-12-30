@@ -362,7 +362,7 @@ func (in *interpreter) groupDefinitions() map[string][]*definition {
 	groups := map[string][]*definition{}
 	for _, d := range in.written {
 		group := "the rest"
-		if slices.Contains([]string{"effect", "aura", "placeholder", "ability", "adventurer", "item"}, d.kind) {
+		if slices.Contains([]string{"effect", "aura", "placeholder", "ability", "class", "adventurer", "item"}, d.kind) {
 			group = d.kind
 		}
 		groups[group] = append(groups[group], d)
@@ -377,7 +377,7 @@ func (in *interpreter) groupDefinitions() map[string][]*definition {
 // readAll reads what the files defined. Auras are made of effects, and everything else can
 // use auras, so those go first, wherever they were written. Equipment and
 // abilities can name cards when generating their wording. Resolve those
-// after cards, then fill each adventurer's slot in roster order.
+// after cards, then fill the slot of each class and adventurer in roster order.
 func (in *interpreter) readAll() error {
 	groups := in.groupDefinitions()
 	taken := map[string]bool{}
@@ -394,7 +394,7 @@ func (in *interpreter) readAll() error {
 	if err := in.fillEffects(); err != nil {
 		return err
 	}
-	return in.readEach(slices.Concat(groups["placeholder"], groups["the rest"], groups["item"], groups["ability"], groups["adventurer"]), taken)
+	return in.readEach(slices.Concat(groups["placeholder"], groups["the rest"], groups["item"], groups["ability"], groups["class"], groups["adventurer"]), taken)
 }
 
 // readEach reads some definitions, and remembers which IDs are taken. It's a call from Lua,

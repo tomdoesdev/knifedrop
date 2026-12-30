@@ -374,6 +374,11 @@ func (in *interpreter) hand(id CardID) {
 	}
 }
 
+// user is who a deed is for. Only an ability changes dice, but it can do everything a card does as well.
+func (d *definition) user(do Deed) owner {
+	return pick(do.kind().bend != nil && d.kind != "card" && d.kind != "item", anAbility, aUse)
+}
+
 // onCard makes sure a card can do some deeds. Everything they name has been read by now.
 func (in *interpreter) onCard(d *definition, all []Deed) []Deed {
 	in.promise(d, all)
@@ -381,7 +386,7 @@ func (in *interpreter) onCard(d *definition, all []Deed) []Deed {
 		if uses := do.uses(); len(uses) > 0 {
 			d.fail("%s can't use %s, because that's for effects", do.Do, uses[0])
 		}
-		if err := do.fits(momentKind{when: onUse}, aUse); err != nil {
+		if err := do.fits(momentKind{when: onUse}, d.user(do)); err != nil {
 			d.fail("%v", err)
 		}
 		if err := do.checkNames(&in.content); err != nil {

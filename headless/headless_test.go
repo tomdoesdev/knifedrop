@@ -196,7 +196,7 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 		checkReplay(t, seed, r, file)
 	}
 	for kind := sim.PlayCard; kind < sim.CommandKinds; kind++ {
-		if tried[kind] == 0 && !kind.Retired() {
+		if tried[kind] == 0 && kind.Real() {
 			t.Errorf("command %d never came up, so recording it wasn't tested", kind)
 		}
 	}
@@ -217,11 +217,19 @@ func howItWent(r *sim.Run) []any {
 	return []any{r.Outcome, r.Number, r.Fight.Round, r.Health, r.Threat}
 }
 
+// classFor gives anyone who rolls dice each of the abilities that change them.
+func classFor(who sim.AdventurerID, n int) sim.ClassID {
+	if who == "debug_roller" {
+		return []sim.ClassID{"debug_flipper", "debug_matcher", "debug_raiser", "debug_keeper"}[n/12%4]
+	}
+	return "debug_first"
+}
+
 // anyRun is a different run for every seed.
 func anyRun(t *testing.T, cat *sim.Catalog, seed uint64) (RunSetup, *sim.Run) {
 	t.Helper()
 	n := int(seed)
-	setup, err := Choice{Delve: cat.Delves()[n%len(cat.Delves())].ID, Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip"}[n/4%2]}.Setup(cat, seed)
+	setup, err := Choice{Delve: cat.Delves()[n%len(cat.Delves())].ID, Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip", "debug_roller"}[n/4%3]}.Setup(cat, seed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +242,7 @@ func anyRun(t *testing.T, cat *sim.Catalog, seed uint64) (RunSetup, *sim.Run) {
 	if n%11 == 5 {
 		setup.Deck = []sim.CardID{"debug_hit", "debug_hit", "debug_hook", "debug_hook", "debug_hook"} // or spares are rare
 	}
-	setup.Class, setup.Fragments, setup.ImbueSlots = "debug_first", []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
+	setup.Class, setup.Fragments, setup.ImbueSlots = classFor(setup.Adventurer, n), []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
 	r, _, err := StartRun(cat, setup)
 	if err != nil {
 		t.Fatal(err)

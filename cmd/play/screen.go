@@ -80,8 +80,12 @@ func (s screen) between() {
 
 func (s screen) fight() {
 	v := s.v
-	s.say("\nRound %d   Exertion left: %d. Used: %d. If you end your turn now, you'll have %s next turn", v.Round, v.Left(), v.Exertion, exertionLeft(v.Next()))
-	s.locked()
+	if v.Dice != nil {
+		s.dice()
+	} else {
+		s.say("\nRound %d   Exertion left: %d. Used: %d. If you end your turn now, you'll have %s next turn", v.Round, v.Left(), v.Exertion, exertionLeft(v.Next()))
+		s.locked()
+	}
 	s.stopping()
 	s.dodging()
 	s.footing()
@@ -239,7 +243,9 @@ func (s screen) notes(all []sim.Note) {
 func (s screen) otherwise() {
 	v := s.v
 	s.say("You can also:")
-	if v.CanAbility {
+	if v.Dice != nil {
+		s.bending()
+	} else if v.CanAbility {
 		s.row("ability", fmt.Sprintf("%s (%d left): %s", v.Adventurer.AbilityName, v.AbilityLeft, v.Adventurer.Ability))
 	}
 	s.row("end", "End your turn")
@@ -252,9 +258,12 @@ func (s screen) otherwise() {
 }
 
 // costing leaves out equipment, which is always free.
-func costing(item bool, cost int) string {
-	if item {
+func (s screen) costing(item bool, cost int, dice sim.DiceCost) string {
+	switch {
+	case item:
 		return ""
+	case s.v.Adventurer.Dice > 0:
+		return fmt.Sprintf("Costs: %s. ", dice)
 	}
 	return fmt.Sprintf("Costs %d. ", cost)
 }
@@ -271,7 +280,7 @@ func handName(hand []player.Card, c player.Card) string {
 func (s screen) card(verb, name string, c player.Card) {
 	typed, about := verb+" "+name, c.Name+". "
 	if !c.Quick && !c.Negative {
-		about += costing(c.Item, c.Cost)
+		about += s.costing(c.Item, c.Cost, c.Dice)
 		if c.CostVaries {
 			about = strings.TrimSuffix(about, ". ") + " or more, depending on who you aim it at. "
 		}
@@ -281,6 +290,7 @@ func (s screen) card(verb, name string, c player.Card) {
 		about += fmt.Sprintf(" (charges left: %d)", c.Uses)
 	}
 	about += extras(c) + losses(c.Losses)
+	defer s.charging(name, c)
 	switch {
 	case c.Clears:
 		s.row("clear "+name+" ...", about+" (add the names of the cards to discard)")
@@ -293,7 +303,7 @@ func (s screen) card(verb, name string, c player.Card) {
 		s.say("  %s", about)
 		s.ways(typed, c)
 	default:
-		s.row(typed, about+over(c.Overexerts)+after(c.Then)+s.still(c.Then.Turn))
+		s.row(typed+with(c.Pays), about+over(c.Overexerts)+after(c.Then)+s.still(c.Then.Turn))
 	}
 }
 
@@ -340,7 +350,7 @@ func (s screen) targets(typed string, c player.Card) {
 		if c.CostVaries {
 			does = fmt.Sprintf("costs %d, ", t.Cost) + does
 		}
-		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+losses(t.Others)+super(t)+over(c.Aimed(&t).Overexerts)+after(t.Then)+s.still(t.Then.Turn))
+		s.row(fmt.Sprintf("%s %s%s", typed, t.At, with(t.Pays)), does+outcome(t)+losses(t.Others)+super(t)+over(c.Aimed(&t).Overexerts)+after(t.Then)+s.still(t.Then.Turn))
 	}
 	if c.Absorbs > 0 {
 		s.row(fmt.Sprintf("%s choose %s", typed, sim.Absorb), fmt.Sprintf("use it on yourself, to recover %d exertion", c.Absorbs))
@@ -455,7 +465,7 @@ func (s screen) deck() {
 		if c.Cleared > 0 {
 			cleared = fmt.Sprintf(", %d cleared", c.Cleared)
 		}
-		s.say("  %d %-18s %s%s (%s%s)", c.Count, c.ID, costing(c.Item, c.Cost), withCritical(c.Text, c.Super), c.From, cleared)
+		s.say("  %d %-18s %s%s (%s%s)", c.Count, c.ID, s.costing(c.Item, c.Cost, c.Dice), withCritical(c.Text, c.Super), c.From, cleared)
 	}
 	s.notes(notesIn(s.v.Deck))
 }
@@ -544,4 +554,76 @@ func (s screen) merging(c player.Card, edit bool) {
 	if c.Copies.Can {
 		s.row("merge "+string(c.ID), fmt.Sprintf("Use %d spares to give it another star", c.Copies.Needs))
 	}
+}
+
+// dice is what you have to pay with, instead of exertion.
+func (s screen) dice() {
+	d := s.v.Dice
+	s.say("\nRound %d   Your dice: %s   Dice next turn: %d", s.v.Round, showing(d.Now), d.Next)
+	if len(d.Kept) > 0 {
+		s.say("Kept for next turn: %s", showing(d.Kept))
+	}
+}
+
+func showing(dice []player.Die) string {
+	if len(dice) == 0 {
+		return "none left"
+	}
+	var all []string
+	for _, d := range dice {
+		all = append(all, strconv.Itoa(d.Shows))
+	}
+	return strings.Join(all, ", ")
+}
+
+// with is how to type which dice you're using.
+func with(shows []int) string {
+	if len(shows) == 0 {
+		return ""
+	}
+	text := " with"
+	for _, n := range shows {
+		text += " " + strconv.Itoa(n)
+	}
+	return text
+}
+
+// charging is for a card you could put dice towards.
+func (s screen) charging(name string, c player.Card) {
+	if s.v.Dice != nil && c.Dice.Left() > 1 && len(s.v.Dice.Now) > 0 {
+		s.row("charge "+name+" with ...", fmt.Sprintf("Add up some dice. It needs %d more, and keeps what you add", c.Dice.Left()))
+	}
+}
+
+// bending is what you could do about your dice.
+func (s screen) bending() {
+	v := s.v
+	if v.CanAbility {
+		about := fmt.Sprintf("%s (%d left): %s", v.Adventurer.AbilityName, v.AbilityLeft, v.Adventurer.Ability)
+		if len(v.Dice.Bends) == 0 {
+			s.row("ability", about)
+		} else {
+			s.row("ability with ...", about)
+			s.bend(v.Dice.Bends[0])
+		}
+	}
+	if v.Dice.CanBorrow {
+		s.row("borrow", fmt.Sprintf("Take a die from your next turn, and roll it now. Dice next turn: %d", v.Dice.Next-1))
+	}
+}
+
+// bend is one example, which shows how to type the rest.
+func (s screen) bend(b sim.Bend) {
+	typed := "ability" + with(s.v.Dice.Show(b.Dice))
+	about := fmt.Sprintf("Your %d becomes a %d", b.Before, b.After)
+	if b.To > 0 {
+		typed += fmt.Sprintf(" to %d", b.To)
+	}
+	if b.Keeps {
+		about = fmt.Sprintf("You keep the %d for next turn", b.Before)
+	}
+	if b.Loses > 0 {
+		about += fmt.Sprintf(", and you lose %d health", b.Loses)
+	}
+	s.say("    Such as: %s. %s", typed, about)
 }

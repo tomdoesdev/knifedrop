@@ -109,6 +109,8 @@ const (
 	aPlay  owner = "a card you've just played"
 	aKept  owner = "a card that's still in your deck as the fight ends"
 	aUse   owner = "something you use"
+
+	anAbility owner = "an ability" // which can do anything else you use can too
 )
 
 // momentKind is what there is to know about a moment.

@@ -35,8 +35,9 @@ type View struct {
 	NextBar    int         `json:"nextBar"`    // where the bar would be next turn if you stopped now
 	CostsATurn bool        `json:"costsATurn"` // overexerting would lose you your next turn, if it kills nobody
 	Winded     bool        `json:"winded"`
-	Auras      []Aura      `json:"auras"`  // yours
-	Chains     []Chain     `json:"chains"` // the ones you've started this turn
+	Auras      []Aura      `json:"auras"`          // yours
+	Dice       *Dice       `json:"dice,omitempty"` // nothing, if you use exertion
+	Chains     []Chain     `json:"chains"`         // the ones you've started this turn
 	Enemies    []Enemy     `json:"enemies"`
 	Coming     []int       `json:"coming"`     // how much they'll hit for on each of the next few turns, from this one. This turn's is only what would get through to you
 	Ranks      int         `json:"ranks"`      // how many there are
@@ -83,6 +84,35 @@ type View struct {
 	Extra      []Own     `json:"-"`                // the same, for cards you only have until you deal with them
 
 	Memories int `json:"memories"` // to spend
+}
+
+// Dice is everything you have to pay with, and what you could do about it.
+type Dice struct {
+	Now       []Die      `json:"now"`  // the ones you haven't used
+	Kept      []Die      `json:"kept"` // set aside for next turn
+	Next      int        `json:"next"` // how many you'd have next turn
+	CanBorrow bool       `json:"canBorrow"`
+	Bends     []sim.Bend `json:"bends"` // what your ability could do to them now
+}
+
+type Die struct {
+	Num   int `json:"num"`
+	Shows int `json:"shows"`
+}
+
+// Show is what some of them show, in the order you chose them.
+func (d *Dice) Show(nums []int) []int {
+	var shows []int
+	for _, num := range nums {
+		if i := slices.IndexFunc(d.Now, func(each Die) bool { return each.Num == num }); i >= 0 {
+			shows = append(shows, d.Now[i].Shows)
+		}
+	}
+	return shows
+}
+
+func viewDice(dice []sim.Die) []Die {
+	return list(dice, func(d sim.Die) Die { return Die{d.Num, d.Shows} })
 }
 
 type Enemy struct {
@@ -149,7 +179,9 @@ type Card struct {
 	Face
 	Super        string           `json:"super"` // what else it does in the ranks it's super effective in, or nothing
 	Cost         int              `json:"cost"`
-	CostVaries   bool             `json:"costVaries"` // it depends on who you aim it at, so Cost is the least it could be
+	Dice         sim.DiceCost     `json:"dice,omitzero"`  // what it costs if you roll dice
+	Pays         []int            `json:"pays,omitempty"` // what the lowest dice that would pay for it show, if you don't aim it
+	CostVaries   bool             `json:"costVaries"`     // it depends on who you aim it at, so Cost is the least it could be
 	Negative     bool             `json:"negative"`
 	Clears       bool             `json:"clears"`    // by discarding others
 	Spare        bool             `json:"spare"`     // you can discard it, to clear another
@@ -192,16 +224,17 @@ type DeckCard struct {
 	Name string     `json:"name"`
 	Text string     `json:"text"`
 	Face
-	Super    string  `json:"super"`
-	Cost     int     `json:"cost"`
-	Negative bool    `json:"negative"`
-	Item     bool    `json:"item"`
-	Lasts    bool    `json:"lasts"` // from fight to fight, until you use it up or rest it off
-	From     string  `json:"from"`
-	Numbers  []int   `json:"numbers,omitempty"` // copies in the draw pile, sorted independently of draw order
-	Count    int     `json:"count"`
-	Cleared  int     `json:"cleared"`
-	Copies   *Copies `json:"copies,omitempty"` // if it's equipment you could take
+	Super    string       `json:"super"`
+	Cost     int          `json:"cost"`
+	Dice     sim.DiceCost `json:"dice,omitzero"` // what it costs if you roll dice
+	Negative bool         `json:"negative"`
+	Item     bool         `json:"item"`
+	Lasts    bool         `json:"lasts"` // from fight to fight, until you use it up or rest it off
+	From     string       `json:"from"`
+	Numbers  []int        `json:"numbers,omitempty"` // copies in the draw pile, sorted independently of draw order
+	Count    int          `json:"count"`
+	Cleared  int          `json:"cleared"`
+	Copies   *Copies      `json:"copies,omitempty"` // if it's equipment you could take
 }
 
 // Face contains both the readable caption and the underlying effect signs.
@@ -264,11 +297,12 @@ type Target struct {
 	At       sim.Rank         `json:"at"`
 	Loses    int              `json:"loses"` // health
 	Dies     bool             `json:"dies"`
-	Breaks   bool             `json:"breaks"` // what it's doing
-	Cost     int              `json:"cost"`   // of the card, because it can depend on who you aim it at
-	Over     bool             `json:"over"`   // that would overexert you
-	Super    bool             `json:"super"`  // it's in range, so it gets something extra
-	Sets     bool             `json:"sets"`   // there's nobody there, so it waits for someone
+	Breaks   bool             `json:"breaks"`         // what it's doing
+	Cost     int              `json:"cost"`           // of the card, because it can depend on who you aim it at
+	Pays     []int            `json:"pays,omitempty"` // what the lowest dice that would pay for it show
+	Over     bool             `json:"over"`           // that would overexert you
+	Super    bool             `json:"super"`          // it's in range, so it gets something extra
+	Sets     bool             `json:"sets"`           // there's nobody there, so it waits for someone
 
 	Then sim.Aftermath `json:"then"` // what it would mean for you
 }
@@ -281,7 +315,10 @@ type Adventurer struct {
 	Passive     string           `json:"passive"`
 	AbilityName string           `json:"abilityName"`
 	Ability     string           `json:"ability"`
-	Signs       []sim.Signs      `json:"signs"` // what the ability does
+	Signs       []sim.Signs      `json:"signs"`          // what the ability does
+	Dice        int              `json:"dice,omitempty"` // how many they roll each turn, or 0 if they use exertion
+
+	targeted bool // you aim the ability
 }
 
 // Look and Frame are the same as a Guard's, for anywhere that a broken rule should panic.
@@ -295,7 +332,7 @@ func project(r *sim.Run, g *Guard, lazy bool) View {
 		Over:   f.Outcome != sim.Ongoing || r.Outcome != sim.Ongoing,
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
-		Adventurer: viewAdventurer(r.Adventurer.Kind(r.Catalog)), Health: r.Health, MaxHealth: r.MaxHealth(),
+		Adventurer: viewAdventurer(r.Who()), Health: r.Health, MaxHealth: r.MaxHealth(),
 		Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), display{r.Catalog}.viewDeck),
 
@@ -319,7 +356,12 @@ func (v *View) showFight(f *sim.Fight, g *Guard, lazy bool) {
 	v.Round, v.UsedItem, v.UsedAbility = f.Round, f.UsedItem, f.UsedAbility
 	g.Try(func() { v.CanAbility = f.Check(sim.Command{Kind: sim.UseAbility}) == nil })
 	v.AbilityLeft = f.AbilityLeft()
-	if f.Adventurer.Kind(f.Catalog).Active.Targeted {
+	if f.RollsDice() {
+		v.Dice = &Dice{Now: viewDice(f.Dice), Kept: viewDice(f.Kept), Next: f.NextDice(), CanBorrow: f.CanBorrow(), Bends: []sim.Bend{}}
+		g.Try(func() { v.Dice.Bends = append(v.Dice.Bends, f.Bends()...) })
+		v.CanAbility = v.CanAbility || len(v.Dice.Bends) > 0
+	}
+	if v.Adventurer.targeted {
 		v.AbilityTargets = targetsOf(f, g, sim.Command{Kind: sim.UseAbility}, enemies, nil)
 		v.CanAbility = len(v.AbilityTargets) > 0
 	}
@@ -442,7 +484,7 @@ func (h handView) cardOf(held sim.Card, use sim.Command) Card {
 func (d display) printed(held sim.Card) Card {
 	k := held.Kind(d.Catalog)
 	return Card{
-		ID: held.ID, Num: held.Num, Name: k.Name, Text: k.Text, Face: d.grownFace(k, held.Growth), Super: k.Super, Cost: held.UsualCost(d.Catalog, held.ID),
+		ID: held.ID, Num: held.Num, Name: k.Name, Text: k.Text, Face: d.grownFace(k, held.Growth), Super: k.Super, Cost: held.UsualCost(d.Catalog, held.ID), Dice: k.DiceCost(),
 		Negative: k.Negative(), Targeted: k.Targeted, Item: k.Item(), Targets: []Target{}, Ways: []Way{},
 	}
 }
@@ -451,7 +493,7 @@ func (h handView) described(held sim.Card, card sim.CardKind, use sim.Command) C
 	f := h.fight
 	d := display{f.Catalog}
 	c := Card{
-		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: d.grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held), CostVaries: f.CostVaries(held),
+		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: d.grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held), CostVaries: f.CostVaries(held), Dice: f.DiceCost(held),
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(f.Catalog), BonusCard: held.Bonus(f.Catalog), Cheaper: held.Cheaper, Continues: f.Continues(held), Ready: f.Ready(held), Targeted: card.Targeted, Item: card.Item(),
 		RepeatSource: f.RepeatSource(held), Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:   f.AttackBonus(held),
@@ -475,11 +517,13 @@ func (c *Card) previewPlay(h handView, card sim.CardKind, use sim.Command) {
 	case card.Has(sim.Unplayable):
 	case card.Choose.Ways() != nil:
 		c.Ways = waysOf(f, card.Choose)
-		c.Playable = slices.ContainsFunc(c.Ways, func(w Way) bool { return w.Works })
+		c.Playable = slices.ContainsFunc(c.Ways, func(w Way) bool { return w.Works }) && f.Affords(sim.CardByNumber(f.Hand, use.Num))
 	case c.Targeted:
 		c.aimAt(h, use, card.Sets())
 		c.Playable = len(c.Targets) > 0
 	default:
+		use = f.Suggest(use)
+		c.Pays = showing(f, use.Dice)
 		p, err := h.guard.predict(f, use)
 		c.Playable, c.Then = err == nil, p.Then
 		if !card.Targeted && len(p.Words) > 0 && card.HasLiveText() {
@@ -534,6 +578,7 @@ func targetsOf(f *sim.Fight, g *Guard, use sim.Command, enemies []sim.Enemy, pen
 	targets := []Target{}
 	for i, e := range enemies {
 		use.Target = e.At
+		use := f.Suggest(use)
 		p, err := g.predict(f, use)
 		if err != nil {
 			continue
@@ -541,7 +586,7 @@ func targetsOf(f *sim.Fight, g *Guard, use sim.Command, enemies []sim.Enemy, pen
 		lost := p.Losses[e.At]
 		delete(p.Losses, e.At)
 		target := Target{
-			At: e.At, Loses: lost, Dies: lost == e.Health, Others: p.Losses,
+			At: e.At, Pays: showing(f, use.Dice), Loses: lost, Dies: lost == e.Health, Others: p.Losses,
 			Words: p.Words, Critical: p.Critical, Breaks: p.Breaks, Then: p.Then,
 		}
 		target.priced(f, use)
@@ -552,6 +597,18 @@ func targetsOf(f *sim.Fight, g *Guard, use sim.Command, enemies []sim.Enemy, pen
 		}
 	}
 	return targets
+}
+
+// showing is what the dice for a command show, from the lowest.
+func showing(f *sim.Fight, nums []int) []int {
+	var shows []int
+	for _, d := range f.Dice {
+		if slices.Contains(nums, d.Num) {
+			shows = append(shows, d.Shows)
+		}
+	}
+	slices.Sort(shows)
+	return shows
 }
 
 // Only a card has a price. What you use from your equipment is always free.
@@ -578,8 +635,9 @@ func (c *Card) addPlacements(h handView, use sim.Command) {
 			continue
 		}
 		use.Target = at
+		use := h.fight.Suggest(use)
 		if p, err := h.guard.predict(h.fight, use); err == nil {
-			empty := Target{At: at, Then: p.Then, Sets: true}
+			empty := Target{At: at, Pays: showing(h.fight, use.Dice), Then: p.Then, Sets: true}
 			empty.priced(h.fight, use)
 			c.Targets = append(c.Targets, empty)
 		}
@@ -605,8 +663,13 @@ func aurasOf(auras []sim.AuraOn) []Aura {
 
 func (d display) viewDeck(e sim.DeckEntry) DeckCard {
 	card, from := e.Kind(d.Catalog), cmp.Or(e.From, "added this fight")
-	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: d.grownFace(card, e.Growth), Super: card.Super, Cost: e.UsualCost(d.Catalog, e.Card), Negative: card.Negative(), Item: card.Item(),
+	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: d.grownFace(card, e.Growth), Super: card.Super, Cost: e.UsualCost(d.Catalog, e.Card), Dice: withCharge(card.DiceCost(), e.Charge), Negative: card.Negative(), Item: card.Item(),
 		From: from, Numbers: e.Numbers, Count: e.Count, Cleared: e.Cleared}
+}
+
+func withCharge(c sim.DiceCost, held int) sim.DiceCost {
+	c.Held = held
+	return c
 }
 
 func (d display) names(pile []sim.Card) []string {
@@ -616,7 +679,7 @@ func (d display) names(pile []sim.Card) []string {
 }
 
 func viewAdventurer(a sim.Adventurer) Adventurer {
-	return Adventurer{Description: a.Description, ID: a.ID, Name: a.Name, Passive: a.Passive, AbilityName: a.AbilityName, Ability: a.Ability, Signs: linesOf(a.Signs)}
+	return Adventurer{Description: a.Description, ID: a.ID, Name: a.Name, Passive: a.Passive, AbilityName: a.AbilityName, Ability: a.Ability, Signs: linesOf(a.Signs), Dice: a.Dice, targeted: a.Active.Targeted}
 }
 
 // Left is how much exertion you can still use. A card that costs that much or more overexerts you.

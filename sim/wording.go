@@ -145,8 +145,15 @@ var eventWords = map[EventKind]eventPhrase{
 	CollarFound:      withAmount("Collars you found: %d. They make the Keeper easier to hurt."),
 	CardStands:       withName("The %s survived the fight, so it takes a place on the board."),
 	RowMatters:       func(e Event) string { return e.Text + "." },
-	Reshuffled:       fixedText("You shuffle your discard pile into your draw pile."),
-	CardsRedrawn:     withAmount("Cards you redraw: %d."),
+	DiceRolled:       func(e Event) string { return fmt.Sprintf("You roll %s.", e.Text) },
+	DieBorrowed:      fixedText("You borrow a die from your next turn."),
+	DieTurned:        func(e Event) string { return fmt.Sprintf("Your %d becomes a %d.", e.Blocked, e.Amount) },
+	DieKept:          withAmount("You keep a %d for next turn."),
+	CardCharged: func(e Event) string {
+		return fmt.Sprintf("You charge %s. It has %d of %d.", e.Name, e.Amount, e.Blocked)
+	},
+	Reshuffled:   fixedText("You shuffle your discard pile into your draw pile."),
+	CardsRedrawn: withAmount("Cards you redraw: %d."),
 	FightEnded: func(e Event) string {
 		return fmt.Sprintf(pick(e.Name == string(Won), "You won in round %d.", "You died in round %d."), e.Amount)
 	},

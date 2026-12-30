@@ -1,0 +1,5 @@
+{"note":"A card that costs 1 less takes a die that shows 1 less, or needs 1 less charge."}
+{"setup":{"seed":1,"adventurer":"debug_roller","dice":[4,3,1,2],"hand":["debug_costly","debug_charged"],"grown":[{"card":"debug_costly","fragment":"debug_cheap"},{"card":"debug_charged","fragment":"debug_cheap"}],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"play":"debug_costly","dice":[3],"fails":"don't fit"}
+{"play":"debug_costly","dice":[4],"expect":{"block":9,"dice":[1,2,3]}}
+{"charge":"debug_charged","dice":[3],"expect":{"said":["3 of 11"]}}

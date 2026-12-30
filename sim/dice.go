@@ -1,0 +1,475 @@
+package sim
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"slices"
+	"strconv"
+	"strings"
+
+	lua "github.com/yuin/gopher-lua"
+)
+
+// Some adventurers pay for cards with dice, and not with exertion. You roll them as your turn
+// starts, and lose any you haven't used when it ends. docs/dice-plan.md says why.
+
+const (
+	dieSides    = 6
+	mostDice    = 8 // that you can roll each turn, or there'd be too many ways to pay for a card
+	mostSockets = 3
+)
+
+// Die is one you've rolled. It has faces of its own, so that one could be different from the rest.
+type Die struct {
+	Num   int // no two in a fight are the same
+	Shows int
+	faces [dieSides]int // from the lowest
+}
+
+var plainFaces = [dieSides]int{1, 2, 3, 4, 5, 6}
+
+func (d Die) highest() int { return d.faces[dieSides-1] }
+
+// opposite is what's on the other side, so that a 1 is under a 6.
+func (d Die) opposite() int { return d.faces[0] + d.highest() - d.Shows }
+
+// tray is all of your dice. It's empty for anyone who uses exertion.
+type tray struct {
+	Dice     []Die // the ones you haven't used this turn
+	Kept     []Die // set aside for next turn
+	Borrowed bool  // you've taken one from your next turn
+	repaying bool  // you did that last turn, so you rolled fewer
+	perTurn  int
+	rolled   int        // how many in this fight, to number the next one
+	luck     *rand.Rand // apart from the cards, so rolling never changes what you draw
+}
+
+// diceStream keeps rolls apart from shuffles, which are stream 0 of the same seed.
+const diceStream = 1
+
+func newTray(seed uint64, perTurn int) tray {
+	return tray{perTurn: perTurn, luck: rand.New(rand.NewPCG(seed, diceStream))}
+}
+
+// fork is a separate copy that doesn't know what you'll roll.
+func (t tray) fork(seed uint64) tray {
+	t.Dice, t.Kept, t.luck = slices.Clone(t.Dice), slices.Clone(t.Kept), rand.New(rand.NewPCG(seed, diceStream))
+	return t
+}
+
+var (
+	ErrNoDice    = errors.New("you don't roll dice")
+	ErrNoDie     = errors.New("you don't have a die like that")
+	ErrWrongDice = errors.New("those dice don't fit that card")
+	ErrSpareDie  = errors.New("you don't need all of those dice")
+	ErrNoCharge  = errors.New("you can't charge that card")
+	ErrChooseDie = errors.New("choose at least 1 die")
+	ErrFills     = errors.New("that's enough to fill the card, so play it instead")
+	ErrBorrowed  = errors.New("you've already borrowed a die this turn")
+	ErrRepaying  = errors.New("you borrowed a die last turn, so you can't borrow one now")
+	ErrSameDice  = errors.New("those dice already match")
+	ErrRaise     = errors.New("choose a higher number that's on the die")
+	ErrTooHurt   = errors.New("you don't have enough health to raise it that far")
+)
+
+// RollsDice is whether you pay with dice in this fight.
+func (f *Fight) RollsDice() bool { return f.perTurn > 0 }
+
+// NextDice is how many you'd have next turn, if you ended this one now.
+func (f *Fight) NextDice() int { return f.perTurn - oneIf(f.Borrowed) + len(f.Kept) }
+
+// SetDice swaps the dice you have for ones that show these numbers, to set up a fight exactly.
+func (f *Fight) SetDice(shows []int) error {
+	if !f.RollsDice() {
+		return ErrNoDice
+	}
+	f.Dice = nil
+	for _, n := range shows {
+		if !slices.Contains(plainFaces[:], n) {
+			return fmt.Errorf("a die can't show %d", n)
+		}
+		f.addDie(n)
+	}
+	return nil
+}
+
+func (f *Fight) addDie(shows int) Die {
+	f.rolled++
+	d := Die{Num: f.rolled, Shows: shows, faces: plainFaces}
+	f.Dice = append(f.Dice, d)
+	return d
+}
+
+// clearDice is a new turn. You lose what you didn't use, and get back what you kept.
+func (f *Fight) clearDice() {
+	f.Dice, f.Kept = f.Kept, nil
+	f.repaying, f.Borrowed = f.Borrowed, false
+}
+
+func (f *Fight) rollDice() {
+	if f.RollsDice() {
+		f.roll(f.perTurn - oneIf(f.repaying))
+	}
+}
+
+func (f *Fight) roll(n int) {
+	var rolled []Die
+	for range n {
+		rolled = append(rolled, f.addDie(plainFaces[f.luck.IntN(dieSides)]))
+	}
+	f.emit(Event{Kind: DiceRolled, Dice: rolled, Text: numbersOn(rolled), Amount: n})
+}
+
+func numbersOn(dice []Die) string {
+	return strings.Join(project(dice, func(d Die) string { return strconv.Itoa(d.Shows) }), ", ")
+}
+
+func (f *Fight) canBorrow() error {
+	switch {
+	case !f.RollsDice():
+		return ErrNoDice
+	case f.Borrowed:
+		return ErrBorrowed
+	case f.repaying:
+		return ErrRepaying
+	}
+	return nil
+}
+
+// CanBorrow is whether you could take a die from your next turn now.
+func (f *Fight) CanBorrow() bool { return f.Outcome == Ongoing && f.canBorrow() == nil }
+
+func (f *Fight) borrow() {
+	f.Borrowed = true
+	f.emit(Event{Kind: DieBorrowed})
+	f.roll(1)
+}
+
+// chosenDice finds dice by their numbers, in the order you chose them.
+func (f *Fight) chosenDice(nums []int) ([]Die, error) {
+	var dice []Die
+	for i, num := range nums {
+		d, ok := find(f.Dice, func(d Die) bool { return d.Num == num })
+		if !ok || slices.Contains(nums[:i], num) {
+			return nil, ErrNoDie
+		}
+		dice = append(dice, d)
+	}
+	return dice, nil
+}
+
+func (f *Fight) spendDice(nums []int) {
+	f.Dice = slices.DeleteFunc(slices.Clone(f.Dice), func(d Die) bool { return slices.Contains(nums, d.Num) })
+}
+
+// Parity is for a socket that only takes odd or even numbers.
+type Parity string
+
+const (
+	Odd  Parity = "odd"
+	Even Parity = "even"
+)
+
+// Socket is a place on a card for one die.
+type Socket struct {
+	From   int    `json:"from,omitempty"` // the lowest number it takes
+	To     int    `json:"to,omitempty"`   // the highest, or 0 if there isn't one
+	Parity Parity `json:"parity,omitempty"`
+}
+
+func (s Socket) takes(n int) bool {
+	switch s.Parity {
+	case Odd:
+		return n%2 == 1
+	case Even:
+		return n%2 == 0
+	}
+	return n >= s.From && (s.To == 0 || n <= s.To)
+}
+
+// cheaper takes lower numbers. There's nothing lower than odd or even.
+func (s Socket) cheaper(by int) Socket {
+	if s.Parity == "" {
+		most := s.To
+		if most == 0 {
+			most = dieSides
+		}
+		s.From = min(max(1, s.From-by), most)
+	}
+	return s
+}
+
+func (s Socket) String() string {
+	switch {
+	case s.Parity != "":
+		return string(s.Parity)
+	case s.To == 0 && s.From >= dieSides, s.From == s.To:
+		return strconv.Itoa(s.From)
+	case s.To == 0:
+		return fmt.Sprintf("%d or higher", s.From)
+	}
+	return fmt.Sprintf("%d to %d", s.From, s.To)
+}
+
+// fill is whether every number can go in a socket of its own, in any order.
+func fill(sockets []Socket, shows []int) bool {
+	if len(sockets) != len(shows) {
+		return false
+	}
+	if len(sockets) == 0 {
+		return true
+	}
+	for i, n := range shows {
+		if sockets[0].takes(n) && fill(sockets[1:], slices.Concat(shows[:i], shows[i+1:])) {
+			return true
+		}
+	}
+	return false
+}
+
+// DiceCost is what a card takes. It has sockets, or a charge, or neither if it's free.
+type DiceCost struct {
+	Sockets []Socket `json:"sockets,omitempty"`
+	Charge  int      `json:"charge,omitempty"` // what has to add up before it happens
+	Held    int      `json:"held,omitempty"`   // how much of that it has already
+}
+
+// Left is how much more charge it needs.
+func (p DiceCost) Left() int { return max(0, p.Charge-p.Held) }
+
+func (p DiceCost) String() string {
+	switch {
+	case p.Charge > 0:
+		return fmt.Sprintf("charge %d of %d", p.Held, p.Charge)
+	case len(p.Sockets) > 0:
+		return strings.Join(project(p.Sockets, Socket.String), " and ")
+	}
+	return "free"
+}
+
+// check says why some dice wouldn't pay for it.
+func (p DiceCost) check(shows []int) error {
+	if p.Charge == 0 {
+		return cmp.Or(errorIf(len(shows) > len(p.Sockets), ErrSpareDie), errorIf(!fill(p.Sockets, shows), ErrWrongDice))
+	}
+	total := sumOf(shows, func(n int) int { return n })
+	switch {
+	case total < p.Left():
+		return ErrWrongDice
+	case len(shows) > 0 && total-slices.Min(shows) >= p.Left():
+		return ErrSpareDie
+	}
+	return nil
+}
+
+// DiceCost is what a card takes now, whoever you aim it at.
+func (f *Fight) DiceCost(card Card) DiceCost { return f.diceCostOn(card, You) }
+
+// diceCostOn is the same if you aim it at someone.
+func (f *Fight) diceCostOn(card Card, target Subject) DiceCost {
+	if !f.RollsDice() {
+		return DiceCost{}
+	}
+	cost := f.kind(card).diceCost(f.cheaper(card, target))
+	if cost.Charge > 0 {
+		cost.Held = card.Charge
+	}
+	return cost
+}
+
+// DiceCost is what a card takes before anything changes it.
+func (c CardKind) DiceCost() DiceCost { return c.diceCost(0) }
+
+// diceCost is one die that shows the cost in exertion or higher, for a card that doesn't say.
+func (c CardKind) diceCost(cheaper int) DiceCost {
+	switch {
+	case c.Item():
+		return DiceCost{}
+	case c.Charge > 0:
+		return DiceCost{Charge: max(1, c.Charge-cheaper)}
+	case len(c.Sockets) > 0:
+		return DiceCost{Sockets: project(c.Sockets, func(s Socket) Socket { return s.cheaper(cheaper) })}
+	case c.Cost > 0:
+		return DiceCost{Sockets: []Socket{Socket{From: c.Cost}.cheaper(cheaper)}}
+	}
+	return DiceCost{}
+}
+
+// canPay checks the dice for a card you're about to play.
+func (f *Fight) canPay(card Card, target Subject, nums []int) error {
+	if !f.RollsDice() {
+		return errorIf(len(nums) > 0, ErrNoDice)
+	}
+	dice, err := f.chosenDice(nums)
+	if err != nil {
+		return err
+	}
+	return f.diceCostOn(card, target).check(shown(dice))
+}
+
+func shown(dice []Die) []int { return project(dice, func(d Die) int { return d.Shows }) }
+
+func (f *Fight) canCharge(c chargeInput) error {
+	i := cardIndex(f.Hand, c.Num)
+	switch {
+	case !f.RollsDice():
+		return ErrNoDice
+	case i < 0:
+		return ErrNoCard
+	}
+	p, k := f.DiceCost(f.Hand[i]), f.kind(f.Hand[i])
+	if p.Charge == 0 || k.Play == nil || k.Has(Unplayable) {
+		return ErrNoCharge
+	}
+	dice, err := f.chosenDice(c.Dice)
+	switch {
+	case err != nil:
+		return err
+	case len(dice) == 0:
+		return ErrChooseDie
+	}
+	return errorIf(sumOf(shown(dice), func(n int) int { return n }) >= p.Left(), ErrFills)
+}
+
+// charge puts some dice towards a card. It's still in your hand, because it isn't full.
+func (f *Fight) charge(c chargeInput) {
+	dice, _ := f.chosenDice(c.Dice)
+	card := &f.Hand[cardIndex(f.Hand, c.Num)]
+	card.Charge += sumOf(dice, func(d Die) int { return d.Shows })
+	f.spendDice(c.Dice)
+	e := cardEvent(f.Catalog, CardCharged, *card)
+	e.Amount, e.Blocked = card.Charge, f.DiceCost(*card).Charge
+	f.emit(e)
+}
+
+// Payments is every different way to pay for a card with the dice you have, from the lowest. Two dice that show the
+// same number are the same choice.
+func (f *Fight) Payments(card Card, at Rank) [][]int {
+	p := f.diceCostOn(card, f.playedTarget(card, at))
+	least, most := len(p.Sockets), len(p.Sockets)
+	if p.Charge > 0 {
+		least, most = 0, len(f.Dice)
+	}
+	var ways [][]int
+	for n := least; n <= most; n++ {
+		for _, nums := range f.diceSets(n) {
+			if dice, _ := f.chosenDice(nums); p.check(shown(dice)) == nil {
+				ways = append(ways, nums)
+			}
+		}
+	}
+	slices.SortStableFunc(ways, func(a, b []int) int { return f.total(a) - f.total(b) })
+	return ways
+}
+
+func (f *Fight) total(nums []int) int {
+	return sumOf(f.Dice, func(d Die) int { return countIf(slices.Contains(nums, d.Num), d.Shows) })
+}
+
+// diceSets is every different set of n numbers you could choose.
+func (f *Fight) diceSets(n int) [][]int {
+	all := shown(f.Dice)
+	slices.Sort(all)
+	return project(chooseMore(nil, all, n), func(shows []int) []int { return f.diceShowing(shows) })
+}
+
+// diceShowing finds dice that show these numbers, or as many as it can.
+func (f *Fight) diceShowing(shows []int) []int {
+	var nums []int
+	for _, n := range shows {
+		if d, ok := find(f.Dice, func(d Die) bool { return d.Shows == n && !slices.Contains(nums, d.Num) }); ok {
+			nums = append(nums, d.Num)
+		}
+	}
+	return nums
+}
+
+// DiceShowing finds dice by what they show, for anything that names them that way.
+func (f *Fight) DiceShowing(shows []int) ([]int, error) {
+	nums := f.diceShowing(shows)
+	return nums, invalidIf(len(nums) < len(shows), "you don't have a die for each of %v. You have %v", shows, shown(f.Dice))
+}
+
+// Suggest pays for a card with the lowest dice that work, if you haven't chosen any. It leaves
+// anything else alone.
+func (f *Fight) Suggest(c Command) Command {
+	if c.Kind != PlayCard || len(c.Dice) > 0 || c.Way == Absorb || !f.RollsDice() {
+		return c
+	}
+	if i := cardIndex(f.Hand, c.Num); i >= 0 {
+		if ways := f.Payments(f.Hand[i], c.Target); len(ways) > 0 {
+			c.Dice = ways[0]
+		}
+	}
+	return c
+}
+
+// Affords is whether you have the dice to play a card, whoever you'd aim it at.
+func (f *Fight) Affords(card Card) bool {
+	return !f.RollsDice() || len(f.Payments(card, 0)) > 0
+}
+
+// withDice turns each command into every way of doing it with the dice you have.
+func (f *Fight) withDice(all []Command) []Command {
+	if !f.RollsDice() {
+		return all
+	}
+	var ways []Command
+	for _, c := range all {
+		ways = append(ways, f.waysWithDice(c)...)
+	}
+	for _, card := range f.Hand {
+		for _, one := range f.diceSets(1) {
+			ways = append(ways, Command{Kind: Charge, Num: card.Num, Dice: one})
+		}
+	}
+	return append(ways, Command{Kind: Borrow})
+}
+
+func (f *Fight) waysWithDice(c Command) []Command {
+	switch {
+	case c.Kind == UseAbility:
+		return f.waysToBend(c)
+	case c.Kind != PlayCard || c.Way == Absorb:
+		return []Command{c}
+	}
+	return project(f.Payments(CardByNumber(f.Hand, c.Num), c.Target), func(nums []int) Command {
+		c.Dice = nums
+		return c
+	})
+}
+
+// readDiceCost reads what a card costs for anyone who rolls dice. It still needs a cost in exertion for everyone else,
+// and that's what it uses if this says nothing.
+func (d *definition) readDiceCost(c *CardKind) {
+	c.Charge = d.number("charge", 1)
+	d.each("sockets", func(_, v lua.LValue) { c.Sockets = append(c.Sockets, d.socket(v)) })
+	d.reject(len(c.Sockets) > mostSockets, "sockets can have at most %d", mostSockets)
+	d.reject(d.has("sockets") && len(c.Sockets) == 0, "sockets is empty")
+	d.reject(d.has("sockets") && d.has("charge"), "needs sockets or a charge, not both")
+}
+
+// socket reads a number, two of them for a range, or "odd" or "even".
+func (d *definition) socket(v lua.LValue) Socket {
+	s, ok := socketOf(v)
+	d.reject(!ok, "each socket should be a number from 1 to %d, a range such as { 4, 6 }, \"odd\" or \"even\"", dieSides)
+	return s
+}
+
+func socketOf(v lua.LValue) (Socket, bool) {
+	switch v := v.(type) {
+	case lua.LNumber:
+		n, ok := whole(v)
+		return Socket{From: n}, ok && n >= 1 && n <= dieSides
+	case lua.LString:
+		p := Parity(v)
+		return Socket{Parity: p}, p == Odd || p == Even
+	case *lua.LTable:
+		from, a := whole(v.RawGetInt(1))
+		to, b := whole(v.RawGetInt(2))
+		return Socket{From: from, To: to}, a && b && denseList(v) && v.Len() == 2 && from >= 1 && from <= to && to <= dieSides
+	}
+	return Socket{}, false
+}

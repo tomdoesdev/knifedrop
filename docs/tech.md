@@ -95,6 +95,8 @@ Use the real content only to check the content itself, such as whether a card's 
 | Board, slots and links | [DelveSetup](../headless/delve.go) and [stair setup](../headless/stair.go) |
 | Results and previews | [Expect](../headless/expect.go), [forecast](../headless/delve.go), [visible and hidden information](../headless/shown.go) |
 
+For someone who rolls dice, set them with `"dice":[1,5,3,2]` in the setup. Choose them by what they show, such as `{"play":"debug_odd_even","dice":[1,2]}`. If you leave `dice` out, it uses the lowest ones that work. See [filling sockets](../scenarios/dice-sockets.jsonl).
+
 Run `go doc ./headless Line` or `go doc ./headless Expect` to see the JSON keys.
 
 ## Recorded runs
