@@ -48,3 +48,59 @@ func TestHookParity(t *testing.T) {
 		t.Fatal("changed result for the same operation")
 	}
 }
+
+// A known turn-start effect still applies after the hidden draw boundary.
+// With no block the incoming 14 is followed by two points of healing.
+func TestKnownAfterHiddenDraw(t *testing.T) {
+	p := edited(t, func(s string) string {
+		return strings.Replace(s, `effects={{when="hit",script="thorns"}}`, `effects={{when="turn",op="heal",amount=2}}`, 1)
+	})
+	r := begin(t, p)
+	enter(t, r, "chest")
+	play(t, r, choice(t, r, "claim"))
+	enter(t, r, "fight")
+	preview := r.begin(true)
+	if preview.Combat.Draw != nil || preview.Draws != 0 || preview.start.Seed != 0 || preview.accepted.Combat != nil {
+		t.Fatal("private forecast input")
+	}
+	c := choice(t, r, "end")
+	f, err := r.Forecast(c)
+	check.NoError(t, err)
+	check.ErrorIf(t, f.Incoming != 12, "lost known effect: %+v", f)
+	checkForecastCopy(t, r, c)
+}
+
+// A replacement granted while a cure is running gets a new identity.
+// It survives this removal but cannot hear the already-started play.
+func TestCureAndRenewal(t *testing.T) {
+	p := edited(t, func(s string) string {
+		return strings.NewReplacer(`name="Jab"`, `name="Jab",effects={{when="played",op="aura",condition="focus"},{when="played",op="cleanse",condition="focus"}}`,
+			"classes = {", `auras={focus={name="Focus",turns=1,effects={
+   {when="ending",op="aura",condition="focus"},
+   {when="timeout",op="block",amount=2},
+   {when="ended",op="block",amount=3},
+   {when="cured",op="block",amount=4},
+   {when="expire",op="block",amount=5},
+   {when="played",op="block",amount=6}}}},classes = {`).Replace(s)
+	})
+	r := begin(t, p)
+	enter(t, r, "fight")
+	steps := play(t, r, attack(t, r))
+	events(t, steps, "paid", "aura", "aura", "cleanse", "block", "block", "hit")
+	b := r.View().Combat
+	if len(b.Auras) != 1 || b.Auras[0].ID == steps[1].Target || b.Block != 7 {
+		t.Fatalf("cure %+v", b)
+	}
+	r = restore(t, r)
+	steps = play(t, r, choice(t, r, "end"))
+	var blocks []int
+	for _, s := range steps {
+		if s.Kind == "block" {
+			blocks = append(blocks, s.Amount)
+		}
+	}
+	if !reflect.DeepEqual(blocks, []int{2, 3, 5}) || len(r.View().Combat.Auras) != 1 {
+		t.Fatal(blocks)
+	}
+	replay(t, r)
+}

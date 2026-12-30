@@ -23,22 +23,24 @@ type pending = state.Pending
 // encounters and receives ordered public cues at the moment they happen.
 type Resolver struct {
 	*state.Field
-	Pack    *core.Pack
-	Class   string
-	Preview bool
-	Broke   bool
-	Emit    func(Event) int
-	Private func(Event)
-	Random  *luck.Tape
-	Finish  func(won bool)
-	Wait    func(picking bool)
+	reactions int
+	ending    map[ID]bool
+	Pack      *core.Pack
+	Class     string
+	Disclose  func(func())
+	Broke     bool
+	Emit      func(Event) int
+	Private   func(Event)
+	Random    *luck.Tape
+	Finish    func(won bool)
+	Wait      func(picking bool)
 }
 
 // engage leaves the exploration card in place through reward settlement.
 // Combat piles hold references to deck copies. They never own the deck.
 func (t *Resolver) Engage(e core.Encounter, danger core.Danger) error {
 	b := &battle{Pool: slices.Clone(t.Hero.Dice), Draw: slices.Clone(t.Hero.Deck)}
-	luck.Shuffle(t.source(&t.Draws, "shuffle"), b.Draw)
+	t.Disclose(func() { luck.Shuffle(t.source(&t.Draws, "shuffle"), b.Draw) })
 	for _, key := range e.Team {
 		def := t.Pack.Enemies[key]
 		f := foe{Copy: t.Copy(key), HP: def.HP}
@@ -59,10 +61,12 @@ func (t *Resolver) openTurn() error {
 	b.Block = 0
 	b.Discard = append(b.Discard, b.Hand...)
 	b.Hand = nil
-	for range min(5, len(b.Draw)+len(b.Discard)) {
-		t.draw()
-	}
-	t.rollTurn()
+	t.Disclose(func() {
+		for range min(5, len(b.Draw)+len(b.Discard)) {
+			t.draw()
+		}
+		t.rollTurn()
+	})
 	t.Emit(Event{Kind: "turn"})
 	_, err := t.react(trigger{when: "turn"})
 	return err
@@ -115,7 +119,7 @@ func (t *Resolver) cast(c Command) error {
 	if c.Target != 0 {
 		index := slices.IndexFunc(t.Combat.Foes, func(f foe) bool { return f.ID == c.Target })
 		at.target = &t.Combat.Foes[index]
-		def.Damage = def.DamageAt(index + 1)
+		at.rank = index + 1
 		t.disrupt(at, def)
 	}
 	if def.Block > 0 {
@@ -124,7 +128,7 @@ func (t *Resolver) cast(c Command) error {
 	if _, err := t.react(at); err != nil {
 		return err
 	}
-	if def.Damage > 0 {
+	if def.DamageAt(at.rank) > 0 && at.target.HP > 0 {
 		if err := t.attack(at, def); err != nil {
 			return err
 		}
@@ -155,35 +159,43 @@ func (t *Resolver) pay(c Command) (core.Card, trigger) {
 }
 
 func (t *Resolver) block(id ID, n, parent int) {
-	t.Combat.Block += n
-	t.Emit(Event{Kind: "block", Parent: parent, Source: id, Amount: n})
+	sum := player.Base(id, "block", n)
+	t.Combat.Block += sum.Total()
+	t.Emit(Event{Kind: "block", Parent: parent, Source: id, Amount: sum.Total(), Parts: sum})
 }
 
 // A direct hit notifies owned gear in acquisition order. A response is not
 // itself a direct hit, so it cannot recursively trigger its own listener.
 func (t *Resolver) attack(at trigger, def core.Card) error {
-	at.when, at.amount = "power", def.Damage
-	if def.Mark != "" && slices.ContainsFunc(at.dice, func(d result) bool { return d.Mark(t.Pack) == def.Mark }) {
-		at.amount += def.Bonus
+	parts := player.Base(at.card.ID, "card", def.Damage)
+	parts.Add(at.card.ID, "rank", def.DamageAt(at.rank)-def.Damage)
+	for _, d := range at.dice {
+		if def.Mark != "" && d.Mark(t.Pack) == def.Mark {
+			parts.Add(d.Die.ID, def.Mark, def.Bonus)
+			break
+		}
 	}
+	at.when, at.amount, at.parts = "power", parts.Total(), &parts
 	power, err := t.react(at)
 	if err != nil {
 		return err
 	}
-	at.parent = t.hit(at.target, at.card.ID, power, at.parent)
+	at.parent = t.hit(at.target, at.card.ID, parts, at.parent)
 	if at.target.HP <= 0 {
 		return nil
 	}
-	at.when, at.amount = "hit", power
+	at.when, at.amount, at.parts = "hit", power, nil
 	_, err = t.react(at)
 	return err
 }
 
-func (t *Resolver) hit(e *foe, id ID, n, parent int) int {
-	loss := min(t.protected(e.ID, n), e.HP)
+func (t *Resolver) hit(e *foe, id ID, parts player.Sum, parent int) int {
+	t.protect(e.ID, &parts)
+	parts.Limit(e.HP, "remaining health")
+	loss := parts.Total()
 	e.HP -= loss
 	e.Taken += loss
-	hit := t.Emit(Event{Kind: "hit", Parent: parent, Source: id, Target: e.ID, Amount: loss})
+	hit := t.Emit(Event{Kind: "hit", Parent: parent, Source: id, Target: e.ID, Amount: loss, Parts: parts})
 	m := e.Plan(t.Pack)
 	if e.HP == 0 {
 		t.unlink(e.ID, hit)
@@ -201,9 +213,6 @@ func (t *Resolver) EndTurn() error {
 	}
 	if err := t.tick(); err != nil {
 		return err
-	}
-	if t.Preview {
-		return nil
 	}
 	return t.openTurn()
 }
@@ -241,19 +250,22 @@ func (t *Resolver) act(e *foe) error {
 		return nil
 	}
 	strike := t.Emit(Event{Kind: "strike", Source: e.ID})
-	dmg, err := t.react(trigger{when: "prevent", amount: e.Plan(t.Pack).Damage, target: e, parent: strike})
+	parts := player.Base(e.ID, "strike", e.Plan(t.Pack).Damage)
+	dmg, err := t.react(trigger{when: "prevent", parts: &parts, amount: parts.Total(), target: e, parent: strike})
 	if err != nil {
 		return err
 	}
 	stopped := min(dmg, t.Combat.Block)
 	t.Combat.Block -= stopped
-	loss := min(dmg-stopped, t.Hero.HP)
+	parts.Add(0, "block", -stopped)
+	parts.Limit(t.Hero.HP, "remaining health")
+	loss := parts.Total()
 	if loss == t.Hero.HP {
 		t.LastEnemy = t.Pack.Enemies[e.Key].Art
 	}
 	t.Hero.HP -= loss
 	e.Advance(t.Pack)
-	t.Emit(Event{Kind: "hurt", Parent: strike, Source: e.ID, Amount: loss})
+	t.Emit(Event{Kind: "hurt", Parent: strike, Source: e.ID, Amount: loss, Parts: parts})
 	return nil
 }
 

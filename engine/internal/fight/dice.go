@@ -7,9 +7,11 @@ import (
 func (t *Resolver) redraw(c Command) {
 	b := t.Combat
 	b.Redrawn = true
-	if t.Preview {
-		return
-	}
+	t.Disclose(func() { t.replaceCards(c) })
+}
+
+func (t *Resolver) replaceCards(c Command) {
+	b := t.Combat
 	kept := b.Hand[:0]
 	n := 0
 	for i, card := range b.Hand {
@@ -32,11 +34,10 @@ func (t *Resolver) redraw(c Command) {
 func (t *Resolver) borrow() {
 	b := t.Combat
 	b.Borrowed = true
-	if t.Preview {
-		return
-	}
-	t.roll(t.Hero.Dice[0])
-	t.Emit(Event{Kind: "borrow", Target: b.Rolled[len(b.Rolled)-1].ID})
+	t.Disclose(func() {
+		t.roll(t.Hero.Dice[0])
+		t.Emit(Event{Kind: "borrow", Target: b.Rolled[len(b.Rolled)-1].ID})
+	})
 }
 
 func (t *Resolver) rollTurn() {

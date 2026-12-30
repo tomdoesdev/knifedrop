@@ -3,19 +3,21 @@ package fight
 import (
 	core "knifedrop/content"
 	"knifedrop/engine/internal/fight/state"
+	"knifedrop/engine/player"
 	"slices"
 )
 
 // Several links can coexist. Use the strongest live one for a hit and
 // leave a point of damage possible even against a very strong guard.
-func (t *Resolver) protected(target ID, n int) int {
+func (t *Resolver) protect(target ID, parts *player.Sum) {
+	var defender ID
 	reduction := 0
 	for _, e := range t.Combat.Foes {
-		if e.HP > 0 && e.Guard.Target == target {
-			reduction = max(reduction, e.Guard.Percent)
+		if e.HP > 0 && e.Guard.Target == target && e.Guard.Percent > reduction {
+			defender, reduction = e.ID, e.Guard.Percent
 		}
 	}
-	return n - n*reduction/100
+	parts.Add(defender, "guard", -parts.Total()*reduction/100)
 }
 
 // A stun cancels a cast, a delay keeps its damage progress, and dispelling
@@ -76,9 +78,10 @@ func (t *Resolver) ageGuards() {
 func (t *Resolver) support(e *foe, m core.Move) {
 	switch {
 	case m.Heal > 0:
-		n := min(m.Heal, t.Pack.Enemies[e.Key].HP-e.HP)
-		e.HP += n
-		t.Emit(Event{Kind: "heal", Source: e.ID, Target: e.ID, Amount: n})
+		parts := player.Base(e.ID, "heal", m.Heal)
+		parts.Limit(t.Pack.Enemies[e.Key].HP-e.HP, "missing health")
+		e.HP += parts.Total()
+		t.Emit(Event{Kind: "heal", Source: e.ID, Target: e.ID, Amount: parts.Total(), Parts: parts})
 	case m.Summon != "":
 		t.summon(e.ID, m.Summon)
 	case m.Guard <= len(t.Combat.Foes):

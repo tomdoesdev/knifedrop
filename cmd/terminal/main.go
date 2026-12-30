@@ -92,6 +92,9 @@ func choose(r *engine.Run, choices []engine.Command, raw string, out io.Writer, 
 	steps, err := decide(c)
 	for _, step := range steps {
 		fmt.Fprintf(out, "%s #%d → #%d (%d)\n", step.Kind, step.Source, step.Target, step.Amount)
+		for _, p := range step.Parts {
+			fmt.Fprintf(out, "  %+d %s #%d\n", p.Amount, p.Reason, p.Source)
+		}
 	}
 	return err
 }

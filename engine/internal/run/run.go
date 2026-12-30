@@ -163,8 +163,25 @@ type transaction struct {
 }
 
 func (r *Run) begin(preview bool) *transaction {
-	copy := r.live.clone()
-	return &transaction{state: &copy, accepted: r.live, pack: r.content.p, start: r.start, preview: preview}
+	draft := r.live.clone()
+	t := &transaction{state: &draft, pack: r.content.p, start: r.start, preview: preview}
+	if !preview {
+		t.accepted = r.live
+		return t
+	}
+	// Only combat decisions can be previewed. Remove private inputs at the
+	// boundary, even from helpers that never ask to reveal a draw.
+	t.start.Seed = 0
+	t.Layout, t.Draws, t.Rolls, t.Offers = 0, 0, 0, 0
+	for i, pile := range t.Board.Stacks {
+		if len(pile) > 0 {
+			t.Board.Stacks[i] = slices.Clip(pile[:1])
+		}
+	}
+	if t.Combat != nil {
+		t.Combat.Draw = nil
+	}
+	return t
 }
 
 var ErrInvalid = errors.New("stale or illegal command")
@@ -236,10 +253,18 @@ func (t *transaction) resolve(c Command) error {
 	return nil
 }
 
+// Hidden work runs only while committing. Public consequences on either
+// side of a draw still use the same rules for forecasts and real decisions.
+func (t *transaction) disclose(work func()) {
+	if !t.preview {
+		work()
+	}
+}
+
 // A fight gets no handle on the board. Its only exits return control to the run.
 func (t *transaction) fighter() *fight.Resolver {
 	if t.fighterState == nil {
-		t.fighterState = &fight.Resolver{Field: &t.Field, Pack: t.pack, Class: t.start.Class, Preview: t.preview, Emit: t.emit, Private: t.private, Random: &t.random, Finish: t.finish, Wait: t.wait}
+		t.fighterState = &fight.Resolver{Field: &t.Field, Pack: t.pack, Class: t.start.Class, Disclose: t.disclose, Emit: t.emit, Private: t.private, Random: &t.random, Finish: t.finish, Wait: t.wait}
 	}
 	return t.fighterState
 }

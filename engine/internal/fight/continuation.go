@@ -12,16 +12,15 @@ func (t *Resolver) follow(source ID, c core.Card) {
 	if t.Combat == nil {
 		return
 	}
-	if !t.Preview {
-		t.addDice(source, c.ExtraDice)
-	}
+	t.Disclose(func() { t.addDice(source, c.ExtraDice) })
 	if len(c.Reveal) == 0 {
 		return
 	}
 	t.Wait(true)
-	if t.Preview {
-		return
-	}
+	t.Disclose(func() { t.offer(source, c) })
+}
+
+func (t *Resolver) offer(source ID, c core.Card) {
 	pick := &pending{Source: source, Block: c.ThenBlock}
 	for range 3 {
 		key := c.Reveal[t.source(&t.Offers, "reveal").Index(len(c.Reveal))]

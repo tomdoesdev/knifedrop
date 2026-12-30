@@ -3,6 +3,7 @@ package run
 import (
 	"errors"
 	"reflect"
+	"slices"
 
 	combat "knifedrop/engine/internal/fight/state"
 	"knifedrop/engine/internal/luck"
@@ -50,6 +51,7 @@ func (t *transaction) record(cause Event, public bool) int {
 	f.apply(a)
 	t.facts = append(t.facts, f)
 	if public {
+		cause.Parts = slices.Clone(cause.Parts)
 		t.steps = append(t.steps, Step{Event: cause, Then: a.view(t.pack, t.start)})
 	}
 	return len(t.steps)

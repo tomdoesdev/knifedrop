@@ -6,12 +6,15 @@ import (
 
 	core "knifedrop/content"
 	"knifedrop/engine/internal/fight/state"
+	"knifedrop/engine/player"
 )
 
 // Trigger values travel down a call chain. A response never becomes a
 // second direct hit simply because its effect also deals damage.
 type trigger struct {
 	when           string
+	parts          *player.Sum
+	rank           int
 	amount, parent int
 	target         *foe
 	card           copyID
@@ -71,16 +74,38 @@ func (t *Resolver) dispatch(at trigger, list []listener) (int, error) {
 		if l.temporary && !t.active(l.id) {
 			continue
 		}
-		req, err := t.Pack.Operation(l.effect, at.amount)
-		if err != nil {
-			return 0, fmt.Errorf("%s from #%d: %w", at.when, l.id, err)
+		if err := t.respondTo(&at, l); err != nil {
+			return 0, err
 		}
-		req.Amount *= l.stacks
-		at.amount = t.apply(at, l.id, req)
 	}
 	return at.amount, nil
 }
 
+// Cap the whole causal chain, including recursive removal hooks. A malformed
+// pack aborts the transaction instead of locking up the client.
+func (t *Resolver) respondTo(at *trigger, l listener) error {
+	t.reactions++
+	if t.reactions > 256 {
+		return fmt.Errorf("too many reactions at %s from #%d", at.when, l.id)
+	}
+	req, err := t.Pack.Operation(l.effect, at.amount)
+	if err != nil {
+		return fmt.Errorf("%s from #%d: %w", at.when, l.id, err)
+	}
+	if core.ActionOf(req.Op).Targeted && at.target == nil {
+		return fmt.Errorf("%s from #%d needs a target", req.Op, l.id)
+	}
+	req.Amount *= l.stacks
+	if req.Op == "cleanse" {
+		return t.cure(req.Condition, l.id, at.parent)
+	}
+	before := at.amount
+	at.amount = t.apply(*at, l.id, req)
+	if at.parts != nil {
+		at.parts.Add(l.id, l.effect.When, at.amount-before)
+	}
+	return nil
+}
 func (t *Resolver) active(id ID) bool {
 	return slices.ContainsFunc(t.Combat.Auras, func(a state.Aura) bool { return a.ID == id })
 }
@@ -94,18 +119,17 @@ func (t *Resolver) apply(at trigger, id ID, r core.Request) int {
 		return 0
 	case "damage":
 		if at.target != nil && at.target.HP > 0 {
-			t.hit(at.target, id, r.Amount, at.parent)
+			t.hit(at.target, id, player.Base(id, "reaction", r.Amount), at.parent)
 		}
 	case "block":
 		t.block(id, r.Amount, at.parent)
 	case "heal":
-		n := min(r.Amount, t.maxHP()-t.Hero.HP)
-		t.Hero.HP += n
-		t.Emit(Event{Kind: "heal", Source: id, Amount: n, Parent: at.parent})
+		sum := player.Base(id, "heal", r.Amount)
+		sum.Limit(t.maxHP()-t.Hero.HP, "missing health")
+		t.Hero.HP += sum.Total()
+		t.Emit(Event{Kind: "heal", Source: id, Parts: sum, Amount: sum.Total(), Parent: at.parent})
 	case "aura":
 		t.grant(id, r, at.parent)
-	case "cleanse":
-		t.remove(r.Condition, id, at.parent)
 	}
 	return at.amount
 }
@@ -116,7 +140,7 @@ func (t *Resolver) maxHP() int { return t.Hero.MaxHP }
 // after a cure receives a new ID, so the old listener cannot be revived.
 func (t *Resolver) grant(source ID, r core.Request, parent int) {
 	b := t.Combat
-	i := slices.IndexFunc(b.Auras, func(a state.Aura) bool { return a.Key == r.Condition })
+	i := slices.IndexFunc(b.Auras, func(a state.Aura) bool { return a.Key == r.Condition && !t.ending[a.ID] })
 	if i < 0 {
 		i = len(b.Auras)
 		b.Auras = append(b.Auras, state.Aura{Copy: t.Copy(r.Condition)})
@@ -125,39 +149,4 @@ func (t *Resolver) grant(source ID, r core.Request, parent int) {
 	a.Stacks += max(1, r.Amount)
 	a.Turns = t.Pack.Auras[r.Condition].Turns
 	t.Emit(Event{Kind: "aura", Source: source, Target: a.ID, Amount: a.Stacks, Parent: parent})
-}
-
-func (t *Resolver) remove(key string, id ID, parent int) {
-	b := t.Combat
-	b.Auras = slices.DeleteFunc(b.Auras, func(a state.Aura) bool { return a.Key == key })
-	t.Emit(Event{Kind: "cleanse", Source: id, Parent: parent})
-}
-
-// Expire the old copy before dispatch. A renewal from the expiry hook
-// creates a new copy which gets its full duration.
-func (t *Resolver) tick() error {
-	b := t.Combat
-	for i := range b.Auras {
-		b.Auras[i].Turns--
-	}
-	for _, a := range slices.Clone(b.Auras) {
-		if a.Turns > 0 || !t.active(a.ID) {
-			continue
-		}
-		if err := t.expire(a); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-func (t *Resolver) expire(a state.Aura) error {
-	t.remove(a.Key, a.ID, 0)
-	var listeners []listener
-	for _, e := range t.Pack.Auras[a.Key].Effects {
-		if e.When == "expire" {
-			listeners = append(listeners, listener{a.ID, e, a.Stacks, false})
-		}
-	}
-	_, err := t.dispatch(trigger{when: "expire"}, listeners)
-	return err
 }

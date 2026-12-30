@@ -20,6 +20,10 @@ var hooks = []Hook{
 	{"played", "after", "Card played", "When played"},
 	{"hit", "after", "Direct hit", "After a direct hit"},
 	{"turn", "after", "Turn starts", "At the start of your turn"},
+	{"ending", "after", "Ending", "Before this effect is removed"},
+	{"timeout", "after", "Time runs out", "Before this effect expires"},
+	{"ended", "after", "Ended", "After this effect is removed"},
+	{"cured", "after", "Cured", "After this effect is cured"},
 	{"expire", "after", "Expires", "When this effect expires"},
 }
 
@@ -106,6 +110,9 @@ func (p *Pack) Operation(e Effect, amount int) (Request, error) {
 	}
 	if err != nil {
 		return Request{}, err
+	}
+	if ActionOf(req.Op).Targeted && e.When != "hit" && e.When != "played" {
+		return Request{}, fmt.Errorf("%s has no target on %s", req.Op, e.When)
 	}
 	if HookOf(e.When).Kind != ActionOf(req.Op).Kind {
 		return Request{}, fmt.Errorf("%s cannot run on %s", req.Op, e.When)

@@ -99,6 +99,7 @@ type Roll struct {
 }
 
 type Event struct {
+	Parts          Sum
 	Parent         int // one-based public step causing a reaction, or zero for the command
 	Kind           string
 	Source, Target ID
