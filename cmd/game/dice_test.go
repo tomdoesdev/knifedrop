@@ -433,7 +433,7 @@ func TestComingDiceOnlyShowWhatIsCertain(t *testing.T) {
 // atCarver is a stop with offers for your dice.
 func atCarver(t *testing.T, dice string) controls {
 	t.Helper()
-	c := scriptedControls(t, startLine(t, `{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":[`+dice+`],"memories":5,"deck":["debug_high"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}`))
+	c := scriptedControls(t, startLine(t, `{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":[`+dice+`],"memories":5,"deck":["debug_high"],"delve":{"id":"debug_dungeon"}}}`))
 	check.FatalIf(t, !c.do(sim.Command{Kind: sim.Cheating, Cheat: &sim.Cheat{Do: sim.CheatMeet, ID: "debug_carver"}}), "you can't get there")
 	c.settle(t)
 	return c

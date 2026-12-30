@@ -1,3 +1,0 @@
-{"note":"Start here to try the Hollow Stair. Pick Ghouls in slot 3 and Chest in slot 9."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp"]}],"shape":{"columns":5,"rows":5},"row":["","rats","ghouls","","skeletons","","ogre","","chest","ghouls","","unknown_memory","skeletons","","rats","ghouls","chest","quiet_corner","","ogre","quiet_corner","unknown_memory","","chest","ghouls"],"hand":["quiet_corner","skeletons"],"links":[[],[2],[2,4],[],[4,5],[],[2,3],[],[3,5],[5],[],[1,2],[2,3],[],[5],[1],[2],[2,4],[],[4,5]]}}}
-{"expect":{"run":{"delve":{"reachable":[2,3,5],"hand":["quiet_corner","skeletons"]}}}}

@@ -135,7 +135,7 @@ func TestAWholeRunHasSound(t *testing.T) {
 	for _, line := range rest {
 		heard = append(heard, a.listenTo(t, lib, line))
 	}
-	for _, want := range []string{"stair", "camp", "fight", "keeper"} {
+	for _, want := range []string{"dungeon", "camp", "fight", "keeper"} {
 		check.ErrorIf(t, !slices.Contains(heard, want), "you never heard %s", want)
 	}
 	if last := heard[len(heard)-1]; last != "escaped" {
@@ -161,16 +161,16 @@ func TestMusicForWhereYouAre(t *testing.T) {
 	a := newTestApp(t)
 	fighting := player.View{Enemies: []player.Enemy{{ID: "rat"}}}
 	keeper := player.View{Enemies: []player.Enemy{{ID: "rat"}, {ID: "bone_king"}}}
-	walking := player.View{Between: true, Row: &player.Row{Phase: sim.Walking}}
+	between := player.View{Between: true, Row: &player.Row{Phase: sim.Browsing}}
 	for _, step := range []struct {
 		scene string
 		view  player.View
 		want  string
 	}{
 		{"title", player.View{}, "title"},
-		{"run", walking, "stair"},
+		{"run", between, "dungeon"},
 		{"run", fighting, "fight"},
-		{"run", walking, "fight"}, // on to the next one
+		{"run", between, "dungeon"},
 		{"run", keeper, "keeper"},
 		{"run", fighting, "keeper"}, // he's gone, but it isn't over
 		{"run", player.View{Ending: "You're out", Won: true}, "escaped"},
@@ -209,7 +209,7 @@ func TestDreadFollowsThreat(t *testing.T) {
 		tune   string
 		threat int
 		dread  bool
-	}{{"stair", 0, false}, {"stair", 1, true}, {"fight", 60, true}, {"camp", 60, true}, {"keeper", 100, false}, {"title", 60, false}, {"escaped", 60, false}, {"died", 100, false}} {
+	}{{"dungeon", 0, false}, {"dungeon", 1, true}, {"fight", 60, true}, {"camp", 60, true}, {"keeper", 100, false}, {"title", 60, false}, {"escaped", 60, false}, {"died", 100, false}} {
 		a.tune, a.view.Threat = step.tune, step.threat
 		if got := len(a.mix()) > 1; got != step.dread {
 			t.Errorf("%s at %d threat: dread is %v, and should be %v", step.tune, step.threat, got, step.dread)

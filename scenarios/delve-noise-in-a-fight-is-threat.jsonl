@@ -1,5 +1,4 @@
-{"note":"Noise you make in a fight is the same number as threat, so it can bring the Keeper's cards."}
-{"run":{"seed":1,"threat":18,"deck":["debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit"],"delve":{"id":"debug_dungeon","row":["skeletons[debug_skeleton]"],"deck":["chest"],"shape":{"columns":1,"rows":1},"links":[]}}}
-{"select":1}
-{"commit":true}
-{"play":"debug_loud_hit","expect":{"threat":20,"run":{"delve":{"threat_level":1,"deck":4}}}}
+{"note":"Noise you make in a fight is the same number as threat, so it can get the Keeper's attention."}
+{"run":{"seed":1,"threat":19,"deck":["debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack[debug_skeleton]"]]}}}
+{"stack":1}
+{"play":"debug_loud_hit","expect":{"threat":20,"run":{"delve":{"threat_level":1}}}}

@@ -1,8 +1,7 @@
 package player_test
 
 import (
-	"bytes"
-	"os"
+	"math/rand/v2"
 	"reflect"
 	"slices"
 	"strings"
@@ -49,30 +48,23 @@ func TestDrawOrderIsPrivate(t *testing.T) {
 	}
 }
 
-// The same fork doubles as the starting position for both clients. Inspect
-// every alternative before each pick and compare with an unobserved run.
-func TestScoutingDoesNotPlay(t *testing.T) {
-	data, err := os.ReadFile("../scenarios/stair-start.jsonl")
-	if err != nil {
-		t.Fatal(err)
-	}
+// Look at everything before each move, and compare that with a run where nobody looks until afterwards.
+func TestLookingDoesNotPlay(t *testing.T) {
 	cat := testCatalog(t)
-	replay := func() *sim.Run {
-		r, err := headless.Run(cat, "fork", bytes.NewReader(data))
-		if err != nil {
-			t.Fatal(err)
+	for seed := range uint64(8) {
+		deal := func() *sim.Run {
+			return start(t, cat, headless.RunSetup{Seed: seed, Bringing: headless.Bringing{Adventurer: "debug_marta", Memories: 40, Deck: []sim.CardID{"debug_finish", "debug_hit", "debug_block"}},
+				Delve: headless.DelveSetup{ID: "debug_dungeon", Stacks: [][]string{{"debug_market", "debug_surprise", "debug_fight"}, {"debug_fight", "debug_memory"}, {"debug_elite"}}}})
 		}
-		return r
-	}
-	seen, control := replay(), replay()
-	for _, slot := range []int{3, 9, 13, 18, 22} {
-		v := player.Look(seen)
-		for _, action := range v.Row.Stair.Actions {
-			player.Scout(seen, action)
+		seen, control := deal(), deal()
+		luck := rand.New(rand.NewPCG(seed, 6))
+		for n := 0; n < 40 && seen.Outcome == sim.Ongoing; n++ {
+			player.Look(seen)
+			player.Frame(seen)
+			legal := seen.Legal()
+			compareMove(t, seen, control, legal[luck.IntN(len(legal))])
 		}
-		compareMove(t, seen, control, sim.Command{Kind: sim.SelectSlot, Place: slot})
 	}
-	compareMove(t, seen, control, sim.Command{Kind: sim.CommitLine})
 }
 
 // Comparing events as well as the screen catches extra rolls and duplicate
@@ -88,7 +80,7 @@ func compareMove(t *testing.T, a, b *sim.Run, c sim.Command) {
 		t.Fatal(err)
 	}
 	if a.Delve.Rolled != b.Delve.Rolled || !reflect.DeepEqual(x, y) || !reflect.DeepEqual(player.Look(a), player.Look(b)) {
-		t.Fatalf("scouting changed play at %+v", c)
+		t.Fatalf("looking changed play at %+v", c)
 	}
 }
 

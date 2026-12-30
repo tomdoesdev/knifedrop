@@ -27,10 +27,7 @@ func (s screen) row(typed, about string) { s.say("  %-26s %s", typed, about) }
 
 // whereabouts is how far you've got. There's no round while you choose a path.
 func whereabouts(row *player.Row) string {
-	if v := row.Stacks; v != nil {
-		return fmt.Sprintf("%s · Level %d of %d · %d/%d wins", row.Name, row.Level, row.Levels, v.Wins, v.Goal)
-	}
-	return fmt.Sprintf("%s: level %d of %d, grid %d of %d", row.Name, row.Level, row.Levels, row.Round, len(row.Grids))
+	return fmt.Sprintf("%s · Level %d of %d · %d/%d wins", row.Name, row.Level, row.Levels, row.Stacks.Wins, row.Stacks.Goal)
 }
 
 // block says how much of it is permanent, if any is.
@@ -72,7 +69,7 @@ func (s screen) draw() {
 func (s screen) between() {
 	v := s.v
 	if v.Row != nil {
-		s.cards(v.Row)
+		s.table(v.Row)
 	}
 	if len(v.Choices) > 0 {
 		s.say("\nYou can:")
@@ -526,7 +523,7 @@ func auras(all []player.Aura) string {
 	return text
 }
 
-// loadout only offers changes while you plan a grid, or at a stop.
+// loadout only offers changes while you choose a pile, or at a stop.
 func (s screen) loadout(edit bool) {
 	s.say("Equipment slots used: %d of %d", len(s.v.Equipped), s.v.Slots)
 	for _, c := range s.v.Equipped {

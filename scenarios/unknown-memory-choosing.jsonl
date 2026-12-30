@@ -1,13 +1,9 @@
 {"note":"Choose one of three cards. Reloading keeps the offer open. TestTakingAnUnknownMemory continues this position with one of the offered cards."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","unknown_memory"],"grids":[{"ends":["debug_camp"]},{}],"shape":{"columns":1,"rows":2},"links":[[1]]},"equipped":["debug_sword"]}}
-{"select":1}
-{"select":2}
-{"expect":{"run":{"delve":{"ahead":{"prizes":["choose 1 of 3 cards"]}}}}}
-{"commit":true}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack","debug_memory"]]},"equipped":["debug_sword"]}}
+{"stack":1}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}
-{"pick":"none"}
-{"walk":true,"expect":{"run":{"delve":{"phase":"choose","offer":3,"picks":1}}}}
-{"walk":true,"fails":"can't do that now"}
+{"stack":1,"expect":{"run":{"delve":{"phase":"choose","offer":3,"picks":1}}}}
+{"stack":1,"fails":"can't do that now"}
 {"pick":"debug_hit","fails":"isn't one of the cards"}
 {"reload":true,"expect":{"run":{"delve":{"phase":"choose","offer":3,"picks":1}}}}

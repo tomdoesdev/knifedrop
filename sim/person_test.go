@@ -176,8 +176,7 @@ func TestLastingAuras(t *testing.T) {
 	if on := r.Auras(); !r.Between() || len(on) != 1 || on[0].ID != "vulnerability" {
 		t.Fatalf("after the fight you have %v, want only what lasts until you rest", on)
 	}
-	mustDo(t, r, Command{Kind: WalkOn}) // rest
-	mustDo(t, r, Command{Kind: WalkOn})
+	nextFight(t, r)
 	if r.Fight.Stacks(You, "vulnerability") != 2 || r.Fight.extra(You, DamageTaken) != 2 || r.Lasting != nil {
 		t.Errorf("in the next fight you have %v", r.Auras())
 	}

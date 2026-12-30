@@ -1,6 +1,0 @@
-{"note":"When you leave the end of a grid, the next one's dealt at once."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp"]},{}],"row":["quiet_corner"],"deck":["chest","chest","chest","chest","chest","chest","chest"],"shape":{"columns":1,"rows":1},"links":[]}}}
-{"select":1}
-{"commit":true}
-{"walk":true}
-{"walk":true,"expect":{"run":{"delve":{"level":1,"round":2,"phase":"place","offers":[]}}}}

@@ -11,16 +11,16 @@ import (
 func stacksRun(t *testing.T, threat int, first ...DelveCardID) *Run {
 	t.Helper()
 	cat := testCatalog()
-	start := DelveStart{ID: "crown"}
+	start := DelveStart{ID: "debug_rewards"}
 	for _, id := range first {
 		start.Piles[0] = append(start.Piles[0], placed(id))
 	}
-	start.Piles[1] = []*DelveCard{placed("rats"), placed("chest")}
-	start.Piles[2] = []*DelveCard{placed("elite"), placed("event")}
+	start.Piles[1] = []*DelveCard{placed("debug_pack"), placed("debug_chest")}
+	start.Piles[2] = []*DelveCard{placed("debug_elite"), placed("debug_surprise")}
 	if err := cat.CheckStackDeal(start); err != nil {
 		t.Fatal(err)
 	}
-	s := Setup{Health: 25, MaxHealth: 50, Threat: threat, Adventurer: "marta", Class: "pugilist", Memories: 100}
+	s := Setup{Health: 25, MaxHealth: 50, Threat: threat, Adventurer: "debug_marta", Class: "debug_first", Memories: 100}
 	r, _ := cat.NewRun(17, RunSetup{Setup: s, Delve: start})
 	return r
 }
@@ -53,13 +53,13 @@ func finishStackLoot(t *testing.T, r *Run) {
 }
 
 func TestStackShopSurvivesRestAndCombat(t *testing.T) {
-	r := stacksRun(t, 0, "merchant", "quiet_corner", "event")
+	r := stacksRun(t, 0, "debug_market", "debug_corner", "debug_surprise")
 	shop := stackMove(r, 1, UseStack)
 	guard := stackMove(r, 2, UseStack)
 	mustDo(t, r, shop)
 	before := r.Delve.Visit.clone()
 	mustDo(t, r, Command{Kind: LeaveStop})
-	peek, swap := stackTool(r, 1, "lantern"), stackTool(r, 1, "hook")
+	peek, swap := stackTool(r, 1, "debug_lamp"), stackTool(r, 1, "debug_pole")
 	mustDo(t, r, peek)
 	rejectStack(t, r, peek)
 	r = comeBack(t, mustSave(t, r))
@@ -70,7 +70,7 @@ func TestStackShopSurvivesRestAndCombat(t *testing.T) {
 		t.Fatal("tool use took an action or moved a neighbour")
 	}
 	mustDo(t, r, stackMove(r, 1, UseStack))
-	if !r.Delve.Rested || r.Health <= 25 || r.Threat != 2 {
+	if !r.Delve.Rested || r.Health <= 25 || r.Threat != 1 {
 		t.Fatal("rest did not heal and prepare the next fight")
 	}
 	mustDo(t, r, shop)
@@ -78,7 +78,7 @@ func TestStackShopSurvivesRestAndCombat(t *testing.T) {
 		t.Fatal("merchant rerolled after swap")
 	}
 	mustDo(t, r, Command{Kind: TakeOffer})
-	if r.Threat != 4 || r.Memories != 90 {
+	if r.Threat != 2 || r.Memories != 96 {
 		t.Fatalf("first purchase left %d threat, %d memories", r.Threat, r.Memories)
 	}
 	checkStackPurchases(t, r, shop, guard)
@@ -96,23 +96,23 @@ func checkStackPurchases(t *testing.T, r *Run, shop, guard Command) {
 	finishStackLoot(t, r)
 	mustDo(t, r, shop)
 	r = comeBack(t, mustSave(t, r))
-	if r.Threat != 8 || !reflect.DeepEqual(r.Delve.Visit, sold) {
+	if r.Threat != 4 || !reflect.DeepEqual(r.Delve.Visit, sold) {
 		t.Fatal("stock or threat changed after another fight")
 	}
 	rejectStack(t, r, Command{Kind: TakeOffer})
 	mustDo(t, r, Command{Kind: TakeOffer, Offer: 1})
-	if r.Threat != 8 {
+	if r.Threat != 4 {
 		t.Fatal("another purchase charged the same merchant twice")
 	}
 	mustDo(t, r, Command{Kind: LeaveStop})
 	mustDo(t, r, stackMove(r, 1, PassStack))
-	if len(r.Delve.Stacks.Shops) != 0 || r.Threat != 8 {
+	if len(r.Delve.Stacks.Shops) != 0 || r.Threat != 4 {
 		t.Fatal("Pass retained stock or made noise")
 	}
 }
 
 func TestStackBlindHookAndStaleInput(t *testing.T) {
-	r := stacksRun(t, 0, "merchant", "merchant")
+	r := stacksRun(t, 0, "debug_market", "debug_market")
 	pass := stackMove(r, 1, PassStack)
 	mustDo(t, r, pass)
 	rejectStack(t, r, pass)
@@ -122,16 +122,16 @@ func TestStackBlindHookAndStaleInput(t *testing.T) {
 	if r.Delve.Find(hidden.Num) != nil || len(r.StackClash(hidden).Enemies) != 0 {
 		t.Fatal("hidden copy available")
 	}
-	rejectStack(t, r, Command{Kind: UseTool, Stack: 4, Tool: "hook"})
+	rejectStack(t, r, Command{Kind: UseTool, Stack: 4, Tool: "debug_pole"})
 	rejectStack(t, r, stackTool(r, 1, "missing"))
-	mustDo(t, r, stackTool(r, 2, "hook"))
-	rejectStack(t, r, stackTool(r, 2, "lantern"))
-	rejectStack(t, r, stackTool(r, 1, "hook"))
-	if r.Delve.StackTop(2).ID != "chest" || !r.Between() || r.Threat != 0 {
+	mustDo(t, r, stackTool(r, 2, "debug_pole"))
+	rejectStack(t, r, stackTool(r, 2, "debug_lamp"))
+	rejectStack(t, r, stackTool(r, 1, "debug_pole"))
+	if r.Delve.StackTop(2).ID != "debug_chest" || !r.Between() || r.Threat != 0 {
 		t.Fatal("blind hook used a card")
 	}
 	mustDo(t, r, stackMove(r, 2, UseStack))
-	if len(r.Delve.Found) != 1 || r.Threat != 2 {
+	if len(r.Delve.Found) != 1 || r.Threat != 1 {
 		t.Fatal("first prize did not use base danger")
 	}
 	finishStackLoot(t, r)
@@ -141,7 +141,7 @@ func TestStackBlindHookAndStaleInput(t *testing.T) {
 }
 
 func TestStackVaultPriority(t *testing.T) {
-	r := stacksRun(t, 94, "vault")
+	r := stacksRun(t, 94, "debug_vault")
 	mustDo(t, r, stackMove(r, 1, UseStack))
 	if r.Threat != 94 || r.StackThreat(Command{Kind: TakeOffer}) != 10 {
 		t.Fatal("opening the visit charged threat")
@@ -164,12 +164,12 @@ func TestStackVaultPriority(t *testing.T) {
 // The transaction that fills the meter must deliver what was paid for
 // without leaving the merchant open for a second purchase.
 func TestStackPurchaseAtCap(t *testing.T) {
-	r := stacksRun(t, 98, "merchant")
+	r := stacksRun(t, 99, "debug_market")
 	mustDo(t, r, stackMove(r, 1, UseStack))
 	ware := r.Delve.Visit.Wares[0].Card
 	before := len(r.Cards)
 	events := mustDo(t, r, Command{Kind: TakeOffer})
-	if len(r.Cards) != before+1 || r.Cards[before].ID != ware || r.Memories != 90 {
+	if len(r.Cards) != before+1 || r.Cards[before].ID != ware || r.Memories != 96 {
 		t.Fatal("lost the final purchase")
 	}
 	if r.Delve.Visit != nil || !hasStackEvent(events, KeeperMet) || r.Threat != FullThreat {
@@ -182,7 +182,7 @@ func TestStackPurchaseAtCap(t *testing.T) {
 // Killing the last enemy on the same exchange as a lethal hit still
 // loses the run. Neither loot nor a full meter may rescue the player.
 func TestStackLethalAtCap(t *testing.T) {
-	r := stacksRun(t, 97, "hound")
+	r := stacksRun(t, 97, "debug_hounds")
 	mustDo(t, r, stackMove(r, 1, UseStack))
 	mustDo(t, r, Command{Kind: Cheating, Cheat: &Cheat{Do: CheatThreat, To: 100}})
 	r.Health = 0
@@ -201,8 +201,8 @@ func checkStackKeeper(t *testing.T, r *Run) {
 	t.Helper()
 	r = comeBack(t, mustSave(t, r))
 	rejectStack(t, r, Command{Kind: LeaveStop})
-	rejectStack(t, r, Command{Kind: Cheating, Cheat: &Cheat{Do: CheatMeet, ID: "merchant"}})
-	rejectStack(t, r, Command{Kind: UseTool, Tool: "hook", Stack: 1, Source: 1})
+	rejectStack(t, r, Command{Kind: Cheating, Cheat: &Cheat{Do: CheatMeet, ID: "debug_market"}})
+	rejectStack(t, r, Command{Kind: UseTool, Tool: "debug_pole", Stack: 1, Source: 1})
 	if got := r.StackClash(nil); !got.Keeper || len(got.Enemies) != keeperSize {
 		t.Fatal("boss collected waiting rooms")
 	}
@@ -215,15 +215,15 @@ func checkStackKeeper(t *testing.T, r *Run) {
 }
 
 func TestStackNoticesRespectReveals(t *testing.T) {
-	r := stacksRun(t, 0, "merchant", "fight")
-	mustDo(t, r, stackTool(r, 1, "lantern"))
+	r := stacksRun(t, 0, "debug_market", "debug_fight")
+	mustDo(t, r, stackTool(r, 1, "debug_lamp"))
 	pinned := r.Delve.Stacks.Piles[0][1]
 	before := freeze(r.StackClash(pinned))
 	shop := stackMove(r, 1, UseStack)
 	mustDo(t, r, shop)
 	stock := r.Delve.Visit.clone()
 	events := mustDo(t, r, Command{Kind: Cheating, Cheat: &Cheat{Do: CheatThreat, To: 81}})
-	if countWhere(events, func(e Event) bool { return e.Kind == ThreatRose }) != 4 || len(r.Delve.Deck) != 12 {
+	if countWhere(events, func(e Event) bool { return e.Kind == ThreatRose }) != 4 || len(r.Delve.Notices) != 12 {
 		t.Fatal("notice missed a tier or doubled a draw")
 	}
 	mustDo(t, r, Command{Kind: LeaveStop})
@@ -232,14 +232,14 @@ func TestStackNoticesRespectReveals(t *testing.T) {
 		t.Fatal("alert changed a pinned offer")
 	}
 	mustDo(t, r, Command{Kind: LeaveStop})
-	mustDo(t, r, stackTool(r, 1, "hook"))
+	mustDo(t, r, stackTool(r, 1, "debug_pole"))
 	if r.Delve.StackTop(1).Num != pinned.Num {
 		t.Fatal("lost peek")
 	}
 }
 
 func TestStackCombatAtCap(t *testing.T) {
-	for _, id := range []DelveCardID{"elite", "hound"} {
+	for _, id := range []DelveCardID{"debug_elite", "debug_hounds"} {
 		battleAtCap(t, id)
 	}
 }
@@ -264,20 +264,20 @@ func battleAtCap(t *testing.T, id DelveCardID) {
 
 func checkStackSpoils(t *testing.T, r *Run, id DelveCardID, events []Event) {
 	t.Helper()
-	if id == "hound" && !hasStackEvent(events, CollarFound) {
+	if id == "debug_hounds" && !hasStackEvent(events, CollarFound) {
 		t.Fatal("lost collar")
 	}
-	if id == "elite" && (r.ImbueSlots != 1 || len(r.Delve.Found) < 2) {
+	if id == "debug_elite" && (r.ImbueSlots != 1 || len(r.Delve.Found) < 2) {
 		t.Fatal("lost elite choices")
 	}
 }
 
-func TestStackInterceptSixthWin(t *testing.T) {
-	r := stacksRun(t, 0, "merchant", "quiet_corner")
+func TestStackInterceptLastWin(t *testing.T) {
+	r := stacksRun(t, 0, "debug_market", "debug_corner")
 	for range r.Delve.Stacks.Goal - 1 {
 		winNextStack(t, r, 2)
 	}
-	mustDo(t, r, Command{Kind: Cheating, Cheat: &Cheat{Do: CheatThreat, To: 96}})
+	mustDo(t, r, Command{Kind: Cheating, Cheat: &Cheat{Do: CheatThreat, To: 98}})
 	winNextStack(t, r, 2)
 	if r.Delve.Phase != Approaching || r.Delve.Visit != nil {
 		t.Fatal("camp beat interception")
@@ -288,31 +288,31 @@ func TestStackInterceptSixthWin(t *testing.T) {
 // A player can hold two cards and clear the other pile. Neither
 // exploration item can spend a charge on its last, uncovered enemy.
 func TestStackLastCardAndCamp(t *testing.T) {
-	r := stacksRun(t, 0, "fight")
+	r := stacksRun(t, 0, "debug_fight")
 	for range r.Delve.Stacks.Goal - 1 {
 		winNextStack(t, r, 1)
 	}
 	r = comeBack(t, mustSave(t, r))
-	rejectStack(t, r, stackTool(r, 1, "lantern"))
-	rejectStack(t, r, stackTool(r, 1, "hook"))
+	rejectStack(t, r, stackTool(r, 1, "debug_lamp"))
+	rejectStack(t, r, stackTool(r, 1, "debug_pole"))
 	winNextStack(t, r, 1)
-	if r.Delve.Visit == nil || r.Delve.Visit.Stop != "camp" || hasPiles(r.Delve.Stacks.Piles) {
+	if r.Delve.Visit == nil || r.Delve.Visit.Stop != "debug_camp" || hasPiles(r.Delve.Stacks.Piles) {
 		t.Fatal("the final card did not retire the table and open Camp")
 	}
 }
 
 // A revealed Unknown that offers a shop has the same lifetime and cost
 // as a merchant drawn directly. Its source still records how it appeared.
-func TestStackStrangeMerchant(t *testing.T) {
-	r := stacksRun(t, 0, slices.Repeat([]DelveCardID{"event"}, 24)...)
+func TestStackHiddenMerchant(t *testing.T) {
+	r := stacksRun(t, 0, slices.Repeat([]DelveCardID{"debug_surprise"}, 24)...)
 	for range 24 {
-		if r.Delve.StackTop(1).ID == "strange_merchant" {
+		if r.Delve.StackTop(1).ID == "debug_fence" {
 			break
 		}
 		mustDo(t, r, stackMove(r, 1, PassStack))
 	}
 	card := r.Delve.StackTop(1)
-	if card.Was != "event" || !StopID(card.ID).kind(r.Catalog).Merchant {
+	if card.Was != "debug_surprise" || !StopID(card.ID).kind(r.Catalog).Merchant {
 		t.Fatal("a discovered merchant must keep its wares")
 	}
 	shop := stackMove(r, 1, UseStack)
@@ -322,23 +322,23 @@ func TestStackStrangeMerchant(t *testing.T) {
 	mustDo(t, r, Command{Kind: LeaveStop})
 	r = comeBack(t, mustSave(t, r))
 	mustDo(t, r, shop)
-	if !reflect.DeepEqual(sold, r.Delve.Visit) || r.Threat != 2 || r.StackThreat(Command{Kind: TakeOffer, Offer: 1}) != 0 {
-		t.Fatal("returning to a strange merchant changed stock or threat")
+	if !reflect.DeepEqual(sold, r.Delve.Visit) || r.Threat != 3 || r.StackThreat(Command{Kind: TakeOffer, Offer: 1}) != 0 {
+		t.Fatal("returning to a hidden merchant changed stock or threat")
 	}
 }
 
 func TestStackTwoLevelsAndLastFight(t *testing.T) {
-	r := stacksRun(t, 0, "merchant", "quiet_corner")
-	mustDo(t, r, stackTool(r, 1, "lantern"))
+	r := stacksRun(t, 0, "debug_market", "debug_corner")
+	mustDo(t, r, stackTool(r, 1, "debug_lamp"))
 	for range r.Delve.Stacks.Goal {
 		winNextStack(t, r, 2)
 	}
-	if r.Delve.Visit == nil || r.Threat != 24 {
+	if r.Delve.Visit == nil || r.Threat != 6 {
 		t.Fatalf("first camp, threat=%d", r.Threat)
 	}
 	r = comeBack(t, mustSave(t, r))
 	mustDo(t, r, Command{Kind: LeaveStop})
-	if r.Delve.Level != 2 || r.Threat != 24 || r.Delve.Stacks.Tools[0].Charges != 1 {
+	if r.Delve.Level != 2 || r.Threat != 6 || r.Delve.Stacks.Tools[0].Charges != 1 {
 		t.Fatal("level reset the meter or kept a spent tool")
 	}
 	for range r.Delve.Stacks.Goal {
@@ -363,7 +363,7 @@ func winNextStack(t *testing.T, r *Run, i int) {
 }
 
 func TestStackInvalidSaves(t *testing.T) {
-	r := stacksRun(t, 0, "merchant")
+	r := stacksRun(t, 0, "debug_market")
 	mustDo(t, r, stackMove(r, 1, UseStack))
 	for _, spoil := range []func(*StackState){
 		func(s *StackState) { s.Tools[0].Charges++ },

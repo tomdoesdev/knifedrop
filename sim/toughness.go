@@ -40,9 +40,9 @@ func (k FightKind) means(c Clash, fought int) bool {
 }
 
 // toughen gives everyone who's there what their kind of fight does. Whoever joins later doesn't get it.
-func (m *muster) toughen() {
+func (m *muster) toughen(fought int) {
 	for _, k := range m.d.plan().Fights {
-		if !k.means(m.Clash, m.d.Fought) {
+		if !k.means(m.Clash, fought) {
 			continue
 		}
 		cat := m.d.Catalog

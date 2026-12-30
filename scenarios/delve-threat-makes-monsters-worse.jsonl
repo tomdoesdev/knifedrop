@@ -1,4 +1,7 @@
-{"note":"At 40 threat, every monster is at least level 2, from the next round. It costs no more to hold one that threat made worse."}
-{"run":{"seed":1,"threat":35,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","hand":["ogre","ogre"],"deck":["chest","chest","chest","chest","chest","chest"],"grids":[{"ends":["debug_camp"]}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
-{"select":1}
-{"commit":true,"expect":{"said":["every monster is at least level 2"],"run":{"threat":40,"delve":{"threat_level":2}}}}
+{"note":"At 40 threat, every monster you haven't seen yet is at least level 2."}
+{"run":{"seed":1,"threat":39,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack"],["debug_corner","debug_pack"]]}}}
+{"stack":2,"expect":{"said":["every monster is at least level 2"],"run":{"threat":40,"delve":{"threat_level":2}}}}
+{"stack":1,"expect":{"enemies":[{"at":"r1","auras":{}},{"at":"r2","auras":{}}]}}
+{"cheat":{"do":"win"},"expect":{"run":{"memories":1}}}
+{"stack":2,"expect":{"enemies":[{"at":"r1","auras":{"debug_harrying":1}},{"at":"r2","auras":{"debug_harrying":1}}]}}
+{"cheat":{"do":"win"},"expect":{"run":{"memories":3}}}

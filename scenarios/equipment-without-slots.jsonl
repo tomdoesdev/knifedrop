@@ -1,14 +1,10 @@
 {"note":"Debug Marta starts with no slots. Equipment stays in the deck until it's drawn, and playing it doesn't need a slot. It only lasts that fight."}
-{"run":{"seed":1,"adventurer":"debug_marta","deck":["debug_shield","debug_hook","debug_sword"],"delve":{"id":"debug_dungeon","row":["debug_pack[debug_rat+debug_rat]","debug_passage","ogre[debug_ogre]"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]}}}
-{"select":1}
-{"select":2}
-{"select":3}
+{"run":{"seed":1,"adventurer":"debug_marta","deck":["debug_shield","debug_hook","debug_sword"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack[debug_rat+debug_rat]","debug_pack[debug_ogre]"]]}}}
 {"equip":"debug_shield","fails":"slot","expect":{"run":{"slots":0}}}
-{"commit":true,"expect":{"equipped":[],"hand":["debug_shield","debug_hook","debug_sword"]}}
+{"stack":1,"expect":{"equipped":[],"hand":["debug_shield","debug_hook","debug_sword"]}}
 {"play":"debug_shield"}
 {"play":"debug_sword","expect":{"equipped":["debug_shield","debug_sword"],"loadout":[],"exertion":0}}
 {"reload":true,"expect":{"equipped":["debug_shield","debug_sword"]}}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}
-{"walk":true}
-{"walk":true,"expect":{"equipped":[],"hand":["debug_shield","debug_hook","debug_sword"]}}
+{"stack":1,"expect":{"equipped":[],"hand":["debug_shield","debug_hook","debug_sword"]}}

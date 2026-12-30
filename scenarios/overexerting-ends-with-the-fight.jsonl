@@ -1,12 +1,8 @@
 {"note":"Overexerting only costs you in the fight where you do it. You start the next one with your whole bar, and no Strain."}
-{"run":{"seed":1,"health":40,"deck":["debug_dear_hit","debug_huge_block","debug_huge_block","debug_finish"],"delve":{"id":"debug_dungeon","row":["debug_pack[debug_ogre]","debug_passage","debug_pack[debug_rat+debug_rat]"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]}}}
-{"select":1}
-{"select":2}
-{"select":3}
-{"commit":true}
+{"run":{"seed":1,"health":40,"deck":["debug_dear_hit","debug_huge_block","debug_huge_block","debug_finish"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack[debug_ogre]","debug_pack[debug_rat+debug_rat]"]]}}}
+{"stack":1}
 {"play":"debug_dear_hit"}
 {"play":"debug_huge_block"}
 {"play":"debug_huge_block","expect":{"round":2,"strains":1,"locked":3}}
 {"play":"debug_finish","expect":{"run":{"between":true,"added":[]}}}
-{"walk":true}
-{"walk":true,"expect":{"strains":0,"locked":0,"exertion":0,"run":{"fight":2}}}
+{"stack":1,"expect":{"strains":0,"locked":0,"exertion":0,"run":{"fight":2}}}

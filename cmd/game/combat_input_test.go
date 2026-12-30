@@ -23,7 +23,7 @@ func fightControls(t *testing.T, setup string) controls {
 
 func scriptedControls(t *testing.T, a *app) controls {
 	a.w, a.h = wide, high
-	a.script = &script{manual: true}
+	a.script = &script{}
 	c := controls{a, ebiten.NewImage(wide, high)}
 	t.Cleanup(c.screen.Deallocate)
 	c.settle(t)

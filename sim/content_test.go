@@ -67,7 +67,6 @@ func TestContentMistakes(t *testing.T) {
 		{"two of a class", taught + taught, "there are two of these"},
 		{"an adventurer with no such class", strings.Replace(who(`slots = 1, ability = { name = "A", on_use = { recover(1) } }`), `class = "t"`, `class = "oak"`, 1), `no class called "oak"`},
 		{"coming after a missing effect", `effect { id = "e", name = "E", text = "?", marker = true, after = { "rock" } }`, `test.lua:1: effect "e": after: there's no effect called "rock"`},
-		{"company that doesn't exist", row(`kind = "treasure", items = { 1, 1, 1 }`) + ` delve_pair { id = "p", name = "P", cards = { "x", "rock" }, on = "x", gives = { apply("a") } } ` + hurts, `delve_pair "p": there's no delve card called "rock"`},
 		{"coming after itself", `effect { id = "e", name = "E", text = "?", marker = true, after = { "f" } } effect { id = "f", name = "F", text = "?", marker = true, after = { "e" } }`, "it ends up waiting for itself"},
 		{"spelling", card(`cots = 1, on_use = { damage(1) }`), `test.lua:2: card "x": cots isn't something this can have`},
 		{"broken Lua", "card {", "test.lua"},
@@ -185,8 +184,8 @@ func TestContentMistakes(t *testing.T) {
 		{"a fractional weight", card(`cost = 1, on_use = { damage(1) }, suits = 0.5`), "suits should be a whole number"},
 		{"a string weight", card(`cost = 1, on_use = { damage(1) }, suits = "2"`), "suits should be a number"},
 		{"two abilities", who(`slots=1, ability={{},{}}`), "ability needs a single record"},
-		{"two grid plans", `delve{id="x", name="X", levels={{deck={"x"},grids={{},{}}}}}`, "grids needs a single record"},
-		{"two sets of equipment", `delve{id="x",name="X",text="X",keeper="x",on_win=function() end,on_notice=function() end,levels={deck={"x"},grids={count=2,starts=1,paths=1}},equipment={{},{}}}`, "equipment needs a single record"},
+		{"two plans for the stacks", `delve{id="x",name="X",text="X",keeper="x",equipment={finds={"debug_sword"},choices=1,owned=0,copies=2,salvage=1},on_win=function() end,on_notice=function() end,levels={{meets={"x"}}},stacks={{},{}}}`, "stacks needs a single record"},
+		{"two sets of equipment", strings.Replace(uneven(""), `equipment = { finds = { "debug_sword" }, choices = 1, owned = 0, copies = 2, salvage = 1 }`, "equipment = { {}, {} }", 1), "equipment needs a single record"},
 		{"overwritten clear", card(`text="?",clear={{cards=1},{attacks=1}}`), "clear needs a single record"},
 		{"mixed moves", enemy(`plan={{damage=1},also={damage=2}}`), "dense list"},
 		{"sparse moves", enemy(`plan={{damage=1},[3]={damage=2}}`), "dense list"},
@@ -280,25 +279,6 @@ func TestNestedRecordForms(t *testing.T) {
 	check.ErrorIf(t, f.Block != 5, "combined callbacks gave %d", f.Block)
 	steps := cat.enemies["debug_ordered"].plan
 	check.ErrorIf(t, len(steps) != 2 || steps[0].Damage != 3 || steps[1].Damage != 2, "plan order changed")
-}
-
-// A pair stores one grant. Rejecting extra choices avoids quietly
-// changing the reward when an author reorders them.
-func TestPairGrant(t *testing.T) {
-	const pair = hurts + `delve_pair{id="pair", name="Pair", cards={"x","y"}, on="x",`
-	for fields, want := range map[string]string{
-		"": "needs gives", "gives={}": "gives is empty",
-		`gives={apply("a"),apply("a",2)}`:     "exactly one",
-		`gives={apply("a"),other=apply("a")}`: "dense list",
-		`gives={apply_one("a")}`:              "can't be used",
-		`gives={gain("a")}`:                   "can't be used",
-		`gives={apply("a",{1,2,3,extra=4})}`:  "dense list",
-		`gives={apply("a",{0,1,1})}`:          "positive grant",
-		`gives={apply("missing")}`:            "no aura",
-	} {
-		_, err := loadText(pair + fields + "}")
-		check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), want), "%s: got %v, want %s", fields, err, want)
-	}
 }
 
 func TestTextComesFromTheNumbers(t *testing.T) {

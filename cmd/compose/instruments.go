@@ -143,7 +143,7 @@ func glass(_ *rand.Rand, hz, long, hard float64) wave {
 	return struck(min(long+1.6, 3), hz, chime).times(hard)
 }
 
-// wind goes round the stairs.
+// wind goes round the dungeon.
 func wind(r *rand.Rand, hz, long, hard float64) wave {
 	speed, start := .11+r.Float64()*.1, r.Float64()*6
 	w := hiss(r, long+3).band(func(t float64) float64 { return hz * (1 + .45*math.Sin(2*math.Pi*speed*t+start)) }, 2.2)

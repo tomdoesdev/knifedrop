@@ -4,11 +4,14 @@ import "slices"
 
 // This is how the board says itself in signs. delve_text.go does the same in words.
 
-// Signs summarizes the card at its current level.
+// Signs says the same as Text.
 func (c *DelveCard) Signs(cat *Catalog) []Signs {
 	k := c.kind(cat)
-	if k.Kind == Stopping {
+	switch k.Kind {
+	case Stopping:
 		return StopID(c.ID).kind(cat).Signs(cat, c.Level)
+	case Prize:
+		return c.PrizeSigns(cat, 1)
 	}
 	lines := k.own.at(0)
 	if k.fights() {
@@ -16,11 +19,11 @@ func (c *DelveCard) Signs(cat *Catalog) []Signs {
 		lines = append(lines, oneLine(showsOf(cat, k.gained(c.Level), c.Level))...)
 	}
 	lines = append(lines, showsOf(cat, k.onReach, c.Level)...)
-	lines = append(lines, showsOf(cat, k.onPast, c.Level)...)
+	lines = append(lines, showsOf(cat, c.promised(cat), c.Level)...)
 	lines = append(lines, k.holds(c.Level)...)
 	lines = append(lines, showsOf(cat, k.onNextFight, c.Level)...)
 	if k.Becomes != "" {
-		lines = append(lines, means(SignDying, SignThen, SignItems))
+		lines = append(lines, k.Becomes.kind(cat).holds(c.Level)...)
 	}
 	return lines
 }

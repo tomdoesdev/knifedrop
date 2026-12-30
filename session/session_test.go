@@ -90,13 +90,16 @@ func fight(t *testing.T, s *Session) {
 
 func fightMove(s *Session) sim.Command {
 	legal := s.Run.Legal()
-	i := slices.IndexFunc(legal, func(c sim.Command) bool {
-		return c.Kind == sim.SelectSlot && s.Run.Delve.Row[c.Place-1].Kind(s.Catalog()).Kind == sim.Monsters
+	fight := slices.IndexFunc(legal, func(c sim.Command) bool {
+		return c.Kind == sim.UseStack && s.Run.Delve.Find(c.Source).Kind(s.Catalog()).Kind == sim.Monsters
 	})
-	if i < 0 {
-		i = slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind >= sim.WalkOn && c.Kind != sim.UndoPick })
+	// Pass before using, because a merchant stays where they are.
+	for _, kind := range []sim.CommandKind{sim.PickCard, sim.LeaveStop, sim.PassStack, sim.UseStack, sim.FaceKeeper} {
+		if fight < 0 {
+			fight = slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == kind })
+		}
 	}
-	return legal[i]
+	return legal[fight]
 }
 
 func weaken(r *sim.Run) {
@@ -241,13 +244,12 @@ func TestAFailedSaveIsNotARefusal(t *testing.T) {
 	s := start(t, dir, 7, marta)
 	s.saves = filepath.Join(dir, "nowhere", saveFile)
 	legal := s.Run.Legal()
-	put := legal[slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.ReplaceSlot })]
-	events, err := s.Do(put)
-	if len(events) > 0 || !errors.Is(err, ErrUnsaved) {
-		t.Errorf("got %v and %v, want nothing but a warning", events, err)
+	peek := legal[slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.UseTool })]
+	if _, err := s.Do(peek); !errors.Is(err, ErrUnsaved) {
+		t.Errorf("got %v, want a warning", err)
 	}
-	if card := s.Run.Delve.Selection().Line[0]; card == nil || card.Num != put.Num {
-		t.Error("the card should have moved")
+	if err := s.Run.Check(peek); err == nil {
+		t.Error("the tool should have been used")
 	}
 	if _, err := s.Do(sim.Command{Kind: sim.EndTurn}); err == nil || errors.Is(err, ErrUnsaved) {
 		t.Errorf("got %v, want it refused", err)
@@ -283,8 +285,8 @@ func TestACrashStopsTheSession(t *testing.T) {
 func TestCarryingOnFromAFile(t *testing.T) {
 	dir := t.TempDir()
 	text := `{"note":"walking"}
-{"run":{"seed":7,"adventurer":"debug_marta","deck":["debug_hit"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":2},"row":["debug_pack","debug_passage"],"links":[[1]]}}}
-{"select":1}`
+{"run":{"seed":7,"adventurer":"debug_marta","deck":["debug_hit"],"delve":{"id":"debug_dungeon","stacks":[["debug_corner","debug_pack"]]}}}
+{"stack":1}`
 	cat := testCatalog(t)
 	first, err := Replay(cat, dir, "file", strings.NewReader(text))
 	if err != nil {
@@ -301,7 +303,7 @@ func TestCarryingOnFromAFile(t *testing.T) {
 		t.Errorf("seed %d, got %s, want %s", second.Seed, now, was)
 	}
 	broken, err := Replay(cat, dir, "file", strings.NewReader(text+"\n"+`{"rest":true}`))
-	if err == nil || broken == nil || broken.Run.Delve.Round == 0 {
+	if err == nil || broken == nil || broken.Run.Delve.StackTop(1).ID != "debug_pack" {
 		t.Errorf("want to see where it went wrong, got %v, %v", broken, err)
 	}
 	if _, err := broken.Do(broken.Run.Legal()[0]); !errors.Is(err, errNoRecording) {

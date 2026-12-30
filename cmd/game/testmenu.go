@@ -47,7 +47,7 @@ type testPage struct {
 
 var testPages = []testPage{
 	{"Cards", (*testMenu).testCards}, {"Equipment", (*testMenu).testGear}, {"Fragments", (*testMenu).testFragments}, {"Effects", (*testMenu).testAuras},
-	{"Your cards", (*testMenu).testOwn}, {"Your dice", (*testMenu).testDice}, {"You", (*testMenu).testYou}, {"Grid", (*testMenu).testGrids},
+	{"Your cards", (*testMenu).testOwn}, {"Your dice", (*testMenu).testDice}, {"You", (*testMenu).testYou}, {"Dungeon", (*testMenu).testDungeon},
 }
 
 func (a *app) toggleTests() {

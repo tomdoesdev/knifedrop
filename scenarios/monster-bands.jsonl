@@ -1,4 +1,0 @@
-{"note":"A low-threat Skeleton team starts with two warriors at the front and an archer at the back."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["skeletons"],"shape":{"columns":1,"rows":1},"links":[]}}}
-{"select":1}
-{"commit":true,"expect":{"enemies":[{"at":"r1","id":"skeleton_warrior"},{"at":"r2","id":"skeleton_warrior"},{"at":"r6","id":"archer"}]}}

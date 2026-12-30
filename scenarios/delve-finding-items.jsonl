@@ -1,9 +1,6 @@
-{"note":"Each piece is offered separately and can be declined without taking up board space."}
-{"run":{"seed":1,"deck":["debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["trinket:3"],"hand":["ogre"],"deck":["quiet_corner"],"grids":[{"ends":["debug_camp"]},{}],"shape":{"columns":1,"rows":1},"links":[]}}}
-{"select":1}
-{"expect":{"run":{"delve":{"ahead":{"items":2}}}}}
-{"commit":true}
-{"pick":"none"}
-{"pick":"none"}
-{"walk":true}
-{"walk":true,"expect":{"threat":3,"run":{"delve":{"round":2}}}}
+{"note":"Each piece is offered separately, and you can turn it down."}
+{"run":{"seed":1,"deck":["debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","stacks":[["debug_robbers:3"]]}}}
+{"stack":1}
+{"cheat":{"do":"win"},"expect":{"run":{"delve":{"phase":"choose","offer":3}}}}
+{"pick":"none","expect":{"run":{"delve":{"phase":"choose","offer":3}}}}
+{"pick":"none","expect":{"run":{"cards":["debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"phase":"stacks","offer":0}}}}

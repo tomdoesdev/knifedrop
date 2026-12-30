@@ -1,8 +1,6 @@
 {"note":"You choose the side too, if an enchantment goes on one. You can't choose a side that it wouldn't change."}
-{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die"],"memories":0,"deck":["debug_high","debug_six"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_carver"]}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
-{"select":1}
-{"commit":true}
-{"walk":true}
+{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die"],"memories":0,"deck":["debug_high","debug_six"],"delve":{"id":"debug_dungeon","stacks":[["debug_carver"]]}}}
+{"stack":1}
 {"take":"debug_weigh","own_die":1,"fails":"choose a side"}
 {"take":"debug_weigh","own_die":1,"side":7,"fails":"choose a side"}
 {"take":"debug_weigh","own_die":1,"side":6,"fails":"wouldn't change"}

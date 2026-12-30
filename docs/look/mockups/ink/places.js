@@ -1,4 +1,4 @@
-// Everywhere that isn't a fight: the title, the cell, the doors, the map, the rooms on the stair, and the stops. Each one
+// Everywhere that isn't a fight: the title, the cell, the doors, the cards in the dungeon, and the stops. Each one
 // is [wide, high, dots to a unit, how to draw it]. The game puts people and light on top, so the floors, the hole
 // for the gate and the doorways have to stay where they are.
 const WARM = ['#d9a75c', '#a97a40', '#6e4c2b', '#33241a', '#120e0e'], OAK = '#8a6440', OAK2 = '#6d4c31', BARE_IRON = '#6f7276', BRASS = '#c9963c', CLOTH = '#d2c3a0', EMBER = '#e0762a', ICE = '#a9d6de'
@@ -24,15 +24,7 @@ const planks = (d, x, y, w, h, n, colour = OAK) => { for (let i = 0; i < n; i++)
 const rivet = (d, x, y, r = 5) => d.dot(x, y, r + 2.4, BLACK).dot(x - .6, y - .8, r, '#d8b465')
 const keyhole = (d, x, y, s) => d.dot(x, y, 14 * s, BLACK).blot(at([[x - 7 * s, y], [x + 7 * s, y], [x + 13 * s, y + 38 * s], [x - 13 * s, y + 38 * s]]), { free: true })
 
-// A room on the stair, in the colour of what's in it. [the wall, a few stones, the light in the middle]
-const ROOM = { monster: ['#3a2220', '#4a2c28', '190,84,62'], keeper: ['#2c1a1b', '#3d2322', '200,60,46'], prize: ['#3a2f1d', '#4b3d25', '214,160,80'], treasure: ['#3a2f1d', '#4b3d25', '214,160,80'], event: ['#1f2f33', '#2a3e43', '120,176,180'] }
-const roomOf = ([wall, stone, light], seed) => g => {
-  g.fillStyle = wall; g.fillRect(0, 0, 400, 206); g.save(); g.scale(.6, .6); stones(g, -20, -10, 700, 290, stone, { seed, many: .5 }); g.restore()
-  wash(g, 200, 120, 230, [[0, `rgba(${light},.42)`], [.6, `rgba(${light},.12)`], [1, `rgba(${light},0)`]])
-  for (const x of [0, 400]) poly(g, [[x - 26, 184], [x - 22, 44], [x - 40, 0], [x + 40, 0], [x + 22, 44], [x + 26, 184]], BLACK)
-  poly(g, [[0, 176], [130, 180], [270, 175], [400, 179], [400, 206], [0, 206]], '#0f0c0d'); pool(g, 200, 184, 190, 9, [`rgba(${light},.6)`, `rgba(${light},.3)`, `rgba(${light},0)`], seed)
-}
-// What you find in one. The game puts it in front of the room, and shows it by itself when you walk in.
+// What you find on a card in the dungeon.
 const find = (draw, light = '224,150,70', strong = .4) => [400, 206, 2, g => { wash(g, 200, 124, 82, [[0, `rgba(${light},${strong})`], [1, `rgba(${light},0)`]]); inkOn(g, 400, 206, draw, { line: 5 }) }]
 
 // A doorway into a dungeon, with a glimpse of the hall you'd be fighting in.
@@ -145,30 +137,13 @@ const SCENES = {
   // Behind a door you're pointing at.
   'doors/lit': [560, 620, 2, g => poly(g, archway(280, 604, 498, 548), '#e0a236')],
 
-  ...Object.fromEntries(Object.entries(ROOM).map(([kind, of], i) => [`rooms/${kind}`, [400, 206, 2, roomOf(of, i + 3)]])),
 
   'board/chest': find(d => {
     planks(d, 130, 112, 140, 66, 2); d.part('126,112* 130,82 146,66* 254,66* 270,82 274,112*', OAK, { black: .42 }).ink('140,90 200,84 262,92', 3)
     for (const x of [146, 236]) d.part(`${x},66* ${x + 18},66* ${x + 18},178* ${x},178*`, BRASS, { black: .4 })
     d.part('124,106* 276,106* 276,120* 124,120*', BRASS, { black: .36, shade: [0, 1] }).part('184,98* 216,98* 214,136* 200,144* 186,136*', BRASS, { black: .3 }); keyhole(d, 200, 114, .5)
   }),
-  'board/collar': find(d => {
-    d.part('200,60* 234,70 250,104 236,144 200,158 164,144 150,104 166,70', BARE_IRON, { black: .46, line: 6 }).blot('200,84* 222,90 230,108 220,130 200,138 180,130 170,108 178,90', { free: true, colour: '#171213' })
-    for (const [x, y, a] of [[200, 58, 0], [164, 70, -.7], [236, 70, .7], [148, 104, -1.57], [252, 104, 1.57]]) d.moved({ dx: x, dy: y, turn: a }, () => d.part('-9,4* 0,-28* 9,4*', '#a7a9ac', { black: .4 }))
-    d.part('200,134* 214,150* 200,170* 186,150*', '#b06ad0', { black: .3 }).glow(200, 152, 44, '#c274e6', .9)
-  }, '150,90,190', .36),
-  'board/hoard': find(d => {
-    d.moved({ dx: 136, dy: 124, turn: -.62 }, () => d.part('-7,-78* 0,-92* 7,-78* 7,10* -7,10*', '#b9bdc4', { black: .4 }).part('-24,8* 24,8* 24,18* -24,18*', BRASS, { black: .3 }).part('-5,18* 5,18* 5,44* -5,44*', OAK2, { black: .4 }))
-    crystal(d, 262, 104, .52, .3)
-    d.part('60,180* 96,146 130,142 158,116 200,96 238,116 268,140 304,146 342,180*', BRASS, { black: .46, teeth: 1.6 })
-    for (const [x, y] of [[200, 112], [176, 126], [226, 128], [150, 144], [200, 146], [252, 150], [116, 160], [172, 164], [226, 166], [286, 162], [314, 172], [88, 174]]) d.part(`${x - 11},${y} ${x},${y - 5} ${x + 11},${y} ${x},${y + 5}`, '#f0cd74', { black: .1, line: 3 })
-  }),
   'board/quiet_corner': find(d => { for (const [x, s] of [[98, 1], [302, -1]]) d.part(`${x - 34},150* ${x + 34},${150 - 3 * s}* ${x + 36},176* ${x - 34},178*`, OAK2, { black: .46, shade: [0, 1] }).ink(`${x - 26},160 ${x + 26},158`, 4); campfire(d, 200, 180, .82, 58) }),
-  'board/trinket': find(d => {
-    d.part('134,146* 266,146* 258,180* 142,180*', '#57534e', { black: .5 }).part('126,134* 274,134* 278,150* 122,150*', '#77726b', { black: .36, shade: [0, 1] })
-    d.ink('186,60 166,92 172,132|214,60 236,92 230,132|186,60 200,50 214,60', 7, { free: true, colour: BLACK, from: 1, to: 1 }).ink('186,60 166,92 172,132|214,60 236,92 230,132|186,60 200,50 214,60', 3.500, { free: true, colour: BRASS, from: 1, to: 1 })
-    d.part('200,64* 228,80* 230,110* 200,132* 170,110* 172,80*', BRASS, { black: .38 }).part('200,80* 214,98* 200,118* 186,98*', '#a8372c', { black: .24 }).glow(200, 98, 34, '#ff7a5a', .5)
-  }),
   'board/unknown_memory': find(d => { crystal(d, 200, 104, 1.1, .12); crystal(d, 134, 128, .34, -.4); crystal(d, 268, 82, .38, .5); crystal(d, 256, 148, .24, -.2); d.glow(200, 104, 100, '#7fc4d4', .5) }, '120,190,205', .4),
 
   'stops/camp': [580, 280, 2, g => inkOn(g, 580, 280, d => { campfire(d, 122, 258, 1.5, 80); log(d, 446, 238, 220, -.03) }, { line: 7, edge: 4, fall: 0 })],

@@ -1,6 +1,5 @@
 {"note":"If you forget a piece, its spares go too."}
-{"run":{"seed":1,"deck":["debug_hit","debug_shield","debug_shield","debug_hook","debug_hook"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp"]}],"shape":{"columns":1,"rows":1},"row":["debug_passage"],"links":[]}}}
-{"select":1}
-{"commit":true}
-{"walk":true}
+{"run":{"seed":1,"deck":["debug_hit","debug_shield","debug_shield","debug_hook","debug_hook"],"delve":{"id":"debug_short"}}}
+{"stack":1}
+{"cheat":{"do":"win"}}
 {"take":"debug_forget","on":"debug_shield","expect":{"run":{"cards":["debug_hit","debug_hook"],"spares":["debug_hook"]}}}

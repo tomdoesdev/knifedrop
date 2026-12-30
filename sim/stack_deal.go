@@ -61,7 +61,6 @@ func drawIndex(luck *rand.Rand, draws []weightedID[DelveCardID]) int {
 // Only resolve identity and team here. Reaching, shopping and rewarding are
 // separate commands, so a tool never takes something on the player's behalf.
 func (v *delver) discloseStack(c *DelveCard) {
-	d := v.Delve
 	k := c.kind(v.Catalog)
 	switch {
 	case k.Kind == Stopping:
@@ -73,15 +72,33 @@ func (v *delver) discloseStack(c *DelveCard) {
 	case k.Hidden:
 		c.Was, c.ID = c.ID, v.stackMonster(c)
 	}
-	d.Alert = d.Seen
-	v.stairTeam(c)
+	v.gather(c)
+}
+
+// gather settles who's in a fight, and how strong they are. More threat changes
+// the cards you haven't seen yet, and never one that you have.
+func (v *delver) gather(c *DelveCard) {
+	d, k := v.Delve, c.kind(v.Catalog)
+	if k.Kind == Stopping {
+		c.Level = min(TopLevel, d.Level) // there's more there as you go down
+	}
+	if k.Kind != Monsters {
+		return
+	}
+	if k.elite() {
+		c.Level = max(c.Level, eliteLevel(d.Level))
+	}
+	c.Level = max(c.Level, leastLevel(d.Seen))
+	if len(c.Band) == 0 {
+		c.Band = slices.Clone(k.Teams[min(d.Seen/2, len(k.Teams)-1)])
+	}
 }
 
 // Rotate at revelation, not victory, so concurrent offers show different
 // leaders and a peeked elite still offers the promised class.
 func (v *delver) stackElite() DelveCardID {
 	d := v.Delve
-	leaders := slices.DeleteFunc(slices.Clone(d.plan().Levels[d.Level-1].Grids.LedBy), func(id DelveCardID) bool {
+	leaders := slices.DeleteFunc(slices.Clone(d.level().LedBy), func(id DelveCardID) bool {
 		return !id.kind(v.Catalog).Appears(d.Seen)
 	})
 	fresh := slices.DeleteFunc(slices.Clone(leaders), func(id DelveCardID) bool {
@@ -107,7 +124,7 @@ func (d *Delve) stackMeets(c *DelveCard) []DelveCardID {
 			return overrides
 		}
 	}
-	return p.Levels[d.Level-1].Meets
+	return d.level().Meets
 }
 
 // Notice entries compete with one ordinary draw per remaining win. A
@@ -115,18 +132,18 @@ func (d *Delve) stackMeets(c *DelveCard) []DelveCardID {
 // Both leave the pile size and all previously shown cards unchanged.
 func (v *delver) noticeMonster() DelveCardID {
 	d := v.Delve
-	if d.early() || len(d.Deck) == 0 {
+	if d.early() || len(d.Notices) == 0 {
 		return ""
 	}
-	i := v.luck().IntN(len(d.Deck) + max(1, d.Stacks.Goal-d.Stacks.Wins))
-	if i >= len(d.Deck) {
+	i := v.luck().IntN(len(d.Notices) + max(1, d.Stacks.Goal-d.Stacks.Wins))
+	if i >= len(d.Notices) {
 		return ""
 	}
-	k := d.Deck[i].kind(v.Catalog)
-	if k.Kind != Monsters || k.elite() || !k.Appears(d.Seen) {
+	k := d.Notices[i].kind(v.Catalog)
+	if !k.Appears(d.Seen) {
 		return ""
 	}
-	d.Deck = slices.Delete(d.Deck, i, i+1)
+	d.Notices = slices.Delete(d.Notices, i, i+1)
 	if k.Hidden {
 		return ""
 	}

@@ -21,7 +21,7 @@ import (
 	"knifedrop/sim"
 )
 
-const wholeRun = "../../scenarios/whole-run-through-the-board.jsonl"
+const wholeRun = "../../scenarios/whole-run-three-stacks.jsonl"
 
 // debugMoves adds how you move for some of the debug cards, to a file that's already there.
 type debugMoves struct{ fs.FS }
@@ -164,20 +164,11 @@ func TestTheScreenCatchesUp(t *testing.T) {
 	}
 }
 
-// catchUpWith does one line of a recording, unless the game's already walked on by itself.
+// catchUpWith does one line of a recording in both places.
 func (a *app) catchUpWith(t *testing.T, recorded *session.Session, i int, line string) {
 	t.Helper()
-	v := player.Look(recorded.Run)
 	a.panels = nil // your cards open by themselves when you find a fragment
-	walked := play(t, recorded, line).Walk && a.onlyPassing(v)
-	if walked {
-		// Stair crossings are visible for one dwell before Update advances.
-		a.scene.tick()
-		a.finish(t)
-		a.checkView(t)
-		a.now += 2 * lookRound
-		return
-	}
+	play(t, recorded, line)
 	if err := a.line(line, false); err != nil || a.trouble != "" {
 		t.Fatalf("line %d, %s: %v %s", i, line, err, a.trouble)
 	}
@@ -185,48 +176,27 @@ func (a *app) catchUpWith(t *testing.T, recorded *session.Session, i int, line s
 	a.finish(t)
 	a.checkView(t)
 	a.checkStage(t)
-	a.now += 2 * lookRound // long enough to walk on by yourself
-	a.checkDrawing(t)
 }
 
-func play(t *testing.T, s *session.Session, line string) headless.Line {
+func play(t *testing.T, s *session.Session, line string) {
 	t.Helper()
 	l, err := headless.Parse([]byte(line))
 	check.NoError(t, err)
 	if _, err := s.Play(l); err != nil {
 		t.Fatalf("%s: %v", line, err)
 	}
-	return l
 }
 
-// beatRats wins the first fight on a board, and leaves you wherever the game goes by itself.
-func beatRats(t *testing.T) controls {
-	t.Helper()
-	bringing := headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_sword"}}
-	c := newBoard(t, bringing, headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 3}, Row: []string{"rats[debug_rat+debug_rat]", "quiet_corner", "rats[debug_rat+debug_rat]"}, Links: [][]int{{1}, {1}}})
-	c.script = nil
-	for _, line := range []string{`{"select":1}`, `{"select":2}`, `{"select":3}`, `{"commit":true}`, `{"activate":"debug_sword"}`, `{"play":"debug_sword_swing"}`, `{"pick":"none"}`} {
+// Once you've won a fight you're back at the piles, and you can change your equipment before the next.
+func TestGettingReadyForTheNextFight(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_sword"}},
+		headless.DelveSetup{ID: "debug_dungeon", Stacks: [][]string{{"debug_pack", "debug_pack"}}})
+	c.commitFight(t)
+	for _, line := range []string{`{"activate":"debug_sword"}`, `{"play":"debug_sword_swing"}`} {
 		check.NoError(t, c.line(line, false))
 		c.finish(t)
 	}
-	for range 2 {
-		c.now += 2 * lookRound
-		c.scene.tick()
-		c.finish(t)
-	}
-	return c
-}
-
-// You go past anything on the way without stopping, and then wait until you're ready to fight.
-func TestGettingReadyForTheNextFight(t *testing.T) {
-	c := beatRats(t)
-	c.now += 2 * lookRound
-	c.scene.tick()
-	c.finish(t)
-	if r := c.view.Row; c.where() != "path" || r.At != 2 || nextStep(r) == nil || nextStep(r).Place != 3 {
-		t.Fatalf("it's at %q, place %d, and not getting ready for the last one", c.where(), r.At)
-	}
-	c.script = &script{}
+	check.FatalIf(t, c.where() != string(sim.Browsing), "it's at %q, and not back at the piles", c.where())
 	c.frame(t, input{})
 	c.click(t, "gear")
 	c.click(t, "off0")
@@ -234,7 +204,7 @@ func TestGettingReadyForTheNextFight(t *testing.T) {
 	check.ErrorIf(t, len(c.session.Run.Worn) != 0, "you couldn't change your equipment")
 	c.pop()
 	c.frame(t, input{})
-	c.click(t, "go")
+	c.click(t, "stack1")
 	c.finish(t)
 	if c.where() != "fight" || c.session.Run.Number != 2 {
 		t.Errorf("it's at %q in fight %d, and not in the second", c.where(), c.session.Run.Number)

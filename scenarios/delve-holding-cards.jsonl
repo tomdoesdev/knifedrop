@@ -1,6 +1,0 @@
-{"note":"Travel costs one. The level 2 Rats cost four and grow. The Chest adds nothing."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","hand":["rats:2","chest"],"deck":["quiet_corner","chest","chest"],"grids":[{"ends":["debug_camp"]},{}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
-{"select":1}
-{"commit":true}
-{"walk":true}
-{"walk":true,"expect":{"run":{"threat":5,"delve":{"round":2,"hand":["rats:3","chest"]}}}}

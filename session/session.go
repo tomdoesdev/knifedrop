@@ -67,9 +67,6 @@ func New(cat *sim.Catalog, dir string, setup headless.RunSetup) (*Session, error
 	}
 	if r.Delve != nil {
 		setup.Version, setup.Content = sim.RulesVersion, cat.Version()
-		if r.Delve.Stair != nil {
-			setup.Delve.Shape = &r.Delve.Stair.Shape
-		}
 	}
 	s := newSession(r, opening, setup.Seed)
 	return s, s.begin(dir, headless.Line{Run: &setup})
@@ -242,8 +239,7 @@ func (s *Session) open(dir string, write func(io.Writer) error) error {
 // Catalog lets clients resolve the names and effects referenced by this session.
 func (s *Session) Catalog() *sim.Catalog { return s.Run.Catalog }
 
-// View and Scout keep both clients on the same projection of the live run.
-// Scouting must never record a move or advance the save.
+// View keeps both clients on the same projection of the live run.
 func (s *Session) View() player.View { return s.show(s.guard.Look) }
 
 // Began is who you met at the start of this fight, even if they've died since.
@@ -265,8 +261,6 @@ func (s *Session) show(look func(*sim.Run) player.View) player.View {
 	}
 	return s.shown
 }
-
-func (s *Session) Scout(c sim.Command) player.Ahead { return s.guard.Scout(s.Run, c) }
 
 // Can is whether a command would be allowed now.
 func (s *Session) Can(c sim.Command) bool { return s.check(c) == nil }

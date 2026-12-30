@@ -127,9 +127,6 @@ var eventWords = map[EventKind]eventPhrase{
 	CardAdded:      withName("A %s goes into your discard pile."),
 
 	WentDown:      withAmount("You're on level %d of the dungeon."),
-	RoundBegan:    withAmount("Round %d. Set out the board."),
-	RoundOver:     withAmount("The round ends. Cards still in your hand: %d."),
-	CardGrew:      withNameAndAmount("%s is now level %d."),
 	ThreatChanged: func(e Event) string { return fmt.Sprintf("Threat: %+d. It's now %d.", e.Amount, e.Blocked) },
 	ThreatRose: func(e Event) string {
 		return fmt.Sprintf("Threat reaches tier %d. The Keeper adds monsters. For future encounters, %s.", e.Amount, e.Text)
@@ -137,7 +134,6 @@ var eventWords = map[EventKind]eventPhrase{
 	StopReached:      withName("It's the %s."),
 	RoomPassed:       withName("You pass up %s."),
 	ToolUsed:         func(e Event) string { return fmt.Sprintf("You use %s and uncover %s.", e.Name, e.Text) },
-	DeckRefilled:     fixedText("The dungeon's deck is empty, so the dungeon adds more cards."),
 	LevelDone:        withAmount("You finish level %d."),
 	KeeperMet:        withName("The Keeper is here: %s. Prepare for the last fight."),
 	CardReached:      withName("Next: %s."),

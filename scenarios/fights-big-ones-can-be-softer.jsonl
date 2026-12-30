@@ -1,4 +1,3 @@
 {"note":"A dungeon can make a big fight softer. An enemy with less health starts at the most it can have, so nothing can heal it past that."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_uneven","row":["debug_pack:3[debug_ogre]"],"shape":{"columns":1,"rows":1},"links":[]}}}
-{"select":1}
-{"commit":true,"expect":{"enemies":[{"at":"r1","id":"debug_ogre","health":23,"hits":24,"auras":{"debug_big":1,"debug_harrying":2}}]}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_uneven","stacks":[["debug_pack:3[debug_ogre]"]]}}}
+{"stack":1,"expect":{"enemies":[{"at":"r1","id":"debug_ogre","health":23,"hits":24,"auras":{"debug_big":1,"debug_harrying":2}}]}}

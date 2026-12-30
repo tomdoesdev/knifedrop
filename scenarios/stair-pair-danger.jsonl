@@ -1,6 +1,0 @@
-{"note":"A pair counts both levels plus one, even when it forms one team."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["chest","rats","rats:2"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]}}}
-{"select":1}
-{"select":2}
-{"select":3}
-{"expect":{"run":{"delve":{"ahead":{"danger":[4],"prizes":["items to find: 1"]}}}}}

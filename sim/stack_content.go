@@ -76,7 +76,7 @@ func stackArt(d *definition) string {
 // either order, so checkStacks links the loadout after all the files are read.
 func readStackPlan(d *definition) *StackPlan {
 	if d == nil {
-		return nil
+		return nil // which has already said why
 	}
 	d.need("goal", "padding", "camp", "threat", "piles")
 	p := &StackPlan{Goal: d.number("goal", 1), Padding: DelveCardID(d.text("padding")), Camp: StopID(d.text("camp"))}
@@ -124,13 +124,9 @@ func readStackPile(d *definition) StackPile {
 	return p
 }
 
-// checkStacks validates every possible deal, including dungeons that don't
-// have a stair at all. Appearance scripts need a fully initialized catalog.
+// checkStacks validates every possible deal. Appearance scripts need a fully initialized catalog.
 func (c content) checkStacks(plan DelvePlan) error {
 	p := plan.Stacks
-	if p == nil {
-		return nil
-	}
 	if err := c.checkLoadoutPlan(p); err != nil {
 		return err
 	}
@@ -154,7 +150,7 @@ func (c content) checkStackEncounters(plan DelvePlan) error {
 		return err
 	}
 	for i, level := range plan.Levels {
-		if leaders := level.Grids.LedBy; len(leaders) > 0 {
+		if leaders := level.LedBy; len(leaders) > 0 {
 			if err := c.checkMeets(fmt.Sprintf("led_by on level %d", i+1), leaders); err != nil {
 				return err
 			}
@@ -243,7 +239,7 @@ func (c content) stackRoom(id DelveCardID, camp StopID) bool {
 func (c content) canRevealStack(plan DelvePlan, level int, id DelveCardID) bool {
 	k := c.delveCards[id]
 	if k.Hidden && k.elite() {
-		return len(plan.Levels[level-1].Grids.LedBy) > 0
+		return len(plan.Levels[level-1].LedBy) > 0
 	}
 	return c.stackRoom(id, plan.Stacks.Camp)
 }
@@ -277,7 +273,7 @@ func (c content) checkSlot(plan DelvePlan, id DelveCardID) error {
 	case !c.stackRoom(id, plan.Stacks.Camp):
 		return fmt.Errorf("%q cannot be dealt into a stack", id)
 	case k.Hidden && k.elite():
-		return invalidIf(slices.ContainsFunc(plan.Levels, func(l DelveLevel) bool { return len(l.Grids.LedBy) == 0 }), "an elite needs led_by on each level")
+		return invalidIf(slices.ContainsFunc(plan.Levels, func(l DelveLevel) bool { return len(l.LedBy) == 0 }), "an elite needs led_by on each level")
 	case k.appears != nil:
 		return fmt.Errorf("put %q in meets so its appearance condition can be checked", id)
 	}

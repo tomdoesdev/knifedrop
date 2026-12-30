@@ -1,5 +1,5 @@
 {"note":"The test menu can change anything about you between fights. Everything it does is a line in the recording, so it plays back."}
-{"run":{"seed":1,"adventurer":"debug_marta","class":"debug_first","deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["ogre[debug_ogre]"],"shape":{"columns":1,"rows":1},"links":[]}},"expect":{"run":{"cards":["debug_hit"],"slots":0,"class":"debug_first"}}}
+{"run":{"seed":1,"adventurer":"debug_marta","class":"debug_first","deck":["debug_hit"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack[debug_ogre]"]]}},"expect":{"run":{"cards":["debug_hit"],"slots":0,"class":"debug_first"}}}
 {"cheat":{"do":"card","id":"debug_star_hit","to":3},"expect":{"run":{"cards":["debug_hit","debug_star_hit"],"stars":{"debug_star_hit":3}}}}
 {"cheat":{"do":"card","id":"debug_star_hit","to":9},"fails":"can't have that many stars"}
 {"cheat":{"do":"card","id":"nothing"},"fails":"no card called"}

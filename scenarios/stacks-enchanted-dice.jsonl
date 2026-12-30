@@ -1,13 +1,13 @@
-{"note":"Pip uncovers the Bone Carver, enchants a die, then trades it at The Last Game. The enchantment must survive the trade and the first fight's reload."}
-{"run":{"seed":11,"adventurer":"pip","class":"shaman","delve":{"id":"chapel","stacks":[["merchant","bone_carver"],["last_game","rats"],["skeletons","vault"]]}}}
-{"stack":1,"tool":"lantern","expect":{"run":{"delve":{"stacks":{"below":["bone_carver","",""]}}}}}
-{"stack":1,"tool":"hook"}
-{"stack":1,"expect":{"run":{"threat":0,"delve":{"phase":"visit","at":"bone_carver"}}}}
-{"take":"ask_for_an_edge","fails":"choose one of your dice"}
-{"take":"ask_for_an_edge","own_die":4,"expect":{"run":{"threat":2,"your_dice":["spirit_die","spirit_die","spirit_die","plain_die:jagged"],"delve":{"phase":"stacks","stacks":{"tops":["merchant","last_game","skeletons"],"charges":{"lantern":0,"hook":0}}}}}}
-{"stack":2}
+{"note":"Uncover a stop, enchant a die there, then trade the die. The enchantment lasts through the trade, and a reload in the next fight."}
+{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die","plain_die"],"deck":["debug_high","debug_six"],"delve":{"id":"debug_dungeon","stacks":[["debug_market","debug_carver"],["debug_pack"]]}}}
+{"stack":1,"tool":"debug_lamp","expect":{"run":{"delve":{"stacks":{"below":["debug_carver","",""]}}}}}
+{"stack":1,"tool":"debug_pole"}
+{"stack":1,"expect":{"run":{"threat":0,"delve":{"phase":"visit","at":"debug_carver"}}}}
+{"take":"debug_notch","fails":"choose one of your dice"}
+{"take":"debug_notch","own_die":2,"expect":{"run":{"threat":1,"your_dice":["plain_die","plain_die:debug_jagged"]}}}
 {"reload":true}
-{"take":"swap_with_the_cheat","own_die":4}
-{"reload":true,"expect":{"run":{"threat":4,"your_dice":["spirit_die","spirit_die","spirit_die","loaded_die:jagged"],"delve":{"phase":"stacks","stacks":{"tops":["merchant","rats","skeletons"]}}}}}
+{"take":"debug_trade","own_die":2}
+{"leave":true}
+{"reload":true,"expect":{"run":{"threat":1,"your_dice":["plain_die","debug_loaded_die:debug_jagged"]}}}
 {"stack":2}
-{"reload":true,"expect":{"run":{"fight":1,"threat":4,"your_dice":["spirit_die","spirit_die","spirit_die","loaded_die:jagged"]}}}
+{"reload":true,"expect":{"run":{"fight":1,"threat":1,"your_dice":["plain_die","debug_loaded_die:debug_jagged"]}}}

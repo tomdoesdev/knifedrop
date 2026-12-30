@@ -1,7 +1,7 @@
 -- Place a stop in an order or pool in dungeons.lua. A merchant keeps its
 -- wares between visits. Other stops leave the pile after one choice.
--- Arrival threat is only for legacy stairs. Stacks charge the first
--- transaction or the amount in an offer, so a look around is free.
+-- Looking around is free. A merchant costs threat for the first thing you
+-- take, and any other stop only costs what its offers say.
 --
 -- "offers" is what you can choose from, and "picks" is how many you can take. Leave "picks" out for
 -- as many as you can pay for. Each offer has a "price" in memories, which can be a function of
@@ -27,7 +27,7 @@ delve_stop {
 local function star_price(offer) return 12 * offer.stars end
 
 delve_stop {
-  id = "camp", name = "Camp", on_arrive = { threat(1) }, picks = 1,
+  id = "camp", name = "Camp", picks = 1,
   text = "choose 1: sleep, dream about a card, or forget one",
   offers = {
     { name = "Sleep", does = { rest(), heal_part(40) } },
@@ -49,14 +49,14 @@ local function wares(cheaper)
 end
 
 delve_stop {
-  id = "merchant", name = "Merchant", merchant = true, on_arrive = { threat(1) },
+  id = "merchant", name = "Merchant", merchant = true,
   text = "spend your memories on cards, stars, equipment and slots", offers = wares(0),
 }
 
 -- Resolve an event once when you first see it, including a Lantern peek.
 
 delve_stop {
-  id = "event", name = "Unknown", on_arrive = { threat(1) }, text = "anything could be here",
+  id = "event", name = "Unknown", text = "anything could be here",
   one_of = { "echo", "bandolier", "strange_merchant", "bone_carver", "last_game" },
 }
 

@@ -130,7 +130,7 @@ func knownCard(r *sim.Run, stack int, c *sim.DelveCard) *StackCard {
 	if !ok {
 		return nil
 	}
-	v := stackFace(r.Catalog, c)
+	v := faceOf(r.Catalog, c)
 	v.Threat = r.StackThreat(sim.Command{Kind: sim.UseStack, Stack: stack, Source: c.Num})
 	switch v.Kind {
 	case sim.Monsters:
@@ -138,8 +138,8 @@ func knownCard(r *sim.Run, stack int, c *sim.DelveCard) *StackCard {
 		v.Reward = r.StackReward(c)
 	case sim.Prize:
 		v.Label, v.Action, v.Danger = "Prize", "Claim", seen.Danger
-		v.Text = c.StackPrize(r.Catalog, seen.Danger)
-		v.Signs = linesOf(c.StackPrizeSigns(r.Catalog, seen.Danger))
+		v.Text = c.PrizeText(r.Catalog, seen.Danger)
+		v.Signs = linesOf(c.PrizeSigns(r.Catalog, seen.Danger))
 		v.Summary = v.Text
 	case sim.Stopping:
 		v.Label, v.Action = "Event", "Visit"
@@ -156,33 +156,22 @@ func knownCard(r *sim.Run, stack int, c *sim.DelveCard) *StackCard {
 	return v
 }
 
-// stackFace uses the stack rules' text and signs directly. Old travel and hand
-// effects would be misleading here even when a card has the same name.
-func stackFace(cat *sim.Catalog, c *sim.DelveCard) *StackCard {
-	k := c.Kind(cat)
-	text := c.StackText(cat)
-	summary, _, _ := strings.Cut(text, ". ")
-	face := RowCard{
-		ID: c.ID, Num: c.Num, Name: k.Name, Kind: k.Kind, Level: c.Level,
-		Text: text, Summary: summary, Signs: linesOf(c.StackSigns(cat)),
-		Elite: k.Elite || len(k.Classes) > 0,
-	}
-	return &StackCard{RowCard: face, Art: k.Art}
+func faceOf(cat *sim.Catalog, c *sim.DelveCard) *StackCard {
+	return &StackCard{RowCard: display{cat}.rowCard(c), Art: c.Kind(cat).Art}
 }
 
 // encounter reports the actual party and opening effects without forecasting
 // health loss. Only playing out the dice fight can determine that.
 func (v *StackCard) encounter(clash sim.Clash) {
-	shown := showClash(clash)
-	v.Who, v.Summary, v.Why = shown.Team, shown.Who, shown.Why
-	v.Label, v.Action, v.Danger = "Fight", "Fight", shown.Danger
+	v.Who, v.Summary, v.Why = list(clash.Enemies, func(e sim.Enemy) sim.EnemyID { return e.ID }), clash.Names(), clash.Why
+	v.Label, v.Action, v.Danger = "Fight", "Fight", clash.Danger
 	if v.Elite {
 		v.Label = "Elite"
 	}
 }
 
 func keeperCard(r *sim.Run, c *sim.DelveCard) *StackCard {
-	v := stackFace(r.Catalog, c)
+	v := faceOf(r.Catalog, c)
 	v.encounter(r.StackClash(nil))
 	v.Label = "Keeper"
 	return v
@@ -215,7 +204,7 @@ func threatWarning(threat, cost int, merchant bool) string {
 // applies when every choice costs the same, otherwise show it per offer.
 func (v *Visit) stackTerms(r *sim.Run, k sim.StopKind) {
 	c := sim.DelveCard{ID: sim.DelveCardID(k.ID), Level: r.Delve.Level}
-	v.Text, v.Merchant = c.StackText(r.Catalog), k.Merchant
+	v.Text, v.Merchant = c.Text(r.Catalog), k.Merchant
 	for i := range v.Offers {
 		o := &v.Offers[i]
 		o.Threat = r.StackThreat(sim.Command{Kind: sim.TakeOffer, Offer: o.Index})

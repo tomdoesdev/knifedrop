@@ -83,7 +83,7 @@ func (p DelvePlan) copy() DelvePlan {
 	p.Levels, p.Fights = slices.Clone(p.Levels), slices.Clone(p.Fights)
 	for i := range p.Levels {
 		level := &p.Levels[i]
-		level.Deck, level.Meets, level.Grids.LedBy = slices.Clone(level.Deck), slices.Clone(level.Meets), slices.Clone(level.Grids.LedBy)
+		level.Meets, level.LedBy = slices.Clone(level.Meets), slices.Clone(level.LedBy)
 	}
 	p.Early.Meets = slices.Clone(p.Early.Meets)
 	return p

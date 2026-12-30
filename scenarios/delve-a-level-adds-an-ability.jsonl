@@ -1,9 +1,7 @@
-{"note":"A level never adds more monsters, or more damage. It lets them do something new. Only one of a group of Hounds calls the others."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["skeletons[debug_skeleton+debug_skeleton]:1","debug_passage","skeletons[debug_skeleton+debug_skeleton]:2","debug_passage","hound[debug_hound+debug_hound+debug_hound]:3"],"shape":{"columns":1,"rows":5},"links":[[1],[1],[1],[1]]}}}
-{"select":1}
-{"select":2}
-{"select":3}
-{"select":4}
-{"select":5}
-{"expect":{"run":{"delve":{"ahead":{"fights":["2 Debug Skeletons","2 Debug Skeletons","3 Debug Keeper's Hounds"]}}}}}
-{"commit":true,"expect":{"enemies":[{"at":"r1","auras":{}},{"at":"r2","auras":{}}]}}
+{"note":"A level never adds more monsters, or more damage. It lets them do something new. Only one of a group of Debug Hounds calls the others."}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack:1","debug_pack:2","debug_hounds:3"]]}}}
+{"stack":1,"expect":{"enemies":[{"at":"r1","health":6,"hits":3,"auras":{}},{"at":"r2","health":6,"hits":3,"auras":{}}]}}
+{"cheat":{"do":"win"}}
+{"stack":1,"expect":{"enemies":[{"at":"r1","health":6,"hits":3,"auras":{"debug_harrying":1}},{"at":"r2","health":6,"hits":3,"auras":{"debug_harrying":1}}]}}
+{"cheat":{"do":"win"}}
+{"stack":1,"expect":{"enemies":[{"at":"r1","auras":{"debug_calling":1,"debug_harrying":1}},{"at":"r2","auras":{"debug_harrying":1}}]}}

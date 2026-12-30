@@ -89,7 +89,7 @@ func (a *ui) click(z *zone) {
 	}
 }
 
-// tuneNow is the music for wherever you are. Walking and choosing don't have their own, so it
+// tuneNow is the music for wherever you are. Choosing a reward doesn't have its own, so it
 // doesn't keep changing between one fight and the next.
 func (a *app) tuneNow() string {
 	if a.session == nil {
@@ -100,12 +100,12 @@ func (a *app) tuneNow() string {
 		return pick(a.view.Won, "escaped", "died")
 	case *combatScene:
 		return pick(a.tune == "keeper" || a.keeperHere(), "keeper", "fight")
-	case *stairScene, *stackScene, *keeperScene:
-		return "stair"
+	case *stackScene, *keeperScene:
+		return "dungeon"
 	case *stopScene:
-		return pick(a.camping(), "camp", "stair")
+		return pick(a.camping(), "camp", "dungeon")
 	}
-	return pick(a.tune == "fight" || a.tune == "camp", a.tune, "stair")
+	return pick(a.tune == "fight" || a.tune == "camp", a.tune, "dungeon")
 }
 
 func (a *app) camping() bool {
@@ -125,8 +125,8 @@ func (a *app) keeperHere() bool {
 // here, because what comes of them is louder.
 var ordered = map[sim.CommandKind]string{
 	sim.PassStack: "discard", sim.UseTool: "slide", sim.FaceKeeper: "commit",
-	sim.EndTurn: "end", sim.SelectSlot: "slide", sim.ReplaceSlot: "slide", sim.ForceSlot: "slide", sim.UndoPick: "undo", sim.CommitLine: "commit",
-	sim.Equip: "equipped", sim.Unequip: "put_down", sim.Imbue: "remembered", sim.Reroll: "slide",
+	sim.EndTurn: "end",
+	sim.Equip:   "equipped", sim.Unequip: "put_down", sim.Imbue: "remembered", sim.Reroll: "slide",
 }
 
 // A defeat already has its own sound.

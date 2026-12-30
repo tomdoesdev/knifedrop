@@ -7,7 +7,7 @@ type Cheat struct {
 	Do sim.CheatKind `json:"do"`
 	ID string        `json:"id,omitempty"` // of what it gives you
 	On CardRef       `json:"on,omitempty"` // which of your cards it's for
-	To int           `json:"to,omitempty"` // how many you'll have, a grid on this level, or a side of a die
+	To int           `json:"to,omitempty"` // how many you'll have, or a side of a die
 
 	Die int `json:"die,omitempty"` // which of your dice it's for, from 1
 }

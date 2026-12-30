@@ -5,14 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"knifedrop/headless"
 	"knifedrop/player"
 	"knifedrop/session"
 	"knifedrop/sim"
 )
 
 // This deal reaches the Keeper without depending on a random bot to win a fight.
-const stackFixture = `{"run":{"seed":11,"class":"pugilist","adventurer":"marta","health":35,"threat":98,"delve":{"id":"crown","stacks":[["merchant","quiet_corner"],["rats"],["chest"]]}}}`
+const stackFixture = `{"run":{"seed":11,"class":"debug_first","adventurer":"debug_marta","health":35,"threat":99,"delve":{"id":"debug_dungeon","stacks":[["debug_market","debug_corner"],["debug_pack"],["debug_chest"]]}}}`
 
 func stackSession(t *testing.T, cat *sim.Catalog) *session.Session {
 	t.Helper()
@@ -33,7 +32,7 @@ func stackSession(t *testing.T, cat *sim.Catalog) *session.Session {
 func typeStackMoves(t *testing.T, cat *sim.Catalog, tried map[sim.CommandKind]int) {
 	t.Helper()
 	s := stackSession(t, cat)
-	for _, word := range []string{"pass 3", "use 1", "leave", "tool lantern 1", "tool hook 1", "use 1", "keeper"} {
+	for _, word := range []string{"pass 3", "use 1", "leave", "tool debug lamp 1", "tool debug pole 1", "use 1", "keeper"} {
 		l, err := read(word)
 		if err != nil {
 			t.Fatal(err)
@@ -75,14 +74,14 @@ func pileShown(n int, p player.Stack) (want []string) {
 func TestStackTable(t *testing.T) {
 	s := stackSession(t, testCatalog(t))
 	opening := typed(t, s, "look")
-	shows(t, opening, "use 2", "pass 1", "tool hook", "tool lantern", "Keeper after purchase", "0/6 wins")
-	for _, hidden := range []string{"Quiet Corner", "pass 2", "STAIRS", "grid 1"} {
+	shows(t, opening, "use 2", "pass 1", "tool debug_pole", "tool debug_lamp", "Keeper after purchase", "0/3 wins")
+	for _, hidden := range []string{"Debug Corner", "pass 2"} {
 		if strings.Contains(opening, hidden) {
 			t.Errorf("opening included %q\n%s", hidden, opening)
 		}
 	}
-	shows(t, typed(t, s, "tool lantern 1"), "Remembered below", "Quiet Corner", "0/1 uses")
-	shows(t, typed(t, s, "tool hook 1"), "Remembered below", "Merchant", "Quiet Corner")
+	shows(t, typed(t, s, "tool debug lamp 1"), "Remembered below", "Debug Corner", "0/1 uses")
+	shows(t, typed(t, s, "tool debug pole 1"), "Remembered below", "Debug Market", "Debug Corner")
 	shows(t, typed(t, s, "use 1"), "Threat 100", "Keeper", "keeper", "Fight")
 }
 
@@ -101,23 +100,5 @@ func TestStackWords(t *testing.T) {
 		if _, err := read(text); err == nil {
 			t.Errorf("invalid input accepted: %s", text)
 		}
-	}
-}
-
-// Keep testing the legacy terminal renderer with a full explicit grid.
-func TestLegacyScreenShowsChoices(t *testing.T) {
-	cat := testCatalog(t)
-	for seed := range uint64(12) {
-		setup, err := headless.Choice{Adventurer: "debug_pip"}.Setup(cat, seed)
-		if err != nil {
-			t.Fatal(err)
-		}
-		b := sim.TheBoard()
-		setup.Delve.Shape = &b
-		s, err := session.New(cat, t.TempDir(), setup)
-		if err != nil {
-			t.Fatal(err)
-		}
-		checkScreens(t, s, seed)
 	}
 }

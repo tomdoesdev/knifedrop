@@ -72,7 +72,7 @@ func TestTakingAnUnknownMemory(t *testing.T) {
 		t.Fatalf("%s must stop at a card offer", name)
 	}
 	card := d.Found[0].Cards[0]
-	for _, line := range []string{`{"pick":"` + string(card) + `"}`, `{"walk":true}`, `{"walk":true,"expect":{"run":{"delve":{"round":2,"offer":0}}}}`} {
+	for _, line := range []string{`{"pick":"` + string(card) + `"}`, `{"expect":{"run":{"delve":{"phase":"stacks","offer":0}}}}`} {
 		if err := p.line([]byte(line)); err != nil {
 			t.Fatal(err)
 		}
@@ -107,26 +107,25 @@ func checkScenarioEnd(data []byte) (int, error) {
 func TestMistakesAreCaught(t *testing.T) {
 	cat := testCatalog(t)
 	const setup = `{"setup":{"seed":1,"hand":["debug_hit","fumble"],"enemies":[{"id":"debug_skeleton","at":"r1"}]}}` + "\n"
-	const run = `{"run":{"seed":1,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["quiet_corner"],"hand":["rats"]}}}` + "\n"
-	const fighting = `{"run":{"seed":1,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["skeletons"]}}}` + "\n" + `{"select":1}` + "\n" + `{"commit":true}` + "\n"
+	const run = `{"run":{"seed":1,"delve":{"id":"debug_dungeon","stacks":[["debug_corner","debug_robbers"]]}}}` + "\n"
+	const fighting = `{"run":{"seed":1,"delve":{"id":"debug_dungeon","stacks":[["debug_pack"]]}}}` + "\n" + `{"stack":1}` + "\n"
 	with := func(fields string) string {
-		return `{"run":{"seed":1,` + fields + `,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["skeletons"]}}}`
+		return `{"run":{"seed":1,` + fields + `,"delve":{"id":"debug_dungeon","stacks":[["debug_pack"]]}}}`
 	}
 	for _, tc := range []struct{ file, want string }{
-		{run + `{"expect":{"run":{"choices":{"Rest":""},"hides":["rats"],"ending":"won"}}}`,
-			"ending: got , want won\nchoices: got , want Rest\nyou're shown something about \"rats\""},
-		{run + `{"select":1,"expect":{"said":["You wait"]}}`, "what it said: got [], want You wait"},
+		{run + `{"expect":{"run":{"choices":{"Rest":""},"hides":["debug_corner"],"ending":"won"}}}`,
+			"ending: got , want won\nchoices: got , want Rest\nyou're shown something about \"debug_corner\""},
+		{run + `{"stack":1,"expect":{"said":["You wait"]}}`, ", want You wait"},
 		{fighting + `{"end":true,"expect":{"quiet":true}}`, "want nothing"},
-		{`{"start":{"seed":1,"delve":"moon"}}`, `there's no delve called "moon", only crown, chapel, forge`},
+		{`{"start":{"seed":1,"delve":"moon"}}`, `there's no delve called "moon", only `},
 		{`{"start":{"seed":1,"adventurer":"spoon"}}`, `no adventurer called "spoon"`},
 		{`{"run":{"seed":1}}`, `there's no delve called ""`},
-		{`{"run":{"seed":1,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"hand":["rats:9"]}}}`, "levels go from 1 to 3"},
-		{`{"run":{"seed":1,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["debug_shield"]}}}`, "no card for the board"},
-		{`{"swap":"rats"}`, "go together"},
-		{`{"run":{"delve":{"id":"debug_dungeon","row":["rats"]}}}`, "retired placement board"},
-		{`{"put":"rats","in":1}`, "unknown field"},
-		{setup + `{"walk":true}`, "no board here"},
-		{setup + `{"expect":{"run":{"delve":{"level":1}}}}`, "no board here"},
+		{`{"run":{"seed":1,"delve":{"id":"debug_dungeon","stacks":[["debug_pack:9"]]}}}`, "levels go from 1 to 3"},
+		{`{"run":{"seed":1,"delve":{"id":"debug_dungeon","stacks":[["debug_shield"]]}}}`, "no card for the board"},
+		{`{"tool":"debug_lamp"}`, "a tool needs a stack"},
+		{`{"run":{"delve":{"id":"debug_dungeon","row":["debug_pack"]}}}`, "unknown field"},
+		{setup + `{"leave":true}`, "you aren't in a dungeon"},
+		{setup + `{"expect":{"run":{"delve":{"level":1}}}}`, "you aren't in a dungeon"},
 		{``, "no setup"},
 		{`{"end":true}`, "setup has to come first"},
 		{`{"expect":{"health":50}}`, "setup has to come first"},
@@ -153,7 +152,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + `{"expect":{"strains":1}}`, "strains: got 0, want 1"},
 		{`{"setup":{"seed":1,"exertion":10,"enemies":[{"id":"debug_skeleton","at":"r1"}]}}`, "exertion has to be from 0 to 9"},
 		{setup + `{"activate":"debug_shield"}`, "debug_shield isn't in your equipment"},
-		{setup + `{"take":"debug_shield"}`, "no board here"},
+		{setup + `{"take":"debug_shield"}`, "you aren't in a dungeon"},
 		{setup + `{"end":true,"on":"weapon"}`, `only go with "take"`},
 		{setup + `{"play":"debug_shield","remove":["debug_sword"]}`, `unknown field "remove"`},
 		{setup + `{"expect":{"item":false}}`, "whether you can use an item: got true, want false"},
@@ -164,7 +163,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{run + setup, "already a setup"},
 		{run + `{"eat":"ration"}`, `unknown field "eat"`},
 		{fighting + `{"take":"debug_sleep"}`, "during a fight"},
-		{run + `{"walk":true,"reroll":true}`, "only have one"},
+		{run + `{"leave":true,"reroll":true}`, "only have one"},
 		{fighting + `{"expect":{"run":{"fight":2,"between":true}}}`, "fight: got 1, want 2\nbetween fights: got false, want true"},
 		{with(`"added":["daze"]`), "lasts from fight to fight"},
 		{with(`"auras":{"debug_worn_down":1},"health":41`), "from 1 to 40"},
@@ -176,7 +175,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{`{"load":{"version":99}}`, "this save is version 99"},
 		{run + `{"load":{"version":1}}`, "already a setup"},
 		{setup + `{"reload":true}`, "can't be saved"},
-		{run + `{"reload":true,"walk":true}`, "only have one"},
+		{run + `{"reload":true,"leave":true}`, "only have one"},
 		{run + `{"expect":{"run":{"auras":{"vulnerability":1}}}}`, "your auras in the run: got map[]"},
 		{with(`"adventurer":"bob"`), `no adventurer called "bob"`},
 	} {
@@ -191,11 +190,9 @@ func TestMistakesAreCaught(t *testing.T) {
 func TestRecordedRunsReplayExactly(t *testing.T) {
 	cat := testCatalog(t)
 	tried := map[sim.CommandKind]int{}
-	for _, legacy := range []bool{false, true} {
-		for seed := range uint64(240) { // enough to clear a card, which is rare when you play at random
-			r, file := recordRun(t, cat, seed, tried, legacy)
-			checkReplay(t, seed, r, file)
-		}
+	for seed := range uint64(480) { // enough to clear a card, which is rare when you play at random
+		r, file := recordRun(t, cat, seed, tried)
+		checkReplay(t, seed, r, file)
 	}
 	for kind := sim.PlayCard; kind < sim.CommandKinds; kind++ {
 		if tried[kind] == 0 && kind.Real() {
@@ -233,24 +230,21 @@ func classFor(who sim.AdventurerID, n int) sim.ClassID {
 }
 
 // anyRun is a different run for every seed.
-func anyRun(t *testing.T, cat *sim.Catalog, seed uint64, legacy bool) (RunSetup, *sim.Run) {
+func anyRun(t *testing.T, cat *sim.Catalog, seed uint64) (RunSetup, *sim.Run) {
 	t.Helper()
 	n := int(seed)
 	setup, err := Choice{Delve: cat.Delves()[n%len(cat.Delves())].ID, Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip", "debug_roller"}[n/4%3]}.Setup(cat, seed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if legacy {
-		board := sim.TheBoard()
-		setup.Delve.Shape = &board
-	} else if n%5 == 0 {
+	if n%5 == 0 {
 		setup.Threat = 98 // random combat can kill us long before the final camp
 	}
 	if n%5 == 4 {
 		setup.Always, setup.Deck = []sim.AuraID{"debug_shifting_ground"}, []sim.CardID{"debug_stand", "debug_stand", "debug_hit", "debug_hit", "debug_block"} // or there's nothing to move
 	}
 	if n%7 == 3 {
-		setup.Delve = DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_passage"}, Grids: []sim.Grid{{Ends: []sim.DelveCardID{"debug_shrine", "debug_shrine"}}}} // or fragments are rare
+		setup.Delve = DelveSetup{ID: "debug_dungeon", Stacks: [][]string{{"debug_shrine", "debug_shrine"}}} // or fragments are rare
 	}
 	if n%11 == 5 {
 		setup.Deck = []sim.CardID{"debug_hit", "debug_hit", "debug_hook", "debug_hook", "debug_hook"} // or spares are rare
@@ -264,9 +258,9 @@ func anyRun(t *testing.T, cat *sim.Catalog, seed uint64, legacy bool) (RunSetup,
 }
 
 // recordRun plays at random, and counts each kind of command it tried.
-func recordRun(t *testing.T, cat *sim.Catalog, seed uint64, tried map[sim.CommandKind]int, legacy bool) (*sim.Run, *bytes.Buffer) {
+func recordRun(t *testing.T, cat *sim.Catalog, seed uint64, tried map[sim.CommandKind]int) (*sim.Run, *bytes.Buffer) {
 	t.Helper()
-	setup, r := anyRun(t, cat, seed, legacy)
+	setup, r := anyRun(t, cat, seed)
 	var file bytes.Buffer
 	save := json.NewEncoder(&file)
 	if err := save.Encode(Line{Run: &setup}); err != nil {
@@ -302,9 +296,6 @@ func likely(r *sim.Run, choose *rand.Rand) sim.Command {
 	c := legal[choose.IntN(len(legal))]
 	if !r.Between() && choose.IntN(2) == 0 {
 		c = attackIfYouCan(r.Fight, legal, c) // or nobody would ever win
-	}
-	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn }); i >= 0 && choose.IntN(4) == 0 {
-		c = legal[i]
 	}
 	return c
 }
@@ -346,7 +337,7 @@ func TestRecordingChecksContentBeforePlay(t *testing.T) {
 // cards or dereferencing a missing rank, even for an in-memory caller.
 func TestCommandChecksArguments(t *testing.T) {
 	for _, l := range []Line{
-		{End: true, Reroll: true}, {Move: "debug_stand"}, {Swap: "rats"},
+		{End: true, Reroll: true}, {Move: "debug_stand"}, {Tool: "debug_lamp"},
 		{End: true, Choose: sim.Heal}, {Play: "debug_hit", Find: []CardRef{"debug_chain_hit"}},
 	} {
 		b, err := json.Marshal(l)

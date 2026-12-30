@@ -37,7 +37,7 @@ func TestStartArchivesIncompatibleSave(t *testing.T) {
 	check.NoError(t, err)
 	defer mustClose(t, s)
 	if s.View().Row.Stacks == nil || s.Seed != 1 {
-		t.Error("could not continue the new stack game")
+		t.Error("couldn't carry on with the same piles")
 	}
 }
 
@@ -45,23 +45,23 @@ func TestStartArchivesIncompatibleSave(t *testing.T) {
 // actions. Only successful commands belong in the replay, pinned to a copy.
 func TestRememberedStackRecording(t *testing.T) {
 	dir := t.TempDir()
-	s := start(t, dir, 11, headless.Choice{Delve: "crown"})
-	_, err := s.Play(headless.Line{Stack: 1, Tool: "lantern"})
+	s := start(t, dir, 11, headless.Choice{Delve: "debug_dungeon"})
+	_, err := s.Play(headless.Line{Stack: 1, Tool: "debug_lamp"})
 	check.NoError(t, err)
 	view := s.View()
 	stale := *view.Row.Stacks.Piles[0].Use
 	mustClose(t, s)
 	data, err := os.ReadFile(s.File)
 	check.NoError(t, err)
-	if bytes.Contains(data, []byte(`"shape":`)) || !bytes.Contains(data, []byte(`"source":1`)) {
-		t.Fatal("missing copy identity or unexpected grid in fresh recording")
+	if !bytes.Contains(data, []byte(`"source":1`)) {
+		t.Fatal("the recording doesn't say which copy it was")
 	}
 	again, err := Continue(s.Catalog(), dir)
 	check.NoError(t, err)
 	if !reflect.DeepEqual(again.View(), view) {
 		t.Fatal("resuming lost a remembered card or legal action")
 	}
-	_, err = again.Play(headless.Line{Stack: 1, Tool: "hook"})
+	_, err = again.Play(headless.Line{Stack: 1, Tool: "debug_pole"})
 	check.NoError(t, err)
 	if _, err := again.Do(stale); err == nil {
 		t.Fatal("stale input advanced the replacement card")

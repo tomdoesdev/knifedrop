@@ -1,5 +1,0 @@
-{"note":"The cost of travel alone can bring the Keeper. Quiet Corner adds no threat."}
-{"run":{"seed":1,"threat":99,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","hand":["quiet_corner"],"grids":[{"ends":["debug_camp"]}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
-{"select":1}
-{"expect":{"run":{"delve":{"ahead":{"threat":1,"keeper":true,"fights":["Bone King, Skeleton Warrior, Skeleton Archer"]}}}}}
-{"commit":true,"expect":{"run":{"threat":100,"delve":{"keeper":true}}}}

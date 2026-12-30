@@ -8,7 +8,7 @@ import (
 // tunes is all of the music. They're all made from one tune: it climbs d, f, a, and then it slips
 // to a flat, which is as far from home as a note can get. It only finds its way back when you do.
 func tunes() []*score {
-	return append([]*score{title(), stair(), fight(), keeper(), camp(), escaped(), died()}, dreads()...)
+	return append([]*score{title(), wandering(), fight(), keeper(), camp(), escaped(), died()}, dreads()...)
 }
 
 // title is a waltz in a house with nobody left in it.
@@ -56,12 +56,12 @@ func droning(s *score, many float64, names ...string) []note {
 	return notes
 }
 
-// stair is hardly music at all. It's somewhere much too big, with you in it, and there's room to
-// think. A string takes a step and waits. A pipe tries to remember the tune. Halfway through, the
+// wandering is for the dungeon, between fights. It's hardly music at all. It's somewhere much too big,
+// with you in it, and there's room to think. A string takes a step and waits. A pipe tries to remember the tune. Halfway through, the
 // floor goes away, and there are people singing underneath it. Nothing's breathing or whispering in
 // here, because that comes with threat. See dreads.
-func stair() *score {
-	s := &score{name: "stair", speed: 58, bar: 4, beats: 128, loud: -26, hall: 7.5}
+func wandering() *score {
+	s := &score{name: "dungeon", speed: 58, bar: 4, beats: 128, loud: -26, hall: 7.5}
 	r := rand.New(rand.NewPCG(4, 7))
 	steps := all(s.creeping(2, "d2 d2 ab1 ab1 g1 g1 a1 a1 d2 d2"), s.creeping(20, "d2 d2 b1 b1 bb1 bb1 a1 a1 d2 d2 d2"))
 	s.parts = []part{

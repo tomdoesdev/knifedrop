@@ -1,8 +1,8 @@
 {"note":"Dreaming at a camp gives one copy of a card another star, for memories. The third star costs more, and there's never a fourth. The other copies stay as they were."}
-{"run":{"seed":1,"memories":9,"deck":["debug_star_hit","debug_star_hit","debug_hit"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp"]}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
-{"select":1}
-{"commit":true}
-{"walk":true,"expect":{"run":{"delve":{"price":{"debug_star@debug_star_hit":5}}}}}
+{"run":{"seed":1,"memories":8,"deck":["debug_star_hit","debug_star_hit","debug_hit"],"delve":{"id":"debug_short"}}}
+{"stack":1}
+{"cheat":{"do":"win"}}
+{"expect":{"run":{"delve":{"price":{"debug_star@debug_star_hit":5}}}}}
 {"take":"debug_star","fails":"choose one of your cards"}
 {"take":"debug_star","on":"debug_hit","fails":"can't have another star"}
 {"take":"debug_star","on":"debug_star_hit","expect":{"said":["Memories spent: 5","now has 2 stars"],"run":{"memories":4,"stars":{"debug_star_hit":2}}}}

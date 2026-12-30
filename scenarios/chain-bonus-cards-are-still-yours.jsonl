@@ -1,13 +1,9 @@
 {"note":"A bonus card that came from your deck is still in it for the next fight, even if you win while you're holding it."}
-{"run":{"seed":1,"added":["debug_well_rested"],"deck":["debug_chain_hit","debug_block","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_chain_hit"],"delve":{"id":"debug_dungeon","row":["skeletons[debug_skeleton]","debug_passage","skeletons[debug_skeleton]"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]},"equipped":["debug_sword"]}}
-{"select":1}
-{"select":2}
-{"select":3}
-{"commit":true}
+{"run":{"seed":1,"added":["debug_well_rested"],"deck":["debug_chain_hit","debug_block","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_chain_hit"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack[debug_skeleton]","debug_pack[debug_skeleton]"]]},"equipped":["debug_sword"]}}
+{"stack":1}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}
 {"play":"debug_chain_hit","at":"r1"}
 {"play":"debug_chain_hit","at":"r1","expect":{"draw":[],"hand":["debug_chain_hit","debug_block","debug_chain_hit","debug_well_rested","debug_chain_hit","debug_finisher"]}}
 {"play":"debug_finisher","at":"r1","expect":{"run":{"added":["debug_well_rested"],"cards":["debug_chain_hit","debug_block","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_sword"]}}}
-{"walk":true}
-{"walk":true,"expect":{"run":{"fight":2,"cards":["debug_chain_hit","debug_block","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_sword"]},"hand":["debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_well_rested","debug_block"],"draw":["debug_chain_hit"]}}
+{"stack":1,"expect":{"run":{"fight":2,"cards":["debug_chain_hit","debug_block","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_sword"]},"hand":["debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_well_rested"],"draw":["debug_block","debug_chain_hit"]}}

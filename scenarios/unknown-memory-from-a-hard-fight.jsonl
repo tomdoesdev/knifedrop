@@ -1,10 +1,7 @@
-{"note":"A forced enemy counts towards the danger of a pair. Nine danger lets you take two cards."}
-{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","row":["debug_pack:3","rats","rats","debug_pack:3","unknown_memory","rats"],"grids":[{"ends":["debug_camp"]}],"deck":["chest","chest","chest","chest","chest"],"shape":{"columns":2,"rows":3},"links":[[1],[2],[1],[1,2]],"hand":["debug_pack:2"]}}}
-{"select":1}
-{"force":"debug_pack","in":4}
-{"select":5}
-{"expect":{"run":{"delve":{"ahead":{"danger":[9],"prizes":["choose 2 of 4 cards"]}}}}}
-{"commit":true}
-{"play":"debug_sweep","at":"r2"}
-{"walk":true}
-{"expect":{"run":{"delve":{"offer":4,"picks":2}}}}
+{"note":"What a prize is worth depends on the last fight you'd won when you first saw it. After the hardest kind, you choose 2 of 4 cards. One you saw before that stays the same."}
+{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack:3","debug_memory"],["debug_memory"]]}}}
+{"stack":1}
+{"cheat":{"do":"win"}}
+{"stack":1,"expect":{"run":{"delve":{"offer":4,"picks":2}}}}
+{"pick":"none"}
+{"stack":2,"expect":{"run":{"delve":{"offer":3,"picks":1}}}}

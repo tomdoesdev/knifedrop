@@ -41,13 +41,8 @@ func (s screen) boardSigns(row *player.Row) {
 	if row == nil {
 		return
 	}
-	for _, c := range everyCard(row) {
+	for _, c := range stackFaces(row.Stacks) {
 		s.signed(c.Name, c.Signs)
-	}
-	for _, g := range row.Grids {
-		for _, c := range g.Ends {
-			s.signed(c.Name, c.Signs)
-		}
 	}
 }
 

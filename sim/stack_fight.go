@@ -5,12 +5,15 @@ import (
 	"strings"
 )
 
+// Victory is what a dungeon can go by, to reward you for a fight.
+type Victory struct{ Danger int }
+
 // StackClash shares one opening calculation between inspection, execution
 // and save validation. It only accepts a disclosed card, or the Keeper on
 // approach. Private identities supplied by a caller are never enough.
 func (r *Run) StackClash(c *DelveCard) Clash {
 	d := r.Delve
-	if d == nil || d.Stacks == nil {
+	if d == nil {
 		return Clash{}
 	}
 	if c == nil {
@@ -25,14 +28,11 @@ func (r *Run) StackClash(c *DelveCard) Clash {
 // A held team keeps its difficulty even if a different fight ends the
 // introductory period. Rest and surviving summons still apply on entry.
 func (d *Delve) stackClash(c *DelveCard) Clash {
-	atReveal := *d
+	fought := d.Fought
 	if known, ok := d.Stacks.Known[c.Num]; ok {
-		atReveal.Fought = known.Fought
+		fought = known.Fought
 	}
-	m := muster{d: &atReveal, Clash: Clash{Danger: c.Level, Keeper: d.Door, Cards: []*DelveCard{c}}}
-	m.stairSide(c, keeperSize)
-	m.opening()
-	return m.Clash
+	return d.clash(c, fought)
 }
 
 func (v *delver) startStackFight(c *DelveCard) {
@@ -77,7 +77,7 @@ func (v *delver) beatStack(standing []CardID) {
 // quantities reach the table, never the identity of a future loot choice.
 func (r *Run) StackReward(c *DelveCard) string {
 	d := r.Delve
-	if c == nil || d == nil || d.Stacks == nil || d.Find(c.Num) != c {
+	if c == nil || d == nil || d.Find(c.Num) != c {
 		return ""
 	}
 	if c.kind(r.Catalog).Kind != Monsters {
@@ -93,7 +93,7 @@ func (v *delver) stackBenefits(c *DelveCard, before int) string {
 	if n := v.Memories - before; n > 0 {
 		rewards = append(rewards, fmt.Sprintf("+%d memories", n))
 	}
-	past := c.stackPast(v.Catalog)
+	past := c.promised(v.Catalog)
 	if doing(past, "offer_fragments") {
 		rewards = append(rewards, "Fragment")
 	}
@@ -109,6 +109,18 @@ func (v *delver) stackBenefits(c *DelveCard, before int) string {
 	return strings.Join(rewards, " · ")
 }
 
+// queueStanding is for something of yours that survived the fight. It helps you in the next one.
+func (v *delver) queueStanding(id CardID) {
+	k, ok := v.Catalog.standing(id)
+	if !ok {
+		return
+	}
+	c := v.Delve.newCard(k, 1)
+	v.Delve.Stacks.Echoes = append(v.Delve.Stacks.Echoes, c)
+	v.happen(c.kind(v.Catalog).onReach, 1, passing{from: c.Name(v.Catalog)})
+	v.emit(Event{Kind: CardStands, Name: id.kind(v.Catalog).Name})
+}
+
 // Earned choices always come before a change of location. The last
 // choice calls settle via lookInside, including an explicit decline.
 func (v *delver) afterStack() {
@@ -117,13 +129,13 @@ func (v *delver) afterStack() {
 	}
 	v.heedThreat()
 	if !v.offerLoot() {
-		v.settleStacks()
+		v.settle()
 	}
 }
 
-// settleStacks is the only normal exit from an action. A full meter wins
+// settle is the only normal exit from an action. A full meter wins
 // over Camp even on the last victory. No room can open behind a reward.
-func (v *delver) settleStacks() {
+func (v *delver) settle() {
 	d := v.Delve
 	s := d.Stacks
 	switch {
@@ -183,7 +195,7 @@ func (v *delver) leaveCamp() {
 	}
 	echoes := d.Stacks.Echoes
 	d.Level++
-	v.enterStacks([3][]*DelveCard{})
+	v.enterLevel([3][]*DelveCard{})
 	d.Stacks.Echoes = echoes
 }
 

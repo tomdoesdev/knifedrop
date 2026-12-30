@@ -157,7 +157,7 @@ func (p *Person) ownCard(num int) int {
 
 // canTake says why you can't take an offer, or returns nil if you can.
 func (d *Delve) canTake(p *Person, c purchase) error {
-	if d.Phase != Walking && d.Phase != Visiting {
+	if d.Phase != Visiting {
 		return ErrNotNow
 	}
 	if d.Visit == nil || c.Index < 0 || c.Index >= len(d.Visit.Wares) {
@@ -222,13 +222,7 @@ func (v *delver) takeOffer(c purchase) {
 		v.keep(ware.Card)
 	}
 	v.happen(o.does, d.Level, passing{from: o.Name, chose: c})
-	if d.Stacks != nil {
-		v.finishStackOffer(o)
-		return
-	}
-	if v.outcome == Ongoing && !v.offerLoot() {
-		v.settle()
-	}
+	v.finishStackOffer(o)
 }
 
 // visitCommands is everything you might take here.
@@ -354,11 +348,6 @@ func (v *delver) sleep() {
 func shareOf(percent, of int) int { return (percent*of + 99) / 100 }
 
 func (v *delver) healPart(percent int) { v.recover(shareOf(percent, v.mostHealth())) }
-
-// healLost gives back part of what this stair has cost you.
-func (v *delver) healLost(percent int) {
-	v.recover(shareOf(percent, max(0, v.Delve.SetOut-v.Health)))
-}
 
 // readOffers reads what a stop has for you.
 func (in *interpreter) readOffers(d *definition) []Offer {

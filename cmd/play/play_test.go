@@ -84,6 +84,9 @@ func aRunToType(t *testing.T, catalog *sim.Catalog, seed uint64) *session.Sessio
 		setup.Class = "debug_first"
 	}
 	setup.Fragments, setup.ImbueSlots = []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
+	if n%7 == 3 { // or you never have a card in your way
+		setup.Auras, setup.Health = headless.Auras{"debug_worn_down": {Stacks: 1}}, 40
+	}
 	setup.Memories = 20 // so that there's something to spend at each stop
 	s, err := session.New(catalog, t.TempDir(), setup)
 	if err != nil {
@@ -108,12 +111,9 @@ func weaken(r *sim.Run) {
 }
 
 // somethingNew is a kind of command that hasn't been tried, if there is one. If
-// not, it's anything, but more often something that gets you further.
+// not, it's anything.
 func somethingNew(legal []sim.Command, luck *rand.Rand, tried map[sim.CommandKind]int) sim.Command {
 	c := legal[luck.IntN(len(legal))]
-	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn }); i >= 0 && luck.IntN(3) == 0 {
-		c = legal[i]
-	}
 	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return tried[c.Kind] == 0 }); i >= 0 {
 		c = legal[i]
 	}
@@ -165,15 +165,14 @@ func TestReading(t *testing.T) {
 		"unequip debug_shield#5":                                   `{"unequip":"debug_shield#5"}`,
 		"play debug_well_rested choose find debug_hit debug_sweep": `{"play":"debug_well_rested","choose":"find","find":["debug_hit","debug_sweep"]}`,
 		"play debug_well_rested choose find debug_star_hit#4 debug_star_hit#5": `{"play":"debug_well_rested","choose":"find","find":["debug_star_hit#4","debug_star_hit#5"]}`,
-		`{"walk":true}`:                          `{"walk":true}`,
+		`{"leave":true}`:                         `{"leave":true}`,
 		"cheat card debug shield 2":              `{"cheat":{"do":"card","id":"debug_shield","to":2}}`,
 		"cheat stars debug hit 3":                `{"cheat":{"do":"stars","on":"debug_hit","to":3}}`,
 		"cheat imbue debug cheap into debug hit": `{"cheat":{"do":"imbue","id":"debug_cheap","on":"debug_hit"}}`,
 		"cheat imbue into debug hit":             `{"cheat":{"do":"imbue","on":"debug_hit"}}`,
 		"cheat win":                              `{"cheat":{"do":"win"}}`,
 
-		"select 2": `{"select":2}`, "force rats#12 3": `{"force":"rats#12","in":3}`, "swap quiet_corner 3": `{"swap":"quiet_corner","in":3}`, "undo": `{"undo":true}`, "commit": `{"commit":true}`,
-		"equip debug_shield": `{"equip":"debug_shield"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "cheat grid 3": `{"cheat":{"do":"grid","to":3}}`,
+		"equip debug_shield": `{"equip":"debug_shield"}`, "pick none": `{"pick":"none"}`, "cheat meet debug vault": `{"cheat":{"do":"meet","id":"debug_vault"}}`,
 		"imbue debug burning into debug_hit#3": `{"imbue":"debug_burning","into":"debug_hit#3"}`, "move debug_stand#12 r3": `{"move":"debug_stand#12","at":"r3"}`,
 		"play debug_odd_even r1 with 1 4": `{"play":"debug_odd_even","at":"r1","dice":[1,4]}`, "charge debug_charged with 5 2": `{"charge":"debug_charged","dice":[5,2]}`, "borrow": `{"borrow":true}`, "borrow 2": `{"borrow":true,"to":2}`,
 		"play debug_six with 6:debug_wolf:debug_jagged 5#12": `{"play":"debug_six","dice":["6:debug_wolf:debug_jagged","5#12"]}`,
@@ -187,7 +186,7 @@ func TestReading(t *testing.T) {
 	} {
 		checkReading(t, typed, want)
 	}
-	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play debug_hit z9", `{"walk":`, "play debug_hit r1 r2 on", "move debug_stand", "imbue ember", "put rats", "put rats there"} {
+	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play debug_hit z9", `{"leave":`, "play debug_hit r1 r2 on", "move debug_stand", "imbue ember", "select 1", "walk"} {
 		if l, err := read(wrong); err == nil {
 			t.Errorf("%q was read as %+v", wrong, l)
 		}
@@ -255,64 +254,21 @@ func rowShown(v player.View) (want []string) {
 	if !v.Between {
 		return nil
 	}
-	if v.Row.Stacks != nil {
-		return stacksShown(v.Row.Stacks)
-	}
-	for _, c := range v.Row.Hand {
-		want = append(want, describe(c))
-	}
-	if v.Row.Phase == sim.Choosing {
-		return want
-	}
-	return append(want, stairShown(v)...)
+	return stacksShown(v.Row.Stacks)
 }
 
-func stairShown(v player.View) (want []string) {
-	for _, c := range v.Row.Stair.Actions {
-		want = append(want, slotVerb(v.Row, c, namer(v.Row)))
-	}
-	for _, p := range v.Row.Ahead.Route {
-		want = append(want, player.StepLabel(p))
-	}
-	return want
-}
-
-// wander does anything you could, but walks on more often.
+// wander does anything you could.
 func wander(t *testing.T, s *session.Session, luck *rand.Rand) {
 	t.Helper()
 	legal := s.Run.Legal()
-	c := legal[luck.IntN(len(legal))]
-	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn }); i >= 0 && luck.IntN(4) == 0 {
-		c = legal[i]
-	}
-	if _, err := s.Do(c); err != nil {
+	if _, err := s.Do(legal[luck.IntN(len(legal))]); err != nil {
 		t.Fatal(err)
 	}
 }
 
-// Scouting changes neither the selected prefix nor its physical copies.
-func TestBoardPreview(t *testing.T) {
-	setup := `{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","shape":{"columns":2,"rows":2},"row":["rats","ghouls","skeletons","unknown_memory"],"links":[[1],[2]],"hand":["quiet_corner","rats"]}}}`
-	s, err := session.Replay(testCatalog(t), t.TempDir(), "fork", strings.NewReader(setup))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if err := s.Close(); err != nil {
-			t.Error(err)
-		}
-	}()
-	shows(t, typed(t, s, "look"), "STAIRS", "select 1", "select 2", "YOU")
-	shows(t, typed(t, s, "select 1"), "select 3", "force rats#", "Unknown memory")
-	shows(t, typed(t, s, "scout force rats 4"), "Forced", "Unknown memory", "danger 1")
-	shows(t, typed(t, s, "swap quiet_corner 3"), "Quiet Corner", "commit", "Skeletons")
-	shows(t, typed(t, s, "undo"), "select 3", "force rats#")
-	shows(t, typed(t, s, "select 3"), "Rats + Skeletons", "danger 3")
-}
-
-// A leading Memory and the rats' own loot both pause for a choice.
+// An unknown memory and what the robbers had both wait for you to choose.
 func TestChoosingAnUnknownMemory(t *testing.T) {
-	setup := `{"run":{"seed":1,"deck":["debug_hit"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":2},"links":[[1]],"row":["unknown_memory","rats[debug_rat]"]}}}`
+	setup := `{"run":{"seed":1,"deck":["debug_hit"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","stacks":[["debug_memory","debug_robbers[debug_rat]"]]}}}`
 	s, err := session.Replay(testCatalog(t), t.TempDir(), "unknown", strings.NewReader(setup))
 	if err != nil {
 		t.Fatal(err)
@@ -322,13 +278,11 @@ func TestChoosingAnUnknownMemory(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	for _, cmd := range []string{"select 1", "select 2", "commit", "walk", "activate debug_sword"} {
-		typed(t, s, cmd)
-	}
+	shows(t, typed(t, s, "use 1"), "Reward.", "Cards you can take: 1")
+	shows(t, typed(t, s, "pick "+string(s.Run.Delve.Found[0].Cards[0])), "is yours for the rest of the run")
+	typed(t, s, "use 1")
+	typed(t, s, "activate debug_sword")
 	shows(t, typed(t, s, "play debug_sword_swing"), "Reward.", "pick none")
-	shows(t, typed(t, s, "pick none"), "Reward.", "Cards you can take: 1")
-	fresh := slices.DeleteFunc(slices.Clone(s.Run.Delve.Found[0].Cards), func(id sim.CardID) bool { return id == "debug_sword" })
-	shows(t, typed(t, s, "pick "+string(fresh[0])), "is yours for the rest of the run")
 }
 
 func shows(t *testing.T, got string, wants ...string) {
@@ -343,11 +297,11 @@ func shows(t *testing.T, got string, wants ...string) {
 // typing is what the terminal says, once you've done each of these.
 func typing(t *testing.T, you headless.Bringing, stop sim.DelveCardID, lines ...headless.Line) string {
 	t.Helper()
-	r, _, err := headless.StartRun(testCatalog(t), headless.RunSetup{Seed: 1, Bringing: you, Delve: headless.DelveSetup{ID: "debug_dungeon", Grids: []sim.Grid{{Ends: []sim.DelveCardID{stop}}}, Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_passage"}}})
+	r, _, err := headless.StartRun(testCatalog(t), headless.RunSetup{Seed: 1, Bringing: you, Delve: headless.DelveSetup{ID: "debug_dungeon", Stacks: [][]string{{string(stop)}}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, l := range append([]headless.Line{{Select: 1}, {Commit: true}, {Walk: true}}, lines...) {
+	for _, l := range append([]headless.Line{{Stack: 1}}, lines...) {
 		c, err := l.Command(r)
 		if err != nil {
 			t.Fatal(err)
@@ -368,7 +322,7 @@ func TestTheScreenSaysWhatSparesAreFor(t *testing.T) {
 		says []string
 		do   []headless.Line
 	}{
-		{"debug_market", []string{"merge debug_hook", "Spare copies: 2. The next star needs 2, but doesn't change", "take debug_shield", "or give 2 spares: debug_hook (you have 2)"}, nil},
+		{"debug_market", []string{"merge debug_hook", "Spare copies: 2. The next star needs 2, but doesn't change", "take debug_axe", "or give 2 spares: debug_hook (you have 2)"}, nil},
 		{"debug_vault", []string{"pick debug_shield", "Spare copies: 0. The next star needs 2", "You don't have this yet"}, []headless.Line{{Take: "debug_open"}}},
 	} {
 		got := typing(t, you, tc.stop, tc.do...)

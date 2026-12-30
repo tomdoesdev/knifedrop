@@ -1,29 +1,14 @@
 -- The Ghouls card, and who's in it.
 
 delve_card {
-  id = "ghouls", name = "Ghouls", kind = "monster", becomes = "trinket", on_held = { grow() },
-  -- Stair teams at low, rising and high alert. The first two also form a mixed side.
+  id = "ghouls", name = "Ghouls", kind = "monster", becomes = "trinket",
+  -- Teams at low, rising and high threat. The first two also form a mixed side.
   teams = {
     { "ghoul", "crawler", "crawler" },
     { "ghoul", "gravedigger", "crawler" },
     { "ghoul", "archer", "gravedigger" },
   },
   gains = { { apply("harrying") }, { apply("crushing") } },
-}
-
--- What fighting them beside another kind does to them.
-delve_pair {
-  id = "hound_ghouls", name = "The Hound leads the pack",
-  cards = { "hound", "ghouls" },
-  on = "ghouls",
-  gives = { apply("fierce", 2) },
-}
-
-delve_pair {
-  id = "ghouls_bones", name = "The ghouls gnaw on the bones",
-  cards = { "ghouls", "skeletons" },
-  on = "ghouls",
-  gives = { apply("mending", 2) },
 }
 
 -- Block it, or it undoes your work.

@@ -22,14 +22,13 @@ func TestPublicActDoesNotShareFormula(t *testing.T) {
 
 func TestPurgeReturnsFragmentAcrossContinue(t *testing.T) {
 	cat := testCatalog()
-	skeletons := &DelveCard{ID: "debug_pack", Level: 1, Band: []EnemyID{"debug_skeleton", "debug_skeleton"}}
-	r, _ := cat.NewRun(2, RunSetup{Setup: Setup{Adventurer: "debug_marta", Class: "pugilist", Deck: []CardID{"debug_purge", "punch"}, Fragments: []FragmentID{"spirit_ward"}, ImbueSlots: 1, Health: 50}, Delve: DelveStart{ID: "debug_dungeon", Exact: true, Shape: Board{1, 3}, Row: []*DelveCard{skeletons, placed("debug_passage"), skeletons}, Links: [][]int{{0}, {0}}}})
+	r, _ := cat.NewRun(2, RunSetup{Setup: Setup{Adventurer: "debug_marta", Class: "debug_first", Deck: []CardID{"debug_purge", "debug_hit"}, Fragments: []FragmentID{"debug_steadying"}, ImbueSlots: 1, Health: 50}, Delve: DelveStart{ID: "debug_dungeon", Piles: [3][]*DelveCard{{placed("debug_pack")}}}})
 	mustDo(t, r, Command{Kind: Imbue, Num: r.Cards[0].Num, Fragment: r.Fragments[0]})
-	for _, cmd := range []Command{{Kind: SelectSlot, Place: 1}, {Kind: SelectSlot, Place: 2}, {Kind: SelectSlot, Place: 3}, {Kind: CommitLine}, {Kind: PlayCard, Num: r.Cards[0].Num}, {Kind: Cheating, Cheat: &Cheat{Do: CheatWin}}} {
+	for _, cmd := range []Command{stackMove(r, 1, UseStack), {Kind: PlayCard, Num: r.Cards[0].Num}, {Kind: Cheating, Cheat: &Cheat{Do: CheatWin}}} {
 		mustDo(t, r, cmd)
 	}
 	r = comeBack(t, mustSave(t, r))
-	check.FatalIf(t, !slices.Equal(r.Fragments, []FragmentID{"spirit_ward"}) || !r.Has("shaman"), "lost spirit fragment or class")
+	check.FatalIf(t, !slices.Equal(r.Fragments, []FragmentID{"debug_steadying"}) || !r.Has("debug_second"), "lost the fragment or its class")
 }
 
 func TestOpeningHooksSettleJourney(t *testing.T) {
@@ -49,7 +48,7 @@ func checkOpeningPhase(t *testing.T, when, deed string) {
 		check.FatalIf(t, r.Outcome != Lost || r.Fight.Outcome != Lost || r.Health != 0 || len(r.Legal()) != 0, "inconsistent opening defeat at %s", when)
 		return
 	}
-	check.FatalIf(t, r.Outcome != Ongoing || r.Fight.Outcome != Won || r.Delve.Stair.Pending != nil || len(r.Legal()) == 0, "inconsistent opening win at %s", when)
+	check.FatalIf(t, r.Outcome != Ongoing || r.Fight.Outcome != Won || r.Delve.Stacks.Pending != nil || len(r.Legal()) == 0, "inconsistent opening win at %s", when)
 	back, _, err := throughJSON(t, mustSave(t, r)).Continue(cat)
 	check.FatalIf(t, err != nil || len(back.Legal()) == 0, "resume %s: %v", when, err)
 }

@@ -1,5 +1,5 @@
 {"note":"The test menu can do anything to your dice, even past the limit."}
-{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die"],"memories":0,"deck":["debug_high","debug_six"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_carver"]}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
+{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die"],"memories":0,"deck":["debug_high","debug_six"],"delve":{"id":"debug_dungeon","stacks":[["debug_carver"]]}}}
 {"cheat":{"do":"die"},"fails":"don't have a die"}
 {"cheat":{"do":"die","id":"debug_loaded_die"},"expect":{"run":{"your_dice":["plain_die","debug_loaded_die"]}}}
 {"cheat":{"do":"die","id":"debug_same_die","die":1}}

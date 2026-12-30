@@ -100,7 +100,7 @@ enchantment { id = "debug_fragile", name = "Debug Fragile", bad = true, text = "
 die { id = "debug_loaded_die", name = "Debug Loaded Die", numbers = { 1, 1, 1, 6, 6, 6 }, holds = 1 }
 
 delve_stop {
-  id = "debug_carver", name = "Debug Carver", text = "Something here is good with a knife",
+  id = "debug_carver", name = "Debug Carver", merchant = true, text = "Something here is good with a knife",
   offers = {
     { name = "Debug Notch", most = 5, does = { enchant("debug_jagged") } },
     { name = "Debug Weigh", most = 5, does = { enchant("debug_weighted") } },

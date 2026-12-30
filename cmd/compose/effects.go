@@ -95,7 +95,6 @@ func effects() []effect {
 
 		// The board, and finding your way out.
 		{"slide", -18, 2, dungeon, slab},
-		{"undo", -20, 1, dungeon, func(r *rand.Rand) wave { return slab(r)[:samples(.42)].backwards() }},
 		{"commit", -13, 1, vault, commit},
 		{"steps", -21, 3, vault, steps},
 		{"path", -18, 1, vault, func(r *rand.Rand) wave {

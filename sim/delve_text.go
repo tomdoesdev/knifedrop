@@ -1,47 +1,33 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 )
 
-// Text is what a card does at its level, for the player. It's worked out from the
-// card's numbers, so it can't be wrong about them.
+// Text describes the revealed team and the original card's rewards. Neither needs a simulated
+// fight or a look at a hidden card. It's worked out from the card's numbers, so it can't be wrong
+// about them.
 func (c *DelveCard) Text(cat *Catalog) string {
-	var s sentences
 	k := c.kind(cat)
-	if k.Kind == Stopping {
+	switch k.Kind {
+	case Stopping:
 		return StopID(c.ID).kind(cat).Text(cat, c.Level)
+	case Prize:
+		return c.PrizeText(cat, 1)
 	}
-	s.say(k.Says != "", "the reward depends on the danger of the last fight before it, or the first fight after it if there was none: %s", k.Says)
+	var s sentences
 	s.monsters(cat, c)
 	s.reaching(cat, c)
 	if k.Becomes != "" {
-		s.say(true, "afterwards, this becomes %s", article(k.Becomes.kind(cat).Name))
+		s.say(true, "earn %s", article(k.Becomes.kind(cat).Name))
 	}
 	return s.text()
 }
 
-// Summary is the short text on a dungeon card. Keep the main outcome
-// prominent and leave conditional rewards for the full tip.
-func (c *DelveCard) Summary(cat *Catalog) string {
-	k := c.kind(cat)
-	switch {
-	case k.Says != "":
-		main, _, _ := strings.Cut(k.Says, ". ")
-		return capital(main) + ". Dangerous fights give more."
-	case k.fights():
-		var line sentences
-		line.monsters(cat, c)
-		return line.text()
-	}
-	var line sentences
-	line.reaching(cat, c)
-	if len(line) == 0 {
-		return c.Text(cat)
-	}
-	return line.text()
-}
+// promised is what you get for being past it. If it was hidden, that's what it said it was.
+func (c *DelveCard) promised(cat *Catalog) []rowDeed { return cmp.Or(c.Was, c.ID).kind(cat).onPast }
 
 // said is a whole list, in one sentence.
 func said(cat *Catalog, all []rowDeed, level int) string {
@@ -114,7 +100,7 @@ func (s *sentences) reaching(cat *Catalog, c *DelveCard) {
 	k := c.kind(cat)
 	at := func(l Levels) int { return l.At(c.Level) }
 	s.tell(cat, k.onReach, c.Level, cat.happening)
-	s.tell(cat, k.onPast, c.Level, cat.happening)
+	s.tell(cat, c.promised(cat), c.Level, cat.happening)
 	s.number("items to find: %d", at(k.Items))
 	if n := at(k.Collars); n > 0 {
 		text := cat.Collared(n)
@@ -161,13 +147,7 @@ func together(names []string) string {
 }
 
 // Names is who's in the fight, for the player.
-func (c Clash) Names() string {
-	names := project(c.Enemies, Enemy.Name)
-	if c.Hidden {
-		names = append(names, "someone you can't see yet")
-	}
-	return together(names)
-}
+func (c Clash) Names() string { return together(project(c.Enemies, Enemy.Name)) }
 
 // Text is what a stop is for, on a level of the dungeon.
 func (k StopKind) Text(cat *Catalog, level int) string {

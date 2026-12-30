@@ -179,7 +179,7 @@ func (g *gallery) expired(name string, leaveRun bool) bool {
 	switch group {
 	case "symbols":
 		return false
-	case "halls", "doors", "cell", "stops", "rooms", "people", "board", "placed", "map", "stacks":
+	case "halls", "doors", "cell", "stops", "people", "board", "placed", "map", "stacks":
 		return true
 	}
 	return leaveRun

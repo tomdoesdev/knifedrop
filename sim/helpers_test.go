@@ -159,26 +159,28 @@ func (r *Run) weaken(n int) {
 	}
 }
 
-// anything is something you could do now. It doesn't dither over the board for long.
-func (r *Run) anything(luck *rand.Rand) Command {
-	if walk := (Command{Kind: WalkOn}); luck.IntN(8) == 0 && r.Check(walk) == nil {
-		return walk
-	}
-	return pickOne(luck, r.Legal())
-}
+// anything is something you could do now.
+func (r *Run) anything(luck *rand.Rand) Command { return pickOne(luck, r.Legal()) }
 
 // twoFights is a run at the start of the first of two fights with Skeletons, with
 // a rest between them.
 func (cat *Catalog) twoFights(seed uint64, you Setup) *Run {
 	skeletons := &DelveCard{ID: "debug_pack", Level: 1, Band: []EnemyID{"debug_skeleton", "debug_skeleton"}}
-	r, _ := cat.NewRun(seed, RunSetup{Setup: you, Delve: DelveStart{ID: "debug_dungeon", Exact: true, Shape: Board{1, 3}, Row: []*DelveCard{skeletons, placed("debug_passage"), skeletons}, Links: [][]int{{0}, {0}}}})
-	for _, cmd := range []Command{{Kind: SelectSlot, Place: 1}, {Kind: SelectSlot, Place: 2}, {Kind: SelectSlot, Place: 3}, {Kind: CommitLine}} {
-		if _, err := r.Apply(cmd); err != nil {
-			panic(err)
-		}
+	r, _ := cat.NewRun(seed, RunSetup{Setup: you, Delve: DelveStart{ID: "debug_dungeon", Piles: [3][]*DelveCard{{skeletons, placed("debug_corner"), skeletons}}}})
+	if _, err := r.Apply(stackMove(r, 1, UseStack)); err != nil {
+		panic(err)
 	}
 	return r
 }
+
+// nextFight is the second of those, after the rest.
+func nextFight(t *testing.T, r *Run) {
+	t.Helper()
+	mustDo(t, r, stackMove(r, 1, UseStack))
+	mustDo(t, r, stackMove(r, 1, UseStack))
+}
+
+func placed(id DelveCardID) *DelveCard { return &DelveCard{ID: id, Level: 1} }
 
 // winFight skips the rest of a fight, so tests can get on with the board.
 func (r *Run) winFight() []Event {
@@ -206,10 +208,12 @@ func withContent(t testing.TB, text string) *Catalog {
 	return cat
 }
 
-// atCamp puts you at a camp, wherever you were.
+// atCamp wins enough fights to finish the level.
 func atCamp(t *testing.T, r *Run) {
 	t.Helper()
-	mustDo(t, r, Command{Kind: Cheating, Cheat: &Cheat{Do: CheatMeet, ID: "debug_camp"}})
+	for r.Delve.Visit == nil {
+		winNextStack(t, r, 1)
+	}
 }
 
 // sleepHere is what to do there. It's the first offer at a debug_camp.

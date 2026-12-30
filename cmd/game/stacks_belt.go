@@ -13,10 +13,7 @@ import (
 // Keep progress visible during fights and rewards, even when the next
 // cards remain concealed until the current choice has settled.
 func progress(r *player.Row) string {
-	if s := r.Stacks; s != nil {
-		return fmt.Sprintf("%d of %d fights won", s.Wins, s.Goal)
-	}
-	return whichGrid(r)
+	return fmt.Sprintf("%d of %d fights won", r.Stacks.Wins, r.Stacks.Goal)
 }
 
 func (a *runUI) stackProgress(p pen, s *player.Stacks) {

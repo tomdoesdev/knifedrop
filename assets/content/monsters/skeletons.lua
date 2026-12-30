@@ -1,29 +1,14 @@
 -- The Skeletons card, and who's in it.
 
 delve_card {
-  id = "skeletons", name = "Skeletons", kind = "monster", on_held = { grow() },
-  -- Stair teams at low, rising and high alert. The first two also form a mixed side.
+  id = "skeletons", name = "Skeletons", kind = "monster",
+  -- Teams at low, rising and high threat. The first two also form a mixed side.
   teams = {
     { "skeleton_warrior", "archer", "skeleton_warrior" },
     { "skeleton_warrior", "skeleton_mage", "skeleton_brute" },
     { "skeleton_brute", "drummer", "archer" },
   },
   gains = { { apply("mending", 2) }, { apply("undying") } },
-}
-
--- What fighting them beside another kind does to them.
-delve_pair {
-  id = "rats_bones", name = "The rats drag the bones back",
-  cards = { "rats", "skeletons" },
-  on = "skeletons",
-  gives = { apply("mending", 2) },
-}
-
-delve_pair {
-  id = "hound_bones", name = "The Hound leads the pack",
-  cards = { "hound", "skeletons" },
-  on = "skeletons",
-  gives = { apply("fierce", 2) },
 }
 
 -- This one's what the Bone King raises.

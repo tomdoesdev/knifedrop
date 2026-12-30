@@ -1,4 +1,3 @@
 {"note":"A fight that is neither small nor big is as tough as its enemies are."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_uneven","row":["debug_pack:2[debug_rat+debug_rat]"],"shape":{"columns":1,"rows":1},"links":[]}}}
-{"select":1}
-{"commit":true,"expect":{"enemies":[{"at":"r1","id":"debug_rat","health":6,"hits":3,"auras":{"debug_harrying":1}},{"at":"r2","id":"debug_rat","health":6,"hits":3,"auras":{"debug_harrying":1}}]}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_uneven","stacks":[["debug_pack:2[debug_rat+debug_rat]"]]}}}
+{"stack":1,"expect":{"enemies":[{"at":"r1","id":"debug_rat","health":6,"hits":3,"auras":{"debug_harrying":1}},{"at":"r2","id":"debug_rat","health":6,"hits":3,"auras":{"debug_harrying":1}}]}}

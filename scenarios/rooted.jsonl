@@ -1,12 +1,8 @@
 {"note":"Rooted carries a surviving Totem into the next fight, granting rest and Vulnerability."}
-{"run":{"seed":1,"always":["debug_rooted"],"deck":["debug_stand","debug_stand","debug_stand","debug_stand","debug_stand"],"delve":{"id":"debug_dungeon","row":["debug_pack","debug_passage","skeletons[debug_skeleton]"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]},"equipped":["debug_sword"]}}
-{"select":1}
-{"select":2}
-{"select":3}
-{"commit":true}
+{"run":{"seed":1,"always":["debug_rooted"],"deck":["debug_stand","debug_stand","debug_stand","debug_stand","debug_stand"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack","debug_pack[debug_skeleton]"]]},"equipped":["debug_sword"]}}
+{"stack":1}
 {"play":"debug_stand","at":"r4"}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}
 {"reload":true}
-{"walk":true}
-{"walk":true,"expect":{"auras":{"debug_cleaving":3,"caught_breath":1,"debug_rooted":1},"enemies":[{"at":"r1","auras":{"vulnerability":2}}]}}
+{"stack":1,"expect":{"auras":{"debug_cleaving":3,"caught_breath":1,"debug_rooted":1},"enemies":[{"at":"r1","auras":{"vulnerability":2}}]}}

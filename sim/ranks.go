@@ -207,15 +207,6 @@ func lineUp(cat *Catalog, ids []EnemyID) []Enemy {
 	return enemies
 }
 
-// neverWaits gives someone the last rank, if they'd have had to wait for room.
-func neverWaits(enemies []Enemy, id EnemyID) {
-	waiting := slices.IndexFunc(enemies, func(e Enemy) bool { return e.ID == id && e.At.Waiting() })
-	last := slices.IndexFunc(enemies, func(e Enemy) bool { return e.At == Ranks-1 })
-	if waiting >= 0 && last >= 0 {
-		enemies[last].At, enemies[waiting].At = enemies[waiting].At, enemies[last].At
-	}
-}
-
 // needsFront is whether any of its attacks only work from the front.
 func (id EnemyID) needsFront(cat *Catalog) bool {
 	return slices.ContainsFunc(id.plan(cat), func(m Move) bool { return m.Front })

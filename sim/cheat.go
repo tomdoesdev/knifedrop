@@ -33,7 +33,6 @@ const (
 	CheatImbueSlots CheatKind = "imbue_slots"
 
 	CheatMeet    CheatKind = "meet"    // walks you straight into a card on the board, such as a stop or an elite
-	CheatGrid    CheatKind = "grid"    // deals one of this level's grids
 	CheatRefresh CheatKind = "refresh" // gives back your exertion, ability and charges
 	CheatWin     CheatKind = "win"     // ends the fight
 )
@@ -43,7 +42,7 @@ type Cheat struct {
 	Do  CheatKind `json:"do"`
 	ID  string    `json:"id,omitempty"`  // of what it gives you
 	Num int       `json:"num,omitempty"` // which of your own cards or dice it's for
-	To  int       `json:"to,omitempty"`  // how many you'll have, a grid on this level, or a side of a die
+	To  int       `json:"to,omitempty"`  // how many you'll have, or a side of a die
 }
 
 const mostCheated = 999 // of anything you can count
@@ -52,7 +51,6 @@ var (
 	errOnlyInFight = errors.New("you can only do that in a fight")
 	errNotInFight  = errors.New("you can't do that during a fight")
 	errTooStarry   = errors.New("that card can't have that many stars")
-	errNoGrid      = errors.New("there's no grid with that number on this level")
 	errCannotMeet  = errors.New("you can't walk into that card")
 )
 
@@ -90,10 +88,7 @@ var cheats = map[CheatKind]cheating{
 	CheatSlots:      numberCheat(func(r *Run, n int) { r.Slots = n; r.Worn = slices.Clone(r.Worn[:min(n, len(r.Worn))]) }),
 	CheatImbueSlots: numberCheat(func(r *Run, n int) { r.ImbueSlots = n }),
 
-	CheatMeet: {checks(notFighting, exists[DelveCardID]("board card"), checkCheatMeet), (*Run).cheatMeet},
-	CheatGrid: {checks(notFighting, checkCheatGrid), func(r *Run, c Cheat) {
-		r.delve(func(v *delver) { v.leaveStair(); v.Delve.Round = c.To - 1; v.nextGrid() })
-	}},
+	CheatMeet:    {checks(notFighting, exists[DelveCardID]("board card"), checkCheatMeet), (*Run).cheatMeet},
 	CheatRefresh: {fighting, func(r *Run, _ Cheat) { r.Fight.refresh() }},
 	CheatWin:     {fighting, func(r *Run, _ Cheat) { r.Fight.Enemies, r.Fight.fallen = nil, nil }},
 }
@@ -169,32 +164,12 @@ func checkCheatDeck(r *Run, c Cheat) error {
 	return exists[ClassID]("class")(r, c)
 }
 
-func checkCheatGrid(r *Run, c Cheat) error {
-	return errorIf(r.Delve == nil || c.To < 1 || c.To > len(r.Delve.Grids), errNoGrid)
-}
-
 func checkCheatMeet(r *Run, c Cheat) error {
-	if d := r.Delve; d != nil && d.Stacks != nil {
-		if d.Phase != Browsing || !r.Catalog.canRevealStack(d.plan(), d.Level, DelveCardID(c.ID)) {
-			return errCannotMeet
-		}
-	}
-	return errorIf(r.Delve == nil || !DelveCardID(c.ID).kind(r.Catalog).CanEnd(), errCannotMeet)
+	d := r.Delve
+	return errorIf(d == nil || d.Phase != Browsing || !DelveCardID(c.ID).kind(r.Catalog).CanMeet() || !r.Catalog.canRevealStack(d.plan(), d.Level, DelveCardID(c.ID)), errCannotMeet)
 }
 
-// cheatMeet runs the regular encounter rules for the current layout.
-func (r *Run) cheatMeet(c Cheat) {
-	r.delve(func(v *delver) {
-		if v.Delve.Stacks != nil {
-			v.testStackRoom(DelveCardID(c.ID))
-			return
-		}
-		v.leaveStair()
-		d := v.Delve
-		d.Row, d.Stair.Steps, d.Phase = []*DelveCard{v.anchor(DelveCardID(c.ID))}, []StairStep{{Span: 1}}, Walking
-		v.walkStair()
-	})
-}
+func (r *Run) cheatMeet(c Cheat) { r.delve(func(v *delver) { v.testStackRoom(DelveCardID(c.ID)) }) }
 
 // cheatCard gives you a card. A second copy of some equipment is a spare, as usual. A card that could
 // never be in your own deck, such as Strain, is only there until you deal with it.
@@ -277,8 +252,7 @@ func (r *Run) cheatAdventurer(c Cheat) {
 // keepHealth stops you having more than you can, or none at all.
 func (r *Run) keepHealth() { r.Health = max(1, min(r.Health, r.MaxHealth())) }
 
-// cheatThreat can lower it, which nothing else does. Filling it as you plan a stair only brings the Keeper
-// once you set off, the same as in a real game.
+// cheatThreat can lower it, which nothing else does.
 func (r *Run) cheatThreat(n int) {
 	r.Threat = min(n, FullThreat)
 	if r.Delve == nil {
@@ -290,18 +264,8 @@ func (r *Run) cheatThreat(n int) {
 	}
 	r.delve(func(v *delver) {
 		v.heedThreat()
-		if v.Delve.Phase != Placing {
-			v.settle()
-		}
+		v.settle()
 	})
-}
-
-// leaveStair forgets everything you were in the middle of. You keep the cards you were holding.
-func (v *delver) leaveStair() {
-	d := v.Delve
-	d.Stair = &Stair{Shape: d.Stair.Shape, Echoes: d.Stair.Echoes}
-	d.Row, d.Victories, d.Found, d.Visit = nil, nil, nil, nil
-	d.At, d.Resume, d.Door = -1, "", false
 }
 
 // refresh is as if you hadn't done anything tiring yet.

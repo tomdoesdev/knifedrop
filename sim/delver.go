@@ -14,9 +14,6 @@ type delver struct {
 	seed   uint64
 	stream *rand.Rand // card-local rolls keep looking at a shop independent of future loot
 
-	prizes  []Payout // what each prize gave you
-	gives   []string // what the one you're claiming now has given you so far
-	looking bool     // it's only a look at what's ahead
 	events  []Event
 	met     *Clash  // who you'd fight, if you've just reached them
 	outcome Outcome // of the whole run
@@ -31,10 +28,6 @@ func (v *delver) emit(e Event) {
 	if e.Aura == "" || !e.Aura.Kind(v.Catalog).Hidden {
 		v.events = append(v.events, e)
 	}
-}
-
-func (v *delver) count(kind EventKind) int {
-	return countWhere(v.events, func(e Event) bool { return e.Kind == kind })
 }
 
 // luck is random, but the same every time for the same run. It's counted instead

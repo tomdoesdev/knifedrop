@@ -642,15 +642,15 @@ local expedition = {
 
 - **Order.** The seed picks one list per pile, top first. Reserve at least one pile that always starts with an ordinary monster. The dealer pads each pile with the hidden ordinary `padding` card until it contains at least `goal` fights. Services never refill.
 - **Pool.** Each `"*"` draws a room from that pile without replacement. Weight defaults to 1. In Cells, the letter is twice as likely as Quiet Corner. List an entry twice for two copies. Conditions use the level and threat tier at deal time. Tier 1 starts at 20 threat. Leave enough unconditional entries for every draw.
-- **Encounters.** New stack-only delves can use `levels = { { meets = { "rats", "ghouls" }, led_by = { "champion" } } }`. A pile’s optional `meets` overrides the level after the opening `early` fights. Repeat names to add weight. Hidden elites draw from `led_by`. The monster’s `appears` script filters both pools at first sight, so leave at least one valid choice per tier. `on_notice` can add Hounds for future ordinary encounters. A peek fixes the team or the outcome of `one_of`.
+- **Encounters.** Each level has a `meets` and `led_by` list, as in `levels = { { meets = { "rats", "ghouls" }, led_by = { "champion" } } }`. A pile’s optional `meets` overrides the level after the opening `early` fights. Repeat names to add weight. Hidden elites draw from `led_by`. The monster’s `appears` script filters both pools at first sight, so leave at least one valid choice per tier. `on_notice` can add Hounds for future ordinary encounters. A peek fixes the team or the outcome of `one_of`.
 - **Tools.** List up to two distinct item IDs or omit `tools` entirely. Positive `charges` reset on each level. The `"peek"` effect remembers the second card. The `"swap"` effect trades the first two without triggering either. The ID and picture can change independently.
 - **Pictures.** Set `name` for the label and an optional lowercase `art` key for the picture. Store PNGs in `assets/look/stacks/` for cards and stops, `gear/` underneath for tools and `piles/` for pile icons. Missing art uses the game’s default drawing. Do not put paths or extensions in Lua.
-- **Stops.** Set `merchant = true` on a [shop](board/stops.lua) to retain its wares after leaving. The first purchase or trade adds the service cost once. For a vault, the offer’s own `threat` deed supplies its whole cost. Browsing, passing and Camp are free. Reserve the level’s `camp` stop for the end of the level, including when choosing outcomes for `one_of`. The old `on_arrive` threat applies only to stair scenarios.
-- **Prizes and rests.** A prize fixes the previous victory’s danger when first seen, or 1 before any win. See [prizes.lua](board/prizes.lua) for matching `tiers` text and signs at danger 1, 2 and 3. The hook can check `row.stacks`. For events, `on_stack` overrides `on_reach` when a grid-based effect needs different rules, as in [Quiet Corner](board/events.lua).
+- **Stops.** Set `merchant = true` on a [shop](board/stops.lua) to retain its wares after leaving. The first purchase or trade adds the service cost once. For a vault, the offer’s own `threat` deed supplies its whole cost. Browsing, passing and Camp are free. Reserve the level’s `camp` stop for the end of the level, including when choosing outcomes for `one_of`. What's in `on_arrive` happens with the first thing you take, or as you use a stop that has no offers.
+- **Prizes and rests.** A prize fixes the previous victory’s danger when first seen, or 1 before any win. See [prizes.lua](board/prizes.lua) for matching `tiers` text and signs at danger 1, 2 and 3. Write either `tiers` or a single `text`.
 
 ### Board hooks
 
-Legacy scenarios can still supply `deck` and a `grids` plan on every level. A `delve_pair` gives exactly one grant, for example `gives = { apply("fierce", 2) }`. Pairs apply only to the stair and always read the first level. Lists of levels and offers use consecutive positions starting at 1. Keep named fields inside each record.
+Lists of levels and offers use consecutive positions starting at 1. Keep named fields inside each record.
 
 Board cards have their own list, even where a name is the same. **A list of three is for levels 1, 2, and 3,** such as `hurt { 4, 6, 8 }`. [The board](../../docs/content.md#the-board) has the hooks, such as `on_reach`.
 
@@ -662,14 +662,13 @@ Board cards have their own list, even where a name is the same. **A list of thre
 | `catch_breath()` | Rest before your next fight |
 | `gain("patient")` | Gives you an aura |
 | `apply("burning")`, `apply_one("calling")` | Gives monsters an aura, or only the first of them |
-| `grow()` | The card goes up a level |
 
 **These are mostly for [stops](board/stops.lua),** in `on_arrive` or in what they offer you.
 
 | Write | What it does |
 |---|---|
 | `rest()` | Ends anything that lasts until you rest |
-| `heal_part(40)`, `heal_lost(15)` | Heals a percentage of your maximum health, or of what you've lost on this stair |
+| `heal_part(40)` | Heals a percentage of your maximum health |
 | `equipment_slot(1)`, `imbue_slot(1)` | Gives you slots for equipment, or for memory fragments |
 | `offer_fragments(3)` | Memory fragments to choose from, from the classes of the elite you've just beaten |
 | `add_star()`, `forget_card()` | Changes one of your cards. You choose which |
@@ -689,7 +688,7 @@ These only work in `offers`. You can't take one if the die has no room for every
 
 | Told | What it has |
 |---|---|
-| `row`, in a dungeon's hooks and `on_claim` | `row.level`, `row.round`, `row.threat`, `row.threat_level`, `row:shuffle_in("hound", 1)`, `row:gain_memories(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, `row:offer_memories(choices, picks)`, `row:offer_cards(choices, memories)` for cards from your class, or some memories if you turn them down |
+| `row`, in a dungeon's hooks and `on_claim` | `row.level`, `row.threat`, `row.threat_level`, `row:shuffle_in("hound", 1)`, `row:gain_memories(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, `row:offer_memories(choices, picks)`, `row:offer_cards(choices, memories)` for cards from your class, or some memories if you turn them down |
 | `fight`, in `on_win` | `fight.danger` |
 | `offer`, in an offer's `price` | `offer.stars` on the card you chose, `offer.bought` this run, `offer.level` |
 | `you`, in a card's `suits` | `you.cards`, `you.attacks`, `you.strains`, `you.health`, `you.max_health`, `you:count("jab")`, `you:is("pugilist")` |

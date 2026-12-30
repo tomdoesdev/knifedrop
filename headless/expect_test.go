@@ -13,7 +13,7 @@ func TestEmptyExpectations(t *testing.T) {
 		`{"health":50,"log":{}}`:              "empty log",
 		`{"run":{}}`:                          "empty run",
 		`{"run":{"delve":{}}}`:                "empty delve",
-		`{"run":{"delve":{"ahead":{}}}}`:      "empty ahead",
+		`{"run":{"delve":{"stacks":{}}}}`:     "empty stacks",
 		`{"run":{"delve":{"met":[true]}}}`:    `unknown field "met"`,
 		`{"run":{"delve":{"price":{}}}}`:      "price needs an offer",
 		`{"run":{"hides":[]}}`:                "hides needs a word",
@@ -47,7 +47,7 @@ func TestScenarioAssertions(t *testing.T) {
 		`{"expect":{"enemies":[{"at":"r1"},{"at":"r1"}]}}`: "enemy at r1 listed twice",
 		`{"play":"debug_block","fails":"isn't in your hand","expect":{"said":["gain 4 block"]}}`: "what it said: got []",
 		`{"reload":true,"fails":"can't be saved","expect":{"said":["gain 4 block"]}}`:            "what it said: got []",
-		`{"expect":{"run":{"delve":{"ahead":{}}}}}`:                                              "empty ahead",
+		`{"expect":{"run":{"delve":{"stacks":{}}}}}`:                                             "empty stacks",
 	} {
 		_, err := Run(cat, "bad", strings.NewReader(start+line))
 		if err == nil || !strings.Contains(err.Error(), "bad:3: "+want) {

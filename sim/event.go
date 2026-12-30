@@ -72,13 +72,9 @@ const (
 
 	// These are from the board.
 	WentDown         // Amount is the level
-	RoundBegan       // Amount
-	RoundOver        // Amount is how many cards you're holding
-	CardGrew         // Name, Amount is its new level
 	ThreatChanged    // Amount, Blocked is what it is now
 	ThreatRose       // Amount is the level it reached, Text is what that does to monsters
 	StopReached      // Name is what it turned out to be
-	DeckRefilled     // with the dungeon's cards
 	LevelDone        // Amount
 	KeeperMet        // Name
 	CardReached      // Name

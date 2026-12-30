@@ -12,9 +12,7 @@ import (
 // rowFields is everything a script can know about the board. Leave out anything that's
 // hidden from the player, because a card's text can't warn them about it.
 var rowFields = map[string]func(*delver) lua.LValue{
-	"stacks":       func(v *delver) lua.LValue { return lua.LBool(v.Delve.Stacks != nil) },
 	"level":        func(v *delver) lua.LValue { return lua.LNumber(v.Delve.Level) },
-	"round":        func(v *delver) lua.LValue { return lua.LNumber(v.Delve.Round) },
 	"threat":       func(v *delver) lua.LValue { return lua.LNumber(v.Threat) },
 	"threat_level": func(v *delver) lua.LValue { return lua.LNumber(v.Delve.Seen) },
 }
@@ -26,11 +24,8 @@ var rowActions = map[string]lua.LGFunction{
 	"gain_memories": numberAction("row", (*delver).recallSome),
 	"add_threat":    numberAction("row", (*delver).addThreat),
 	"heal":          numberAction("row", (*delver).recover),
-	"find_items": numberAction("row", func(v *delver, n int) {
-		// Record the payout for the prize preview as well as granting it.
-		v.gives = append(v.gives, fmt.Sprintf("items to find: %d", n))
-		v.findItems(n)
-	}),
+	"find_items":    numberAction("row", (*delver).findItems),
+
 	"offer_memories": offerMemories,
 	"offer_cards":    offerCards,
 }
@@ -74,9 +69,8 @@ func viewed[T any](L *lua.LState, name string) T {
 
 // offerMemories says how many cards there'll be, and never which.
 func offerMemories(L *lua.LState) int {
-	v, choices, picks := viewed[*delver](L, "row"), amount(L, 2), amount(L, 3)
-	v.gives = append(v.gives, fmt.Sprintf("choose %d of %d cards", picks, choices))
-	v.findMemories(choices, picks)
+	v, choices := viewed[*delver](L, "row"), amount(L, 2)
+	v.findMemories(choices, amount(L, 3))
 	return 0
 }
 
@@ -87,16 +81,16 @@ func offerCards(L *lua.LState) int {
 	return 0
 }
 
-// shuffleIn puts some cards in the deck.
+// shuffleIn is for monsters that the Keeper sends. Each can turn up instead of an ordinary one.
 func shuffleIn(L *lua.LState) int {
 	v := viewed[*delver](L, "row")
 	id := known[DelveCardID](v.Catalog, L, 2, "delve card")
-	if !id.kind(v.Catalog).dealable() {
-		L.RaiseError("cannot shuffle %q into a stair deck", id)
+	if !id.kind(v.Catalog).ordinary() {
+		L.RaiseError("cannot shuffle in %q, because it isn't an ordinary monster", id)
 	}
 	for range amount(L, 3) {
-		v.Delve.Deck = append(v.Delve.Deck, v.Delve.newCard(id, 1))
+		v.Delve.Notices = append(v.Delve.Notices, v.Delve.newCard(id, 1))
 	}
-	shuffled(v.luck(), v.Delve.Deck)
+	shuffled(v.luck(), v.Delve.Notices)
 	return 0
 }

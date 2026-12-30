@@ -28,10 +28,8 @@ end
 -- "health" and "damage" are percentages, and 0 leaves that alone. Health can go down too, such as -20.
 -- Every enemy that's there at the start of the fight gets them, as an aura the player can see.
 --
--- A stack has one team at danger 1 to 3. The old big-fight adjustment
--- remains for explicit stair scenarios with several teams.
+-- A fight's danger is 1 to 3.
 local small  = { danger = 1, health = 40, damage = 50 }
-local big    = { danger = 5, health = -20, damage = 0 }
 local keeper = { health = 25, damage = 15 }
 
 effect { id = "hardy", name = "Hardy", text = "{n}% more health", only = "them", adds = "max_health_gained" }
@@ -63,7 +61,6 @@ local function tough(id, name, change, which)
 end
 
 tough("desperate", "Desperate", small, { name = "Small fight", up_to = small.danger, after = easy })
-tough("bedraggled", "Bedraggled", big, { name = "Big fight", from = big.danger })
 tough("unleashed", "Unleashed", keeper, { name = "The Keeper", keeper = true })
 
 -- A level has three independent piles. Pick one order per pile and replace
@@ -115,18 +112,6 @@ local stacks = {
 -- weight. Elites rotate through these leaders in all three dungeons.
 local leaders = { "champion", "stormcaller", "butcher", "poacher" }
 
--- Explicit stair scenarios still need their old supply and geometry.
--- Stack-only content can simply use { meets = opponents, led_by = leaders }.
-local function level(number, opponents)
-  return {
-    meets = opponents, led_by = leaders,
-    deck = { "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight", "fight",
-             "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "chest",
-             "quiet_corner", "quiet_corner", "quiet_corner", "elite", "elite", "merchant", "event", "vault" },
-    grids = { count = 3 + number, starts = 3, paths = 5, ends = "camp" },
-  }
-end
-
 delve {
   id = "crown", name = "The Bone King", text = "Skeletons and archers. He keeps bringing them back from the dead",
   keeper = "bone_king", equipment = equipment, on_win = learn, fights = fights, early = early, stacks = stacks,
@@ -135,8 +120,8 @@ delve {
     row:shuffle_in("fight", 2)
   end,
   levels = {
-    level(1, { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" }),
-    level(2, { "rats", "skeletons", "skeletons", "ghouls", "ogre", "ogre" }),
+    { meets = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" }, led_by = leaders },
+    { meets = { "rats", "skeletons", "skeletons", "ghouls", "ogre", "ogre" }, led_by = leaders },
   },
 }
 
@@ -147,8 +132,8 @@ delve {
     row:shuffle_in("hound", 1)
   end,
   levels = {
-    level(1, { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" }),
-    level(2, { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre" }),
+    { meets = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" }, led_by = leaders },
+    { meets = { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre" }, led_by = leaders },
   },
 }
 
@@ -159,7 +144,7 @@ delve {
     row:shuffle_in("hound", 1)
   end,
   levels = {
-    level(1, { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" }),
-    level(2, { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre" }),
+    { meets = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre" }, led_by = leaders },
+    { meets = { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre" }, led_by = leaders },
   },
 }

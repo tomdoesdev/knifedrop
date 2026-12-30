@@ -7,7 +7,7 @@ import (
 	"knifedrop/sim"
 )
 
-const dread = `dread { settles = 1, sinks = { from = 0, full = 100, by = .5 }, places = { stair = 1, fight = .5 },
+const dread = `dread { settles = 1, sinks = { from = 0, full = 100, by = .5 }, places = { dungeon = 1, fight = .5 },
   layers = { { tune = "low", from = 0, full = 50, loud = 1 }, { tune = "high", from = 50, full = 100, loud = .8 } } }`
 
 func TestDreadRisesWithThreat(t *testing.T) {
@@ -19,11 +19,11 @@ func TestDreadRisesWithThreat(t *testing.T) {
 		tune                     string
 		threat, under, low, high float64
 	}{
-		{"stair", 0, 1, 0, 0},
-		{"stair", 12.5, .9375, .5, 0},
-		{"stair", 62.5, .6875, 1, .4},
-		{"stair", 100, .5, 1, .8},
-		{"stair", 130, .5, 1, .8},
+		{"dungeon", 0, 1, 0, 0},
+		{"dungeon", 12.5, .9375, .5, 0},
+		{"dungeon", 62.5, .6875, 1, .4},
+		{"dungeon", 100, .5, 1, .8},
+		{"dungeon", 130, .5, 1, .8},
 		{"fight", 100, .5, .5, .4},
 		{"keeper", 100, 1, 0, 0},
 	} {

@@ -48,10 +48,8 @@ func (a *runUI) bar(p pen) {
 		p.write(bold, 27, 100, 31, faint(bone, .4), left, a.hud.levels)
 		a.zone(zone{id: "level", x: 24, y: 6, w: 130, h: 54, tip: a.hud.levelTip})
 	}
-	if r := a.view.Row; r != nil && r.Stacks != nil {
+	if r := a.view.Row; r != nil {
 		a.stackProgress(p, r.Stacks)
-	} else if _, here := a.scene.(*pathScene); !here { // it has a bigger one
-		a.route(p, 190, 26, 620, 30)
 	}
 	a.eye(p)
 	a.lessons(p)
@@ -75,7 +73,7 @@ func (a *runUI) eye(p pen) {
 	p.dot(x, y, iris, violet)
 	p.shape(ink, x, y-iris, x+5, y, x, y+iris, x-5, y)
 	amount := fmt.Sprint(a.view.Threat)
-	if r := a.view.Row; r != nil && r.Stacks != nil {
+	if a.view.Row != nil {
 		amount = fmt.Sprintf("%d/%d", a.view.Threat, sim.FullThreat)
 	}
 	p.write(bold, 27, 1056, 32, violet, left, amount)

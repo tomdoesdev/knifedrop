@@ -33,7 +33,7 @@ func asOneWord(name string) string { return strings.ReplaceAll(strings.ToLower(n
 func (l Line) take(r *sim.Run) (sim.Command, error) {
 	c := sim.Command{Kind: sim.TakeOffer, Fragment: l.Copy, Give: l.Give, Die: l.OwnDie, Side: l.Side}
 	if r.Delve == nil {
-		return c, errNoRow
+		return c, errNoDelve
 	}
 	if !r.Between() {
 		return c, sim.ErrInFight

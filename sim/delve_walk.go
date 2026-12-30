@@ -11,11 +11,6 @@ func onBoard[P any](read func(Command) (P, error), check func(*Run, P) error, do
 	return handle(read, check, func(r *Run, c P) { r.delve(func(v *delver) { do(v, c) }) })
 }
 
-var selectSlot = onBoard(Command.slot, (*Run).checkStair, func(v *delver, c SlotPick) {
-	s := v.Delve.Stair
-	s.Picks = append(s.Picks, c)
-})
-
 var betweenCommands = map[CommandKind]operation[Run, Command]{
 	UseStack: stackAction, PassStack: stackAction, UseTool: stackAction,
 	LeaveStop: stackAction, FaceKeeper: stackAction,
@@ -30,36 +25,17 @@ var betweenCommands = map[CommandKind]operation[Run, Command]{
 		}
 		return r.Delve.canReroll()
 	}, func(r *Run, _ Command) { r.delve((*delver).reroll) }},
-	TakeOffer:  onBoard(Command.offer, func(r *Run, c purchase) error { return r.Delve.canTake(r.Person, c) }, (*delver).takeOffer),
-	SelectSlot: selectSlot, ReplaceSlot: selectSlot, ForceSlot: selectSlot,
-	UndoPick: onBoard(Command.slot, (*Run).checkStair, func(v *delver, _ SlotPick) {
-		s := v.Delve.Stair
-		s.Picks = s.Picks[:len(s.Picks)-1]
-	}),
-	CommitLine: onBoard(Command.slot, (*Run).checkStair, func(v *delver, _ SlotPick) {
-		v.lockStair()
-		v.walkStair()
-	}),
-	WalkOn: onBoard(Command.slot, (*Run).checkStair, func(v *delver, _ SlotPick) { v.walkStair() }),
+	TakeOffer: onBoard(Command.offer, func(r *Run, c purchase) error { return r.Delve.canTake(r.Person, c) }, (*delver).takeOffer),
 }
 
-// commands lists what the board might allow.
+// commands lists what the dungeon might allow.
 func (d *Delve) commands() []Command {
-	if d.Stacks != nil && d.Phase != Choosing {
+	if d.Phase != Choosing {
 		return d.stackCommands()
 	}
-	if d.Phase == Placing || d.Phase == Walking {
-		return d.stairCommands()
-	}
-	return d.sharedCommands()
-}
-
-func (d *Delve) sharedCommands() []Command {
-	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: Reroll}}
-	if d.Phase == Choosing {
-		for i := range d.Found[0].size() {
-			all = append(all, Command{Kind: PickCard, Num: i + 1})
-		}
+	all := []Command{{Kind: PickCard}, {Kind: Reroll}}
+	for i := range d.Found[0].size() {
+		all = append(all, Command{Kind: PickCard, Num: i + 1})
 	}
 	return all
 }
@@ -103,7 +79,7 @@ func (v *delver) pass(c *DelveCard) {
 	v.happen(k.onPast, c.Level, passing{from: c.kind(v.Catalog).Name, card: c})
 }
 
-// take gives you what the treasure in a place was worth.
+// take gives you what some treasure was worth.
 func (v *delver) take(w Worth) {
 	d := v.Delve
 	v.findItems(w.Items)

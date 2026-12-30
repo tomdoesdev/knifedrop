@@ -1,0 +1,7 @@
+{"note":"If something adds threat of its own, that's part of its price, so it's the same each time you buy it."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","stacks":[["debug_fence"]]}}}
+{"stack":1}
+{"take":"debug_secret","expect":{"run":{"threat":3,"memories":1}}}
+{"take":"debug_secret","expect":{"run":{"threat":6,"memories":2}}}
+{"take":"debug_tip","expect":{"run":{"threat":6,"memories":4}}}
+{"take":"debug_secret","expect":{"run":{"threat":9,"memories":5}}}

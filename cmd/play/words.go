@@ -12,27 +12,14 @@ import (
 	"knifedrop/sim"
 )
 
-const stairHelp = `The Hollow Stair (recorded grids)
-  select 2             pick an open card in this row
-  swap quiet_corner 12 swap a card from your hand with an open card
-  force skeletons 13   use a monster to reach a locked card. You fight that monster too
-  scout select 2       see what select, swap, or force would do, without doing it
-  undo                 take back your last pick
-  commit               start walking, once you've picked a card from every row
-  walk                 go on to the next card on your route
-  level                see this level's grids
-`
-
-const stackHelp = `Three Stacks
+const help = `Three Stacks
   use 2                fight or visit the face-up encounter on stack 2
   pass 1               give up this room and any unsold stock for the run
   tool <name> 1        use a carried tool on stack 1, using the name shown on the table
   leave                leave the merchant here or move on from Camp
   keeper               fight the Keeper when you reach the approach
   level                see this level's progress and remembered cards
-`
 
-const help = `
 Between fights
   equip war horn       put equipment in a slot, so you start fights with it. You can do this
                        any time before a fight. To put it back in your deck, use "unequip war horn"
@@ -101,9 +88,8 @@ A line from a scenario works too, such as {"pick":"none"}.
 // plain are the commands that are just one word.
 var plain = map[string]headless.Line{
 	"leave": {Leave: true}, "keeper": {Keeper: true},
-	"undo": {Undo: true}, "commit": {Commit: true},
 	"reroll": {Reroll: true}, "end": {End: true},
-	"walk": {Walk: true}, "ability": {Ability: true}, "borrow": {Borrow: true},
+	"ability": {Ability: true}, "borrow": {Borrow: true},
 }
 
 // named are the ones that take a single name, which can be more than one word.
@@ -145,8 +131,6 @@ func read(text string) (headless.Line, error) {
 		return readTake(rest), nil
 	case "use", "pass", "tool":
 		return readStack(word, rest)
-	case "select", "swap", "force":
-		return readSlot(word, rest)
 	case "play":
 		return readUse(headless.Line{Play: headless.CardRef(rest[0])}, rest[1:])
 	case "charge":
@@ -273,12 +257,6 @@ func verb(l headless.Line) []any {
 		return []any{"clear", l.Clear}
 	case len(l.Redraw) > 0:
 		return []any{"redraw"}
-	case l.Select > 0:
-		return []any{"select", l.Select}
-	case l.Swap != "":
-		return []any{"swap", l.Swap, l.In}
-	case l.Force != "":
-		return []any{"force", l.Force, l.In}
 	case l.Equip != "":
 		return []any{"equip", l.Equip}
 	case l.Unequip != "":

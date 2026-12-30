@@ -1,7 +1,0 @@
-{"note":"A forced monster and a held monster join the Keeper and both escorts."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","level":2,"row":["quiet_corner","quiet_corner","quiet_corner","quiet_corner"],"shape":{"columns":2,"rows":2},"links":[[1],[2]],"hand":["debug_pack","debug_pack"]},"threat":99}}
-{"select":1}
-{"force":"debug_pack","in":4}
-{"commit":true}
-{"reload":true}
-{"expect":{"enemies":[{"at":"r1","id":"skeleton_warrior"},{"at":"r2","id":"debug_rat"},{"at":"r3","id":"debug_rat"},{"at":"r4","id":"bone_king"},{"at":"r6","id":"archer"}]}}

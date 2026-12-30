@@ -1,5 +1,7 @@
-{"note":"A paid journey crosses the third notice. Revealed teams stay fixed until the next deal."}
-{"run":{"seed":1,"threat":59,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["quiet_corner"],"grids":[{"ends":["debug_camp"]}]}}}
-{"select":1}
-{"commit":true,"expect":{"said":["the dungeon adds monsters to later deals"],"run":{"threat":60,"delve":{"threat_level":3}}}}
-{"walk":true,"expect":{"run":{"delve":{"phase":"walk"}}}}
+{"note":"With more threat, there are more monsters in the fights you haven't seen yet. The ones you've seen stay the same."}
+{"run":{"seed":1,"threat":39,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","stacks":[["debug_robbers"],["debug_corner","debug_robbers"]]}}}
+{"stack":2,"expect":{"run":{"threat":40,"delve":{"threat_level":2}}}}
+{"stack":1,"expect":{"enemies":[{"at":"r1","id":"debug_rat"},{"at":"r2","id":"debug_rat"}]}}
+{"cheat":{"do":"win"}}
+{"pick":"none"}
+{"stack":2,"expect":{"enemies":[{"at":"r1","id":"debug_rat"},{"at":"r2","id":"debug_giant_rat"},{"at":"r3","id":"debug_rat"}]}}

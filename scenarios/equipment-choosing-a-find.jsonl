@@ -1,9 +1,7 @@
 {"note":"You choose 1 of 3 different pieces, and 1 of them can be a piece you have. A copy goes in your inventory, and a new piece goes in your deck. The second find knows what you took from the first."}
-{"run":{"seed":1,"deck":["debug_hit","debug_shield"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_vault"]}],"shape":{"columns":1,"rows":1},"row":["debug_passage"],"links":[]}}}
-{"select":1}
-{"commit":true}
-{"walk":true}
+{"run":{"seed":1,"deck":["debug_hit","debug_shield"],"delve":{"id":"debug_dungeon","stacks":[["debug_vault"]]}}}
+{"stack":1}
 {"take":"debug_open","expect":{"said":["You find some equipment","You find some equipment"],"run":{"delve":{"offer":3,"picks":1,"copies":["debug_shield"]}}}}
 {"reload":true,"expect":{"run":{"delve":{"offer":3}}}}
 {"pick":"debug_shield","expect":{"said":["You put a spare Debug Shield in your inventory"],"run":{"cards":["debug_hit","debug_shield"],"spares":["debug_shield"],"delve":{"offer":3,"copies":["debug_shield"]}}}}
-{"pick":"debug_shield","expect":{"run":{"cards":["debug_hit","debug_shield"],"spares":["debug_shield","debug_shield"],"merges":["debug_shield"],"delve":{"phase":"walk"}}}}
+{"pick":"debug_shield","expect":{"run":{"cards":["debug_hit","debug_shield"],"spares":["debug_shield","debug_shield"],"merges":["debug_shield"],"delve":{"phase":"stacks"}}}}

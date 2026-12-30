@@ -16,11 +16,11 @@ import (
 //
 //	click 960 540     drag 700 950 915 600     point 1345 500     key e
 //	wait 400          line {"end": true}       shot fight.png     hurry
-//	manual            play {"end": true}       type war horn
-//	size 1920 1200    dismiss
+//	play {"end": true}                         type war horn
+//	size 1920 1200    dismiss                  fast
 //
 // line and play do what a line in a scenario would, and play waits for you to have seen it.
-// manual stops you walking on across the board by yourself after a fight, and fast is for a long script.
+// fast is for a long script.
 //
 // size is how big the window is. Places are still counted from the corner of the stage, so on a tall screen the top
 // is less than 0.
@@ -34,7 +34,6 @@ type script struct {
 	shot  string  // to save, once this has been drawn
 	queue []input
 
-	manual   bool // it says when to walk on
 	watching bool // it waits for everything to finish
 }
 
@@ -93,8 +92,6 @@ func (s *script) do(a *app, step string) error {
 		return err
 	case "fast":
 		ebiten.SetTPS(20 * ebiten.DefaultTPS)
-	case "manual":
-		s.manual = true
 	case "size":
 		_, err := fmt.Sscan(rest, &s.w, &s.h)
 		return err

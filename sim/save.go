@@ -221,43 +221,7 @@ func (s Save) checkDelve() error {
 	if !ok {
 		return fmt.Errorf("this save needs a dungeon called %q", d.ID)
 	}
-	return s.checkJourney(plan)
-}
-
-func (s Save) checkJourney(plan DelvePlan) error {
-	d := s.Delve
-	if d.Stacks != nil {
-		return s.checkStackSave(plan)
-	}
-	if d.Level < 1 || d.Level > len(plan.Levels) || d.At < -1 || d.At > len(d.Row) {
-		return errors.New("this save has a broken board")
-	}
-	if err := cmp.Or(d.checkSaved(d.Catalog, d.Round), needs(d.Catalog, "a card", d.Led), checkCards(d.Catalog, "on the board", dealt(d.Row)), checkCards(d.Catalog, "in your hand", d.Hand), d.checkContents(), d.checkVisit()); err != nil {
-		return err
-	}
-	if d.Stair == nil {
-		return errors.New("this save has no stair")
-	}
-	return d.checkStairSave(s.Fighting)
-}
-
-// checkContents makes sure that everything on the board, and around it, exists.
-func (d *Delve) checkContents() error {
-	if err := checkCards(d.Catalog, "in your deck", d.Deck); err != nil {
-		return err
-	}
-	if !d.Catalog.ValidStairDeck(d.Deck) {
-		return errors.New("invalid stair deck")
-	}
-	return d.checkFound()
-}
-
-// checkFound makes sure there's something to choose from, if you're choosing.
-func (d *Delve) checkFound() error {
-	if d.Resume != "" && (d.Phase != Choosing || d.Resume != Walking) {
-		return errors.New("invalid return from loot")
-	}
-	return checkOffers(d.Catalog, d.Found, d.Phase == Choosing)
+	return s.checkStackSave(plan)
 }
 
 // checkOffers verifies every queued reward, including those after the current choice.
@@ -280,5 +244,5 @@ func (c *DelveCard) check(cat *Catalog, where string) error {
 	if err := cmp.Or(needs(cat, "a card", unlessNone([]DelveCardID{c.ID, c.Was})), needs(cat, "an enemy", c.Band)); err != nil {
 		return err
 	}
-	return invalidIf(c.Level < 1 || c.Level > TopLevel || c.Free < 0 || c.Free >= c.Level, "this save has a broken %s", c.ID)
+	return invalidIf(c.Level < 1 || c.Level > TopLevel, "this save has a broken %s", c.ID)
 }

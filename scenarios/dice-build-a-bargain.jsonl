@@ -1,7 +1,5 @@
 {"note":"One offer can put 2 on the same die, on opposite sides. The die needs room for both."}
-{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die:debug_jagged:debug_jagged","plain_die"],"memories":3,"deck":["debug_high","debug_six"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_carver"]}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
-{"select":1}
-{"commit":true}
-{"walk":true}
+{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die:debug_jagged:debug_jagged","plain_die"],"memories":3,"deck":["debug_high","debug_six"],"delve":{"id":"debug_dungeon","stacks":[["debug_carver"]]}}}
+{"stack":1}
 {"take":"debug_bargain","own_die":1,"side":1,"fails":"can't have another enchantment"}
 {"take":"debug_bargain","own_die":2,"side":1,"expect":{"said":["Memories spent: 2","now has Debug Weighted","now has Debug Fragile"],"run":{"memories":1,"your_dice":["plain_die:debug_jagged:debug_jagged","plain_die:debug_weighted@1:debug_fragile@6"]}}}

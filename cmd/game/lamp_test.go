@@ -13,7 +13,7 @@ import (
 
 // What the lamp says a card will do is what happens when you play it, whether or not it overexerts you.
 func TestTheLampKeepsItsWord(t *testing.T) {
-	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_dear_hit", "debug_dear_hit"}}, oneFight("rats[debug_ogre+debug_ogre]"))
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_dear_hit", "debug_dear_hit"}}, oneFight("debug_pack[debug_ogre+debug_ogre]"))
 	c.commitFight(t)
 	c.settle(t)
 	for i, over := range []bool{false, true} {
@@ -35,7 +35,7 @@ func TestTheLampKeepsItsWord(t *testing.T) {
 
 // Nothing locks if the blow that overexerts you would defeat someone.
 func TestAKillingBlowDoesNotLock(t *testing.T) {
-	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_dear_hit", "debug_dear_hit"}}, oneFight("rats[debug_rat+debug_ogre+debug_ogre]"))
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_dear_hit", "debug_dear_hit"}}, oneFight("debug_pack[debug_rat+debug_ogre+debug_ogre]"))
 	c.commitFight(t)
 	c.settle(t)
 	c.key(t, ebiten.Key1)

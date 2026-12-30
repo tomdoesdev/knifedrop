@@ -1,7 +1,6 @@
 package main
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -48,7 +47,7 @@ func TestATallScreenIsUsed(t *testing.T) {
 	check.ErrorIf(t, c.top() != nil, "clicking above the stage didn't close the menu")
 	c.click(t, "go")
 	c.finish(t)
-	check.ErrorIf(t, c.where() != string(sim.Placing), "leaving went to %q", c.where())
+	check.ErrorIf(t, c.where() != string(sim.Browsing), "leaving went to %q", c.where())
 }
 
 // The cards in your hand are moved in a different way from everything else along the bottom.
@@ -67,15 +66,4 @@ func TestYourHandIsAtTheBottomOfATallScreen(t *testing.T) {
 	c.click(t, cardZone(0))
 	c.settle(t)
 	check.ErrorIf(t, c.view.Block <= block, "clicking the card gave you no block")
-}
-
-// Everything at the end of a grid fits in the strip, along with the way out.
-func TestTheStripShowsEveryGrid(t *testing.T) {
-	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}}, headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"quiet_corner"}, Grids: []sim.Grid{{}, {Ends: []sim.DelveCardID{"debug_vault", "debug_camp"}}}})
-	c.frame(t, input{})
-	first, last := c.ptr.named("grid1"), c.ptr.named("grid2")
-	check.FatalIf(t, first == nil || last == nil, "there should be 2 grids")
-	check.ErrorIf(t, first.x != stripLeft || last.x+last.w != stripLeft+stripWide, "the strip goes from %v to %v", first.x, last.x+last.w)
-	names := c.view.Row.Grids[1].Names()
-	check.ErrorIf(t, len(gridEnds(c.view.Row.Grids[0])) != 0 || !slices.Equal(names, []string{"Debug Vault", "Debug Camp", "Stairs"}) || len(gridEnds(c.view.Row.Grids[1])) != len(names), "the last grid ends with %v", names)
 }

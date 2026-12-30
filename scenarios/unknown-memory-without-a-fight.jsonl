@@ -1,7 +1,0 @@
-{"note":"A route without a fight pays nothing for an Unknown memory."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["unknown_memory"],"grids":[{"ends":["debug_camp"]}],"shape":{"columns":1,"rows":1},"links":[]},"equipped":["debug_sword"]}}
-{"select":1}
-{"expect":{"run":{"delve":{"ahead":{"prizes":[]}}}}}
-{"commit":true}
-{"walk":true}
-{"expect":{"run":{"delve":{"phase":"walk","offer":0}}}}

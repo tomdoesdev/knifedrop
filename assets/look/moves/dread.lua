@@ -17,7 +17,7 @@ dread {
 
   -- How much of all that you hear over each tune. It's less in a fight, so that you can hear what
   -- hits you. A tune that isn't here has none.
-  places = { stair = 1, fight = .9, camp = .7 },
+  places = { dungeon = 1, fight = .9, camp = .7 },
 
   -- How many seconds a layer takes to go from nothing to as loud as it gets. Opening a vault adds a
   -- lot of threat at once, and it should creep up on you.

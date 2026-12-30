@@ -1,27 +1,21 @@
-{"run":{"seed":11,"adventurer":"marta","class":"pugilist","memories":10,"health":38,"delve":{"id":"crown","stacks":[["merchant","quiet_corner","hound"],["rats","chest","skeletons"],["elite","vault","ghouls"]]}}}
-{"expect":{"run":{"health":38,"memories":10,"threat":0,"hides":["quiet_corner","ghouls"],"delve":{"phase":"stacks","stacks":{"tops":["merchant","rats","stormcaller"],"below":["","",""],"wins":0,"goal":6,"charges":{"lantern":1,"hook":1},"costs":[2,4,6]}}}}}
+{"note":"Look under a merchant with one tool and swap it with the other. Its stock stays the same whatever covers it, and a tool never starts a fight or opens a room."}
+{"run":{"seed":1,"memories":20,"health":30,"deck":["debug_hit"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","stacks":[["debug_market","debug_corner","debug_pack"],["debug_pack","debug_chest"],["debug_vault"]]}},"expect":{"run":{"hides":["debug_corner","debug_chest"],"delve":{"phase":"stacks","stacks":{"tops":["debug_market","debug_pack","debug_vault"],"below":["","",""],"wins":0,"goal":3,"charges":{"debug_lamp":1,"debug_pole":1},"costs":[1,2,10]}}}}}
 {"pass":2,"fails":"must fight this enemy"}
-{"stack":1,"expect":{"run":{"threat":0,"delve":{"phase":"visit","at":"merchant","offers":["brace","pocket_sand","throw","lead_bracers","ragged_cloak","star","equipment_slot","imbue_slot","forget_a_card"],"price":{"lead_bracers":14}}}}}
-{"take":"lead_bracers","fails":"enough memories"}
+{"stack":1,"expect":{"run":{"threat":0,"delve":{"phase":"visit","at":"debug_market","price":{"debug_equipment_slot":7}}}}}
+{"take":"debug_equipment_slot","expect":{"run":{"memories":13,"threat":1}}}
 {"leave":true}
-{"stack":1,"tool":"lantern"}
-{"reload":true,"expect":{"run":{"threat":0,"health":38,"memories":10,"delve":{"stacks":{"below":["quiet_corner","",""],"charges":{"lantern":0,"hook":1}}}}}}
-{"stack":1,"tool":"lantern","fails":"cannot use that item"}
-{"stack":1,"tool":"hook","expect":{"run":{"threat":0,"health":38,"memories":10,"delve":{"stacks":{"tops":["quiet_corner","rats","stormcaller"],"below":["merchant","",""],"charges":{"lantern":0,"hook":0}}}}}}
+{"stack":1,"tool":"debug_lamp"}
+{"reload":true,"expect":{"run":{"threat":1,"health":30,"delve":{"stacks":{"tops":["debug_market","debug_pack","debug_vault"],"below":["debug_corner","",""],"charges":{"debug_lamp":0,"debug_pole":1}}}}}}
+{"stack":1,"tool":"debug_lamp","fails":"cannot use that item"}
+{"stack":1,"tool":"debug_pole","expect":{"run":{"threat":1,"health":30,"delve":{"stacks":{"tops":["debug_corner","debug_pack","debug_vault"],"below":["debug_market","",""],"charges":{"debug_lamp":0,"debug_pole":0}}}}}}
 {"pass":1,"source":1,"fails":"no longer on top"}
-{"stack":1,"expect":{"run":{"health":46,"threat":2,"delve":{"stacks":{"tops":["merchant","rats","stormcaller"],"below":["","",""]}}}}}
+{"stack":1,"expect":{"run":{"threat":2,"health":36,"delve":{"stacks":{"tops":["debug_market","debug_pack","debug_vault"],"below":["","",""],"costs":[0,2,10]}}}}}
 {"stack":2}
-{"play":"jab","at":"r1","dice":[1]}
+{"activate":"debug_sword"}
 {"reload":true}
-{"play":"haymaker","at":"r2","dice":[2]}
-{"play":"flurry_of_blows","at":"r3","dice":[4],"expect":{"run":{"health":46,"threat":7,"memories":13,"delve":{"phase":"choose","stacks":{"wins":1,"tops":[]}}}}}
-{"pick":"none"}
-{"pick":"none","expect":{"run":{"memories":17,"threat":7,"delve":{"stacks":{"tops":["merchant","chest","stormcaller"],"costs":[2,2,6]}}}}}
-{"stack":1,"expect":{"run":{"threat":7,"delve":{"at":"merchant","offers":["brace","pocket_sand","throw","lead_bracers","ragged_cloak","star","equipment_slot","imbue_slot","forget_a_card"],"price":{"lead_bracers":14}}}}}
-{"take":"lead_bracers","expect":{"run":{"memories":3,"threat":9}}}
-{"leave":true}
-{"reload":true,"expect":{"run":{"delve":{"stacks":{"costs":[0,2,6],"wins":1}}}}}
+{"play":"debug_sword_swing","expect":{"run":{"threat":4,"memories":14,"delve":{"phase":"stacks","stacks":{"wins":1,"tops":["debug_market","debug_chest","debug_vault"]}}}}}
 {"stack":1}
-{"take":"lead_bracers","fails":"none of that left"}
+{"take":"debug_equipment_slot","fails":"none of that left"}
+{"take":"debug_imbue_slot","expect":{"run":{"threat":4,"memories":11}}}
 {"leave":true}
-{"pass":1,"expect":{"run":{"threat":9,"memories":3,"delve":{"stacks":{"tops":["hound","chest","stormcaller"],"below":["","",""],"charges":{"lantern":0,"hook":0}}}}}}
+{"pass":1,"expect":{"run":{"threat":4,"delve":{"stacks":{"tops":["debug_pack","debug_chest","debug_vault"]}}}}}

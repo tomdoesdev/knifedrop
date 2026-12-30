@@ -36,7 +36,6 @@ func (l Levels) At(level int) int { return l[max(1, min(level, TopLevel))-1] }
 
 // DelveCardKind describes a board card. readDelveCard validates its Lua fields.
 type DelveCardKind struct {
-	FromRow int         // the lowest row it can be dealt on, or 0 for any
 	Teams   [][]EnemyID // small encounter bands by alert tier
 	ID      DelveCardID
 	Name    string
@@ -49,14 +48,11 @@ type DelveCardKind struct {
 	own     ownSigns // the same, in signs
 
 	// What happens at each moment. These are the hooks a card has in Lua.
-	onReach   []rowDeed   // you get to it
-	onStack   []rowDeed   // replaces onReach if a grid-specific effect needs different rules
-	tiers     []prizeTier // the reward shown at each single-fight danger
-	onPast    []rowDeed   // you're past it
-	onHeld    []rowDeed   // you finish the stair while holding it
-	onDescend []rowDeed   // you go down a level, and it's still in your hand
-	onClaim   callback    // for a prize when a fight supplies its danger
-	appears   callback    // whether you could meet it yet, or nil if you always could
+	onReach []rowDeed   // you get to it
+	tiers   []prizeTier // the reward shown at each danger, if it depends on that
+	onPast  []rowDeed   // you're past it
+	onClaim callback    // for a prize
+	appears callback    // whether you could meet it yet, or nil if you always could
 
 	// Immediate loot.
 	Items, Collars Levels
@@ -72,15 +68,6 @@ type DelveCardKind struct {
 	debug bool
 }
 
-// Pair is what two different kinds of monster do for each other.
-type Pair struct {
-	id    string // for errors
-	Name  string
-	Cards []DelveCardID
-	On    DelveCardID // which of them gets the aura
-	Gives AuraStack
-}
-
 // DelvePlan is a dungeon made of cards.
 type DelvePlan struct {
 	ID, Name, Text string
@@ -89,7 +76,7 @@ type DelvePlan struct {
 	Levels         []DelveLevel
 	Early          EarlyFights
 	Fights         []FightKind // how tough some of them are
-	Stacks         *StackPlan  // nil on legacy stair scenarios
+	Stacks         *StackPlan
 
 	// These are its hooks. Each is told about the board, and can change it.
 	onWin    callback // you win a fight
@@ -99,9 +86,8 @@ type DelvePlan struct {
 }
 
 type DelveLevel struct {
-	Deck  []DelveCardID
 	Meets []DelveCardID // who a hidden fight could be
-	Grids GridPlan
+	LedBy []DelveCardID // and a hidden elite
 }
 
 // Delves is every dungeon you can explore. That leaves out the ones that are only for tests.
@@ -147,11 +133,21 @@ func (k DelveCardKind) Appears(seen int) bool {
 	return k.appears == nil || lua.LVAsBool(k.appears(seen))
 }
 
-// GrowsWhenHeld and GrowsByLevel are when a card in your hand gets better, or worse.
-func (k DelveCardKind) GrowsWhenHeld() bool { return doing(k.onHeld, growing) }
-func (k DelveCardKind) GrowsByLevel() bool  { return doing(k.onDescend, growing) }
-
 func (k DelveCardKind) fights() bool { return k.Kind == Monsters || k.Kind == KeeperCard }
+
+// elite is someone who can teach you a class.
+func (k DelveCardKind) elite() bool { return k.Elite || len(k.Classes) > 0 }
+
+// ordinary is any other monster.
+func (k DelveCardKind) ordinary() bool { return k.Kind == Monsters && !k.elite() }
+
+// CanMeet is whether the test menu can take you straight there.
+func (k DelveCardKind) CanMeet() bool { return k.Kind == Stopping || k.Kind == Monsters }
+
+// dealable is whether it can be in a pile. That leaves out loot, the Keeper, and what's left of a summon.
+func (k DelveCardKind) dealable() bool {
+	return k.Kind == Monsters || k.Kind == Prize || k.Kind == Stopping || k.Kind == Happening && k.StandsFor == ""
+}
 
 // gained is everything monsters can do at a level.
 func (k DelveCardKind) gained(level int) []rowDeed {
@@ -167,10 +163,7 @@ type DelveCard struct {
 	Level int         `json:"level"`
 
 	// Only for monsters.
-	Band []EnemyID `json:"band,omitempty"` // the team for this deal
-	Free int       `json:"free,omitempty"` // levels that came from threat, so holding it costs no more for them
-
-	Fixed bool `json:"fixed,omitempty"` // the dungeon's, so you can't move it
+	Band []EnemyID `json:"band,omitempty"` // the team, once you've seen it
 }
 
 func (c *DelveCard) kind(cat *Catalog) DelveCardKind { return c.ID.kind(cat) }
@@ -215,6 +208,14 @@ func cloneCards(cards []*DelveCard) []*DelveCard {
 		all[i] = c.clone()
 	}
 	return all
+}
+
+// Worth is what treasure gives you.
+type Worth struct{ Items, Collars int }
+
+func (c *DelveCard) worth(cat *Catalog) Worth {
+	k := c.kind(cat)
+	return Worth{Items: k.Items.At(c.Level), Collars: k.Collars.At(c.Level)}
 }
 
 func shuffled[T any](luck *rand.Rand, list []T) {

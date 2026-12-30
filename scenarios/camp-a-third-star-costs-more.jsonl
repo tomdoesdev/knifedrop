@@ -1,6 +1,6 @@
 {"note":"A card's third star costs more than its second, so 9 memories aren't enough for it here."}
-{"run":{"seed":1,"memories":9,"grown":[{"card":"debug_star_hit","upgrades":1}],"deck":["debug_hit","debug_star_hit"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_camp"]}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
-{"select":1}
-{"commit":true}
-{"walk":true,"expect":{"run":{"delve":{"price":{"debug_star@debug_star_hit":10},"can":["debug_sleep","debug_forget"]}}}}
+{"run":{"seed":1,"memories":8,"grown":[{"card":"debug_star_hit","upgrades":1}],"deck":["debug_hit","debug_star_hit"],"delve":{"id":"debug_short"}}}
+{"stack":1}
+{"cheat":{"do":"win"}}
+{"expect":{"run":{"delve":{"price":{"debug_star@debug_star_hit":10},"can":["debug_sleep","debug_forget"]}}}}
 {"take":"debug_star","on":"debug_star_hit","fails":"enough memories"}

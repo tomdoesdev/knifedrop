@@ -45,8 +45,8 @@ func (cat *Catalog) NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	s.MaxHealth = cmp.Or(s.MaxHealth, StartingHealth)
 	r := &Run{Person: newPerson(cat, s.Setup), Outcome: Ongoing, seed: seed}
 	r.Fight = noFight(r.Person)
-	r.Delve = &Delve{Catalog: cat, ID: s.Delve.ID, At: -1, Seen: min(mostSeen, s.Threat/ThreatLevel)}
-	r.delve(func(v *delver) { v.enterDungeon(s.Delve) })
+	r.Delve = &Delve{Catalog: cat, ID: s.Delve.ID, Level: max(1, s.Delve.Level), Seen: min(mostSeen, s.Threat/ThreatLevel)}
+	r.delve(func(v *delver) { v.enterLevel(s.Delve.Piles) })
 	return r, r.takeEvents()
 }
 
@@ -135,7 +135,7 @@ func (r *Run) Check(c Command) error {
 	case !r.Between():
 		return ErrInFight
 	}
-	if r.Delve.Stacks != nil && c.Kind == Imbue && !r.Delve.canDress() {
+	if c.Kind == Imbue && !r.Delve.canDress() {
 		return ErrNotNow
 	}
 	if action, ok := betweenCommands[c.Kind]; ok {
@@ -212,18 +212,7 @@ func (r *Run) catchUp() {
 		r.finish(Won)
 		return
 	}
-	standing := r.Fight.left
-	if r.Delve.Stacks != nil {
-		r.delve(func(v *delver) { v.beatStack(standing) })
-		return
-	}
-	if r.delve(func(v *delver) { v.beatStair(standing) }); r.Outcome != Ongoing {
-		return
-	}
-	r.delve(func(v *delver) {
-		v.heedThreat()
-		v.settle()
-	})
+	r.delve(func(v *delver) { v.beatStack(r.Fight.left) })
 }
 
 func (r *Run) finish(o Outcome) {

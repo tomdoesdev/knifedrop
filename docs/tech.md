@@ -53,13 +53,13 @@ Cheats are recorded like any other move, so you can replay a run that used them.
 
 Run `mise run check` for vet, lint and tests, including [scenario replay](../headless/headless_test.go). Run `mise run fix` for formatting. To run checks before each commit and push, install the optional hooks with `mise run hooks`. They check unstaged changes too.
 
-Use `mise run headless` to replay all scenarios or `mise run headless -- scenarios/stacks-merchant.jsonl` to trace a failure to its file and line. Run `go test ./headless -run "^TestScenarios$" -count=1` to check the suite’s conventions too. A dungeon ID uses its configured [stacks](../assets/content/README.md#three-stacks-and-exploration-items). Only legacy fixtures provide an explicit stair shape or links. Older content packs without stacks still use the stair.
+Use `mise run headless` to replay all scenarios or `mise run headless -- scenarios/stacks-merchant.jsonl` to trace a failure to its file and line. Run `go test ./headless -run "^TestScenarios$" -count=1` to check the suite’s conventions too.
 
 ## Runs as files
 
 A recording can double as a test. Start with a [fight](../scenarios/fumble.jsonl), a [specific deal](../scenarios/stacks-start.jsonl) or a [whole run](../scenarios/whole-run-three-stacks.jsonl). Write one JSON object per line. Each line can contain one setup or one action, plus any checks.
 
-For an exact opening, supply three nonempty arrays in `run.delve.stacks`, top first. Each tail gets enough fights to reach Camp. Use `{"stack":1}`, `{"pass":1}`, `{"stack":1,"tool":"lantern"}`, `{"leave":true}` or `{"keeper":true}`. A recording also includes the expected top copy in `source`. See [merchant and combat](../scenarios/stacks-merchant.jsonl) and [reloading a vault reward](../scenarios/stacks-vault.jsonl).
+For an exact opening, list up to three piles in `run.delve.stacks`, top first. Piles you leave out are only fights, and each pile gets enough fights below it to reach Camp. Without `stacks`, the dungeon deals [its own](../assets/content/README.md#three-stacks-and-exploration-items). To say who a fight is against, add them, such as `debug_pack[debug_rat+debug_ogre]`. Use `{"stack":1}`, `{"pass":1}`, `{"stack":1,"tool":"lantern"}`, `{"leave":true}` or `{"keeper":true}`. A recording also includes the expected top copy in `source`. See [merchant and combat](../scenarios/stacks-merchant.jsonl) and [opening a vault](../scenarios/vault-loud.jsonl).
 
 A combat command names each physical card by its number. In a scenario, use an ID such as `debug_star_hit` or a numbered reference such as `debug_star_hit#4` to select a specific copy. The same notation works in `play`, `clear`, `discard`, `activate` and `find`. A repeated Find only takes copies still in the draw pile.
 
@@ -78,7 +78,7 @@ For example, this checks that a refused play leaves the card in hand and spends 
 {"play":"debug_locked","fails":"can't be played","expect":{"hand":["debug_locked"],"exertion":0,"quiet":true}}
 ```
 
-Before moving or combining a scenario, check its name and IDs in docs, Go tests and tools. [Stair start](../scenarios/stair-start.jsonl) supplies the scouting test. [Unknown memory](../scenarios/unknown-memory-choosing.jsonl) stops at a choice for a Go test to continue. The full run also drives graphics and performance checks. For a manual artwork check use `mise run game -- -replay scenarios/try-crowded-fight.jsonl`. Its [opening position](../scenarios/try-crowded-fight.jsonl) uses the game’s actual cards and enemies to fill the screen.
+Before moving or combining a scenario, check its name and IDs in docs, Go tests and tools. [Unknown memory](../scenarios/unknown-memory-choosing.jsonl) stops at a choice for a Go test to continue. The full run also drives graphics and performance checks. For a manual artwork check use `mise run game -- -replay scenarios/try-crowded-fight.jsonl`. Its [opening position](../scenarios/try-crowded-fight.jsonl) uses the game’s actual cards and enemies to fill the screen.
 
 Scenarios and tests must not rely on anything in [the game's own content](../assets/content/), because it changes all the time. Use debug content instead:
 

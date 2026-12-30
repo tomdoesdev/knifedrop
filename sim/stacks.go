@@ -6,14 +6,6 @@ import (
 	"slices"
 )
 
-// These phases are shared by all clients. An active battle is still a Fight,
-// with a frozen source until it ends, so a loss can never advance a pile.
-const (
-	Browsing    Phase = "stacks"
-	Visiting    Phase = "visit"
-	Approaching Phase = "keeper"
-)
-
 // StackReveal stores the inputs that must not drift when another stack
 // advances. The actual team and rank live on the physical card itself.
 type StackReveal struct {
@@ -31,8 +23,8 @@ type StackState struct {
 	Paid       map[int]bool
 	Goal, Wins int
 	LastDanger int
-	Active     int // one-based source until its fight or visit ends
-	Pending    *StairFight
+	Active     int           // one-based source until its fight or visit ends
+	Pending    *PendingFight // the fight you're in, as it began. It stays until you win, so losing never advances a pile
 	Keeper     *DelveCard
 	Echoes     []*DelveCard // surviving summons affect the next encounter
 	Camped     bool
@@ -64,7 +56,7 @@ func (s *StackState) clone() *StackState {
 // StackTop returns nil for stale targets, including a card whose successor
 // has not yet been revealed because the player is still taking loot.
 func (d *Delve) StackTop(stack int) *DelveCard {
-	if d.Stacks == nil || stack < 1 || stack > len(d.Stacks.Piles) {
+	if stack < 1 || stack > len(d.Stacks.Piles) {
 		return nil
 	}
 	pile := d.Stacks.Piles[stack-1]
@@ -93,30 +85,15 @@ func (s *StackState) knownCards() []*DelveCard {
 	return out
 }
 
-// enterDungeon confines the historical layout to explicit board fixtures
-// and content packs that have yet to declare any stacks.
-func (v *delver) enterDungeon(start DelveStart) {
-	p := v.Delve.plan()
-	scripted := hasPiles(start.Piles)
-	board := start.Exact || start.Shape != (Board{})
-	if p.Stacks == nil || board && !scripted && len(p.Levels[0].Deck) > 0 {
-		v.enterStair(start)
-		return
-	}
-	v.Delve.Level = max(1, start.Level)
-	v.enterStacks(start.Piles)
-}
-
 func hasPiles(piles [3][]*DelveCard) bool {
 	return slices.ContainsFunc(piles[:], func(p []*DelveCard) bool { return len(p) > 0 })
 }
 
-// enterStacks replays reached notice tiers into the new reserve, never into
-// displayed piles. The next level is the only normal way tools recharge.
-func (v *delver) enterStacks(piles [3][]*DelveCard) {
+// enterLevel lets the Keeper notice you again, once for each threat level, and deals
+// the piles. It's the only normal way that tools recharge.
+func (v *delver) enterLevel(piles [3][]*DelveCard) {
 	d := v.Delve
-	d.Phase, d.Round, d.Alert = Browsing, 1, d.Seen
-	d.Deck, d.Visit = nil, nil
+	d.Phase, d.Notices, d.Visit = Browsing, nil, nil
 	d.Stacks = &StackState{}
 	v.emit(Event{Kind: WentDown, Amount: d.Level})
 	for range d.Seen {
@@ -131,14 +108,14 @@ func (v *delver) enterStacks(piles [3][]*DelveCard) {
 	s.Known = make(map[int]StackReveal)
 	s.Shops = make(map[int]*Visit)
 	s.Paid = make(map[int]bool)
-	v.settleStacks()
+	v.settle()
 }
 
 // CheckStackDeal validates scripted prefixes before creating physical
-// copies. A short teaching scenario still has enough fights to reach camp.
+// copies. Padding gives even a short one enough fights to reach camp.
 func (cat *Catalog) CheckStackDeal(start DelveStart) error {
 	p, ok := cat.FindDelve(start.ID)
-	if !ok || p.Stacks == nil || start.Level < 0 || start.Level > len(p.Levels) {
+	if !ok || start.Level < 0 || start.Level > len(p.Levels) {
 		return errStackDeal
 	}
 	return checkEach(start.Piles[:], func(cards []*DelveCard) error {
@@ -147,14 +124,14 @@ func (cat *Catalog) CheckStackDeal(start DelveStart) error {
 }
 
 func (cat *Catalog) checkStackPrefix(plan DelvePlan, level int, cards []*DelveCard) error {
-	if len(cards) == 0 || len(cards) > 256 {
+	if len(cards) > 256 {
 		return errStackDeal
 	}
 	if err := checkCards(cat, "stack", cards); err != nil {
 		return err
 	}
 	for _, c := range cards {
-		if !cat.canRevealStack(plan, level, c.ID) || c.Was != "" || c.Fixed || c.Free != 0 || len(c.Band) > 0 {
+		if !cat.canRevealStack(plan, level, c.ID) || c.Was != "" {
 			return errStackDeal
 		}
 	}
@@ -169,7 +146,9 @@ func (v *delver) dealExactStacks(piles [3][]*DelveCard) {
 	for i, pile := range piles {
 		fights := d.fightCount(pile)
 		for _, c := range pile {
-			s.Piles[i] = append(s.Piles[i], d.newCard(c.ID, c.Level))
+			dealt := d.newCard(c.ID, c.Level)
+			dealt.Band = slices.Clone(c.Band)
+			s.Piles[i] = append(s.Piles[i], dealt)
 		}
 		for ; fights < p.Goal; fights++ {
 			s.Piles[i] = append(s.Piles[i], d.newCard(p.Padding, 1))

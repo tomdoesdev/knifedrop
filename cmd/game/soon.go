@@ -31,19 +31,9 @@ func (a *ui) soonDoors() {
 	for _, d := range a.catalog.Delves() {
 		a.kit.prepare("doors/" + d.ID)
 		a.kit.prepare(a.kit.parts(string(d.Keeper))...)
-		a.soonPreview(a.preview(d))
-	}
-}
-
-// Load only the symbols actually used on a door.
-func (a *ui) soonPreview(d entrance) {
-	if d.Stacks != nil {
 		for _, pile := range d.Stacks.Piles {
 			a.kit.prepare("stacks/piles/" + pile.Art)
 		}
-	}
-	for _, room := range d.rooms {
-		a.kit.prepare("rooms/"+string(room.Kind(a.catalog).Kind), "board/"+string(room))
 	}
 }
 
@@ -138,26 +128,19 @@ func (a *app) soonDealt(cards []player.DeckCard) {
 
 func (a *app) soonOnBoard(r *player.Row) {
 	a.soonDealt(r.Found)
-	if r.Stacks != nil {
-		a.kit.soonStacks(r.Stacks)
-	}
-	for _, c := range cardsOn(r) {
-		if c != nil {
-			a.kit.prepare(a.kit.roomArt(*c)...)
-		}
-	}
+	a.kit.soonStacks(r.Stacks)
 	if r.Visit != nil {
 		a.kit.prepare("stops/" + string(r.Visit.ID))
 	}
 }
 
-// roomArt is the pictures of a place on the grid, and whoever's in it.
+// roomArt is the pictures of a card in the dungeon, and whoever's in it.
 func (k *kit) roomArt(c player.RowCard) []string {
-	names := []string{"rooms/" + roomOf(c.Kind), "symbols/" + cardSign(c.ID, c.Kind)}
+	names := []string{"symbols/" + cardSign(c.ID, c.Kind)}
 	switch {
 	case c.Kind == sim.Stopping:
 		names = append(names, "stops/"+string(c.ID))
-	case !c.Hidden && len(c.Who) == 0:
+	case len(c.Who) == 0:
 		names = append(names, "board/"+string(c.ID))
 	}
 	for _, id := range c.Who {

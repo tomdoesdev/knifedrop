@@ -35,8 +35,6 @@ var stackAction = onBoard(Command.stackInput, (*Run).checkStackAction, (*delver)
 func (r *Run) checkStackAction(in stackInput) error {
 	d := r.Delve
 	switch {
-	case d.Stacks == nil:
-		return ErrNotNow
 	case in.kind == LeaveStop:
 		return errorIf(d.Phase != Visiting, ErrNotNow)
 	case in.kind == FaceKeeper:
@@ -121,7 +119,7 @@ func (v *delver) stackAction(in stackInput) {
 	case PassStack:
 		v.emit(Event{Kind: RoomPassed, Name: d.StackTop(in.stack).Name(v.Catalog)})
 		d.Stacks.remove(in.stack)
-		v.settleStacks()
+		v.settle()
 	case UseStack:
 		v.enterRoom(in.stack)
 	}
@@ -145,7 +143,7 @@ func (v *delver) useTool(in stackInput) {
 // displays the cost of the first purchase, never a fee for entering.
 func (r *Run) StackThreat(cmd Command) int {
 	d := r.Delve
-	if d == nil || d.Stacks == nil {
+	if d == nil {
 		return 0
 	}
 	if cmd.Kind == UseStack {
@@ -249,7 +247,7 @@ func (v *delver) takeRoom(c *DelveCard) {
 	case Treasure:
 		v.take(c.worth(v.Catalog))
 	default:
-		v.happen(k.stackReach(), c.Level, passing{from: k.Name, card: c})
+		v.happen(k.onReach, c.Level, passing{from: k.Name})
 	}
 	if v.outcome == Ongoing {
 		v.pass(c)
@@ -277,11 +275,9 @@ func (v *delver) visitStack(c *DelveCard) {
 	s.Shops[c.Num] = d.Visit
 }
 
-// Existing board arrival taxes have no place on a browsable card.
-// Apply any other authored effects once when a service is consumed.
-func (v *delver) arrival(k StopKind) {
-	v.happen(k.stackArrival(), v.Delve.Level, passing{from: k.Name})
-}
+// Looking around is free, so a stop's own effects only happen once you take something, or
+// as you use one that has no offers.
+func (v *delver) arrival(k StopKind) { v.happen(k.onArrive, v.Delve.Level, passing{from: k.Name}) }
 
 func (v *delver) consumeStop(c *DelveCard) {
 	d := v.Delve
@@ -295,7 +291,7 @@ func (v *delver) leaveStackStop() {
 	d := v.Delve
 	d.Stacks.Camped = d.Stacks.Active == 0
 	d.Stacks.Active, d.Phase, d.Visit = 0, Browsing, nil
-	v.settleStacks()
+	v.settle()
 }
 
 // takeOffer has already paid the memory price and run the offer deeds.

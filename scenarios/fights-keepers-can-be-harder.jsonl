@@ -1,6 +1,6 @@
 {"note":"A dungeon can make its Keeper harder. The setting for small or big fights never counts as well."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_uneven","level":2,"row":["unknown_memory"],"shape":{"columns":1,"rows":1},"links":[]}}}
-{"select":1}
-{"commit":true}
-{"walk":true}
-{"walk":true,"expect":{"run":{"fight":1},"enemies":[{"at":"r1","id":"debug_ogre","health":58},{"at":"r2","id":"debug_rat","health":8},{"at":"r3","id":"debug_rat","health":8}]}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_uneven","level":2,"stacks":[["debug_pack"]]}}}
+{"stack":1}
+{"cheat":{"do":"win"}}
+{"leave":true}
+{"keeper":true,"expect":{"run":{"fight":2},"enemies":[{"at":"r1","id":"debug_ogre","health":58},{"at":"r2","id":"debug_rat","health":8},{"at":"r3","id":"debug_rat","health":8}]}}

@@ -66,23 +66,22 @@ func checkStackSequence(t *testing.T, cat *Catalog, pile []*DelveCard, seen map[
 // Exact, named elite slots and seeded hidden elites must both grant exactly
 // one slot and a fragment from the encountered class.
 func TestStackDirectAndHiddenEliteRewards(t *testing.T) {
-	for _, id := range []DelveCardID{"champion", "stormcaller", "poacher", "butcher", "elite"} {
+	for _, id := range []DelveCardID{"debug_first_elite", "debug_second_elite", "debug_third_elite", "debug_elite"} {
 		r := stacksRun(t, 0, id)
 		faced := r.Delve.StackTop(1).Kind(r.Catalog)
 		mustDo(t, r, stackMove(r, 1, UseStack))
 		r.winFight()
-		check.FatalIf(t, len(r.Delve.Found) != 2 || r.ImbueSlots != 1 || r.Threat != 6, "wrong reward for %s", id)
+		check.FatalIf(t, len(r.Delve.Found) != 2 || r.ImbueSlots != 1 || r.Threat != 3, "wrong reward for %s", id)
 		reward := r.Delve.Found[1]
 		check.ErrorIf(t, len(reward.Fragments) == 0 || !slices.Equal(reward.Of, faced.Classes), "wrong fragments for %s: %+v", id, reward)
 	}
 }
 
-// The reward text uses the same danger as the callback. This catches
-// accidentally bringing back the old stair's unreachable danger 5 and 9.
+// The reward text uses the same danger as the callback.
 func TestStackPrizeTiers(t *testing.T) {
 	for level := 1; level <= TopLevel; level++ {
-		checkPrizeTier(t, "chest", level)
-		checkPrizeTier(t, "unknown_memory", level)
+		checkPrizeTier(t, "debug_chest", level)
+		checkPrizeTier(t, "debug_memory", level)
 	}
 }
 
@@ -91,11 +90,11 @@ func checkPrizeTier(t *testing.T, id DelveCardID, danger int) {
 	r := stacksRun(t, 0, id)
 	c := r.Delve.StackTop(1)
 	r.Delve.Stacks.Known[c.Num] = StackReveal{Danger: danger}
-	text := c.StackPrize(r.Catalog, danger)
-	check.ErrorIf(t, len(c.StackPrizeSigns(r.Catalog, danger)) == 0 || strings.Contains(text, "danger"), "unclear prize: %s", text)
+	text := c.PrizeText(r.Catalog, danger)
+	check.ErrorIf(t, len(c.PrizeSigns(r.Catalog, danger)) == 0 || strings.Contains(text, "danger"), "unclear prize: %s", text)
 	mustDo(t, r, stackMove(r, 1, UseStack))
-	check.FatalIf(t, r.Threat != 2 || len(r.Delve.Found) == 0, "missing prize")
-	if id == "chest" {
+	check.FatalIf(t, r.Threat != 1 || len(r.Delve.Found) == 0, "missing prize")
+	if id == "debug_chest" {
 		check.ErrorIf(t, len(r.Delve.Found) != danger, "%d danger gave %d items", danger, len(r.Delve.Found))
 		return
 	}
@@ -105,12 +104,12 @@ func checkPrizeTier(t *testing.T, id DelveCardID, danger int) {
 
 // A peek must not roll stock or a class reward in order to preview an event.
 func TestStackDisclosureIsLocal(t *testing.T) {
-	r := stacksRun(t, 0, "merchant", "event", "fight")
+	r := stacksRun(t, 0, "debug_market", "debug_surprise", "debug_fight")
 	d, rolls := r.Delve, r.Delve.Rolled
-	mustDo(t, r, stackTool(r, 1, "lantern"))
+	mustDo(t, r, stackTool(r, 1, "debug_lamp"))
 	second := d.Stacks.Piles[0][1]
-	check.FatalIf(t, second.Was != "event" || second.ID == "event", "unresolved peek: %+v", second)
+	check.FatalIf(t, second.Was != "debug_surprise" || second.ID == "debug_surprise", "unresolved peek: %+v", second)
 	check.ErrorIf(t, d.Rolled != rolls || len(d.Stacks.Shops) != 0 || d.Find(d.Stacks.Piles[0][2].Num) != nil, "peek leaked or advanced stock or RNG")
-	mustDo(t, r, stackTool(r, 1, "hook"))
+	mustDo(t, r, stackTool(r, 1, "debug_pole"))
 	check.ErrorIf(t, d.StackTop(1) != second || d.Rolled != rolls, "re-rolled on swap")
 }

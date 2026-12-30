@@ -1,8 +1,6 @@
 {"note":"Beating an elite gives you an imbue slot, and a memory fragment to choose. You can ask for different fragments once."}
-{"run":{"seed":1,"class":"debug_first","deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","row":["debug_passage"],"grids":[{"ends":["debug_second_elite"]}],"shape":{"columns":1,"rows":1},"links":[]}}}
-{"select":1}
-{"commit":true}
-{"walk":true}
+{"run":{"seed":1,"class":"debug_first","deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","stacks":[["debug_second_elite"]]}}}
+{"stack":1}
 {"play":"debug_sweep","at":"r1"}
 {"play":"debug_sweep","at":"r1","expect":{"said":["Imbue slots: 1"],"run":{"imbue_slots":1,"delve":{"phase":"choose","rerolls":1}}}}
 {"reroll":true,"expect":{"run":{"delve":{"rerolls":0}}}}

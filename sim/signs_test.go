@@ -96,6 +96,9 @@ func TestEverythingHasSigns(t *testing.T) {
 		silent["the aura "+string(id)] = !a.Hidden && len(a.signs(&cat.content, 1, theyHave)) == 0
 	}
 	for _, k := range cat.DelveCards() {
+		if len(cat.stops[StopID(k.ID)].OneOf) > 0 {
+			continue // it turns into one of those as soon as you can see it
+		}
 		silent["the board's "+string(k.ID)] = len((&DelveCard{ID: k.ID, Level: 1}).Signs(cat)) == 0
 	}
 	nobodySilent(t, silent)
@@ -108,7 +111,7 @@ func TestEveryoneHasSigns(t *testing.T) {
 		silent["the enemy "+string(id)] = slices.ContainsFunc(k.plan, func(m Move) bool { return len(m.signs(cat, m.Damage)) == 0 })
 	}
 	for id, k := range cat.stops {
-		silent["the stop "+string(id)] = len(k.Signs(cat, 1)) == 0
+		silent["the stop "+string(id)] = len(k.OneOf) == 0 && len(k.Signs(cat, 1)) == 0
 	}
 	nobodySilent(t, silent)
 }

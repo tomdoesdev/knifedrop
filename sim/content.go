@@ -44,7 +44,6 @@ type content struct {
 	standingCards map[CardID]DelveCardID
 	stops         map[StopID]StopKind
 	tools         map[string]StackTool // exploration equipment shares item IDs with combat gear
-	pairs         []Pair
 	delves        []DelvePlan
 	rules         map[string][]rowDeed // what every fight starts with, by when. delve_rules.go has them
 
@@ -244,7 +243,7 @@ func loadLibrary(files fs.FS, debug ...fs.FS) (*Catalog, error) {
 	lib.content = in.content
 	lib.observeHooks()
 	lib.spare.put(in)
-	if err := lib.content.checkStairs(); err != nil {
+	if err := lib.content.checkAppearances(); err != nil {
 		return nil, err
 	}
 	return lib, nil
@@ -361,7 +360,6 @@ func (in *interpreter) kinds() map[string]func(*definition) {
 			k := in.readStop(d)
 			in.stops[k.ID], in.delveCards[DelveCardID(k.ID)] = k, k.card(d.debug)
 		},
-		"delve_pair":   func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) },
 		"delve_rule":   in.readRule,
 		"overexertion": in.readOverexertion,
 		"delve":        func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) },
@@ -502,7 +500,6 @@ func (in *interpreter) check() error {
 		in.checkEnemies,
 		checkByID(in, "enemy", in.enemies, in.checkAlways),
 		checkByID(in, "delve_card", in.delveCards, in.checkDelveCard),
-		checkList(in, "delve_pair", in.pairs, func(p Pair) string { return p.id }, func(p Pair) error { return in.haveDelveCards(p.Cards...) }),
 		checkList(in, "delve", in.delves, func(p DelvePlan) string { return p.ID }, in.checkDelve),
 		checkByID(in, "delve_stop", in.stops, in.checkStop),
 	}, func(check func() error) error { return check() })

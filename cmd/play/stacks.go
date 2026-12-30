@@ -11,17 +11,6 @@ import (
 	"knifedrop/sim"
 )
 
-// Show movement commands only for the active layout. Archived grid fixtures
-// remain playable without teaching a new player retired controls.
-func (s screen) help() {
-	if s.v.Row != nil && s.v.Row.Stair != nil {
-		fmt.Fprint(s.Writer, stairHelp)
-	} else {
-		fmt.Fprint(s.Writer, stackHelp)
-	}
-	fmt.Fprint(s.Writer, help)
-}
-
 // readStack accepts short pile numbers for a person and pile#copy references
 // for a recording. The item is named by its authored ID, never by its effect.
 func readStack(verb string, args []string) (headless.Line, error) {
@@ -195,4 +184,14 @@ func (s screen) tool(t player.Tool) {
 		text += "  Valid stacks: " + strings.Join(targets, ", ")
 	}
 	s.row(hint, text)
+}
+
+// showLevel is for looking at it in a fight.
+func (s screen) showLevel() {
+	if s.v.Row == nil {
+		s.say("You aren't in a dungeon.")
+		return
+	}
+	s.say("%s", whereabouts(s.v.Row))
+	s.stackSummary(s.v.Row)
 }

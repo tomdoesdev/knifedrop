@@ -21,7 +21,7 @@ func inTheCell(t *testing.T) controls {
 	t.Helper()
 	a := newTestApp(t)
 	a.w, a.h = wide, high
-	a.script = &script{manual: true}
+	a.script = &script{}
 	a.wakeAt(a.lockUp())
 	c := controls{a, ebiten.NewImage(wide, high)}
 	c.frame(t, nowhere)

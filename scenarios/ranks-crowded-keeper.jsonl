@@ -1,6 +1,0 @@
-{"note":"The Keeper and both escorts join the held enemies. The Keeper never waits off screen."}
-{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","row":["unknown_memory"],"shape":{"columns":1,"rows":1},"links":[],"hand":["debug_pack","debug_pack"]},"threat":99}}
-{"select":1}
-{"commit":true}
-{"reload":true}
-{"expect":{"enemies":[{"at":"r1","id":"skeleton_warrior"},{"at":"r2","id":"debug_rat"},{"at":"r3","id":"debug_rat"},{"at":"r4","id":"bone_king"},{"at":"r6","id":"archer"}]}}

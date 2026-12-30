@@ -78,7 +78,7 @@ func TestRecordingKeepsTheDieYouUsed(t *testing.T) {
 	cat, tried := testCatalog(t), 0
 	for seed := range uint64(60) {
 		setup := RunSetup{Seed: seed, Bringing: Bringing{Adventurer: "debug_roller", Classes: Classes{Class: "debug_keeper"}, Health: 50, YourDice: []string{"plain_die:debug_jagged", "plain_die:debug_jagged", "plain_die"}},
-			Delve: DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_pack"}}}
+			Delve: DelveSetup{ID: "debug_dungeon", Stacks: [][]string{{"debug_pack"}}}}
 		r, _, err := StartRun(cat, setup)
 		check.NoError(t, err)
 		var file bytes.Buffer
@@ -89,8 +89,7 @@ func TestRecordingKeepsTheDieYouUsed(t *testing.T) {
 			_, err := r.Apply(c)
 			check.NoError(t, err)
 		}
-		do(sim.Command{Kind: sim.SelectSlot, Place: 1})
-		do(sim.Command{Kind: sim.CommitLine})
+		do(sim.Command{Kind: sim.UseStack, Stack: 1, Source: r.Delve.StackTop(1).Num})
 		dice := r.Fight.Dice
 		if dice[0].Shows != dice[1].Shows {
 			continue

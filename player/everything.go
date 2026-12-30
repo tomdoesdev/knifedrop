@@ -42,7 +42,7 @@ func Everything(cat *sim.Catalog, stars int) Catalogue {
 	all.Adventurers = list(cat.Adventurers(), viewAdventurer)
 	all.Classes = Classes(cat)
 	for _, id := range cat.EveryDelveCard() {
-		if id.Kind(cat).CanEnd() {
+		if id.Kind(cat).CanMeet() {
 			all.Places = append(all.Places, d.rowCard(&sim.DelveCard{ID: id, Level: 1}))
 		}
 	}

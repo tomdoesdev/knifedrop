@@ -21,7 +21,7 @@ func (a *stopScene) tick() {
 // Reuse the visible controls so a sold or unaffordable offer cannot
 // be bought by key. Enter always leaves, retaining the stock.
 func (a *stopScene) keys() {
-	if a.onEnter("go") || a.view.Row.Stacks == nil {
+	if a.onEnter("go") {
 		return
 	}
 	if a.pressed(ebiten.KeyE) {
@@ -29,14 +29,6 @@ func (a *stopScene) keys() {
 	} else if i := slices.IndexFunc(numberKeys, a.pressed); i >= 0 {
 		a.press1(fmt.Sprintf("offer%d", i))
 	}
-}
-
-// staying is whether there's still something for you to do at the stop you've reached.
-func staying(view player.View) bool {
-	if view.Row.Phase == sim.Visiting {
-		return true
-	}
-	return view.Row.Phase == sim.Walking && view.Row.Visit != nil && view.Row.Visit.Left != 0
 }
 
 // draw keeps showing the stop while the next screen fades in, even though you've left it.
@@ -49,13 +41,7 @@ func (a *stopScene) draw(p pen) {
 	a.topBar(p)
 }
 
-func (a *stopScene) leaveStop() {
-	if s := a.view.Row.Stacks; s != nil {
-		a.do(*s.Leave)
-		return
-	}
-	a.do(sim.Command{Kind: sim.WalkOn})
-}
+func (a *stopScene) leaveStop() { a.do(*a.view.Row.Stacks.Leave) }
 
 // Where everything that a stop offers you goes.
 const visitX, visitWide = 800.0, 1080.0
@@ -155,7 +141,7 @@ func (a *stopScene) ware(p pen, o player.Offer, x, y, k float64) {
 
 // An offer keeps its key when the others sell out or the shop reopens.
 func (a *stopScene) offerKey(p pen, o player.Offer, x, y float64) {
-	if a.view.Row.Stacks != nil && o.Index < len(numberKeys) {
+	if o.Index < len(numberKeys) {
 		p.notched(x-16, y-16, 32, 32, 5, ink)
 		p.write(label, 22, x, y, pale, middle, fmt.Sprint(o.Index+1))
 	}

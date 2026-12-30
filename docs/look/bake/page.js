@@ -63,7 +63,7 @@ const COINS = {
   guard: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held',
   caught_breath: 'sun',
   wolf: 'wolf', bear: 'bear', hawk: 'hawk', gripped: 'bear', bitten: 'wolf', shadowed: 'hawk', gripped_copy: 'bear', bitten_copy: 'wolf',
-  desperate: 'spark', bedraggled: 'crack', unleashed: 'eye',
+  desperate: 'spark', unleashed: 'eye',
   barbed: 'knuckles', weathered: 'cloak', steadfast: 'shield', dread: 'horn', terror: 'horn', weighty: 'bracers', grudging: 'cuirass', grudge: 'fist', bottling: 'cuirass', bottled: 'pouch', herding: 'crook', round_up: 'group',
 }
 

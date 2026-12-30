@@ -1,0 +1,15 @@
+{"note":"Looking around a merchant's is free, and you can come back until you pass it. Only the first thing you buy adds threat."}
+{"run":{"seed":1,"threat":5,"memories":20,"deck":["debug_hit","debug_hit"],"delve":{"id":"debug_dungeon","stacks":[["debug_market","debug_corner"]]}}}
+{"stack":1,"expect":{"run":{"threat":5,"delve":{"at":"debug_market","phase":"visit"}}}}
+{"leave":true,"expect":{"run":{"threat":5,"delve":{"phase":"stacks","offers":[],"stacks":{"tops":["debug_market","debug_pack","debug_robbers"],"costs":[1,2,2]}}}}}
+{"take":"debug_equipment_slot","fails":"nobody's offering"}
+{"stack":1}
+{"take":"debug_equipment_slot","expect":{"run":{"threat":6,"memories":13,"delve":{"at":"debug_market"}}}}
+{"reload":true,"expect":{"run":{"delve":{"at":"debug_market"}}}}
+{"take":"debug_imbue_slot","expect":{"run":{"threat":6,"memories":10}}}
+{"leave":true,"expect":{"run":{"delve":{"stacks":{"costs":[0,2,2]}}}}}
+{"reload":true}
+{"stack":1}
+{"take":"debug_equipment_slot","fails":"none of that left"}
+{"leave":true}
+{"pass":1,"expect":{"run":{"threat":6,"delve":{"stacks":{"tops":["debug_corner","debug_pack","debug_robbers"]}}}}}

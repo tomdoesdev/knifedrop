@@ -1,6 +1,5 @@
 {"note":"Everyone hits 1 harder on level 2, and that goes for anyone who joins partway through."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","level":2,"row":["ghouls[debug_gravedigger]"],"shape":{"columns":1,"rows":1},"links":[]}}}
-{"select":1}
-{"commit":true,"expect":{"enemies":[{"at":"r1","id":"debug_gravedigger","auras":{"fierce":1}}]}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","level":2,"stacks":[["debug_pack[debug_gravedigger]"]]}}}
+{"stack":1,"expect":{"enemies":[{"at":"r1","id":"debug_gravedigger","auras":{"fierce":1}}]}}
 {"end":true}
 {"end":true,"expect":{"enemies":[{"at":"r1","id":"debug_gravedigger"},{"at":"r2","id":"debug_skeleton_warrior","auras":{"fierce":1,"taunting":1}}]}}

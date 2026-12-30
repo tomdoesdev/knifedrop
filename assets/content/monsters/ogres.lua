@@ -2,30 +2,15 @@
 
 -- "appears" is whether you could meet them yet.
 delve_card {
-  id = "ogre", name = "Ogre", kind = "monster", becomes = "hoard", on_held = { grow() },
+  id = "ogre", name = "Ogre", kind = "monster", becomes = "hoard",
   appears = function(threat_level) return threat_level >= 1 end,
-  -- Stair teams at low, rising and high alert. The first two also form a mixed side.
+  -- Teams at low, rising and high threat. The first two also form a mixed side.
   teams = {
     { "ogre", "goblin_slinger", "goblin" },
     { "ogre", "cutthroat", "goblin_slinger" },
     { "ogre", "cutthroat", "archer" },
   },
   gains = { { apply("crushing") }, { apply("stability") } },
-}
-
--- What fighting them beside another kind does to them.
-delve_pair {
-  id = "rats_ogre", name = "The Ogre throws rats at you",
-  cards = { "rats", "ogre" },
-  on = "ogre",
-  gives = { apply("fierce", 3) },
-}
-
-delve_pair {
-  id = "hound_ogre", name = "The Hound leads the pack",
-  cards = { "hound", "ogre" },
-  on = "ogre",
-  gives = { apply("fierce", 2) },
 }
 
 enemy {

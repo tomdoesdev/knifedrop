@@ -17,8 +17,8 @@ import (
 func stackTable(t *testing.T) controls {
 	t.Helper()
 	c := newBoard(t, headless.Bringing{
-		Classes: headless.Classes{Class: "pugilist"}, Adventurer: "marta", Health: 27, Memories: 24, Threat: 38,
-	}, headless.DelveSetup{ID: "crown", Stacks: [][]string{{"merchant", "quiet_corner", "ghouls"}, {"skeletons", "chest"}, {"vault"}}})
+		Classes: headless.Classes{Class: "debug_flipper"}, Adventurer: "debug_roller", Health: 27, Memories: 24, Threat: 38,
+	}, headless.DelveSetup{ID: "debug_dungeon", Stacks: [][]string{{"debug_market", "debug_corner", "debug_robbers"}, {"debug_pack", "debug_chest"}, {"debug_vault"}}})
 	c.frame(t, input{})
 	return c
 }
@@ -35,7 +35,7 @@ func TestStackTargetingAndReview(t *testing.T) {
 	c.frame(t, input{x: x, y: y, released: true})
 	c.settle(t)
 	p := c.view.Row.Stacks.Piles[0]
-	check.FatalIf(t, p.Top.ID != "merchant" || p.Below == nil || p.Below.ID != "quiet_corner", "wrong pair after peek: %+v", p)
+	check.FatalIf(t, p.Top.ID != "debug_market" || p.Below == nil || p.Below.ID != "debug_corner", "wrong pair after peek: %+v", p)
 	check.FatalIf(t, c.view.Threat != 38 || c.view.Health != 27 || c.ptr.named("stack1") != nil, "peek changed resources or left a clickable card")
 	c.key(t, ebiten.KeyEscape)
 	c.button(t, "tool1", false)
@@ -68,7 +68,7 @@ func TestStackStoreAndSwap(t *testing.T) {
 	c.key(t, ebiten.Key1)
 	c.settle(t)
 	before := c.view.Row.Visit.Offers[0]
-	check.FatalIf(t, !before.Sold || c.view.Threat != 40, "purchase did not settle: %+v", before)
+	check.FatalIf(t, !before.Sold || c.view.Threat != 39, "purchase did not settle: %+v", before)
 	c.key(t, ebiten.KeyEnter)
 	c.settle(t)
 	c.key(t, ebiten.KeyH)
@@ -80,10 +80,10 @@ func TestStackStoreAndSwap(t *testing.T) {
 	c.now += 300
 	c.frame(t, input{})
 	p := c.view.Row.Stacks.Piles[0]
-	check.FatalIf(t, p.Top.ID != "quiet_corner" || p.Below == nil || p.Below.ID != "merchant", "wrong pair after swap: %+v", p)
+	check.FatalIf(t, p.Top.ID != "debug_corner" || p.Below == nil || p.Below.ID != "debug_market", "wrong pair after swap: %+v", p)
 	c.click(t, "stack1")
 	c.settle(t)
-	check.FatalIf(t, c.view.Health != 35 || c.view.Threat != 42 || !strings.Contains(c.scene.(*stackScene).message, "+8 health"), "missing healing result: health=%d, threat=%d, message=%q", c.view.Health, c.view.Threat, c.scene.(*stackScene).message)
+	check.FatalIf(t, c.view.Health != 33 || c.view.Threat != 40 || !strings.Contains(c.scene.(*stackScene).message, "+6 health"), "missing healing result: health=%d, threat=%d, message=%q", c.view.Health, c.view.Threat, c.scene.(*stackScene).message)
 	c.now += 300
 	c.frame(t, input{})
 	c.click(t, "stack1")
@@ -115,7 +115,7 @@ func TestStackCancelAndBlindEnemySwap(t *testing.T) {
 	c.click(t, "stack2")
 	c.settle(t)
 	p := c.view.Row.Stacks.Piles
-	check.FatalIf(t, p[1].Top.ID != "chest" || p[1].Below == nil || p[1].Below.ID != "skeletons", "blind swap lost the enemy")
+	check.FatalIf(t, p[1].Top.ID != "debug_chest" || p[1].Below == nil || p[1].Below.ID != "debug_pack", "blind swap lost the enemy")
 	check.FatalIf(t, p[0].Below != nil || p[2].Below != nil || c.view.Row.Stacks.Tools[0].Left != 1, "swap touched another pile or item")
 	c.now += 300
 	c.frame(t, input{})
@@ -126,13 +126,13 @@ func TestStackCancelAndBlindEnemySwap(t *testing.T) {
 	c.button(t, "tool1", true)
 	c.click(t, "pass2")
 	c.settle(t)
-	check.FatalIf(t, c.view.Row.Stacks.Piles[1].Top.ID != "skeletons" || c.ptr.named("pass2") != nil, "the held enemy could be skipped")
+	check.FatalIf(t, c.view.Row.Stacks.Piles[1].Top.ID != "debug_pack" || c.ptr.named("pass2") != nil, "the held enemy could be skipped")
 }
 
 // The visit can cap threat but must still offer both pieces of equipment
 // before the unavoidable approach. Enter then starts real combat.
 func TestStackVaultToKeeper(t *testing.T) {
-	c := newBoard(t, headless.Bringing{Classes: headless.Classes{Class: "pugilist"}, Adventurer: "marta", Threat: 94}, headless.DelveSetup{ID: "crown", Stacks: [][]string{{"vault"}, {"hound"}, {"elite"}}})
+	c := newBoard(t, headless.Bringing{Classes: headless.Classes{Class: "debug_first"}, Adventurer: "debug_marta", Threat: 94}, headless.DelveSetup{ID: "debug_dungeon", Stacks: [][]string{{"debug_vault"}, {"debug_hounds"}, {"debug_elite"}}})
 	c.frame(t, input{})
 	vault := c.view.Row.Stacks.Piles[0].Top
 	check.FatalIf(t, vault.Threat != 10 || vault.Warning == "", "the player was not warned before visiting")
@@ -149,15 +149,15 @@ func TestStackVaultToKeeper(t *testing.T) {
 	c.click(t, "done")
 	c.key(t, ebiten.KeyEnter)
 	c.settle(t)
-	check.FatalIf(t, !c.fighting() || !c.keeperHere(), "the Keeper fight did not start")
+	check.FatalIf(t, !c.fighting() || len(c.view.Enemies) != 3 || c.view.Enemies[0].ID != "debug_ogre", "the Keeper fight did not start")
 }
 
 // At the threat limit a die choice must take effect before the Keeper
 // interrupts. The player gets no opportunity to use another stack.
 func TestStackEnchantBeforeKeeper(t *testing.T) {
 	c := newBoard(t, headless.Bringing{
-		Classes: headless.Classes{Class: "shaman"}, Adventurer: "pip", Threat: 98,
-	}, headless.DelveSetup{ID: "crown", Stacks: [][]string{{"bone_carver"}, {"rats"}, {"merchant"}}})
+		Classes: headless.Classes{Class: "debug_flipper"}, Adventurer: "debug_roller", Threat: 99,
+	}, headless.DelveSetup{ID: "debug_dungeon", Stacks: [][]string{{"debug_carver"}, {"debug_pack"}, {"debug_market"}}})
 	c.frame(t, input{})
 	c.click(t, "stack1")
 	c.settle(t)

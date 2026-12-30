@@ -2,6 +2,7 @@ package headless
 
 import (
 	"errors"
+	"fmt"
 
 	"knifedrop/player"
 	"knifedrop/sim"
@@ -24,8 +25,8 @@ func (l Line) checkStack() error {
 // stackMove fills in the visible top only for handwritten input. A recorded
 // copy must still match, even when its replacement has the same name.
 func (l Line) stackMove(r *sim.Run) (sim.Command, error) {
-	if r == nil || r.Delve == nil || r.Delve.Stacks == nil {
-		return sim.Command{}, errors.New("there are no stacks here")
+	if r == nil || r.Delve == nil {
+		return sim.Command{}, errNoDelve
 	}
 	c := sim.Command{Kind: sim.UseStack, Stack: l.Stack, Source: l.Source, Tool: l.Tool}
 	switch {
@@ -48,20 +49,24 @@ func (l Line) stackMove(r *sim.Run) (sim.Command, error) {
 	return c, nil
 }
 
-// Explicit grid fields keep legacy scripts on their own validation path.
-func (s DelveSetup) gridFields() bool {
-	return s.Shape != nil || s.Links != nil || s.Row != nil || s.Hand != nil || s.Deck != nil || s.Grids != nil
+// DelveSetup with only an ID deals the dungeon as usual. Stacks says what's on top of each pile, from
+// the top down, and the dungeon adds fights below that until you could finish the level. A pile that
+// you leave out is only those fights.
+//
+// A card can say its team and level, for example "rats[debug_rat+debug_rat]:2".
+type DelveSetup struct {
+	ID     string     `json:"id"`
+	Level  int        `json:"level,omitempty"`
+	Stacks [][]string `json:"stacks,omitempty"`
 }
 
-func (s DelveSetup) stackStart(cat *sim.Catalog) (sim.DelveStart, error) {
+func (s DelveSetup) build(cat *sim.Catalog) (sim.DelveStart, error) {
 	start := sim.DelveStart{ID: s.ID, Level: s.Level}
-	switch {
-	case s.Stacks == nil && s.Level == 0:
-		return start, nil
-	case s.gridFields():
-		return start, errors.New("stacks cannot be combined with a grid")
-	case len(s.Stacks) != len(start.Piles):
-		return start, errors.New("specify three stacks")
+	if _, ok := cat.FindDelve(s.ID); !ok {
+		return start, noDelve(cat, s.ID)
+	}
+	if len(s.Stacks) > len(start.Piles) {
+		return start, fmt.Errorf("there are only %d stacks", len(start.Piles))
 	}
 	for i, pile := range s.Stacks {
 		cards, err := readDelveCards(cat, pile)
@@ -86,10 +91,6 @@ type ExpectStacks struct {
 
 func (want ExpectStacks) check(m *mismatches, r *sim.Run) {
 	v := player.Frame(r).Row.Stacks
-	if v == nil {
-		m.add("stacks", "a grid", "three stacks")
-		return
-	}
 	same(m, "victories", v.Wins, want.Wins)
 	same(m, "camp target", v.Goal, want.Goal)
 	var tops, below []sim.DelveCardID

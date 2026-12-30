@@ -169,83 +169,60 @@ func TestSavesShareNothing(t *testing.T) {
 	}
 }
 
-// Round-tripping through JSON would hide aliases between the original level,
-// the save and a game resumed directly from that save.
-func TestSaveOwnsGrids(t *testing.T) {
-	cat := testCatalog()
-	setup := anyRun(1)
-	setup.Delve.Shape = DefaultBoard // exercise explicit stair compatibility
-	r, _ := cat.NewRun(1, setup)
-	s := mustSave(t, r)
-	again, _, err := s.Continue(cat)
-	check.NoError(t, err)
-	last := len(s.Delve.Grids) - 1
-	end := s.Delve.Grids[last].Ends[0]
-	s.Delve.Grids[last].Ends[0] = "edited"
-	for _, run := range []*Run{r, again} {
-		check.ErrorIf(t, run.Delve.Grids[last].Ends[0] != end, "editing a save changed a live grid")
-	}
-}
-
 func TestSavesThatCannotWork(t *testing.T) {
 	cat := testCatalog()
-	for want, spoil := range map[string]func(*Save){
-		"no card in your hand":             func(s *Save) { s.Delve.Hand[0] = nil },
-		"no card in your deck":             func(s *Save) { s.Delve.Deck[0] = nil },
-		"invalid stair deck":               func(s *Save) { s.Delve.Deck[0].ID = "bone_king" },
-		"no stair":                         func(s *Save) { s.Delve.Stair = nil },
-		"this save is version 20":          func(s *Save) { s.Version = 20 },
-		"recording version":                func(s *Save) { s.Rules-- },
-		"changed since recording":          func(s *Save) { s.Fighting, s.Content = true, "another build" },
-		"outside a fight":                  func(s *Save) { s.Actions = []Command{{Kind: EndTurn}} },
-		"invalid saved loadout":            func(s *Save) { s.You.Worn = []int{s.You.Cards[0].Num, s.You.Cards[0].Num} },
-		"invalid saved card copy":          func(s *Save) { s.You.Cards[0].Spent = 1 },
-		"this save is version 99":          func(s *Save) { s.Version = 99 },
-		`needs a card called "ladle"`:      func(s *Save) { s.You.Added = []Card{{ID: "ladle"}} },
-		`needs a card called "fork"`:       func(s *Save) { s.You.Cards[0].ID = "fork" },
-		`needs a class called "juggler"`:   func(s *Save) { s.You.Class = "juggler" },
-		`needs a card called "whisk"`:      func(s *Save) { s.You.Carried = []Placed{{Card: "whisk"}} },
-		`needs an adventurer called "bob"`: func(s *Save) { s.You.Adventurer = "bob" },
-		`needs an aura called "smug"`:      func(s *Save) { s.You.Lasting = []Lasting{{Aura: "smug"}} },
-		"isn't in a dungeon":               func(s *Save) { s.Delve = nil },
-		`needs a dungeon called "attic"`:   func(s *Save) { s.Delve.ID = "attic" },
-		"a broken level":                   func(s *Save) { s.Delve.Round = 99 },
-		"has a broken level":               func(s *Save) { s.Delve.Grids[0].Ends = []DelveCardID{"chest"} },
-		`needs a card called "moat"`:       func(s *Save) { s.Delve.Grids[0].Ends = []DelveCardID{"moat"} },
-		"empty stair fork":                 func(s *Save) { s.Delve.Stair.Links[s.Delve.starts()[0]] = nil },
-		"wrong number of stair cards":      func(s *Save) { s.Delve.Row = nil },
-		`needs a card called "sofa"`:       func(s *Save) { s.Delve.Hand[0].ID = "sofa" },
-		"a broken rats":                    func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "rats", Level: 9} },
-		"unreachable or empty stair slot": func(s *Save) {
-			links, starts := s.Delve.Stair.Links, s.Delve.starts()
-			for _, i := range starts {
-				links[i] = links[starts[0]][:1]
-			}
-		},
-		"invalid saved stair journey": func(s *Save) { s.Delve.Stair.Picks = []SlotPick{{Kind: SelectSlot, Place: 999}} },
-		"nothing to choose from":      func(s *Save) { s.Delve.Phase = Choosing },
-		`needs a card called "patio"`: func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"patio"}, Picks: 1}} },
-		"an invalid reward":           func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"debug_hit"}, Picks: 2}} },
-		"invalid saved stair":         func(s *Save) { s.Fighting = true },
+	const journey = "invalid saved stack journey"
+	for _, tc := range []struct {
+		want  string
+		spoil func(*Save)
+	}{
+		{"this save is version 20", func(s *Save) { s.Version = 20 }},
+		{"this save is version 99", func(s *Save) { s.Version = 99 }},
+		{"recording version", func(s *Save) { s.Rules-- }},
+		{"changed since recording", func(s *Save) { s.Fighting, s.Content = true, "another build" }},
+		{"outside a fight", func(s *Save) { s.Actions = []Command{{Kind: EndTurn}} }},
+		{"invalid saved loadout", func(s *Save) { s.You.Worn = []int{s.You.Cards[0].Num, s.You.Cards[0].Num} }},
+		{"invalid saved card copy", func(s *Save) { s.You.Cards[0].Spent = 1 }},
+		{`needs a card called "ladle"`, func(s *Save) { s.You.Added = []Card{{ID: "ladle"}} }},
+		{`needs a card called "fork"`, func(s *Save) { s.You.Cards[0].ID = "fork" }},
+		{`needs a class called "juggler"`, func(s *Save) { s.You.Class = "juggler" }},
+		{`needs a card called "whisk"`, func(s *Save) { s.You.Carried = []Placed{{Card: "whisk"}} }},
+		{`needs an adventurer called "bob"`, func(s *Save) { s.You.Adventurer = "bob" }},
+		{`needs an aura called "smug"`, func(s *Save) { s.You.Lasting = []Lasting{{Aura: "smug"}} }},
+		{"isn't in a dungeon", func(s *Save) { s.Delve = nil }},
+		{`needs a dungeon called "attic"`, func(s *Save) { s.Delve.ID = "attic" }},
+		{`needs a card called "sofa"`, func(s *Save) { s.Delve.Stacks.Piles[0][0].ID = "sofa" }},
+		{`needs a card called "patio"`, func(s *Save) {
+			s.Delve.Phase, s.Delve.Resume, s.Delve.Found = Choosing, Browsing, []Found{{Cards: []CardID{"patio"}, Picks: 1}}
+		}},
+		{"an invalid reward", func(s *Save) {
+			s.Delve.Phase, s.Delve.Resume, s.Delve.Found = Choosing, Browsing, []Found{{Cards: []CardID{"debug_hit"}, Picks: 2}}
+		}},
+		{"no card in stacks", func(s *Save) { s.Delve.Stacks.Piles[0][0] = nil }},
+		{"a broken debug_pack", func(s *Save) { s.Delve.Stacks.Piles[0][0].Level = 9 }},
+		{journey, func(s *Save) { s.Delve.Stacks = nil }},
+		{journey, func(s *Save) { s.Delve.Level = 99 }},
+		{journey, func(s *Save) { s.Delve.Phase = Choosing }}, // with nothing to choose from
+		{journey, func(s *Save) { s.Delve.Phase = "stairs" }},
+		{journey, func(s *Save) { s.Delve.Resume = Browsing }},
+		{journey, func(s *Save) { s.Delve.Door = true }},
+		{journey, func(s *Save) { s.Fighting = true }}, // without the fight
+		{journey, func(s *Save) { s.You.Threat = 101 }},
+		{journey, func(s *Save) { s.Delve.Stacks.Piles[0][0].ID = "debug_boss" }},
+		{journey, func(s *Save) { s.Delve.Notices = []*DelveCard{{ID: "debug_market", Num: 1, Level: 1}} }},
 	} {
 		setup := anyRun(0)
-		setup.Delve.Shape = DefaultBoard // these corruptions target stair fields
+		setup.Delve = DelveStart{ID: "debug_dungeon", Piles: [3][]*DelveCard{{placed("debug_pack"), placed("debug_market")}}}
 		r, _ := cat.NewRun(1, setup)
-		saved, _ := r.Save()
-		s := throughJSON(t, saved)
-		spoil(&s)
-		if _, _, err := s.Continue(cat); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("got %v, want it to mention %s", err, want)
+		s := throughJSON(t, mustSave(t, r))
+		tc.spoil(&s)
+		if _, _, err := s.Continue(cat); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("got %v, want it to mention %s", err, tc.want)
 		}
 	}
 	if _, err := SingleFight(cat.skeletonFight(1)).Save(); !errors.Is(err, ErrSingleFight) {
 		t.Errorf("saving a fight set up by hand: %v", err)
 	}
-}
-
-// starts is every place you could begin, from 0.
-func (d *Delve) starts() []int {
-	return slices.DeleteFunc(d.Stair.Shape.onFloor(0), func(i int) bool { return d.Row[i] == nil })
 }
 
 // A permanent and a temporary copy may share a name. Only the temporary

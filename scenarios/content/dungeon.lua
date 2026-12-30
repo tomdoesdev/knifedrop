@@ -1,4 +1,4 @@
--- A dungeon for tests, with its own stops. The real ones change all the time, and none of this ships
+-- Dungeons for tests, with their own rooms. The real ones change all the time, and none of this ships
 -- with the game.
 --
 -- Winning here only gives you memories. Use debug_rewards for a dungeon that offers you cards too.
@@ -9,67 +9,70 @@ local equipment = {
   choices = 3, owned = 100, copies = 3, salvage = 4,
 }
 
-local function notice(row)
-  row:shuffle_in("hound", 1)
-  row:shuffle_in("skeletons", 2)
+item {
+  id = "debug_lamp", name = "Debug Lamp", exploration = "peek", charges = 1,
+  text = "Look beneath the top card without moving it.",
+}
+item {
+  id = "debug_pole", name = "Debug Pole", exploration = "swap", charges = 1,
+  text = "Swap the top two cards, even if one is an enemy.",
+}
+
+-- Every kind of room costs a different amount of threat, so a test can tell which one it paid for.
+-- "wins" is how many fights finish a level.
+local function piles(wins)
+  return {
+    goal = wins, padding = "debug_fight", camp = "debug_camp",
+    tools = { "debug_lamp", "debug_pole" },
+    threat = { fight = 2, elite = 3, service = 1 },
+    piles = {
+      {
+        name = "Debug First Pile",
+        orders = { { "debug_fight", "*", "debug_market", "debug_fight", "*" } },
+        pool = { { id = "debug_memory", weight = 2 }, { id = "debug_chest" }, { id = "debug_corner" } },
+      },
+      { name = "Debug Second Pile", orders = { { "debug_market", "debug_elite", "debug_fight" } } },
+      { name = "Debug Third Pile", orders = { { "debug_vault", "debug_surprise", "debug_fight", "debug_chest" } } },
+    },
+  }
 end
 
-local first = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre",
-                "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner",
-                "debug_elite", "debug_market", "debug_surprise", "debug_vault" }
-local second = { "rats", "skeletons", "skeletons", "ghouls", "ogre", "ogre",
-                 "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner",
-                 "debug_elite", "debug_market", "debug_surprise", "debug_vault" }
+local leaders = { "debug_first_elite", "debug_second_elite", "debug_third_elite" }
 
 -- What each level is made of. Most dungeons here share these.
 local levels = {
-  {
-    deck = first,
-    grids = { count = 2, starts = 3, paths = 5, ends = "debug_camp",
-              led_by = { "debug_first_elite", "debug_second_elite", "debug_third_elite" } },
-  },
-  {
-    deck = second,
-    grids = { count = 3, starts = 3, paths = 5, ends = "debug_camp",
-              led_by = { "debug_first_elite", "debug_second_elite", "debug_third_elite" } },
-  },
+  { meets = { "debug_pack", "debug_robbers", "debug_crowd" }, led_by = leaders },
+  { meets = { "debug_robbers", "debug_crowd", "debug_crowd" }, led_by = leaders },
 }
+
+local function notice(row)
+  row:shuffle_in("debug_hounds", 1)
+  row:shuffle_in("debug_pack", 2)
+end
+
+local function remember(row, fight) row:gain_memories(fight.danger) end
 
 delve {
   id = "debug_dungeon", name = "Debug Dungeon", text = "For tests",
-  keeper = "bone_king", equipment = equipment, on_notice = notice,
-  on_win = function(row, fight) row:gain_memories(fight.danger) end,
-  levels = levels,
+  keeper = "debug_boss", equipment = equipment, on_notice = notice, on_win = remember,
+  stacks = piles(3), levels = levels,
+}
+
+-- One fight takes you to the camp, and another to the next level or the Keeper.
+delve {
+  id = "debug_short", name = "Debug Short", text = "For testing camps and Keepers",
+  keeper = "debug_boss", equipment = equipment, on_notice = notice, on_win = remember,
+  stacks = piles(1), levels = levels,
 }
 
 delve {
   id = "debug_rewards", name = "Debug Rewards", text = "For testing what you get for a fight",
-  keeper = "bone_king", equipment = equipment, on_notice = notice,
+  keeper = "debug_boss", equipment = equipment, on_notice = notice,
   on_win = function(row, fight)
     row:gain_memories(fight.danger)
     row:offer_cards(3, 4)
   end,
-  levels = levels,
-}
-
-delve {
-  id = "debug_chapel", name = "Debug Chapel", text = "The same, with another Keeper",
-  keeper = "abbess", equipment = equipment,
-  on_notice = function(row)
-    row:shuffle_in("hound", 1)
-  end,
-  on_win = function(row, fight) row:gain_memories(fight.danger) end,
-  levels = levels,
-}
-
-delve {
-  id = "debug_forge", name = "Debug Forge", text = "The same, with another Keeper",
-  keeper = "furnace", equipment = equipment,
-  on_notice = function(row)
-    row:shuffle_in("hound", 1)
-  end,
-  on_win = function(row, fight) row:gain_memories(fight.danger) end,
-  levels = levels,
+  stacks = piles(3), levels = levels,
 }
 
 -- Small fights, big ones and the Keeper are each a different kind of tough. A fight of 2 danger isn't
@@ -80,33 +83,24 @@ delve_card {
 }
 delve {
   id = "debug_uneven", name = "Debug Uneven", text = "For testing how tough fights are",
-  keeper = "debug_boss", equipment = equipment, on_notice = notice,
-  on_win = function(row, fight) row:gain_memories(fight.danger) end,
+  keeper = "debug_boss", equipment = equipment, on_notice = notice, on_win = remember,
   fights = {
     { name = "Debug small fight", up_to = 1, gives = { apply("debug_small") } },
     { name = "Debug big fight", from = 3, gives = { apply("debug_big") } },
     { name = "Debug Keeper", keeper = true, gives = { apply("debug_boss") } },
   },
-  levels = levels,
+  stacks = piles(1), levels = levels,
 }
 
--- Hidden fights, and grids where rests and elites only start on the third row. The first 2 fights are always Debug Packs, and small ones only get tough after those.
-delve_card {
-  id = "debug_fight", name = "Debug Fight", kind = "monster", hidden = true, on_held = { grow() },
-}
+-- The first 2 fights are always Debug Packs, and small ones only get tough after those.
 delve {
-  id = "debug_hidden", name = "Debug Hidden", text = "For testing fights that hide who's there",
-  keeper = "debug_boss", equipment = equipment, on_notice = function(row) row:shuffle_in("debug_fight", 1) end,
-  on_win = function(row, fight) row:gain_memories(fight.danger) end,
+  id = "debug_hidden", name = "Debug Hidden", text = "For testing who a hidden fight turns out to be",
+  keeper = "debug_boss", equipment = equipment, on_win = remember,
+  on_notice = function(row) row:shuffle_in("debug_fight", 1) end,
   early = { fights = 2, meets = { "debug_pack" } },
   fights = { { name = "Debug small fight", up_to = 1, after = 2, gives = { apply("debug_small") } } },
-  levels = {
-    {
-      deck = { "debug_fight", "debug_fight", "debug_fight", "unknown_memory", "unknown_memory", "chest", "debug_corner", "debug_market", "debug_elite" },
-      meets = { "debug_crowd" },
-      grids = { count = 2, starts = 3, paths = 5, led_by = { "debug_second_elite" }, ends = "debug_camp" },
-    },
-  },
+  stacks = piles(4),
+  levels = { { meets = { "debug_crowd" }, led_by = { "debug_second_elite" } } },
 }
 
 -- Stops.
@@ -126,7 +120,7 @@ delve_stop {
 }
 
 delve_stop {
-  id = "debug_market", name = "Debug Market", on_arrive = { threat(1) },
+  id = "debug_market", name = "Debug Market", merchant = true,
   offers = {
     { name = "Debug Cards", price = 4, stock = "cards", count = 2 },
     { name = "Debug Items", price = 6, stock = "items", count = 2, owned = 100, swap = 2 },
@@ -136,7 +130,16 @@ delve_stop {
   },
 }
 
-delve_stop { id = "debug_surprise", name = "Debug Surprise", on_arrive = { threat(1) }, one_of = { "debug_echo", "debug_shrine" } }
+-- What this sells has threat of its own, so every one of them costs that much.
+delve_stop {
+  id = "debug_fence", name = "Debug Fence", merchant = true,
+  offers = {
+    { name = "Debug Secret", most = 3, does = { threat(3), memories(1) } },
+    { name = "Debug Tip", most = 3, does = { memories(2) } },
+  },
+}
+
+delve_stop { id = "debug_surprise", name = "Debug Surprise", text = "Anything could be here", one_of = { "debug_echo", "debug_shrine", "debug_fence" } }
 
 delve_stop {
   id = "debug_echo", name = "Debug Echo", picks = 1, text = "Something repeats itself",
@@ -148,24 +151,56 @@ delve_stop {
 
 delve_stop { id = "debug_shrine", name = "Debug Shrine", on_arrive = { offer_fragments(3) } }
 
--- Something you pass that heals you and lets you catch your breath.
+-- Prizes, events and treasure.
+
 delve_card {
-  id = "debug_corner", name = "Debug Corner", kind = "event", from_row = 3,
-  on_descend = { grow() },
+  id = "debug_memory", name = "Debug Memory", kind = "prize",
+  tiers = {
+    { text = "choose 1 of 3 cards", signs = { "3 find" } },
+    { text = "choose 1 of 4 cards", signs = { "4 find" } },
+    { text = "choose 2 of 4 cards", signs = { "4 find > 2 card" } },
+  },
+  on_claim = function(row, danger)
+    local choices, picks = 3, 1
+    if danger >= 2 then choices = 4 end
+    if danger >= 3 then picks = 2 end
+    row:offer_memories(choices, picks)
+  end,
+}
+
+delve_card {
+  id = "debug_chest", name = "Debug Chest", kind = "prize",
+  tiers = {
+    { text = "find 1 item", signs = { "1 items" } },
+    { text = "find 2 items", signs = { "2 items" } },
+    { text = "find 3 items", signs = { "3 items" } },
+  },
+  on_claim = function(row, danger) row:find_items(danger) end,
+}
+
+-- It heals you and lets you catch your breath.
+delve_card {
+  id = "debug_corner", name = "Debug Corner", kind = "event",
   on_reach = { heal { 6, 9, 12 }, catch_breath() },
 }
 
--- And one that only gives back some of what this stair has cost you.
-delve_card { id = "debug_refuge", name = "Debug Refuge", kind = "event", on_reach = { heal_lost(50) } }
+delve_card { id = "debug_trinket", name = "Debug Trinket", kind = "treasure", items = { 1, 1, 2 } }
+delve_card { id = "debug_collar", name = "Debug Collar", kind = "treasure", collars = { 1, 1, 2 } }
 
--- Elites. A Debug Elite turns out to be one of the others, and then you get what it promised, instead of
--- what theirs would be.
-delve_card { id = "debug_elite", name = "Debug Elite", kind = "monster", hidden = true, elite = true, from_row = 3, on_past = { imbue_slot(1), offer_fragments(3) } }
+-- Fights.
+
+delve_card { id = "debug_fight", name = "Debug Fight", kind = "monster", hidden = true }
+
+-- A Debug Elite turns out to be one of the others, and then you get what it promised, instead of what
+-- theirs would be.
+delve_card {
+  id = "debug_elite", name = "Debug Elite", kind = "monster", hidden = true, elite = true,
+  on_past = { imbue_slot(1), offer_fragments(3) },
+}
 delve_card {
   id = "debug_first_elite", name = "Debug First Elite", kind = "monster", classes = { "debug_first" },
   teams = { { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" } },
   gains = { { apply("fierce") }, { apply("fierce") } },
-  on_past = { imbue_slot(1), offer_fragments(3) },
   on_past = { imbue_slot(1), offer_fragments(3) },
 }
 delve_card {
@@ -173,18 +208,13 @@ delve_card {
   teams = { { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" } },
   gains = { { apply("fierce") }, { apply("fierce") } },
   on_past = { imbue_slot(1), offer_fragments(3) },
-  on_past = { imbue_slot(1), offer_fragments(3) },
 }
 delve_card {
   id = "debug_third_elite", name = "Debug Third Elite", kind = "monster", classes = { "debug_third" },
   teams = { { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" } },
   gains = { { apply("fierce") }, { apply("fierce") } },
   on_past = { imbue_slot(1), offer_fragments(3) },
-  on_past = { imbue_slot(1), offer_fragments(3) },
 }
-
--- Short test routes can separate encounters without changing health or loot.
-delve_card { id = "debug_passage", name = "Debug Passage", kind = "event", on_reach = { catch_breath() } }
 
 -- A fight with no item drop isolates the state carried between battles.
 delve_card {
@@ -198,4 +228,20 @@ delve_card {
   id = "debug_crowd", name = "Debug Crowd", kind = "monster",
   teams = { { "debug_giant_rat", "debug_giant_rat" } },
   gains = { { apply("debug_harrying") }, { apply("debug_harrying") } },
+}
+
+-- These have something of yours. More threat brings a bigger team.
+delve_card {
+  id = "debug_robbers", name = "Debug Robbers", kind = "monster", becomes = "debug_trinket",
+  teams = { { "debug_rat", "debug_rat" }, { "debug_rat", "debug_giant_rat", "debug_rat" } },
+  gains = { { apply("debug_harrying") }, { apply("debug_harrying") } },
+}
+
+-- Only the first of them calls the others, which adds threat each turn.
+effect { id = "debug_howling", name = "Debug Howling", text = "adds {n} threat each turn", on_turn = { threat(n) } }
+aura { id = "debug_calling", name = "Debug Calling", effects = { debug_howling = 1 } }
+delve_card {
+  id = "debug_hounds", name = "Debug Hounds", kind = "monster", becomes = "debug_collar",
+  teams = { { "debug_hound", "debug_hound" } },
+  gains = { { apply_one("debug_calling") }, { apply("debug_harrying") } },
 }

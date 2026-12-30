@@ -13,7 +13,7 @@ var errStackSave = errors.New("invalid saved stack journey")
 // the catalog safely, including when restoring a fight's opening.
 func (s Save) checkStackSave(plan DelvePlan) error {
 	d := s.Delve
-	if plan.Stacks == nil || d.Level < 1 || d.Level > len(plan.Levels) || d.Stair != nil {
+	if d.Stacks == nil || d.Level < 1 || d.Level > len(plan.Levels) {
 		return errStackSave
 	}
 	if err := d.Stacks.checkProgress(plan.Stacks, d); err != nil {
@@ -54,15 +54,12 @@ func (d *Delve) checkStackCounters() error {
 	if d.Seen < 0 || d.Seen > mostSeen || d.Fought < 0 || d.Collars < 0 || d.Rolled < 0 {
 		return errStackSave
 	}
-	if (d.Stacks.Wins == 0) != (d.Stacks.LastDanger == 0) {
-		return errStackSave
-	}
-	return errorIf(len(d.Row)+len(d.Hand)+len(d.Grids) > 0, errStackSave)
+	return errorIf((d.Stacks.Wins == 0) != (d.Stacks.LastDanger == 0), errStackSave)
 }
 
 func (d *Delve) checkStackCards() error {
 	s := d.Stacks
-	all := slices.Concat(d.Deck, s.Echoes)
+	all := slices.Concat(d.Notices, s.Echoes)
 	for _, p := range s.Piles {
 		all = append(all, p...)
 	}
@@ -75,7 +72,7 @@ func (d *Delve) checkStackCards() error {
 	if err := d.uniqueStackCopies(all); err != nil {
 		return err
 	}
-	if !d.Catalog.ValidStairDeck(d.Deck) {
+	if slices.ContainsFunc(d.Notices, func(c *DelveCard) bool { return !c.kind(d.Catalog).ordinary() }) {
 		return errStackSave
 	}
 	return d.checkKnowledge()
@@ -112,7 +109,7 @@ func (d *Delve) checkStackCopy(i int, c *DelveCard) error {
 	}
 	info, seen := d.Stacks.Known[c.Num]
 	if !seen {
-		return errorIf(c.Was != "" || len(c.Band) != 0, errStackSave)
+		return errorIf(c.Was != "", errStackSave)
 	}
 	if i > 1 || c.kind(d.Catalog).Hidden {
 		return errStackSave

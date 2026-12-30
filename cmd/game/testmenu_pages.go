@@ -278,10 +278,10 @@ func (a *testMenu) become(who player.Adventurer) {
 	a.cheat(sim.Cheat{Do: sim.CheatAdventurer, ID: string(who.ID)}, "You're "+who.Name)
 }
 
-// testGrids deals you any grid on this level, or takes you straight to something that could be on one.
-func (a *testMenu) testGrids(p pen) {
+// testDungeon takes you straight to something that could be in a stack.
+func (a *testMenu) testDungeon(p pen) {
 	if a.view.Row == nil {
-		p.write(label, 32, 960, 500, bone, middle, "There are no grids, because this is only a fight")
+		p.write(label, 32, 960, 500, bone, middle, "You aren't in a dungeon, because this is only a fight")
 		return
 	}
 	if !a.view.Between {
@@ -289,12 +289,7 @@ func (a *testMenu) testGrids(p pen) {
 		p.write(label, 28, x, 186, bone, left, "You can only leave a fight once it's over.")
 		return
 	}
-	a.testLine(p, "Click a grid to deal it, or a place to be there now.")
-	x := 760.0
-	for i := range a.view.Row.Grids {
-		words := fmt.Sprintf("Grid %d", i+1)
-		x += a.testButton(p, fmt.Sprintf("grid %d", i+1), x, 90, words, i+1 == a.view.Row.Round, a.changeRun(sim.Cheat{Do: sim.CheatGrid, To: i + 1}, "Dealt "+words)) + 8
-	}
+	a.testLine(p, "Click a place to be there now.")
 	a.testList(p, testBox, 3, a.testPlaces())
 }
 

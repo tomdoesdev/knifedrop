@@ -45,11 +45,7 @@ func (a *app) toCell() {
 
 func (a *app) toDoors() {
 	a.turn(func() {
-		doors := &doorScene{ui: &a.ui, back: a.toCell, choose: a.chooseDungeon}
-		for _, d := range a.catalog.Delves() {
-			doors.choices = append(doors.choices, a.preview(d))
-		}
-		a.wakeAt(doors)
+		a.wakeAt(&doorScene{ui: &a.ui, choices: a.catalog.Delves(), back: a.toCell, choose: a.chooseDungeon})
 	})
 }
 
@@ -82,15 +78,9 @@ func (a *titleScene) draw(p pen) {
 	a.zone(zone{id: "menu", x: x + 230, y: 808, w: 130, h: 96, do: a.settings, tip: saying("Settings")})
 }
 
-// Dungeon previews are fixed while the keepers move and the doors light up.
-type entrance struct {
-	sim.DelvePlan
-	rooms []sim.DelveCardID
-}
-
 type doorScene struct {
 	*ui
-	choices []entrance
+	choices []sim.DelvePlan
 	back    func()
 	choose  func(sim.DelvePlan)
 }
@@ -112,7 +102,7 @@ func (a *doorScene) draw(p pen) {
 	a.goBack(p, a.back)
 }
 
-func (a *doorScene) door(p pen, d entrance, x float64) {
+func (a *doorScene) door(p pen, d sim.DelvePlan, x float64) {
 	id := "door" + d.ID
 	lit := a.hot(id)
 	if lit {
@@ -126,13 +116,8 @@ func (a *doorScene) door(p pen, d entrance, x float64) {
 	p.notched(x-244, 688, 488, 278, 15, ink)
 	p.fitted(bold, 36, x, 728, 450, bone, middle, d.Keeper.Kind(a.catalog).Name)
 	p.paragraph(plain, 23, x, 762, 440, faint(bone, .8), middle, d.Text)
-	if d.Stacks != nil {
-		a.stackPreview(p, x, d.Stacks)
-	}
-	for i, room := range d.rooms {
-		a.room(p.to(x+(float64(i)-1)*146-66, 868), room, .33)
-	}
-	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.choose(d.DelvePlan) }, tip: saying(d.Name, d.Text)})
+	a.stackPreview(p, x, d.Stacks)
+	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.choose(d) }, tip: saying(d.Name, d.Text)})
 }
 
 // Preview the three wings without promising a specific card. Their
@@ -151,51 +136,11 @@ func (a *doorScene) stackPreview(p pen, x float64, plan *sim.StackPlan) {
 func (a *app) chooseDungeon(d sim.DelvePlan) {
 	a.choice.Delve = d.ID
 	a.turn(a.begin)
-	if d.Stacks != nil {
-		a.kit.prepare("stacks/table")
-	}
+	a.kit.prepare("stacks/table")
 	for _, name := range cardSigns {
 		a.kit.prepare("symbols/" + name)
 	}
 	a.kit.prepare("symbols/heart", "symbols/"+sim.SignLearning, "symbols/"+sim.SignAnyCard, "symbols/"+sim.SignImbuing)
-}
-
-// room is a small picture of a place.
-func (a *ui) room(p pen, id sim.DelveCardID, k float64) {
-	q := p.sized(k)
-	q.picture(p.kit.picture("rooms/"+string(id.Kind(a.catalog).Kind)), 0, 0, roomWide, roomHigh)
-	q.picture(p.kit.picture("board/"+string(id)), 0, 0, roomWide, roomHigh)
-}
-
-// Only legacy dungeons preview their deck. A stack table keeps its
-// actual cards hidden until the player enters.
-func (a *ui) preview(d sim.DelvePlan) entrance {
-	door := entrance{DelvePlan: d}
-	if d.Stacks == nil {
-		door.rooms = a.findsIn(d)
-	}
-	return door
-}
-
-// findsIn previews the visible prizes and rests in this dungeon.
-func (a *ui) findsIn(d sim.DelvePlan) []sim.DelveCardID {
-	const most = 3
-	var all []sim.DelveCardID
-	seen := map[sim.DelveCardID]bool{}
-	for _, level := range d.Levels {
-		for _, id := range level.Deck {
-			if a.isFind(id) && !seen[id] && len(all) < most {
-				seen[id] = true
-				all = append(all, id)
-			}
-		}
-	}
-	return all
-}
-
-func (a *ui) isFind(id sim.DelveCardID) bool {
-	k := id.Kind(a.catalog)
-	return k.Kind == sim.Prize || k.Kind == sim.Happening
 }
 
 type endingScene struct {
@@ -230,7 +175,7 @@ func (a *endingScene) gotOut(p pen) {
 	x := 1000 + 240*look.Ease((a.now-a.since)/2600)
 	pose := a.breathing(who.ID, 1)
 	if a.now-a.since < 2600 && len(walk) > 0 {
-		pose = who.At(walk, who.Pose(walk[len(walk)-1].Pose), modulo(a.now, walk.Takes()))
+		pose = who.At(walk, who.Pose(walk[len(walk)-1].Pose), math.Mod(a.now, walk.Takes()))
 	}
 	p.puppet(who, pose, x, 890, 330)
 	a.outcome(p, 90, "You\ngot out")

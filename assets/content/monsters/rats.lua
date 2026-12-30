@@ -1,22 +1,14 @@
 -- Each alert tier has a team. Levels 2 and 3 add the listed bonuses.
 
 delve_card {
-  id = "rats", name = "Rats", kind = "monster", becomes = "trinket", on_held = { grow() },
-  -- Stair teams at low, rising and high alert. The first two also form a mixed side.
+  id = "rats", name = "Rats", kind = "monster", becomes = "trinket",
+  -- Teams at low, rising and high threat. The first two also form a mixed side.
   teams = {
     { "rat", "giant_rat", "rat" },
     { "rat", "plague_rat", "giant_rat" },
     { "giant_rat", "plague_rat", "brood_rat" },
   },
   gains = { { apply("gnawing") }, { apply("grasping") } },
-}
-
--- What fighting them beside another kind does to them.
-delve_pair {
-  id = "hound_rats", name = "The Hound leads the pack",
-  cards = { "hound", "rats" },
-  on = "rats",
-  gives = { apply("fierce", 2) },
 }
 
 enemy { id = "rat", name = "Rat", health = 6, plan = { { damage = 4, front = true } } }

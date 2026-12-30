@@ -27,7 +27,7 @@ func (c controls) combat() *combatScene { return c.scene.(*combatScene) }
 
 func newControls(t *testing.T, bringing headless.Bringing) controls {
 	t.Helper()
-	return newBoard(t, bringing, oneFight("rats[debug_rat]"))
+	return newBoard(t, bringing, oneFight("debug_pack[debug_rat]"))
 }
 
 func newBoard(t *testing.T, bringing headless.Bringing, delve headless.DelveSetup) controls {
@@ -42,7 +42,7 @@ func newBoard(t *testing.T, bringing headless.Bringing, delve headless.DelveSetu
 		}
 	})
 	a.w, a.h = wide, high
-	a.script = &script{manual: true}
+	a.script = &script{}
 	return controls{a, ebiten.NewImage(wide, high)}
 }
 
@@ -72,31 +72,22 @@ func (c controls) click(t *testing.T, id string) {
 	c.frame(t, input{x: x, y: y, released: true})
 }
 
-// camping is having just reached a camp, with nothing on the way but somewhere to rest.
-func camping(t *testing.T, bringing headless.Bringing, then ...sim.DelveCardID) controls {
+// camping is having just reached a camp, after winning a fight.
+func camping(t *testing.T, bringing headless.Bringing) controls {
 	t.Helper()
-	delve := oneFight("quiet_corner")
-	delve.Grids = []sim.Grid{{Ends: append([]sim.DelveCardID{"debug_camp"}, then...)}}
-	c := newBoard(t, bringing, delve)
+	c := newBoard(t, bringing, headless.DelveSetup{ID: "debug_short", Stacks: [][]string{{"debug_pack"}}})
 	c.commitFight(t)
+	check.NoError(t, c.line(`{"cheat":{"do":"win"}}`, false))
 	c.finish(t)
-	for range 4 {
-		c.now += 2 * lookRound
-		c.script.manual = false
-		c.scene.tick()
-		c.finish(t)
-	}
-	c.script.manual = true
 	c.frame(t, input{})
 	return c
 }
 
-// visiting is having just reached a stop, after walking away from a camp.
+// visiting is having just reached a stop.
 func visiting(t *testing.T, bringing headless.Bringing, stop sim.DelveCardID) controls {
 	t.Helper()
-	c := camping(t, bringing, stop)
-	c.click(t, "go")
-	c.finish(t)
+	c := newBoard(t, bringing, oneFight(string(stop)))
+	c.commitFight(t)
 	c.frame(t, input{})
 	return c
 }
@@ -120,15 +111,16 @@ func TestImbuingACard(t *testing.T) {
 func TestAddingAStarAtACamp(t *testing.T) {
 	c := camping(t, headless.Bringing{Deck: []sim.CardID{"debug_star_hit", "debug_star_hit"}, Memories: 9})
 	r := c.session.Run
+	had := r.Memories
 	c.click(t, "offer1")
 	c.click(t, fmt.Sprintf("own%d", r.Cards[1].Num))
 	c.click(t, "cancel")
-	check.FatalIf(t, r.Memories != 9, "cancelling cost something")
+	check.FatalIf(t, r.Memories != had, "cancelling cost something")
 	c.click(t, "offer1")
 	c.click(t, fmt.Sprintf("own%d", r.Cards[1].Num))
 	c.click(t, "confirm")
 	c.settle(t)
-	check.FatalIf(t, r.Memories != 4 || r.Cards[0].Stars() != 1 || r.Cards[1].Stars() != 2, "the wrong card has it, or it cost too much: %+v, %d memories", r.Cards, r.Memories)
+	check.FatalIf(t, r.Memories != had-5 || r.Cards[0].Stars() != 1 || r.Cards[1].Stars() != 2, "the wrong card has it, or it cost too much: %+v, %d memories", r.Cards, r.Memories)
 	if c.where() == "stop" {
 		t.Error("you've used the camp, so there's nothing left to do there")
 	}
@@ -149,8 +141,8 @@ func TestReachingAMerchant(t *testing.T) {
 	c.button(t, fmt.Sprintf("offer%d", i), false)
 	c.click(t, "go")
 	c.settle(t)
-	if c.where() != string(sim.Placing) {
-		t.Errorf("it's at %q, and not on the next grid", c.where())
+	if c.where() != string(sim.Browsing) {
+		t.Errorf("it's at %q, and not back at the piles", c.where())
 	}
 }
 
@@ -242,18 +234,22 @@ func (c controls) settle(t *testing.T) {
 }
 
 func oneFight(card string) headless.DelveSetup {
-	return headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{card}}
+	return headless.DelveSetup{ID: "debug_dungeon", Stacks: [][]string{{card}}}
+}
+
+// enterStack uses the first pile's top card, and leaves whatever that shows still to play.
+func (c controls) enterStack(t *testing.T) {
+	t.Helper()
+	check.FatalIf(t, !c.do(*c.view.Row.Stacks.Piles[0].Use), "you can't go in: %s", c.trouble)
 }
 
 func (c controls) commitFight(t *testing.T) {
 	t.Helper()
-	c.do(sim.Command{Kind: sim.SelectSlot, Place: 1})
-	c.finish(t)
-	c.do(sim.Command{Kind: sim.CommitLine})
+	c.enterStack(t)
 	c.finish(t)
 }
 
-var twoRats = oneFight("rats[debug_rat+debug_rat]")
+var twoRats = oneFight("debug_pack[debug_rat+debug_rat]")
 
 // Whoever you're shown hitting is who Enter hits, wherever the mouse was left.
 func TestEnterHitsWhoYouSee(t *testing.T) {
@@ -522,7 +518,7 @@ func TestLeavingARoomClosesItsDialogs(t *testing.T) {
 	c.settle(t)
 	check.FatalIf(t, c.top() != settings || !c.fighting(), "lost settings during the transition")
 	c.back()
-	check.ErrorIf(t, c.top() != nil, "still showing %T from the stairs", c.top())
+	check.ErrorIf(t, c.top() != nil, "still showing %T from before", c.top())
 }
 
 // Starting a second trial must not keep selections bound to the first
@@ -541,7 +537,7 @@ func TestLeavingARunRetiresItsControls(t *testing.T) {
 // before a redraw.
 func TestVisibleViewRetiresOldLayoutAndInput(t *testing.T) {
 	a := runUI{}
-	v := player.View{Row: &player.Row{}, Deck: []player.DeckCard{{Count: 3}}}
+	v := player.View{Row: &player.Row{Stacks: &player.Stacks{}}, Deck: []player.DeckCard{{Count: 3}}}
 	a.present(v)
 	check.FatalIf(t, a.hud.deck != "3", "missing deck total")
 	a.zone(zone{id: "go", do: func() { t.Fatal("stale action") }})
@@ -556,7 +552,7 @@ func TestVisibleViewRetiresOldLayoutAndInput(t *testing.T) {
 func TestFindSeparatesUpgrades(t *testing.T) {
 	a := scriptedFight(t, `"hand":["debug_well_rested"],"draw":["debug_star_hit","debug_star_hit"],"grown":[{"card":"debug_star_hit","upgrades":2}],"enemies":[{"id":"debug_rat","at":"r1"}]`)
 	a.w, a.h = wide, high
-	a.script = &script{manual: true}
+	a.script = &script{}
 	c := controls{a, ebiten.NewImage(wide, high)}
 	c.settle(t)
 	c.click(t, cardZone(0))

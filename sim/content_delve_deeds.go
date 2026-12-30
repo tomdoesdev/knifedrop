@@ -96,8 +96,6 @@ func (in *interpreter) readHappenings(d *definition, field string) []rowDeed {
 
 func (r rowDeed) notForPlayer() bool { return r.say == nil && r.needs != needsDie && r.on != youHave }
 
-func (r rowDeed) notToACard() bool { return r.name != growing }
-
 // doing is whether a list has a deed in it.
 func doing(all []rowDeed, name string) bool {
 	return slices.ContainsFunc(all, func(r rowDeed) bool { return r.name == name })

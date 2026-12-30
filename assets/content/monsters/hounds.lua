@@ -1,8 +1,8 @@
 -- The Keeper's Hound card, and who's in it. What it does for the other kinds is in their files.
 
 delve_card {
-  id = "hound", name = "Keeper's Hound", kind = "monster", becomes = "collar", on_held = { grow() },
-  -- Stair teams at low, rising and high alert. The first two also form a mixed side.
+  id = "hound", name = "Keeper's Hound", kind = "monster", becomes = "collar",
+  -- Teams at low, rising and high threat. The first two also form a mixed side.
   teams = {
     { "hound", "whelp", "whelp" },
     { "hound", "stalker", "whelp" },

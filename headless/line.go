@@ -20,11 +20,6 @@ type Line struct {
 	Tool     string         `json:"tool,omitempty"`
 	Leave    bool           `json:"leave,omitempty"`
 	Keeper   bool           `json:"keeper,omitempty"`
-	Select   int            `json:"select,omitempty"`
-	Swap     CardRef        `json:"swap,omitempty"`
-	Force    CardRef        `json:"force,omitempty"`
-	Undo     bool           `json:"undo,omitempty"`
-	Commit   bool           `json:"commit,omitempty"`
 	Note     string         `json:"note,omitempty"`
 	Setup    *Setup         `json:"setup,omitempty"`  // one fight, set up exactly
 	Run      *RunSetup      `json:"run,omitempty"`    // a whole run, set up exactly
@@ -53,13 +48,11 @@ type Line struct {
 	Copy     sim.FragmentID `json:"copy,omitempty"`   // or which memory fragment
 	Reroll   bool           `json:"reroll,omitempty"` // the memory fragments you're choosing from
 	Move     CardRef        `json:"move,omitempty"`   // something you've put in the line, with "at" for where to. It needs its number if there are two the same
-	In       int            `json:"in,omitempty"`     // a place on the board, from 1
 	Equip    CardRef        `json:"equip,omitempty"`
 	Unequip  CardRef        `json:"unequip,omitempty"`
 	Merge    CardRef        `json:"merge,omitempty"` // spares into a piece of equipment
 	Give     []sim.CardID   `json:"give,omitempty"`  // with "take", spares to swap for it instead of paying
 	Pick     CardRef        `json:"pick,omitempty"`  // a card or memory fragment you've been offered, or "none"
-	Walk     bool           `json:"walk,omitempty"`  // to the next card on the board
 	Imbue    sim.FragmentID `json:"imbue,omitempty"` // a memory fragment, with "into"
 	Into     CardRef        `json:"into,omitempty"`  // one of your own cards
 	Cheat    *Cheat         `json:"cheat,omitempty"` // for testing, and never part of a real game
@@ -112,8 +105,6 @@ func (l Line) checkArguments() error {
 		return errors.New(`"at" only goes with "play", "activate", "move" or "ability"`)
 	case l.Move != "" && l.At == nil:
 		return errors.New(`"move" needs "at"`)
-	case (count(l.Swap != "", l.Force != "") == 0) != (l.In == 0):
-		return errors.New(`"swap" or "force" and "in" go together`)
 	case (l.Imbue == "") != (l.Into == ""):
 		return errors.New(`"imbue" and "into" go together`)
 	case count(l.On != "", l.Copy != "", l.Give != nil) > 0 && l.Take == "":
@@ -150,7 +141,7 @@ func (l Line) commands() int {
 	return count(l.Imbue != "", l.Equip != "", l.Unequip != "", l.Merge != "", l.Play != "", l.Clear != "", l.Activate != "",
 		l.Stack != 0, l.Pass != 0, l.Leave, l.Keeper,
 		l.Charge != "", l.Borrow, l.Ability, l.End, len(l.Redraw) > 0, l.Take != "", l.Reroll, l.Move != "", l.Reload,
-		l.Pick != "", l.Walk, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Cheat != nil)
+		l.Pick != "", l.Cheat != nil)
 }
 
 func count(set ...bool) int {
@@ -185,7 +176,7 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 		return l.cheat(r)
 	case l.Equip != "", l.Unequip != "", l.Merge != "":
 		return l.loadout(r)
-	case l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Pick != "", l.Walk:
+	case l.Pick != "":
 		return l.delve(r)
 	case l.Imbue != "":
 		return l.imbue(r)

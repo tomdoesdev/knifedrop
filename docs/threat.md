@@ -20,7 +20,7 @@ At 20, 40, 60 and 80 the Keeper sends Hounds and can strengthen unseen groups. [
 
 **At 100, finish what you started.** Death ends the run. If you survive, take your earned rewards, including fragments, collars or item choices. The Keeper then takes priority over Camp, the next level and any further shopping. You can still equip gear and imbue cards before the fight. Only the Keeper’s own team enters. Defeat that Keeper to escape.
 
-For example, [open a vault at 94](../scenarios/stacks-vault.jsonl). Its 10 threat fills the meter. You get both item choices and go straight to the Keeper. You can’t buy another item on the way.
+For example, [open a vault at 95](../scenarios/vault-loud.jsonl). Its 10 threat fills the meter. You get both item choices and go straight to the Keeper. You can’t buy another item on the way.
 
 ## The Keeper [Decided]
 

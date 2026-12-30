@@ -41,18 +41,15 @@ type rowDeed struct {
 // passing is what a deed gets to know about what you're walking past.
 type passing struct {
 	from string     // its name
-	card *DelveCard // nil for a stop
+	card *DelveCard // nil unless you're past a fight
 	n    int        // how much, at this level
 
 	chose purchase // for an offer
 	die   diePart
 }
 
-// The rules look for these, to know which offer gives a card a star, and when a card on the board grows.
-const (
-	starring = "add_star"
-	growing  = "grow"
-)
+// The rules look for this, to know which offer gives a card a star.
+const starring = "add_star"
 
 // rowDeeds is all of them, by what they're called in Lua.
 var rowDeeds = map[string]*rowAction{
@@ -66,12 +63,10 @@ var rowDeeds = map[string]*rowAction{
 	"memories":     {unit: "memories", say: counting("gain %d memories"), sign: SignLearning, apply: (*delver).recallSome},
 	"offer_memory": {unit: "cards to choose from", say: counting("choose 1 of %d cards to add to your deck"), sign: SignFinding, apply: func(v *delver, n int) { v.findMemories(n, 1) }},
 	"items":        {unit: "items", say: func(n int) string { return "find " + plural("item")(n) }, found: plural("item"), sign: SignItems, apply: (*delver).findItems},
-	growing:        {sign: SignGrowing, choose: func(v *delver, m passing) { v.grow(m.card) }},
 
 	// Stops can use the same action as a reward or a price.
 	"rest":            {say: wordsOnly("sleep, which ends anything that lasts until you rest"), sign: SignResting, apply: func(v *delver, _ int) { v.sleep() }},
 	"heal_part":       {unit: "a percentage", say: counting("heal %d%% of your maximum health"), sign: SignHealing, apply: (*delver).healPart},
-	"heal_lost":       {unit: "a percentage", say: counting("heal %d%% of the health you've lost on this stair"), sign: SignHealing, apply: (*delver).healLost},
 	"equipment_slot":  {unit: "equipment slots", say: counting("gain %d equipment slot"), found: counting("%d more equipment slot"), sign: SignSlot, allowed: canHoldMore, apply: (*delver).gainSlots},
 	"imbue_slot":      {unit: "imbue slots", say: counting("gain %d imbue slot, so you can use another memory fragment"), found: counting("%d more imbue slot"), sign: SignImbuing, apply: (*delver).gainImbueSlots},
 	"offer_fragments": {unit: "fragments to choose from", say: counting("choose 1 of %d memory fragments"), found: counting("1 of %d memory fragments"), sign: SignFragment, choose: (*delver).findFragments},

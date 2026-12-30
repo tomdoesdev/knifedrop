@@ -6,8 +6,6 @@ import (
 	"knifedrop/internal/check"
 )
 
-func placed(id DelveCardID) *DelveCard { return &DelveCard{ID: id, Level: 1} }
-
 // A card can do as many things as it likes, and says all of them.
 func TestARowCardCanDoSeveralThings(t *testing.T) {
 	lib := withContent(t, `aura { id = "shaky", name = "Shaky", text = "?", on_turn = { mend(1) }, max_stacks = 5, ends = "level" }
@@ -16,16 +14,15 @@ func TestARowCardCanDoSeveralThings(t *testing.T) {
 	if got := placed("pit").Text(lib); got != want {
 		t.Errorf("it says %q, want %q", got, want)
 	}
-	r := lib.singleFile(t, "pit", "rats")
-	ahead := r.Ahead()
-	check.FatalIf(t, ahead.Health != -1 || len(ahead.Clashes) != 1, "got %+v, want 1 less health and a fight", ahead)
-	mustDo(t, r, Command{Kind: CommitLine})
-	mustDo(t, r, Command{Kind: WalkOn})
+	r, _ := lib.NewRun(1, RunSetup{Setup: Setup{Health: 20, MaxHealth: 50, Deck: testDeck()}, Delve: DelveStart{ID: "debug_short", Piles: [3][]*DelveCard{{placed("pit"), placed("debug_pack")}}}})
+	mustDo(t, r, stackMove(r, 1, UseStack))
+	check.ErrorIf(t, r.Health != 19, "you have %d health, want 1 less", r.Health)
+	mustDo(t, r, stackMove(r, 1, UseStack))
 	if n := r.Fight.Stacks(You, "shaky"); n != 2 {
 		t.Errorf("you're shaky %d times, want 2", n)
 	}
 	r.winFight()
-	if r.delve((*delver).descend); len(r.Lasting) != 0 {
+	if mustDo(t, r, Command{Kind: LeaveStop}); r.Delve.Level != 2 || len(r.Lasting) != 0 {
 		t.Errorf("going down a level should end it: %+v", r.Lasting)
 	}
 }

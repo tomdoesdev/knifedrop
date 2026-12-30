@@ -129,7 +129,7 @@ func answer(s *session.Session, out io.Writer, text string) error {
 	case "", "look":
 		look(s, out).draw()
 	case "help":
-		look(s, out).help()
+		fmt.Fprint(out, help)
 	case "help cheat":
 		fmt.Fprint(out, cheatHelp)
 	case "classes":
@@ -145,10 +145,6 @@ func answer(s *session.Session, out io.Writer, text string) error {
 	case "level":
 		look(s, out).showLevel()
 	default:
-		if action, ok := strings.CutPrefix(text, "scout "); ok {
-			look(s, out).scout(s, action)
-			return nil
-		}
 		if at, ok := inspects(text); ok {
 			look(s, out).inspect(at)
 			return nil

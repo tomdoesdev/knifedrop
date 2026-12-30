@@ -93,8 +93,7 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 			r.Fight.pass(t)
 		}
 		r.winFight()
-		mustDo(t, r, Command{Kind: WalkOn}) // rest
-		mustDo(t, r, Command{Kind: WalkOn})
+		nextFight(t, r)
 		hands = append(hands, r.Fight.Hand)
 	}
 	check.ErrorIf(t, slices.Equal(first, hands[0]), "the first and second fights are shuffled the same way")

@@ -43,7 +43,6 @@ type runUI struct {
 	hud       hud
 	history   *logbook
 	deckIndex int
-	travelled float64 // how many steps along your route the dot is
 }
 
 type runControls interface {
@@ -267,12 +266,9 @@ func (a *app) reveal(to scene, now player.View) {
 	}
 }
 
-// moved is whether you've come to another grid, or another stop.
+// moved is whether you've gone down a level.
 func moved(old, now *player.Row) bool {
-	if old == nil || now == nil {
-		return false
-	}
-	return old.Level != now.Level || old.Round != now.Round || now.Visit != nil && old.At != now.At
+	return old != nil && now != nil && old.Level != now.Level
 }
 
 // offers is how you'd do something between fights, or nothing if you can't.
@@ -331,7 +327,6 @@ func (a *app) Update() error {
 	if a.fade == nil || a.fade.change == nil {
 		a.press(playing)
 	}
-	a.travel()
 	a.move()
 	a.listen()
 	return nil

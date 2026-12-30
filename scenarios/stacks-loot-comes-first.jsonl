@@ -1,0 +1,8 @@
+{"note":"What you take from a fight comes before the next room, even after a reload."}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","stacks":[["debug_robbers","debug_chest"]]},"equipped":["debug_sword"]}}
+{"stack":1}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing","expect":{"run":{"delve":{"phase":"choose","offer":3,"stacks":{"tops":[]}}}}}
+{"reload":true}
+{"stack":2,"fails":"can't do that now"}
+{"pick":"none","expect":{"run":{"delve":{"phase":"stacks","offer":0,"stacks":{"wins":1}}}}}

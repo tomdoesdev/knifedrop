@@ -101,8 +101,8 @@ func (c controls) skipOpeningRoll(t *testing.T) {
 func TestOpeningContinue(t *testing.T) {
 	a := newTestApp(t)
 	a.seed = 11
-	a.choice.Delve = "crown"
-	a.playAs("pip")
+	a.choice.Delve = "debug_dungeon"
+	a.playAs("debug_pip")
 	t.Cleanup(func() { check.NoError(t, a.close()) })
 	pile := first(a.view.Row.Stacks.Piles, func(p player.Stack) bool { return p.Top != nil && p.Pass == nil && p.Use != nil })
 	check.FatalIf(t, pile == nil || !a.do(*pile.Use), "no opening fight")
@@ -130,9 +130,7 @@ func TestOpeningNumbers(t *testing.T) {
 		t.Run(enchantment, func(t *testing.T) {
 			die := "debug_same_die:" + enchantment
 			c := newBoard(t, headless.Bringing{Adventurer: "debug_roller", Health: 40, Threat: 10, YourDice: []string{die, die}}, oneFight("debug_pack"))
-			c.do(sim.Command{Kind: sim.SelectSlot, Place: 1})
-			c.finish(t)
-			check.FatalIf(t, !c.do(sim.Command{Kind: sim.CommitLine}), "no fight: %s", c.trouble)
+			c.enterStack(t)
 			seen := c.watchOpening(each.shown)
 			end := each.shown(player.Look(c.session.Run))
 			want := []int{end - 2*each.by, end - each.by, end}
@@ -147,10 +145,8 @@ func TestOpeningKeepsWhoeverDies(t *testing.T) {
 	for name, skip := range map[string]bool{"watched": false, "skipped": true} {
 		t.Run(name, func(t *testing.T) {
 			spiky := slices.Repeat([]string{"debug_same_die:debug_spiky"}, 6) // enough for a debug_rat, and not for a giant one
-			c := newBoard(t, headless.Bringing{Adventurer: "debug_roller", Health: 40, YourDice: spiky}, oneFight("rats[debug_giant_rat+debug_rat]"))
-			c.do(sim.Command{Kind: sim.SelectSlot, Place: 1})
-			c.finish(t)
-			check.FatalIf(t, !c.do(sim.Command{Kind: sim.CommitLine}), "no fight: %s", c.trouble)
+			c := newBoard(t, headless.Bringing{Adventurer: "debug_roller", Health: 40, YourDice: spiky}, oneFight("debug_pack[debug_giant_rat+debug_rat]"))
+			c.enterStack(t)
 			health, fell := c.watchDeath(t, 2, skip)
 			check.ErrorIf(t, !slices.Equal(health, []int{6, 5, 4, 3, 2, 1, 0}) || !fell, "its health was %v, and it fell: %v", health, fell)
 			c.checkStage(t)
