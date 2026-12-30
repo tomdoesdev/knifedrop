@@ -3,9 +3,10 @@ package main
 import (
 	"fmt"
 	"image/color"
+	"strings"
+
 	"knifedrop/engine"
 	"knifedrop/look"
-	"strings"
 )
 
 func (a *app) table(p pen) {
@@ -28,6 +29,7 @@ func (a *app) table(p pen) {
 	a.hud(p)
 	a.belt(p)
 }
+
 func (a *app) hud(p pen) {
 	v := a.view
 	a.area("deck", 0, 1711, 0, 118, 62)
@@ -95,6 +97,7 @@ func (a *app) room(p pen, c engine.Room) {
 	p.fitted(label, 26, 250, 547, 434, candle, middle, c.Benefit)
 	p.stackAction(tone.verb, tone.ribbon, cream, tone.icon, hot)
 }
+
 func (a *app) roomArt(p pen, c engine.Room, t roomStyle) {
 	p.picture(a.kit.picture("stacks/back/"+t.background), 0, 0, 480, 360)
 	for i, id := range c.Team {

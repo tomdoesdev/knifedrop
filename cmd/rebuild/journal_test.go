@@ -1,0 +1,73 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"reflect"
+	"testing"
+
+	"knifedrop/engine"
+)
+
+func sandboxGame(t *testing.T) *app {
+	t.Helper()
+	content, err := engine.Load(os.DirFS("../../assets/core"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	kit, err := newKit(os.DirFS("../../assets/look"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &app{kit: kit, slot: journal{dir: t.TempDir()}, content: content, seed: 7}
+}
+
+// The checkpoint is durable before the first animation finishes. Compare
+// Continue from disk with the result of skipping straight to the decision.
+func TestSkipAndContinue(t *testing.T) {
+	a := sandboxGame(t)
+	a.newRun()
+	a.useRoom(a.view.Stacks[1].ID)
+	a.skip()
+	b := a.view.Combat
+	a.pay(b.Hand[0].ID, b.Rolls[3].ID)
+	a.try(b.Foes[0].ID)
+	if a.err != nil || len(a.steps) == 0 {
+		t.Fatal("no queued hit", a.err)
+	}
+	saved, err := openJournal(a.slot.dir, a.content)
+	if err != nil || saved.saved == nil {
+		t.Fatal(err)
+	}
+	a.skip()
+	if !reflect.DeepEqual(a.view, saved.saved.View()) || a.view.Combat.Foes[0].HP != 0 {
+		t.Fatal("skip and Continue disagree")
+	}
+	if err := verify(a.content, filepath.Join(a.slot.dir, "current.json")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestNewRunPreservesDamagedSlot(t *testing.T) {
+	a := sandboxGame(t)
+	path := filepath.Join(a.slot.dir, "current.json")
+	old := []byte("interrupted")
+	if err := os.WriteFile(path, old, 0600); err != nil {
+		t.Fatal(err)
+	}
+	slot, err := openJournal(a.slot.dir, a.content)
+	if err != nil || slot.warning == "" || slot.saved != nil {
+		t.Fatal("expected warning", err)
+	}
+	a.slot = slot
+	a.newRun()
+	files, err := filepath.Glob(filepath.Join(a.slot.dir, "previous-*.json"))
+	if err != nil || len(files) != 1 {
+		t.Fatal("missing backup", err)
+	}
+	backup, err := os.ReadFile(files[0])
+	if err != nil || !bytes.Equal(backup, old) {
+		t.Fatal("wrong backup", err)
+	}
+}

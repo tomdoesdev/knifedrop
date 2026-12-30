@@ -29,6 +29,7 @@ func (s *script) measureDraw() func() {
 	start := time.Now()
 	return func() { s.draws = append(s.draws, time.Since(start)) }
 }
+
 func (s *script) report() {
 	n := len(s.draws)
 	if n > 0 {

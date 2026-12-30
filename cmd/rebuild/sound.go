@@ -1,9 +1,10 @@
 package main
 
 import (
-	"knifedrop/engine"
 	"log"
 	"os"
+
+	"knifedrop/engine"
 )
 
 // Keep cmd/game's continuous mixer and fades. Cues follow presentation
@@ -27,11 +28,13 @@ func (a *app) connect() {
 	a.speaker = s
 	s.stream.Play()
 }
+
 func (a *app) hear(id string) {
 	if id != "" && a.speaker != nil {
 		a.cues = append(a.cues, cue{id})
 	}
 }
+
 func (a *app) listen() {
 	if a.speaker == nil {
 		return
@@ -48,6 +51,7 @@ func (a *app) listen() {
 		a.muted = true
 	}
 }
+
 func (a *app) track() string {
 	switch a.view.Decision {
 	case "":
@@ -65,4 +69,13 @@ func (a *app) track() string {
 	}
 }
 
-var cues = map[string]string{"turn": "card", "paid": "swing", "hit": "punch", "hurt": "hurt", "strike": "strike", "block": "block", "break": "break", "roll": "move", "borrow": "move", "redraw": "discard", "ability": "cast", "reveal": "found", "kept": "card"}
+var commands = map[string]string{
+	"claim": "earned", "peek": "lantern", "swap": "slide", "upgrade": "remembered",
+	"rest": "rested", "enter": "open", "forget": "discard",
+}
+
+var cues = map[string]string{
+	"turn": "card", "paid": "swing", "hit": "punch", "hurt": "hurt", "strike": "strike",
+	"block": "block", "break": "break", "roll": "move", "borrow": "move", "redraw": "discard",
+	"ability": "cast", "reveal": "found", "kept": "card",
+}

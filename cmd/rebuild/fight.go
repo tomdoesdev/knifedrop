@@ -3,8 +3,9 @@ package main
 import (
 	"fmt"
 	"image/color"
-	"knifedrop/engine"
 	"math"
+
+	"knifedrop/engine"
 )
 
 // Threats sit above their owner, on the same descending timeline as cmd/game.
@@ -43,6 +44,7 @@ func (a *app) forecast(c engine.Command) engine.Forecast {
 	a.forecasts[c] = f
 	return f
 }
+
 func (a *app) projection() (engine.Forecast, engine.Forecast) {
 	if a.until != 0 {
 		return engine.Forecast{}, engine.Forecast{}
@@ -108,7 +110,7 @@ func (a *app) field(p pen) {
 		a.enemy(p, e, then)
 	}
 	a.feedback(p)
-	if a.until == 0 {
+	if a.until == 0 && a.panel == "" {
 		a.inspectEnemy(p, b.Foes, then)
 	}
 }
@@ -149,6 +151,7 @@ func (a *app) enemy(p pen, e engine.Enemy, f engine.Forecast) {
 	p.dot(x, 750, pick(a.canAim(), 14., 8.), pick(a.canAim(), violet, fog))
 	p.dot(x, 750, 5, rankFloor)
 }
+
 func (a *app) intent(p pen, x, y float64, n int) {
 	q := p.to(x, y)
 	q.shape(ink, -60, -36, 60, -36, 60, 25, 0, 48, -60, 25)
@@ -156,6 +159,7 @@ func (a *app) intent(p pen, x, y float64, n int) {
 	q.write(bold, 45, -18, 1, cream, middle, fmt.Sprint(n))
 	q.symbol("damage", 27, 1, 44, cream)
 }
+
 func (a *app) health(p pen, x, w float64, hp, total, loss int, tint color.RGBA) {
 	q := p.to(x-w/2, 704)
 	q.box(-3, -3, w+6, 28, ink)
@@ -215,6 +219,7 @@ func (a *app) inspectEnemy(p pen, foes []engine.Enemy, f engine.Forecast) {
 		}
 	}
 }
+
 func (a *app) aimLine(p pen) {
 	if !a.canAim() {
 		return

@@ -2,9 +2,10 @@ package main
 
 import (
 	"fmt"
+	"math"
+
 	"knifedrop/engine"
 	"knifedrop/look"
-	"math"
 )
 
 func (a *app) scene(p pen) {
@@ -59,6 +60,7 @@ func (a *app) visit(p pen) {
 	q.fittedParagraph(36, 540, 486, 945, 100, bone, v.Active.Benefit)
 	a.button(p, "claim", v.Active.ID, 1130, 791, 510, "Collect")
 }
+
 func (a *app) camp(p, q pen) {
 	a.fire(q, 540, 209, 1)
 	q.write(bold, 66, 540, 373, cream, middle, "Camp")

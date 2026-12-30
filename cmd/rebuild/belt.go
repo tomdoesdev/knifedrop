@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+
 	"knifedrop/engine"
 )
 
@@ -19,6 +20,7 @@ func (a *app) belt(p pen) {
 	a.toolButton(p, 1095, "peek", "lantern", "Lantern", "L   Look beneath")
 	a.toolButton(p, 1496, "swap", "hook", "Hook", "H   Swap top two")
 }
+
 func (a *app) toolButton(p pen, x float64, action, art, name, text string) {
 	q := p.to(x, 939)
 	if a.available(action) {
@@ -76,6 +78,7 @@ func (a *app) combatButtons(p pen) {
 		p.write(bold, 32, 365, 621, blue, left, fmt.Sprint(b.Block))
 	}
 }
+
 func (a *app) hint(p pen) {
 	if a.panel != "" || a.until != 0 {
 		return
@@ -102,6 +105,7 @@ func (a *app) hint(p pen) {
 	p.notched(x-317, 592, 634, 59, 8, ink)
 	p.fitted(label, 25, x, 621, 596, cream, middle, msg)
 }
+
 func (a *app) dieHint(id engine.ID) string {
 	for _, d := range a.view.Combat.Rolls {
 		if d.ID == id && d.Mark != "" {
@@ -110,7 +114,11 @@ func (a *app) dieHint(id engine.ID) string {
 	}
 	return "Click or drag this die onto a card."
 }
+
 func (a *app) paymentHint(id engine.ID) string {
+	if c, ok := a.action("play", id); ok && c.Roll == 0 {
+		return pick(c.Target == 0, "Free. Click to play.", "Free. Choose an enemy to attack.")
+	}
 	if a.aim.card == id && a.canAim() {
 		return "Choose an enemy. Right click to cancel."
 	}

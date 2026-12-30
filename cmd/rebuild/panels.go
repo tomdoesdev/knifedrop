@@ -2,8 +2,9 @@ package main
 
 import (
 	"fmt"
-	"knifedrop/engine"
 	"slices"
+
+	"knifedrop/engine"
 )
 
 // Panels register their own hit areas last and retire the controls under them.
@@ -28,6 +29,7 @@ func (a *app) overlay(p pen) {
 func (a *app) available(kind string) bool {
 	return slices.ContainsFunc(a.choices, func(c engine.Command) bool { return c.Action == kind })
 }
+
 func (a *app) link(p pen, kind string, id engine.ID, x, y, w float64, text string) {
 	a.area(kind, id, x-w/2, y-32, w, 64)
 	p.notched(x-w/2, y-32, w, 64, 11, ridge)
@@ -35,6 +37,7 @@ func (a *app) link(p pen, kind string, id engine.ID, x, y, w float64, text strin
 	p.notched(x-w/2+3, y-29, w-6, 58, 9, pick(hot, slate, ink))
 	p.fitted(label, 28, x, y, w-24, pick(hot, cream, bone), middle, text)
 }
+
 func (a *app) menu(p pen) {
 	p.write(bold, 81, 960, 211, bone, middle, "Knifedrop")
 	p.write(label, 30, 960, 321, candle, middle, "Drag a die to a card, then click your target.")
@@ -53,6 +56,7 @@ func (a *app) review(p pen) {
 		}
 	}
 }
+
 func (a *app) gear(p pen) {
 	p.write(bold, 67, 960, 180, bone, middle, "Equipment")
 	if len(a.view.Gear) == 0 {
@@ -92,6 +96,7 @@ func (a *app) deckPage(p pen, forget bool) {
 		a.deckCard(p, i, c, forget)
 	}
 }
+
 func (a *app) deckCard(p pen, i int, c engine.Card, forget bool) {
 	x, y := 462+332*float64(i%4), 230+350*float64(i/4)
 	a.face(p.to(x-99, y).sized(.9), c)
@@ -103,6 +108,7 @@ func (a *app) deckCard(p pen, i int, c engine.Card, forget bool) {
 		a.link(p, "improve", c.ID, x, y+309, 215, "Upgrade")
 	}
 }
+
 func (a *app) branches(p pen) {
 	p.write(bold, 61, 960, 160, bone, middle, "Choose one upgrade")
 	p.write(label, 32, 960, 244, candle, middle, "Costs one upgrade   ·   Changes this copy only")
@@ -117,6 +123,7 @@ func (a *app) branches(p pen) {
 		}
 	}
 }
+
 func (a *app) redraw(p pen) {
 	p.write(bold, 60, 960, 163, bone, middle, "Choose cards to redraw")
 	p.write(label, 30, 960, 237, candle, middle, "Once this fight   ·   Select none to redraw the whole hand")
@@ -134,6 +141,7 @@ func (a *app) redraw(p pen) {
 	txt := pick(n == 0, "Redraw all", fmt.Sprintf("Redraw %d", n))
 	a.button(p, "mulligan", 0, 960, 799, 515, txt)
 }
+
 func (a *app) pickCard(p pen) {
 	a.backdrop(p, "halls/"+a.view.Hall, 8)
 	a.veil(p, faint(ink, .74))

@@ -2,8 +2,9 @@ package main
 
 import (
 	"fmt"
-	"knifedrop/engine"
 	"math"
+
+	"knifedrop/engine"
 )
 
 // Position references use the physical card ID. Identical faces can move
@@ -44,6 +45,7 @@ func (a *app) hand(p pen) {
 		}
 	}
 }
+
 func (a *app) raised(id engine.ID) bool {
 	return a.aim.card == id || a.under().id == id
 }
@@ -98,18 +100,39 @@ func (a *app) face(q pen, c engine.Card) {
 	q.picture(a.kit.picture("frames/"+style), 0, 0, 220, 312)
 	q.picture(a.kit.art(style, c.Art), 0, 0, 220, 312)
 	q.fitted(label, 19, 110, 164, 176, bone, middle, c.Name)
-	text := fmt.Sprintf("Block %d", c.Block)
-	if c.Damage > 0 {
-		text = fmt.Sprintf("Deal %d damage", c.Damage)
-	}
-	q.fittedParagraph(21, 110, 188, 193, 36, cream, text)
-	if c.Mark != "" {
-		q.fitted(label, 18, 110, 236, 192, violet, middle, fmt.Sprintf("+%d with %s", c.Bonus, c.Mark))
-	}
+	q.cardText(c)
 	q.notched(-9, -8, 52, 50, 10, candle)
 	q.notched(-6, -5, 46, 44, 8, trayFloor)
 	q.fitted(label, 24, 17, 17, 43, bone, middle, map[string]string{"any": "1–6", "high": "4–6", "odd": "Odd", "even": "Even", "free": "0"}[c.Cost])
 }
+
+// Render known effects without naming the options hidden behind a reveal.
+func (q pen) cardText(c engine.Card) {
+	lines := []string{}
+	if c.Block > 0 {
+		lines = append(lines, fmt.Sprintf("Block %d", c.Block))
+	}
+	if c.Damage > 0 {
+		lines = append(lines, fmt.Sprintf("Deal %d damage", c.Damage))
+	}
+	if c.Mark != "" {
+		lines = append(lines, fmt.Sprintf("+%d with %s", c.Bonus, c.Mark))
+	}
+	if c.ExtraDice > 0 {
+		lines = append(lines, pick(c.ExtraDice == 1, "+1 combat die", fmt.Sprintf("+%d combat dice", c.ExtraDice)))
+	}
+	if c.Reveals {
+		lines = append(lines, "Keep one of three")
+	}
+	if c.ThenBlock > 0 {
+		lines = append(lines, fmt.Sprintf("Then block %d", c.ThenBlock))
+	}
+	for i, text := range lines {
+		size := min(23., 100./float64(len(lines)))
+		q.fitted(label, size, 110, 204+float64(i)*min(34, 110./float64(len(lines))), 187, pick(i == 0, cream, violet), middle, text)
+	}
+}
+
 func (a *app) socket(p pen) {
 	for _, die := range a.view.Combat.Rolls {
 		if die.ID == a.aim.roll {
@@ -118,10 +141,11 @@ func (a *app) socket(p pen) {
 		}
 	}
 }
+
 func (a *app) tray(p pen) {
 	p.notched(33, 790, 375, 265, 12, ridge)
 	p.notched(37, 794, 367, 257, 10, ink)
-	p.write(bold, 31, 54, 825, bone, left, a.view.Name)
+	p.fitted(bold, 31, 54, 825, 111, bone, left, a.view.Name)
 	p.notched(52, 841, 336, 110, 8, trayFloor)
 	for i, d := range a.view.Combat.Rolls {
 		a.die(p, i, d)
@@ -138,6 +162,7 @@ func (a *app) tray(p pen) {
 	p.write(bold, 47, 1720, 931, pick(a.under().kind == "end", candle, bone), middle, "End turn")
 	p.box(1580, 976, 278, 3, red)
 }
+
 func (a *app) dieSlot(i int) (float64, float64) {
 	count := len(a.view.Combat.Rolls)
 	size := min(64., 262/float64(count))

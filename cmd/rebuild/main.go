@@ -4,13 +4,15 @@ package main
 
 import (
 	"flag"
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
-	"knifedrop/engine"
 	"log"
 	"math/rand/v2"
 	"os"
 	"slices"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+
+	"knifedrop/engine"
 )
 
 func main() {
@@ -19,22 +21,30 @@ func main() {
 	width := flag.Int("width", 1280, "window width")
 	dir := flag.String("dir", "runs/core", "separate rebuild save folder")
 	audio := flag.Bool("audio", false, "also play audio with scripted controls")
+	check := flag.String("verify", "", "replay a rebuild checkpoint and compare the full state without starting a game")
 	flag.Parse()
-	if err := launch(*seed, *width, *script, *dir, *audio); err != nil {
+	content, err := engine.Load(os.DirFS("assets/core"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	if *check != "" {
+		if err := verify(content, *check); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if err := launch(content, *seed, *width, *script, *dir, *audio); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func launch(seed uint64, w int, path, dir string, audio bool) error {
-	content, err := engine.Load(os.DirFS("assets/core"))
-	if err != nil {
-		return err
-	}
+func launch(content *engine.Content, seed uint64, w int, path, dir string, audio bool) error {
 	k, err := newKit(os.DirFS("assets/look"))
 	if err != nil {
 		return err
 	}
-	k.prepare("halls/title", "stops/lamp", "symbols/damage", "stacks/table", "stacks/chest", "stacks/back/event", "stacks/back/treasure", "stacks/back/fight", "stacks/back/elite", "stops/echo", "stops/camp", "halls/won")
+	k.prepare("halls/title", "stops/lamp", "symbols/damage", "stacks/table", "stacks/chest",
+		"stacks/back/event", "stacks/back/treasure", "stacks/back/fight", "stacks/back/elite", "stops/echo", "stops/camp", "halls/won")
 	slot, err := openJournal(dir, content)
 	if err != nil {
 		return err

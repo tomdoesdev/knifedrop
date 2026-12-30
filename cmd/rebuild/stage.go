@@ -1,12 +1,14 @@
 package main
 
 import (
-	"github.com/hajimehoshi/ebiten/v2"
 	"image"
 	"image/color"
+	"math"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
 	"knifedrop/engine"
 	"knifedrop/look"
-	"math"
 )
 
 // Where the knives hang on the first screen, and how big they are.
@@ -35,6 +37,7 @@ func (a *app) breathing(id string, n int) look.Turns {
 	end := who.Pose(clip[len(clip)-1].Pose)
 	return who.At(clip, end, math.Mod(a.now+float64(n)*433, clip.Takes()))
 }
+
 func (a *app) lamplight(p pen, x, y, size float64) { a.lantern(p, x, y, size, 1) }
 
 // lantern is a lamp hanging from the ceiling. It gives no light at 0, and all of it at 1.
@@ -60,6 +63,7 @@ func (a *app) dawdle(by, pace float64) float64 {
 func (a *app) backdrop(p pen, key string, past float64) {
 	p.picture(a.kit.picture(key), -past, -past, wide+2*past, high+2*past)
 }
+
 func (a *app) veil(p pen, c color.RGBA) { p.box(0, 0, wide, high, c) }
 
 // Clip artwork to each stack's illustrated area.
@@ -92,6 +96,7 @@ func (a *app) title(p pen) {
 	a.menuButton(p, x+295, 856)
 	p.write(label, 26, 960, 990, rose, middle, a.slot.warning)
 }
+
 func (a *app) button(p pen, kind string, id engine.ID, x, y, w float64, name string) {
 	a.area(kind, id, x-w/2, y-48, w, 96)
 	p.arrowed(x-w/2, y-48, w, 96, 21, pick(a.under().kind == kind && a.under().id == id, candle, lamp))

@@ -1,9 +1,11 @@
 package main
 
 import (
-	"github.com/hajimehoshi/ebiten/v2"
-	"knifedrop/engine"
 	"slices"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/engine"
 )
 
 // Each drawn control carries an object ID. A command is always taken from
@@ -17,6 +19,7 @@ type zone struct {
 func (a *app) area(kind string, id engine.ID, x, y, w, h float64) {
 	a.zones = append(a.zones, zone{kind, id, x, y, w, h})
 }
+
 func (a *app) under() zone {
 	x, y := a.in.x, a.in.y
 	for _, z := range slices.Backward(a.zones) {
@@ -34,8 +37,10 @@ func (a *app) handle() {
 		a.cancel()
 		return
 	}
-	for _, k := range a.in.keys {
-		a.key(k)
+	// Simultaneous shortcuts must never choose twice across a transition.
+	if len(a.in.keys) > 0 {
+		a.key(a.in.keys[0])
+		return
 	}
 	if a.in.pressed {
 		a.held = a.under()
@@ -96,9 +101,11 @@ func (a *app) action(action string, id engine.ID) (engine.Command, bool) {
 	}
 	return engine.Command{}, false
 }
+
 func (a *app) proposed(target engine.ID) (engine.Command, bool) {
 	return a.payment(a.aim, target)
 }
+
 func (a *app) payment(s selection, target engine.ID) (engine.Command, bool) {
 	for _, c := range a.choices {
 		if c.Action == "play" && c.Source == s.card && c.Roll == s.roll && c.Target == target {
@@ -107,11 +114,13 @@ func (a *app) payment(s selection, target engine.ID) (engine.Command, bool) {
 	}
 	return engine.Command{}, false
 }
+
 func (a *app) try(target engine.ID) {
 	if c, ok := a.proposed(target); ok {
 		a.commit(c)
 	}
 }
+
 func (a *app) newRun() {
 	a.clear()
 	a.run, a.err = a.content.New(a.content.First(a.seed))
@@ -122,6 +131,7 @@ func (a *app) newRun() {
 	a.err = a.slot.store(a.run, true)
 	a.refresh()
 }
+
 func (a *app) refresh() {
 	a.since = a.now
 	previous := a.view.Decision
@@ -137,12 +147,14 @@ func (a *app) refresh() {
 	a.choices = a.run.Choices()
 	a.zones = nil
 }
+
+// Commit and checkpoint the complete decision first. Playback is disposable.
 func (a *app) commit(c engine.Command) {
 	a.steps, a.err = a.run.Play(c)
 	if a.err != nil {
 		return
 	}
-	a.hear(map[string]string{"claim": "earned", "peek": "lantern", "swap": "slide", "upgrade": "remembered", "rest": "rested", "enter": "open", "forget": "discard"}[c.Action])
+	a.hear(commands[c.Action])
 	a.err = a.slot.store(a.run, false)
 	a.choices = nil
 	a.clear()

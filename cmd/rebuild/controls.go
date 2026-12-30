@@ -1,9 +1,11 @@
 package main
 
 import (
-	"github.com/hajimehoshi/ebiten/v2"
-	"knifedrop/engine"
 	"slices"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/engine"
 )
 
 // A panel is local navigation. An offer or a reward, by contrast, is a
@@ -21,6 +23,7 @@ func (a *app) clear() {
 	a.aim = selection{}
 	a.zones = nil
 }
+
 func (a *app) cancel() {
 	idle := a.aim == (selection{}) && a.controls == (controls{})
 	a.clear()
@@ -50,6 +53,7 @@ func (a *app) key(k ebiten.Key) {
 		a.panel = "deck"
 	}
 }
+
 func (a *app) wake() {
 	if a.slot.saved != nil {
 		a.resume()
@@ -63,6 +67,7 @@ func (a *app) selectTool(kind string) {
 		a.tool = pick(a.tool == kind, "", kind)
 	}
 }
+
 func (a *app) useRoom(id engine.ID) {
 	if a.tool != "" {
 		a.act(a.tool, id)
@@ -70,6 +75,7 @@ func (a *app) useRoom(id engine.ID) {
 	}
 	a.act("enter", id)
 }
+
 func (a *app) click(z zone) {
 	switch z.kind {
 	case "audio":
@@ -106,6 +112,7 @@ func (a *app) click(z zone) {
 		a.act(z.kind, z.id)
 	}
 }
+
 func (a *app) selectCombat(z zone) {
 	switch z.kind {
 	case "die":
@@ -135,6 +142,7 @@ func (a *app) useAbility() {
 		}
 	}
 }
+
 func (a *app) selectRoll(id engine.ID) {
 	a.aim.roll = id
 	if a.tool == "ability" {
@@ -146,6 +154,7 @@ func (a *app) selectRoll(id engine.ID) {
 	}
 	a.try(0)
 }
+
 func (a *app) selectCard(id engine.ID) {
 	a.tool = ""
 	a.aim.card = id
@@ -161,6 +170,7 @@ func (a *app) canAim() bool {
 		return c.Action == "play" && c.Source == a.aim.card && c.Roll == a.aim.roll
 	})
 }
+
 func (a *app) mark(id engine.ID) {
 	for i, c := range a.view.Combat.Hand {
 		if c.ID == id {
@@ -168,6 +178,7 @@ func (a *app) mark(id engine.ID) {
 		}
 	}
 }
+
 func (a *app) mulligan() {
 	chosen := a.marked
 	if chosen == [5]engine.ID{} {
@@ -182,6 +193,7 @@ func (a *app) mulligan() {
 		}
 	}
 }
+
 func (a *app) upgrade(n int) {
 	for _, c := range a.choices {
 		if c.Action == "upgrade" && c.Source == a.focus && c.Branch == n {
@@ -199,6 +211,7 @@ func (a *app) back() {
 	a.people = nil
 	a.since = a.now
 }
+
 func (a *app) resume() {
 	a.clear()
 	a.run = a.slot.saved

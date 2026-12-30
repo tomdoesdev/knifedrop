@@ -35,6 +35,7 @@ func (a *app) advance() {
 		a.impact(0)
 	}
 }
+
 func (a *app) animate() {
 	if a.until != 0 && a.now >= a.until {
 		a.advance()
@@ -43,6 +44,7 @@ func (a *app) animate() {
 		person.move(a.now, frame, false)
 	}
 }
+
 func (a *app) deal() {
 	a.until = a.now + 1360
 	if a.view.Combat.Turn == 1 {
@@ -80,9 +82,11 @@ func (a *app) actors() {
 		a.people[e.ID] = person
 	}
 }
+
 func (a *app) person(art string, x float64) *actor {
 	return &actor{puppet: a.kit.puppet(art), usual: "idle", x: x, goal: x, came: a.now, pose: a.breathing(art, int(x))}
 }
+
 func (a *app) swing() {
 	if len(a.steps) == 0 || a.steps[0].Kind != "hit" {
 		return
@@ -101,6 +105,7 @@ func (a *app) swing() {
 	hero.leap(a.people[a.steps[0].Target].x-208, a.now, lands)
 	a.until = a.now + lands
 }
+
 func (a *app) impact(target engine.ID) {
 	victim := a.people[target]
 	victim.hit = a.now

@@ -145,6 +145,11 @@ func (h hero) cards(list []copyID, p *core.Pack) []Card {
 }
 
 func face(id ID, c core.Card, p *core.Pack) Card {
+	// An upgrade can make payment free. No die bonus applies in that case.
+	if c.Cost == "free" {
+		c.Mark = ""
+		c.Bonus = 0
+	}
 	return Card{
 		ID: id, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: p.Marks[c.Mark].Name,
 		Damage: c.Damage, Block: c.Block, Bonus: c.Bonus, ExtraDice: c.ExtraDice,

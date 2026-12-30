@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
-	"knifedrop/engine"
+	"log"
 	"os"
 	"path/filepath"
+
+	"knifedrop/engine"
 )
 
 // journal owns a private slot. All rules, including what can resume, live
@@ -36,6 +39,7 @@ func openJournal(dir string, content *engine.Content) (journal, error) {
 	j.remember(r)
 	return j, nil
 }
+
 func (j *journal) remember(r *engine.Run) {
 	j.saved = r
 	if r.Finished() {
@@ -63,6 +67,7 @@ func (j *journal) store(r *engine.Run, fresh bool) error {
 	j.remember(r)
 	return j.writeResult(r)
 }
+
 func (j *journal) writeResult(r *engine.Run) error {
 	if r.Finished() {
 		data, err := json.MarshalIndent(r.Recording(), "", "  ")
@@ -89,6 +94,7 @@ func archive(path string) error {
 	_, err = f.Write(b)
 	return errors.Join(err, f.Close())
 }
+
 func replace(path string, b []byte) error {
 	f, err := os.CreateTemp(filepath.Dir(path), ".saving-*")
 	if err != nil {
@@ -100,4 +106,32 @@ func replace(path string, b []byte) error {
 		return err
 	}
 	return os.Rename(f.Name(), path)
+}
+
+// verify compares a direct restore with replay from the initial seed. It
+// never opens the player's journal or writes a save.
+func verify(content *engine.Content, path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	original, err := content.Restore(data)
+	if err != nil {
+		return err
+	}
+	rec := original.Recording()
+	other, err := content.Replay(rec)
+	if err != nil {
+		return err
+	}
+	encoded, err := other.Save()
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(data, encoded) {
+		return errors.New("replay and checkpoint disagree")
+	}
+	v := other.View()
+	log.Printf("Verified seed %d, %d commands, %s, %d HP, %d wins", rec.Start.Seed, len(rec.Commands), v.Decision, v.HP, v.Wins)
+	return nil
 }

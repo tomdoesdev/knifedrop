@@ -19,14 +19,6 @@ key E
 wait 165
 key Space
 wait 170
-key E
-wait 165
-key Space
-wait 170
-key E
-wait 165
-key Space
-wait 170
 wait 750
 shot dist/new/defeat.png
 click 1470 930
