@@ -15,9 +15,13 @@ type controls struct {
 	panel, tool string
 	focus       engine.ID
 	marked      [5]engine.ID
+	peek        peekPanel
 }
 
 func (a *app) clear() {
+	if a.peek.face != nil {
+		a.peek.face.Deallocate()
+	}
 	a.controls = controls{}
 	a.held = zone{}
 	a.aim = selection{}
@@ -100,8 +104,7 @@ func (a *app) click(z zone) {
 	case "peek", "swap":
 		a.selectTool(z.kind)
 	case "below":
-		a.panel = "below"
-		a.focus = z.id
+		a.showBelow(z.id)
 	case "enter":
 		a.useRoom(z.id)
 	case "card", "die", "foe", "ability", "mark", "mulligan":

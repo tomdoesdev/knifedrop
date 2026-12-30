@@ -24,8 +24,13 @@ click 870 704
 wait 530
 key L
 key 3
-wait 355
+wait 200
+shot dist/new/lift.png
+wait 530
 shot dist/new/peek.png
+click 1514 502
+wait 495
+shot dist/new/reminder.png
 key H
 key 3
 wait 440

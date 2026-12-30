@@ -9,13 +9,18 @@ import (
 	"knifedrop/look"
 )
 
+// The top and any Lantern reveal share the same centre on the table.
+func stackX(i int) float64 { return 960 + 554*float64(i-1) }
+
 func (a *screens) table(p pen) {
 	a.backdrop(p, "stacks/table", 0)
 	for i, r := range a.view.Stacks {
-		x := 960 + 554*float64(i-1)
-		p.box(x-202, 102, 107, 2, ridge)
-		p.box(x+95, 102, 107, 2, ridge)
-		p.write(bold, 36, x, 103, bone, middle, fmt.Sprintf("Stack %d", i+1))
+		x := stackX(i)
+		if !a.lifting(i) {
+			p.box(x-202, 102, 107, 2, ridge)
+			p.box(x+95, 102, 107, 2, ridge)
+			p.write(bold, 36, x, 103, bone, middle, fmt.Sprintf("Stack %d", i+1))
+		}
 		if r.ID == 0 {
 			p.write(label, 31, x, 500, fog, middle, "Empty")
 			continue
@@ -23,7 +28,7 @@ func (a *screens) table(p pen) {
 		a.area("enter", r.ID, x-250, 146, 500, 666)
 		q := p.to(x-250, 146)
 		q.backs(r.Count)
-		a.room(q, r)
+		a.room(q, r, false)
 		a.roomControls(p, x, i, r)
 	}
 	a.hud(p)
@@ -82,9 +87,11 @@ var styles = map[string]roomStyle{
 	"event":   {coinGood, eventRibbon, "event", "unknown", "Inspect"},
 }
 
-func (a *screens) room(p pen, c engine.Room) {
+// A peek shows the same public face without offering a room action.
+func (a *screens) room(p pen, c engine.Room, preview bool) {
 	tone := styles[c.Kind]
-	hot := a.under().id == c.ID
+	z := a.under()
+	hot := a.panel == "" && z.kind == "enter" && z.id == c.ID
 	edge := pick(hot, cream, tone.edge)
 	p.notched(-5, -5, 510, 676, 25, ink)
 	p.notched(0, 0, 500, 666, 20, edge)
@@ -101,6 +108,12 @@ func (a *screens) room(p pen, c engine.Room) {
 	p.diamond(464, 410, 7, tone.edge)
 	p.fittedParagraph(27, 250, 466, 442, 65, cream, c.Text)
 	p.fitted(label, 26, 250, 547, 434, candle, middle, roomDetail(c))
+	if preview {
+		p.notched(21, 582, 458, 64, 13, trayFloor)
+		p.picture(a.kit.picture("stacks/gear/lantern"), 45, 581, 64, 64)
+		p.fitted(label, 29, 280, 612, 355, candle, middle, "Click to put back")
+		return
+	}
 	p.stackAction(tone.verb, tone.ribbon, cream, tone.icon, hot)
 }
 

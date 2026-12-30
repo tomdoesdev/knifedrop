@@ -9,8 +9,12 @@ import (
 
 // Panels register their own hit areas last and retire the controls under them.
 func (a *screens) overlay(p pen) {
-	a.veil(p, faint(ink, .88))
 	a.zones = nil
+	if a.panel == "below" {
+		a.review(p)
+		return
+	}
+	a.veil(p, faint(ink, .88))
 	switch a.panel {
 	case "loan":
 		a.loan(p)
@@ -24,8 +28,6 @@ func (a *screens) overlay(p pen) {
 		a.gear(p)
 	case "redraw":
 		a.redraw(p)
-	case "below":
-		a.review(p)
 	}
 	a.link(p, "close", 0, 960, 977, 350, "Back")
 }
@@ -50,14 +52,6 @@ func (a *screens) menu(p pen) {
 	if a.view.Decision != "" {
 		a.button(p, "title", 0, 960, 695, 545, "Save & title")
 		p.write(label, 26, 960, 803, bone, middle, "Saved after every decision")
-	}
-}
-
-func (a *screens) review(p pen) {
-	for _, r := range a.view.Below {
-		if r.ID == a.focus {
-			a.room(p.to(710, 157), r)
-		}
 	}
 }
 

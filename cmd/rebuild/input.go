@@ -33,6 +33,10 @@ func (a *screens) under() zone {
 type selection struct{ card, roll engine.ID }
 
 func (a *app) handle() {
+	if a.panel == "below" {
+		a.peekInput()
+		return
+	}
 	if a.in.cancel || slices.Contains(a.in.keys, ebiten.KeyEscape) {
 		a.cancel()
 		return
@@ -169,4 +173,7 @@ func (a *app) commit(c engine.Command) {
 	a.choices = nil
 	a.clear()
 	a.advance()
+	if c.Action == "peek" {
+		a.showBelow(c.Source)
+	}
 }

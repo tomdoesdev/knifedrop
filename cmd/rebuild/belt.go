@@ -55,8 +55,8 @@ func (a *screens) roomControls(p pen, x float64, i int, r engine.Room) {
 	if _, ok := a.action("pass", r.ID); ok && a.tool == "" {
 		a.link(p, "pass", r.ID, x+157, 199, 134, "× Pass")
 	}
-	if known := a.view.Below[i]; known.ID != 0 {
-		a.link(p, "below", known.ID, x, 868, 439, "Below · "+known.Name)
+	if known := a.view.Below[i]; known.ID != 0 && !a.lifting(i) {
+		a.link(p, "below", r.ID, x, 868, 439, "Below · "+known.Name)
 	}
 }
 
