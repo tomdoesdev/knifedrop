@@ -1,4 +1,4 @@
-package engine
+package run
 
 import (
 	"os"
@@ -9,7 +9,7 @@ import (
 
 func ready(t *testing.T) *Run {
 	t.Helper()
-	c, err := Load(os.DirFS("../assets/core"))
+	c, err := Load(os.DirFS("../../../assets/core"))
 	if err != nil {
 		t.Fatal(err)
 	}

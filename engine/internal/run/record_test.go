@@ -1,4 +1,4 @@
-package engine
+package run
 
 import (
 	"os"
@@ -13,7 +13,7 @@ import (
 // No debug action or preloaded fight is needed.
 func edited(t *testing.T, change func(string) string) *Content {
 	t.Helper()
-	b, err := os.ReadFile("../assets/core/core.lua")
+	b, err := os.ReadFile("../../../assets/core/core.lua")
 	if err != nil {
 		t.Fatal(err)
 	}

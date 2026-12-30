@@ -1,0 +1,89 @@
+// Package player contains the information a client may show. No private piles or random streams travel with a view.
+package player
+
+import (
+	"knifedrop/engine/internal/model"
+)
+
+type ID = model.ID
+type Decision = model.Decision
+type Item struct {
+	ID         ID
+	Name, Text string
+}
+
+// View contains only disclosed facts, with no references into writable
+// storage. In particular neither draw order nor a seed reaches the client.
+type View struct {
+	Title, LastEnemy                         string
+	Gear                                     []Item
+	Lantern, Hook                            bool
+	Heal                                     int
+	Active                                   Room
+	Below                                    [3]Room
+	Ability, AbilityText                     string
+	Offers                                   []Card
+	Number                                   int
+	Decision                                 Decision
+	Name, Art, Chapter, Hall                 string
+	HP, MaxHP, Wins, Phase, Phases, Upgrades int
+	Stacks                                   [3]Room
+	Deck                                     []Card
+	Combat                                   *Combat
+}
+
+type Room struct {
+	Text, Prize, Benefit string
+	ID                   ID
+	Kind, Name           string
+	Team                 []string
+	Count                int
+}
+
+type Combat struct {
+	NextDice                   int
+	Hand                       []Card
+	Foes                       []Enemy
+	Rolls                      []Roll
+	Turn, Block, Draw, Discard int
+}
+
+type Card struct {
+	Upgrades              []Card
+	ID                    ID
+	Name, Art, Cost, Mark string
+	Damage, Block, Bonus  int
+	ExtraDice, ThenBlock  int
+	Reveals               bool
+}
+
+type Enemy struct {
+	ID                            ID
+	Name, Art, Intent             string
+	HP, MaxHP, Due, Damage, Break int
+}
+
+type Roll struct {
+	ID, Die     ID
+	Face, Value int
+	Faces       [6]int
+	Mark        string
+}
+
+type Event struct {
+	Kind           string
+	Source, Target ID
+	Amount         int
+}
+
+type Step struct {
+	Event
+	Then View
+}
+
+// Loss is health lost by the target. Incoming is the health the player
+// would lose by ending the turn afterward. Uncertain leaves Incoming open.
+type Forecast struct {
+	Loss, Incoming                 int
+	Kill, Lethal, Uncertain, Break bool
+}

@@ -1,4 +1,4 @@
-package engine
+package run
 
 import (
 	"os"
@@ -200,7 +200,7 @@ func TestFlipAndLoan(t *testing.T) {
 }
 
 func BenchmarkForecast(b *testing.B) {
-	c, err := Load(os.DirFS("../assets/core"))
+	c, err := Load(os.DirFS("../../../assets/core"))
 	if err != nil {
 		b.Fatal(err)
 	}

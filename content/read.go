@@ -1,6 +1,6 @@
-// Package core compiles the required Core pack. Only the engine sees definitions
+// Package content compiles the required Core pack. Only the engine sees definitions
 // and hook bytecode. A client receives presentation data for the current decision.
-package core
+package content
 
 import (
 	"bytes"

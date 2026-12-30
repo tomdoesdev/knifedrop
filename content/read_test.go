@@ -1,4 +1,4 @@
-package core
+package content
 
 import (
 	"os"
@@ -8,7 +8,7 @@ import (
 )
 
 func TestCore(t *testing.T) {
-	p, err := Load(os.DirFS("../../../assets/core"))
+	p, err := Load(os.DirFS("../assets/core"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestRestrictions(t *testing.T) {
 }
 
 func TestAuthorErrors(t *testing.T) {
-	original, err := os.ReadFile("../../../assets/core/core.lua")
+	original, err := os.ReadFile("../assets/core/core.lua")
 	if err != nil {
 		t.Fatal(err)
 	}

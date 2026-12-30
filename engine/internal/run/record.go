@@ -1,4 +1,4 @@
-package engine
+package run
 
 import (
 	"crypto/sha256"
@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"slices"
 
-	"knifedrop/engine/internal/core"
+	core "knifedrop/content"
 )
 
 // Bump when the rules, stream assignment or checkpoint layout changes.
@@ -111,7 +111,7 @@ func (r *Run) validate() error {
 	}
 
 	if s.Combat != nil {
-		return s.Combat.validate(r.content, s.Decision)
+		return s.Combat.Validate(r.content.p, s.Decision)
 	}
 	return nil
 }
@@ -132,14 +132,14 @@ func (s *state) validateDecision() error {
 	return nil
 }
 
-func (h hero) valid(p *core.Pack) bool {
+func valid(h hero, p *core.Pack) bool {
 	return h.Branches != nil && len(h.Dice) > 0 && len(h.Deck) > 0 && known(h.Dice, p.Dice) && known(h.Gear, p.Gear)
 }
 
 // Reject dangling references before a restored view can index a face,
 // branch, room or intent. Checks here don't spend any game randomness.
 func (s *state) validateCopies(p *core.Pack) error {
-	if !s.Hero.valid(p) {
+	if !valid(s.Hero, p) {
 		return errors.New("missing build")
 	}
 	for _, x := range s.Hero.Deck {
@@ -174,49 +174,4 @@ func known[T any](list []copyID, defs map[string]T) bool {
 		}
 	}
 	return true
-}
-
-func (b *battle) validate(c *Content, decision Decision) error {
-	if err := b.validateDice(c.p); err != nil {
-		return err
-	}
-	for _, e := range b.Foes {
-		if e.Due < 1 || e.Move < 0 || e.Move >= len(c.p.Enemies[e.Key].Moves) {
-			return errors.New("invalid enemy plan")
-		}
-	}
-	if decision == Pick {
-		return b.checkOffers(c)
-	}
-	if b.Pending != nil {
-		return errors.New("unexpected continuation")
-	}
-	return nil
-}
-
-func (b *battle) validateDice(p *core.Pack) error {
-	for _, r := range b.Rolled {
-		if r.Face < 1 || r.Face > len(p.Dice[r.Die.Key].Faces) || !slices.Contains(b.Pool, r.Die) {
-			return errors.New("invalid die result")
-		}
-	}
-	return nil
-}
-
-func (b *battle) checkOffers(c *Content) error {
-	pick := b.Pending
-	if pick == nil || len(pick.Cards) != 3 {
-		return errors.New("missing offers")
-	}
-	if !slices.ContainsFunc(b.Discard, func(x copyID) bool { return x.ID == pick.Source }) {
-		return errors.New("missing source")
-	}
-	seen := map[ID]bool{}
-	for _, card := range pick.Cards {
-		if _, ok := c.p.Cards[card.Key]; !ok || seen[card.ID] {
-			return errors.New("invalid offers")
-		}
-		seen[card.ID] = true
-	}
-	return nil
 }

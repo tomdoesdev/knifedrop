@@ -1,15 +1,11 @@
-package engine
+package run
 
 import (
-	"fmt"
 	"slices"
 
-	"knifedrop/engine/internal/core"
+	core "knifedrop/content"
 )
 
-// The same physical room stays on top while its fight, camp or prize
-// is being resolved. Settlement consumes only that room.
-func (b *board) active() copyID { return b.Stacks[b.Active][0] }
 func (t *transaction) clearRoom() {
 	b := &t.Board
 	b.Stacks[b.Active] = b.Stacks[b.Active][1:]
@@ -18,7 +14,7 @@ func (t *transaction) clearRoom() {
 
 func (t *transaction) enter(c Command) {
 	b := &t.Board
-	b.Active = b.position(c.Source)
+	b.Active = b.Position(c.Source)
 	pile := b.Stacks[b.Active]
 	switch c.Action {
 	case "peek":
@@ -43,7 +39,7 @@ func (t *transaction) visit(room core.Room) {
 	case "camp":
 		t.Decision = Camp
 	case "fight", "boss":
-		t.engage(t.pack.Encounters[room.Encounter])
+		t.fighter().Engage(t.pack.Encounters[room.Encounter])
 	default:
 		t.Decision = Reward
 	}
@@ -77,10 +73,10 @@ func reward(p *core.Pack, room core.Room) core.Reward {
 }
 
 func (t *transaction) claim() {
-	prize := reward(t.pack, t.pack.Rooms[t.Board.active().Key])
+	prize := reward(t.pack, t.pack.Rooms[t.Board.Top().Key])
 	t.Hero.Upgrades += prize.Upgrades
 	if prize.Gear != "" {
-		t.Hero.Gear = append(t.Hero.Gear, t.copy(prize.Gear))
+		t.Hero.Gear = append(t.Hero.Gear, t.Copy(prize.Gear))
 	}
 	t.clearRoom()
 }
@@ -93,7 +89,7 @@ func (t *transaction) upgrade(c Command) {
 
 func (o *options) camp(s *state) {
 	o.add(Command{Action: "leave"})
-	o.add(Command{Action: "rest", Source: s.Board.active().ID})
+	o.add(Command{Action: "rest", Source: s.Board.Top().ID})
 	if len(s.Hero.Deck) > 1 {
 		for _, c := range s.Hero.Deck {
 			o.add(Command{Action: "forget", Source: c.ID})
@@ -112,34 +108,5 @@ func (o *options) upgrades(s *state, p *core.Pack) {
 		for i := range p.Cards[c.Key].Branches {
 			o.add(Command{Action: "upgrade", Source: c.ID, Branch: i + 1})
 		}
-	}
-}
-
-func (v *View) journey(s *state, p *core.Pack, start Start) {
-	v.Lantern, v.Hook = s.Board.Lantern, s.Board.Hook
-	v.Heal = s.recovery(p, start)
-	if s.Decision != Table {
-		v.Active = v.Stacks[s.Board.Active]
-	}
-	for _, piece := range s.Hero.Gear {
-		def := p.Gear[piece.Key]
-		v.Gear = append(v.Gear, Item{ID: piece.ID, Name: def.Name, Text: def.Text})
-	}
-	for i, pile := range s.Board.Stacks {
-		if len(pile) > 1 && s.Board.Seen[i] == pile[1].ID {
-			v.Below[i] = visibleRoom(p, pile[1:])
-		}
-	}
-}
-
-func (r *Room) describe(p *core.Pack, def core.Room) {
-	r.Text = def.Text
-	prize := reward(p, def)
-	r.Prize = prize.Name
-	if prize.Gear != "" {
-		r.Benefit = p.Gear[prize.Gear].Text
-	}
-	if prize.Upgrades > 0 {
-		r.Benefit = fmt.Sprintf("+%d card upgrade", prize.Upgrades)
 	}
 }

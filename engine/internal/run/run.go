@@ -1,6 +1,5 @@
-// Package engine advances one decision at a time. It has no dependency on
-// the window, a clock or a save directory. Only a Run owns live state.
-package engine
+// Package run coordinates the table, fights, private history and numbered decisions.
+package run
 
 import (
 	"errors"
@@ -9,8 +8,44 @@ import (
 	"maps"
 	"slices"
 
-	"knifedrop/engine/internal/core"
+	core "knifedrop/content"
+	"knifedrop/engine/internal/dungeon"
+	"knifedrop/engine/internal/fight"
+	combat "knifedrop/engine/internal/fight/state"
+	"knifedrop/engine/internal/luck"
+	"knifedrop/engine/internal/model"
+	"knifedrop/engine/player"
 )
+
+type Start = model.Start
+type ID = model.ID
+type Decision = model.Decision
+type Command = model.Command
+
+const (
+	Table   = model.Table
+	Fight   = model.Fight
+	Reward  = model.Reward
+	Camp    = model.Camp
+	Pick    = model.Pick
+	Victory = model.Victory
+	Defeat  = model.Defeat
+)
+
+type copyID = model.Copy
+type Item = player.Item
+type View = player.View
+type Room = player.Room
+type Combat = player.Combat
+type Card = player.Card
+type Enemy = player.Enemy
+type Roll = player.Roll
+type Event = player.Event
+type Step = player.Step
+type Forecast = player.Forecast
+type board = dungeon.Board
+type battle = combat.Battle
+type hero = model.Hero
 
 // Content is an immutable edition of Core. Changing the files affects the next
 // load, never the interpretation of a command already in flight.
@@ -24,34 +59,6 @@ func Load(dir fs.FS) (*Content, error) {
 	return &Content{p}, nil
 }
 
-type Start struct {
-	Seed           uint64
-	Class, Chapter string
-}
-
-type ID int
-type Decision string
-
-const (
-	Table   Decision = "table"
-	Fight   Decision = "fight"
-	Reward  Decision = "reward"
-	Camp    Decision = "camp"
-	Pick    Decision = "pick"
-	Victory Decision = "victory"
-	Defeat  Decision = "defeat"
-)
-
-// Command is also the recording format. Source names the copy, not a slot or
-// a definition. A roll is a distinct payment even when the same die rolls twice.
-type Command struct {
-	Redraw               [5]ID
-	Number               int
-	Action               string
-	Source, Roll, Target ID
-	Branch               int
-}
-
 type Run struct {
 	content *Content
 	start   Start
@@ -63,31 +70,21 @@ type Run struct {
 func (r *Run) Finished() bool { return r.live.Decision == Defeat || r.live.Decision == Victory }
 
 type state struct {
-	LastEnemy                    string
-	Number                       int
-	Decision                     Decision
-	Next                         ID
-	Layout, Draws, Rolls, Offers stream
-	Hero                         hero
-	Board                        board
-	Combat                       *battle
-	Wins                         int
+	combat.Field
+	Number   int
+	Decision Decision
+	Layout   luck.Stream
+	Board    dungeon.Board
+	Wins     int
 }
 
-type copyID struct {
-	ID  ID
-	Key string
+// Phase transitions replace the table only. Issuing IDs through the run
+// keeps room and combat copies unique across the entire chapter.
+func (s *state) deal(p *core.Pack, chapter string) {
+	s.Board = dungeon.Deal(p, chapter, s.Board.Phase, &s.Layout, s.Copy)
 }
 
-type hero struct {
-	Branches         map[ID]int // the single upgrade record for each permanent card
-	HP               int
-	Deck, Dice, Gear []copyID
-	Upgrades         int
-}
-
-// clone isolates speculative writes, including the backing arrays of every
-// nested slice. Immutable definitions live in Content and need no copying.
+// Copy every mutable collection before trying a command or a forecast.
 func (s state) clone() state {
 	s.Hero.Branches = maps.Clone(s.Hero.Branches)
 	s.Hero.Deck = slices.Clone(s.Hero.Deck)
@@ -97,24 +94,14 @@ func (s state) clone() state {
 		s.Board.Stacks[i] = slices.Clone(pile)
 	}
 	if s.Combat != nil {
-		s.Combat = s.Combat.clone()
+		s.Combat = s.Combat.Clone()
 	}
 	return s
 }
 
-// References in the hand and draw piles stay valid through an upgrade.
-func (h hero) card(x copyID, p *core.Pack) core.Card {
-	return p.Cards[x.Key].With(h.Branches[x.ID])
-}
-
-func (s *state) copy(key string) copyID {
-	s.Next++
-	return copyID{ID: s.Next, Key: key}
-}
-
 // First returns a reproducible default for the single-class sample.
 func (c *Content) First(seed uint64) Start {
-	return Start{seed, slices.Sorted(maps.Keys(c.p.Classes))[0], slices.Sorted(maps.Keys(c.p.Chapters))[0]}
+	return Start{Seed: seed, Class: slices.Sorted(maps.Keys(c.p.Classes))[0], Chapter: slices.Sorted(maps.Keys(c.p.Chapters))[0]}
 }
 
 // Portrait uses the same authored class the title will start.
@@ -130,15 +117,15 @@ func (c *Content) New(start Start) (*Run, error) {
 	if _, ok := c.p.Chapters[start.Chapter]; !ok {
 		return nil, errors.New("unknown chapter")
 	}
-	seed := stream(start.Seed)
-	s := state{Number: 1, Decision: Table, Layout: stream(seed.next()), Draws: stream(seed.next()), Rolls: stream(seed.next()), Offers: stream(seed.next())}
+	seed := luck.Stream(start.Seed)
+	s := state{Number: 1, Decision: Table, Layout: luck.Stream(seed.Next()), Field: combat.Field{Draws: luck.Stream(seed.Next()), Rolls: luck.Stream(seed.Next()), Offers: luck.Stream(seed.Next())}}
 	s.Hero.HP = class.Health
 	s.Hero.Branches = make(map[ID]int)
 	for _, id := range class.Deck {
-		s.Hero.Deck = append(s.Hero.Deck, s.copy(id))
+		s.Hero.Deck = append(s.Hero.Deck, s.Copy(id))
 	}
 	for _, id := range class.Dice {
-		s.Hero.Dice = append(s.Hero.Dice, s.copy(id))
+		s.Hero.Dice = append(s.Hero.Dice, s.Copy(id))
 	}
 	s.deal(c.p, start.Chapter)
 	return &Run{content: c, start: start, live: s}, nil
@@ -148,11 +135,11 @@ func (c *Content) New(start Start) (*Run, error) {
 // frames as they land, so playback never rewinds or edits the final view.
 type transaction struct {
 	*state
-	pack    *core.Pack
-	start   Start
-	steps   []Step
-	preview bool
-	broke   bool // a hit cancelled the target's current move
+	pack         *core.Pack
+	start        Start
+	steps        []Step
+	preview      bool
+	fighterState *fight.Resolver // lazily bound to this copy
 }
 
 func (r *Run) begin(preview bool) *transaction {
@@ -189,9 +176,9 @@ func (t *transaction) resolve(c Command) error {
 	case Camp:
 		t.camp(c)
 	case Fight:
-		return t.fight(c)
+		return t.fighter().Play(c)
 	case Pick:
-		t.keep(c.Source)
+		t.fighter().Keep(c.Source)
 	case Table:
 		t.enter(c)
 	default:
@@ -200,22 +187,27 @@ func (t *transaction) resolve(c Command) error {
 	return nil
 }
 
-// SplitMix64 makes each stream a plain value in the checkpoint. The algorithm
-// and stream assignment are part of the recording version.
-type stream uint64
-
-func (s *stream) next() uint64 {
-	*s += 0x9e3779b97f4a7c15
-	x := uint64(*s)
-	x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9
-	x = (x ^ (x >> 27)) * 0x94d049bb133111eb
-	return x ^ (x >> 31)
+// A fight gets no handle on the board. Its only exits return control to the run.
+func (t *transaction) fighter() *fight.Resolver {
+	if t.fighterState == nil {
+		t.fighterState = &fight.Resolver{Field: &t.Field, Pack: t.pack, Class: t.start.Class, Preview: t.preview, Emit: t.emit, Finish: t.finish, Wait: t.wait}
+	}
+	return t.fighterState
 }
-
-func (s *stream) index(n int) int { return int(s.next() % uint64(n)) }
-func shuffle[T any](s *stream, all []T) {
-	for i := len(all) - 1; i > 0; i-- {
-		j := s.index(i + 1)
-		all[i], all[j] = all[j], all[i]
+func (t *transaction) wait(picking bool) {
+	t.Decision = Fight
+	if picking {
+		t.Decision = Pick
+	}
+}
+func (t *transaction) finish(won bool) {
+	t.Combat = nil
+	t.Decision = Defeat
+	if won {
+		t.Wins++
+		t.Decision = Reward
+		if t.pack.Rooms[t.Board.Top().Key].Kind == "boss" {
+			t.Decision = Victory
+		}
 	}
 }

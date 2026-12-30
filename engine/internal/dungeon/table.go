@@ -1,12 +1,16 @@
-package engine
+package dungeon
 
 import (
 	"slices"
 
-	"knifedrop/engine/internal/core"
+	core "knifedrop/content"
+	"knifedrop/engine/internal/luck"
+	"knifedrop/engine/internal/model"
 )
 
-type board struct {
+type ID = model.ID
+type copyID = model.Copy
+type Board struct {
 	Lantern, Hook bool
 	Seen          [3]ID
 	Phase, Active int
@@ -15,33 +19,34 @@ type board struct {
 
 // deal materialises the entire winning order once. Only player commands can
 // change it afterwards. The validated final opening guarantees access to Camp.
-func (s *state) deal(p *core.Pack, chapter string) {
-	ph := p.Chapters[chapter].Phases[s.Board.Phase]
-	s.Board = board{Phase: s.Board.Phase, Lantern: true, Hook: true}
+func Deal(p *core.Pack, chapter string, phase int, rng *luck.Stream, allocate func(string) model.Copy) Board {
+	ph := p.Chapters[chapter].Phases[phase]
+	table := Board{Phase: phase, Lantern: true, Hook: true}
 	best := -1
 	var winner [3][]string
 	for range 12 {
-		piles := candidate(p, ph, &s.Layout)
+		piles := candidate(p, ph, rng)
 		score := variety(p, piles, "", 3)
 		if score > best {
 			best, winner = score, piles
 		}
 	}
 	for i, pile := range winner {
-		s.Board.Stacks[i] = nil
+		table.Stacks[i] = nil
 		for _, key := range pile {
-			s.Board.Stacks[i] = append(s.Board.Stacks[i], s.copy(key))
+			table.Stacks[i] = append(table.Stacks[i], allocate(key))
 		}
 	}
+	return table
 }
 
 // candidate places the required opening kinds in random order, then deals
 // the remaining cards. Taking a card moves that pile alone.
-func candidate(p *core.Pack, ph core.Phase, rng *stream) [3][]string {
+func candidate(p *core.Pack, ph core.Phase, rng *luck.Stream) [3][]string {
 	deck := slices.Clone(ph.Cards)
-	shuffle(rng, deck)
+	luck.Shuffle(rng, deck)
 	first := slices.Clone(ph.Opening)
-	shuffle(rng, first)
+	luck.Shuffle(rng, first)
 	var piles [3][]string
 	for i, kind := range first {
 		at := slices.IndexFunc(deck, func(key string) bool { return p.Rooms[key].Kind == kind })
@@ -68,7 +73,7 @@ func variety(p *core.Pack, piles [3][]string, last string, left int) int {
 		}
 		kind := p.Rooms[pile[0]].Kind
 		score += changeOfKind(kind, last)
-		if terminal(kind) {
+		if Terminal(kind) {
 			continue
 		}
 		next := piles
@@ -78,7 +83,7 @@ func variety(p *core.Pack, piles [3][]string, last string, left int) int {
 	return score
 }
 
-func (b board) position(id ID) int {
+func (b Board) Position(id ID) int {
 	for i, pile := range b.Stacks {
 		if len(pile) > 0 && pile[0].ID == id {
 			return i
@@ -94,4 +99,6 @@ func changeOfKind(kind, last string) int {
 	return 1
 }
 
-func terminal(kind string) bool { return kind == "portal" || kind == "boss" }
+func Terminal(kind string) bool { return kind == "portal" || kind == "boss" }
+
+func (b *Board) Top() model.Copy { return b.Stacks[b.Active][0] }

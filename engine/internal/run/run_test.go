@@ -1,4 +1,4 @@
-package engine
+package run
 
 import (
 	"os"
@@ -8,7 +8,7 @@ import (
 
 func startFight(t *testing.T) *Run {
 	t.Helper()
-	content, err := Load(os.DirFS("../assets/core"))
+	content, err := Load(os.DirFS("../../../assets/core"))
 	if err != nil {
 		t.Fatal(err)
 	}

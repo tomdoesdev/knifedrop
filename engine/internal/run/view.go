@@ -1,90 +1,17 @@
-package engine
+package run
 
 import (
+	"fmt"
 	"slices"
 
-	"knifedrop/engine/internal/core"
+	core "knifedrop/content"
 )
-
-type Item struct {
-	ID         ID
-	Name, Text string
-}
-
-// View contains only disclosed facts, with no references into writable
-// storage. In particular neither draw order nor a seed reaches the client.
-type View struct {
-	Title, LastEnemy                         string
-	Gear                                     []Item
-	Lantern, Hook                            bool
-	Heal                                     int
-	Active                                   Room
-	Below                                    [3]Room
-	Ability, AbilityText                     string
-	Offers                                   []Card
-	Number                                   int
-	Decision                                 Decision
-	Name, Art, Chapter, Hall                 string
-	HP, MaxHP, Wins, Phase, Phases, Upgrades int
-	Stacks                                   [3]Room
-	Deck                                     []Card
-	Combat                                   *Combat
-}
-
-type Room struct {
-	Text, Prize, Benefit string
-	ID                   ID
-	Kind, Name           string
-	Team                 []string
-	Count                int
-}
-
-type Combat struct {
-	NextDice                   int
-	Hand                       []Card
-	Foes                       []Enemy
-	Rolls                      []Roll
-	Turn, Block, Draw, Discard int
-}
-
-type Card struct {
-	Upgrades              []Card
-	ID                    ID
-	Name, Art, Cost, Mark string
-	Damage, Block, Bonus  int
-	ExtraDice, ThenBlock  int
-	Reveals               bool
-}
-
-type Enemy struct {
-	ID                            ID
-	Name, Art, Intent             string
-	HP, MaxHP, Due, Damage, Break int
-}
-
-type Roll struct {
-	ID, Die     ID
-	Face, Value int
-	Faces       [6]int
-	Mark        string
-}
-
-type Event struct {
-	Kind           string
-	Source, Target ID
-	Amount         int
-}
-
-type Step struct {
-	Event
-	Then View
-}
 
 // emit records what can be shown at the exact moment an effect lands.
 // These frames have no authority and may be discarded to skip animations.
 func (t *transaction) emit(e Event) {
 	if !t.preview {
-		t.steps = append(t.steps, Step{e, t.state.view(t.pack, t.start)})
+		t.steps = append(t.steps, Step{Event: e, Then: t.state.view(t.pack, t.start)})
 	}
 }
 
@@ -103,14 +30,14 @@ func (s *state) view(p *core.Pack, start Start) View {
 			v.Stacks[i] = visibleRoom(p, pile)
 		}
 	}
-	v.Deck = s.Hero.cards(s.Hero.Deck, p)
-	v.journey(s, p, start)
+	v.Deck = cards(s.Hero, s.Hero.Deck, p)
+	journey(&v, s, p, start)
 	ability := p.Abilities[h.Ability]
 	v.Ability, v.AbilityText = ability.Name, ability.Text
 	if s.Combat != nil {
-		v.Combat = s.Combat.view(p, s.Hero)
+		v.Combat = combatView(s.Combat, p, s.Hero)
 		if s.Combat.Pending != nil {
-			v.Offers = s.Hero.cards(s.Combat.Pending.Cards, p)
+			v.Offers = cards(s.Hero, s.Combat.Pending.Cards, p)
 		}
 	}
 	return v
@@ -125,14 +52,14 @@ func visibleRoom(p *core.Pack, pile []copyID) Room {
 			room.Team = append(room.Team, p.Enemies[key].Art)
 		}
 	}
-	room.describe(p, r)
+	describe(&room, p, r)
 	return room
 }
 
-func (h hero) cards(list []copyID, p *core.Pack) []Card {
+func cards(h hero, list []copyID, p *core.Pack) []Card {
 	out := make([]Card, 0, len(list))
 	for _, x := range list {
-		c := h.card(x, p)
+		c := h.Card(x, p)
 		card := face(x.ID, c, p)
 		if h.Branches[x.ID] == 0 {
 			for i := range c.Branches {
@@ -157,32 +84,54 @@ func face(id ID, c core.Card, p *core.Pack) Card {
 	}
 }
 
-func (b *battle) view(p *core.Pack, h hero) *Combat {
+func combatView(b *battle, p *core.Pack, h hero) *Combat {
 	c := &Combat{
-		Turn: b.Turn, Block: b.Block, Hand: h.cards(b.Hand, p),
+		Turn: b.Turn, Block: b.Block, Hand: cards(h, b.Hand, p),
 		Rolls: make([]Roll, len(b.Rolled)), Draw: len(b.Draw), Discard: len(b.Discard),
 	}
 	// Render the real side carvings even when two sides have the same value.
 	for i, r := range b.Rolled {
 		die := p.Dice[r.Die.Key]
-		c.Rolls[i] = Roll{ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.value(p), Faces: [6]int(die.Faces), Mark: p.Marks[die.Mark].Name}
+		c.Rolls[i] = Roll{ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.Value(p), Faces: [6]int(die.Faces), Mark: p.Marks[die.Mark].Name}
 	}
 	c.NextDice = len(b.Pool)
 	if b.Borrowed {
 		c.NextDice--
 	}
 	for _, e := range b.Foes {
-		d, m := p.Enemies[e.Key], e.plan(p)
+		d, m := p.Enemies[e.Key], e.Plan(p)
 		c.Foes = append(c.Foes, Enemy{ID: e.ID, Name: d.Name, Art: d.Art, HP: e.HP, MaxHP: d.HP, Intent: m.Name, Damage: m.Damage, Due: e.Due, Break: max(0, m.Threshold-e.Taken)})
 	}
 	return c
 }
 
-// Loss is health lost by the target. Incoming is the health the player
-// would lose by ending the turn afterward. Uncertain leaves Incoming open.
-type Forecast struct {
-	Loss, Incoming                 int
-	Kill, Lethal, Uncertain, Break bool
+func journey(v *View, s *state, p *core.Pack, start Start) {
+	v.Lantern, v.Hook = s.Board.Lantern, s.Board.Hook
+	v.Heal = s.recovery(p, start)
+	if s.Decision != Table {
+		v.Active = v.Stacks[s.Board.Active]
+	}
+	for _, piece := range s.Hero.Gear {
+		def := p.Gear[piece.Key]
+		v.Gear = append(v.Gear, Item{ID: piece.ID, Name: def.Name, Text: def.Text})
+	}
+	for i, pile := range s.Board.Stacks {
+		if len(pile) > 1 && s.Board.Seen[i] == pile[1].ID {
+			v.Below[i] = visibleRoom(p, pile[1:])
+		}
+	}
+}
+
+func describe(r *Room, p *core.Pack, def core.Room) {
+	r.Text = def.Text
+	prize := reward(p, def)
+	r.Prize = prize.Name
+	if prize.Gear != "" {
+		r.Benefit = p.Gear[prize.Gear].Text
+	}
+	if prize.Upgrades > 0 {
+		r.Benefit = fmt.Sprintf("+%d card upgrade", prize.Upgrades)
+	}
 }
 
 // Forecast answers "play this, then stop". Use ordinary resolution until a
@@ -195,10 +144,10 @@ func (r *Run) Forecast(c Command) (Forecast, error) {
 	if err := t.resolve(c); err != nil {
 		return Forecast{}, err
 	}
-	f := Forecast{Break: t.broke}
+	f := Forecast{Break: t.fighter().Broke}
 	if c.Target != 0 {
-		before := r.live.Combat.health(c.Target)
-		after := t.Combat.health(c.Target)
+		before := r.live.Combat.Health(c.Target)
+		after := t.Combat.Health(c.Target)
 		f.Loss, f.Kill = before-after, after == 0
 	}
 	if t.Decision == Pick {
@@ -206,21 +155,9 @@ func (r *Run) Forecast(c Command) (Forecast, error) {
 		return f, nil
 	}
 	if c.Action != "end" && t.Decision == Fight {
-		t.endTurn()
+		t.fighter().EndTurn()
 	}
 	f.Incoming = r.live.Hero.HP - t.Hero.HP
 	f.Lethal = t.Hero.HP == 0
 	return f, nil
-}
-
-func (b *battle) health(id ID) int {
-	if b == nil {
-		return 0
-	}
-	for _, e := range b.Foes {
-		if e.ID == id {
-			return e.HP
-		}
-	}
-	return 0
 }

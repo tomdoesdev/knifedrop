@@ -27,35 +27,35 @@ Use `go run ./cmd/rebuild -seed 7` and choose **Wake up**. Other seeds can put t
 
 ## Follow one decision
 
-The first graphical milestone was the paid Jab above. Its path is still short enough to trace across two packages.
+The first graphical milestone was the paid Jab above. Its path is still short enough to trace across the client and engine.
 
-1. [Input](../cmd/rebuild/input.go) looks up a command by its exact card, roll and target in the [legal choices](../engine/choices.go). A roll has a different identity from its die. Equal numbers and repeated copies are safe to select independently.
-2. [Run.Play](../engine/run.go) checks the decision number and complete command, resolves on an isolated copy, then publishes state and records the command together. A rejection or failing hook discards all speculative work. Deal, draw, roll and offer randomness have separate saved streams.
-3. [Combat](../engine/combat.go) pays once, applies the actual payment bonus and processes equipment in acquisition order. Only direct hits trigger the listeners. [Forecast](../engine/view.go) uses the same rules to answer what happens if you play and then end the turn. It stops at a new decision, hides future draws and leaves live randomness alone.
+1. [Input](../cmd/rebuild/input.go) looks up a command by its exact card, roll and target in the [legal choices](../engine/internal/run/choices.go). A roll has a different identity from its die. Equal numbers and repeated copies are safe to select independently.
+2. [Run.Play](../engine/internal/run/run.go) checks the decision number and complete command, resolves on an isolated copy, then publishes state and records the command together. A rejection or failing hook discards all speculative work. Deal, draw, roll and offer randomness have separate saved streams.
+3. [Combat](../engine/internal/fight/combat.go) pays once, applies the actual payment bonus and processes equipment in acquisition order. Only direct hits trigger the listeners. [Forecast](../engine/internal/run/view.go) uses the same rules to answer what happens if you play and then end the turn. It stops at a new decision, hides future draws and leaves live randomness alone.
 4. [Playback](../cmd/rebuild/playback.go) consumes ordered events with source, target and public frames. It can place a hit on the contact frame without reconstructing the game from the final health total. The engine has no window, disk or clock dependency.
 
-The second review removed duplicated upgrade state. A branch lives once on the owned card ID. Combat piles reference copies. A roll carries a die reference and face index, so both the display and the rules read the same carvings. Dropping combat at any exit drops temporary dice and grants with it. The run keeps the hero and [three piles](../engine/table.go) throughout.
+The second review removed duplicated upgrade state. A branch lives once on the owned card ID. Combat piles reference copies. A roll carries a die reference and face index, so both the display and the rules read the same carvings. Dropping combat at any exit drops temporary dice and grants with it. The run keeps the hero and [three piles](../engine/internal/dungeon/table.go) throughout.
 
 ### Saving, continuing and replaying
 
 [The journal](../cmd/rebuild/journal.go) atomically replaces `runs/core/current.json` after each accepted decision. The complete checkpoint is saved before animation. Starting over archives the previous slot as `previous-*.json`. The last completed command recording is `last-run.json`. Use `-dir` for a separate slot. Save files contain private state. They are local files with corruption checks, and require a matching rules version and Core fingerprint.
 
-[Restore](../engine/record.go) reads a checkpoint directly. [A paid reveal](../engine/continuation.go) stores three distinct options and the work left to do. No suspended interpreter is needed. To independently check a checkpoint, including one waiting on a choice, run `go run ./cmd/rebuild -verify runs/core/current.json`. This replays the embedded recording through ordinary validation and compares the full serialized result without writing anything.
+[Restore](../engine/internal/run/record.go) reads a checkpoint directly. [A paid reveal](../engine/internal/fight/continuation.go) stores three distinct options and the work left to do. No suspended interpreter is needed. To independently check a checkpoint, including one waiting on a choice, run `go run ./cmd/rebuild -verify runs/core/current.json`. This replays the embedded recording through ordinary validation and compares the full serialized result without writing anything.
 
 ### Authoring Core
 
-[Core](../assets/core/core.lua) is required and read on launch. It supplies the class, dice, cards, branches, ability, equipment, encounters, moves, boss, rooms, rewards and chapter. Edit the Lua and relaunch the same executable. The sample title uses the first class and chapter by sorted key. [Content.New](../engine/run.go) also accepts explicit keys.
+[Core](../assets/core/core.lua) is required and read on launch. It supplies the class, dice, cards, branches, ability, equipment, encounters, moves, boss, rooms, rewards and chapter. Edit the Lua and relaunch the same executable. The sample title uses the first class and chapter by sorted key. [Content.New](../engine/internal/run/run.go) also accepts explicit keys.
 
-The [loader](../engine/internal/core/read.go) checks tables against [definitions and references](../engine/internal/core/pack.go). Prefer data. For example, the glove's named Lua hook receives damage and requests a checked damage operation. It cannot access the run. Scripts have no standard libraries, global access or captured variables and run with an instruction budget. These are constraints for authored content. Running arbitrary untrusted mods remains outside this build.
+The [loader](../content/read.go) checks tables against [definitions and references](../content/pack.go). Prefer data. For example, the glove's named Lua hook receives damage and requests a checked damage operation. It cannot access the run. Scripts have no standard libraries, global access or captured variables and run with an instruction budget. These are constraints for authored content. Running arbitrary untrusted mods remains outside this build.
 
 ## Verification record
 
-The branch started at local main `f8000bb` after fetching origin at `8b6142d`, preserving both local documentation commits. The old game was built, launched and captured before implementing the attack. The rebuild uses the same assets and adapts the original drawing, puppet and sound code. Its rule dependencies are confined to [engine](../engine/run.go) and its internal Core package.
+The branch started at local main `f8000bb` after fetching origin at `8b6142d`, preserving both local documentation commits. The old game was built, launched and captured before implementing the attack. The rebuild uses the same assets and adapts the original drawing, puppet and sound code. Its rule dependencies are confined to [engine](../engine/internal/run/run.go) and its internal Core package.
 
 | Treatment | Evidence |
 |---|---|
-| Retained | Compare the 1-to-6 flip and 5 / 3 / 4 roll sequence in [flip](../scenarios/dice-ability-flip.jsonl) and [borrow](../scenarios/dice-borrow.jsonl) with [engine cases](../engine/invariants_test.go). Compare independent piles to [the original opening](../scenarios/stacks-start.jsonl). |
-| Changed | [Journey tests](../engine/journey_test.go) check the portal, automatic gear, Camp and per-copy upgrades. [Continuation tests](../engine/record_test.go) exercise exact twin payments and duplicate offers. The sample lets you borrow on consecutive turns. |
+| Retained | Compare the 1-to-6 flip and 5 / 3 / 4 roll sequence in [flip](../scenarios/dice-ability-flip.jsonl) and [borrow](../scenarios/dice-borrow.jsonl) with [engine cases](../engine/internal/run/invariants_test.go). Compare independent piles to [the original opening](../scenarios/stacks-start.jsonl). |
+| Changed | [Journey tests](../engine/internal/run/journey_test.go) check the portal, automatic gear, Camp and per-copy upgrades. [Continuation tests](../engine/internal/run/record_test.go) exercise exact twin payments and duplicate offers. The sample lets you borrow on consecutive turns. |
 | Retired | Star ladders, fragments, equipment cards and slots, the six-win quota and a sudden boss at full threat have no parity requirement. |
 
 Run `mise run check`, `go test -race ./engine/... ./cmd/rebuild` and `go test -bench . -benchmem ./engine`. The existing `mise run perf` measures the original game. Its fixture now uses supported script instructions and three available debug cards. The rebuild logs CPU time spent in Draw during scripted launches, excluding screenshot readback. This excludes display latency and GPU completion.
