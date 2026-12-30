@@ -32,7 +32,7 @@ const jab = `clip { id = "jab", steps = { { "out", 50, "hit" } } }
 
 func loadMoves(text string) (*look.Look, error) {
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
-	return look.Load(fstest.MapFS{"look.json": file("{}"), "people/foe.json": file("{}"), "moves/new.lua": file(text)})
+	return look.Load(fstest.MapFS{"look.json": file("{}"), "moves/new.lua": file(text)})
 }
 
 // The last kill in a fight only says what's different about it.

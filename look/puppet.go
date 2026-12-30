@@ -9,14 +9,13 @@ import (
 // Puppet is someone cut into parts, with each part pinned to a bone. Everything's measured
 // in the drawing they were cut from, where their feet are at Feet.
 type Puppet struct {
-	ID    string           `json:"-"`
-	Faces string           `json:"faces"` // "right", or left if it doesn't say
-	Like  string           `json:"like"`  // "you" to move like you do, or like everyone else
-	Lean  float64          `json:"lean"`  // how far their body follows a pose, or all the way if it doesn't say
-	Scale float64          `json:"scale"` // how many dots of a picture are one step in the drawing
-	Bones map[string]Bone  `json:"bones"`
-	Parts []Part           `json:"parts"` // from the back
-	Poses map[string]Turns `json:"poses"` // of their own, instead of everyone's
+	ID    string          `json:"-"`
+	Faces string          `json:"faces"` // "right", or left if it doesn't say
+	Like  string          `json:"like"`  // "you" to move like you do, or like everyone else
+	Lean  float64         `json:"lean"`  // how far their body follows a pose, or all the way if it doesn't say
+	Scale float64         `json:"scale"` // how many dots of a picture are one step in the drawing
+	Bones map[string]Bone `json:"bones"`
+	Parts []Part          `json:"parts"` // from the back
 
 	Moves Moves `json:"-"`
 }
@@ -103,12 +102,9 @@ func (l *Look) Puppet(id string) (*Puppet, error) {
 	if p.Like == "you" {
 		p.Moves = l.You
 	}
-	if own := l.poses[id]; len(p.Poses)+len(own) > 0 {
-		poses := maps.Clone(p.Moves.Poses)
-		if poses == nil {
-			poses = map[string]Turns{}
-		}
-		maps.Copy(poses, p.Poses)
+	if own := l.poses[id]; len(own) > 0 {
+		poses := map[string]Turns{}
+		maps.Copy(poses, p.Moves.Poses)
 		maps.Copy(poses, own)
 		p.Moves.Poses = poses
 	}

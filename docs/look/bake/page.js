@@ -134,7 +134,7 @@ function cutUp(id, fine, open = false) {
 }
 // A picture for each part of someone, and how the parts fit together.
 async function inked(id) {
-  const { bones, stance, poses, size, fall, hand, ...rest } = INKED[id], { joints, pieces } = cutUp(id, FINE), [x0, y0] = EVERYWHERE, parts = []
+  const { bones, stance, size, fall, hand, ...rest } = INKED[id], { joints, pieces } = cutUp(id, FINE), [x0, y0] = EVERYWHERE, parts = []
   // Keep the two drawings at the same depth. Bake them separately so the seeded ink on other parts stays identical.
   const layer = async ({ bone, c }, file, grip) => {
     const { cut: picture, x, y } = trim(c)
@@ -146,19 +146,19 @@ async function inked(id) {
     await layer(part, `${String(i).padStart(2, '0')}-${part.bone}.png`, changes ? 'closed' : undefined)
     if (changes) await layer(cutUp(id, FINE, true).pieces[i], 'open.png', 'open')
   }
-  await save(`people/${id}/puppet.json`, { ...rest, ...(poses ? { poses: poses() } : {}), scale: FINE, bones: joints, parts })
+  await save(`people/${id}/puppet.json`, { ...rest, scale: FINE, bones: joints, parts })
 }
 
 // Someone in one of their poses, put together the way look/puppet.go does it. It says where each of their joints is.
 const CARD_FINE = 2.5, sitters = {}
 function posed(id, pose) {
-  const { joints, pieces } = sitters[id] ??= cutUp(id, CARD_FINE), { poses, lean = 1 } = INKED[id], turns = typeof pose === 'string' ? poses()[pose] : pose
-  if (!turns) throw new Error(`${id} has no pose called ${pose}`)
+  const { joints, pieces } = sitters[id] ??= cutUp(id, CARD_FINE), { lean = 1 } = INKED[id]
+  if (typeof pose === 'string') throw new Error(`${id} has no pose called ${pose}`)
   const [x0, y0, w, h] = EVERYWHERE, places = {}, c = new OffscreenCanvas(w * CARD_FINE, h * CARD_FINE), g = c.getContext('2d')
   const place = b => {
     if (places[b]) return places[b]
     const { on, at: [x, y] } = joints[b]
-    return places[b] = on ? place(on).translate(x, y).rotate((turns[b] ?? 0) * (b === 'chest' ? lean : 1)).translate(-x, -y) : new DOMMatrix().translate(...turns.hips ?? [0, 0])
+    return places[b] = on ? place(on).translate(x, y).rotate((pose[b] ?? 0) * (b === 'chest' ? lean : 1)).translate(-x, -y) : new DOMMatrix().translate(...pose.hips ?? [0, 0])
   }
   for (const { bone, c: part } of pieces) {
     g.setTransform(new DOMMatrix().scale(CARD_FINE).translate(-x0, -y0).multiply(place(bone)))
@@ -193,7 +193,6 @@ const JOBS = {
   async placed() { await each(async id => save(`placed/${id}.png`, placedArt(id, 2)), Object.keys(PLACED_ART)) },
   async things() {
     await save('stops/knife.png', await paint(wrap(`<g style="color:#fff;--cut:#777">${ICONS.knife}</g>`, [-4, -4, 72, 72], 5)))
-    await save('people/foe.json', { poses: FOE_POSES, clips: FOE_CLIPS })
   },
   // Everyone, and the halls you fight in, in ink.
   async inked() { await each(inked, Object.keys(INKED).slice(0, 13)) },

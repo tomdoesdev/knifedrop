@@ -1,12 +1,6 @@
 // Whoever you play as.
 const YOU = { faces: 'right', like: 'you' }
 const round = n => Math.round(n * 100) / 100
-// Marta's poses say which way her limbs point. The game only wants how far each has turned.
-const turnsOf = pose => {
-  const { turns, hips } = between(pose, pose, 0), out = { hips }
-  for (const id of Object.keys(turns)) { const t = round(turns[id] - (JOINTED[id] ? turns[JOINTED[id]] : 0)); if (t) out[id] = t }
-  return out
-}
 
 // Everyone in the game. They're drawn in mockups/ink/people.js and foes.js. Each shape there says which bone it's on, so
 // there's nothing to count. These points are in that drawing, where they stand on 960 in a box 1000 wide.
@@ -31,7 +25,7 @@ const grown = (bones, scale, dx = 0) => Object.fromEntries(Object.entries(bones)
 const INKED = {
   marta: {
     hand: 'fist_b',
-    ...YOU, poses: () => Object.fromEntries(Object.entries({ ...POSES, ...YOUR_POSES }).map(([name, pose]) => [name, turnsOf(pose)])),
+    ...YOU,
     bones: {
       hips: ['', 490, 600], thigh_b: ['hips', 565, 625], shin_b: ['thigh_b', 616, 748], thigh_a: ['hips', 455, 625], shin_a: ['thigh_a', 412, 752],
       coat: ['thigh_a', 470, 600], // so its tails lie flat when you sit
@@ -46,7 +40,7 @@ const INKED = {
   // around a point that takes it from Pip's hand to the wall, leaning on it, while the arm drops.
   pip: {
     hand: 'arm_a',
-    ...YOU, fall: .35, poses: () => PIP_POSES,
+    ...YOU, fall: .35,
     bones: {
       hips: ['', 500, 635], leg_a: ['hips', 450, 685], shin_a: ['leg_a', 447.5, 810], foot_a: ['shin_a', 442.5, 925], leg_b: ['hips', 555, 680], shin_b: ['leg_b', 561.25, 810], foot_b: ['shin_b', 570, 925],
       chest: ['hips', 500, 720], head: ['chest', 515, 380], arm_a: ['chest', 425, 440], staff: ['chest', 590, 440], stick: ['staff', 215.5, 334.75],
@@ -54,7 +48,7 @@ const INKED = {
       breath: ['head', 583, 342],
     },
   },
-  stranger: { lean: .5, poses: () => STRANGER_POSES, bones: { hips: ['', 500, 635], chest: ['hips', 505, 955], head: ['chest', 510, 330], arm_a: ['chest', 470, 425] } },
+  stranger: { lean: .5, bones: { hips: ['', 500, 635], chest: ['hips', 505, 955], head: ['chest', 510, 330], arm_a: ['chest', 470, 425] } },
   skeleton: { bones: { ...BONY, arm_a: ['chest', 414, 366], arm_b: ['chest', 588, 366] } },
   skeleton_warrior: { bones: { ...BONY, cape: ['chest', 575, 365], arm_a: ['chest', 420, 356], arm_b: ['chest', 584, 360] } },
   skeleton_brute: { size: 1.15, bones: { ...BONY, thigh_b: ['hips', 560, 640], shin_b: ['thigh_b', 610, 783], thigh_a: ['hips', 456, 640], shin_a: ['thigh_a', 400, 786], chest: ['hips', 505, 630], head: ['chest', 490, 312], cape: ['chest', 600, 340], arm_a: ['chest', 500, 316] } },
@@ -85,64 +79,4 @@ const INKED = {
   // Fire streams from the hot grate, well below the Furnace's mouth.
   furnace: { size: 1.15, fall: .3, bones: { ...HIPS, leg_b: ['hips', 626, 750], leg_a: ['hips', 410, 750], chest: ['hips', 520, 780], head: ['chest', 518, 260], arm_a: ['chest', 300, 320], arm_b: ['chest', 770, 312], smoke: ['chest', 716, 40], breath: ['chest', 430, 562] } },
   cinder: { fall: 0, bones: { ...HIPS, chest: ['hips', 500, 960], head: ['chest', 500, 860], smoke: ['chest', 500, 735] } },
-}
-
-// Poses for everyone who faces left. Each bone says how far it's turned from how it was drawn,
-// in degrees, and "hips" is how far the whole of them moves. A bone they haven't got is skipped.
-const FOE_POSES = {
-  idle: {},
-  breathe: { hips: [0, 3], chest: -1.4, head: 1.2, arm_a: 3, arm_b: -2, cape: -2, tail: 7, smoke: 5, rider_a: -4, rider_b: 4 },
-  wind_up: { hips: [16, 5], chest: 10, head: -7, arm_a: 46, arm_b: -14, cape: -10, tail: -20, thigh_a: 14, shin_a: -20, thigh_b: -8, shin_b: 10, leg_a: 9, leg_b: -7, leg_d: -6, smoke: -8 },
-  strike: { hips: [-62, 6], chest: -16, head: 9, arm_a: -42, arm_b: 24, cape: 20, tail: 18, thigh_a: 26, shin_a: -14, thigh_b: -26, shin_b: -12, leg_a: 22, leg_b: -20, leg_c: 12, leg_d: -16, smoke: 14 },
-  cast: { hips: [0, -2], chest: 5, head: -9, arm_a: 38, arm_b: -30, cape: -6, tail: 10, smoke: -6 },
-  yell: { hips: [10, -4], chest: 13, head: 21, arm_a: 62, arm_b: 46, cape: -14, tail: -16, thigh_a: 10, shin_a: -8, thigh_b: -12, shin_b: 6, leg_a: 6, leg_b: -6, smoke: -12 },
-  roar: { hips: [-14, 2], chest: -9, head: 12, arm_a: 74, arm_b: 58, cape: 12, tail: 16, thigh_a: 18, shin_a: -10, thigh_b: -18, shin_b: -4, leg_a: 14, leg_b: -12, smoke: 10 },
-  guard: { hips: [-10, 9], chest: -7, head: 2, arm_a: 48, arm_b: 64, cape: 4, tail: 8, thigh_a: 20, shin_a: -22, thigh_b: -16, shin_b: -4, leg_a: 10, leg_b: -10, smoke: 4 },
-  guard_low: { hips: [-10, 12], chest: -8, head: 3, arm_a: 45, arm_b: 60, cape: 3, tail: 12, thigh_a: 24, shin_a: -28, thigh_b: -18, shin_b: -8, leg_a: 11, leg_b: -11, smoke: 7 },
-  hurt: { hips: [20, 3], chest: 17, head: 15, arm_a: 22, arm_b: -26, cape: -16, tail: 14, thigh_a: 12, shin_a: -10, leg_a: 8, leg_b: -6, smoke: -14 },
-  reel: { hips: [12, 14], chest: 20, head: 24, arm_a: -48, arm_b: 30, cape: -8, tail: -10, thigh_a: 18, shin_a: -34, thigh_b: 6, shin_b: -26, leg_a: 10, leg_b: 6 },
-  step: { hips: [-5, 0], chest: -4, thigh_a: 22, shin_a: -12, thigh_b: -20, shin_b: -16, leg_a: 18, leg_b: -16, leg_c: -14, leg_d: 14, arm_a: -8, arm_b: 10, cape: 8, tail: -8 },
-}
-// What Marta does in the game and didn't in the mockup. These are in her own bones, where a
-// limb says which way it points.
-const YOUR_POSES = {
-  kick: { hips: [16, 2], chest: -19, head: 12, thigh_b: -6, shin_b: -2, thigh_a: 104, shin_a: 84, arm_a: 100, fist_a: -20, arm_b: 74, fist_b: -46, scarf: 24 },
-  butt: { hips: [44, 12], chest: 34, head: 22, thigh_a: 128, shin_a: 118, thigh_b: 52, shin_b: 96, arm_a: 126, fist_a: 60, arm_b: 100, fist_b: 30, scarf: 40 },
-  reach: { hips: [14, 0], chest: 4, head: -10, arm_b: -58, fist_b: -72, arm_a: 100, fist_a: 10, thigh_a: 104, shin_a: 96, scarf: 18 },
-  lean: { hips: [-30, 14], chest: -24, head: 4, thigh_a: 128, shin_a: 76, thigh_b: 44, shin_b: 112, arm_a: 80, fist_a: -36, arm_b: 74, fist_b: -52, scarf: -30 },
-  rest: { hips: [0, 6], chest: -9, head: -14, arm_a: 98, fist_a: 86, arm_b: 84, fist_b: 74, scarf: -6 },
-  fall: { hips: [-10, 60], chest: 30, head: 34, thigh_a: 70, shin_a: 172, thigh_b: 52, shin_b: 168, arm_a: 96, fist_a: 100, arm_b: 88, fist_b: 96, scarf: -40 },
-}
-const PIP_POSES = {
-  idle: {}, breathe: { hips: [0, 3], chest: 1.4, head: -1, arm_a: 3, staff: -2, leg_a: -13.1, shin_a: 27.4, foot_a: -14.3, leg_b: -14.2, shin_b: 30.1, foot_b: -15.8 },
-  wind_up: { hips: [-14, 5], chest: -11, head: 8, staff: -26, arm_a: 14, leg_a: -2.7, shin_a: 27.2, foot_a: -24.6, leg_b: -23.1, shin_b: 27.1, foot_b: -4 },
-  punch: { hips: [34, 7], chest: 12, head: -7, staff: 44, arm_a: -18, leg_a: 21.3, shin_a: 1, foot_a: -22.3, leg_b: -21.6, shin_b: 3.9, foot_b: 17.7 },
-  kick: { hips: [18, 0], chest: -16, head: 10, staff: -12, arm_a: 20, leg_a: 7.4, shin_a: 1, foot_a: -8.4, leg_b: -74 },
-  butt: { hips: [44, 10], chest: 30, head: 20, staff: -20, arm_a: 20, leg_a: 19.5, shin_a: 9.6, foot_a: -29.1, leg_b: -33.1, shin_b: 30.6, foot_b: 2.5 },
-  reach: { hips: [6, -2], chest: -4, head: -12, staff: -14, arm_a: -60, leg_a: -0.5, shin_a: 1, foot_a: -0.5, leg_b: -1.8, shin_b: 3.9, foot_b: -2.1 },
-  block: { hips: [-8, 9], chest: 6, head: 8, staff: 14, arm_a: -46, leg_a: -9.3, shin_a: 42.3, foot_a: -33, leg_b: -31.8, shin_b: 36.2, foot_b: -4.4 },
-  lean: { hips: [-32, 10], chest: -20, head: 4, staff: -8, arm_a: 10, leg_a: -4, shin_a: 40, foot_a: -36, leg_b: -28.7, shin_b: 13.9, foot_b: 14.8 },
-  rest: { hips: [0, 4], chest: -7, head: -12, staff: 0, arm_a: 8, leg_a: -15.2, shin_a: 31.9, foot_a: -16.7, leg_b: -16.3, shin_b: 34.5, foot_b: -18.2 },
-  hurt: { hips: [-24, 4], chest: -20, head: -14, staff: -18, arm_a: 30, leg_a: -3.9, shin_a: 25.5, foot_a: -21.6, leg_b: -20.2, shin_b: 21.3, foot_b: -1.1 },
-  tired: { hips: [0, 10], chest: 24, head: 14, staff: 12, arm_a: -10, leg_a: -24.4, shin_a: 51.5, foot_a: -27.1, leg_b: -25.6, shin_b: 53.8, foot_b: -28.3 },
-  step: { hips: [6, 1], chest: 5, head: -3, staff: 4, arm_a: 8, leg_a: -22, shin_a: 4, foot_a: 18, leg_b: 18, shin_b: 26, foot_b: -12 },
-  fall: { hips: [-10, 52], chest: 40, head: 30, staff: 30, arm_a: -20, leg_a: 6, shin_a: 84, foot_a: 70, leg_b: -6, shin_b: 92, foot_b: 70 },
-}
-
-// The stranger only ever comes to open the gate. They use everyone's clips: "cast" is turning the key, and
-// "strike" is waving you through.
-const STRANGER_POSES = {
-  idle: {}, breathe: { hips: [0, 2], chest: 1, head: -1.5, arm_a: 3 },
-  step: { hips: [0, -5], chest: -4, head: 3, arm_a: -9 },
-  cast: { hips: [-6, 0], chest: -4, head: -4, arm_a: 17 },
-  wind_up: { hips: [0, 0], chest: 3, head: -6, arm_a: 74 }, strike: { hips: [0, 0], chest: 0, head: -9, arm_a: 22 },
-}
-
-// A clip is the poses to move through, and how long each takes in milliseconds. "hit" is the
-// moment it lands. Yours are in assets/look/moves, with any pose that only one of them needs.
-const FOE_CLIPS = {
-  idle: [['breathe', 1000], ['idle', 1000]], ready: [['wind_up', 700], ['wind_up', 500]], walk: [['step', 190], ['idle', 190]], reeling: [['reel', 500], ['hurt', 900]],
-  strike: [['wind_up', 150], ['strike', 80, 'hit'], ['strike', 130], ['idle', 220]], cast: [['cast', 190, 'hit'], ['cast', 260], ['idle', 220]], wind_up: [['wind_up', 260, 'hit'], ['wind_up', 200]],
-  yell: [['yell', 220], ['roar', 110, 'hit'], ['roar', 420], ['guard', 260]], guard: [['guard', 900], ['guard_low', 900]],
-  hurt: [['hurt', 60, 'hit'], ['hurt', 130], ['idle', 240]], die: [['hurt', 80, 'hit'], ['reel', 300]],
 }

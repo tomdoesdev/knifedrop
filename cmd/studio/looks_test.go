@@ -39,7 +39,6 @@ func styling(t *testing.T) *builder {
 	b := tryOut(t)
 	folder := filepath.Join(b.home, pictures)
 	put(t, filepath.Join(folder, "look.json"), "{}")
-	put(t, filepath.Join(folder, "people/foe.json"), "{}")
 	put(t, filepath.Join(folder, "moves/movements.lua"), testLooks)
 	put(t, filepath.Join(folder, lookFiles[look.Cards]), testStyles)
 	put(t, filepath.Join(folder, lookFiles[worn]), "")

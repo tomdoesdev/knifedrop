@@ -27,3 +27,12 @@ pose {
     pip = { hips = { 6, -8 }, chest = 12, head = -6, staff = 18, arm_a = -14, leg_a = 30, shin_a = 52, foot_a = 10, leg_b = -56, shin_b = 50, foot_b = 0 },
   },
 }
+
+-- The stranger only ever comes to open the gate. They use the enemies' clips: "cast" is turning the key,
+-- and "strike" is waving you through.
+pose { id = "idle", bodies = { stranger = {} } }
+pose { id = "breathe", bodies = { stranger = { hips = { 0, 2 }, chest = 1, head = -1.5, arm_a = 3 } } }
+pose { id = "step", bodies = { stranger = { hips = { 0, -5 }, chest = -4, head = 3, arm_a = -9 } } }
+pose { id = "cast", bodies = { stranger = { hips = { -6, 0 }, chest = -4, head = -4, arm_a = 17 } } }
+pose { id = "wind_up", bodies = { stranger = { chest = 3, head = -6, arm_a = 74 } } }
+pose { id = "strike", bodies = { stranger = { chest = 0, head = -9, arm_a = 22 } } }

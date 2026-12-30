@@ -78,6 +78,10 @@ const CARD_POSES = {
   grab: { hips: [34, 8], chest: 14, head: -10, arm_b: -76, fist_b: 74, arm_a: -75, fist_a: 101, scarf: 30 },
   flex: { chest: -6, head: -10, arm_b: -30, fist_b: -18, arm_a: 107, fist_a: -171, scarf: 6 },
   sit: { chest: -7, head: 4, arm_a: 23, fist_a: 46.6, arm_b: 5.7, fist_b: 58.6, thigh_a: -93.4, shin_a: -.7, thigh_b: -114.8, shin_b: 82.7, scarf: -30 },
+  step: { hips: [6, 1], chest: 5, head: -3, arm_a: 32.96, fist_a: -3.43, arm_b: -18.31, fist_b: 12.58, thigh_a: -37.35, shin_a: 33.26, thigh_b: 49.16, shin_b: -11.28, scarf: 16 },
+  block: { hips: [-8, 11], chest: 8, head: 9, arm_a: -39.04, fist_a: -3.43, arm_b: -40.31, fist_b: -21.42, thigh_a: 14.65, shin_a: -36.74, thigh_b: -14.84, shin_b: 30.72, scarf: -6 },
+  lean: { hips: [-30, 14], chest: -24, head: 4, arm_a: 20.96, fist_a: -21.43, arm_b: 17.69, fist_b: -27.42, thigh_a: 30.65, shin_a: -56.74, thigh_b: -24.84, shin_b: 40.72, scarf: -30 },
+  butt: { hips: [44, 12], chest: 34, head: 22, arm_a: 66.96, fist_a: 28.57, arm_b: 43.69, fist_b: 28.58, thigh_a: 30.65, shin_a: -14.74, thigh_b: -16.84, shin_b: 16.72, scarf: 40 },
   dazed: { chest: -10, head: 16, arm_b: 60, fist_b: 30, arm_a: 40, fist_a: 40, scarf: -14 },
 }
 
@@ -118,7 +122,7 @@ const CARD_ART = {
   trip: ['attack', (d, back, pose) => { someone(d.g, pose('skeleton', { thigh_a: 34, thigh_b: -20, arm_a: 60 }), 'hips', 138, 70, .52, { turn: 38 }); ground(d, 126); bigBoot(d, 78, 110, .42, .06); burst(d.g, 122, 104, 18, 5) }],
   kick_dirt: ['trick', d => { d.part('104,104* 118,70 150,34* 156,60* 190,20* 182,58* 210,60* 178,84 170,112*', EARTH, { black: .42, teeth: 1.6 }); for (const [x, y, r] of [[128, 28, 9], [170, 14, 7], [196, 38, 6], [146, 12, 5], [198, 92, 8]]) clod(d, x, y, r); ground(d, 116, '#5a4a38'); bigBoot(d, 82, 100, .5, -.42) }],
   fake_out: ['trick', (d, back) => { cards(d, 134, 52, .84, 14, () => poly(d.g, star(136, 46, 24, 5, .45), '#a86a14')); bigFist(d, 92, 98, .56, -.42) }],
-  weave: ['trick', (d, back, pose) => { someone(back, pose('marta', 'idle'), 'head', 132, 78, .8, { clear: .34 }); someone(d.g, pose('marta', 'lean'), 'head', 74, 92, .84); swoosh(d.g, 120, -84, 112, 15, 145, 40, HOT) }],
+  weave: ['trick', (d, back, pose) => { someone(back, pose('marta', {}), 'head', 132, 78, .8, { clear: .34 }); someone(d.g, pose('marta', 'lean'), 'head', 74, 92, .84); swoosh(d.g, 120, -84, 112, 15, 145, 40, HOT) }],
   quick_thinking: ['trick', d => {
     cards(d, 70, 66, 1, -.32); cards(d, 136, 66, 1, .32)
     d.part('44,78* 74,50 103,42 132,50 162,78* 132,102 103,110 74,102', '#e8dcc0', { black: .16, shade: [0, -1], line: 6 }).dot(103, 76, 27, BLACK).dot(103, 76, 23, '#d08a1e').dot(103, 76, 11, BLACK).dot(112, 67, 5, HOT)
@@ -146,14 +150,14 @@ const CARD_ART = {
   feeding_frenzy: ['attack', (d, back, pose) => { someone(d.g, pose('skeleton', {}), 'head', 102, 92, .5); head(d, 'wolf', 48, 66, .5, HAUNTS); head(d, 'bear', 158, 64, .5, HAUNTS); claws(d, 104, 84, 1) }],
   rend: ['attack', d => { head(d, 'wolf', 112, 76, .6, SPENT); claws(d, 86, 74, 1.25) }],
   snap: ['attack', (d, back) => { trails(back, [[70, 50, 80, 7], [62, 82, 70, 7], [74, 112, 74, 6]]); head(d, 'wolf', 120, 76, .54, SPENT) }],
-  shelter: ['defend', (d, back, pose) => { head(d, 'bear', 142, 66, .54, SPENT); someone(d.g, pose('pip', 'idle'), 'head', 62, 76, .5) }],
+  shelter: ['defend', (d, back, pose) => { head(d, 'bear', 142, 66, .54, SPENT); someone(d.g, pose('pip', {}), 'head', 62, 76, .5) }],
   swoop: ['attack', (d, back) => { trails(back, [[86, 28, 100, 7], [70, 58, 90, 8], [64, 92, 80, 7]]); head(d, 'hawk', 126, 82, .56, SPENT, .5) }],
   stand_together: ['defend', d => { head(d, 'wolf', 60, 74, .44, SPENT); head(d, 'bear', 146, 76, .46, SPENT) }],
   wild_hunt: ['attack', d => { head(d, 'hawk', 112, 38, .36, SPENT); head(d, 'wolf', 54, 92, .38, SPENT); head(d, 'bear', 154, 94, .38, SPENT) }],
   bears_grip: ['storm', (d, back, pose) => { head(d, 'bear', 138, 60, .56, HAUNTS); someone(d.g, pose('skeleton', {}), 'head', 66, 72, .5) }],
   wolf_at_the_door: ['storm', (d, back, pose) => { head(d, 'wolf', 136, 62, .54, HAUNTS); someone(d.g, pose('skeleton', {}), 'head', 62, 74, .5) }],
   hawks_shadow: ['storm', (d, back, pose) => { head(d, 'hawk', 132, 54, .54, HAUNTS); someone(d.g, pose('skeleton', {}), 'head', 70, 84, .5) }],
-  call_back: ['trick', (d, back, pose) => { trails(back, [[176, 30, -90, 6], [186, 66, -90, 7], [176, 104, -90, 6]]); head(d, 'wolf', 142, 72, .44, HAUNTS); someone(d.g, pose('pip', 'idle'), 'head', 56, 74, .5) }],
+  call_back: ['trick', (d, back, pose) => { trails(back, [[176, 30, -90, 6], [186, 66, -90, 7], [176, 104, -90, 6]]); head(d, 'wolf', 142, 72, .44, HAUNTS); someone(d.g, pose('pip', {}), 'head', 56, 74, .5) }],
 
   // Storms
   lightning: ['storm', d => { ground(d, 124, '#3a4a4a'); burst(d.g, 92, 120, 26, 9); d.part('112,22* 148,24* 118,68* 140,66* 86,128* 102,82* 78,84*', '#ffe08a', { black: .1, line: 6 }); cloud(d) }],

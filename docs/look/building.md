@@ -27,7 +27,7 @@ Find the file under [assets/look](../../assets/look/). For a card, use its Lua I
 | [Three Stacks](../board.md) | [Stack art](../../assets/look/stacks/) and [Lua art keys](../../assets/content/README.md#three-stacks-and-exploration-items) | `stacks/`, `stacks/gear/`, `stacks/piles/` and [fallbacks](../../cmd/game/stacks_art.go) |
 | Other scenes, including the cell, doors and stops | `SCENES` in [places.js](mockups/ink/places.js), under the file’s name | `halls/`, `cell/`, `doors/`, `board/` and `stops/` |
 
-On a card, draw one big shape doing one thing, because you mostly see it about 170 dots wide. Keep it away from the top left corner, where the cost goes. On a card that gets in your way, keep it near the top, because labels cover the lower half. `pose('marta', 'block')` gives you someone from the game in one of their poses, so they always match the fight. To build only the cards, run `bun docs/look/bake/bake.js cards`.
+On a card, draw one big shape doing one thing, because you mostly see it about 170 dots wide. Keep it away from the top left corner, where the cost goes. On a card that gets in your way, keep it near the top, because labels cover the lower half. `pose('marta', 'block')` gives you someone from the game, drawn as they are in the fight. Marta’s poses for cards are in `CARD_POSES` in [cards.js](mockups/ink/cards.js). Some are copies of poses in the game, so if you change one, check the other. To build only the cards, run `bun docs/look/bake/bake.js cards`.
 
 A card with no picture shows [a placeholder](../../assets/look/no-picture.png), so you can play it before you draw it. To list those cards, run `go test ./look -run Undrawn -v`.
 
@@ -92,7 +92,7 @@ The other entries are for special moments:
 | `escape` | Set how long each part of getting out of the cell takes, and how fast you run. |
 | `dread` | Set how [the music gets worse](../sound.md#threat) as threat rises. |
 
-Marta and Pip both have knees. A shin hangs from a leg, so it turns with it. Pip has ankles too: turn a `foot` back by as much as its `leg` and `shin` have turned together, and it stays flat on the floor. The bones are listed in [puppets.js](bake/puppets.js), and Marta’s poses are in [rig.js](mockups/rig.js).
+Marta and Pip both have knees. A shin hangs from a leg, so it turns with it. Pip has ankles too: turn a `foot` back by as much as its `leg` and `shin` have turned together, and it stays flat on the floor. The bones are listed in [puppets.js](bake/puppets.js). Their basic poses are in [everyone.lua](../../assets/look/moves/everyone.lua).
 
 Set `open = true` in a pose to spread the casting hand. The rig switches between parts marked `hand = "open"` and `hand = "closed"` halfway through the step. Parts without a mark always show. In the art builder, `hand` names the bone whose cutout changes. A joint can have a second pair of coordinates for its position on the closed hand.
 

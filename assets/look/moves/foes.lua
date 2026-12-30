@@ -1,8 +1,34 @@
--- How enemies move, apart from what they have in common with each other in people/foe.json. movements.lua
--- says which clip each movement uses. An enemy only needs the bones that a pose names if it has them, so
--- one pose does for a skeleton and for a rat. To give one enemy its own version of a pose, add it to
--- "bodies" with that enemy's ID.
+-- How enemies move. movements.lua says which clip each movement uses. A pose can name a bone that an
+-- enemy hasn't got, and it's skipped, so one pose does for a skeleton and for a rat. To give one enemy
+-- its own version of a pose, add it to "bodies" with that enemy's ID.
 
+-- How they stand, get about and get hurt, and the moves that most of them share.
+clip { id = "idle", who = "foe", steps = { { "breathe", 1000 }, { "idle", 1000 } } }
+clip { id = "ready", who = "foe", steps = { { "wind_up", 700 }, { "wind_up", 500 } } }
+clip { id = "walk", who = "foe", steps = { { "step", 190 }, { "idle", 190 } } }
+clip { id = "reeling", who = "foe", steps = { { "reel", 500 }, { "hurt", 900 } } }
+clip { id = "strike", who = "foe", steps = { { "wind_up", 150 }, { "strike", 80, "hit" }, { "strike", 130 }, { "idle", 220 } } }
+clip { id = "cast", who = "foe", steps = { { "cast", 190, "hit" }, { "cast", 260 }, { "idle", 220 } } }
+clip { id = "wind_up", who = "foe", steps = { { "wind_up", 260, "hit" }, { "wind_up", 200 } } }
+clip { id = "yell", who = "foe", steps = { { "yell", 220 }, { "roar", 110, "hit" }, { "roar", 420 }, { "guard", 260 } } }
+clip { id = "guard", who = "foe", steps = { { "guard", 900 }, { "guard_low", 900 } } }
+clip { id = "hurt", who = "foe", steps = { { "hurt", 60, "hit" }, { "hurt", 130 }, { "idle", 240 } } }
+clip { id = "die", who = "foe", steps = { { "hurt", 80, "hit" }, { "reel", 300 } } }
+
+pose { id = "idle", bodies = { foe = {} } }
+pose { id = "breathe", bodies = { foe = { hips = { 0, 3 }, chest = -1.4, head = 1.2, arm_a = 3, arm_b = -2, cape = -2, tail = 7, smoke = 5, rider_a = -4, rider_b = 4 } } }
+pose { id = "wind_up", bodies = { foe = { hips = { 16, 5 }, chest = 10, head = -7, arm_a = 46, arm_b = -14, cape = -10, tail = -20, thigh_a = 14, shin_a = -20, thigh_b = -8, shin_b = 10, leg_a = 9, leg_b = -7, leg_d = -6, smoke = -8 } } }
+pose { id = "strike", bodies = { foe = { hips = { -62, 6 }, chest = -16, head = 9, arm_a = -42, arm_b = 24, cape = 20, tail = 18, thigh_a = 26, shin_a = -14, thigh_b = -26, shin_b = -12, leg_a = 22, leg_b = -20, leg_c = 12, leg_d = -16, smoke = 14 } } }
+pose { id = "cast", bodies = { foe = { hips = { 0, -2 }, chest = 5, head = -9, arm_a = 38, arm_b = -30, cape = -6, tail = 10, smoke = -6 } } }
+pose { id = "yell", bodies = { foe = { hips = { 10, -4 }, chest = 13, head = 21, arm_a = 62, arm_b = 46, cape = -14, tail = -16, thigh_a = 10, shin_a = -8, thigh_b = -12, shin_b = 6, leg_a = 6, leg_b = -6, smoke = -12 } } }
+pose { id = "roar", bodies = { foe = { hips = { -14, 2 }, chest = -9, head = 12, arm_a = 74, arm_b = 58, cape = 12, tail = 16, thigh_a = 18, shin_a = -10, thigh_b = -18, shin_b = -4, leg_a = 14, leg_b = -12, smoke = 10 } } }
+pose { id = "guard", bodies = { foe = { hips = { -10, 9 }, chest = -7, head = 2, arm_a = 48, arm_b = 64, cape = 4, tail = 8, thigh_a = 20, shin_a = -22, thigh_b = -16, shin_b = -4, leg_a = 10, leg_b = -10, smoke = 4 } } }
+pose { id = "guard_low", bodies = { foe = { hips = { -10, 12 }, chest = -8, head = 3, arm_a = 45, arm_b = 60, cape = 3, tail = 12, thigh_a = 24, shin_a = -28, thigh_b = -18, shin_b = -8, leg_a = 11, leg_b = -11, smoke = 7 } } }
+pose { id = "hurt", bodies = { foe = { hips = { 20, 3 }, chest = 17, head = 15, arm_a = 22, arm_b = -26, cape = -16, tail = 14, thigh_a = 12, shin_a = -10, leg_a = 8, leg_b = -6, smoke = -14 } } }
+pose { id = "reel", bodies = { foe = { hips = { 12, 14 }, chest = 20, head = 24, arm_a = -48, arm_b = 30, cape = -8, tail = -10, thigh_a = 18, shin_a = -34, thigh_b = 6, shin_b = -26, leg_a = 10, leg_b = 6 } } }
+pose { id = "step", bodies = { foe = { hips = { -5, 0 }, chest = -4, thigh_a = 22, shin_a = -12, thigh_b = -20, shin_b = -16, leg_a = 18, leg_b = -16, leg_c = -14, leg_d = 14, arm_a = -8, arm_b = 10, cape = 8, tail = -8 } } }
+
+-- Their other moves.
 clip { id = "jab", who = "foe", steps = { { "thrust", 110, "hit" }, { "thrust", 80 }, { "idle", 200 } } }
 clip { id = "swipe", who = "foe", steps = { { "wind_up", 90 }, { "slashed", 80, "hit" }, { "slashed", 120 }, { "idle", 200 } } }
 clip { id = "uppercut", who = "foe", steps = { { "sag", 130 }, { "raised", 80, "hit" }, { "raised", 150 }, { "idle", 220 } } }
