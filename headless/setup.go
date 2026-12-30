@@ -16,10 +16,10 @@ type Setup struct {
 	MaxHealth int          `json:"max_health,omitempty"`
 	Enemies   []EnemySetup `json:"enemies"`
 
-	Exertion int   `json:"exertion,omitempty"`
-	Locked   int   `json:"locked,omitempty"` // pips you can't use for the rest of the fight, from overexerting
-	Dice     []int `json:"dice,omitempty"`   // what yours show, instead of rolling them
-	Auras    Auras `json:"auras,omitempty"`  // yours, with their stacks
+	Exertion int          `json:"exertion,omitempty"`
+	Locked   int          `json:"locked,omitempty"` // pips you can't use for the rest of the fight, from overexerting
+	Dice     []sim.DieRef `json:"dice,omitempty"`   // what yours show, instead of rolling them. It can add an enchantment, such as 5:jagged
+	Auras    Auras        `json:"auras,omitempty"`  // yours, with their stacks
 
 	// Set a hand to choose exactly what you hold and draw, instead of a deck. You still get any
 	// bonus cards that your equipment gives you as the fight starts.
@@ -47,7 +47,8 @@ type Bringing struct {
 	Health     int              `json:"health,omitempty"`
 	Threat     int              `json:"threat,omitempty"`
 	Memories   int              `json:"memories,omitempty"`
-	Deck       []sim.CardID     `json:"deck,omitempty"` // instead of the one your class starts with, shuffled using the seed
+	YourDice   []string         `json:"your_dice,omitempty"` // instead of the ones you start with, such as plain_die:jagged:wolf@6
+	Deck       []sim.CardID     `json:"deck,omitempty"`      // instead of the one your class starts with, shuffled using the seed
 }
 
 // setup checks that everything exists, and passes it on to the rules.
@@ -55,11 +56,25 @@ func (b Bringing) setup(cat *sim.Catalog) (sim.Setup, error) {
 	if b.Adventurer != "" && !b.Adventurer.Known(cat) {
 		return sim.Setup{}, fmt.Errorf("there's no adventurer called %q", b.Adventurer)
 	}
+	dice, err := b.dice(cat)
 	return sim.Setup{
-		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
+		Dice: dice, Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
 		Memories: b.Memories, Deck: b.Deck, Equipped: b.Equipped, Lasting: b.lasting(),
 		Class: b.Class, Fragments: b.Fragments, ImbueSlots: b.ImbueSlots, Grown: b.Grown,
-	}, cmp.Or(b.check(cat), known(cat, b.Deck, b.Equipped), cat.CheckEquipment(b.Equipped))
+	}, cmp.Or(err, b.check(cat), known(cat, b.Deck, b.Equipped), cat.CheckEquipment(b.Equipped))
+}
+
+// dice is nothing if you didn't ask for any.
+func (b Bringing) dice(cat *sim.Catalog) ([]sim.OwnDie, error) {
+	var all []sim.OwnDie
+	for _, text := range b.YourDice {
+		die, err := sim.ReadOwnDie(text)
+		if err := cmp.Or(err, die.Check(cat)); err != nil {
+			return nil, err
+		}
+		all = append(all, die)
+	}
+	return all, nil
 }
 
 // real checks that content has all of these.

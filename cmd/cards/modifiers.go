@@ -26,6 +26,7 @@ var modifiers = []modifierForm{
 	{"fraction", "Portion of the event amount", "Divide by", true, "size / #"},
 	{"scale", "Event amount × strength", "Divide by", true, "n * size / #"},
 	{"dice_used", "Dice you’ve used this turn", "For every", false, "dice_used / #"},
+	{"die_shows", "What this card’s dice show", "For every", false, "die_shows / #"},
 	{"exertion", "Exertion on the bar", "For every", false, "exertion / #"},
 	{"groups", "Strength per group of exertion", "For every", false, "n * (exertion / #)"},
 	{"attacks", "Strength per attack played", "", false, "n * attacks"},

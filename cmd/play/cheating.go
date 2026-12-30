@@ -16,6 +16,9 @@ const cheatHelp = `Testing. These change your run however you like. Use the name
   cheat stars punch 2  set how many stars a card has
   cheat imbue ember into punch
                        put any memory fragment into a card. To take it out, use "cheat imbue into punch"
+  cheat die loaded die get another die. Add "into die 2" to change your second one. Without a kind, you lose it
+  cheat enchant weighted into die 2 side 5
+                       put any enchantment on one of your dice. Without a name, you take them all off
   cheat fragment ember carry a memory fragment
   cheat aura slow 2    get 2 stacks of an effect. With 0, you lose all of it
   cheat deck pugilist  swap your cards for the ones a class starts with. Without a class, you have none
@@ -41,11 +44,25 @@ func readCheat(words []string) (headless.Line, error) {
 	if i := slices.Index(words, "into"); i >= 0 {
 		name, onto = words[:i], words[i+1:]
 	}
-	if c.Do == sim.CheatStars || c.Do == sim.CheatRemove {
+	switch c.Do {
+	case sim.CheatDie, sim.CheatEnchant:
+		return headless.Line{Cheat: diceCheat(c, name, onto)}, nil
+	case sim.CheatStars, sim.CheatRemove:
 		name, onto = nil, words
 	}
 	c.ID, c.On = strings.Join(name, "_"), headless.CardRef(strings.Join(onto, "_"))
 	return headless.Line{Cheat: &c}, nil
+}
+
+// diceCheat is for one of your dice. The number that was last is a side if it says so.
+func diceCheat(c headless.Cheat, name, onto []string) *headless.Cheat {
+	c.ID = strings.Join(name, "_")
+	last := c.To
+	c.To = 0
+	if len(onto) > 0 {
+		readDie(append(onto, strconv.Itoa(last)), &c.Die, &c.To)
+	}
+	return &c
 }
 
 // cheatWords is the other way round.
@@ -53,6 +70,9 @@ func cheatWords(c headless.Cheat) []any {
 	words := []any{"cheat", c.Do}
 	if c.ID != "" {
 		words = append(words, c.ID)
+	}
+	if c.Die > 0 {
+		return append(append(words, "into"), dieWords(c.Die, c.To)...)
 	}
 	if c.On != "" && c.Do == sim.CheatImbue {
 		words = append(words, "into")

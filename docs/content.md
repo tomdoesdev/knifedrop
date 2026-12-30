@@ -82,6 +82,21 @@ Use **Test this card** to see a play forecast. The static card shows **Fallback 
 
 **Used by** links back to cards using the token. Remove references before choosing **Remove placeholder**. Studio checks saved definitions including upgrades and scenario cards, and keeps the art for reuse. Save `assets/content/placeholders.lua` and any imported files under `assets/look/inline/` with the project. Manually edited declarations are available for use but protected from rewriting.
 
+### Dice and enchantments
+
+Run `mise run cards`, then choose **New die** or **New enchantment**. Studio works out the ID from the name. It stays fixed after you save. Both go in `assets/content/dice.lua`.
+
+* **A die** has 6 numbers. Opposite sides are above and below each other in the form. **Always on it** is for enchantments that every die of this kind has. **Room for more** is how many you can add during a run.
+* **An enchantment** goes on the whole die, on one side, or on either. It can change what its side shows, put others on each side, or do something. **Add trigger** has the same actions as a memory fragment. It also has the moments when you roll, spend, turn or don’t use the die.
+
+The die beside the form shows every side. Choose a side to put it up. An enchantment that only goes on one side goes on that one.
+
+Use **Try it in a fight** to play any card with your die, or to end your turn without using it. The same fight runs with a plain die, so you can compare them. Choose **The first enemy has 1 health left** to see what happens when you defeat it. If a card needs charging, this only puts your die towards it.
+
+**Where it is** lists the files that use your die or enchantment. A new one isn’t in the game until something gives it out. Events and adventurers can, and you change what they give in Lua. You can’t remove something while other content needs it.
+
+If one uses custom Lua, the form shows it but can’t change it. [Every option](../assets/content/README.md#kinds-of-dice-and-enchantments) · [How Studio reads and saves them](../cmd/cards/dice.go) · [Tests](../cmd/cards/dice_test.go)
+
 ### Keywords
 
 List a card’s [keywords](combat.md#keywords) in `keywords`, such as `keywords = { "retain" }`. The game puts them on the card as labels and explains them, so leave them out of the description. A card can’t have both Retain and Ethereal, or both Expend and Purge.
@@ -279,9 +294,9 @@ A hook runs when an event happens. Check the [list of moments](../sim/moments.go
 
 `on_swing` runs when an enemy’s attack is over, even if it missed or you blocked it all. `on_hurting` only runs if some of it got through.
 
-`on_applied` runs when someone first gets an aura. `on_raised` runs when they already have it and get more. Its strength only counts what’s new, and its amount is how many stacks they have now. [Example] A [hex](shaman.md#strengthening-a-hex-direction) uses it to do the extra as you raise its level.
+`on_applied` runs when someone first gets an aura. `on_raised` runs when they already have it and get more. Its strength only counts what’s new, and its amount is how many stacks they have now. [Example] A [hex](shaman.md#hexes-direction) uses it to do the extra as you raise its level.
 
-`on_called_back` runs when a script ends an aura early with `game:call_back`. It has already gone by then, but its strength still counts. [Example] A [hex](shaman.md#hexes-direction) does something different if you call its spirits back.
+`on_called_back` runs when a script ends an aura early with `game:call_back`. It has already gone by then, but its strength still counts. [Example] A [hex](shaman.md#hexes-direction) helps you at once if you call its spirit home.
 
 [Example] `on_dodge` runs when a Blinded enemy misses. [Dodging with exertion](../sim/dodging.go) can prevent damage without triggering that hook.
 

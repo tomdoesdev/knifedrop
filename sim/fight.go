@@ -5,7 +5,6 @@
 package sim
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"math/rand/v2"
@@ -119,6 +118,7 @@ type resolver struct {
 	tooFar      bool         // overexertion forces the turn to end
 	ahead       int          // distance of a future-turn query
 	bent        abilityInput // the dice you chose for your ability
+	picked      pickedDie    // the one you chose to enchant
 }
 
 var (
@@ -145,6 +145,7 @@ type Setup struct {
 	ImbueSlots int
 	Grown      []Grown  // what you've already done to some of your cards
 	Memories   int      // to spend
+	Dice       []OwnDie // your own, or nothing for the ones your adventurer starts with
 	Deck       []CardID // your whole deck, or nothing for the one your class starts with
 	Equipped   []CardID // explicit scenario copies, also owned. There are always enough slots for them
 	Lasting    []Lasting
@@ -234,7 +235,7 @@ func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras,
 		Equipped:   you.Loadout(),
 		Outcome:    Ongoing,
 		rng:        rand.New(rand.NewPCG(seed, 0)),
-		tray:       newTray(seed, you.Adventurer.kind(you.Catalog).Dice),
+		tray:       newTray(seed, len(you.OwnDice)),
 	}}
 	f.Draw = slices.DeleteFunc(slices.Concat(you.Cards, you.Added), func(c Card) bool { return slices.Contains(you.Worn, c.Num) })
 	f.Draw = append(f.Draw, you.newCards(you.auraCards())...)
@@ -318,11 +319,11 @@ func (f *Fight) bringGear() {
 var fightCommands = map[CommandKind]operation[Fight, Command]{
 	PlayCard:   handle(Command.play, (*Fight).canPlay, (*Fight).play),
 	ClearCard:  handle(Command.clear, (*Fight).canClear, (*Fight).clear),
-	Activate:   handle(Command.aim, (*Fight).canUseItem, (*Fight).useItem),
+	Activate:   handle(Command.item, (*Fight).canUseItem, (*Fight).useItem),
 	UseAbility: handle(Command.ability, (*Fight).canUseAbility, (*Fight).useAbility),
 	Shift:      handle(Command.aim, (*Fight).canShift, (*Fight).shift),
 	Charge:     handle(Command.charge, (*Fight).canCharge, (*Fight).charge),
-	Borrow:     {func(f *Fight, c Command) error { return cmp.Or(c.noArguments(), f.canBorrow()) }, func(f *Fight, _ Command) { f.borrow() }},
+	Borrow:     handle(Command.borrowing, (*Fight).canBorrow, (*Fight).borrow),
 	Redraw:     handle(Command.redraw, (*Fight).canRedraw, (*Fight).redraw),
 	EndTurn:    {func(_ *Fight, c Command) error { return c.noArguments() }, func(f *Fight, _ Command) { f.stopping = true }},
 }
@@ -443,7 +444,13 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	}
 	f.enemiesChoose()
 	if !f.forecasting {
-		f.rollDice()
+		f.rollAndDraw()
+	}
+}
+
+func (f *Fight) rollAndDraw() {
+	f.rollDice()
+	if !f.settle() { // an enchantment can hurt someone as you roll it
 		f.drawUp()
 	}
 }
@@ -547,6 +554,7 @@ func (f *Fight) enemiesAct(left rest) {
 	end := f.Exertion
 	f.happens(You, onWait, moment{size: left.unplayed, endBar: &end})
 	f.history.endBar = end
+	f.diceDo(onDieUnused, f.Dice)
 	f.stillHolding()
 	f.endChains()
 	f.discardHand()

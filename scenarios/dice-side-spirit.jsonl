@@ -1,0 +1,8 @@
+{"note":"Put Spirit on a plain die, and it works the same as a Spirit Die. They're different kinds, so you can still tell them apart."}
+{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["debug_spirit_die","plain_die:debug_spirit"],"dice":[2,2],"hand":["debug_wolf_card","debug_wolf_card"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"expect":{"dice":["2:debug_wolf:debug_spirit_die","2:debug_wolf:plain_die"]}}
+{"play":"debug_wolf_card","dice":["2:debug_spirit_die"],"expect":{"dice":["2:debug_wolf"]}}
+{"ability":true,"dice":[2],"expect":{"dice":["5:debug_hawk"]}}
+{"play":"debug_wolf_card","dice":[5],"fails":"don't fit"}
+{"ability":true,"dice":[5],"expect":{"dice":["2:debug_wolf"]}}
+{"play":"debug_wolf_card","expect":{"dice":[]}}

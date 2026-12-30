@@ -17,6 +17,8 @@ const types = {
   decks: ["Decks", "deck", "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"],
   classes: ["Classes", "class", "M12 2 4 5v6q0 7 8 11 8-4 8-11V5z M9 11l2 2 4-4"],
   placeholders: ["Placeholders","placeholder","M8 3H6v7l-3 2 3 2v7h2M16 3h2v7l3 2-3 2v7h-2M10 12h4"],
+  dice: ["Dice", "die", "M4 4h16v16H4zM8 8h.5M15.5 8h.5M12 12h.5M8 16h.5M15.5 16h.5"],
+  enchantments: ["Enchantments", "enchantment", "M3 9h12v12H3zM9 15h.5M18 2l1.2 2.8L22 6l-2.8 1.2L18 10l-1.2-2.8L14 6l2.8-1.2z"],
   prices: ["Prices", "price", "M2 12 12 2h10v10L12 22zM18 6h-1v1h1z"],
 };
 const symbols = {
@@ -60,7 +62,7 @@ const title = (node, name) => {
 const button = (onclick, ...children) => make("button", { type: "button", onclick }, ...children);
 const pressed = (node, value) => node.setAttribute("aria-pressed", String(value));
 const entries = Object.keys(types);
-const creatable = ["cards", "effects", "auras", "abilities", "decks", "classes", "placeholders"];
+const creatable = ["cards", "effects", "auras", "abilities", "decks", "classes", "placeholders", "dice", "enchantments"];
 const dirtyDot = () => make("i", { class: "dirty", "aria-label": "Unsaved", role: "img" });
 const image = (id) => make("img", { alt: "", loading: "lazy", src: "/pictures/cards/" + encodeURIComponent(id) });
 const text = (item, query) => {
@@ -400,6 +402,8 @@ export function studio({ catalog, mount, leave, create, issue }) {
         decks: "My decks",
         classes: "Starting deck and fragments",
         placeholders: "Inline icons and combat values",
+        dice: "Its 6 numbers",
+        enchantments: "Goes on a die or a side",
         auras: "Status or hidden marker",
         effects: "Given, When, Then",
         abilities: "Adventurer action in combat",
@@ -419,7 +423,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
   });
 
   function thumb(doc) {
-    if (doc.thumbnail) return make("span",{class:"thumb placeholders"},doc.thumbnail());
+    if (doc.thumbnail) return make("span",{class:"thumb "+doc.type},doc.thumbnail());
     if (doc.art) return image(doc.art);
     return make("span", { class: "thumb " + doc.type }, icon(doc.hidden ? "hidden" : doc.type, 19));
   }
@@ -585,6 +589,8 @@ export function studio({ catalog, mount, leave, create, issue }) {
       decks: { "": "All decks", mine: "My decks", game: "In the game" },
       classes: { "": "All classes" },
       placeholders: {"":"All placeholders",icon:"Images",value:"Combat values"},
+      dice: {"":"All dice"},
+      enchantments: {"":"All enchantments",good:"Helpful",bad:"Curses"},
     };
     filters.append(filter("Filter library", "filter", { ...base[kind], drafts: "Unsaved" }));
     if (kind === "cards")

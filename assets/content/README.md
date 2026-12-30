@@ -110,6 +110,7 @@ Only an ability can use these, for someone who [rolls dice](#dice).
 |---|---|
 | `match_die()` | You choose 2 dice. The first one becomes the same as the second |
 | `flip_die()` | You flip a die over, so a 1 becomes a 6 |
+| `enchant("sharpened", { turns = 2 })` | You put an [enchantment](#kinds-of-dice-and-enchantments) on a die you choose, for this turn and the next |
 | `raise_die(1)` | You raise a die by as much as you like, and lose 1 health for each number |
 | `keep_die()` | You keep a die, with its number, for next turn |
 
@@ -294,6 +295,56 @@ A star replaces the whole cost, so `stars = { { cost = "free" } }` works on any 
 
 To give someone more dice, use `roll(1)` for this turn, or an effect with `adds = "more_dice"` for every turn. An effect can also count the dice you've used, such as `before_attack = 2 * dice_used`.
 
+#### Kinds of dice, and enchantments
+
+You have dice of your own for the whole run. Each is a kind of die, and can have enchantments on it. [The dice effects plan](../../docs/dice-effects-plan.md) says why. You can write:
+
+```lua
+enchantment { id = "sharpened", name = "Sharpened", text = "each hit does 2 more damage", signs = { "+2 damage" }, before_attack = 2 }
+enchantment { id = "braced", name = "Braced", text = "when you spend this die, gain 2 block", on_die_spent = { block(2) } }
+enchantment { id = "loaded", name = "Loaded", goes_on = "side", shows = 6 }
+enchantment { id = "owl", name = "Owl", goes_on = "either" }
+enchantment { id = "omen", name = "Omen", sides = { "owl", false, false, false, false, "owl" } }
+die { id = "omen_die", name = "Omen Die", numbers = { 1, 2, 3, 4, 5, 6 }, enchantments = { "omen" }, holds = 2 }
+adventurer { id = "seer", name = "Seer", class = "gambler", dice = { "omen_die", "plain_die", "plain_die" }, slots = 0, passive = "Reads the dice" }
+```
+
+- **A die** has 6 `numbers`, from 1 to 6. The first side is opposite the last, the second is opposite the fifth, and the third is opposite the fourth. Nothing can take its own `enchantments` away.
+- **`holds`** is how many you can add to it during a run. It's the same as `plain_die` if you leave it out, so [change it there](dice.lua) for every die.
+- **An adventurer's `dice`** is a list of kinds, or a number of `plain_die`.
+- **An enchantment is written like a fragment.** It works while you use a card with that die, and it can use the 4 `on_die_…` [moments](#when-things-happen) too. Each copy counts by itself. It can't change what a card costs.
+- **`goes_on`** is `"die"`, `"side"` or `"either"`. It's the whole die if you leave it out. One on a side only works while that side is up.
+- **`shows`** changes the number on its side. If 2 do, the last one added wins.
+- **`sides`** puts others on certain sides. Write `false` for a side with nothing.
+- **`symbol`** is the sign that marks it on the screen, such as `"damage"`. If you leave it out, it uses the picture in `assets/look/coins` with its ID, or the first letter of its name.
+- **It needs an ID of its own,** which no aura or fragment has.
+
+**`enchant` puts one on your dice for part of a fight.** The dice you have for the run never change. Its settings are all optional:
+
+| Setting | What it says |
+|---|---|
+| `dice` | `"choose"` is a die you choose, and only works on something you use. The others are `"paid"`, `"lowest"`, `"highest"` and `"all"`. It's `"choose"` if you leave it out |
+| `turns` | How many turns it lasts, with this one. Leave it out for the rest of the fight |
+| `side` | `true` puts it on one side. That's the side that's up, or any side if you choose the die. An enchantment that only goes on a side doesn't need this |
+
+You can't choose a die that you're paying with. If you have no others, the rest of the card still happens. An enemy, or an effect at the start of your turn, happens before you roll. So it waits, and then picks from what you rolled. That turn is its first.
+
+```lua
+item { id = "oilstone", name = "Oilstone", charges = 1, auras = { fierce = 1 }, on_use = { enchant("sharpened", { dice = "all", turns = 1 }) } }
+```
+
+An enemy's move can say `on_land = { enchant("cursed", { dice = "highest", turns = 2 }) }`.
+
+Cards can ask for an enchantment, but never for a kind of die:
+
+| Write | What it does |
+|---|---|
+| `cost = "owl"` | Takes a die with Owl |
+| `cost = "owl 4+"` | Takes 1 die that has Owl, and shows 4 or higher |
+| `cost = "owl and 4+"` | Takes 2 dice, one for each |
+| `before_attack = die_shows` | Uses what the card's dice show, added up. It counts the ones you charged it with |
+| `if game:paid_with("owl") then` | Does more if you paid with Owl |
+
 **`cost = 2` is a cost in exertion.** That's the old way, and only content for testing uses it now.
 
 **A memory fragment** changes one copy of a card, for the rest of the run. It's written like an aura, but it only works while you use that card. So it can use any moment or question that comes up then:
@@ -436,6 +487,7 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 | You, attacking | `on_attack`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_push`, `on_moved`, `on_collide`, `on_strike` |
 | You, being attacked | `on_hurt`, `on_unhurt`, `on_guarded`, `on_dodge`, `on_blind`, `on_blind_early`, `on_landing` |
 | You, on your turn | `on_play`, `on_chain`, `on_finisher`, `on_clear`, `on_overexert`, `on_wait`, `on_act` |
+| You, for each of your dice | `on_die_rolled`, `on_die_spent` (to play a card or charge it), `on_die_turned`, `on_die_unused` (your turn ended). An enchantment only hears about its own die |
 | You, after using an ability or an item | `on_ability`, `on_item` |
 | You, after an enemy resolves a move | `on_enemy_move` |
 | You, after actual health loss, including conditions | `on_health_loss` (you), `on_enemy_loss` (an enemy) |
@@ -443,7 +495,7 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 
 `on_applied` happens when someone first gets an aura. `on_raised` happens when they already have it and get more stacks. Its strength only counts the new stacks, and `size` is how many there are now. So `on_raised = { hurt(n) }` tops up what `on_applied = { hurt(n) }` did, and doesn’t do it all again.
 
-`size` only works in `on_raised`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, `on_swing`, `on_guarded`, `on_wait`, `on_enemy_move`, `on_health_loss` and `on_enemy_loss`. [Moments](../../docs/content.md#moments) says what it is for each.
+`size` only works in `on_raised`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, `on_swing`, `on_guarded`, `on_wait`, `on_enemy_move`, `on_health_loss`, `on_enemy_loss`, and the 4 `on_die_…` ones, where it’s what the die shows. [Moments](../../docs/content.md#moments) says what it is for each.
 
 `consumes_own_stacks = true` restricts a script like Bleeding to its own single-effect aura at strength one. Other attachments would spend the wrong stacks.
 `once_a_turn = true` makes it happen only the first time each turn. `only_if` is a script that says whether it happens at all.
@@ -523,6 +575,7 @@ Every script can use these.
 | `game.health`, `game.max_health`, `game.block` | Yours |
 | `game.exertion`, `game.locked`, `game.strains` | Your exertion, the pips that are locked until the fight ends, and how many Strains you have |
 | `game.dice_used` | How many dice you've put on cards this turn. It doesn't count the card you're using now |
+| `game.die_shows` | What the dice on the card you're using add up to, with any you charged it with |
 | `game.borrowed` | Whether you borrowed a die this turn or last turn |
 | `game.overexerted`, `game.winded` | Whether you overexerted last turn, and whether you're losing this turn because of it |
 | `game.round`, `game.attacks` | Which turn it is, and how many attacks you've played this turn |
@@ -530,6 +583,7 @@ Every script can use these.
 | `game:stacks(who, "burning")` | How much of an aura they have |
 | `game:enemy_stacks("bleeding")` | How much every enemy has together |
 | `game:turns_left(who, "burning")` | How many turns until it ends. 0 if time doesn't end it |
+| `game:paid_with("sharpened")` | Whether any die on the card you're using has that enchantment working |
 | `game:has(who, "unshaken")` | Whether they have an *effect* |
 | `game:aura_tagged(id, tag)` | Does this aura definition carry the tag? |
 | `game:effect_tagged(id, tag)` | Does this effect definition carry the tag? |
@@ -545,7 +599,7 @@ Every script can use these.
 | Write | What it is |
 |---|---|
 | `me.health`, `me.max_health`, `me.in_front`, `me.last` | Only when `me` is an enemy. `last` is the name of its last step |
-| `aura.aimed_card` | On death, the card aimed at the dying enemy, or an empty string. A lethal Call Back returns spirits immediately. Ordinary kills return them later. |
+| `aura.aimed_card` | On death, the card aimed at the dying enemy, or an empty string. So something can happen only if a certain card defeated them |
 | `aura.amount`, `aura.stacks`, `aura.size` | The strength for every stack, how many stacks, and how big the moment was |
 | `aura.target`, `aura.behind` | The enemy it’s about, and the rank behind them. Use either as a target. Each can be `nil`, such as when they’ve just died, so check first |
 | `aura.in_front`, `aura.moved` | Whether the enemy is in the front two ranks, and whether they moved this turn |
@@ -623,6 +677,16 @@ Board cards have their own list, even where a name is the same. **A list of thre
 | `offer_fragments(3)` | Memory fragments to choose from, from the classes of the elite you've just beaten |
 | `add_star()`, `forget_card()` | Changes one of your cards. You choose which |
 | `copy_fragment()` | Copies one of your memory fragments. You choose which |
+| `enchant("sharpened")` | Puts an enchantment on one of your dice for the rest of the run. You choose which |
+| `swap_die("omen_die")` | Turns one of your dice into another kind. It keeps the enchantments you added |
+
+On the board, `enchant` has 2 settings. `{ side = true }` puts it on a side you choose. `{ opposite = true }` puts it on the side opposite that one. So an offer can have a price on the same die:
+
+```lua
+does = { enchant("loaded"), enchant("cursed", { opposite = true }) }
+```
+
+These only work in `offers`. You can't take one if the die has no room for everything in it, or if part of it would change nothing.
 
 **Its scripts are told different things:**
 

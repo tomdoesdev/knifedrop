@@ -24,15 +24,14 @@ func (a *combatScene) startBending() bool {
 	return true
 }
 
-// bendsWith is everything you could still do, once you've chosen these dice. Two that show the same number are the
-// same choice, so the view only lists one of them.
+// bendsWith is everything you could still do, once you've chosen these dice. Two that are the same are one
+// choice, so the view only lists one of them.
 func (a *combatScene) bendsWith(nums []int) []sim.Bend {
 	if !a.usesDice() {
 		return nil
 	}
-	shows := a.view.Dice.Show(nums)
 	return slices.DeleteFunc(slices.Clone(a.view.Dice.Bends), func(b sim.Bend) bool {
-		return len(b.Dice) < len(nums) || !slices.Equal(a.view.Dice.Show(b.Dice[:len(nums)]), shows)
+		return len(b.Dice) < len(nums) || !a.view.Dice.Alike(b.Dice[:len(nums)], nums)
 	})
 }
 
@@ -51,7 +50,7 @@ func (a *combatScene) bendDie(num int) {
 		return
 	}
 	a.bent = append(slices.Clone(a.bent), num)
-	if all := a.bendsWith(a.bent); len(all[0].Dice) == len(a.bent) && all[0].To == 0 {
+	if all := a.bendsWith(a.bent); len(all[0].Dice) == len(a.bent) && all[0].To == 0 && all[0].Side == 0 {
 		a.do(sim.Command{Kind: sim.UseAbility, Dice: a.bent})
 	}
 }
@@ -61,7 +60,7 @@ func (a *combatScene) raises() []sim.Bend {
 	if a.from != "bend" || len(a.bent) == 0 {
 		return nil
 	}
-	return slices.DeleteFunc(a.bendsWith(a.bent), func(b sim.Bend) bool { return b.To == 0 || len(b.Dice) != len(a.bent) })
+	return slices.DeleteFunc(a.bendsWith(a.bent), func(b sim.Bend) bool { return b.To == 0 && b.Side == 0 || len(b.Dice) != len(a.bent) })
 }
 
 // bendingNow says what to do next, over your cards.
@@ -69,17 +68,16 @@ func (a *combatScene) bendingNow(p pen) {
 	if a.from != "bend" {
 		return
 	}
-	const y, edge = 758.0, 22.0
-	x, words := 960.0, a.bendWords()
-	w := p.kit.width(label, 26, words)
-	p.notched(x-w/2-edge, y-29, w+2*edge, 58, 10, ink)
-	p.write(label, 26, x, y, bone, middle, words)
+	a.asks(p, a.bendWords())
 	at := 640.0
 	for _, b := range a.raises() {
-		words := fmt.Sprintf("%d: lose %d health", b.To, b.Loses)
-		at += a.option(p, at, fmt.Sprintf("raise%d", b.To), words, true, func() {
-			a.do(sim.Command{Kind: sim.UseAbility, Dice: a.bent, To: b.To})
-		}, saying(a.view.Adventurer.AbilityName, fmt.Sprintf("Your %d becomes a %d", b.Before, b.After))) + 24
+		words := b.Into
+		if b.Loses > 0 {
+			words += fmt.Sprintf(": lose %d health", b.Loses)
+		}
+		at += a.option(p, at, raiseZone(b), words, true, func() {
+			a.do(sim.Command{Kind: sim.UseAbility, Dice: a.bent, To: b.To, Side: b.Side})
+		}, saying(a.view.Adventurer.AbilityName, fmt.Sprintf("Your %d becomes a %s", b.Before.Shows, b.Into))) + 24
 	}
 }
 
@@ -92,7 +90,7 @@ func (a *combatScene) bendWords() string {
 		case b.Keeps:
 			return fmt.Sprintf("Keep this %d for next turn", d.Shows)
 		}
-		return fmt.Sprintf("Your %d becomes a %d", b.Before, b.After)
+		return fmt.Sprintf("Your %d becomes a %s", b.Before.Shows, b.Into)
 	}
 	switch {
 	case len(a.bent) == 0:
@@ -101,4 +99,12 @@ func (a *combatScene) bendWords() string {
 		return "Choose what it should show"
 	}
 	return "Choose the die it should match"
+}
+
+// raiseZone names a choice of number. It only needs the side if you have to choose between a few.
+func raiseZone(b sim.Bend) string {
+	if b.Side > 0 {
+		return fmt.Sprintf("raise%d.%d", b.To, b.Side)
+	}
+	return fmt.Sprintf("raise%d", b.To)
 }

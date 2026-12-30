@@ -1,6 +1,9 @@
 package sim
 
-import "errors"
+import (
+	"cmp"
+	"errors"
+)
 
 var (
 	ErrItemUsed = errors.New("you've already used an item this turn")
@@ -16,7 +19,7 @@ type Equipment struct {
 	auras  []AuraStack // what you have for as long as you wear it
 }
 
-func (f *Fight) canUseItem(c aimInput) error {
+func (f *Fight) canUseItem(c itemInput) error {
 	i := cardIndex(f.Equipped, c.Num)
 	if i < 0 {
 		return ErrNoItem
@@ -31,7 +34,7 @@ func (f *Fight) canUseItem(c aimInput) error {
 	case item.UsesLeft(f.Catalog) <= 0:
 		return ErrEmpty
 	}
-	return f.checkActive(active, c.Target)
+	return cmp.Or(f.canEnchant(active, c.pickedDie, nil), f.checkActive(active, c.Target))
 }
 
 // Items and abilities both validate before consuming a charge.
@@ -53,8 +56,8 @@ func (f *Fight) checkStep(at, step Rank) error {
 }
 
 // useItem is once a turn, whichever item it is. It counts even if the effect ends combat.
-func (f *Fight) useItem(c aimInput) {
-	f.UsedItem = true
+func (f *Fight) useItem(c itemInput) {
+	f.UsedItem, f.picked = true, c.pickedDie
 	i := cardIndex(f.Equipped, c.Num)
 	f.Equipped[i].Spent++
 	card := f.Equipped[i]

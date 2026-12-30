@@ -15,7 +15,7 @@ export function titleOf(kinds, name) {
 export const argLabel = ({key}) => key[0].toUpperCase() + key.slice(1).replaceAll("_", " ");
 
 // Content identifiers are filled from the active workspace by the form.
-const starts = { card: "", effect: "", negative_card: "", aura: "", number: 1, rank: 1 };
+const starts = { card: "", effect: "", negative_card: "", enchantment: "", aura: "", number: 1, rank: 1 };
 
 export const newDeed = ({ name, args }) => tidy({ name, args: args.map((arg) => (arg.optional ? null : starts[arg.kind])) });
 

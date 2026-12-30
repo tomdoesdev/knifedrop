@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 )
 
@@ -23,9 +24,10 @@ type Adventurer struct {
 	AbilityName string
 	Description Description // the active ability, with inline values
 	Ability     string
-	Signs       []Signs // what the ability does
-	Slots       int     // how many equipment slots they start a run with, which can be none
-	Dice        int     // how many they roll each turn, or 0 if they use exertion
+	Signs       []Signs     // what the ability does
+	Slots       int         // how many equipment slots they start a run with, which can be none
+	Dice        int         // how many they roll each turn, or 0 if they use exertion
+	OwnDice     []DieKindID // which those are, as they start a run
 
 	helps   bool // their passive is an aura, which has the same ID
 	Charges int
@@ -97,10 +99,15 @@ func (f *Fight) canUseAbility(c abilityInput) error {
 	case f.UsedAbility:
 		return ErrAbilityTurn
 	}
-	if err := f.canBend(active, c); err != nil {
-		return err
+	return cmp.Or(f.canChooseDice(active, c), f.checkActive(active, c.Target))
+}
+
+// canChooseDice is for an ability that changes dice, or enchants one. None does both.
+func (f *Fight) canChooseDice(active CardKind, c abilityInput) error {
+	if active.enchants != nil {
+		return cmp.Or(errorIf(len(c.Dice) > 0 || c.To != 0, errArguments), f.canEnchant(active, c.pickedDie, nil))
 	}
-	return f.checkActive(active, c.Target)
+	return cmp.Or(errorIf(c.Die != 0, errArguments), f.canBend(active, c))
 }
 
 // useAbility takes the place of nothing if you roll dice, so you can use it until it runs out.
@@ -108,7 +115,7 @@ func (f *Fight) useAbility(c abilityInput) {
 	f.abilitySpent++
 	f.UsedAbility, f.AbilityUsed, f.movedBefore = !f.RollsDice(), f.AbilityLeft() == 0, len(f.moved)
 	a := f.who()
-	f.bent = c
+	f.bent, f.picked = c, c.pickedDie
 	f.emit(Event{Kind: AbilityUsed, Name: a.AbilityName})
 	f.as(source{name: string(a.ID)}, func() { a.Active.playAt(f, c.Target) })
 	f.happens(You, onAbility, moment{quickRole: a.Active.actionRole()})

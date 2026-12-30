@@ -1,6 +1,6 @@
 -- Who you play as. The first one is the default. "class" is the one they start as, and
--- "slots" is how many equipment slots they start a run with, which can be 0. "dice" is how many they roll each turn. Their
--- ability comes from their class. All names and numbers are examples.
+-- "slots" is how many equipment slots they start a run with, which can be 0. "dice" is how many they roll each turn, or a
+-- list of which. Their ability comes from their class. All names and numbers are examples.
 
 adventurer {
   id = "marta", name = "Marta", class = "pugilist", dice = 4,
@@ -14,7 +14,8 @@ effect {
 }
 
 adventurer {
-  id = "pip", name = "Pip", class = "shaman", dice = 4,
+  id = "pip", name = "Pip", class = "shaman",
+  dice = { "spirit_die", "spirit_die", "spirit_die", "plain_die" },
   slots = 5,
   passive = "Starts with 5 equipment slots",
 }

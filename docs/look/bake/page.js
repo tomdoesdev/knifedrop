@@ -53,13 +53,16 @@ const SAME = 'then or no sweep twice heal hurt delay miss dodge push drag swap s
 const OURS = 'heart loud vault crypt chest event memory keepsake bag tool door skull fang pip shield burst scroll drum merchant unknown'
 const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')
 
+// Cards that are out of the game until they have a new design. Take one out of here to build its picture again.
+const WITHDRAWN = ['keen_eye', 'snap', 'shelter', 'swoop', 'stand_together']
+
 const COINS = {
   bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', interrupted: 'crack', howling: 'loud', immobilized: 'knot', vulnerability: 'tilt', weaken: 'dull',
   fierce: 'sword', mending: 'needle', aegis: 'aegis', alacrity: 'haste', protection: 'plate', stability: 'anchor', leech: 'leech', thorns: 'thorns',
   one_two: 'twice',
   guard: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held',
   caught_breath: 'sun',
-  wolf: 'wolf', bear: 'bear', hawk: 'hawk', gripped: 'bear', bitten: 'wolf', shadowed: 'hawk', gripped_copy: 'bear', bitten_copy: 'wolf', bear_back: 'bear', wolf_back: 'wolf', hawk_back: 'hawk',
+  wolf: 'wolf', bear: 'bear', hawk: 'hawk', gripped: 'bear', bitten: 'wolf', shadowed: 'hawk', gripped_copy: 'bear', bitten_copy: 'wolf',
   desperate: 'spark', bedraggled: 'crack', unleashed: 'eye',
   barbed: 'knuckles', weathered: 'cloak', steadfast: 'shield', dread: 'horn', terror: 'horn', weighty: 'bracers', grudging: 'cuirass', grudge: 'fist', bottling: 'cuirass', bottled: 'pouch', herding: 'crook', round_up: 'group',
 }
@@ -175,7 +178,7 @@ const JOBS = {
     await mask('symbols/menu.png', MENU)
     for (const [aura, id] of Object.entries(COINS)) await mask(`coins/${aura}.png`, ICONS[id])
   },
-  // The heads that hover near a Shaman, and over whoever they haunt.
+  // The heads that hover over whoever a Shaman haunts.
   async spirits() { await each(async name => save(`effects/${name}.png`, spiritArt(name)), Object.keys(SPIRIT_ART)) },
   async debug() {
     for (const [aura, id] of Object.entries(DEBUG_COINS)) await mask(`debug/coins/${aura}.png`, ICONS[id])
@@ -183,7 +186,7 @@ const JOBS = {
   },
   async cards() {
     for (const kind of Object.keys(FRAMES)) await frame(kind)
-    await each(async id => save(`cards/${id}.png`, cardArt(id, CARD_FINE, posed)), Object.keys(CARD_ART))
+    await each(async id => save(`cards/${id}.png`, cardArt(id, CARD_FINE, posed)), Object.keys(CARD_ART).filter(id => !WITHDRAWN.includes(id)))
   },
   async missing() { await save('no-picture.png', await paint(wrap(NO_PICTURE(), [0, 0, 206, 142], 2.5))) },
   // The cards that stay in the line.

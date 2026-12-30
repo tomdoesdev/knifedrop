@@ -16,6 +16,7 @@ type combatScene struct {
 	sprites []*sprite
 	combatInput
 	diceInput
+	paidWith func(num int, dice []int) (player.Card, bool)
 }
 
 // redrawing is while you choose which cards in your hand to swap. You can't do anything else until you have, or you've
@@ -51,11 +52,12 @@ func (a *combatScene) marks(from string, i int) bool {
 }
 
 type combatInput struct {
-	from     string // "hand", "gear", "placed", "ability", "die" or "bend", or nothing
-	which    int    // the number of the die, if that's what it is
-	bent     []int  // the dice you've chosen for your ability
-	giving   []int  // cards in your hand you'd give up
-	swapping bool   // you're choosing which to redraw
+	from     string   // "hand", "gear", "placed", "ability", "die", "bend", "enchant" or "borrow", or nothing
+	which    int      // the number of the die, if that's what it is
+	bent     []int    // the dice you've chosen for your ability
+	giving   []int    // cards in your hand you'd give up
+	putting  *putting // what you're choosing a die for
+	swapping bool     // you're choosing which to redraw
 	way      *player.Way
 	findPage int
 	found    []int // so far, if you're finding some
@@ -77,9 +79,10 @@ func (a *combatScene) selected() bool { return a.from != "" || len(a.giving) > 0
 func (a *combatScene) held() *player.Card {
 	switch {
 	case a.from == "ability":
-		return &player.Card{Name: a.view.Adventurer.AbilityName, Text: a.view.Adventurer.Ability, Targets: a.view.AbilityTargets, Targeted: true, Quick: true, Playable: true, Item: true}
+		return &player.Card{Name: a.view.Adventurer.AbilityName, Text: a.view.Adventurer.Ability, Targets: a.view.AbilityTargets, Targeted: true, Quick: true, Playable: true, Item: true, Enchants: a.abilityEnchants()}
 	case a.from == "hand" && a.which < len(a.view.Hand):
-		return a.view.Hand[a.which].Inspect()
+		c, _ := a.paid(a.which)
+		return c.Inspect()
 	case a.from == "gear" && a.which < len(a.view.Equipped):
 		return &a.view.Equipped[a.which]
 	case a.from == "placed" && a.which < len(a.view.Placed):
@@ -133,7 +136,7 @@ func (a *combatScene) use(at sim.Rank, way sim.Way, find []int) {
 		a.push(&grantPanel{&a.runUI, *held, c})
 		return
 	}
-	a.do(c)
+	a.carryOut(c, held.Enchants)
 }
 
 // choose is clicking a card.
@@ -234,13 +237,25 @@ var gearKeys = []ebiten.Key{ebiten.KeyZ, ebiten.KeyX, ebiten.KeyC, ebiten.KeyV, 
 
 // Try cards and equipment before handling movement and turn shortcuts.
 func (a *combatScene) keys() {
-	if a.chooseKey("hand", numberKeys, len(a.view.Hand)) || a.chooseKey("gear", gearKeys, len(a.view.Equipped)) {
+	if a.sideKey() || a.chooseKey("hand", numberKeys, len(a.view.Hand)) || a.chooseKey("gear", gearKeys, len(a.view.Equipped)) {
 		return
 	}
 	a.shortcut([]shortcut{
 		{ebiten.KeyE, a.endTurn}, {ebiten.KeyA, a.ability}, {ebiten.KeyR, a.borrow}, {ebiten.KeyQ, a.startRedraw}, {ebiten.KeyTab, a.nextDie}, {ebiten.KeyL, a.openLog}, {ebiten.KeyEnter, a.confirm},
 		{ebiten.KeyArrowRight, func() { a.aimByKeys(1) }}, {ebiten.KeyArrowLeft, func() { a.aimByKeys(-1) }},
 	})
+}
+
+// sideKey chooses a side of the die you're enchanting.
+func (a *combatScene) sideKey() bool {
+	if a.putting == nil || a.putting.use.Die == 0 {
+		return false
+	}
+	i := slices.IndexFunc(numberKeys[:6], a.pressed)
+	if i >= 0 {
+		a.putOnSide(i + 1)
+	}
+	return i >= 0
 }
 
 // Both hands and equipment start keyboard aiming after selection.
@@ -260,8 +275,15 @@ func (a *combatScene) ability() {
 	case len(a.view.AbilityTargets) > 0:
 		a.choose("ability", 0)
 	default:
-		a.do(sim.Command{Kind: sim.UseAbility})
+		a.carryOut(sim.Command{Kind: sim.UseAbility}, a.abilityEnchants())
 	}
+}
+
+func (a *combatScene) abilityEnchants() *sim.Enchanting {
+	if !a.usesDice() {
+		return nil
+	}
+	return a.view.Dice.Enchants
 }
 
 // aimByKeys moves along from whoever you're aiming at. If that's nobody, it starts with the first.
@@ -314,6 +336,8 @@ func (a *combatScene) confirm() {
 		a.redraw()
 	case a.from == "bend":
 		a.bendDie(a.which)
+	case a.from == "enchant":
+		a.putOn(a.which)
 	case c == nil:
 	case canPlayOrClear(c) && len(a.giving) == 0:
 		a.use(0, "", nil)

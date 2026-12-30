@@ -64,6 +64,12 @@ const (
 	onBlindEarly When = "on_blind_early" // you've Blinded someone for this turn, but they're still winding up. You can only do that if something reacts
 	onFightEnd   When = "on_fight_end"   // you've won
 
+	// These are about one of your dice. An enchantment only hears about the die that it's on.
+	onDieRolled When = "on_die_rolled" // you've just rolled it
+	onDieSpent  When = "on_die_spent"  // you've put it on a card, to play or to charge
+	onDieTurned When = "on_die_turned" // something's turned it to another side
+	onDieUnused When = "on_die_unused" // your turn's over, and you still have it
+
 	// A card can use this one about itself. It can also use onClear, onWait, and onFightEnd.
 	onPlay When = "on_play" // you've just played a card, once, however many times it happened
 
@@ -141,7 +147,13 @@ var moments = []momentKind{
 	{when: onClear, nobody: true}, {when: onOverexert, nobody: true},
 	{when: onWait, nobody: true, size: "how many cards you left"},
 	{when: onStrike}, {when: onAct, nobody: true}, {when: onLanding}, {when: onBlindEarly}, {when: onFightEnd, nobody: true},
+	{when: onDieRolled, nobody: true, size: dieSize}, {when: onDieSpent, nobody: true, size: dieSize},
+	{when: onDieTurned, nobody: true, size: dieSize}, {when: onDieUnused, nobody: true, size: dieSize},
 }
+
+const dieSize = "what the die shows"
+
+var dieMoments = []When{onDieRolled, onDieSpent, onDieTurned, onDieUnused}
 
 // asked is the moments that are only asked about. Most are asked again and again, to show
 // you what would happen, so only before_blow can be once a turn.
@@ -180,6 +192,7 @@ type moment struct {
 	size   int     // moments says what this is for each one
 	earned CardID  // the card a chain earned you, if that's what you've played
 
+	die     int // the number of the one it's about
 	placed  int // the number of what's just acted in the line
 	holding int // the number of the card that's doing it, if it's doing it by itself
 
@@ -243,7 +256,7 @@ type reaction struct {
 
 // Each equipped copy owns its activation and pending rewards. Existing shared
 // auras still combine their stacks unless they already had a per-turn limit.
-func (r reaction) perCopy() bool { return r.part.onceATurn || r.aura.worn }
+func (r reaction) perCopy() bool { return r.part.onceATurn || r.aura.worn || r.aura.die }
 
 // Each worn item gets one reaction. All other sources share one, even
 // when they supplied separate grants of the aura.
@@ -351,6 +364,7 @@ func (s reactionStep) prepare(f *Fight, m moment) (moment, bool) {
 	m.holder = s.who
 	switch {
 	case m.stacks == 0:
+	case s.aboutAnother(m):
 	case s.when == onItem && s.aura.worn && m.candidate.Num != s.worn:
 	case s.part.onceATurn && slices.Contains(f.once, s.slot()):
 	case s.part.onlyIf != nil && !s.part.onlyIf(f, s.who, m):

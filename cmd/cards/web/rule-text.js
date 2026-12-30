@@ -22,7 +22,7 @@ const labels = {
   health_before: "Health before this loss", health_after: "Health after this loss",
   same: "Prior plays of this name in a row", same_copy: "Prior plays of this exact copy in a row",
   attack_streak: "Prior attacks in a row", same_target: "Prior plays at this target in a row",
-  dice_used: "Dice used this turn",
+  dice_used: "Dice used this turn", die_shows: "What this card’s dice show",
   spent: "Exertion spent this round", exertion: "Exertion on the bar", room: "Unused capacity",
   cards_paid: "Spent playing cards", dodge_paid: "Spent dodging", forced: "Forced exertion",
   lost: "Health lost this round", enemy_loss: "Health lost by all enemies", target_loss: "Health lost by this target",
@@ -85,6 +85,8 @@ export const timing = {
   on_blind: "When you Blind an enemy", on_blind_early: "When you Blind an enemy winding up an attack",
   on_dodge: "When a Blinded enemy misses", on_push: "When you push an enemy back",
   on_collide: "For each enemy in a collision", on_strike: "When a strike lands",
+  on_die_rolled: "When you roll a die", on_die_spent: "When you spend a die", on_die_turned: "When something turns a die",
+  on_die_unused: "For each die you didn’t use",
   on_act: "When something you placed in the line acts", on_landing: "Just before an enemy acts",
 };
 

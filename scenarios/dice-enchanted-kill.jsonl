@@ -1,0 +1,4 @@
+{"note":"While you use a card, its dice can react to anything a fragment can."}
+{"setup":{"seed":1,"adventurer":"debug_roller","health":10,"your_dice":["plain_die:debug_grim"],"dice":[3,3],"hand":["debug_high","debug_high"],"enemies":[{"id":"debug_rat","at":"r1","health":1},{"id":"debug_rat","at":"r2","health":1},{"id":"debug_ogre","at":"r3"}]}}
+{"play":"debug_high","at":"r1","dice":["3:debug_grim"],"expect":{"health":12}}
+{"play":"debug_high","at":"r2","dice":[3],"expect":{"health":12}}

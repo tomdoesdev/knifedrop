@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"knifedrop/look"
+	"knifedrop/sim"
 )
 
 // A die is a lump of old bone, cut into a cube with chipped corners. It's turned in 3 dimensions, and then each side
@@ -73,10 +74,27 @@ func turning(from, to attitude) (axis point3, angle float64) {
 	return longest.unit(), math.Pi
 }
 
-// side is one side of a die. right and down are along its edges, as you'd look at it.
+// side is one side of a die, from 1 to 6. right and down are along its edges, as you'd look at it.
 type side struct {
-	shows            int
+	num              int
 	out, right, down point3
+}
+
+// dieBody is what a die's made of, and what's cut into each side.
+type dieBody struct {
+	numbers [6]int
+	tone    color.RGBA // mixed into the bone
+	framed  bool       // it's a special kind, so there's a line round the inside of each side
+}
+
+var plainBody = dieBody{numbers: [6]int{1, 2, 3, 4, 5, 6}}
+
+func (k *kit) bodyOf(n sim.DieNet) dieBody {
+	b := dieBody{framed: n.Kind != sim.PlainDie, tone: k.colour(string(n.Kind), onDark)}
+	for i, s := range n.Sides {
+		b.numbers[i] = s.Shows
+	}
+	return b
 }
 
 // Opposite sides add up to 7.
@@ -103,9 +121,9 @@ var pips = [7][][2]float64{
 // and the brightest. You can see a little of 2 more under it.
 var leaning = rotation(point3{1, 0, 0}, .44).after(rotation(point3{0, 0, 1}, .1)).after(rotation(point3{0, 1, 0}, .3))
 
-// atRest is a die with a number towards you.
-func atRest(shows int) attitude {
-	i := slices.IndexFunc(dieFaces[:], func(s side) bool { return s.shows == shows })
+// atRest is a die with one of its sides towards you.
+func atRest(up int) attitude {
+	i := slices.IndexFunc(dieFaces[:], func(s side) bool { return s.num == up })
 	s := dieFaces[max(0, i)]
 	return leaning.after(attitude{s.right, s.down, s.out})
 }
@@ -125,6 +143,7 @@ var lampAt = point3{-.25, -.55, .8}.unit()
 type solid struct {
 	x, y, half float64
 	turned     attitude
+	body       dieBody
 }
 
 // flat is where a point on it goes on the screen, and how big something there looks.
@@ -182,8 +201,8 @@ func (s side) edge() []point3 {
 }
 
 // die draws one with its middle at x, y. edge is the colour around it.
-func (p pen) die(x, y, size float64, turned attitude, edge color.RGBA) {
-	s := solid{x, y, size * .4, turned}
+func (p pen) die(x, y, size float64, b dieBody, turned attitude, edge color.RGBA) {
+	s := solid{x, y, size * .4, turned, b}
 	outside := s.outside()
 	p.shape(edge, swollen(outside, size*dieRim)...)
 	p.shape(ink, swollen(outside, size*dieInk)...)
@@ -207,12 +226,12 @@ func (p pen) facet(s solid, out point3, edge []point3) bool {
 	}
 	points := swollen(s.flats(edge), -s.half*dieInk)
 	light := out.dot(lampAt)
-	p.shape(boneLit(light), points...)
+	p.shape(s.body.lit(light), points...)
 	// The light stops at a hard edge, like everything else that's drawn here. It's always on the side by the lamp,
 	// whichever way the die's turned.
 	x, y := centre(points)
 	if dark := beyond(points, x+s.half*.16, y+s.half*.2, .5, .87); len(dark) > 4 {
-		p.shape(boneLit(light-.2), dark...)
+		p.shape(s.body.lit(light-.2), dark...)
 	}
 	return true
 }
@@ -226,19 +245,48 @@ func (p pen) marks(s solid, face side, lit bool) {
 		}
 		return s.flats(points)
 	}
-	if crack := cracks[face.shows]; crack != nil {
+	shows := s.body.shows(face)
+	if s.body.framed {
+		p.inlay(at, s.body.lit(.5))
+	}
+	if crack := cracks[shows]; crack != nil && !s.body.framed {
 		p.shape(faint(ink, .75), at(crack...)...)
 	}
-	for _, pip := range pips[face.shows] {
-		u, v, wide := pip[0]*pipApart, pip[1]*pipApart, pick(face.shows == 1, pipWide*1.7, pipWide)
+	p.pipsCut(at, shows, lit)
+}
+
+func (p pen) pipsCut(at func(...[2]float64) []float64, shows int, lit bool) {
+	for _, pip := range pips[shows] {
+		u, v, wide := pip[0]*pipApart, pip[1]*pipApart, pick(shows == 1, pipWide*1.7, pipWide)
 		diamond := func(by, over float64) []float64 {
 			return at([2]float64{u, v - by + over}, [2]float64{u + by*.86, v + over}, [2]float64{u, v + by + over}, [2]float64{u - by*.86, v + over})
 		}
 		if lit {
 			p.shape(boneShine, diamond(wide, .06)...)
 		}
-		p.shape(pick(face.shows == 1, blood, ink), diamond(wide, 0)...)
+		p.shape(pick(shows == 1, blood, ink), diamond(wide, 0)...)
 	}
+}
+
+// inlay is 4 thin lines, just inside the edge of a side.
+func (p pen) inlay(at func(...[2]float64) []float64, c color.RGBA) {
+	const out, in = .8, .71
+	for _, turn := range [4]func(u, v float64) [2]float64{
+		func(u, v float64) [2]float64 { return [2]float64{u, v} }, func(u, v float64) [2]float64 { return [2]float64{-v, u} },
+		func(u, v float64) [2]float64 { return [2]float64{-u, -v} }, func(u, v float64) [2]float64 { return [2]float64{v, -u} },
+	} {
+		p.shape(blend(c, ink, .45), at(turn(-out, -out), turn(out, -out), turn(in, -in), turn(-in, -in))...)
+	}
+}
+
+func (b dieBody) shows(s side) int { return b.numbers[s.num-1] }
+
+// lit is the colour of the die in this much light.
+func (b dieBody) lit(light float64) color.RGBA {
+	if !b.framed {
+		return boneLit(light)
+	}
+	return blend(boneLit(light), blend(b.tone, ink, max(0, .55-.5*light)), .42)
 }
 
 // pips draws a number flat, for somewhere that's too small for a die.

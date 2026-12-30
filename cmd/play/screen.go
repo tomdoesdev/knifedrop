@@ -295,6 +295,7 @@ func (s screen) card(verb, name string, c player.Card) {
 		about += fmt.Sprintf(" (charges left: %d)", c.Uses)
 	}
 	about += extras(c) + losses(c.Losses)
+	defer s.enchanting(c.Enchants)
 	defer s.charging(name, c)
 	switch {
 	case c.Clears:
@@ -473,6 +474,7 @@ func (s screen) deck() {
 		s.say("  %d %-18s %s%s (%s%s)", c.Count, c.ID, s.costing(c.Item, c.Cost, c.Dice), withCritical(c.Text, c.Super), c.From, cleared)
 	}
 	s.notes(notesIn(s.v.Deck))
+	s.ownDice()
 }
 
 func notesIn(cards []player.DeckCard) []sim.Note {
@@ -565,6 +567,9 @@ func (s screen) merging(c player.Card, edit bool) {
 func (s screen) dice() {
 	d := s.v.Dice
 	s.say("\nRound %d   Your dice: %s   Dice next turn: %d", s.v.Round, showing(d.Now), d.Next)
+	for _, n := range d.Notes {
+		s.say("  %s: %s", n.Name, n.Text)
+	}
 	if len(d.Kept) > 0 {
 		s.say("Kept for next turn: %s", showing(d.Kept))
 	}
@@ -576,19 +581,27 @@ func showing(dice []player.Die) string {
 	}
 	var all []string
 	for _, d := range dice {
-		all = append(all, strconv.Itoa(d.Shows))
+		all = append(all, called(d))
 	}
 	return strings.Join(all, ", ")
 }
 
+// called is what it shows, and what's working on it.
+func called(d player.Die) string {
+	if len(d.Names) == 0 {
+		return strconv.Itoa(d.Shows)
+	}
+	return fmt.Sprintf("%d %s", d.Shows, strings.Join(d.Names, " and "))
+}
+
 // with is how to type which dice you're using.
-func with(shows []int) string {
-	if len(shows) == 0 {
+func with(dice []sim.DieRef) string {
+	if len(dice) == 0 {
 		return ""
 	}
 	text := " with"
-	for _, n := range shows {
-		text += " " + strconv.Itoa(n)
+	for _, d := range dice {
+		text += " " + d.String()
 	}
 	return text
 }
@@ -600,6 +613,18 @@ func (s screen) charging(name string, c player.Card) {
 	}
 }
 
+// enchanting is how to choose a die for something to enchant.
+func (s screen) enchanting(e *sim.Enchanting) {
+	if e == nil {
+		return
+	}
+	on, which := "on "+strconv.Itoa(s.v.Dice.Now[0].Shows), ""
+	if e.OneSide {
+		on, which = on+" side 1", ", and on which side"
+	}
+	s.say("    Add %q to choose which die gets %s%s", on, e.Name, which)
+}
+
 // bending is what you could do about your dice.
 func (s screen) bending() {
 	v := s.v
@@ -607,6 +632,7 @@ func (s screen) bending() {
 		about := fmt.Sprintf("%s (%d left): %s", v.Adventurer.AbilityName, v.AbilityLeft, v.Adventurer.Ability)
 		if len(v.Dice.Bends) == 0 {
 			s.row("ability", about)
+			s.enchanting(v.Dice.Enchants)
 		} else {
 			s.row("ability with ...", about)
 			s.bend(v.Dice.Bends[0])
@@ -614,18 +640,24 @@ func (s screen) bending() {
 	}
 	if v.Dice.CanBorrow {
 		s.row("borrow", fmt.Sprintf("Take a die from your next turn, and roll it now. Dice next turn: %d", v.Dice.Next-1))
+		for _, d := range v.Dice.Lendables {
+			s.row(fmt.Sprintf("borrow %d", d.Own), "Take your "+d.Name)
+		}
 	}
 }
 
 // bend is one example, which shows how to type the rest.
 func (s screen) bend(b sim.Bend) {
-	typed := "ability" + with(s.v.Dice.Show(b.Dice))
-	about := fmt.Sprintf("Your %d becomes a %d", b.Before, b.After)
+	typed := "ability" + with(b.Names)
+	about := fmt.Sprintf("Your %d becomes a %s", b.Before.Shows, b.Into)
 	if b.To > 0 {
 		typed += fmt.Sprintf(" to %d", b.To)
 	}
+	if b.Side > 0 {
+		typed += fmt.Sprintf(" side %d", b.Side)
+	}
 	if b.Keeps {
-		about = fmt.Sprintf("You keep the %d for next turn", b.Before)
+		about = fmt.Sprintf("You keep the %d for next turn", b.Before.Shows)
 	}
 	if b.Loses > 0 {
 		about += fmt.Sprintf(", and you lose %d health", b.Loses)

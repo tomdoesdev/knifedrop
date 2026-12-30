@@ -253,9 +253,9 @@ func TestAbilitiesChangeDice(t *testing.T) {
 // What you see when they stop has to be what the rules rolled.
 func TestDiceLandOnTheirNumbers(t *testing.T) {
 	for _, s := range dieFaces {
-		up := atRest(s.shows)
+		up := atRest(s.num)
 		for _, other := range dieFaces {
-			check.ErrorIf(t, other.shows != s.shows && up.apply(other.out)[2] >= up.apply(s.out)[2], "%d looks like %d", s.shows, other.shows)
+			check.ErrorIf(t, other.num != s.num && up.apply(other.out)[2] >= up.apply(s.out)[2], "%d looks like %d", s.num, other.num)
 		}
 	}
 }
@@ -263,11 +263,11 @@ func TestDiceLandOnTheirNumbers(t *testing.T) {
 func TestTurningADieGetsThere(t *testing.T) {
 	for _, from := range dieFaces {
 		for _, to := range dieFaces {
-			axis, angle := turning(atRest(from.shows), atRest(to.shows))
-			got, want := rotation(axis, angle).after(atRest(from.shows)), atRest(to.shows)
+			axis, angle := turning(atRest(from.num), atRest(to.num))
+			got, want := rotation(axis, angle).after(atRest(from.num)), atRest(to.num)
 			for i := range got {
 				far := point3{got[i][0] - want[i][0], got[i][1] - want[i][1], got[i][2] - want[i][2]}
-				check.ErrorIf(t, far.dot(far) > .000001, "turning %d to %d misses by %v", from.shows, to.shows, far)
+				check.ErrorIf(t, far.dot(far) > .000001, "turning %d to %d misses by %v", from.num, to.num, far)
 			}
 		}
 	}
@@ -276,11 +276,11 @@ func TestTurningADieGetsThere(t *testing.T) {
 func TestOppositeSidesAddUpTo7(t *testing.T) {
 	for _, a := range dieFaces {
 		for _, b := range dieFaces {
-			check.ErrorIf(t, a.out.dot(b.out) == -1 && a.shows+b.shows != 7, "%d is opposite %d", a.shows, b.shows)
+			check.ErrorIf(t, a.out.dot(b.out) == -1 && a.num+b.num != 7, "%d is opposite %d", a.num, b.num)
 		}
 		x, y := a.right, a.down
 		cross := point3{x[1]*y[2] - x[2]*y[1], x[2]*y[0] - x[0]*y[2], x[0]*y[1] - x[1]*y[0]}
-		check.ErrorIf(t, cross != a.out, "%d is inside out", a.shows)
+		check.ErrorIf(t, cross != a.out, "%d is inside out", a.num)
 	}
 }
 
@@ -324,4 +324,160 @@ func TestUnusableCardsStayDown(t *testing.T) {
 		check.ErrorIf(t, c.combat().raised(i) != comes, "card %d: raised is %t", i, !comes)
 		check.ErrorIf(t, (c.combat().sprites[i].k > .9) != comes, "card %d is drawn at %v", i, c.combat().sprites[i].k)
 	}
+}
+
+// enchanted is a fight with these dice, that show 2, 6 and 3.
+func enchanted(t *testing.T, class, dice, hand string) controls {
+	t.Helper()
+	c := fightControls(t, fmt.Sprintf(`"adventurer":"debug_roller","class":%q,"your_dice":[%s],"dice":[2,6,3],"hand":[%s],%s`, class, dice, hand, debugOgre))
+	c.lands(t)
+	return c
+}
+
+func (c controls) marksOn(num int) []string {
+	return markNames(c.combat().dieNow(num).Net.Working())
+}
+
+func TestEnchantADieYouChoose(t *testing.T) {
+	c := enchanted(t, "debug_flipper", `"plain_die","plain_die","plain_die"`, `"debug_free_sharpen","debug_high"`)
+	c.click(t, cardZone(0))
+	check.FatalIf(t, c.combat().from != "enchant", "it should ask which die")
+	die := c.view.Dice.Now[1].Num
+	c.click(t, dieZone(die))
+	c.lands(t)
+	check.ErrorIf(t, len(c.marksOn(die)) != 1, "it has %v on it", c.marksOn(die))
+	check.ErrorIf(t, len(c.view.Hand) != 1, "you still have the card")
+}
+
+// Nothing's spent until you've chosen.
+func TestChangeYourMindAboutEnchanting(t *testing.T) {
+	c := enchanted(t, "debug_flipper", `"plain_die","plain_die","plain_die"`, `"debug_free_sharpen","debug_high"`)
+	c.click(t, cardZone(0))
+	c.key(t, ebiten.KeyEscape)
+	check.ErrorIf(t, c.combat().from != "" || len(c.view.Hand) != 2, "you should be back where you were")
+}
+
+func TestEnchantASideYouChoose(t *testing.T) {
+	c := enchanted(t, "debug_etcher", `"plain_die","plain_die","plain_die"`, `"debug_high"`)
+	c.click(t, "ability")
+	die := c.view.Dice.Now[0]
+	c.click(t, dieZone(die.Num))
+	check.FatalIf(t, len(c.marksOn(die.Num)) != 0, "it didn't ask which side")
+	c.click(t, "side5")
+	c.lands(t)
+	now := c.combat().dieNow(die.Num)
+	for i, s := range now.Net.Sides {
+		check.ErrorIf(t, (len(s.Marks) > 0) != (i == 4), "side %d has %v", i+1, markNames(s.Marks))
+	}
+}
+
+func TestChooseWhichDieToBorrow(t *testing.T) {
+	c := enchanted(t, "debug_flipper", `"debug_spirit_die","plain_die","plain_die"`, `"debug_high"`)
+	before := len(c.view.Dice.Now)
+	c.click(t, "borrow")
+	check.FatalIf(t, c.combat().from != "borrow", "it should ask which die")
+	c.click(t, fmt.Sprintf("borrow%d", c.view.Dice.Lendables[0].Own))
+	c.lands(t)
+	check.FatalIf(t, len(c.view.Dice.Now) != before+1, "you have %d dice", len(c.view.Dice.Now))
+	got := c.view.Dice.Now[before].Net
+	check.ErrorIf(t, got.Kind != "debug_spirit_die", "you borrowed %s", got.Kind)
+}
+
+// You see what the die adds before you let go of it.
+func TestHoldingADieOverACardShowsWhatItAdds(t *testing.T) {
+	c := enchanted(t, "debug_flipper", `"plain_die","plain_die:debug_jagged","plain_die"`, `"debug_high"`) // it would take the 3
+	plainly, _ := c.combat().paid(0)
+	was := plainly.Inspect().Targets[0]
+	at := c.at(t, dieZone(c.view.Dice.Now[1].Num))
+	at.pressed = true
+	c.frame(t, at)
+	c.frame(t, c.at(t, cardZone(0)))
+	c.frame(t, c.at(t, cardZone(0)))
+	with, _ := c.combat().paid(0)
+	now := with.Inspect().Targets[0]
+	check.ErrorIf(t, now.Loses <= was.Loses, "it does %d with the die, and %d without", now.Loses, was.Loses)
+}
+
+// Colour isn't the only way to tell a kind of die, or a curse.
+func TestSpecialDiceHaveAFrame(t *testing.T) {
+	c := enchanted(t, "debug_flipper", `"debug_spirit_die","plain_die"`, `"debug_high"`)
+	for _, d := range c.view.Dice.Now[:2] {
+		framed := c.kit.bodyOf(d.Net).framed
+		check.ErrorIf(t, framed != (d.Net.Kind != sim.PlainDie), "%s is framed: %v", d.Net.Name, framed)
+	}
+}
+
+func TestSocketsOnlySayTheNumberTheyNeed(t *testing.T) {
+	for _, tc := range []struct {
+		cost sim.Socket
+		want string
+	}{
+		{sim.Socket{With: "debug_wolf"}, ""},
+		{sim.Socket{With: "debug_wolf", From: 1}, ""},
+		{sim.Socket{With: "debug_wolf", From: 4}, "4+"},
+		{sim.Socket{With: "debug_wolf", Parity: sim.Odd}, "Odd"},
+		{sim.Socket{From: 1, To: 3}, "1–3"},
+	} {
+		check.ErrorIf(t, socketSays(tc.cost) != tc.want, "%+v says %q, want %q", tc.cost, socketSays(tc.cost), tc.want)
+	}
+}
+
+func TestComingDiceOnlyShowWhatIsCertain(t *testing.T) {
+	c := enchanted(t, "debug_flipper", `"debug_spirit_die","plain_die:debug_jagged","plain_die"`, `"debug_high"`)
+	for i, want := range []int{0, 1, 0} {
+		n := c.view.Dice.Coming[i]
+		check.ErrorIf(t, len(surely(n)) != want, "next turn's %s shows %d signs, want %d", n.Name, len(surely(n)), want)
+	}
+}
+
+// atCarver is a stop with offers for your dice.
+func atCarver(t *testing.T, dice string) controls {
+	t.Helper()
+	c := scriptedControls(t, startLine(t, `{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":[`+dice+`],"memories":5,"deck":["debug_high"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}`))
+	check.FatalIf(t, !c.do(sim.Command{Kind: sim.Cheating, Cheat: &sim.Cheat{Do: sim.CheatMeet, ID: "debug_carver"}}), "you can't get there")
+	c.settle(t)
+	return c
+}
+
+func TestBuildADieAtAStop(t *testing.T) {
+	c := atCarver(t, `"plain_die","plain_die"`)
+	c.click(t, "offer0")
+	c.click(t, "die2")
+	c.click(t, "confirm")
+	c.settle(t)
+	check.ErrorIf(t, len(c.view.OwnDice[0].Marks) != 0 || len(c.view.OwnDice[1].Marks) != 1, "you have %+v", c.view.OwnDice)
+}
+
+func TestChooseASideAtAStop(t *testing.T) {
+	c := atCarver(t, `"plain_die","plain_die"`)
+	c.click(t, "offer3")
+	c.click(t, "die1 side2")
+	c.click(t, "confirm")
+	c.settle(t)
+	sides := c.view.OwnDice[0].Sides
+	check.ErrorIf(t, sides[1].Shows != 6 || len(sides[4].Marks) != 1, "it has %+v", sides)
+	check.ErrorIf(t, c.view.Memories != 3, "you have %d memories", c.view.Memories)
+}
+
+func TestYourDiceAreBesideYourDeck(t *testing.T) {
+	c := atCarver(t, `"plain_die","debug_spirit_die:debug_jagged"`)
+	c.openDeck()
+	c.frame(t, nowhere)
+	z := c.ptr.named("die2")
+	check.FatalIf(t, z == nil || z.tip == nil, "your second die isn't there")
+	check.ErrorIf(t, z.tip().net.Kind != "debug_spirit_die", "it's a %s", z.tip().net.Kind)
+}
+
+func TestChangeYourDiceInTheTestMenu(t *testing.T) {
+	c := atCarver(t, `"plain_die"`)
+	c.toggleTests()
+	c.frame(t, nowhere)
+	c.click(t, "page Your dice")
+	c.click(t, "kind plain_die")
+	c.settle(t)
+	check.FatalIf(t, len(c.view.OwnDice) != 2, "you have %d dice", len(c.view.OwnDice))
+	c.click(t, "mine die2")
+	c.click(t, "lose")
+	c.settle(t)
+	check.ErrorIf(t, len(c.view.OwnDice) != 1, "you have %d dice", len(c.view.OwnDice))
 }

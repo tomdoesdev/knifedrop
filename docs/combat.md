@@ -117,7 +117,11 @@ You pay for cards with dice. You [roll new ones each turn](../scenarios/dice-are
 
 **Every card takes any die for now [Example].** We’ll give each deck its own costs, one at a time.
 
-**You can borrow a die.** Once in your turn, [roll 1 more now](../scenarios/dice-borrow.jsonl). Next turn you roll 1 fewer, and you can’t borrow.
+**You can borrow a die.** Once in your turn, [roll 1 more now](../scenarios/dice-borrow.jsonl). Next turn you roll 1 fewer, and you can’t borrow. If your dice aren’t all the same, [choose which one](../scenarios/dice-own-borrow.jsonl).
+
+**Dice can have enchantments.** Some [help the card you spend the die on](../scenarios/dice-enchanted-hit.jsonl). Some [only work while their side is up](../scenarios/dice-side-flip.jsonl). Some cards [cost a certain enchantment](../scenarios/dice-cost-enchantment.jsonl). You find them at [events](dungeon.md#events), and choose the die. Each die [holds 3](../scenarios/dice-build-enchant.jsonl) [Example]. [The plan](dice-effects-plan.md)
+
+**A fight can enchant your dice too.** [Cards](../scenarios/dice-enchant-from-a-card.jsonl), [abilities](../scenarios/dice-enchant-from-an-ability.jsonl), [equipment](../scenarios/dice-enchant-from-an-item.jsonl) and [enemies](../scenarios/dice-enchant-from-an-enemy.jsonl) can all do it. It lasts for some turns, or until the fight ends. It never counts towards the 3. If an enemy does it, it waits until you next roll [Idea].
 
 Some cards let you [roll more dice](../scenarios/dice-roll-more-now.jsonl). Some enemies [take dice from your next turn](../scenarios/dice-enemies-can-take-some.jsonl). You [always roll at least 1](../scenarios/dice-you-always-roll-one.jsonl), and [never more than 8](../scenarios/dice-you-never-roll-more-than-eight.jsonl).
 

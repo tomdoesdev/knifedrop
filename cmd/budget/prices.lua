@@ -49,8 +49,6 @@ auras {
   fierce = .8,
   one_two = 5, -- about what the attack it repeats does
   immobilized = 1,
-  wolf = 0,
-  bear = 1,
 }
 
 -- What to multiply by, for something that only happens sometimes, or happens to several enemies.

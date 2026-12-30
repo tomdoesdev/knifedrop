@@ -189,10 +189,11 @@ func (a *combatScene) dragged(i int) bool {
 }
 
 func (a *combatScene) handCard(p pen, i int) {
-	c, s := a.view.Hand[i], a.sprites[i]
+	now, front := a.paid(i)
+	c, s := *now, a.sprites[i]
 	t := a.handTarget(i)
 	c = c.Aimed(t)
-	shown := s.face.preview(t, a.pointed(i))
+	shown := front.preview(t, a.pointed(i))
 	if t != nil {
 		shown.Cost, shown.Dice = handFace(c).Cost, c.Dice
 	}
@@ -337,7 +338,8 @@ func (a *combatScene) considering() *player.Card {
 	}
 	for i := range a.view.Hand {
 		if a.over(i) {
-			return a.view.Hand[i].Inspect()
+			c, _ := a.paid(i)
+			return c.Inspect()
 		}
 	}
 	return nil

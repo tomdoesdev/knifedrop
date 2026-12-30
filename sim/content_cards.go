@@ -39,7 +39,7 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 		return c
 	}
 	d.need("cost")
-	d.readCost(&c)
+	in.readCost(d, &c)
 	switch {
 	case d.has("choose"):
 		readChoices(d, &c)
@@ -150,6 +150,7 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	d.reject(d.text("text") != "", "doesn't need text, because it's written from what it does")
 	u := use{deeds: in.onCard(d, in.readDeeds(d, onUse)), near: near}
 	in.sortOut(u, c)
+	d.reject(c.bends != nil && c.enchants != nil, "can't change one die and enchant another, because you only choose once")
 	c.Text = u.describe(d, &in.content, *c)
 	c.Signs, c.Acts = in.signing().linesOf(u.deeds), in.signing().acts("", u.deeds)
 	c.Play = u.happen
@@ -170,7 +171,7 @@ func (in *interpreter) sortOut(u use, c *CardKind) {
 		c.deals = cmp.Or(c.deals, do.deals())
 	}
 	c.dynamic = u.any(Deed.depends)
-	c.bends = u.bends()
+	c.bends, c.enchants = u.bends(), u.enchants()
 	c.wide = u.any(Deed.hitsRanks)
 	c.draws = u.any(func(do Deed) bool { return do.kind().draws })
 	c.hits = u.any(func(do Deed) bool { return do.kind().blow })

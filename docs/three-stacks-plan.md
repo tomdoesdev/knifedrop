@@ -78,14 +78,14 @@ All new counts, costs and healing amounts are starting values for playtesting.
 
 ### Automated playtest
 
-The [run player](../tools/stacks/main.go) used legal actions, visible offers and combat forecasts. Each setting used seeds 2, 7 and 11, both starting adventurers and all three dungeons. Only the Lua win goal changed. All 54 runs finished.
+The [run player](../tools/stacks/main.go) used legal actions, visible offers and combat forecasts with enchanted dice and Pip's spirit dice enabled. Each setting used seeds 2, 7 and 11, both starting adventurers and all three dungeons. Only the Lua win goal changed. All 54 runs finished.
 
 | Wins to Camp | Runs | Escapes | Median ending threat | Runs reaching 100 |
 |---|---:|---:|---:|---:|
-| 5 | 18 | 13 | 63.5 | 0 |
-| 6 | 18 | 15 | 78 | 0 |
-| 7 | 18 | 18 | 88.5 | 2 |
+| 5 | 18 | 10 | 63.5 | 0 |
+| 6 | 18 | 9 | 70 | 0 |
+| 7 | 18 | 13 | 86 | 0 |
 
-This player tends to keep one merchant, then work down the first available pile. Different win goals also change the number of reserve cards and the resulting sequence of encounters. The numbers describe this one strategy. Keep six wins for the first human playtest.
+This player tends to keep one merchant, then work down the first available pile. At six wins per level, it won all nine runs with Marta and lost all nine with Pip. Different win goals also change the number of reserve cards and the resulting sequence of encounters. The numbers describe this one strategy. Keep six wins for the first human playtest and check how players use Pip's spirits.
 
-Replaying the 18 six-win runs with 4,732 saves and reloads across the runs preserved all expected endings. The [complete recording](../scenarios/whole-run-three-stacks.jsonl) also drives the packaged graphics check.
+Replaying the 18 six-win runs with 3,142 saves and reloads across the runs preserved all expected endings. The [dice scenario](../scenarios/stacks-enchanted-dice.jsonl) checks an enchantment through a trade and a mid-fight reload. The [complete recording](../scenarios/whole-run-three-stacks.jsonl) also drives the packaged graphics check.

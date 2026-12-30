@@ -127,13 +127,13 @@ func (p pen) itemPicture(id string, x, y, size float64) {
 // abilityButton says what it does when you point at it.
 func (a *combatScene) abilityButton(p pen, x float64) {
 	who, q := a.view.Adventurer, p.faded(pick(a.view.CanAbility, 1, .35))
-	q.slot(x, gearY, gearSize, pick(a.hot("ability") || a.from == "ability" || a.from == "bend", pale, lamp))
+	q.slot(x, gearY, gearSize, pick(a.hot("ability") || a.from == "ability" || a.from == "bend" || a.putting != nil && a.putting.use.Kind == sim.UseAbility, pale, lamp))
 	means := sim.SignResting
 	if len(who.Signs) > 0 && len(who.Signs[0]) > 0 {
 		means = who.Signs[0][len(who.Signs[0])-1].Means
 	}
 	if a.usesDice() {
-		p.shaded(pick(a.view.CanAbility, 0, .65)).die(x+gearSize/2, gearY+gearSize/2, 46, atRest(6), ink)
+		p.shaded(pick(a.view.CanAbility, 0, .65)).die(x+gearSize/2, gearY+gearSize/2, 46, plainBody, atRest(6), ink)
 	} else {
 		q.symbol(means, x+gearSize/2, gearY+gearSize/2, 46, ink)
 	}

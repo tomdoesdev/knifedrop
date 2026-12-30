@@ -1,0 +1,5 @@
+{"note":"A die reacts when something turns it. One on a side reacts if you turn it to that side, and not from it."}
+{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die:debug_restless","plain_die:debug_restless@6"],"dice":[2,1],"hand":[],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"ability":true,"dice":[2],"expect":{"block":3}}
+{"ability":true,"dice":[1],"expect":{"block":6}}
+{"ability":true,"dice":[6],"expect":{"block":6}}

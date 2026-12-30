@@ -19,11 +19,12 @@ type Person struct {
 	ImbueSlots int          `json:"imbue_slots,omitempty"` // how many you can use, counting those you already do
 	Memories   int          `json:"memories"`              // you haven't spent yet
 
-	Slots  int      `json:"slots"`            // for equipment you start each fight with
-	Worn   []int    `json:"worn,omitempty"`   // permanent copy numbers, in slot order
-	Cards  []Card   `json:"cards"`            // your deck
-	Spares []CardID `json:"spares,omitempty"` // other copies of your equipment. copies.go explains them
-	Made   int      `json:"made"`             // the last number given to a card, or to something in the line
+	Slots   int      `json:"slots"`            // for equipment you start each fight with
+	Worn    []int    `json:"worn,omitempty"`   // permanent copy numbers, in slot order
+	Cards   []Card   `json:"cards"`            // your deck
+	OwnDice []OwnDie `json:"dice,omitempty"`   // the ones you roll each turn
+	Spares  []CardID `json:"spares,omitempty"` // other copies of your equipment. copies.go explains them
+	Made    int      `json:"made"`             // the last number given to a card, or to something in the line
 	carryover
 }
 
@@ -57,6 +58,10 @@ func newPerson(cat *Catalog, s Setup) *Person {
 	p.Lasting = slices.Clone(s.Lasting)
 	p.Class, p.Fragments, p.ImbueSlots = s.Class, slices.Clone(s.Fragments), s.ImbueSlots
 	p.Memories = s.Memories
+	p.OwnDice = cloneDice(s.Dice)
+	if s.Dice == nil {
+		p.OwnDice = ownDice(cat, p.Adventurer.kind(cat).OwnDice)
+	}
 	deck := s.Deck
 	if deck == nil {
 		deck = p.Class.Kind(cat).Deck
@@ -99,7 +104,7 @@ func (p *Person) clone() *Person {
 	c := *p
 	c.Cards, c.Carried = slices.Clone(p.Cards), slices.Clone(p.Carried)
 	c.Worn, c.Fragments, c.Spares = slices.Clone(p.Worn), slices.Clone(p.Fragments), slices.Clone(p.Spares)
-	c.Added = slices.Clone(p.Added)
+	c.Added, c.OwnDice = slices.Clone(p.Added), cloneDice(p.OwnDice)
 	c.Lasting = slices.Clone(p.Lasting)
 	return &c
 }

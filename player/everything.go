@@ -9,13 +9,15 @@ import (
 
 // Catalogue is everything there is, whatever you've found. It's for the test menu.
 type Catalogue struct {
-	Cards       []DeckCard
-	Gear        []DeckCard
-	Fragments   []Fragment
-	Auras       []Aura
-	Adventurers []Adventurer
-	Classes     []Class
-	Places      []RowCard // that you could be taken straight to
+	Cards        []DeckCard
+	Gear         []DeckCard
+	Fragments    []Fragment
+	Auras        []Aura
+	Adventurers  []Adventurer
+	Classes      []Class
+	Dice         []sim.DieNet
+	Enchantments []sim.DieMark
+	Places       []RowCard // that you could be taken straight to
 }
 
 // Everything is the whole game, with each card at some number of stars, or the most it can have.
@@ -35,6 +37,8 @@ func Everything(cat *sim.Catalog, stars int) Catalogue {
 	all.Fragments = list(cat.EveryFragment(), func(f sim.Fragment) Fragment { return d.fragmentOf(f.ID) })
 	all.Auras = aurasOf(list(cat.EveryAura(), func(id sim.AuraID) sim.AuraOn { return sim.AuraOn{Aura: id.Kind(cat), Stacks: 1} }))
 	slices.SortStableFunc(all.Auras, func(a, b Aura) int { return cmp.Compare(a.Name, b.Name) })
+	all.Dice = cat.EveryDie()
+	all.Enchantments = list(cat.Enchantments(false), func(e sim.Enchantment) sim.DieMark { return e.Mark(cat) })
 	all.Adventurers = list(cat.Adventurers(), viewAdventurer)
 	all.Classes = Classes(cat)
 	for _, id := range cat.EveryDelveCard() {

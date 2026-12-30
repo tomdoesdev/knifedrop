@@ -202,7 +202,7 @@ func (f face) key(b []byte) []byte {
 	}
 	b = keyed(b, nil, []int{len(f.Dice.Sockets), f.Dice.Charge, f.Dice.Held}, nil)
 	for _, s := range f.Dice.Sockets {
-		b = keyed(b, []string{string(s.Parity)}, []int{s.From, s.To}, nil)
+		b = keyed(b, []string{string(s.Parity), string(s.With)}, []int{s.From, s.To}, nil)
 	}
 	for _, id := range f.Who {
 		b = append(append(b, id...), 0)

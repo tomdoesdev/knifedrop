@@ -36,6 +36,7 @@ const (
 // dieSprite is one die, wherever it's got to.
 type dieSprite struct {
 	num, shows int
+	up         int // which side
 	x, y, size float64
 	slot, of   int // which it is of the ones that were rolled together
 	rolled     float64
@@ -43,13 +44,16 @@ type dieSprite struct {
 	seated     bool // it's got to its socket, so you only see its spots
 	from       attitude
 	turnedAt   float64
+	net        sim.DieNet
+	enchanted  float64 // when something was last put on it
 	spent      float64 // when you used it, or 0
 }
 
 // diceInput is which of your dice are on which cards. It lasts until you use them, whatever else you do.
 type diceInput struct {
-	dice   []*dieSprite
-	seated map[int][]int // by the number of the card
+	dice      []*dieSprite
+	seated    map[int][]int     // by the number of the card
+	paidCards map[int]*paidCard // the same
 }
 
 func (a *combatScene) usesDice() bool { return a.view.Dice != nil }
@@ -86,16 +90,24 @@ func (a *app) showTurnedDie(e sim.Event) {
 	a.changeDice(func(d *player.Dice) {
 		for i := range d.Now {
 			if d.Now[i].Num == e.Dice[0].Num {
-				d.Now[i].Shows = e.Amount
+				d.Now[i] = turned(d.Now[i], e.Dice[0])
 			}
 		}
 	})
 }
 
+// turned is a die with another side up.
+func turned(was player.Die, now sim.Die) player.Die {
+	was.Like, was.Face, was.Net.Up = now.Num, now.Face(), now.Up()
+	return was
+}
+
 func (a *app) showKeptDie(e sim.Event) {
 	a.changeDice(func(d *player.Dice) {
+		if kept := first(d.Now, func(each player.Die) bool { return each.Num == e.Dice[0].Num }); kept != nil {
+			d.Kept = append(d.Kept, *kept)
+		}
 		d.Now = without(d.Now, e.Dice)
-		d.Kept = append(d.Kept, player.Die{Num: e.Dice[0].Num, Shows: e.Amount})
 	})
 }
 
@@ -129,8 +141,11 @@ func (a *combatScene) syncDice() {
 		switch {
 		case s == nil:
 			fresh = append(fresh, d)
-		case s.shows != d.Shows:
-			s.from, s.turnedAt, s.shows = a.attitude(s), a.now, d.Shows
+		case s.up != d.Net.Up:
+			s.from, s.turnedAt, s.up = a.attitude(s), a.now, d.Net.Up
+		}
+		if s != nil {
+			s.shows, s.net = d.Shows, d.Net
 		}
 	}
 	a.roll(fresh)
@@ -141,7 +156,7 @@ func (a *combatScene) syncDice() {
 // roll throws some dice, all together.
 func (a *combatScene) roll(fresh []player.Die) {
 	for i, d := range fresh {
-		s := &dieSprite{num: d.Num, shows: d.Shows, slot: i, of: len(fresh), rolled: a.now, x: -80, y: rolledY, size: rolledDie}
+		s := &dieSprite{num: d.Num, shows: d.Shows, up: d.Net.Up, net: d.Net, slot: i, of: len(fresh), rolled: a.now, x: -80, y: rolledY, size: rolledDie}
 		if a.prefs.Still {
 			s.land(a.now)
 		}
@@ -246,7 +261,7 @@ func (*dieSprite) height(t float64) float64 {
 
 // attitude is which way it's turned now.
 func (a *combatScene) attitude(s *dieSprite) attitude {
-	rest := atRest(s.shows)
+	rest := atRest(s.up)
 	if t := s.progress(a.now); t < 1 {
 		lean := .3 * float64(s.num%3)
 		return rotation(point3{.5 - lean, .3 + lean, .85}.unit(), 2*math.Pi*rollSpins*(1-t)*(1-t)).after(rest)
@@ -313,6 +328,9 @@ func (a *combatScene) seatOf(num int) (card, socket int) {
 // diceFor is what's on a card. While you're holding it, it's also got the rest of what it would use.
 func (a *combatScene) diceFor(i int) []int {
 	c := a.view.Hand[i]
+	if a.putting != nil && a.putting.use.Kind == sim.PlayCard && a.putting.use.Num == c.Num {
+		return a.putting.use.Dice
+	}
 	if a.from == "hand" && a.which == i && !a.busy() {
 		return a.paying(c.Aimed(a.handTarget(i)))
 	}
@@ -379,6 +397,8 @@ func (a *combatScene) chooseDie(num int) {
 	case a.redrawing():
 	case a.from == "bend":
 		a.bendDie(num)
+	case a.from == "enchant":
+		a.putOn(num)
 	case a.from == "hand":
 		a.seat(num, a.which)
 	case a.from == "die" && a.which == num:
@@ -479,8 +499,14 @@ func (a *combatScene) takesDie(c player.Card) bool {
 }
 
 func (a *combatScene) borrow() {
-	if a.usesDice() && a.view.Dice.CanBorrow && !a.redrawing() {
+	switch {
+	case !a.usesDice() || !a.view.Dice.CanBorrow || a.redrawing():
+	case len(a.view.Dice.Lendables) == 0:
 		a.do(sim.Command{Kind: sim.Borrow})
+	default:
+		was := a.from
+		a.letGo()
+		a.from = pick(was == "borrow", "", "borrow")
 	}
 }
 
@@ -491,7 +517,7 @@ func (a *combatScene) nextDie() {
 	}
 	now := a.view.Dice.Now
 	i := slices.IndexFunc(now, func(d player.Die) bool { return d.Num == a.which })
-	if a.from == "bend" {
+	if a.from == "bend" || a.from == "enchant" {
 		a.which = now[(i+1)%len(now)].Num
 		return
 	}

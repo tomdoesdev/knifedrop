@@ -115,7 +115,7 @@ func (b *builder) saveWord(w wordChange, was string) (*page, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err = b.checkWordRemoval(e, w.Remove); err != nil {
+	if err = b.checkRemoval(e, w.Remove); err != nil {
 		return nil, err
 	}
 	if err = b.publishWord(w, e.luaEdit, &page.Words); err != nil {
@@ -124,7 +124,8 @@ func (b *builder) saveWord(w wordChange, was string) (*page, error) {
 	return page, nil
 }
 
-func (b *builder) checkWordRemoval(e layers, remove bool) error {
+// checkRemoval makes sure that no content for testing still needs something.
+func (b *builder) checkRemoval(e layers, remove bool) error {
 	if !remove {
 		return nil
 	}
@@ -160,16 +161,25 @@ func (b *builder) publishWord(w wordChange, e luaEdit, lib *wordLibrary) error {
 func (b *builder) wordPictures() []string {
 	names := []string{}
 	for _, folder := range []string{"symbols", "coins", "inline"} {
-		dir := filepath.Join(b.home, pictures, folder)
-		if info, err := os.Lstat(dir); err != nil || !info.IsDir() {
-			continue
-		}
-		names = append(names, folderIcons(dir, folder)...)
+		names = append(names, b.folderIcons(folder)...)
 	}
 	return names
 }
 
-func folderIcons(dir, folder string) []string {
+// coins is the ID of everything with a coin of its own.
+func (b *builder) coins() []string {
+	ids := []string{}
+	for _, name := range b.folderIcons("coins") {
+		ids = append(ids, strings.TrimPrefix(name, "coins/"))
+	}
+	return ids
+}
+
+func (b *builder) folderIcons(folder string) []string {
+	dir := filepath.Join(b.home, pictures, folder)
+	if info, err := os.Lstat(dir); err != nil || !info.IsDir() {
+		return nil
+	}
 	var names []string
 	entries, _ := os.ReadDir(dir)
 	for _, entry := range entries {

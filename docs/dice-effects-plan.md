@@ -1,6 +1,8 @@
 # Dice effects plan [Direction]
 
-A plan for dice that do more than show a number. Nothing here is built yet. Every name and number is an [Example].
+A plan for dice that do more than show a number. Every name and number is an [Example].
+
+**All 8 steps are built.** Your dice are your own, and you can [build them during a run](../scenarios/dice-build-enchant.jsonl). Cards, abilities, equipment and enemies can enchant them for a while. You can see it all on the screen. Marta and Pip still start with plain dice, and [2 events](dungeon.md#events) let you change them. [How to write them](../assets/content/README.md#kinds-of-dice-and-enchantments) has every option, and you can [make your own in Studio](content.md#dice-and-enchantments).
 
 **You build your dice during a run, as well as your deck [Direction].** You find enchantments, choose which die they go on, and end up with dice nobody else would have made. Your deck is what you can do. Your dice are how you pay for it, so each one changes what you want from the other.
 
@@ -75,7 +77,7 @@ Leave out `turns`, and it lasts until the fight ends. A card, an ability or an i
 
 ## Spirit dice, to test the idea
 
-This checks the system. It isn't a design for the Shaman.
+This checked the system. [The Shaman](shaman.md#spirit-dice-direction) has the real ones now, with other sides and a job for each spirit.
 
 ```lua
 enchantment { id = "wolf", name = "Wolf", goes_on = "side" }
@@ -129,7 +131,7 @@ These are my suggestions, so change any you don't like.
 
 Each step works by itself, and ends with something you can check. Marta and Pip roll the same as now until step 7.
 
-### 1. Give you dice of your own
+### 1. Give you dice of your own (built)
 
 - Add `die` to the [content loader](../sim/content.go), with a plain one. An adventurer's `dice` can be a number of those, or a list of kinds.
 - Keep a list of your dice on the [person](../sim/person.go), beside your cards. Each has a kind.
@@ -139,38 +141,40 @@ Each step works by itself, and ends with something you can check. Marta and Pip 
 
 **Done when** every current scenario still passes. New ones borrow a certain die, and flip a die with unusual numbers.
 
-### 2. Put enchantments on a die
+### 2. Put enchantments on a die (built)
 
 - Add `enchantment`, read the way a fragment is. Each die has a list, and its kind can start it.
 - While you use a card, switch on everything on the dice you spent on it. Count each copy. A charge card stores them with its charge.
 - Add the 4 moments. Only the die in question reacts.
-- Let scenarios name a die by what it shows and what's on it, such as `"dice":[5,"3 debug_jagged"]`. Two 3s are only the same choice if everything on them matches.
+- Let scenarios name a die by what it shows and what's on it, such as `"dice":[5,"3:debug_jagged"]`. Two 3s are only the same choice if everything on them matches.
 - Name them in the terminal, beside the number, such as `5 Jagged, Guarded`.
 
 **Done when** debug enchantments cover a bonus while used, and each moment. Scenarios also cover 2 on one die, the same one twice, 2 dice on one card, and a charge card that remembers.
 
-### 3. Put them on one side
+### 3. Put them on one side (built)
 
 - Add `goes_on`, `shows` and `sides`. Before anything asks what's on a die, leave out those on sides that aren't up.
 - Make match, raise and flip turn to a certain side.
 
 **Done when** a flip switches one on and another off. A debug Spirit on a plain die also has to work the same as a debug Spirit Die.
 
-### 4. Let cards ask for them
+### 4. Let cards ask for them (built)
 
 - Let a cost name an enchantment. Check at load time that it exists, and that its ID isn't already a word for a cost, such as `odd`.
 - Add `die_shows` and `game:paid_with(…)`.
 
 **Done when** a side with a debug Wolf pays for a card that costs one, and the same die can't once another side is up.
 
-### 5. Change dice during a fight
+### 5. Change dice during a fight (built)
 
 - Add the `enchant` action for cards, abilities, items and enemies. It lasts for some turns, or until the fight ends.
 - Let you choose a die for a card or an item, as you can for an ability. For a card, that's apart from the dice you pay with.
 
+- An enemy enchants your dice after you’ve used them. So it waits, and picks from your next roll [Idea]. That turn is its first.
+
 **Done when** scenarios cover one from a card, an ability, an item and an enemy. One also has to end while others stay.
 
-### 6. Show them on the screen
+### 6. Show them on the screen (built)
 
 - **The kind is the die's body,** such as its bone or colour. **Each enchantment is a small symbol.** Don't rely on colour alone.
 - Show what's on the whole die, and what's on the side that's up. Point at a die to see all 6 sides laid flat, with what's on each.
@@ -179,9 +183,10 @@ Each step works by itself, and ends with something you can check. Marta and Pip 
 
 **Done when** you can tell what each die does now, and what it would add, without opening a menu.
 
-### 7. Build your dice during a run
+### 7. Build your dice during a run (built)
 
-- Save your dice with the run, and show them all somewhere you can look between fights, as you can your deck.
+- Set the limit of 3 for each die. It’s `holds` on the plain die, in [dice.lua](../assets/content/dice.lua).
+- Your dice are already saved with the run. Show them all somewhere you can look between fights, as you can your deck.
 - Add actions for [the board](../assets/content/README.md#the-board), so any event or stop can use them. You could choose 1 of several enchantments, put one on a die, or swap a die for another kind. You choose the die, and the side if it needs one.
 - Add the same to the [test menu](tech.md#test-anything-without-playing-up-to-it).
 - Write 4 to 6 enchantments that are as different as possible, with 1 curse. Add 1 or 2 kinds of die, such as one with only 1s and 6s.
@@ -189,14 +194,15 @@ Each step works by itself, and ends with something you can check. Marta and Pip 
 
 **Done when** you can find an enchantment at an event, put it on a die, save the run, and carry on.
 
-### 8. Edit them in Studio
+### 8. Edit them in Studio (built)
 
-- Add a form for kinds, with 6 boxes for the numbers. Add one for enchantments, with the same effect editor that fragments use.
-- Show a die beside it, and let you try it on a card.
+- There's a form for kinds, with 6 boxes for the numbers. There's one for enchantments, with the same effect editor that fragments use.
+- A die beside it shows every side. You can try it on any card, next to a plain die.
+- Studio can't change what events and adventurers give you yet. Those are still only in Lua.
 
 **Done when** you can make a new die and a new enchantment without opening a Lua file.
 
-**Then go back to the decks.** Steps 1 to 4 are enough to try spirit dice in the terminal. Step 6 puts them on the screen.
+**Then go back to the decks.** [The Shaman](shaman.md) came first.
 
 ## More than one fragment on a card [Direction]
 
@@ -220,4 +226,4 @@ This is a change of its own, after step 2, because both need the same effect to 
 - Can you replace one, or is it there for the whole run?
 - Do enchantments use your [imbue slots](classes.md#imbue-slots), or only the limit on each die?
 
-None of these change steps 1 to 6.
+None of these change what’s built.

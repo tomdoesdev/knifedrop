@@ -249,6 +249,11 @@ func (s *Session) View() player.View { return s.show(s.guard.Look) }
 // Frame leaves detailed aiming previews to the card under the pointer.
 func (s *Session) Frame() player.View { return s.show(s.guard.Frame) }
 
+// PaidWith is a card in your hand as it would be with these dice on it.
+func (s *Session) PaidWith(num int, dice []int) (player.Card, bool) {
+	return s.guard.PaidWith(s.Run, num, dice)
+}
+
 // show stays on the last view if the rules break in a way that the guard can't
 // show as unknown. Nothing you did after that could be trusted.
 func (s *Session) show(look func(*sim.Run) player.View) player.View {

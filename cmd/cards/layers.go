@@ -74,12 +74,15 @@ func (e *layers) add(file, lua string) error {
 }
 
 // addCard puts a card after the last one in a file.
-func (e *layers) addCard(file, lua string) error {
+func (e *layers) addCard(file, lua string) error { return e.addAfter(file, "card", lua) }
+
+// addAfter puts something new after the last one like it in a file.
+func (e *layers) addAfter(file, kind, lua string) error {
 	text, err := fs.ReadFile(e.files, file)
 	if err != nil {
 		return err
 	}
-	e.set(file, addCard(string(text), lua))
+	e.set(file, addAfter(string(text), kind, lua))
 	e.Changes = append(e.Changes, rewritten{File: file, Lua: lua})
 	return nil
 }

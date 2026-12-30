@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -53,6 +54,7 @@ func (in *interpreter) deedWords() map[string]lua.LValue {
 	in.L.SetFuncs(number, map[string]lua.LGFunction{"__mul": multiply(number), "__div": divide(number)})
 	means["exertion"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.Exertion }}, Metatable: number}
 	means["dice_used"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.DiceUsed() }}, Metatable: number}
+	means["die_shows"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.DieShows() }}, Metatable: number}
 	means["attacks"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.attacks }}, Metatable: number}
 	for _, r := range []relative{byStrength, bySize} {
 		means[string(r)] = &lua.LUserData{Value: quantity{Fixed: 1, By: []relative{r}}, Metatable: number}
@@ -126,6 +128,8 @@ func (g *given) fill(d *Deed, arg ActionArg) {
 		d.Card = CardID(g.id("a negative card"))
 	case "effect":
 		d.Effect = EffectID(g.id("an effect"))
+	case "enchantment":
+		d.Enchantment = EnchantmentID(g.id("an enchantment"))
 	case "enemy":
 		d.Enemy = EnemyID(g.id("an enemy"))
 	case "term":
@@ -255,6 +259,9 @@ func (k *deedKind) bind(L *lua.LState, w written) Deed {
 	if k.delays {
 		d.Delay = g.readDelay()
 	}
+	if k.Enchants {
+		g.readEnchanting(&d)
+	}
 	if k.ActionSpec.Target == "all" {
 		d.Ranks = everyRank
 	}
@@ -329,7 +336,7 @@ func (f *Fight) seen(who Subject) any {
 
 // fits looks for a deed that needs something this moment doesn't have.
 func (d Deed) fits(k momentKind, of owner) error {
-	if err := d.kind().scope(d.Do, k, of); err != nil {
+	if err := cmp.Or(d.kind().scope(d.Do, k, of), d.fitsDice(of)); err != nil {
 		return err
 	}
 	switch {

@@ -1,0 +1,11 @@
+{"note":"The test menu can do anything to your dice, even past the limit."}
+{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die"],"memories":0,"deck":["debug_high","debug_six"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_carver"]}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
+{"cheat":{"do":"die"},"fails":"don't have a die"}
+{"cheat":{"do":"die","id":"debug_loaded_die"},"expect":{"run":{"your_dice":["plain_die","debug_loaded_die"]}}}
+{"cheat":{"do":"die","id":"debug_same_die","die":1}}
+{"cheat":{"do":"enchant","id":"debug_weighted","die":2},"fails":"only goes on one side"}
+{"cheat":{"do":"enchant","id":"debug_weighted","die":2,"to":3}}
+{"cheat":{"do":"enchant","id":"debug_jagged","die":2},"expect":{"run":{"your_dice":["debug_same_die","debug_loaded_die:debug_weighted@3:debug_jagged"]}}}
+{"cheat":{"do":"enchant","die":2},"expect":{"run":{"your_dice":["debug_same_die","debug_loaded_die"]}}}
+{"cheat":{"do":"die","die":1},"expect":{"run":{"your_dice":["debug_loaded_die"]}}}
+{"cheat":{"do":"die","die":1},"fails":"at least 1 die"}

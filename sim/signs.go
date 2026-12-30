@@ -14,15 +14,16 @@ import (
 // Sign is one thing that can be said without words: what it means, and how much of it. It
 // never says what it looks like, because that's up to whatever's showing the game.
 type Sign struct {
-	Means string `json:"means"`           // one of the words below, or the ID of an aura or a card
-	N     int    `json:"n,omitempty"`     // 0 if it has no number
-	Plus  bool   `json:"plus,omitempty"`  // it's on top of something, so it's +3 and not 3
-	Times int    `json:"times,omitempty"` // how many times, if it's more than once
-	Coin  bool   `json:"coin,omitempty"`  // it's an aura, so it stays on someone
-	Good  bool   `json:"good,omitempty"`  // for whoever has it
-	Turns int    `json:"turns,omitempty"` // how long it lasts, or 0 if time doesn't end it
-	Until Until  `json:"until,omitempty"` // what else ends it, if anything does
-	On    holder `json:"on,omitempty"`    // whose side it's on, if it's an aura and that's known
+	Means string        `json:"means"`           // one of the words below, or the ID of an aura or a card
+	N     int           `json:"n,omitempty"`     // 0 if it has no number
+	Plus  bool          `json:"plus,omitempty"`  // it's on top of something, so it's +3 and not 3
+	Times int           `json:"times,omitempty"` // how many times, if it's more than once
+	Coin  bool          `json:"coin,omitempty"`  // it's an aura, so it stays on someone
+	Good  bool          `json:"good,omitempty"`  // for whoever has it
+	Turns int           `json:"turns,omitempty"` // how long it lasts, or 0 if time doesn't end it
+	Until Until         `json:"until,omitempty"` // what else ends it, if anything does
+	Puts  EnchantmentID `json:"puts,omitempty"`  // what goes on the die, if it's one of those
+	On    holder        `json:"on,omitempty"`    // whose side it's on, if it's an aura and that's known
 }
 
 // Signs is a line of them, read from left to right.
@@ -359,6 +360,7 @@ var momentSigns = map[When]Signs{
 	onGuarded: means(SignBlocking), onMoved: means(SignStepping),
 	onKill: means(SignDying), onHit: means(SignDamaging), onPush: means(SignPushing), onCollide: means(SignPushing), onChain: means(SignChaining), onFinisher: means(SignBonusCard),
 	onClear: means(SignBadCard, SignClearing), onOverexert: means(SignOverexerts), onWait: means(SignNo, SignAnyCard), onStrike: means(SignLater), onPlay: means(SignAnyCard),
+	onDieRolled: means(SignRolling), onDieSpent: means(SignRolling), onDieTurned: means(SignRolling), onDieUnused: means(SignNo, SignRolling),
 }
 
 // statSigns is how to say that something adds to a number in the rules.

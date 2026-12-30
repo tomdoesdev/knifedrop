@@ -24,6 +24,7 @@ const check = (label, checked, update) => el("label", {}, el("input", { type: "c
 const triggerGroups = {
   "Fight and turn": ["on_fight_start", "on_turn", "on_wait", "on_fight_end"],
   "Cards and abilities": ["on_play", "on_item", "on_ability", "on_chain", "on_finisher", "on_clear", "on_overexert"],
+  "Dice": ["on_die_rolled", "on_die_spent", "on_die_turned", "on_die_unused"],
   "Cost and damage": ["before_cost", "before_attack", "before_scale", "before_blow"],
   "Attacks": ["on_attack", "on_blow", "on_hit", "on_kill", "on_break", "on_push", "on_moved", "on_collide", "on_strike", "on_act"],
   "Health and defence": ["on_health_loss", "on_enemy_loss", "on_hurt", "on_unhurt", "on_guarded", "on_dodge", "on_blind", "on_blind_early"],
@@ -34,7 +35,7 @@ const valueGroups = {
   "Effect": ["strength", "one", "size"],
   "Cards and streaks": ["same", "same_copy", "attack_streak", "same_target", "interrupted", "is_attack", "is_defensive", "printed_cost", "repeat", "blow_number", "hand"],
   "Health and defence": ["health", "missing", "block", "target_health", "health_before", "health_after", "lost", "healed", "target_loss", "front_loss", "enemy_loss", "enemy_healed", "aura_loss", "enemy_aura_loss"],
-  "Dice": ["dice_used"],
+  "Dice": ["dice_used", "die_shows"],
   "Exertion": ["exertion", "spent", "room", "cards_paid", "dodge_paid", "forced", "recovered", "opening", "peak", "locked", "pips_locked", "strains"],
   "This round": ["round", "plays", "attacks", "hits", "items", "abilities", "enemies", "enemy_attacks", "preparations"],
   "Event details": ["from_aura", "physical", "fire", "poison", "true_damage", "preparation"],
@@ -361,7 +362,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
 
   function actions(list, id, when) {
     const forms = { hooks: state.hooks, options: state.options, tags: tagChoices(), auraChoices: () => shelf.Auras.map(statusChoice), termChoices,
-      negatives: () => shelf.Negatives, cards: () => shelf.Owners.filter(o => o.Kind === "card"),
+      negatives: () => shelf.Negatives, enchantments: () => state.enchantments, cards: () => shelf.Owners.filter(o => o.Kind === "card"),
       effects: effectChoices };
     return actionRows(state.deeds, forms, list, id, (apply, redraw, typing) => editList(() => apply(list), redraw, typing), when);
   }

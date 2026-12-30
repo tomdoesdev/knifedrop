@@ -20,8 +20,13 @@ func fighting(t *testing.T, setup string) *app {
 // Some controls depend on the exact variants left in the draw pile.
 func scriptedFight(t *testing.T, setup string) *app {
 	t.Helper()
+	return startLine(t, fmt.Sprintf(`{"setup":{"seed":1,%s}}`, setup))
+}
+
+// startLine is the game from the first line of a scenario.
+func startLine(t *testing.T, line string) *app {
+	t.Helper()
 	a := newTestApp(t)
-	line := fmt.Sprintf(`{"setup":{"seed":1,%s}}`, setup)
 	s, err := session.Replay(a.catalog, a.dir, "a fight", strings.NewReader(line))
 	check.NoError(t, err)
 	a.enter(s)

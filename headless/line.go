@@ -35,8 +35,11 @@ type Line struct {
 	At       *sim.Rank      `json:"at,omitempty"`     // can be left out if there's only one enemy
 	Clear    CardRef        `json:"clear,omitempty"`
 	Charge   CardRef        `json:"charge,omitempty"`  // with "dice"
-	Dice     []int          `json:"dice,omitempty"`    // what the ones you're using show. If you leave them out, a card takes the lowest that work
-	To       int            `json:"to,omitempty"`      // with "ability", what to raise a die to
+	Dice     []sim.DieRef   `json:"dice,omitempty"`    // the ones you're using, by what they show. If you leave them out, a card takes the lowest that work
+	To       int            `json:"to,omitempty"`      // with "ability", what to raise a die to. With "borrow", which of your own dice, from 1
+	Side     int            `json:"side,omitempty"`    // which side to turn a die to, if a few have that number, or which to enchant
+	OwnDie   int            `json:"own_die,omitempty"` // for what a stop offers you, which of your dice it's for, from 1
+	Die      *sim.DieRef    `json:"die,omitempty"`     // the one to enchant, if something lets you choose. If you leave it out, it's the lowest you aren't using
 	Borrow   bool           `json:"borrow,omitempty"`  // a die from your next turn
 	Discard  []CardRef      `json:"discard,omitempty"` // the cards given up to clear one
 	Redraw   []CardRef      `json:"redraw,omitempty"`  // from your hand, once a fight
@@ -125,11 +128,19 @@ func (l Line) checkDice() error {
 	switch {
 	case l.Dice != nil && l.Play == "" && l.Charge == "" && !l.Ability:
 		return errors.New(`"dice" only goes with "play", "charge" or "ability"`)
-	case l.To != 0 && !l.Ability:
-		return errors.New(`"to" only goes with "ability"`)
+	case l.To != 0 && !l.Ability && !l.Borrow:
+		return errors.New(`"to" only goes with "ability" or "borrow"`)
+	case l.OwnDie != 0 && l.Take == "":
+		return errors.New(`"own_die" only goes with "take"`)
+	case l.Side != 0 && l.OwnDie == 0 && !l.usesOne():
+		return errors.New(`"side" only goes with "play", "activate", "ability" or "own_die"`)
+	case l.Die != nil && !l.usesOne():
+		return errors.New(`"die" only goes with "play", "activate" or "ability"`)
 	}
 	return nil
 }
+
+func (l Line) usesOne() bool { return l.Ability || l.Play != "" || l.Activate != "" }
 
 func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Start != nil, l.Load != nil) }
 
@@ -187,7 +198,7 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 	case l.Ability:
 		return l.ability(f)
 	case l.Borrow:
-		return sim.Command{Kind: sim.Borrow}, nil
+		return sim.Command{Kind: sim.Borrow, To: l.To}, nil
 	case l.Charge != "":
 		return l.charge(f)
 	case l.End:
@@ -208,10 +219,22 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 	if err != nil {
 		return c, err
 	}
-	if c.Dice, err = f.DiceShowing(l.Dice); err != nil {
+	if c.Dice, err = f.FindDice(l.Dice); err != nil {
 		return c, err
 	}
-	return f.Suggest(c), nil
+	return l.enchanting(f, c)
+}
+
+// enchanting finds the die you chose. It can't be one that you're paying with, so a card's payment comes first.
+func (l Line) enchanting(f *sim.Fight, c sim.Command) (sim.Command, error) {
+	c.Side = l.Side
+	if l.Die == nil {
+		return f.Suggest(c), nil
+	}
+	c = f.SuggestPayment(c)
+	var err error
+	c.Die, err = f.FindUnpaid(c.Dice, *l.Die)
+	return c, err
 }
 
 func (l Line) charge(f *sim.Fight) (sim.Command, error) {
@@ -219,7 +242,7 @@ func (l Line) charge(f *sim.Fight) (sim.Command, error) {
 	if err != nil {
 		return sim.Command{}, err
 	}
-	dice, err := f.DiceShowing(l.Dice)
+	dice, err := f.FindDice(l.Dice)
 	return sim.Command{Kind: sim.Charge, Num: f.Hand[at].Num, Dice: dice}, err
 }
 
@@ -239,7 +262,11 @@ func (l Line) activate(r *sim.Run) (sim.Command, error) {
 	if err != nil {
 		return sim.Command{}, err
 	}
-	return l.aim(r.Fight, sim.Activate, r.Fight.Equipped[at])
+	c, err := l.aim(r.Fight, sim.Activate, r.Fight.Equipped[at])
+	if err != nil {
+		return c, err
+	}
+	return l.enchanting(r.Fight, c)
 }
 
 func (l Line) clear(f *sim.Fight) (sim.Command, error) {
@@ -316,7 +343,7 @@ func (l Line) shift(f *sim.Fight) (sim.Command, error) {
 
 // Like cards, a targeted ability may omit its rank only with one enemy.
 func (l Line) ability(f *sim.Fight) (sim.Command, error) {
-	c := sim.Command{Kind: sim.UseAbility, To: l.To}
+	c := sim.Command{Kind: sim.UseAbility, To: l.To, Side: l.Side}
 	if l.At != nil {
 		c.Target = *l.At
 	}
@@ -330,8 +357,10 @@ func (l Line) ability(f *sim.Fight) (sim.Command, error) {
 		c.Target = f.Enemies[0].At
 	}
 	var err error
-	c.Dice, err = f.DiceShowing(l.Dice)
-	return c, err
+	if c.Dice, err = f.FindDice(l.Dice); err != nil {
+		return c, err
+	}
+	return l.enchanting(f, c)
 }
 
 // aim is for a card or item that's used. If there's only one enemy to aim at, the line
@@ -413,9 +442,9 @@ func Record(r *sim.Run, c sim.Command) Line {
 	case sim.UseAbility:
 		return recordAbility(f, c)
 	case sim.Borrow:
-		return Line{Borrow: true}
+		return Line{Borrow: true, To: c.To}
 	case sim.Charge:
-		return Line{Charge: nameInHand(f, sim.CardByNumber(f.Hand, c.Num)), Dice: shown(f, c.Dice)}
+		return Line{Charge: nameInHand(f, sim.CardByNumber(f.Hand, c.Num)), Dice: f.NameDice(c.Dice)}
 	case sim.EndTurn:
 		return Line{End: true}
 	case sim.Redraw:
@@ -429,11 +458,11 @@ func Record(r *sim.Run, c sim.Command) Line {
 }
 
 func recordAbility(f *sim.Fight, c sim.Command) Line {
-	l := Line{Ability: true, To: c.To}
+	l := Line{Ability: true, To: c.To, Side: c.Side}
 	if f == nil {
 		return l
 	}
-	l.Dice = shown(f, c.Dice)
+	l.Dice, l.Die = f.NameDice(c.Dice), f.NameUnpaid(c)
 	if f.Who().Active.Targeted {
 		l.At = &c.Target
 	}
@@ -456,29 +485,16 @@ func recordShift(f *sim.Fight, c sim.Command) Line {
 
 // recordUse is for playing a card, or activating equipment.
 func recordUse(f *sim.Fight, c sim.Command) Line {
-	l, card := Line{Choose: c.Way, Find: references(f.Draw, c.Find)}, sim.Card{}
+	l, card := Line{Choose: c.Way, Find: references(f.Draw, c.Find), Die: f.NameUnpaid(c), Side: c.Side}, sim.Card{}
 	if c.Kind == sim.Activate {
 		card = sim.CardByNumber(f.Equipped, c.Num)
 		l.Activate = numbered(card.ID, card.Num)
 	} else {
 		card = sim.CardByNumber(f.Hand, c.Num)
-		l.Play, l.Dice = nameInHand(f, card), shown(f, c.Dice)
+		l.Play, l.Dice = nameInHand(f, card), f.NameDice(c.Dice)
 	}
 	if targeted(f, card, c.Kind) && c.Way != sim.Absorb {
 		l.At = &c.Target
 	}
 	return l
-}
-
-// shown is what some of your dice show, in the order you chose them, because that can matter.
-func shown(f *sim.Fight, nums []int) []int {
-	var shows []int
-	for _, num := range nums {
-		for _, d := range f.Dice {
-			if d.Num == num {
-				shows = append(shows, d.Shows)
-			}
-		}
-	}
-	return shows
 }

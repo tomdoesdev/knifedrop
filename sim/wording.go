@@ -82,6 +82,8 @@ var eventWords = map[EventKind]eventPhrase{
 	ImbueSlotGained:  withAmount("You can use another memory fragment. Imbue slots: %d."),
 	CardStarred:      withNameAndAmount("%s now has %d stars."),
 	CardForgotten:    withName("You forget %s. It leaves your deck."),
+	DieImproved:      func(e Event) string { return fmt.Sprintf("Your %s now has %s.", e.Name, e.Text) },
+	DieSwapped:       func(e Event) string { return fmt.Sprintf("Your %s is now %s.", e.Name, article(e.Text)) },
 	FragmentsOffered: withAmount("Choose a memory fragment. You can take %d."),
 	RolledAgain:      fixedText("You reach for other memories."),
 	FragmentFound: func(e Event) string {
@@ -152,6 +154,7 @@ var eventWords = map[EventKind]eventPhrase{
 	DiceLost:         withAmount("Dice you lose from your next turn: %d."),
 	DieTurned:        func(e Event) string { return fmt.Sprintf("Your %d becomes a %d.", e.Blocked, e.Amount) },
 	DieKept:          withAmount("You keep a %d for next turn."),
+	DiceEnchanted:    func(e Event) string { return fmt.Sprintf("%s goes on %s%s.", e.Name, e.Text, forTurns(e.Amount)) },
 	CardCharged: func(e Event) string {
 		return fmt.Sprintf("You charge %s. It has %d of %d.", e.Name, e.Amount, e.Blocked)
 	},

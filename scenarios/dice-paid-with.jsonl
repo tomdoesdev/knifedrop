@@ -1,0 +1,4 @@
+{"note":"A card can do more if you paid with a certain enchantment."}
+{"setup":{"seed":1,"adventurer":"debug_roller","your_dice":["plain_die:debug_jagged"],"dice":[1,2],"hand":["debug_asks","debug_asks"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"play":"debug_asks","dice":[2],"expect":{"block":1}}
+{"play":"debug_asks","dice":[1],"expect":{"block":12}}

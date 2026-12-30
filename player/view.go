@@ -59,11 +59,12 @@ type View struct {
 	UsedItem    bool `json:"usedItem"` // this turn
 	UsedAbility bool `json:"usedAbility"`
 
-	Slots    int        `json:"slots"` // for equipment you start each fight with. In a fight, you can have more on
-	Equipped []Card     `json:"equipped"`
-	Pack     []Card     `json:"pack"`     // the rest of your equipment, between fights. It's playable if you could put it in a slot now
-	CanMerge bool       `json:"canMerge"` // you have enough spares for a star
-	Deck     []DeckCard `json:"deck"`     // what it's made of, and never the order
+	OwnDice  []sim.DieNet `json:"ownDice"` // for the whole run
+	Slots    int          `json:"slots"`   // for equipment you start each fight with. In a fight, you can have more on
+	Equipped []Card       `json:"equipped"`
+	Pack     []Card       `json:"pack"`     // the rest of your equipment, between fights. It's playable if you could put it in a slot now
+	CanMerge bool         `json:"canMerge"` // you have enough spares for a star
+	Deck     []DeckCard   `json:"deck"`     // what it's made of, and never the order
 
 	Row            *Row       `json:"row"` // nothing, if it's only a fight that was set up by hand
 	Between        bool       `json:"between"`
@@ -88,31 +89,50 @@ type View struct {
 
 // Dice is everything you have to pay with, and what you could do about it.
 type Dice struct {
-	Now       []Die      `json:"now"`  // the ones you haven't used
-	Kept      []Die      `json:"kept"` // set aside for next turn
-	Next      int        `json:"next"` // how many you'd have next turn
-	CanBorrow bool       `json:"canBorrow"`
-	Bends     []sim.Bend `json:"bends"` // what your ability could do to them now
+	Now       []Die                 `json:"now"`              // the ones you haven't used
+	Kept      []Die                 `json:"kept"`             // set aside for next turn
+	Next      int                   `json:"next"`             // how many you'd have next turn
+	Coming    []sim.DieNet          `json:"coming,omitempty"` // the ones you'd roll then
+	CanBorrow bool                  `json:"canBorrow"`
+	Lendables []sim.Lendable        `json:"lendables,omitempty"` // which one you could borrow, if they aren't all the same
+	Notes     []sim.EnchantmentNote `json:"notes,omitempty"`     // what the enchantments on your dice do
+	Bends     []sim.Bend            `json:"bends"`               // what your ability could do to them now
+	Enchants  *sim.Enchanting       `json:"enchants,omitempty"`  // what your ability would put on a die you choose
 }
 
 type Die struct {
-	Num   int `json:"num"`
-	Shows int `json:"shows"`
+	Num  int `json:"num"`
+	Like int `json:"like"` // the first of your dice that's the same as this one
+	sim.Face
+	Names []string   `json:"names,omitempty"` // of the enchantments that are working
+	Net   sim.DieNet `json:"net"`
 }
 
-// Show is what some of them show, in the order you chose them.
-func (d *Dice) Show(nums []int) []int {
-	var shows []int
+// Show is what some of them have to offer, in the order you chose them.
+func (d *Dice) Show(nums []int) []sim.Face {
+	var shows []sim.Face
 	for _, num := range nums {
 		if i := slices.IndexFunc(d.Now, func(each Die) bool { return each.Num == num }); i >= 0 {
-			shows = append(shows, d.Now[i].Shows)
+			shows = append(shows, d.Now[i].Face)
 		}
 	}
 	return shows
 }
 
-func viewDice(dice []sim.Die) []Die {
-	return list(dice, func(d sim.Die) Die { return Die{d.Num, d.Shows} })
+func (d *Dice) likes(num int) int {
+	if i := slices.IndexFunc(d.Now, func(each Die) bool { return each.Num == num }); i >= 0 {
+		return d.Now[i].Like
+	}
+	return num
+}
+
+// Alike is whether some dice you've chosen are the same as others, in the same order.
+func (d *Dice) Alike(a, b []int) bool {
+	return slices.EqualFunc(a, b, func(x, y int) bool { return d.likes(x) == d.likes(y) })
+}
+
+func viewDice(f *sim.Fight, dice []sim.Die) []Die {
+	return list(dice, func(d sim.Die) Die { return Die{d.Num, f.FirstLike(d), d.Face(), d.Names(f.Catalog), f.Net(d)} })
 }
 
 type Enemy struct {
@@ -180,7 +200,7 @@ type Card struct {
 	Super        string           `json:"super"` // what else it does in the ranks it's super effective in, or nothing
 	Cost         int              `json:"cost"`
 	Dice         sim.DiceCost     `json:"dice,omitzero"`  // what it costs if you roll dice
-	Pays         []int            `json:"pays,omitempty"` // what the lowest dice that would pay for it show, if you don't aim it
+	Pays         []sim.DieRef     `json:"pays,omitempty"` // what the lowest dice that would pay for it show, if you don't aim it
 	CostVaries   bool             `json:"costVaries"`     // it depends on who you aim it at, so Cost is the least it could be
 	Negative     bool             `json:"negative"`
 	Clears       bool             `json:"clears"`    // by discarding others
@@ -200,11 +220,12 @@ type Card struct {
 	Item         bool             `json:"item"`
 	Quick        bool             `json:"quick"`
 	Grant        *DeckCard        `json:"grant,omitempty"`
-	Uses         int              `json:"uses"`             // charges remaining on this copy
-	Copies       *Copies          `json:"copies,omitempty"` // if it's equipment, between fights
-	Absorbs      int              `json:"absorbs"`          // how much breath you'd get back for taking it in yourself, or 0 if you can't
-	Strikes      bool             `json:"strikes"`          // it lands on a rank next turn, whoever's there
-	Ways         []Way            `json:"ways"`             // what you can choose to do with it
+	Uses         int              `json:"uses"`               // charges remaining on this copy
+	Copies       *Copies          `json:"copies,omitempty"`   // if it's equipment, between fights
+	Absorbs      int              `json:"absorbs"`            // how much breath you'd get back for taking it in yourself, or 0 if you can't
+	Strikes      bool             `json:"strikes"`            // it lands on a rank next turn, whoever's there
+	Ways         []Way            `json:"ways"`               // what you can choose to do with it
+	Enchants     *sim.Enchanting  `json:"enchants,omitempty"` // what it would put on a die you choose
 
 	Then sim.Aftermath `json:"then"` // what it would mean for you, if you don't aim it. Otherwise it's in Targets
 }
@@ -299,7 +320,7 @@ type Target struct {
 	Dies     bool             `json:"dies"`
 	Breaks   bool             `json:"breaks"`         // what it's doing
 	Cost     int              `json:"cost"`           // of the card, because it can depend on who you aim it at
-	Pays     []int            `json:"pays,omitempty"` // what the lowest dice that would pay for it show
+	Pays     []sim.DieRef     `json:"pays,omitempty"` // what the lowest dice that would pay for it show
 	Dice     sim.DiceCost     `json:"dice,omitzero"`  // the same, if you roll dice
 	Over     bool             `json:"over"`           // that would overexert you
 	Super    bool             `json:"super"`          // it's in range, so it gets something extra
@@ -337,7 +358,7 @@ func project(r *sim.Run, g *Guard, lazy bool) View {
 		Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), display{r.Catalog}.viewDeck),
 
-		Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: sim.BarSize, Slots: r.Slots,
+		Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: sim.BarSize, Slots: r.Slots, OwnDice: ownDice(r),
 		Chains: []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Equipped: []Card{},
 	}
 	v.Memories = r.Memories
@@ -355,10 +376,11 @@ func (v *View) showFight(f *sim.Fight, g *Guard, lazy bool) {
 	d := display{f.Catalog}
 	enemies := fromTheFront(f)
 	v.Round, v.UsedItem, v.UsedAbility = f.Round, f.UsedItem, f.UsedAbility
-	g.Try(func() { v.CanAbility = f.Check(sim.Command{Kind: sim.UseAbility}) == nil })
+	g.Try(func() { v.CanAbility = f.Check(f.Suggest(sim.Command{Kind: sim.UseAbility})) == nil })
 	v.AbilityLeft = f.AbilityLeft()
 	if f.RollsDice() {
-		v.Dice = &Dice{Now: viewDice(f.Dice), Kept: viewDice(f.Kept), Next: f.NextDice(), CanBorrow: f.CanBorrow(), Bends: []sim.Bend{}}
+		v.Dice = &Dice{Now: viewDice(f, f.Dice), Kept: viewDice(f, f.Kept), Next: f.NextDice(), Coming: f.ComingDice(), CanBorrow: f.CanBorrow(), Lendables: f.Lendables(), Notes: f.Notes(), Bends: []sim.Bend{}}
+		g.Try(func() { v.Dice.Enchants = f.Enchants(sim.Command{Kind: sim.UseAbility}) })
 		g.Try(func() { v.Dice.Bends = append(v.Dice.Bends, f.Bends()...) })
 		v.CanAbility = v.CanAbility || len(v.Dice.Bends) > 0
 	}
@@ -479,6 +501,7 @@ func (h handView) cardOf(held sim.Card, use sim.Command) Card {
 		c = display{h.fight.Catalog}.printed(held)
 	}
 	h.guard.Try(func() { c.previewPlay(h, card, use) })
+	h.guard.Try(func() { c.Enchants = h.fight.Enchants(use) })
 	c.Timely = c.timely(held.Fleeting(h.fight.Catalog))
 	return c
 }
@@ -494,6 +517,9 @@ func (d display) printed(held sim.Card) Card {
 
 func (h handView) described(held sim.Card, card sim.CardKind, use sim.Command) Card {
 	f := h.fight
+	if len(use.Dice) > 0 && use.Kind == sim.PlayCard {
+		f = f.PayingWith(held.Num, use.Dice)
+	}
 	d := display{f.Catalog}
 	c := Card{
 		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: d.grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held), CostVaries: f.CostVaries(held), Dice: f.DiceCost(held),
@@ -603,15 +629,16 @@ func targetsOf(f *sim.Fight, g *Guard, use sim.Command, enemies []sim.Enemy, pen
 }
 
 // showing is what the dice for a command show, from the lowest.
-func showing(f *sim.Fight, nums []int) []int {
-	var shows []int
+func showing(f *sim.Fight, nums []int) []sim.DieRef {
+	var some []int
 	for _, d := range f.Dice {
 		if slices.Contains(nums, d.Num) {
-			shows = append(shows, d.Shows)
+			some = append(some, d.Num)
 		}
 	}
-	slices.Sort(shows)
-	return shows
+	refs := f.NameDice(some)
+	slices.SortStableFunc(refs, func(a, b sim.DieRef) int { return a.Shows - b.Shows })
+	return refs
 }
 
 // Only a card has a price. What you use from your equipment is always free.

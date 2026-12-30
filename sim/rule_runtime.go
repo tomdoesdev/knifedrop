@@ -140,6 +140,7 @@ var ruleFacts, factReaders = func() ([]string, map[string]factReader) {
 		{"block", func(f *Fight, m moment) int { return f.Guard() }},
 		{"exertion", func(f *Fight, m moment) int { return m.exertion(f) }},
 		{"dice_used", func(f *Fight, m moment) int { return f.DiceUsed() }},
+		{"die_shows", func(f *Fight, m moment) int { return f.DieShows() }},
 		{"room", func(f *Fight, m moment) int { return max(0, f.Limit()-f.Exertion) }},
 		{"locked", func(f *Fight, m moment) int { return f.Locked }},
 		{"strains", func(f *Fight, m moment) int { return f.Strains() }},

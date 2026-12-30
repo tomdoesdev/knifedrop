@@ -10,7 +10,7 @@ import (
 
 // A stop can have things to offer you. "take" names one by the name of the offer, or by the
 // card it sells. "on" is which of your cards it's for, and "copy" is which memory fragment. "give" is
-// spares to swap for some equipment.
+// spares to swap for some equipment. "own_die" is which of your dice, from 1, and "side" is a side of it.
 
 // offerNames is what each offer here is called on a line, in order.
 func offerNames(d *sim.Delve) []string {
@@ -31,7 +31,7 @@ func offerNames(d *sim.Delve) []string {
 func asOneWord(name string) string { return strings.ReplaceAll(strings.ToLower(name), " ", "_") }
 
 func (l Line) take(r *sim.Run) (sim.Command, error) {
-	c := sim.Command{Kind: sim.TakeOffer, Fragment: l.Copy, Give: l.Give}
+	c := sim.Command{Kind: sim.TakeOffer, Fragment: l.Copy, Give: l.Give, Die: l.OwnDie, Side: l.Side}
 	if r.Delve == nil {
 		return c, errNoRow
 	}
@@ -54,7 +54,7 @@ func (l Line) take(r *sim.Run) (sim.Command, error) {
 }
 
 func recordTake(r *sim.Run, c sim.Command) Line {
-	l := Line{Take: offerNames(r.Delve)[c.Offer], Copy: c.Fragment, Give: c.Give}
+	l := Line{Take: offerNames(r.Delve)[c.Offer], Copy: c.Fragment, Give: c.Give, OwnDie: c.Die, Side: c.Side}
 	if c.Num != 0 {
 		l.On = yourCard(r, c.Num)
 	}

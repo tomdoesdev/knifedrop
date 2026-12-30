@@ -152,6 +152,23 @@ func TestStackVaultToKeeper(t *testing.T) {
 	check.FatalIf(t, !c.fighting() || !c.keeperHere(), "the Keeper fight did not start")
 }
 
+// At the threat limit a die choice must take effect before the Keeper
+// interrupts. The player gets no opportunity to use another stack.
+func TestStackEnchantBeforeKeeper(t *testing.T) {
+	c := newBoard(t, headless.Bringing{
+		Classes: headless.Classes{Class: "shaman"}, Adventurer: "pip", Threat: 98,
+	}, headless.DelveSetup{ID: "crown", Stacks: [][]string{{"bone_carver"}, {"rats"}, {"merchant"}}})
+	c.frame(t, input{})
+	c.click(t, "stack1")
+	c.settle(t)
+	c.click(t, "offer0")
+	c.click(t, "die4")
+	c.click(t, "confirm")
+	c.settle(t)
+	check.FatalIf(t, len(c.view.OwnDice[3].Marks) != 1, "missing enchantment on the fourth die: %+v", c.view.OwnDice)
+	check.FatalIf(t, c.view.Threat != 100 || c.view.Row.Phase != sim.Approaching || c.ptr.named("stack3") != nil, "expected the Keeper after enchanting")
+}
+
 // This is a presentation-only change to the public frame. New labels,
 // unknown art or omitted equipment must not change the input rules.
 func TestStackAppearanceFallbacks(t *testing.T) {

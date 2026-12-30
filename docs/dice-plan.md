@@ -13,9 +13,9 @@ Drag a die onto a card, or click the die and then the card. If you play a card w
 
 ## What's left
 
-1. **Build [dice effects](dice-effects-plan.md).** The decks might depend on them, so they come first.
-2. **Give each deck its own costs.** Every card takes any die for now. Start with the Pugilist, and then the Shaman. Then the cards anyone can find.
-3. **Check the cards that make others cheaper.** They do nothing while every card takes any die.
+1. **Give each deck its own costs.** [The Shaman’s starting deck](shaman.md#pips-deck-example) has them. The Pugilist’s comes next, and then the cards you find later. Those take any die for now.
+2. **Redesign [5 Shaman cards](shaman.md#cards-to-redesign-open)** for spirit dice.
+3. **Check the cards that make others cheaper.** They do nothing for a card that takes any die.
 4. **Teach the auto-player and the budgets about dice.** They still count exertion, so don't use them to balance.
 5. **Remove exertion,** and with it overexerting and Strain. About 130 scenarios mention it.
 6. **Remove the prototype,** once its cards have nothing left to teach us.

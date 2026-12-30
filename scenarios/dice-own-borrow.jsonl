@@ -1,0 +1,6 @@
+{"note":"You choose which die to borrow. You roll it now, and you won't have it next turn. You also roll as a fight begins, so that gave you 1 block."}
+{"setup":{"seed":1,"adventurer":"debug_roller","your_dice":["plain_die","debug_same_die:debug_lively"],"dice":[1],"hand":[],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"borrow":true,"to":3,"fails":"don't have a die"}
+{"borrow":true,"to":2,"expect":{"dice":[1,"4:debug_lively"],"block":2,"next_dice":1}}
+{"end":true,"expect":{"dice_left":1,"block":0}}
+{"end":true,"expect":{"dice_left":2,"block":1}}

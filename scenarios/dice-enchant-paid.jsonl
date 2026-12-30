@@ -1,0 +1,6 @@
+{"note":"It can go on the die you pay with, so it's there when you next roll that die. This one lasts for the fight."}
+{"setup":{"seed":1,"health":50,"adventurer":"debug_roller","your_dice":["debug_same_die","debug_same_die","debug_same_die"],"dice":[4,4,4],"hand":["debug_pay_wolf"],"draw":["debug_wolf_card"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"play":"debug_pay_wolf","expect":{"dice":[4,4]}}
+{"end":true,"expect":{"dice":[4,4,"4:debug_wolf"]}}
+{"play":"debug_wolf_card","expect":{"dice":[4,4],"block":1}}
+{"end":true,"expect":{"dice":[4,4,"4:debug_wolf"]}}

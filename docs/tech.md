@@ -35,6 +35,7 @@ Press the key under Escape in the game, which is `~` or `§` on most keyboards. 
 
 - add any card or piece of equipment, with any number of stars
 - put any memory fragment in a card, or carry it
+- put any enchantment on any side of your dice, or get another die of any kind
 - give yourself any effect
 - change your health, memories, threat and slots
 - swap your adventurer, class or whole deck
@@ -98,6 +99,14 @@ Use the real content only to check the content itself, such as whether a card's 
 | Results and previews | [Expect](../headless/expect.go), [forecast](../headless/delve.go), [visible and hidden information](../headless/shown.go) |
 
 For someone who rolls dice, set them with `"dice":[1,5,3,2]` in the setup. Choose them by what they show, such as `{"play":"debug_odd_even","dice":[1,2]}`. If you leave `dice` out, it uses the lowest ones that work. See [filling sockets](../scenarios/dice-sockets.jsonl).
+
+Use `"your_dice"` to change which dice someone has for the whole run, such as `["debug_spirit_die","plain_die:debug_jagged:debug_wolf@6"]`. Start with the kind, and add its enchantments. A number after `@` is the side it goes on. The first number in `dice` is what your first die shows, and so on.
+
+If 2 dice show the same number, add an enchantment to say which you mean, such as `"dice":["3:debug_jagged"]`. See [choosing one](../scenarios/dice-enchanted-choose.jsonl).
+
+If something lets you choose a die to enchant, add `"die":5`, and `"side":2` if it goes on one side. In the terminal, add `on 5 side 2`. See [a card](../scenarios/dice-enchant-from-a-card.jsonl) and [an ability](../scenarios/dice-enchant-from-an-ability.jsonl).
+
+At a stop, say which of your dice with its place in the list, such as `{"take":"sharpen","own_die":2,"side":5}`. In the terminal, type `take sharpen on die 2 side 5`. Check them with `"your_dice"` under `run`. See [building a die](../scenarios/dice-build-a-side.jsonl).
 
 Run `go doc ./headless Line` or `go doc ./headless Expect` to see the JSON keys.
 

@@ -1,6 +1,8 @@
 package player
 
 import (
+	"slices"
+
 	"knifedrop/sim"
 )
 
@@ -29,7 +31,7 @@ type Offer struct {
 	Price   int         `json:"price"`          // in memories. If it's for one of your cards, it's the lowest it could be
 	Can     bool        `json:"can"`
 	Why     string      `json:"why"`   // you can't, or nothing
-	Needs   string      `json:"needs"` // what you have to choose for it: "card", "fragment", or nothing
+	Needs   string      `json:"needs"` // what you have to choose for it: "card", "fragment", "die", or nothing
 
 	Swap    int        `json:"swap"`   // how many spares you could give for it instead of paying, or 0
 	Spares  []DeckCard `json:"spares"` // the ones you could give, with how many of each
@@ -37,6 +39,7 @@ type Offer struct {
 
 	Cards     []ForCard     `json:"cards"`     // each of your cards that it could be for
 	Fragments []ForFragment `json:"fragments"` // each of your fragments that it could be for
+	Dice      []ForDie      `json:"dice"`      // each of your dice, even if it can't be for that one
 }
 
 // ForCard is what an offer would do to one of your cards.
@@ -46,6 +49,22 @@ type ForCard struct {
 	Can   bool      `json:"can"`
 	Now   DeckCard  `json:"now"`
 	After *DeckCard `json:"after,omitempty"` // with its new star, if it would get one
+}
+
+// ForDie is what an offer would do to one of your dice.
+type ForDie struct {
+	Own  int        `json:"own"` // which one, from 1
+	Now  sim.DieNet `json:"now"`
+	Can  bool       `json:"can"`
+	Why  string     `json:"why,omitempty"` // you can't
+	Ways []DieWay   `json:"ways"`          // one for each side you could choose, or only 1 if it's for the whole die
+}
+
+// DieWay is a die afterwards.
+type DieWay struct {
+	Side  int        `json:"side,omitempty"` // from 1, or 0 for the whole die
+	Can   bool       `json:"can"`
+	After sim.DieNet `json:"after"`
 }
 
 type ForFragment struct {
@@ -75,7 +94,7 @@ func visitOf(r *sim.Run) *Visit {
 func offerOf(r *sim.Run, i int) Offer {
 	kind := r.Delve.Visit.Kind(r.Catalog, i)
 	o := Offer{Index: i, Name: kind.Name, Text: kind.Says(r.Catalog, r.Delve.Level), Signs: linesOf(kind.Signs(r.Catalog, r.Delve.Level)),
-		Price: r.Price(i, 0), Needs: kind.Needs(), Cards: []ForCard{}, Fragments: []ForFragment{}, Spares: []DeckCard{}}
+		Price: r.Price(i, 0), Needs: kind.Needs(), Cards: []ForCard{}, Fragments: []ForFragment{}, Dice: []ForDie{}, Spares: []DeckCard{}}
 	if id := r.Delve.Visit.Wares[i].Card; id != "" {
 		card := foundCard(r, id)
 		o.Card, o.Name, o.Text = &card, card.Name, card.Text
@@ -87,6 +106,8 @@ func offerOf(r *sim.Run, i int) Offer {
 		o.forCards(r, command)
 	case "fragment":
 		o.forFragments(r, command)
+	case "die":
+		o.forDice(r, command)
 	default:
 		o.Why = why(r, command)
 		o.Can = o.Why == ""
@@ -136,6 +157,36 @@ func (o *Offer) forFragments(r *sim.Run, c sim.Command) {
 	}
 }
 
+func (o *Offer) forDice(r *sim.Run, c sim.Command) {
+	o.Why = "You don't have any dice"
+	kind := r.Delve.Visit.Kind(r.Catalog, c.Offer)
+	for i, own := range r.OwnDice {
+		c.Die = i + 1
+		d := ForDie{Own: c.Die, Now: own.Net(r.Catalog)}
+		for _, c.Side = range kind.Sides() {
+			d.Ways = append(d.Ways, wayFor(r, c, kind, d.Now))
+			o.note(r.Check(c), c, r)
+			d.Why = why(r, c)
+		}
+		if d.Can = slices.ContainsFunc(d.Ways, func(w DieWay) bool { return w.Can }); d.Can {
+			d.Why = ""
+		}
+		o.Dice = append(o.Dice, d)
+	}
+}
+
+func wayFor(r *sim.Run, c sim.Command, o sim.Offer, now sim.DieNet) DieWay {
+	way := DieWay{Side: c.Side, Can: r.Check(c) == nil, After: now}
+	if after, err := o.Changes(r.Catalog, r.OwnDice, c); err == nil {
+		way.After = after.Net(r.Catalog)
+	}
+	return way
+}
+
 func aCard(r *sim.Run, c sim.Card) DeckCard {
 	return display{r.Catalog}.viewDeck(sim.DeckEntry{Card: c.ID, Growth: c.Growth, From: r.Source(c), Count: 1})
+}
+
+func ownDice(r *sim.Run) []sim.DieNet {
+	return list(r.OwnDice, func(o sim.OwnDie) sim.DieNet { return o.Net(r.Catalog) })
 }

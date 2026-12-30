@@ -58,7 +58,7 @@ function editable(deed) {
 
 export function actionRows(kinds, forms, list, prefix, edit, when) {
   const hook = when ? forms.hooks[when] : forms.options.Use;
-  const items = { card: forms.cards, effect: forms.effects, negative_card: forms.negatives, aura: forms.auraChoices };
+  const items = { card: forms.cards, effect: forms.effects, negative_card: forms.negatives, enchantment: forms.enchantments, aura: forms.auraChoices };
 
   // An insertion, move or removal changes indices. Pick the destination
   // after the owner has redrawn its draft, including a fragment or bonus.
@@ -148,6 +148,7 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
       next.args[i] = starter?.id ?? choices[0]?.id ?? "";
     });
     if (!hasAim(forms, when) && next.name === "delay") next.args.push({target:"all"});
+    if (next.name === "enchant" && when) next.args.push({dice:"lowest"});
     if (next.name === "apply") next.args.push({target:"selected"});
     edit(rows => rows.push(next));
     focusRow(at);

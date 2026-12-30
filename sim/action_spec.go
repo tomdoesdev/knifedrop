@@ -17,6 +17,7 @@ type ActionSpec struct {
 	Args                  []ActionArg `json:"args"`
 	Target                string      `json:"target,omitempty"` // "selected" accepts a target override
 	Discount              bool        `json:"discount,omitempty"`
+	Enchants              bool        `json:"enchants,omitempty"` // it says which dice, and how long for
 	Movement              bool        `json:"movement,omitempty"` // accepts a trailing allow_immobilized
 }
 
@@ -114,6 +115,7 @@ func (s ActionSpec) scope(name string, k momentKind, of owner) error {
 // take an amount, while reactions and interceptors take action lists.
 type HookSpec struct {
 	Card     bool
+	Die      bool // an enchantment on a die can use it
 	Target   bool
 	Size     bool
 	Modifier bool
@@ -136,6 +138,10 @@ func AuraHooks() map[When]HookSpec {
 		hooks[w] = interception(w).describe(aStop)
 	}
 	hooks[beforeFight] = momentKind{when: beforeFight, nobody: true}.describe(aStart)
+	for w, h := range hooks {
+		h.Die = w.onDice(h.Card)
+		hooks[w] = h
+	}
 	return hooks
 }
 
@@ -170,6 +176,7 @@ type ActionOptions struct {
 	Endings map[Until]string
 	Damage  []DamageType
 	Ranks   int
+	Dice    []string // how to say which dice to enchant
 }
 
 // CombatOptions returns an isolated schema even for nested subject lists.
@@ -178,7 +185,7 @@ func CombatOptions() ActionOptions {
 		Use: momentKind{when: onUse}.describe(aUse), Targets: slices.Clone(aims),
 		Stats: slices.Clone(stats), Filters: slices.Clone(discountFilters),
 		Metrics: maps.Clone(metrics), Endings: maps.Clone(untils),
-		Damage: slices.Clone(damageTypes), Ranks: Ranks,
+		Damage: slices.Clone(damageTypes), Ranks: Ranks, Dice: DicePicks(),
 	}
 	for name, spec := range options.Metrics {
 		spec.Subjects = slices.Clone(spec.Subjects)

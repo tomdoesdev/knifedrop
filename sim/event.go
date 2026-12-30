@@ -99,14 +99,19 @@ const (
 	RowMatters       // Text is how it changed the fight that's starting
 
 	// These are for dice.
-	DiceRolled  // Dice are the new ones, and Text is what they show
-	DieBorrowed // from your next turn. The roll comes next
-	DiceLost    // Amount, from your next turn
-	DieTurned   // Dice is the one, which showed Blocked, and now shows Amount
-	DieKept     // Dice is the one, which shows Amount
-	CardCharged // Name has Amount of charge now, out of Blocked. Dice are what you added
-	RoomPassed  // Name is permanently given up
-	ToolUsed    // Name of the tool, Text is the newly revealed card
+	DiceRolled    // Dice are the new ones, and Text is what they show
+	DieBorrowed   // from your next turn. The roll comes next
+	DiceLost      // Amount, from your next turn
+	DieTurned     // Dice is the one, which showed Blocked, and now shows Amount
+	DieKept       // Dice is the one, which shows Amount
+	DiceEnchanted // Name is what's on them now, Text says which dice, and Amount is for how many turns, or 0 for the fight
+	DieImproved   // Name is one of your own dice, and Text is the enchantment it has now, for the rest of the run
+	DieSwapped    // Name is one of your own dice, and Text is the kind it is now
+	CardCharged   // Name has Amount of charge now, out of Blocked. Dice are what you added
+
+	// Exploration choices that do not resolve an encounter.
+	RoomPassed // Name is permanently given up
+	ToolUsed   // Name of the tool, Text is the newly revealed card
 )
 
 // Stage identifies the part of combat responsible for an event. These

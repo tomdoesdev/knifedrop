@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"knifedrop/headless"
@@ -73,6 +74,7 @@ func (s screen) choices(o player.Offer) {
 			s.say("      on %s#%d, for %d memories: %s", c.Now.ID, c.Num, c.Price, c.After.Text)
 		}
 	}
+	s.forDice(o)
 	for _, f := range o.Fragments {
 		s.say("      copy %s: %s", f.ID, f.Text)
 	}
@@ -89,13 +91,115 @@ func readTake(words []string) headless.Line {
 	if at := strings.LastIndex(name, "_copy_"); at >= 0 { // an offer can be called that too
 		name, fragment = name[:at], name[at+len("_copy_"):]
 	}
-	return headless.Line{Take: name, On: headless.CardRef(card), Copy: sim.FragmentID(fragment), Give: give}
+	l := headless.Line{Take: name, Copy: sim.FragmentID(fragment), Give: give}
+	if !readDie(strings.Split(card, "_"), &l.OwnDie, &l.Side) {
+		l.On = headless.CardRef(card)
+	}
+	return l
+}
+
+// readDie reads "die 2", or "die 2 side 5".
+func readDie(words []string, die, side *int) bool {
+	if len(words) != 2 && (len(words) != 4 || words[2] != "side") || words[0] != "die" {
+		return false
+	}
+	n, err := strconv.Atoi(words[1])
+	if err != nil {
+		return false
+	}
+	if len(words) == 4 {
+		if *side, err = strconv.Atoi(words[3]); err != nil {
+			return false
+		}
+	}
+	*die = n
+	return true
+}
+
+func dieWords(die, side int) []any {
+	words := []any{"die", die}
+	if side > 0 {
+		words = append(words, "side", side)
+	}
+	return words
+}
+
+// forDice is only worth listing if you can take it.
+func (s screen) forDice(o player.Offer) {
+	if !o.Can {
+		return
+	}
+	for _, d := range o.Dice {
+		s.forDie(d)
+	}
+}
+
+// forDie is what an offer could do to one of your dice.
+func (s screen) forDie(d player.ForDie) {
+	name := fmt.Sprintf("on die %d", d.Own)
+	if !d.Can {
+		s.say("      %s, your %s: you can't, because %s", name, aboutDie(d.Now), d.Why)
+		return
+	}
+	var sides []string
+	for _, w := range d.Ways {
+		if w.Can && w.Side > 0 {
+			sides = append(sides, strconv.Itoa(w.Side))
+		}
+	}
+	if len(sides) > 0 {
+		name += " side " + strings.Join(sides, "|")
+	}
+	s.say("      %s, your %s", name, aboutDie(d.Now))
+}
+
+// ownDice is every die you have for the run, and what's on it.
+func (s screen) ownDice() {
+	for i, n := range s.v.OwnDice {
+		if i == 0 {
+			s.say("\nYour dice, for the whole run")
+		}
+		s.say("  %d. %s. Room for %d more", i+1, aboutDie(n), n.Room)
+	}
+	for _, m := range sim.EveryMark(s.v.OwnDice...) {
+		if m.Text != "" {
+			s.say("  %s: %s", m.Name, m.Text)
+		}
+	}
+}
+
+// aboutDie is its kind, its numbers, and what's on it.
+func aboutDie(n sim.DieNet) string {
+	var numbers []string
+	for i, side := range n.Sides {
+		text := strconv.Itoa(side.Shows)
+		if len(side.Marks) > 0 {
+			text += fmt.Sprintf(" %s (side %d)", marksOn(side.Marks), i+1)
+		}
+		numbers = append(numbers, text)
+	}
+	text := n.Name + " with " + strings.Join(numbers, ", ")
+	if len(n.Marks) > 0 {
+		text += ". On all of it: " + marksOn(n.Marks)
+	}
+	return text
+}
+
+func marksOn(marks []sim.DieMark) string {
+	var names []string
+	for _, m := range marks {
+		names = append(names, m.Name)
+	}
+	return strings.Join(names, " and ")
 }
 
 func takeWords(l headless.Line) []any {
 	words := []any{"take", l.Take}
 	if l.On != "" {
 		words = append(words, "on", l.On)
+	}
+	if l.OwnDie != 0 {
+		words = append(append(words, "on"), dieWords(l.OwnDie, l.Side)...)
 	}
 	if l.Copy != "" {
 		words = append(words, "copy", l.Copy)
