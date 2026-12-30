@@ -13,7 +13,7 @@ import (
 // Bump when the rules, stream assignment or checkpoint layout changes.
 // A recording describes exact decisions; a checkpoint also contains what
 // is waiting. Loading it never plays or pays for an earlier command.
-const format = 2
+const format = 3
 
 type Recording struct {
 	Version  int
@@ -118,7 +118,7 @@ func (r *Run) validate() error {
 
 func (s *state) validateDecision() error {
 	switch s.Decision {
-	case Table, Camp, Reward, Victory, Defeat:
+	case Table, Camp, Visit, Reward, Victory, Defeat:
 		if s.Combat != nil {
 			return errors.New("unexpected combat")
 		}

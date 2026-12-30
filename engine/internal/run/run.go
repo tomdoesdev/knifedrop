@@ -23,6 +23,7 @@ type Decision = model.Decision
 type Command = model.Command
 
 const (
+	Visit   = model.Visit
 	Table   = model.Table
 	Fight   = model.Fight
 	Reward  = model.Reward
@@ -121,7 +122,7 @@ func (c *Content) New(start Start) (*Run, error) {
 	}
 	seed := luck.Stream(start.Seed)
 	s := state{Number: 1, Decision: Table, Layout: luck.Stream(seed.Next()), Field: combat.Field{Draws: luck.Stream(seed.Next()), Rolls: luck.Stream(seed.Next()), Offers: luck.Stream(seed.Next())}}
-	s.Hero.HP = class.Health
+	s.Hero.HP, s.Hero.MaxHP = class.Health, class.Health
 	s.Hero.Branches = make(map[ID]int)
 	for _, id := range class.Deck {
 		s.Hero.Deck = append(s.Hero.Deck, s.Copy(id))
@@ -182,6 +183,8 @@ func (t *transaction) resolve(c Command) error {
 	switch t.Decision {
 	case Reward:
 		t.claim()
+	case Visit:
+		t.service(c)
 	case Camp:
 		t.camp(c)
 	case Fight:

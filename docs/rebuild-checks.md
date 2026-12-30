@@ -16,6 +16,14 @@ The [merged roadmap](rebuild-merged.md#roadmap) is the scope for this branch. Ke
 
 Run `go run ./tools/compare scenarios/*.jsonl` to check the reference against itself. That verifies the harness, including expectations and refused commands, across 528 original files. It does **not** establish equivalence between engines. The comparison stops at the first difference in view, legal options, ordered events or private data. Private evidence belongs in tests only. Use an equivalent setup at the start of each retained rule, and split the comparison where mechanics differ. Keep the original simulation tests for private invariants.
 
+## Engine evidence
+
+The [fight](../engine/internal/fight/) can change the combat field. It has no access to a pile, shop or save. The [run](../engine/internal/run/) applies typed [facts](../engine/internal/run/facts.go) to a separate accepted state and checks it against the draft before publication. Tests rebuild each decision independently. The terminal uses the same public choices as the graphical client.
+
+- [Enchantment, exact sockets and charge](../engine/internal/run/payment_test.go) follow one marked roll through restore, forecast, payment and replay.
+- [Team formations](../engine/internal/run/formation_test.go) exercise prevention, active disruption, delaying and breaking a heal, then compare the remaining danger to the forecast.
+- [Hooks and expiry](../engine/internal/run/hook_test.go) check data and script requests against the same action rules.
+
 ## Safety
 
 - A failed Continue can retire only the exact bytes it rejected. A read failure doesn't authorize removing anything. See [the second-window regression](../session/session_test.go).

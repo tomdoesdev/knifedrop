@@ -17,6 +17,7 @@ type Decision = model.Decision
 type Command = model.Command
 
 const (
+	Visit   = model.Visit
 	Table   = model.Table
 	Fight   = model.Fight
 	Reward  = model.Reward

@@ -37,6 +37,8 @@ func (t *transaction) visit(room core.Room) error {
 	case "portal":
 		t.Board.Phase++
 		t.deal(t.pack, t.start.Chapter, &t.random)
+	case "smith", "shop":
+		t.Decision = Visit
 	case "camp":
 		t.Decision = Camp
 	case "fight", "boss":
@@ -47,8 +49,8 @@ func (t *transaction) visit(room core.Room) error {
 	return nil
 }
 
-func (s *state) recovery(p *core.Pack, start Start) int {
-	hp := p.Classes[start.Class].Health
+func (s *state) recovery() int {
+	hp := s.Hero.MaxHP
 	return min(hp-s.Hero.HP, max(1, hp*40/100))
 }
 
@@ -59,7 +61,7 @@ func (t *transaction) camp(c Command) {
 		t.Decision = Table
 		return
 	case "rest":
-		t.Hero.HP += t.recovery(t.pack, t.start)
+		t.Hero.HP += t.recovery()
 	case "forget":
 		delete(t.Hero.Branches, c.Source)
 		t.Hero.Deck = slices.DeleteFunc(t.Hero.Deck, func(x copyID) bool { return x.ID == c.Source })
@@ -77,6 +79,10 @@ func reward(p *core.Pack, room core.Room) core.Reward {
 func (t *transaction) claim() {
 	prize := reward(t.pack, t.pack.Rooms[t.Board.Top().Key])
 	t.Hero.Upgrades += prize.Upgrades
+	t.Hero.Coins += prize.Coins
+	if id := prize.Cards[t.start.Class]; id != "" {
+		t.Hero.Deck = append(t.Hero.Deck, t.Copy(id))
+	}
 	if prize.Gear != "" {
 		t.Hero.Gear = append(t.Hero.Gear, t.Copy(prize.Gear))
 	}

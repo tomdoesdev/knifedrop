@@ -12,19 +12,19 @@ import (
 // been applied to a private copy and projected through the player's view.
 // Command identifies the decision. Parent links a reaction to its trigger.
 type fact struct {
-	Command                        Command
-	Cause                          Event
-	Public                         bool
-	Random                         []luck.Draw
-	Combat                         combat.Changes
-	Health, Upgrades, Number, Wins *combat.Change[int]
-	Decision                       *combat.Change[Decision]
-	LastEnemy                      *combat.Change[string]
-	Next                           *combat.Change[ID]
-	Layout, Draws, Rolls, Offers   *combat.Change[luck.Stream]
-	Branches                       *combat.Change[map[ID]int]
-	Deck, Dice, Gear               *combat.Change[[]copyID]
-	Board                          *combat.Change[board]
+	Command                                      Command
+	Cause                                        Event
+	Public                                       bool
+	Random                                       []luck.Draw
+	Combat                                       combat.Changes
+	Coins, MaxHP, Health, Upgrades, Number, Wins *combat.Change[int]
+	Decision                                     *combat.Change[Decision]
+	LastEnemy                                    *combat.Change[string]
+	Next                                         *combat.Change[ID]
+	Layout, Draws, Rolls, Offers                 *combat.Change[luck.Stream]
+	Branches                                     *combat.Change[map[ID]int]
+	Deck, Dice, Gear                             *combat.Change[[]copyID]
+	Board                                        *combat.Change[board]
 }
 
 // record routes every published mutation through Apply. Rules work on an
@@ -37,6 +37,7 @@ func (t *transaction) record(cause Event, public bool) int {
 	a, b := &t.accepted, t.clone()
 	f := fact{Command: t.command, Cause: cause, Public: public, Random: t.random,
 		Combat: combat.Between(a.Combat, b.Combat),
+		Coins:  combat.Difference(a.Hero.Coins, b.Hero.Coins), MaxHP: combat.Difference(a.Hero.MaxHP, b.Hero.MaxHP),
 		Health: combat.Difference(a.Hero.HP, b.Hero.HP), Upgrades: combat.Difference(a.Hero.Upgrades, b.Hero.Upgrades),
 		Number: combat.Difference(a.Number, b.Number), Wins: combat.Difference(a.Wins, b.Wins),
 		Decision: combat.Difference(a.Decision, b.Decision), LastEnemy: combat.Difference(a.LastEnemy, b.LastEnemy),
@@ -56,6 +57,8 @@ func (t *transaction) record(cause Event, public bool) int {
 
 func (f fact) apply(s *state) {
 	f.Combat.Apply(&s.Combat)
+	f.Coins.Apply(&s.Hero.Coins)
+	f.MaxHP.Apply(&s.Hero.MaxHP)
 	f.Health.Apply(&s.Hero.HP)
 	f.Upgrades.Apply(&s.Hero.Upgrades)
 	f.Number.Apply(&s.Number)

@@ -13,13 +13,13 @@ func (s *state) view(p *core.Pack, start Start) View {
 	ch := p.Chapters[start.Chapter]
 	v := View{
 		Number: s.Number, Decision: s.Decision, LastEnemy: s.LastEnemy,
-		Name: h.Name, Title: h.Title, Art: h.Art, HP: s.Hero.HP, MaxHP: h.Health,
+		Name: h.Name, Title: h.Title, Art: h.Art, HP: s.Hero.HP, MaxHP: s.Hero.MaxHP, Coins: s.Hero.Coins,
 		Chapter: ch.Name, Hall: ch.Hall, Phase: s.Board.Phase + 1, Phases: len(ch.Phases),
 		Wins: s.Wins, Upgrades: s.Hero.Upgrades,
 	}
 	for i, pile := range s.Board.Stacks {
 		if len(pile) > 0 {
-			v.Stacks[i] = visibleRoom(p, pile)
+			v.Stacks[i] = visibleRoom(p, pile, start.Class)
 		}
 	}
 	v.Deck = cards(s.Hero, s.Hero.Deck, p)
@@ -35,7 +35,7 @@ func (s *state) view(p *core.Pack, start Start) View {
 	return v
 }
 
-func visibleRoom(p *core.Pack, pile []copyID) Room {
+func visibleRoom(p *core.Pack, pile []copyID, class string) Room {
 	r := p.Rooms[pile[0].Key]
 	room := Room{ID: pile[0].ID, Kind: r.Kind, Name: r.Name, Count: len(pile)}
 	if e, ok := p.Encounters[r.Encounter]; ok {
@@ -45,6 +45,10 @@ func visibleRoom(p *core.Pack, pile []copyID) Room {
 		}
 	}
 	describe(&room, p, r)
+	room.Price = r.Price
+	if key := reward(p, r).Cards[class]; key != "" {
+		room.Benefit = p.Cards[key].Name
+	}
 	return room
 }
 
@@ -107,9 +111,12 @@ func combatView(b *battle, p *core.Pack, h hero) *Combat {
 
 func journey(v *View, s *state, p *core.Pack, start Start) {
 	v.Lantern, v.Hook = s.Board.Lantern, s.Board.Hook
-	v.Heal = s.recovery(p, start)
+	v.Heal = s.recovery()
 	if s.Decision != Table {
 		v.Active = v.Stacks[s.Board.Active]
+	}
+	if v.Active.Kind == "smith" {
+		v.Merges = merges(s, p)
 	}
 	for _, piece := range s.Hero.Gear {
 		def := p.Gear[piece.Key]
@@ -117,7 +124,7 @@ func journey(v *View, s *state, p *core.Pack, start Start) {
 	}
 	for i, pile := range s.Board.Stacks {
 		if len(pile) > 1 && s.Board.Seen[i] == pile[1].ID {
-			v.Below[i] = visibleRoom(p, pile[1:])
+			v.Below[i] = visibleRoom(p, pile[1:], start.Class)
 		}
 	}
 }
@@ -129,8 +136,11 @@ func describe(r *Room, p *core.Pack, def core.Room) {
 	if prize.Gear != "" {
 		r.Benefit = p.Gear[prize.Gear].Text
 	}
+	if prize.Coins > 0 {
+		r.Benefit += fmt.Sprintf(" +%d coins", prize.Coins)
+	}
 	if prize.Upgrades > 0 {
-		r.Benefit = fmt.Sprintf("+%d card upgrade", prize.Upgrades)
+		r.Benefit += fmt.Sprintf(" +%d card upgrade", prize.Upgrades)
 	}
 }
 

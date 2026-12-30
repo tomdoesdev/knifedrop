@@ -13,6 +13,8 @@ func (r *Run) Choices() []Command {
 	switch r.live.Decision {
 	case Reward:
 		out.add(Command{Action: "claim", Source: r.live.Board.Top().ID})
+	case Visit:
+		out.service(&r.live, r.content.p)
 	case Camp:
 		out.camp(&r.live)
 	case Pick:
@@ -24,7 +26,7 @@ func (r *Run) Choices() []Command {
 	case Fight:
 		fight.Choices(r.live.Combat, r.live.Hero, r.content.p, out.add)
 	}
-	if r.live.Decision == Table || r.live.Decision == Fight {
+	if !r.Finished() && r.live.Decision != Pick {
 		out.upgrades(&r.live, r.content.p)
 	}
 	return out.all

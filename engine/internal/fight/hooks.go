@@ -110,7 +110,7 @@ func (t *Resolver) apply(at trigger, id ID, r core.Request) int {
 	return at.amount
 }
 
-func (t *Resolver) maxHP() int { return t.Pack.Classes[t.Class].Health }
+func (t *Resolver) maxHP() int { return t.Hero.MaxHP }
 
 // A renewal extends the clock and stacks the existing grant. A new grant
 // after a cure receives a new ID, so the old listener cannot be revived.

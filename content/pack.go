@@ -11,6 +11,7 @@ import (
 // Pack is shared read-only by runs, previews and replays. Keys are authored
 // names. Owned copies receive separate numeric identities at creation.
 type Pack struct {
+	Recipes    []Recipe
 	Auras      map[string]Aura
 	Classes    map[string]Class
 	Cards      map[string]Card
@@ -44,8 +45,10 @@ type Die struct {
 }
 
 type Mark struct{ Name string }
-type Ability struct{ Name, Text, Action string }
+type Ability struct{ Name, Text, Action, Class string }
+type Recipe struct{ Left, Right, Result string }
 type Card struct {
+	Class                 string
 	Delay                 int
 	Interrupt, Dispel     bool
 	Enchant               string
@@ -98,11 +101,16 @@ type Encounter struct {
 }
 
 type Reward struct {
+	Cards      map[string]string
+	Coins      int
 	Name, Gear string
 	Upgrades   int
 }
 
-type Room struct{ Name, Kind, Text, Encounter, Reward string }
+type Room struct {
+	Name, Kind, Text, Encounter, Reward string
+	Price                               int
+}
 type Chapter struct {
 	Name, Hall, Next string
 	Phases           []Phase
@@ -151,6 +159,7 @@ func (p *Pack) validate() error {
 	v.want(len(p.Classes) > 0 && len(p.Chapters) > 0, "Core", "need a class and chapter")
 	p.listeners(v)
 	p.heroes(v)
+	p.ownership(v)
 	p.combat(v)
 	p.exploration(v)
 	return errors.Join(v.err...)
@@ -278,7 +287,10 @@ func (p *Pack) room(v *checks, id string, r Room) {
 		refs(v, id, p.Encounters, r.Encounter)
 	case "event", "chest":
 		refs(v, id, p.Rewards, r.Reward)
-	case "camp", "portal":
+	case "camp", "portal", "smith":
+	case "shop":
+		refs(v, id, p.Rewards, r.Reward)
+		v.want(r.Price >= 0, id, "negative price")
 	default:
 		v.want(false, id, "unknown room kind "+r.Kind)
 	}

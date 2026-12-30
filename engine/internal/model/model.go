@@ -13,6 +13,7 @@ type ID int
 type Decision string
 
 const (
+	Visit   Decision = "visit"
 	Table   Decision = "table"
 	Fight   Decision = "fight"
 	Reward  Decision = "reward"
@@ -53,6 +54,7 @@ type Copy struct {
 }
 
 type Hero struct {
+	Coins, MaxHP     int
 	Branches         map[ID]int // the single upgrade record for each permanent card
 	HP               int
 	Deck, Dice, Gear []Copy

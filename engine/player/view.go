@@ -14,7 +14,13 @@ type Item struct {
 
 // View contains only disclosed facts, with no references into writable
 // storage. In particular neither draw order nor a seed reaches the client.
+type Merge struct {
+	Left, Right ID
+	Name, Text  string
+}
 type View struct {
+	Merges                                   []Merge
+	Coins                                    int
 	Title, LastEnemy                         string
 	Gear                                     []Item
 	Lantern, Hook                            bool
@@ -33,6 +39,7 @@ type View struct {
 }
 
 type Room struct {
+	Price                int
 	Text, Prize, Benefit string
 	ID                   ID
 	Kind, Name           string
