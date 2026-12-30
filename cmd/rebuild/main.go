@@ -52,6 +52,11 @@ func launch(content *engine.Content, seed uint64, w int, path, dir, probe string
 	}
 	a := &app{slot: slot, content: content, seed: seed, width: w}
 	a.kit = k
+	// Loading an existing fight bypasses the normal table warm-up. Queue
+	// that visible scene while the player is still choosing Continue.
+	if slot.saved != nil {
+		k.prepareTable(slot.saved.View())
+	}
 	if err := a.configure(path, audio); err != nil {
 		return err
 	}

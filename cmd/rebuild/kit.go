@@ -53,7 +53,16 @@ func newKit(files fs.FS) (*kit, error) {
 
 // Read combat art in the background while the player is choosing a pile.
 func (k *kit) prepareTable(v engine.View) {
+	// Forget earlier prefetch requests. Visible art remains protected by
+	// its last-used frame and the gallery can evict older scenes as needed.
+	clear(k.wanted)
 	k.prepare("halls/"+v.Hall, "doors/"+v.Hall)
+	k.prepare(k.partNames(k.puppet(v.Art))...)
+	if v.Combat != nil {
+		for _, e := range v.Combat.Foes {
+			k.prepare(k.partNames(k.puppet(e.Art))...)
+		}
+	}
 	for _, r := range v.Stacks {
 		for _, id := range r.Team {
 			k.prepare(k.partNames(k.puppet(id))...)
@@ -63,6 +72,16 @@ func (k *kit) prepareTable(v engine.View) {
 		style := pick(card.Damage > 0, "attack", "defend")
 		k.prepare("cards/"+card.Art, "frames/"+style, "frames/"+style+"-window", "frames/"+style+"-shadow")
 	}
+}
+
+// Card masks have their own GPU images outside the source texture cache.
+// Release them at the end of a run so new classes do not accumulate atlases.
+func (k *kit) finishRun() {
+	clear(k.wanted)
+	for _, img := range k.illustrations {
+		img.Deallocate()
+	}
+	clear(k.illustrations)
 }
 
 // Cut each illustration to the actual window in its frame once. The card

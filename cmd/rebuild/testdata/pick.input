@@ -1,0 +1,12 @@
+wait 410
+click 820 856
+wait 395
+key 2
+wait 1690
+drag 180 893 580 910
+point 700 510
+wait 160
+shot preview.png
+click 700 510
+wait 1570
+shot paid.png

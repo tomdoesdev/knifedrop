@@ -147,7 +147,9 @@ func (a *app) refresh() {
 		a.changed = a.now
 		a.leaveSounds()
 	}
-	if a.view.Decision == engine.Table && previous != engine.Table {
+	if a.run.Finished() {
+		a.kit.finishRun()
+	} else if a.view.Decision == engine.Table {
 		a.kit.prepareTable(a.view)
 	}
 	a.preview = a.run.Forecast

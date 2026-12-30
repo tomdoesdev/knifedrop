@@ -1,7 +1,8 @@
 // Run from the project root with a display. Each invocation owns a new
 // directory. No client may open its normal player folder during this check.
 import { $ } from "bun";
-import { mkdir, mkdtemp, readdir, copyFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, copyFile, symlink } from "node:fs/promises";
+import { resolve } from "node:path";
 import assert from "node:assert/strict";
 
 await mkdir("dist", { recursive: true });
@@ -58,6 +59,37 @@ const keys = out + "/continue.input";
 await Bun.write(keys, "0\nq\n");
 const terminal = await $`${out}/terminal -dir ${dir} < ${keys}`.quiet();
 assert(terminal.text().includes("The Vault · Phase"));
+
+// Load an isolated Lua variation with this very same executable. The
+// paid pick and roll references must survive closing the window entirely.
+async function paidPick() {
+  const trial = out + "/pick";
+  await mkdir(trial + "/assets/core", { recursive: true });
+  await symlink(resolve("assets/look"), trial + "/assets/look", "dir");
+  const source = (await Bun.file("assets/core/core.lua").text())
+    .replace("damage=12", 'damage=4, reveal={"guard"}, thenblock=3, extradice=1')
+    .replace("faces={1,2,3,4,5,6}", "faces={2,2,2,2,2,2}");
+  await Bun.write(trial + "/assets/core/core.lua", source);
+  const binary = resolve(game);
+  async function launch(name) {
+    const keys = resolve("cmd/rebuild/testdata/" + name + ".input");
+    await $`${binary} -seed 7 -dir slot -script ${keys}`.cwd(trial);
+    await $`${binary} -verify slot/current.json`.cwd(trial);
+    return (await Bun.file(trial + "/slot/current.json").json()).Data;
+  }
+  const paid = await launch("pick");
+  const offers = paid.State.Combat.Pending.Cards;
+  assert.deepEqual(offers.map(x => x.Key), ["guard", "guard", "guard"]);
+  assert.equal(new Set(offers.map(x => x.ID)).size, 3);
+  assert.equal(paid.State.Combat.Pool.length, 5);
+  const kept = await launch("keep");
+  assert.equal(kept.Commands.length, paid.Commands.length + 1);
+  assert.equal(kept.Commands.at(-1).Action, "keep");
+  assert.equal(kept.Commands.at(-1).Source, offers[1].ID);
+  assert.equal(kept.State.Combat.Block, 3);
+  assert.deepEqual(kept.State.Combat.Rolled, paid.State.Combat.Rolled);
+}
+await paidPick();
 
 // Start the original engine again, with a real legacy character and a
 // separate profile. Recheck both the active and finished Core decisions.

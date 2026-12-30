@@ -105,3 +105,21 @@ func TestLoanByOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Prefetched resources belong to the current visible table. No GPU access
+// is needed to check that a departed scene stops pinning its source images.
+func TestSceneWorkingSet(t *testing.T) {
+	a := sandboxGame(t)
+	a.newRun()
+	a.kit.wanted["departed"] = true
+	a.useRoom(a.view.Stacks[1].ID)
+	a.skip()
+	a.kit.prepareTable(a.view)
+	if a.kit.wanted["departed"] || !a.kit.wanted["cards/jab"] {
+		t.Fatal("stale or missing art")
+	}
+	a.kit.finishRun()
+	if len(a.kit.wanted) > 0 {
+		t.Fatal("retained old table")
+	}
+}
