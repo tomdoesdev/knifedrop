@@ -16,6 +16,10 @@ The [merged roadmap](rebuild-merged.md#roadmap) is the scope for this branch. Ke
 
 Run `go run ./tools/compare scenarios/*.jsonl` to check the reference against itself. That verifies the harness, including expectations and refused commands, across 528 original files. It does **not** establish equivalence between engines. The comparison stops at the first difference in view, legal options, ordered events or private data. Private evidence belongs in tests only. Use an equivalent setup at the start of each retained rule, and split the comparison where mechanics differ. Keep the original simulation tests for private invariants.
 
+[Matched fights](../headless/retained_test.go) exercise both engines directly. For each of 24 seeds and three costs (an exact six, odd and even, two evens), give the original fight the same four faces as Core. Compare flipping, refusing an empty payment, legal subsets, physical payment, hit, timing and remaining state. Stop before the next independent shuffle. Run `go test ./headless -run TestRetainedPayments`. This checks shared decisions under equivalent conditions, not equivalence of all content.
+
+[Seeded journeys](../engine/internal/run/journeys_test.go) follow legal player commands across the shipped class and chapter combinations. On every move, restore a separate copy, run the command on both, compare steps and private facts, and check a replay of the resulting journey.
+
 ## Engine evidence
 
 The [fight](../engine/internal/fight/) can change the combat field. It has no access to a pile, shop or save. The [run](../engine/internal/run/) applies typed [facts](../engine/internal/run/facts.go) to a separate accepted state and checks it against the draft before publication. Tests rebuild each decision independently. The terminal uses the same public choices as the graphical client.
