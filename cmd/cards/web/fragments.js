@@ -9,7 +9,7 @@ import { make } from "./make.js";
 import { choice, picker } from "./picker.js";
 
 // units is what comes after a number. A card shows a symbol instead, but a fragment is all words.
-const units = { damage: "damage", block: "block", heal: "health", recover: "exertion", draw: "cards", bonus: "bonus cards", discount: "exertion" };
+const units = { damage: "damage", block: "block", heal: "health", recover: "exertion", roll: "more dice", draw: "cards", bonus: "bonus cards", discount: "exertion" };
 
 const fits = [
   ["", "Any card", "Fits any of your own cards."],

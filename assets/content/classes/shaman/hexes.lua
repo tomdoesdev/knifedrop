@@ -124,7 +124,7 @@ effect {
   on_attack = function(game, me, attack) haunt(game, attack, "bear", "gripped") end,
 }
 card {
-  id = "bears_grip", class = "shaman", name = "Bear’s Grip", cost = 2,
+  id = "bears_grip", class = "shaman", name = "Bear’s Grip", cost = "1-6",
   description = "Weaken {weaken}. Send a {bear_spirit} for 3 turns. By level, each turn: Weaken 6, 10 or 16, block 3, 5 or 8. Home: {gripped.gripped_home} block. Recall: {gripped.gripped_called}.",
   can_target = function(game, target) return can_haunt(game, target, "bear", "gripped") end,
   on_use = { apply("weaken", 2) }, while_used = { effects = { gripping = true } },
@@ -184,7 +184,7 @@ effect {
   on_attack = function(game, me, attack) haunt(game, attack, "wolf", "bitten") end,
 }
 card {
-  id = "wolf_at_the_door", class = "shaman", name = "Wolf at the Door", cost = 2,
+  id = "wolf_at_the_door", class = "shaman", name = "Wolf at the Door", cost = "1-6",
   description = "Bleeding {bleeding}. Send a Wolf. For 3 turns, by level: 6, 9 or 12 damage, Bleeding 1 to 3. Home: Fierce {bitten.bitten_home}. Recall: {bitten.bitten_called}.",
   can_target = function(game, target) return can_haunt(game, target, "wolf", "bitten") end,
   on_use = { apply("bleeding", 6) }, while_used = { effects = { stalking = true } },
@@ -260,7 +260,7 @@ effect {
   end,
 }
 card {
-  id = "hawks_shadow", class = "shaman", name = "Hawk’s Shadow", cost = 2,
+  id = "hawks_shadow", class = "shaman", name = "Hawk’s Shadow", cost = "1-6",
   description = "Vulnerability {vulnerability}. Send a Hawk for 3 turns. Copy your other hexes to it. Per level: its hits do {shadowed.overshadowed} less. Home: draw {shadowed.shadowed_home}.",
   can_target = function(game, target) return can_haunt(game, target, "hawk", "shadowed") end,
   on_use = { apply("vulnerability", 2, "hit") }, while_used = { effects = { shadowing = true } },
@@ -287,7 +287,7 @@ effect {
   end,
 }
 card {
-  id = "call_back", class = "shaman", name = "Spirit Recall", cost = 1,
+  id = "call_back", class = "shaman", name = "Spirit Recall", cost = "1-6",
   description = "Deal {damage}. Every spirit haunting it comes back to you, and its hex does its Recall part.",
   on_use = { damage(5) }, while_used = { effects = { calling_back = true } },
 }
@@ -313,16 +313,16 @@ local function highest_level(game, target)
 end
 
 effect {
-  id = "deepening", name = "Deepening", signs = { "held > +" .. more_at_2 .. " exertion" },
-  text = "it costs " .. more_at_2 .. " more if one of its hexes has already gone up a level",
+  id = "deepening", name = "Deepening", signs = { "held > +" .. more_at_2 .. " die" },
+  text = "it takes a die that shows " .. more_at_2 .. " more if one of its hexes has already gone up a level",
   before_cost = function(game, me, card)
     if card.target and highest_level(game, card.target) > 1 then return -more_at_2 end
     return -more_at_1
   end,
 }
 card {
-  id = "spirit_bolt", name = "Channel Spirits", cost = 1, role = "neutral", targeted = true,
-  description = "Every hex on it goes up 1 level, and does the extra now. Costs 1 more if one is already above level 1.",
+  id = "spirit_bolt", name = "Channel Spirits", cost = "1-6", role = "neutral", targeted = true,
+  description = "Every hex on it goes up 1 level, and does the extra now. Takes a die 1 higher if one is already above level 1.",
   text = "every hex on it goes up 1 level, and does what the new level adds now", signs = { "held > +1 held" },
   can_target = function(game, target)
     return can_rise(game, target, "gripped") or can_rise(game, target, "bitten") or can_rise(game, target, "shadowed")
@@ -337,7 +337,7 @@ card {
   end,
   while_used = { effects = { deepening = true } },
   suits = 2,
-  stars = { { cost = 0 } },
+  stars = { { cost = "free" } },
 }
 
 -- Feeding Frenzy does every turn that a hex has left, all at once. A level 3 hex does 3 levels, then 2, then 1. Then it's
@@ -359,7 +359,7 @@ local function use_up(game, target, hexed, home)
   return whole / level * (level - last)
 end
 card {
-  id = "feeding_frenzy", class = "shaman", name = "Feeding Frenzy", cost = 3, role = "offensive", targeted = true,
+  id = "feeding_frenzy", class = "shaman", name = "Feeding Frenzy", cost = "1-6", role = "offensive", targeted = true,
   description = "Use on an enemy with a Bear or Wolf hex. Each one does all its turns now. Then it ends.",
   text = "every Bear and Wolf hex on it does all the turns it has left now, and then ends", signs = { "held > each_turn hurt" },
   can_target = function(game, target)

@@ -10,11 +10,11 @@ item {
   },
 }
 
--- It's once for each card, however many enemies that moves.
+-- It's once a turn, or cards that push would keep paying for each other.
 effect {
   id = "herding", name = "Herding",
-  text = "when a card moves an enemy, recover {n} exertion",
-  on_moved = { recover(n) },
+  text = "the first card to move an enemy each turn rolls more dice ({n})", once_a_turn = true,
+  on_moved = { roll(n) },
 }
 aura { id = "herding", name = "Herding", max_stacks = 99, effects = { herding = 1 } }
 

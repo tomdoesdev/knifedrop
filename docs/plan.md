@@ -30,7 +30,8 @@ Check whether they choose different paths, cards and equipment. Watch how often 
 - **Deck size.** Do players turn cards down? If they take one every time, they rarely see the card they changed.
 - **Memories.** Do they run out before players have bought everything they want? The auto-player finishes with about 40.
 - **Redrawing.** Do players save it for a bad hand later, or always use it on the first one? Do they forget they have it?
-- **Overexertion.** Does it now feel like a choice about this fight? Do players save it for the last blow, or use it early and live with a smaller bar?
+- **Dice costs.** Every card takes any die for now, so a turn is 4 cards. Give the Pugilist’s deck its own costs first, and then the Shaman’s.
+- **Borrowing a die.** Do players borrow to finish a fight, to survive, or never?
 - **Defense.** Can a Pugilist avoid all damage from two Rats just by ending turns? Does a group still pose a threat?
 - **Hidden fights.** Does not knowing who’s there make a route exciting, or does it feel like a coin toss? Do players still think before they pick a Fight?
 - **The first fights.** Are the first 3 easy enough to learn from, without being dull?

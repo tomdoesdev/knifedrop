@@ -16,10 +16,10 @@ func TestReadingStars(t *testing.T) {
 		t.Fatalf("it should have 3 stars: %+v", c)
 	}
 	second, third := c.Draft.Stars[0], c.Draft.Stars[1]
-	if second.Cost != 1 || second.Description != "Deal {damage}." || second.Does[0].Args[1] != 3.0 {
+	if second.Cost != "1" || second.Description != "Deal {damage}." || second.Does[0].Args[1] != 3.0 {
 		t.Errorf("the second star only adds an attack, but got %+v", second)
 	}
-	if third.Cost != 0 || third.Does[0].Args[1] != 3.0 || len(third.InRange) != 1 {
+	if third.Cost != "0" || third.Does[0].Args[1] != 3.0 || len(third.InRange) != 1 {
 		t.Errorf("the third keeps what the second did, but got %+v", third)
 	}
 }
@@ -66,7 +66,7 @@ func TestAddingAndRemovingStars(t *testing.T) {
 	c := cardsOf(t, b)["test_kick"]
 	d := c.Draft
 	better := d.details
-	better.Cost = 0
+	better.Cost = "0"
 	d.Stars = []star{{details: better}, {details: better}}
 	d.Stars[1].Keywords = nil
 	two, err := again(c.Lua).change(d)

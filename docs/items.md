@@ -35,7 +35,7 @@ A passive effect starts working as soon as you equip the piece. If 2 different p
 
 You can also use some pieces, often once they have 3 stars. This costs a charge. You can use [1 item each turn](combat.md#items-and-your-ability-direction), and it doesn’t stop you from using your ability. The passive still works when the charges run out. Charges refill next fight.
 
-[Example] The [Shepherd’s Crook](../assets/content/items/shepherds_crook.lua) gives back exertion when a card moves an enemy. With 3 stars, you can use it so that your next card that moves an enemy also [stuns everyone it moves](../scenarios/equipment-crook-stuns-who-you-move.jsonl).
+[Example] The [Shepherd’s Crook](../assets/content/items/shepherds_crook.lua) gives you more dice for the first card that moves an enemy each turn. With 3 stars, you can use it so that your next card that moves an enemy also [stuns everyone it moves](../scenarios/equipment-crook-stuns-who-you-move.jsonl).
 
 If a piece gives you a card, you can play it right away. Check the card’s own cost. A [temporary card](../scenarios/equipment-gauntlet-comes-and-goes.jsonl) leaves the fight after you play it, or at the end of the turn. A bonus draw from your deck still belongs to you.
 

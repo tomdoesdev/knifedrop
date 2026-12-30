@@ -195,14 +195,8 @@ func (s Sign) amountWords() (string, Span) {
 		return "damage", damageWords(n, max(1, s.Times))
 	case SignHurting:
 		return s.Means, captionNumber(n, SignDamaging, "damage")
-	case SignBreathing:
-		if n > 0 {
-			return "recover", captionNumber(n, SignExerting, "exertion")
-		}
-	case SignExerting:
-		if n < 0 {
-			return "discount", captionNumber(-n, SignExerting, "exertion")
-		}
+	case SignBreathing, SignExerting, SignRolling:
+		return payWords(s.Means, n)
 	case SignDragging:
 		if n > 0 {
 			return "pull", Span{Text: plural("rank")(n)}
@@ -219,6 +213,19 @@ func (s Sign) amountWords() (string, Span) {
 		return s.Means, captionNumber(n, s.Means, "health")
 	case SignThreat:
 		return s.Means, Span{Text: fmt.Sprintf("%d %s", n, s.Means)}
+	}
+	return "", Span{}
+}
+
+// payWords is for what you pay for cards with.
+func payWords(means string, n int) (string, Span) {
+	switch {
+	case means == SignBreathing && n > 0:
+		return "recover", captionNumber(n, SignExerting, "exertion")
+	case means == SignExerting && n < 0:
+		return "discount", captionNumber(-n, SignExerting, "exertion")
+	case means == SignRolling && n > 0:
+		return "roll", Span{Text: fmt.Sprintf("%d more %s", n, pick(n == 1, "die", "dice"))}
 	}
 	return "", Span{}
 }

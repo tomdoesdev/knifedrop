@@ -1,7 +1,6 @@
 -- Someone to try dice with. This isn't in the real game. Play it with: mise run dice
 --
 -- docs/dice-plan.md says what this is for. All names and numbers are examples, so change any of them.
--- "cost" is what a card would cost in exertion. Nothing here uses it, but every card needs one.
 
 adventurer {
   id = "roller", name = "Roller", class = "bruiser", dice = 4, slots = 0, passive = "Rolls 4 dice each turn",
@@ -23,30 +22,30 @@ class {
 
 -- One die.
 
-card { id = "dice_jab", class = "bruiser", name = "Quick Jab", cost = 2, sockets = { 3 }, description = "Deal {damage}.", on_use = { damage(6) } }
-card { id = "dice_low_guard", class = "bruiser", name = "Low Guard", cost = 2, sockets = { { 1, 3 } }, description = "Gain {block}.", on_use = { block(7) } }
-card { id = "dice_slip", class = "bruiser", name = "Slip Away", cost = 2, sockets = { "odd" }, description = "Gain {block}. Draw {draw}.", on_use = { block(4), draw(1) } }
-card { id = "dice_counter", class = "bruiser", name = "Hit Back", cost = 2, sockets = { "even" }, description = "Deal {damage}. Gain {block}.", on_use = { damage(5), block(3) } }
-card { id = "dice_knockout", class = "bruiser", name = "Knockout", cost = 4, sockets = { 6 }, description = "Deal {damage}.", on_use = { damage(14) } }
+card { id = "dice_jab", class = "bruiser", name = "Quick Jab", cost = "3+", description = "Deal {damage}.", on_use = { damage(6) } }
+card { id = "dice_low_guard", class = "bruiser", name = "Low Guard", cost = "1-3", description = "Gain {block}.", on_use = { block(7) } }
+card { id = "dice_slip", class = "bruiser", name = "Slip Away", cost = "odd", description = "Gain {block}. Draw {draw}.", on_use = { block(4), draw(1) } }
+card { id = "dice_counter", class = "bruiser", name = "Hit Back", cost = "even", description = "Deal {damage}. Gain {block}.", on_use = { damage(5), block(3) } }
+card { id = "dice_knockout", class = "bruiser", name = "Knockout", cost = "6", description = "Deal {damage}.", on_use = { damage(14) } }
 
 -- Two dice at once. The harder the pair is to roll, the more it does.
 
-card { id = "dice_odd_pair", class = "bruiser", name = "Left and Right", cost = 5, sockets = { "odd", "odd" }, description = "Deal {damage}.", on_use = { damage(8, 2) } }
-card { id = "dice_give_and_take", class = "bruiser", name = "Give and Take", cost = 5, sockets = { "odd", "even" }, description = "Deal {damage}. Gain {block}.", on_use = { damage(7), block(7) } }
+card { id = "dice_odd_pair", class = "bruiser", name = "Left and Right", cost = "odd and odd", description = "Deal {damage}.", on_use = { damage(8, 2) } }
+card { id = "dice_give_and_take", class = "bruiser", name = "Give and Take", cost = "odd and even", description = "Deal {damage}. Gain {block}.", on_use = { damage(7), block(7) } }
 
 -- Any dice, over as many turns as you like.
 
-card { id = "dice_wind_up", class = "bruiser", name = "Big Wind-up", cost = 5, charge = 12, description = "Deal {damage}.", on_use = { damage(24) } }
-card { id = "dice_dig_in", class = "bruiser", name = "Dig In", cost = 4, charge = 8, description = "Gain {block}.", on_use = { block(16) } }
+card { id = "dice_wind_up", class = "bruiser", name = "Big Wind-up", cost = "charge 12", description = "Deal {damage}.", on_use = { damage(24) } }
+card { id = "dice_dig_in", class = "bruiser", name = "Dig In", cost = "charge 8", description = "Gain {block}.", on_use = { block(16) } }
 
 -- These are only rewards.
 
-card { id = "dice_big_swing", class = "bruiser", name = "Big Swing", cost = 5, sockets = { 5, 5 }, description = "Deal {damage}.", on_use = { damage(22) } }
-card { id = "dice_clear_out", class = "bruiser", name = "Clear Out", cost = 5, sockets = { "even", "even" }, description = "Deal {damage} to the target and the enemies next to it.", on_use = { sweep(12) } }
-card { id = "dice_stall", class = "bruiser", name = "Stall", cost = 3, sockets = { { 4, 6 } }, description = "Delay the target's attack by 1 turn.", on_use = { delay() } }
-card { id = "dice_catch_up", class = "bruiser", name = "Catch Up", cost = 0, description = "Draw {draw}.", on_use = { draw(1) } }
-card { id = "dice_recover", class = "bruiser", name = "Patch Up", cost = 4, charge = 10, keywords = { "expend" }, description = "Heal {heal}.", on_use = { heal(8) } }
+card { id = "dice_big_swing", class = "bruiser", name = "Big Swing", cost = "5+ and 5+", description = "Deal {damage}.", on_use = { damage(22) } }
+card { id = "dice_clear_out", class = "bruiser", name = "Clear Out", cost = "even and even", description = "Deal {damage} to the target and the enemies next to it.", on_use = { sweep(12) } }
+card { id = "dice_stall", class = "bruiser", name = "Stall", cost = "4-6", description = "Delay the target's attack by 1 turn.", on_use = { delay() } }
+card { id = "dice_catch_up", class = "bruiser", name = "Catch Up", cost = "free", description = "Draw {draw}.", on_use = { draw(1) } }
+card { id = "dice_recover", class = "bruiser", name = "Patch Up", cost = "charge 10", keywords = { "expend" }, description = "Heal {heal}.", on_use = { heal(8) } }
 
 fragment { id = "dice_heavy", class = "bruiser", name = "Heavy Hands", fits = "attack", text = "each hit does 2 more damage", signs = { "+2 damage" }, before_attack = 2 }
-fragment { id = "dice_light", class = "bruiser", name = "Light Touch", text = "this card takes a die that shows 1 less, or 1 less charge", signs = { "+1 breath" }, before_cost = 1 }
+fragment { id = "dice_light", class = "bruiser", name = "Light Touch", text = "this card takes a die that shows 1 less, or 1 less charge", signs = { "-1 die" }, before_cost = 1 }
 fragment { id = "dice_covered", class = "bruiser", name = "Covered", text = "when you play this card, gain 4 block", on_play = { block(4) } }

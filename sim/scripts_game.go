@@ -23,6 +23,9 @@ var gameFields = map[string]func(*Fight) lua.LValue{
 	"locked":     func(f *Fight) lua.LValue { return lua.LNumber(f.Locked) },
 	"attacks":    func(f *Fight) lua.LValue { return lua.LNumber(f.attacks) },
 	"winded":     func(f *Fight) lua.LValue { return lua.LBool(f.Winded) },
+	"dice_used":  func(f *Fight) lua.LValue { return lua.LNumber(f.DiceUsed()) },
+	// Whether you borrowed a die this turn or last turn.
+	"borrowed": func(f *Fight) lua.LValue { return lua.LBool(f.HasBorrowed()) },
 	// Whether you overexerted last turn.
 	"overexerted": func(f *Fight) lua.LValue { return lua.LBool(f.history.last.Overexerted > 0) },
 }
@@ -121,6 +124,8 @@ var actions = withQuestions(map[string]lua.LGFunction{
 	"heal":       numberAction("game", (*Fight).heal),
 	"recover":    numberAction("game", (*Fight).calm),
 	"tire":       numberAction("game", (*Fight).tire),
+	"roll":       numberAction("game", (*Fight).rollMore),
+	"roll_fewer": numberAction("game", (*Fight).rollFewer),
 	"draw":       numberAction("game", (*Fight).drawSoon),
 	"add_card":   addCard,
 

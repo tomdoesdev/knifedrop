@@ -27,8 +27,8 @@ effect {
 }
 effect {
   id = "fresh", name = "Fresh", only = "you",
-  text = "you recover {n} more exertion each turn",
-  adds = "breath_gained",
+  text = "you roll more dice each turn (dice added: {n})",
+  adds = "more_dice",
 }
 aura {
   id = "alacrity", name = "Alacrity", max_stacks = 9, more = "lasts_longer",

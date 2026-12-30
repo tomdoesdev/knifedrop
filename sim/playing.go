@@ -62,6 +62,7 @@ func (f *Fight) play(c playInput) {
 	f.putAway(card) // last, so a card that draws can't shuffle itself back in
 
 	f.Exertion += cost
+	f.used += len(c.Dice)
 	f.recordPlay(card, target, cost)
 	if len(f.justMoved()) > 0 {
 		f.happens(You, onMoved, moment{candidate: card})

@@ -128,7 +128,7 @@ Type in **Keywords** to find a [keyword](combat.md#keywords) by name or descript
 
 Under **Browse → Auras**, search by aura name or ID and open its entry to edit its role, duration, stack limit and visibility. Auras start neutral. Their role is independent of whether they help or harm the holder. Use **Has offensive aura** or **Has defensive aura** to check a holder. Use **Is offensive** and **Is defensive** to check a card play, ability use or equipment activation. Using an item or your ability still has its own trigger.
 
-Choose **Action list** to combine triggers. For a trigger such as **Calculate attack damage**, choose **Amount based on** to enter a fixed amount or scale it by strength, attacks or exertion. Interceptions include a required `stop()` action. Add any actions that should run when the effect stops something. **Play negative cards as** lets a negative card borrow an ordinary card’s action while the effect is active.
+Choose **Action list** to combine triggers. For a trigger such as **Calculate attack damage**, choose **Amount based on** to enter a fixed amount or scale it by strength, attacks or the dice you’ve used. Interceptions include a required `stop()` action. Add any actions that should run when the effect stops something. **Play negative cards as** lets a negative card borrow an ordinary card’s action while the effect is active.
 
 The choices under **Add action** depend on the trigger. **Leech health** needs an event amount, **Revive on death** needs a death and **Shuffle in negative cards** happens before the opening shuffle. An action on a health loss can check the damage type. The same check on a turn start would have no damage to inspect.
 
@@ -282,7 +282,7 @@ A hook runs when an event happens. Check the [list of moments](../sim/moments.go
 
 [Example] `on_guarded` runs when your block or Protection stops damage, and its amount is how much. `on_moved` runs once for each card that moves an enemy, after you’ve paid for the card. `before_scale` adds a percentage to every hit, after any other bonuses. It works for enemies too.
 
-The loader compiles [numeric modifiers](../assets/content/README.md#change-a-number) once. For example, `before_attack = n * (exertion / 4)` gives a bonus for each complete group of four exertion. At seven exertion and strength three this adds three damage to each hit.
+The loader compiles [numeric modifiers](../assets/content/README.md#change-a-number) once. For example, `before_attack = n * (dice_used / 2)` gives a bonus for each complete pair of dice you’ve used. After five dice, at strength three, this adds six damage to each hit.
 
 ### Stopping something
 

@@ -1,2 +1,2 @@
 {"note": "You start every fight with a Bear, a Wolf and a Hawk."}
-{"setup": {"seed": 1, "adventurer": "debug_sleeper", "class": "debug_dormant", "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}, "expect": {"auras": {"debug_dormant": 1, "debug_bear": 1, "protection": 1, "debug_wolf": 1, "fierce": 1, "debug_hawk": 1, "alacrity": 1}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 66}]}}
+{"setup": {"seed": 1, "adventurer": "debug_sleeper", "class": "debug_dormant", "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}, "expect": {"auras": {"debug_dormant": 1, "debug_bear": 1, "protection": 1, "debug_wolf": 1, "fierce": 1, "debug_hawk": 1, "debug_alacrity": 1}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 66}]}}

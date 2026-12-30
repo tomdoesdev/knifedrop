@@ -3,4 +3,4 @@
 {"play": "debug_send_bear"}
 {"end": true}
 {"end": true}
-{"end": true, "expect": {"auras": {"debug_dormant": 1, "debug_bear": 3, "protection": 3, "debug_wolf": 1, "fierce": 1, "debug_hawk": 1, "alacrity": 1}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 40, "auras": {}}], "health": 46}}
+{"end": true, "expect": {"auras": {"debug_dormant": 1, "debug_bear": 3, "protection": 3, "debug_wolf": 1, "fierce": 1, "debug_hawk": 1, "debug_alacrity": 1}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 40, "auras": {}}], "health": 46}}

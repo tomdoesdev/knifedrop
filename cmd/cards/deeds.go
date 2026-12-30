@@ -57,6 +57,8 @@ var deedKinds = []deedKind{
 	}},
 	only("add_to_hand", "Create cards", "Create a card."),
 	only("delay", "Delay a move", "Delay the target’s move."),
+	only("roll", "Roll more dice", "Roll {roll}."),
+	only("roll_fewer", "Roll fewer dice next turn", "Roll fewer dice next turn."),
 	only("tire", "Add exertion", "Add exertion."),
 	only("block", "Gain block", "Gain {block}."),
 	only("heal", "Heal", "Heal {heal}."),

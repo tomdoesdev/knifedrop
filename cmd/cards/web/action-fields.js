@@ -112,10 +112,11 @@ export function actionWords(deed, text, arg, literal, auras) {
   if (deed.name === "add_to_hand") text = "Create " + n + " × " + words(arg("card") ?? "") + ".";
   if (deed.name === "cure") text = "Cure " + words(arg("effect") ?? "") + ".";
   if (deed.name === "threat") text = "Add " + n + " threat.";
+  if (deed.name === "roll_fewer") text = "Roll " + n + " fewer dice next turn.";
   if (deed.name === "tire") text = "Add " + n + " exertion.";
   if (o.value) {
-    const units = {damage:"damage", block:"block", heal:"health", draw:"cards", bonus:"bonus cards", recover:"exertion", aura:"{aura}"};
-    text = text.replace(/\{(damage|block|heal|draw|bonus|recover|aura)\}/g, (_, key) => units[key] + " equal to " + n);
+    const units = {damage:"damage", block:"block", heal:"health", draw:"cards", bonus:"bonus cards", recover:"exertion", roll:"more dice", aura:"{aura}"};
+    text = text.replace(/\{(damage|block|heal|draw|bonus|recover|roll|aura)\}/g, (_, key) => units[key] + " equal to " + n);
     if (o.minimum) text = text.slice(0,-1) + ", at least " + o.minimum + ".";
     if (o.cap) text = text.slice(0,-1) + ", up to " + o.cap + ".";
   }

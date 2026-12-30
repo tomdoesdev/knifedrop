@@ -23,7 +23,7 @@ func TestPublicActDoesNotShareFormula(t *testing.T) {
 func TestPurgeReturnsFragmentAcrossContinue(t *testing.T) {
 	cat := testCatalog()
 	skeletons := &DelveCard{ID: "debug_pack", Level: 1, Band: []EnemyID{"debug_skeleton", "debug_skeleton"}}
-	r, _ := cat.NewRun(2, RunSetup{Setup: Setup{Adventurer: "marta", Class: "pugilist", Deck: []CardID{"debug_purge", "punch"}, Fragments: []FragmentID{"spirit_ward"}, ImbueSlots: 1, Health: 50}, Delve: DelveStart{ID: "debug_dungeon", Exact: true, Shape: Board{1, 3}, Row: []*DelveCard{skeletons, placed("debug_passage"), skeletons}, Links: [][]int{{0}, {0}}}})
+	r, _ := cat.NewRun(2, RunSetup{Setup: Setup{Adventurer: "debug_marta", Class: "pugilist", Deck: []CardID{"debug_purge", "punch"}, Fragments: []FragmentID{"spirit_ward"}, ImbueSlots: 1, Health: 50}, Delve: DelveStart{ID: "debug_dungeon", Exact: true, Shape: Board{1, 3}, Row: []*DelveCard{skeletons, placed("debug_passage"), skeletons}, Links: [][]int{{0}, {0}}}})
 	mustDo(t, r, Command{Kind: Imbue, Num: r.Cards[0].Num, Fragment: r.Fragments[0]})
 	for _, cmd := range []Command{{Kind: SelectSlot, Place: 1}, {Kind: SelectSlot, Place: 2}, {Kind: SelectSlot, Place: 3}, {Kind: CommitLine}, {Kind: PlayCard, Num: r.Cards[0].Num}, {Kind: Cheating, Cheat: &Cheat{Do: CheatWin}}} {
 		mustDo(t, r, cmd)

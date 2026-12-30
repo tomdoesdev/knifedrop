@@ -190,12 +190,12 @@ delve_card { id = "debug_passage", name = "Debug Passage", kind = "event", on_re
 delve_card {
   id = "debug_pack", name = "Debug Pack", kind = "monster",
   teams = { { "debug_rat", "debug_rat" } },
-  gains = { { apply("harrying") }, { apply("harrying") } },
+  gains = { { apply("debug_harrying") }, { apply("debug_harrying") } },
 }
 
 -- Who you meet at a Debug Fight later on, so you can tell them from a Debug Pack.
 delve_card {
   id = "debug_crowd", name = "Debug Crowd", kind = "monster",
   teams = { { "debug_giant_rat", "debug_giant_rat" } },
-  gains = { { apply("harrying") }, { apply("harrying") } },
+  gains = { { apply("debug_harrying") }, { apply("debug_harrying") } },
 }

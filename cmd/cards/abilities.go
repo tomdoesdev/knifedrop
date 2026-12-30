@@ -85,6 +85,9 @@ func (w effectWorkspace) collectAbilities(p *effectShelf) error {
 		used[a.AbilityID] = append(used[a.AbilityID], a.Name)
 		p.Slots = append(p.Slots, slot)
 	}
+	for _, c := range w.catalog.Classes() {
+		used[c.AbilityID()] = append(used[c.AbilityID()], c.Name)
+	}
 	for _, info := range w.catalog.DefinedAbilities(w.debug) {
 		entry := namedAbility(info, all[info.ID])
 		entry.Uses = used[info.ID]
@@ -95,7 +98,9 @@ func (w effectWorkspace) collectAbilities(p *effectShelf) error {
 
 func (p *effectShelf) abilitySlot(cat *sim.Catalog, b block, a sim.Adventurer) abilitySlot {
 	slot := abilitySlot{ID: string(a.ID), Name: a.Name, Ability: a.AbilityName, Current: "ability:" + a.AbilityID}
-	if a.AbilityID == "" {
+	if a.AbilityName == "" {
+		slot.Current, slot.Locked = "", "This ability comes from their class. Edit the class in Lua."
+	} else if a.AbilityID == "" {
 		entry := quickEntry(cat, "adventurer", slot.ID, b)
 		p.Quick = append(p.Quick, entry)
 		slot.Current, slot.Locked = entry.ID, entry.Locked

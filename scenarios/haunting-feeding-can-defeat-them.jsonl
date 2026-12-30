@@ -1,4 +1,4 @@
 {"note":"What a Wolf does as you raise its hex can defeat the enemy. The Wolf is back as your next turn starts, the same as usual."}
 {"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"adventurer":"debug_sleeper","class":"debug_dormant","hand":["debug_haunt_with_wolf","debug_feed"],"enemies":[{"id":"debug_tough_ogre","at":"r1","health":9},{"id":"debug_tough_ogre","at":"r2"}]}}
 {"play":"debug_haunt_with_wolf","at":"r1"}
-{"play":"debug_feed","at":"r1","expect":{"enemies":[{"id":"debug_tough_ogre","at":"r2"}],"auras":{"debug_dormant":1,"debug_bear":1,"protection":1,"debug_hawk":1,"alacrity":1,"debug_howl":4,"debug_wolf_back":1}}}
+{"play":"debug_feed","at":"r1","expect":{"enemies":[{"id":"debug_tough_ogre","at":"r2"}],"auras":{"debug_dormant":1,"debug_bear":1,"protection":1,"debug_hawk":1,"debug_alacrity":1,"debug_howl":4,"debug_wolf_back":1}}}

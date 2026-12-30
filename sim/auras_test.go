@@ -395,8 +395,9 @@ func TestSourcesAfterAHook(t *testing.T) {
 
 func TestAnAbilityCanEndTheFight(t *testing.T) {
 	lib := withContent(t, "") // so changing Marta doesn't outlast the test
-	lib.adventurers[0].Active.Play = func(f *Fight, _ Rank) { f.kill(0) }
-	f, _ := lib.NewFight(1, Setup{Adventurer: lib.adventurers[0].ID, Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{lib.NewEnemy("debug_ogre", 0)})
+	i := slices.IndexFunc(lib.adventurers, func(a Adventurer) bool { return a.ID == "debug_marta" })
+	lib.adventurers[i].Active.Play = func(f *Fight, _ Rank) { f.kill(0) }
+	f, _ := lib.NewFight(1, Setup{Adventurer: "debug_marta", Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{lib.NewEnemy("debug_ogre", 0)})
 	if _, err := f.Apply(Command{Kind: UseAbility}); err != nil || f.Outcome != Won {
 		t.Errorf("%v: %v, want a win", err, f.Outcome)
 	}

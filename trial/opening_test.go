@@ -3,6 +3,7 @@ package trial
 import (
 	"math/rand/v2"
 	"os"
+	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -12,13 +13,17 @@ import (
 )
 
 func TestImplicitClassMatchesExplicit(t *testing.T) {
-	p, fights := ready(t)
-	for _, k := range []sim.ClassID{"", "pugilist"} {
-		d := budget.Deck{Name: "Marta", Adventurer: "marta", Class: k, Cards: []sim.CardID{"punch", "punch", "punch", "punch", "punch"}}
-		f := start(p.Catalog, 1, d, fights[0])
+	_, fights := ready(t)
+	cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), fstest.MapFS{"trial.lua": {Data: []byte(
+		`adventurer{id="debug_own",name="Own",class="debug_always",recovery=1,slots=0,passive="?",ability={name="Rest",description="Recover {recover}.",on_use={recover(1)}}}`)}})
+	check.NoError(t, err)
+	for _, k := range []sim.ClassID{"", "debug_always"} {
+		d := budget.Deck{Name: "Own", Adventurer: "debug_own", Class: k, Cards: slices.Repeat([]sim.CardID{"debug_hit"}, 5)}
+		f := start(cat, 1, d, fights[0])
 		_, err := f.Apply(sim.Command{Kind: sim.PlayCard, Num: f.Hand[0].Num})
 		check.NoError(t, err)
-		check.FatalIf(t, f.Class != "pugilist" || f.Stacks(sim.You, "protection") != 1, "wrong starting passive for %q", k)
+		// The attack gives 2 block, and the passive adds 1.
+		check.FatalIf(t, f.Class != "debug_always" || f.Block != 3, "%q starts as %s with %d block", k, f.Class, f.Block)
 	}
 }
 

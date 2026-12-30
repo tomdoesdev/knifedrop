@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"knifedrop/sim"
@@ -27,7 +28,15 @@ func adventurerOption(a sim.Adventurer) pickerOption {
 
 func cardOption(cat *sim.Catalog, id sim.CardID) pickerOption {
 	c := id.Kind(cat)
-	return pickerOption{string(id), c.Name, fmt.Sprintf("Costs %d. %s", c.Cost, c.Plainly())}
+	return pickerOption{string(id), c.Name, fmt.Sprintf("Costs %s. %s", costWords(c), c.Plainly())}
+}
+
+// costWords is a card's cost for someone reading a list.
+func costWords(c sim.CardKind) string {
+	if dice := c.DiceCost(); dice.Charge > 0 || len(dice.Sockets) > 0 {
+		return dice.String()
+	}
+	return strconv.Itoa(c.Cost)
 }
 
 // Deck pollution actions accept only negative cards. Include game cards

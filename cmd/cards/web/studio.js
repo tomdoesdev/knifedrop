@@ -478,7 +478,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
     );
     const sort = {
       name: (a, b) => a.name.localeCompare(b.name),
-      cost: (a, b) => a.cost - b.cost,
+      cost: (a, b) => String(a.cost ?? "").localeCompare(String(b.cost ?? ""), undefined, { numeric: true }),
       weakest: (a, b) => (a.percent ?? Infinity) - (b.percent ?? Infinity),
       strongest: (a, b) => (b.percent ?? -Infinity) - (a.percent ?? -Infinity),
     };

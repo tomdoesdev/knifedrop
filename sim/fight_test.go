@@ -271,7 +271,7 @@ func TestIfYouDodge(t *testing.T) {
 func aStriker(seed uint64) *Fight {
 	cat := testCatalog()
 	n := int(seed)
-	f, _ := cat.NewFight(seed, Setup{Adventurer: cat.Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth, Lasting: []Lasting{ForTheRun("debug_striker")},
+	f, _ := cat.NewFight(seed, Setup{Adventurer: whoTires[n%2], Health: StartingHealth, MaxHealth: StartingHealth, Lasting: []Lasting{ForTheRun("debug_striker")},
 		Deck: slices.Repeat([]CardID{"debug_hit", "debug_chain_hit", "debug_three_hits", "debug_block", "debug_blind", "debug_weave"}, 2)}, someEnemies(n))
 	return f
 }

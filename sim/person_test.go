@@ -26,7 +26,7 @@ func followFight(t *testing.T, seed uint64) (alike int) {
 	choose := rand.New(rand.NewPCG(seed, 4))
 	n := int(seed)
 	enemies := lineUp(cat, append(slices.Clone(lineUps[n%len(lineUps)]), "debug_skeleton", "debug_drummer")) // so some have to wait
-	f, _ := cat.NewFight(seed, Setup{Adventurer: cat.Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Deck: someCards(n), Lasting: someAuras(n),
+	f, _ := cat.NewFight(seed, Setup{Adventurer: whoTires[n%2], Health: 50, MaxHealth: 50, Deck: someCards(n), Lasting: someAuras(n),
 		Equipped: testGear}, enemies)
 	c := newClient(f)
 	for f.Outcome == Ongoing {

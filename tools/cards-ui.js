@@ -25,6 +25,27 @@ card {
 }
 `;
 
+// These have abilities of their own, which the form can change. The real ones get theirs from their class.
+const testPeople = `adventurer {
+  id = "marta", name = "Marta", class = "pugilist", recovery = 1,
+  slots = 0,
+  effects = { marta = 1 },
+  ability = { name = "Deep breath", description = "Recover {recover}.", on_use = { recover(4) } },
+}
+
+effect {
+  id = "marta", name = "Marta's passive", text = "your attacks do {n} more damage for every 4 exertion you have used",
+  before_attack = n * (exertion / 4), signs = { "exertion > +n damage" },
+}
+
+adventurer {
+  id = "pip", name = "Pip", class = "shaman", recovery = 2,
+  slots = 5,
+  passive = "Starts with 5 equipment slots",
+  ability = { name = "Light fingers", description = "Draw a bonus card.", on_use = { draw_bonus(1) } },
+}
+`;
+
 const dir = await mkdtemp(join(tmpdir(), "knifedrop-ui-"));
 let server, browser;
 try {
@@ -32,6 +53,7 @@ try {
     await cp(folder, join(dir, folder), { recursive: true });
   }
   await writeFile(join(dir, "assets/content/cards/test_slip.lua"), testCard);
+  await writeFile(join(dir, "assets/content/adventurers.lua"), testPeople);
   await writeFile(join(dir,"scenarios/content/test_tags.lua"),`effect {
   id = "debug_briar_mantle", name = "Briar mantle", text = "Gain 1 block.",
   -- keep this hook
@@ -387,7 +409,7 @@ async function exercise(page) {
   await field("Health").fill("37");
   await pick("Starting status", "adds 1 to your exertion");
   await page.waitForFunction(() => document.querySelector("#trial-result")?.textContent.includes("37 health"));
-  await savedDraft(s => s?.trial?.Status === "harrying");
+  await savedDraft(s => s?.trial?.Status === "debug_harrying");
   await page.reload();
   assert.equal(await name.inputValue(), "Test recovery");
   await checked();
@@ -825,7 +847,7 @@ async function checkStudio(page, {field, button, tab, fresh, jump, pick, savedWo
   await page.reload();
   await button("Review on latest version").click();
   assert.equal(await field("Name").inputValue(),"Local slip");
-  assert.equal(await field("Cost").inputValue(),"8");
+  assert.equal(await field("Cost in exertion").inputValue(),"8");
   assert.doesNotMatch(await readFile(file,"utf8"),/Local slip/);
 }
 

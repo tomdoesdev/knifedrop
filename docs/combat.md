@@ -2,15 +2,15 @@
 
 **Check which attacks will land when you end your turn.** You can see each enemy’s next move and how long you have to stop it. You can also see how much health you stand to lose.
 
-You don’t have to answer every attack. If you can survive a small hit, you recover more exertion for a bigger one.
+You don’t have to answer every attack. If you can survive a small hit, spend your [dice](#dice) on something better.
 
 ## How a turn works
 
-1. **Start.** Unused block expires. Auras and placed cards take effect. You recover exertion and draw a new hand.
+1. **Start.** Unused block expires. Auras and placed cards take effect. You roll your [dice](#dice) and draw a new hand.
 2. **Act.** Play cards, clear negative cards, use an item or use your ability. Check the forecast again after each move.
-3. **End your turn.** You discard the rest of your hand. Enemies act from front to back. Moves that need more time count down.
+3. **End your turn.** You lose the dice you didn’t use, and discard the rest of your hand. Enemies act from front to back. Moves that need more time count down.
 
-[Example] You draw [5 cards each turn](../scenarios/a-new-hand-each-turn.jsonl). A bonus card you didn’t play goes [with the rest](../scenarios/found-cards-are-discarded-too.jsonl), and gives you no recovery. If an enemy’s move gives you a card after your turn ends, you have it [next turn](../scenarios/a-card-handed-late-waits.jsonl).
+[Example] You draw [5 cards each turn](../scenarios/a-new-hand-each-turn.jsonl). A bonus card you didn’t play goes [with the rest](../scenarios/found-cards-are-discarded-too.jsonl). If an enemy’s move gives you a card after your turn ends, you have it [next turn](../scenarios/a-card-handed-late-waits.jsonl).
 
 **You can fix a bad hand.** Once each fight, choose any cards you don’t want and [redraw them](../scenarios/redraw-your-first-hand.jsonl). It’s free. Use it on your first hand, or [save it for later](../scenarios/redraw-later-in-a-fight.jsonl). You draw the new cards first, then the old ones go back into your draw pile. If the pile runs out, you [shuffle your discards](../scenarios/redraw-shuffles-your-discards.jsonl). So you only get one back if there’s [nothing else to draw](../scenarios/redraw-more-than-you-have-left.jsonl).
 
@@ -24,7 +24,7 @@ A keyword is a rule that many cards share. It’s a label on the card’s pictur
 |---|---|
 | **Unplayable** | You [can’t play it](../scenarios/keyword-unplayable.jsonl). |
 | **Innate** | It’s always in your [first hand of a fight](../scenarios/keyword-innate.jsonl). |
-| **Retain** | You [keep it](../scenarios/keyword-retain.jsonl) when your turn ends. It doesn’t help you recover until you discard it. |
+| **Retain** | You [keep it](../scenarios/keyword-retain.jsonl) when your turn ends. |
 | **Ethereal** | If you don’t play it this turn, it’s [gone until the fight ends](../scenarios/keyword-ethereal.jsonl). |
 | **Expend** | Once you play it, it’s [gone until the fight ends](../scenarios/keyword-expend.jsonl). |
 | **Purge** | Once you play it, it’s [gone for the rest of the run](../scenarios/keyword-purge.jsonl). |
@@ -88,12 +88,12 @@ Try [breaking a Drummer’s move](../scenarios/breaking-the-drummer.jsonl) or [s
 
 ## Items and your ability [Direction]
 
-Each turn, you can use [1 item and your ability](../scenarios/one-item-and-your-ability.jsonl). Using one doesn’t stop you from using the other.
+You can use an item and your ability in the same turn. Using one doesn’t stop you from using the other.
 
 - **An item:** spend a charge to [use equipment](items.md) you’re wearing. You can only use 1 item each turn, however many you wear [Idea].
-- **Your ability:** spend a use of your [adventurer’s ability](character.md). Both starting abilities have one use per fight. With Shifting ground, you can move a card you placed instead [Idea].
+- **Your ability:** this comes from your [class](character.md), and changes your dice. Use it as often as you like in a turn, until you run out of charges for the fight. With Shifting ground, you can move a card you placed instead [Idea].
 
-You can still play cards afterwards, unless overexerting has cost you this turn.
+You can still play cards afterwards.
 
 ## Block
 
@@ -101,7 +101,31 @@ Block stops damage from attacks. What’s left goes when your next turn starts.
 
 **Permanent block stays until damage uses it up,** or the fight ends [Idea]. Damage [uses up your other block first](../scenarios/equipment-cloak-keeps-your-block.jsonl) [Idea].
 
+## Dice
+
+You pay for cards with dice. You [roll new ones each turn](../scenarios/dice-are-lost-each-turn.jsonl), and see them all before you choose anything. Each die works once. [Example] Marta and Pip roll 4.
+
+| A card that says | Takes |
+|---|---|
+| **1–6** | Any die |
+| **3+** | [A die that shows 3 or higher](../scenarios/dice-sockets.jsonl) |
+| **1–3** | A die that shows 1, 2 or 3 |
+| **6** | [Only that number](../scenarios/dice-cost-any-exact-or-free.jsonl) |
+| **Odd** or **Even** | An odd die, or an even one |
+| Two of these | [2 dice at once](../scenarios/dice-doubles.jsonl), one for each |
+| **0 of 12** | [Any dice, added up](../scenarios/dice-charge.jsonl). The card keeps what you add until the fight ends. Once it’s full, [play it when you like](../scenarios/dice-charge-waits-until-you-play-it.jsonl). |
+
+**Every card takes any die for now [Example].** We’ll give each deck its own costs, one at a time.
+
+**You can borrow a die.** Once in your turn, [roll 1 more now](../scenarios/dice-borrow.jsonl). Next turn you roll 1 fewer, and you can’t borrow.
+
+Some cards let you [roll more dice](../scenarios/dice-roll-more-now.jsonl). Some enemies [take dice from your next turn](../scenarios/dice-enemies-can-take-some.jsonl). You [always roll at least 1](../scenarios/dice-you-always-roll-one.jsonl), and [never more than 8](../scenarios/dice-you-never-roll-more-than-eight.jsonl).
+
+[Why dice, and what we’re still deciding](dice-plan.md) · [How to write a cost](../assets/content/README.md#dice)
+
 ## Exertion
+
+**Dice have replaced this.** Nobody you can play as uses it. The rules are still in the game, because many test scenarios need them. We’ll take them out later.
 
 Cards fill your exertion bar. Most cards from your deck that you discard at the end of your turn help you recover exertion, on top of your [adventurer’s base recovery](character.md). Playing less now lets you do more next turn.
 

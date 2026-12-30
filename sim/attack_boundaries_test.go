@@ -148,7 +148,7 @@ func TestRepeatedPlaySpendsOnlyOneGrudge(t *testing.T) {
 	f := testCatalog().workshopFight()
 	f.Hand = made("punch")
 	f.SetAura(You, AuraStack{Aura: "grudge", Stacks: 4})
-	f.Exertion = 8
+	f.Exertion = BarSize - 1
 	events := playNamedCard(t, f, "punch", 0)
 	var hits []int
 	for _, e := range events {

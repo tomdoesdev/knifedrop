@@ -101,6 +101,7 @@ const (
 	// These are for dice.
 	DiceRolled  // Dice are the new ones, and Text is what they show
 	DieBorrowed // from your next turn. The roll comes next
+	DiceLost    // Amount, from your next turn
 	DieTurned   // Dice is the one, which showed Blocked, and now shows Amount
 	DieKept     // Dice is the one, which shows Amount
 	CardCharged // Name has Amount of charge now, out of Blocked. Dice are what you added

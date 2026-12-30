@@ -7,35 +7,35 @@
 -- yours to have it turn up here too.
 
 card {
-  id = "steady_breath", name = "Steady Breath", cost = 0,
-  description = "Recover {recover}. Gain Alacrity {alacrity} for 2 turns.",
-  on_use = { recover(1), gain("alacrity", 1, 2) },
+  id = "steady_breath", name = "Steady Breath", cost = "1-6",
+  description = "Roll {roll}. Gain Alacrity {alacrity} for 2 turns.",
+  on_use = { roll(1), gain("alacrity", 1, 2) },
   suits = 2,
 }
 
 card {
-  id = "quick_thinking", name = "Quick Thinking", cost = 1,
+  id = "quick_thinking", name = "Quick Thinking", cost = "1-6",
   description = "Draw {draw}.",
   on_use = { draw(2) },
   suits = function(you) if you.cards > 14 then return 4 end return 2 end,
 }
 
 card {
-  id = "wild_swing", name = "Wild Swing", cost = 5,
+  id = "wild_swing", name = "Wild Swing", cost = "1-6",
   description = "Deal {damage}.",
   on_use = { damage(17) },
   suits = function(you) if you.attacks < 6 then return 5 end return 2 end,
 }
 
 card {
-  id = "wide_kick", name = "Wide Kick", cost = 2,
+  id = "wide_kick", name = "Wide Kick", cost = "1-6",
   description = "Deal {damage} to the target and the enemies next to it.",
   on_use = { sweep(4) },
   suits = function(you) if you:count("roundhouse") == 0 then return 4 end return 2 end,
 }
 
 card {
-  id = "shoulder_barge", name = "Shoulder Barge", cost = 2,
+  id = "shoulder_barge", name = "Shoulder Barge", cost = "1-6",
   description = "Deal {damage}. Push it back {push}.",
   critical = "Gain {block}.",
   on_use = { damage(4), push() },
@@ -44,63 +44,63 @@ card {
 }
 
 card {
-  id = "kick_dirt", name = "Kick Dirt", cost = 1,
+  id = "kick_dirt", name = "Kick Dirt", cost = "1-6",
   description = "Apply Vulnerability {vulnerability}.",
   on_use = { apply("vulnerability", 3, "hit") },
   suits = function(you) if you.attacks > 8 then return 4 end return 2 end,
 }
 
 card {
-  id = "trip", name = "Trip", cost = 2,
+  id = "trip", name = "Trip", cost = "1-6",
   description = "Deal {damage}.\nStun the target.",
   on_use = { damage(2), apply("stunned") },
   suits = 2,
 }
 
 card {
-  id = "grit", name = "Grit", cost = 2,
+  id = "grit", name = "Grit", cost = "1-6",
   description = "Gain {block}.\nGain Protection {protection} for 2 turns.",
   on_use = { block(5), gain("protection", 3, 2) },
   suits = function(you) if you.health * 2 < you.max_health then return 6 end return 2 end,
 }
 
 card {
-  id = "fury", name = "Fury", cost = 1,
+  id = "fury", name = "Fury", cost = "1-6",
   description = "Gain {fierce} Fierce",
   on_use = { gain("fierce", 3, 2) },
   suits = 2,
 }
 
 card {
-  id = "weave", name = "Weave", cost = 0,
+  id = "weave", name = "Weave", cost = "1-6",
   description = "Gain Protection {protection}.",
   on_use = { gain("protection", 4, 2) },
   suits = 2,
 }
 
 card {
-  id = "fake_out", name = "Fake Out", cost = 0,
-  description = "Draw {bonus}. If it’s an attack, it costs {discount} less.",
+  id = "fake_out", name = "Fake Out", cost = "1-6",
+  description = "Draw {bonus}. If it’s an attack, its die can show 1 less.",
   on_use = { set_up(1) },
   suits = 2,
 }
 
 card {
-  id = "breather", name = "Breather", cost = 0,
-  description = "Recover {recover}. Gain Alacrity {alacrity} for 2 turns.\nEnd your turn.",
-  on_use = { recover(4), gain("alacrity", 1, 2), end_turn() },
+  id = "breather", name = "Breather", cost = "1-6",
+  description = "Gain Alacrity {alacrity} for 2 turns.\nEnd your turn.",
+  on_use = { gain("alacrity", 2, 2), end_turn() },
   suits = 2,
 }
 
 card {
-  id = "push_kick", name = "Push Kick", cost = 1,
+  id = "push_kick", name = "Push Kick", cost = "1-6",
   description = "Deal {damage}.\nPush it back {push}.",
   on_use = { damage(2), push() },
   suits = 2,
 }
 
 card {
-  id = "evoke_the_spirits", name = "Evoke The Spirits", cost = 2,
+  id = "evoke_the_spirits", name = "Evoke The Spirits", cost = "1-6",
   description = "Call Bear, Hawk and Wolf. Wake every dormant spirit.",
   role = "neutral",
   on_use = { gain("bear"), gain("hawk"), gain("wolf") }, while_used = { effects = { waking = true } },

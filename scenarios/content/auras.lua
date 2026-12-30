@@ -508,3 +508,10 @@ card {
   before_breath = 0, signs = { "no breath" },
   text = "unplayed cards don't help you recover exertion. Discard 2 cards to clear this",
 }
+
+-- For anyone who uses exertion. The real Alacrity and Harrying are about dice.
+effect { id = "debug_quicker", name = "Quicker", only = "them", text = "slow attacks land sooner (turns removed: {n})", adds = "fewer_turns" }
+effect { id = "debug_fresh", name = "Fresh", only = "you", text = "you recover {n} more exertion each turn", adds = "breath_gained" }
+aura { id = "debug_alacrity", name = "Alacrity", max_stacks = 9, more = "lasts_longer", effects = { debug_quicker = 1, debug_fresh = 1 } }
+effect { id = "debug_tiring", name = "Tiring", text = "if its attack gets past your block, it adds {n} to your exertion", on_hurting = { tire(n) } }
+aura { id = "debug_harrying", name = "Harrying", max_stacks = 2, effects = { debug_tiring = 1 } }

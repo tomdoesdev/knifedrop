@@ -34,6 +34,7 @@ const valueGroups = {
   "Effect": ["strength", "one", "size"],
   "Cards and streaks": ["same", "same_copy", "attack_streak", "same_target", "interrupted", "is_attack", "is_defensive", "printed_cost", "repeat", "blow_number", "hand"],
   "Health and defence": ["health", "missing", "block", "target_health", "health_before", "health_after", "lost", "healed", "target_loss", "front_loss", "enemy_loss", "enemy_healed", "aura_loss", "enemy_aura_loss"],
+  "Dice": ["dice_used"],
   "Exertion": ["exertion", "spent", "room", "cards_paid", "dodge_paid", "forced", "recovered", "opening", "peak", "locked", "pips_locked", "strains"],
   "This round": ["round", "plays", "attacks", "hits", "items", "abilities", "enemies", "enemy_attacks", "preparations"],
   "Event details": ["from_aura", "physical", "fire", "poison", "true_damage", "preparation"],
@@ -107,7 +108,7 @@ const templates = {
   stat: { name: "Stat while active", says: "Modify a stat for as long as the holder has this status." },
   again: {name:"Repeat an attack",When:"before_repeat",Do:"repeat_attack",Value:"one",Cap:1,says:"Repeat all the attack’s actions once. A repeat still costs one card."},
   streak: { name: "Consecutive damage", When: "before_attack", Do: "damage", Value: "same", Cap: 2, says: "Each consecutive play of the same card adds damage, up to 2." },
-  discount: { name: "Repeat discount", When: "before_cost", Do: "discount", Value: "same", Cap: 1, says: "Playing the same card again costs 1 less exertion." },
+  discount: { name: "Repeat discount", When: "before_cost", Do: "discount", Value: "same", Cap: 1, says: "Playing the same card again takes a die that shows 1 less." },
   reserve: { name: "Next-turn protection", When: "on_wait", Do: "gain", Value: "spent", Cap: 10, says: "Turn this round’s card and dodge costs into Protection next turn." },
   guard: { name: "Protection per attack", When: "on_attack", Do: "gain", Value: "strength", Cap: 10000, says: "Gain Protection for each attack, including repeats." },
   ability: { name: "Ability based on enemy losses", When: "on_ability", Do: "block", Value: "front_loss", Cap: 10, says: "Use your ability to gain block based on health lost by the front enemy." },
@@ -435,7 +436,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
   function drawActions(head, field, template) {
     const quick = draft.Quick;
     const statLabels = { damage_lost: "Less damage dealt per hit", damage_stopped: "Damage prevented per hit", fewer_turns: "Shorter wind-up", extra_turns: "Longer wind-up",
-      breath_gained: "Extra recovery", breath_lost: "Reduced recovery", max_health_lost: "Max health lost (%)", max_health_gained: "Enemy max health gained (%)" };
+      more_dice: "Extra dice each turn", fewer_dice: "Fewer dice each turn", breath_gained: "Extra recovery", breath_lost: "Reduced recovery", max_health_lost: "Max health lost (%)", max_health_gained: "Enemy max health gained (%)" };
     const stats = [["", "None"], ...state.options.Stats.map(id => [id, statLabels[id] ?? words(id)])];
     const parts = quick ? [
       isAbility() ? abilityFields(field) : "",

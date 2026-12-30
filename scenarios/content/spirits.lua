@@ -225,7 +225,7 @@ end
 
 linked("debug_link_bear", "Bear Link", "debug_bear", "protection", "you have Protection " .. link .. " for each Bear with you", "held > -" .. link .. " hurt")
 linked("debug_link_wolf", "Wolf Link", "debug_wolf", "fierce", "you have Fierce " .. link .. " for each Wolf with you", "held > +" .. link .. " damage")
-linked("debug_link_hawk", "Hawk Link", "debug_hawk", "alacrity", "you have Alacrity " .. link .. " for each Hawk with you", "held > +" .. link .. " breath")
+linked("debug_link_hawk", "Hawk Link", "debug_hawk", "debug_alacrity", "you have Alacrity " .. link .. " for each Hawk with you", "held > +" .. link .. " breath")
 
 -- Hexes: you spend every spirit of a kind, and they haunt an enemy until something sets them off. The enemy has
 -- a stack for each spirit, and each makes the hex stronger. If you overexert, it gets twice as many.

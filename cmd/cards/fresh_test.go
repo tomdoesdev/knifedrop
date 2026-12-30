@@ -12,7 +12,7 @@ import (
 
 func aNewCard() draft {
 	return draft{
-		Name: "Test New", Cost: 1, Keywords: []sim.Keyword{sim.Expend}, Description: "Deal {damage}.", Critical: "Draw {bonus}.", Range: []int{1, 2},
+		Name: "Test New", Cost: "1", Keywords: []sim.Keyword{sim.Expend}, Description: "Deal {damage}.", Critical: "Draw {bonus}.", Range: []int{1, 2},
 		Does: []deed{{"damage", []any{2.0}}}, InRange: []deed{{"draw_bonus", []any{1.0}}},
 	}
 }
@@ -99,7 +99,7 @@ func giveTwo(b *builder, g giver) error {
 func TestANewCardWithStars(t *testing.T) {
 	b, d := tryOut(t), aNewCard()
 	better := d.details
-	better.Cost = 0
+	better.Cost = "0"
 	d.Stars = []star{{details: better}}
 	p, err := b.saveNew(d, source{Class: "test_class"})
 	if err != nil {

@@ -109,10 +109,12 @@ func everyDeed() map[string]*deedKind {
 		"restart_chain": fixed(deedKind{do: func(f *Fight, _ Subject, m moment, _ Deed, _ int) { f.startAgain(m.earned) }, show: showing(SignChaining)}).on(onFinisher),
 
 		// To your dice.
-		"match_die": bends(withArgs(), matching, saying("make one die match another")),
-		"flip_die":  bends(withArgs(), flipping, saying("flip a die over, so 1 becomes 6, and 2 becomes 5")),
-		"raise_die": bends(withArgs(number("health")), raising, quoting("raise a die by as much as you like, and lose %d health for each number")),
-		"keep_die":  bends(withArgs(), keeping, saying("keep a die, with its number, for next turn")),
+		"roll":       {ActionSpec: withArgs(scaled("dice")), do: yours((*Fight).rollMore), say: sayDice("roll %d more %s"), show: amountOf(SignRolling)},
+		"roll_fewer": {ActionSpec: withArgs(scaled("dice")), do: yours((*Fight).rollFewer), say: sayDice("roll %d fewer %s next turn"), show: losesDice},
+		"match_die":  bends(withArgs(), matching, saying("make one die match another")),
+		"flip_die":   bends(withArgs(), flipping, saying("flip a die over, so 1 becomes 6, and 2 becomes 5")),
+		"raise_die":  bends(withArgs(number("health")), raising, quoting("raise a die by as much as you like, and lose %d health for each number")),
+		"keep_die":   bends(withArgs(), keeping, saying("keep a die, with its number, for next turn")),
 
 		// To whoever has the aura.
 		"hurt": {ActionSpec: withArgs(scaled("damage"), damageTypeArg).inHook(), whom: toHolder, show: amountOf(SignHurting),
@@ -195,6 +197,18 @@ func saying(text string) wording { return func(*content, Deed) string { return t
 // quoting puts the number where the %d is.
 func quoting(format string) wording {
 	return func(_ *content, d Deed) string { return fmt.Sprintf(format, d.Amount.Fixed) }
+}
+
+// sayDice is for some dice, or only 1.
+func sayDice(format string) wording {
+	return func(_ *content, d Deed) string {
+		n := d.Amount.Fixed
+		return fmt.Sprintf(format, n, pick(n == 1, "die", "dice"))
+	}
+}
+
+func losesDice(s signing, d Deed) []Signs {
+	return []Signs{{{Means: SignRolling, N: -s.amount(d.Amount)}}}
 }
 
 func giving(whom string) wording {

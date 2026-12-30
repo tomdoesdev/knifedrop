@@ -147,6 +147,7 @@ var eventWords = map[EventKind]eventPhrase{
 	RowMatters:       func(e Event) string { return e.Text + "." },
 	DiceRolled:       func(e Event) string { return fmt.Sprintf("You roll %s.", e.Text) },
 	DieBorrowed:      fixedText("You borrow a die from your next turn."),
+	DiceLost:         withAmount("Dice you lose from your next turn: %d."),
 	DieTurned:        func(e Event) string { return fmt.Sprintf("Your %d becomes a %d.", e.Blocked, e.Amount) },
 	DieKept:          withAmount("You keep a %d for next turn."),
 	CardCharged: func(e Event) string {

@@ -140,10 +140,12 @@ const (
 
 	// These are only yours, and not an enemy's.
 	BreathLost   Stat = "breath_lost"
+	FewerDice    Stat = "fewer_dice" // that you roll as your turn starts
+	MoreDice     Stat = "more_dice"
 	BreathGained Stat = "breath_gained"
 )
 
-var stats = []Stat{DamageDealt, DamageLost, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, ExtraTurns, BreathLost, MaxHealthLost, MaxHealthGained}
+var stats = []Stat{DamageDealt, DamageLost, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, ExtraTurns, BreathLost, FewerDice, MoreDice, MaxHealthLost, MaxHealthGained}
 
 // ending is why an aura went away.
 type ending string

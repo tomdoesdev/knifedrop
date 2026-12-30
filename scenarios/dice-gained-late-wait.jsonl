@@ -1,0 +1,3 @@
+{"note":"If you gain a die after your turn ends, you roll it next turn."}
+{"setup":{"seed":1,"adventurer":"debug_roller","dice":[1],"auras":{"debug_dice_gift":1},"enemies":[{"id":"debug_rat","at":"r1"}]}}
+{"end":true,"expect":{"dice_left":5,"next_dice":4}}

@@ -22,6 +22,9 @@ type Class struct {
 	debug   bool
 }
 
+// AbilityID is what changes your dice, or nothing.
+func (c Class) AbilityID() string { return c.ability.ID }
+
 // Classes is every class, in the order they're written. That leaves out the ones that are only for
 // tests.
 func (cat *Catalog) Classes() []Class {

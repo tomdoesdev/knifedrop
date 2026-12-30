@@ -93,7 +93,8 @@ const (
 	SignStar       = "star"
 	SignFragment   = "fragment"
 	SignImbuing    = "imbue" // a slot for one
-	SignSlot       = "bag"   // for equipment
+	SignRolling    = "die"
+	SignSlot       = "bag" // for equipment
 	SignForgetting = "forget"
 	SignCollar     = "collar"
 	SignResting    = "rest"
@@ -108,7 +109,7 @@ var meanings = []string{
 	SignPushing, SignDragging, SignSwapping, SignStepping, SignRetreats, SignSummoning, SignEveryone, SignReeling, SignPreparing, SignThrough, SignSuper, SignExerting, SignBreathing,
 	SignOverexerts, SignLocking, SignEnding, SignLater, SignEachTurn, SignStarting, SignQuickly, SignAnyCard, SignAttackCard, SignBadCard, SignDrawing, SignBonusCard, SignFinding,
 	SignClearing, SignDiscarding, SignChaining, SignHoldingOn, SignDanger, SignThreat, SignItems, SignCamping, SignGoingDown, SignLearning, SignCollar, SignResting, SignGrowing,
-	SignYou, SignThem, SignStar, SignFragment, SignImbuing, SignSlot, SignForgetting,
+	SignYou, SignThem, SignStar, SignFragment, SignImbuing, SignSlot, SignForgetting, SignRolling,
 }
 
 // Meanings is every word that a sign can use, for checking that they can all be drawn.
@@ -371,6 +372,8 @@ var statSigns = map[Stat]func(n int) Signs{
 	FewerTurns:      func(n int) Signs { return Signs{{Means: SignDelaying, N: -n}} },
 	BreathGained:    plus(nil, SignBreathing),
 	BreathLost:      func(n int) Signs { return Signs{{Means: SignBreathing, N: -n}} },
+	MoreDice:        plus(nil, SignRolling),
+	FewerDice:       func(n int) Signs { return Signs{{Means: SignRolling, N: -n}} },
 	MaxHealthLost:   func(n int) Signs { return Signs{{Means: SignHealing, N: -n}} },
 	MaxHealthGained: plus(nil, SignHealing),
 }

@@ -543,7 +543,7 @@ func (f *Fight) enemiesAct(left rest) {
 	if f.settle() {
 		return
 	}
-	f.breath = f.recovery(left.breaths)
+	f.breath, f.coming = f.recovery(left.breaths), f.comingDice()
 	end := f.Exertion
 	f.happens(You, onWait, moment{size: left.unplayed, endBar: &end})
 	f.history.endBar = end

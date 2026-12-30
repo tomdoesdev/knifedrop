@@ -42,6 +42,9 @@ type tray struct {
 	Borrowed bool  // you've taken one from your next turn
 	repaying bool  // you did that last turn, so you rolled fewer
 	perTurn  int
+	coming   int        // how many you'll roll next, before later
+	later    int        // how many more you'll roll next turn than usual, which can be fewer
+	used     int        // how many you've put on cards this turn, before the one you're playing
 	rolled   int        // how many in this fight, to number the next one
 	luck     *rand.Rand // apart from the cards, so rolling never changes what you draw
 }
@@ -50,7 +53,7 @@ type tray struct {
 const diceStream = 1
 
 func newTray(seed uint64, perTurn int) tray {
-	return tray{perTurn: perTurn, luck: rand.New(rand.NewPCG(seed, diceStream))}
+	return tray{perTurn: perTurn, coming: perTurn, luck: rand.New(rand.NewPCG(seed, diceStream))}
 }
 
 // fork is a separate copy that doesn't know what you'll roll.
@@ -79,7 +82,47 @@ var (
 func (f *Fight) RollsDice() bool { return f.perTurn > 0 }
 
 // NextDice is how many you'd have next turn, if you ended this one now.
-func (f *Fight) NextDice() int { return f.perTurn - oneIf(f.Borrowed) + len(f.Kept) }
+func (f *Fight) NextDice() int {
+	if !f.RollsDice() {
+		return 0
+	}
+	return diceBetween(f.comingDice()+f.later) + len(f.Kept)
+}
+
+// comingDice counts what your auras do. They're counted as your turn ends, because some don't last until the next one.
+func (f *Fight) comingDice() int {
+	return f.perTurn - oneIf(f.Borrowed) + f.extra(You, MoreDice) - f.extra(You, FewerDice)
+}
+
+// diceBetween is always at least 1 die, so you can do something.
+func diceBetween(dice int) int { return min(max(1, dice), mostDice) }
+
+// DiceUsed is how many you've put on cards this turn. It doesn't count a card's own dice until it's done.
+func (f *Fight) DiceUsed() int { return f.used }
+
+// HasBorrowed is whether you've borrowed a die this turn, or did last turn.
+func (f *Fight) HasBorrowed() bool { return f.Borrowed || f.repaying }
+
+// rollMore gives you more dice now, or next turn if this one's over.
+func (f *Fight) rollMore(n int) {
+	switch {
+	case !f.RollsDice():
+	case f.away:
+		f.later += n
+	default:
+		if n = min(n, mostDice-len(f.Dice)); n > 0 {
+			f.roll(n)
+		}
+	}
+}
+
+// rollFewer takes some dice from your next turn.
+func (f *Fight) rollFewer(n int) {
+	if f.RollsDice() {
+		f.later -= n
+		f.emit(Event{Kind: DiceLost, Amount: n})
+	}
+}
 
 // SetDice swaps the dice you have for ones that show these numbers, to set up a fight exactly.
 func (f *Fight) SetDice(shows []int) error {
@@ -106,12 +149,13 @@ func (f *Fight) addDie(shows int) Die {
 // clearDice is a new turn. You lose what you didn't use, and get back what you kept.
 func (f *Fight) clearDice() {
 	f.Dice, f.Kept = f.Kept, nil
-	f.repaying, f.Borrowed = f.Borrowed, false
+	f.repaying, f.Borrowed, f.used = f.Borrowed, false, 0
 }
 
 func (f *Fight) rollDice() {
 	if f.RollsDice() {
-		f.roll(f.perTurn - oneIf(f.repaying))
+		f.roll(diceBetween(f.coming + f.later))
+		f.later = 0
 	}
 }
 
@@ -394,6 +438,7 @@ func (f *Fight) charge(c chargeInput) {
 	card := &f.Hand[cardIndex(f.Hand, c.Num)]
 	card.Charge += min(f.DiceCost(*card).Left(), sumOf(dice, func(d Die) int { return d.Shows }))
 	f.spendDice(c.Dice)
+	f.used += len(c.Dice)
 	e := cardEvent(f.Catalog, CardCharged, *card)
 	e.Amount, e.Blocked, e.Dice = card.Charge, f.DiceCost(*card).Charge, dice
 	f.emit(e)
@@ -490,35 +535,62 @@ func (f *Fight) waysWithDice(c Command) []Command {
 	})
 }
 
-// readDiceCost reads what a card costs for anyone who rolls dice. It still needs a cost in exertion for everyone else,
-// and that's what it uses if this says nothing.
-func (d *definition) readDiceCost(c *CardKind) {
-	c.Charge = d.number("charge", 1)
-	d.each("sockets", func(_, v lua.LValue) { c.Sockets = append(c.Sockets, d.socket(v)) })
-	d.reject(len(c.Sockets) > mostSockets, "sockets can have at most %d", mostSockets)
-	d.reject(d.has("sockets") && len(c.Sockets) == 0, "sockets is empty")
-	d.reject(d.has("sockets") && d.has("charge"), "needs sockets or a charge, not both")
-}
-
-// socket reads a number, two of them for a range, or "odd" or "even".
-func (d *definition) socket(v lua.LValue) Socket {
-	s, ok := socketOf(v)
-	d.reject(!ok, "each socket should be a number from 1 to %d, a range such as { 4, 6 }, \"odd\" or \"even\"", dieSides)
-	return s
-}
-
-func socketOf(v lua.LValue) (Socket, bool) {
-	switch v := v.(type) {
-	case lua.LNumber:
-		n, ok := whole(v)
-		return Socket{From: n}, ok && n >= 1 && n <= dieSides
-	case lua.LString:
-		p := Parity(v)
-		return Socket{Parity: p}, p == Odd || p == Even
-	case *lua.LTable:
-		from, a := whole(v.RawGetInt(1))
-		to, b := whole(v.RawGetInt(2))
-		return Socket{From: from, To: to}, a && b && denseList(v) && v.Len() == 2 && from >= 1 && from <= to && to <= dieSides
+// readCost reads what a card costs. Text is a cost in dice, written the way you'd say it. A number is a cost in exertion,
+// which only content for testing still uses.
+func (d *definition) readCost(c *CardKind) {
+	if d.fields.RawGetString("cost").Type() != lua.LTString {
+		c.Cost = d.number("cost", 0)
+		return
 	}
-	return Socket{}, false
+	text := d.text("cost")
+	cost, ok := diceCostOf(text)
+	d.reject(!ok, "cost can't be %q. Write a die it takes, such as \"3+\", \"1-6\", \"odd\" or \"even\". For 2 dice, write \"odd and even\". It can also be \"charge 12\" or \"free\"", text)
+	c.Sockets, c.Charge = cost.Sockets, cost.Charge
+	c.Cost = len(cost.Sockets) + (cost.Charge+averageDie-1)/averageDie
+}
+
+// averageDie turns a charge into a rough number of dice, to compare it with other costs.
+const averageDie = 4
+
+// diceCostOf reads a cost in dice, such as "odd and even" or "charge 12".
+func diceCostOf(text string) (DiceCost, bool) {
+	if text == "free" {
+		return DiceCost{}, true
+	}
+	if n, charged := strings.CutPrefix(text, "charge "); charged {
+		charge, err := strconv.Atoi(n)
+		return DiceCost{Charge: charge}, err == nil && charge > 0
+	}
+	var p DiceCost
+	for _, each := range strings.Split(text, " and ") {
+		s, ok := socketOf(each)
+		if !ok {
+			return DiceCost{}, false
+		}
+		p.Sockets = append(p.Sockets, s)
+	}
+	return p, len(p.Sockets) <= mostSockets
+}
+
+// socketOf reads "3+" for that number or higher, "1-3" for a range, "6" for only that number, and "odd" or "even".
+func socketOf(text string) (Socket, bool) {
+	if p := Parity(text); p == Odd || p == Even {
+		return Socket{Parity: p}, true
+	}
+	if from, higher := strings.CutSuffix(text, "+"); higher {
+		n, ok := dieSide(from)
+		return Socket{From: n}, ok
+	}
+	first, last, ranged := strings.Cut(text, "-")
+	from, a := dieSide(first)
+	if !ranged {
+		return Socket{From: from, To: from}, a
+	}
+	to, b := dieSide(last)
+	return Socket{From: from, To: to}, a && b && from <= to
+}
+
+func dieSide(text string) (int, bool) {
+	n, err := strconv.Atoi(text)
+	return n, err == nil && n >= 1 && n <= dieSides
 }

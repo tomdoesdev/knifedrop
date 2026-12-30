@@ -26,7 +26,7 @@ enemy {
     { name = "circle", damage = 5 },
   },
   choose = function(game, me)
-    if game.overexerted then return "pounce" end
+    if game.borrowed then return "pounce" end
     return "circle"
   end,
 }

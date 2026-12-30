@@ -1,4 +1,4 @@
 {"note": "If they die first, every spirit from every hex is on its way back to you. They arrive as your next turn starts."}
 {"setup": {"seed": 1, "adventurer": "debug_hexer", "class": "debug_hexes", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "hand": ["debug_swoop"], "enemies": [{"id": "debug_tough_archer", "at": "r1", "health": 3, "auras": {"debug_gripped": 2, "debug_bitten": 1, "debug_shadowed": 3}}, {"id": "debug_tough_ogre", "at": "r2"}]}}
 {"play": "debug_swoop", "at": "r1", "expect": {"auras": {"debug_hexes": 1, "debug_bear_back": 2, "debug_wolf_back": 1, "debug_hawk_back": 3}}}
-{"end": true, "expect": {"auras": {"debug_hexes": 1, "debug_bear": 2, "debug_wolf": 1, "debug_hawk": 3, "protection": 2, "fierce": 1, "alacrity": 3}}}
+{"end": true, "expect": {"auras": {"debug_hexes": 1, "debug_bear": 2, "debug_wolf": 1, "debug_hawk": 3, "protection": 2, "fierce": 1, "debug_alacrity": 3}}}

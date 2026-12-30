@@ -75,7 +75,7 @@ Each card you add means you see your best cards less often. So saying no is a re
 
 A card starts with 1 star. Each upgrade adds a star to that copy, and 3 is the most. A star can change anything about a card.
 
-[Example] Flurry of Blows, for 1 exertion:
+[Example] Flurry of Blows:
 
 | Stars | What it does |
 |---|---|

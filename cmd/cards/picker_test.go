@@ -37,7 +37,7 @@ func checkStatusOptions(t *testing.T, s *effectShelf, debug bool) {
 	if !strings.Contains(byID["immobilized"], "move") {
 		t.Error("missing Immobilized in the status picker")
 	}
-	if !strings.Contains(byID["harrying"], "exertion") {
+	if !strings.Contains(byID["harrying"], "dice") {
 		t.Error("missing Harrying explanation")
 	}
 	if _, ok := byID["debug_coat"]; ok != debug {

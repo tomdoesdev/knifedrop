@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"errors"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/yuin/gopher-lua/ast"
@@ -18,7 +17,7 @@ import (
 // details is what can be different with each star.
 type details struct {
 	Role        string        `json:"role"`
-	Cost        int           `json:"cost"`
+	Cost        cost          `json:"cost"`
 	Description string        `json:"description"`
 	Critical    string        `json:"critical"`
 	Keywords    []sim.Keyword `json:"keywords"` // nil if the page didn't say, so they stay as they are
@@ -40,7 +39,7 @@ func (d details) lua() (written, error) {
 	d = d.withTargets("selected")
 	does, wrong := listOf(d.Does)
 	inRange, worse := listOf(d.InRange)
-	return written{strconv.Itoa(d.Cost), quote(d.Role), keywordList(d.Keywords), quote(d.Description), quote(d.Critical), does, ranks(d.Range), inRange}, errors.Join(wrong, worse, known(d.Keywords))
+	return written{string(d.Cost), quote(d.Role), keywordList(d.Keywords), quote(d.Description), quote(d.Critical), does, ranks(d.Range), inRange}, errors.Join(wrong, worse, known(d.Keywords))
 }
 
 // read changes whatever's written in a card, or in one of its stars. A part that's false is gone.
@@ -59,7 +58,7 @@ func (d details) read(b block, main string) (details, error) {
 		}
 		return set(text)
 	}
-	wrong[0] = value("cost", func(s string) (err error) { d.Cost, err = strconv.Atoi(s); return err })
+	wrong[0] = value("cost", func(s string) (err error) { d.Cost, err = costIn(s); return err })
 	wrong[1] = value("keywords", func(s string) (err error) { d.Keywords, err = keywordsIn(s); return err })
 	wrong[2] = value("range", func(s string) (err error) { d.Range, err = numbersIn(s); return err })
 	wrong[3] = value("in_range", func(s string) (err error) { d.InRange, err = deedsIn(s); return err })

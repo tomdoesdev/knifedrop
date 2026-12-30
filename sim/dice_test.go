@@ -116,3 +116,32 @@ func TestDiceContentIsChecked(t *testing.T) {
 		check.ErrorIf(t, err == nil, "this should be refused: %s", text)
 	}
 }
+
+// A cost is text, and has every kind there is.
+func TestCostsInDice(t *testing.T) {
+	for text, want := range map[string]DiceCost{
+		"free":             {},
+		"6":                {Sockets: []Socket{{From: 6, To: 6}}},
+		"3+":               {Sockets: []Socket{{From: 3}}},
+		"1-6":              {Sockets: []Socket{{From: 1, To: 6}}},
+		"odd and 4+":       {Sockets: []Socket{{Parity: Odd}, {From: 4}}},
+		"even and 2 and 2": {Sockets: []Socket{{Parity: Even}, {From: 2, To: 2}, {From: 2, To: 2}}},
+		"charge 12":        {Charge: 12},
+	} {
+		got, ok := diceCostOf(text)
+		check.ErrorIf(t, !ok || !reflect.DeepEqual(got, want), "%q is %+v, want %+v", text, got, want)
+	}
+	for _, text := range []string{"", "0", "7", "7+", "4-3", "1-7", "-", "+", "charge", "charge 0", "charge x", "odd and", "odd, even", "odd and odd and odd and odd", "Free", "free and odd"} {
+		got, ok := diceCostOf(text)
+		check.ErrorIf(t, ok, "%q shouldn't mean anything, but it's %+v", text, got)
+	}
+}
+
+// A star replaces the whole cost, and not only part of it.
+func TestStarsReplaceTheCost(t *testing.T) {
+	cat := testCatalog()
+	for i, want := range []string{"odd and even", "charge 0 of 5", "free"} {
+		got := Growth{Upgrades: i}.of(cat, "debug_stars")
+		check.ErrorIf(t, got.DiceCost().String() != want, "with %d stars it costs %s, want %s", i+1, got.DiceCost(), want)
+	}
+}

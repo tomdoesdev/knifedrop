@@ -6,44 +6,44 @@
 -- else it does to someone there. "stars" is what changes with the second star, and then the third.
 
 card {
-  id = "pocket_sand", class = "pugilist", name = "Pocket Sand", cost = 1,
+  id = "pocket_sand", class = "pugilist", name = "Pocket Sand", cost = "1-6",
   description = "Blind an enemy that attacks this turn.",
   on_use = { apply("blinded", 1, 1) },
   stars = {
-    { cost = 0 },
+    { cost = "free" },
     { description = "Blind every enemy that attacks this turn.", on_use = { apply_all("blinded", 1, 1) } },
   },
 }
 
 card {
-  id = "sidestep", class = "pugilist", name = "Sidestep", cost = 1, keywords = { "movement" }, role = "defensive",
+  id = "sidestep", class = "pugilist", name = "Sidestep", cost = "1-6", keywords = { "movement" }, role = "defensive",
   description = "Swap the target with the front enemy even if Immobilized. Apply Immobilized.",
   on_use = { step_past("allow_immobilized"), apply("immobilized", { target = "selected" }) },
   stars = {
-    { cost = 0 },
+    { cost = "free" },
   },
 }
 
 card {
-  id = "dazing_headbutt", class = "pugilist", name = "Dazing Headbutt", cost = 2, role = "defensive",
+  id = "dazing_headbutt", class = "pugilist", name = "Dazing Headbutt", cost = "1-6", role = "defensive",
   description = "Only {only_ranks}. Push it back {push}. Apply Vulnerability {vulnerability} and Weaken {weaken}.",
   only_ranks = { 1, 2 },
   on_use = { push(), apply("vulnerability", 4, "attack", { target = "selected" }), apply("weaken", 4, { target = "selected" }) },
 }
 
 card {
-  id = "flurry_of_blows", class = "pugilist", name = "Flurry of Blows", cost = 3, role = "offensive",
+  id = "flurry_of_blows", class = "pugilist", name = "Flurry of Blows", cost = "1-6", role = "offensive",
   description = "Deal {damage}.",
   on_use = { damage(5, 2) },
   stars = {
-    { cost = 2 },
+    { on_use = { damage(6, 2) } },
     { description = "Deal {damage}. Each hit gives you Fierce 1 this turn.",
-      while_used = { text = "each hit gives you Fierce 1 this turn", on_blow = { gain("fierce", 1, 1) } }, on_use = { damage(5, 3) } },
+      while_used = { text = "each hit gives you Fierce 1 this turn", on_blow = { gain("fierce", 1, 1) } }, on_use = { damage(6, 3) } },
   },
 }
 
 card {
-  id = "jab", class = "pugilist", name = "Jab", cost = 3,
+  id = "jab", class = "pugilist", name = "Jab", cost = "1-6",
   description = "Deal {damage}. Gain Fierce {fierce}.",
   critical = "Draw {bonus}.",
   on_use = { damage(8), gain("fierce", 2, 1) },
@@ -56,20 +56,20 @@ card {
 }
 
 card {
-  id = "punch", class = "pugilist", name = "Punch", cost = 2,
+  id = "punch", class = "pugilist", name = "Punch", cost = "1-6",
   description = "Deal {damage}.",
   critical = "Gain {block}.",
   on_use = { damage(6) },
   range = { 1, 2 }, in_range = { block(2) },
   stars = {
     { on_use = { damage(9) } },
-    { description = "Deal {damage}. If this defeats an enemy, draw 1 and recover 2.",
-      while_used = { text = "if this defeats an enemy, draw 1 and recover 2", on_kill = { draw(1), recover(2) } } },
+    { description = "Deal {damage}. If this defeats an enemy, draw 1 and roll a die.",
+      while_used = { text = "if this defeats an enemy, draw 1 and roll a die", on_kill = { draw(1), roll(1) } } },
   },
 }
 
 card {
-  id = "guard", class = "pugilist", name = "Guard", cost = 2,
+  id = "guard", class = "pugilist", name = "Guard", cost = "1-6",
   description = "Gain {block}.",
   on_use = { block(7) },
   stars = {
@@ -90,37 +90,37 @@ aura { id = "one_two", name = "One-two", lasts = 1, ends = "attack", effects = {
 -- These are only rewards, for now.
 
 card {
-  id = "roundhouse", class = "pugilist", name = "Roundhouse", cost = 4,
+  id = "roundhouse", class = "pugilist", name = "Roundhouse", cost = "1-6",
   description = "Deal {damage} to the target and the enemies next to it.",
   on_use = { sweep(7) },
 }
 
 card {
-  id = "headbutt", class = "pugilist", name = "Headbutt", cost = 1,
+  id = "headbutt", class = "pugilist", name = "Headbutt", cost = "1-6",
   description = "Deal {damage}. Delay the target's attack. Gain {block}.",
   on_use = { damage(3), delay(), block(3) },
 }
 
 card {
-  id = "brace", class = "pugilist", name = "Brace", cost = 1,
+  id = "brace", class = "pugilist", name = "Brace", cost = "1-6",
   description = "Gain {block}.",
   on_use = { block(4) },
 }
 
 card {
-  id = "hunker", class = "pugilist", name = "Hunker", cost = 3,
+  id = "hunker", class = "pugilist", name = "Hunker", cost = "1-6",
   description = "Gain {block}.",
   on_use = { block(11) },
 }
 
 card {
-  id = "feint", class = "pugilist", name = "Feint", cost = 2,
+  id = "feint", class = "pugilist", name = "Feint", cost = "1-6",
   description = "Delay the target's attack by 1 turn.",
   on_use = { delay() },
 }
 
 card {
-  id = "lunge", class = "pugilist", name = "Lunge", cost = 2,
+  id = "lunge", class = "pugilist", name = "Lunge", cost = "1-6",
   description = "Deal {damage}.",
   critical = "Apply Vulnerability {vulnerability}.",
   on_use = { damage(5) },
@@ -128,18 +128,18 @@ card {
 }
 
 card {
-  id = "haymaker", class = "pugilist", name = "Haymaker", cost = 4,
+  id = "haymaker", class = "pugilist", name = "Haymaker", cost = "1-6",
   description = "Deal {damage} (true).",
   on_use = { damage(16, 1, "true") },
   on_play = { threat(1) },
   stars = {
     { on_use = { damage(23, 1, "true") } },
-    { cost = 3, on_use = { damage(30, 1, "true") } },
+    { on_use = { damage(30, 1, "true") } },
   },
 }
 
 card {
-  id = "hammer_fist", class = "pugilist", name = "Hammer fist", cost = 3,
+  id = "hammer_fist", class = "pugilist", name = "Hammer fist", cost = "1-6",
   description = "Deal {damage}. Apply Vulnerability {vulnerability}.",
   critical = "Draw {draw}.",
   on_use = { damage(7), apply("vulnerability", 3, "hit") },
@@ -147,7 +147,7 @@ card {
 }
 
 card {
-  id = "throw", class = "pugilist", name = "Throw", cost = 2,
+  id = "throw", class = "pugilist", name = "Throw", cost = "1-6",
   description = "Deal {damage}. Push it back {push}.",
   critical = "Apply Vulnerability {vulnerability}.",
   on_use = { damage(4), push() },
@@ -155,13 +155,13 @@ card {
 }
 
 card {
-  id = "shove", class = "pugilist", name = "Shove", cost = 2,
+  id = "shove", class = "pugilist", name = "Shove", cost = "1-6",
   description = "Deal {damage}. Push it back {push}. Gain {block}.",
   on_use = { damage(3), push(), block(3) },
 }
 
 card {
-  id = "haul", class = "pugilist", name = "Haul", cost = 1,
+  id = "haul", class = "pugilist", name = "Haul", cost = "1-6",
   description = "Deal {damage}. Pull it to rank 1.",
   critical = "Apply Vulnerability {vulnerability}.",
   on_use = { damage(2), drag() },

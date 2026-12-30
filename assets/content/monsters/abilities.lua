@@ -16,8 +16,8 @@ aura { id = "crushing", name = "Crushing", max_stacks = 9, effects = { crushing 
 
 effect {
   id = "tiring", name = "Tiring",
-  text = "if its attack gets past your block, it adds {n} to your exertion",
-  on_hurting = { tire(n) },
+  text = "if its attack gets past your block, you roll fewer dice next turn (dice lost: {n})",
+  on_hurting = { roll_fewer(n) },
 }
 aura { id = "harrying", name = "Harrying", max_stacks = 2, effects = { tiring = 1 } }
 

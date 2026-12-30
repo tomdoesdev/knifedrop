@@ -115,11 +115,14 @@ func says(wrong any, want string) bool {
 
 var testGear = []CardID{"debug_hook", "debug_shield", "debug_boots"}
 
+// whoTires is people who use exertion, and not dice.
+var whoTires = []AdventurerID{"debug_marta", "debug_pip"}
+
 // anyFight is a different fight for every seed.
 func anyFight(seed uint64) *Fight {
 	cat := testCatalog()
 	n := int(seed)
-	f, _ := cat.NewFight(seed, Setup{Adventurer: cat.Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
+	f, _ := cat.NewFight(seed, Setup{Adventurer: whoTires[n%2], Health: StartingHealth, MaxHealth: StartingHealth,
 		Deck: someCards(n), Lasting: someAuras(n), Equipped: testGear}, someEnemies(n))
 	return f
 }

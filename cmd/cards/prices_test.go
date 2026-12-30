@@ -99,7 +99,7 @@ func TestPricesThatCannotBeSaved(t *testing.T) {
 func TestMissingPrices(t *testing.T) {
 	b := tryOut(t)
 	want := budget.Price{Group: budget.Effects, Name: "heal"}
-	d := draft{Name: "Test Rest", Cost: 1, Description: "Heal {heal}.", Does: []deed{{"heal", []any{3.0}}}}
+	d := draft{Name: "Test Rest", Cost: "1", Description: "Heal {heal}.", Does: []deed{{"heal", []any{3.0}}}}
 	got, err := b.tryNew(d, source{Suits: 2})
 	if err != nil || got.Faces == nil {
 		t.Fatal(err, got)

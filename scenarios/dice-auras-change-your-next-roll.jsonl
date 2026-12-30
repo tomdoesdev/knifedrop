@@ -1,0 +1,4 @@
+{"note":"An aura can change how many dice you roll each turn, for as long as you have it."}
+{"setup":{"seed":1,"adventurer":"debug_roller","dice":[1],"auras":{"debug_more_dice":2},"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"expect":{"next_dice":6}}
+{"end":true,"expect":{"dice_left":6,"next_dice":6}}

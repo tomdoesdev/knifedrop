@@ -35,7 +35,7 @@ func startDelve(seed uint64, id string) *Run {
 }
 
 func (cat *Catalog) startOn(seed uint64, start DelveStart) *Run {
-	r, _ := cat.NewRun(seed, RunSetup{Setup: Setup{Adventurer: cat.Adventurers()[0].ID, Health: StartingHealth, Deck: testDeck()}, Delve: start})
+	r, _ := cat.NewRun(seed, RunSetup{Setup: Setup{Adventurer: whoTires[0], Health: StartingHealth, Deck: testDeck()}, Delve: start})
 	return r
 }
 

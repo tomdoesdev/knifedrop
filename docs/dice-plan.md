@@ -1,16 +1,26 @@
-# Dice instead of exertion [Idea]
+# Dice instead of exertion [Decided]
 
-A plan for a prototype. Steps 1 to 7 are built, so you can play it. Enchanted dice aren't. All numbers are [Example].
+**Dice won, so they're how you fight now.** Marta, Pip and every card use them. [Combat](combat.md#dice) has the rules. This is why we chose them, and what's left. All numbers are [Example].
 
 | To try | Run |
 |---|---|
-| A whole run, which carries on from where you left it | `mise run dice-game` |
-| One [fight](../prototypes/dice/fight.jsonl) | `mise run dice-fight` |
-| A run in the terminal. Type `help` for the commands | `mise run dice` |
+| The game, as Marta or Pip | `mise run game` |
+| The prototype's deck, which has a mix of costs | `mise run dice-game` |
+| One prototype [fight](../prototypes/dice/fight.jsonl) | `mise run dice-fight` |
+| The prototype in the terminal. Type `help` for the commands | `mise run dice` |
 
 Drag a die onto a card, or click the die and then the card. If you play a card without choosing dice, it uses the lowest ones that work. Press **R** to borrow a die, **A** for your ability, and **Tab** to pick up a die with the keyboard.
 
-The cards and abilities are in [prototypes/dice](../prototypes/dice/content/dice.lua), and don't ship with the game.
+## What's left
+
+1. **Give each deck its own costs.** Every card takes any die for now. Start with the Pugilist, and then the Shaman. Then the cards anyone can find.
+2. **Check the cards that make others cheaper.** They do nothing while every card takes any die.
+3. **Teach the auto-player and the budgets about dice.** They still count exertion, so don't use them to balance.
+4. **Remove exertion,** and with it overexerting and Strain. About 130 scenarios mention it.
+5. **Remove the prototype,** once its cards have nothing left to teach us.
+6. **Try [enchanted dice](#enchanted-dice-idea).**
+
+The prototype's cards and abilities are in [prototypes/dice](../prototypes/dice/content/dice.lua), and don't ship with the game.
 
 ## Why
 
@@ -57,7 +67,7 @@ A socket is a place on an instant card for one die. It says which numbers it tak
 
 ## Each class bends the dice its own way
 
-Your class gives you an ability that changes your dice. You choose when to use it, and you always see the result before you commit. It replaces the abilities Marta and Pip have now.
+Your class gives you an ability that changes your dice. You choose when to use it, and you always see the result before you commit. It has replaced the ones Marta and Pip had.
 
 - **Use it as often as you like in a turn,** until you run out of charges. It isn't an action, so it doesn't take the place of anything.
 - **You get a few charges for each fight** [Example: 4]. They don't come back until the next one.
@@ -65,10 +75,10 @@ Your class gives you an ability that changes your dice. You choose when to use i
 
 | Class | Ability [Example] | Why it fits | What it's good for |
 |---|---|---|---|
-| Pugilist | **One-two.** Make one die match another. | You follow one hit with the same again. | Doubles, and repeating your best number |
-| Shaman | **Other side.** Flip a die over, so 1 becomes 6, and 2 becomes 5. | You work with a world on the other side of this one. | Bad rolls. It also always swaps odd and even. |
-| Berserker | **Blood for it.** Raise a die by as much as you like, and lose 1 health for each number. | You hit harder as things get worse. | Making sure of the card you need, for a price |
-| Trapper | **Lie in wait.** Keep a die, with its number, for next turn. | You wait for the right moment. | Setting up a big turn |
+| Pugilist | **Double Up.** Make one die match another. | You follow one hit with the same again. | Doubles, and repeating your best number |
+| Shaman | **Other Side.** Flip a die over, so 1 becomes 6, and 2 becomes 5. | You work with a world on the other side of this one. | Bad rolls. It also always swaps odd and even. |
+| Berserker | **Blood for It.** Raise a die by as much as you like, and lose 1 health for each number. | You hit harder as things get worse. | Making sure of the card you need, for a price |
+| Trapper | **Lie in Wait.** Keep a die, with its number, for next turn. | You wait for the right moment. | Setting up a big turn |
 
 **Each one does something different: copy, flip, raise or keep.** So each class wants different cards. With 1, 5, 3 and 2:
 
@@ -107,7 +117,6 @@ You could also change the dice themselves, as you do cards. An enchantment stays
 | Can a double include charge? | Not at first. | Two charges on one card are the same as one bigger charge. Try charge with a socket later. |
 | What does a cheaper card mean? | "Number or higher" and the start of a range go down by 1, and so does a charge total. Odd and even stay the same. | There's no "1 less" than odd. |
 | What does a borrowed die show? | You roll it like any other. | It's a gamble, and you can't be sure it saves you. |
-| What does a card without sockets or charge take? | One die that shows its exertion cost or higher. | Cards you find still work, without rewriting them. |
 | Can you still use a die you've kept? | Not this turn. | Otherwise keeping a die would cost you nothing. |
 | Does it matter which die goes in which socket? | No. | You only choose the dice. |
 | Who does the dice ability belong to? | Your class, not your adventurer. | You asked for a theme for each class. An adventurer still has their passive, their equipment slots and how many dice they roll. |
@@ -158,93 +167,7 @@ This is with 4 dice. The Berserker can pay up to 3 health here. The Trapper isn'
 
 ### What cards should cost
 
-- Current costs run from 0 to 5, and 38 of 56 are 1 or 2. Almost any die pays for those, so dice need their own costs.
-
-## Keep both systems during the prototype
-
-The adventurer in [dice.lua](../prototypes/dice/content/dice.lua) has `dice = 4`. Without it, they use the exertion bar as they do now. This keeps Marta, Pip and every current scenario the same, and lets you compare the two on the same enemies. If dice lose, delete that folder and the code behind that setting.
-
-## Steps
-
-### 1. Roll dice and fill sockets
-
-- Add `dice` to [adventurers](../sim/adventurers.go), and the rolled dice to the state in [fight.go](../sim/fight.go). Roll in `startTurn`.
-- Treat each die as a thing with its own faces, and not only as a number. Every die starts with 1 to 6. This leaves room for enchanted dice without building them yet.
-- Give dice their own random numbers from the fight's seed, so borrowing never changes which cards you draw.
-- Let a card list its sockets as plain data in Lua, so Studio can edit them. [Example] `sockets = { 6 }`, `sockets = { { 4, 6 } }` or `sockets = { "odd", "even" }`. Use one check for every type, so a double is only a longer list.
-- Add the chosen dice to `PlayCard` in [command.go](../sim/command.go), in the same order as the sockets. Check and spend them in [playing.go](../sim/playing.go), where the bar is filled now.
-- Let a scenario set exact dice, such as `"dice":[1,5,3,2]`, in [setup.go](../headless/setup.go).
-- Offer one move for each different set of numbers in [legal.go](../sim/legal.go), so two 3s aren't two choices.
-
-**Done when** scenarios cover each type of socket and a double. With 1, 5, 3 and 2, a card that needs 6 is refused, and so is even and even. Nothing is spent.
-
-### 2. Charge cards
-
-- Add a total to cards in Lua, such as `charge = 12`. A card has either sockets or a charge.
-- Store the charge on the [card copy](../sim/cards.go). Add a `Charge` command for putting dice on it. `PlayCard` only works once it's full, and takes no dice.
-- Clear the charge when a card is played, or [kept for the next fight](../sim/fight.go).
-- Count copies with different charges separately in [piles](../sim/deck.go).
-
-**Done when** a scenario charges a card, discards it, shuffles, draws it again and finishes paying.
-
-### 3. Borrow a die
-
-- Add a `Borrow` command, and remember which turn you can next use it.
-- `Cheating` is already command 22 in recordings, so number the new commands from 23. Two tests count up to `CommandKinds` and need to skip 22.
-- Show the roll as unknown in the [forecast](../sim/forecast.go). Show how many dice you'll have next turn, but never what they'll show.
-
-**Done when** scenarios cover all 3 turns in the table above, and a test shows that a preview gives nothing away.
-
-### 4. Class dice abilities
-
-- Add 4 actions to Lua: match, flip, raise and keep. Cards and equipment can use them later too.
-- Give a class an `ability` with its `charges`. Adventurers [have one now](../sim/adventurers.go), so use the same code for both.
-- Let `UseAbility` name the dice it changes. Drop the limit of once a turn for dice abilities, and keep it for the old ones.
-- Preview the new numbers and the health you'd lose. Nothing here is random, so the preview can be exact.
-
-**Done when** each ability has a scenario, and another uses one 3 times in a turn and is refused when the charges run out.
-
-### 5. Play it in the terminal
-
-- Show your dice, and each card's sockets or charge, in [screen.go](../cmd/play/screen.go) and the shared [view](../player/view.go).
-- Let people type which dice to use. If they don't, use the lowest ones that work.
-- Add a debug dice adventurer, so the random play tests cover the new commands.
-
-### 6. Make a small deck to judge
-
-- Add one adventurer and a class with about 10 cards. Mix charge cards with each type of socket. Include 2 or 3 doubles, and one instant that needs 6.
-- Start with the Pugilist's ability. Then swap in the Shaman's and play the same fights again. If both feel the same, the abilities need more work.
-- Leave the Berserker's and the Trapper's until those classes have cards of their own. Check they work with debug content.
-- Every class needs 3 fragments, or the content won't load.
-
-**Play 5 fights before you add more.** We put the dice on the screen first, because the terminal was too tedious to judge them in.
-
-### 7. Put the dice on the screen
-
-This is in [dice.go](../cmd/game/dice.go), [die.go](../cmd/game/die.go), [tray.go](../cmd/game/tray.go) and [bending.go](../cmd/game/bending.go). How long a roll takes is at the top of the first one.
-
-- Replace the [lamp](../cmd/game/lamp.go) with a tray of dice for this adventurer. Roll them as the turn starts, using the same [timeline](../cmd/game/timeline.go) as other events. The rules decide the numbers first, and the animation lands on them.
-- Drag a die onto a socket, or pick the card first and then its dice. Light up the sockets a die fits.
-- Draw each type of socket differently, and don't rely on colour alone. A half-filled double holds its die until you fill it or let go.
-- Fill a charge card's cost as you add to it, such as 5 of 6.
-- Make borrowing a die of its own, beside the tray. Show the empty space it leaves next turn.
-- Put the ability and its charges next to the dice. Pick the ability, then the dice. Show the new number before you let go.
-- Support the keyboard, and skip the tumbling when motion is reduced.
-
-### 8. Try enchanted dice
-
-Only start this if dice are fun without it. Add 2 enchantments, one that changes the roll and one that changes what spending the die does. Give them out with the [test menu](tech.md#test-anything-without-playing-up-to-it) first, and decide where players find them later.
-
-### 9. Decide
-
-If dice win, move the other classes over, remove the bar, and rewrite [Combat](combat.md). That's a much bigger job. 121 scenarios mention exertion.
-
-## What the prototype leaves out
-
-- **Effects about exertion.** Recovering does nothing without a bar. That affects a few found cards, the Shepherd's Crook, the Ragged Cloak and the enemy effect Tiring.
-- **Marta's passive.** It gives her damage for exertion she's used, so it needs a new idea if dice win.
-- **Dodging.** It uses exertion, but only debug content dodges at the moment.
-- **Budgets and the auto-player.** They price exertion and look one move ahead, so they'll undervalue charging. Don't use them to balance dice.
+Most cards used to cost 1 or 2 exertion. Almost any die pays for that, so don't copy the old numbers across. Mix hard sockets, easy ones and charge in each deck, so that every roll is good for something.
 
 ## What to watch for
 

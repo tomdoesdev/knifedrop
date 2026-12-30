@@ -19,7 +19,7 @@ func (in *interpreter) readCard(d *definition) CardKind {
 
 // cardRules builds the effects before any description can refer to them.
 func (in *interpreter) cardRules(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Role: readRole(d), Keywords: readKeywords(d), Class: ClassID(d.text("class")), debug: d.debug}
+	c := CardKind{Name: d.text("name"), Role: readRole(d), Keywords: readKeywords(d), Class: ClassID(d.text("class")), debug: d.debug}
 	var deeds []Deed
 	c.onFightEnd, deeds = in.readHook(d, momentKind{when: onFightEnd, nobody: true}, aKept)
 	c.Lasts = slices.ContainsFunc(deeds, func(do Deed) bool { return do.kind().keeps })
@@ -39,7 +39,7 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 		return c
 	}
 	d.need("cost")
-	d.readDiceCost(&c)
+	d.readCost(&c)
 	switch {
 	case d.has("choose"):
 		readChoices(d, &c)

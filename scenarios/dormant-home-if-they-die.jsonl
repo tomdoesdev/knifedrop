@@ -1,5 +1,5 @@
 {"note": "If the hexed enemy dies first, the spirit comes back as your next turn starts."}
 {"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_send_bear", "debug_unleash"], "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 8}, {"id": "debug_tough_ogre", "at": "r2"}]}}
 {"play": "debug_send_bear", "at": "r1"}
-{"play": "debug_unleash", "at": "r1", "expect": {"auras": {"debug_dormant": 1, "debug_hawk": 1, "alacrity": 1, "debug_bear_back": 1, "debug_wolf_back": 1}}}
-{"end": true, "expect": {"auras": {"debug_dormant": 1, "debug_bear": 1, "protection": 1, "debug_wolf": 1, "fierce": 1, "debug_hawk": 1, "alacrity": 1}}}
+{"play": "debug_unleash", "at": "r1", "expect": {"auras": {"debug_dormant": 1, "debug_hawk": 1, "debug_alacrity": 1, "debug_bear_back": 1, "debug_wolf_back": 1}}}
+{"end": true, "expect": {"auras": {"debug_dormant": 1, "debug_bear": 1, "protection": 1, "debug_wolf": 1, "fierce": 1, "debug_hawk": 1, "debug_alacrity": 1}}}

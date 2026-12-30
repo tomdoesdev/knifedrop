@@ -26,7 +26,7 @@ Run `mise run cards` and choose [**Edit Lua**](../../docs/content.md#edit-lua-in
 
 ```lua
 card {
-  id = "body_blow", name = "Body Blow", cost = 2,
+  id = "body_blow", name = "Body Blow", cost = "3+",
   description = "Deal {damage}.\nStun target.",
   on_use = { damage(3), apply("stunned") },
 }
@@ -91,6 +91,8 @@ If either enemy is Immobilized, neither moves. Add `"allow_immobilized"` as the 
 | `heal(12)` | 12 health |
 | `recover(4)` | Lowers your exertion by 4 |
 | `tire(1)` | Raises your exertion by 1 |
+| `roll(1)` | Rolls 1 more die now. If your turn is over, you roll it next turn |
+| `roll_fewer(1)` | You roll 1 fewer die next turn. You always roll at least 1 |
 | `draw(1)` | Draws a card |
 | `draw_bonus(1)` | Draws a bonus card |
 | `draw_bonus(2, {discount=1, filter="attack", this_turn=true})` | Draw two bonus cards. Attacks drawn this way cost one less this turn. Omit the filter for all cards or the time limit to keep the discount while held. |
@@ -266,24 +268,32 @@ A card joins a class's rewards with `class = "pugilist"`.
 
 ### Dice
 
-This is a [prototype](../../docs/dice-plan.md). An adventurer with `dice = 4` rolls 4 dice each turn, and pays for cards with those instead of exertion. Leave out `recovery` and `ability`. Their ability comes from their class, and they can use it as often as they like in a turn until its `charges` run out:
+You pay for cards with dice. An adventurer with `dice = 4` rolls 4 each turn. [The dice plan](../../docs/dice-plan.md) says why. Their ability comes from their class, and they can use it as often as they like in a turn until its `charges` run out:
 
 ```lua
-ability { id = "one_two", name = "One-two", charges = 4, description = "Make one die match another.", on_use = { match_die() } }
-class { id = "gambler", name = "Gambler", text = "You make your own luck", ability = "one_two", deck = { "jab" } }
+adventurer { id = "ace", name = "Ace", class = "gambler", dice = 4, slots = 0, passive = "Rolls 4 dice each turn" }
+ability { id = "same_again", name = "Same Again", charges = 4, description = "Make one die match another.", on_use = { match_die() } }
+class { id = "gambler", name = "Gambler", text = "You make your own luck", ability = "same_again", deck = { "jab" } }
 ```
 
-A card says what it costs in dice as well as in exertion:
+A card's `cost` is text, and says which dice it takes:
 
 | Write | What it takes |
 |---|---|
-| `sockets = { 5 }` | A die that shows 5 or higher |
-| `sockets = { { 1, 3 } }` | A die that shows 1, 2 or 3 |
-| `sockets = { "odd" }`, `sockets = { "even" }` | An odd die, or an even one |
-| `sockets = { "odd", 4 }` | 2 dice at once, one for each. You can have up to 3 |
-| `charge = 12` | Any dice that add up to 12. The card keeps what you've added until the fight ends. Once it's full, you can play it without any dice |
+| `cost = "1-6"` | Any die. Cards have this until they get a cost of their own |
+| `cost = "3+"` | A die that shows 3 or higher |
+| `cost = "1-3"` | A die that shows 1, 2 or 3 |
+| `cost = "6"` | A die that shows 6 |
+| `cost = "odd"`, `cost = "even"` | An odd die, or an even one |
+| `cost = "odd and 4+"` | 2 dice at once, one for each. You can have up to 3 |
+| `cost = "charge 12"` | Any dice that add up to 12. The card keeps what you've added until the fight ends. Once it's full, you can play it without any dice |
+| `cost = "free"` | Nothing |
 
-Without either, it takes a die that shows its exertion `cost` or higher. A `cost` of 0 is free. `before_cost` makes a card take a lower die or less charge, but odd stays odd.
+A star replaces the whole cost, so `stars = { { cost = "free" } }` works on any card. `before_cost` makes a card take a lower die or less charge, but odd stays odd.
+
+To give someone more dice, use `roll(1)` for this turn, or an effect with `adds = "more_dice"` for every turn. An effect can also count the dice you've used, such as `before_attack = 2 * dice_used`.
+
+**`cost = 2` is a cost in exertion.** That's the old way, and only content for testing uses it now.
 
 **A memory fragment** changes one copy of a card, for the rest of the run. It's written like an aura, but it only works while you use that card. So it can use any moment or question that comes up then:
 
@@ -303,7 +313,7 @@ fragment {
 
 ```lua
 card {
-  id = "flurry", name = "Flurry", cost = 1, description = "Deal {damage}.", on_use = { damage(2, 2) },
+  id = "flurry", name = "Flurry", cost = "odd", description = "Deal {damage}.", on_use = { damage(2, 2) },
   stars = {
     { on_use = { damage(2, 3) } },
     { description = "Deal {damage}. Each hit gives you Fierce 1.",
@@ -403,7 +413,7 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 | `"protection"` | Hits on them do N less, but at least 1 | The fight |
 | `"aegis"` | The next attack does nothing, once for each stack | Until it's used up |
 | `"mending"` | Heals N a turn | The fight |
-| `"alacrity"` | You recover N more exertion. An enemy's slow attacks take N fewer turns | The fight |
+| `"alacrity"` | You roll N more dice each turn. An enemy's slow attacks take N fewer turns | The fight |
 | `"stability"` | Can't be pushed, dragged, or Stunned | The fight |
 | `"leech"` | Hits that get through heal up to N | The fight |
 | `"thorns"` | Whoever lands an attack on them takes N | The fight |
@@ -415,7 +425,7 @@ Any other aura works by its `id` too, such as `gain("untouched")`. [Auras](../..
 Put a list or a script at one of these, in an `effect` or an `aura`. **In the list, `n` is how strong the effect is, and `size` is how big the moment was.** You can multiply them, such as `n * 2`.
 
 ```lua
-effect { id = "second_wind", name = "Second wind", text = "when you defeat an enemy, recover {n} exertion", on_kill = { recover(n) } }
+effect { id = "second_wind", name = "Second wind", text = "when you defeat an enemy, roll more dice ({n})", on_kill = { roll(n) } }
 ```
 
 | For | Moments |
@@ -447,12 +457,12 @@ A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `befor
 
 ### Change a number
 
-**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_lost`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `breath_gained`, `breath_lost`, `max_health_lost`, `max_health_gained`. The last two are percentages. Only an enemy can gain health this way.
+**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_lost`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `more_dice`, `fewer_dice`, `breath_gained`, `breath_lost`, `max_health_lost`, `max_health_gained`. The last two are percentages. Only an enemy can gain health this way.
 
 **Answer a question** with a nonnegative whole number or a formula. Use `n` for strength times stacks, `size` for the event amount, `attacks` for attacks already played this turn and `exertion` for the current bar. A division rounds down where you write it. Use a positive whole number for its divisor.
 
 ```lua
-before_attack = n * (exertion / 4)  -- n per full group of 4
+before_attack = n * (dice_used / 2)  -- n for each full pair
 before_hit = n * size / 100         -- prevent n percent of incoming damage
 before_repeat = 1                   -- repeat the attack once
 ```
@@ -499,7 +509,7 @@ before_repeat = 1                   -- repeat the attack once
 | `game:mend(who, n)` | Heals anyone |
 | `game:hurt(who, n)` | Damage that isn't a hit. Only in an effect or an aura |
 | `game:gain_block(n)` | Block. It isn't called `block`, because `game.block` is how much you have |
-| `game:heal(n)`, `game:recover(n)`, `game:tire(n)`, `game:draw(n)` | The same as in a list |
+| `game:heal(n)`, `game:roll(n)`, `game:roll_fewer(n)`, `game:recover(n)`, `game:tire(n)`, `game:draw(n)` | The same as in a list |
 | `game:add_card("daze")` | Puts a bad card in your discard pile |
 | `game:summon("skeleton")` | Someone new joins. It returns `false` if there's no room. Only for an enemy's move |
 
@@ -511,6 +521,8 @@ Every script can use these.
 |---|---|
 | `game.health`, `game.max_health`, `game.block` | Yours |
 | `game.exertion`, `game.locked`, `game.strains` | Your exertion, the pips that are locked until the fight ends, and how many Strains you have |
+| `game.dice_used` | How many dice you've put on cards this turn. It doesn't count the card you're using now |
+| `game.borrowed` | Whether you borrowed a die this turn or last turn |
 | `game.overexerted`, `game.winded` | Whether you overexerted last turn, and whether you're losing this turn because of it |
 | `game.round`, `game.attacks` | Which turn it is, and how many attacks you've played this turn |
 | `game.you` | You, for anything that needs a `who` |

@@ -48,7 +48,7 @@ const SYMBOLS = {
   prepare: 'hush', reeling: 'spiral',
   elite: 'skull', fight: 'fang',
 }
-const SAME = 'then or no sweep twice heal hurt delay miss dodge push drag swap step retreat summon breath lock start card draw bonus find clear drop chain held camp stairs collar star fragment imbue forget'
+const SAME = 'then or no sweep twice heal hurt delay miss dodge push drag swap step retreat summon breath lock start card draw bonus find clear drop chain held camp stairs collar star fragment imbue forget die'
 // Symbols that only the client needs.
 const OURS = 'heart loud vault crypt chest event memory keepsake bag tool door skull fang pip shield burst scroll drum merchant unknown'
 const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')

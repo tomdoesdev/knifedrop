@@ -20,7 +20,7 @@ effect {
 }
 
 card {
-  id = "thick_hide", class = "shaman", name = "Thick Hide", cost = 2, role = "defensive",
+  id = "thick_hide", class = "shaman", name = "Thick Hide", cost = "1-6", role = "defensive",
   description = "Gain {block}.",
   on_use = { block(8) },
   stars = {
@@ -30,7 +30,7 @@ card {
 }
 
 card {
-  id = "keen_eye", class = "shaman", name = "Keen Eye", cost = 1,
+  id = "keen_eye", class = "shaman", name = "Keen Eye", cost = "1-6",
   description = "Apply Vulnerability {vulnerability}. Call a Hawk.",
   on_use = { apply("vulnerability", 2, "hit"), gain("hawk") },
 }
@@ -38,13 +38,13 @@ card {
 -- A card that's cheaper while a Hawk is with you. It doesn't spend the Hawk. It interrupts everyone before it hits, so
 -- nobody's guarding whoever you aim it at.
 effect {
-  id = "circling", name = "Circling", text = "it costs 1 less if you have a Hawk with you", signs = { "held > -1 exertion" },
+  id = "circling", name = "Circling", text = "it takes a die that shows 1 less if you have a Hawk with you", signs = { "held > -1 die" },
   lights_up = function(game) return game:stacks(game.you, "hawk") > 0 end,
   before_cost = function(game) return game:stacks(game.you, "hawk") > 0 and 1 or 0 end,
 }
 card {
-  id = "hawks_cry", class = "shaman", name = "Hawk’s Cry", cost = 2,
-  description = "Interrupt every enemy, so they can’t guard each other. Then deal {damage}. Costs 1 less if you have a Hawk.",
+  id = "hawks_cry", class = "shaman", name = "Hawk’s Cry", cost = "1-6",
+  description = "Interrupt every enemy, so they can’t guard each other. Then deal {damage}. Takes a die 1 lower if you have a Hawk.",
   on_use = { apply_all("interrupted"), damage(4) }, while_used = { effects = { circling = true } },
 }
 
@@ -57,7 +57,7 @@ effect {
   before_blow = function(game, me, hit) return damage_for_each * game:stacks(hit.target, "bleeding") end,
 }
 card {
-  id = "rend", class = "shaman", name = "Rend", cost = 2,
+  id = "rend", class = "shaman", name = "Rend", cost = "1-6",
   description = "Deal {damage}, and 1 more for each Bleeding on it.",
   on_use = { damage(8) }, while_used = { effects = { rending = true } },
 }
@@ -118,7 +118,7 @@ effect {
   on_play = function(game) spend_all(game, "hawk") end,
 }
 card {
-  id = "swoop", class = "shaman", name = "Swoop", cost = 1,
+  id = "swoop", class = "shaman", name = "Swoop", cost = "1-6",
   description = "Deal {damage}. Spend every Hawk: draw 1, 2 or 4.",
   on_use = { damage(3) }, while_used = { effects = { swooping = true } },
 }
@@ -142,7 +142,7 @@ effect {
   end,
 }
 card {
-  id = "wild_hunt", class = "shaman", name = "Wild Hunt", cost = 4,
+  id = "wild_hunt", class = "shaman", name = "Wild Hunt", cost = "1-6",
   description = "Deal {damage}. Spend every spirit. Each Wolf adds 5, each Bear blocks 5 and each Hawk draws 1.",
   on_use = { damage(8) }, while_used = { effects = { hunting = true } },
 }
@@ -151,14 +151,14 @@ card {
 
 wolves_hit("snapping", "Snapping", 5, 8, 11)
 card {
-  id = "snap", class = "shaman", name = "Snap", cost = 1,
+  id = "snap", class = "shaman", name = "Snap", cost = "1-6",
   description = "Deal {damage}. Spend every Wolf to add 5, 8 or 11.",
   on_use = { damage(3) }, while_used = { effects = { snapping = true } },
 }
 
 bears_block("bears_shelter", "Sheltering", 5, 8, 11)
 card {
-  id = "shelter", class = "shaman", name = "Shelter", cost = 1,
+  id = "shelter", class = "shaman", name = "Shelter", cost = "1-6",
   description = "Deal {damage}. Spend every Bear: gain 5, 8 or 11 block.",
   on_use = { damage(2) }, while_used = { effects = { bears_shelter = true } },
 }
@@ -180,7 +180,7 @@ effect {
   end,
 }
 card {
-  id = "stand_together", class = "shaman", name = "Stand Together", cost = 3,
+  id = "stand_together", class = "shaman", name = "Stand Together", cost = "1-6",
   description = "Deal {damage}. Spend every Wolf to add 3 and every Bear to block 3. With both, delay its attack.",
   on_use = { damage(6) }, while_used = { effects = { standing = true } },
 }
@@ -190,19 +190,19 @@ card {
 -- empty rank.
 
 card {
-  id = "lightning", class = "shaman", name = "Lightning", cost = 2,
+  id = "lightning", class = "shaman", name = "Lightning", cost = "1-6",
   description = "Deal {damage} to a rank {timing}.",
   on_strike = { damage(10) },
 }
 
 card {
-  id = "totem", class = "shaman", name = "Totem", cost = 2,
+  id = "totem", class = "shaman", name = "Totem", cost = "1-6",
   description = "Each turn, deal {damage} to the enemy on each side.",
   on_turn = { damage(3) },
 }
 
 card {
-  id = "rain", class = "shaman", name = "Rain", cost = 1,
+  id = "rain", class = "shaman", name = "Rain", cost = "1-6",
   description = "Heal {heal}.\nApply Vulnerability {vulnerability} to all enemies.",
   on_use = { heal(3), apply_all("vulnerability", 2, 2) },
 }

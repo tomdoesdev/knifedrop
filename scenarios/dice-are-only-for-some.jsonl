@@ -2,4 +2,4 @@
 {"setup":{"seed":1,"adventurer":"debug_marta","hand":["debug_six","debug_charged"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
 {"borrow":true,"fails":"don't roll dice"}
 {"charge":"debug_charged","fails":"don't roll dice"}
-{"play":"debug_six","expect":{"exertion":3,"hand":["debug_charged"]}}
+{"play":"debug_six","expect":{"exertion":1,"hand":["debug_charged"]}}

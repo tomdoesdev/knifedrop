@@ -5,8 +5,8 @@
 
 fragment {
   id = "seeing_red", class = "berserker", name = "Seeing Red", fits = "attack",
-  text = "each hit does 1 more damage for every 3 exertion you have used", signs = { "exertion > +1 damage" },
-  before_attack = exertion / 3,
+  text = "each hit does 1 more damage for each die you used before this card this turn", signs = { "die > +1 damage" },
+  before_attack = dice_used,
 }
 
 fragment {
@@ -23,14 +23,14 @@ fragment {
 
 fragment {
   id = "rampage", class = "berserker", name = "Rampage", fits = "attack",
-  text = "when this card defeats an enemy, recover 4 exertion and draw 1 card",
-  on_kill = { recover(4), draw(1) },
+  text = "when this card defeats an enemy, roll 1 more die and draw 1 card",
+  on_kill = { roll(1), draw(1) },
 }
 
 fragment {
   id = "last_breath", class = "berserker", name = "Last Breath",
-  text = "when this card overexerts you, gain 12 block",
-  on_overexert = { block(12) },
+  text = "when you play this card, gain 12 block if you borrowed a die this turn or last turn", signs = { "die > 12 block" },
+  on_play = function(game) if game.borrowed then game:gain_block(12) end end,
 }
 
 fragment {

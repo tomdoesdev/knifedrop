@@ -84,7 +84,7 @@ func TestAskingSideBySide(t *testing.T) {
 	s := serve(t)
 	hit := cardsOf(t, s.builder.Load())["test_hit"]
 	saved := hit.Draft.Cost
-	hit.Draft.Cost = 9
+	hit.Draft.Cost = "9"
 	try, err := json.Marshal(question{Do: "try", Card: hit.Draft, Was: hit.Lua})
 	if err != nil {
 		t.Fatal(err)
@@ -101,7 +101,7 @@ func TestAskingSideBySide(t *testing.T) {
 	all.Wait()
 }
 
-func costOf(t *testing.T, body, id string) int {
+func costOf(t *testing.T, body, id string) cost {
 	t.Helper()
 	var a struct{ Result page }
 	if err := json.Unmarshal([]byte(body), &a); err != nil {
@@ -112,7 +112,7 @@ func costOf(t *testing.T, body, id string) int {
 			return c.Draft.Cost
 		}
 	}
-	return -1
+	return ""
 }
 
 func TestKeepingWork(t *testing.T) {

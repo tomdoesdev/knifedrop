@@ -193,14 +193,14 @@ card {
 
 card {
   id = "debug_recover", name = "Debug Recover", cost = 0,
-  description = "Recover {recover}. Gain Alacrity {alacrity} for 2 turns.",
-  on_use = { recover(1), gain("alacrity", 1, 2) },
+  description = "Recover {recover}. Gain Alacrity {debug_alacrity} for 2 turns.",
+  on_use = { recover(1), gain("debug_alacrity", 1, 2) },
 }
 
 card {
   id = "debug_recover_and_end", name = "Debug Recover And End", cost = 0,
-  description = "Recover {recover}. Gain Alacrity {alacrity} for 2 turns.\nEnd your turn.",
-  on_use = { recover(4), gain("alacrity", 1, 2), end_turn() },
+  description = "Recover {recover}. Gain Alacrity {debug_alacrity} for 2 turns.\nEnd your turn.",
+  on_use = { recover(4), gain("debug_alacrity", 1, 2), end_turn() },
 }
 
 card {

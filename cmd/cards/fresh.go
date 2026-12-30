@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"path"
@@ -134,7 +135,7 @@ func (d draft) newLua(from source) (string, error) {
 	if len(d.Keywords) > 0 {
 		keywords = " keywords = " + keywordList(d.Keywords) + ","
 	}
-	lua := fmt.Sprintf("card {\n  id = %s,%s name = %s, cost = %d,%s\n  description = %s,\n", quote(d.ID), class, quote(d.Name), d.Cost, keywords, quote(d.Description))
+	lua := fmt.Sprintf("card {\n  id = %s,%s name = %s, cost = %s,%s\n  description = %s,\n", quote(d.ID), class, quote(d.Name), cmp.Or(d.Cost, `"free"`), keywords, quote(d.Description))
 	if d.Role != "" {
 		lua += "  role = " + quote(d.Role) + ",\n"
 	}

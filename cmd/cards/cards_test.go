@@ -79,7 +79,7 @@ func different(d draft) draft {
 }
 
 func changedDetails(d details) details {
-	d.Cost, d.Description = d.Cost+1, "New \"words\""
+	d.Cost, d.Description = `"odd and 4+"`, "New \"words\""
 	d.Critical, d.Range, d.InRange = "Draw {bonus}.", []int{2, 3}, []deed{{"draw_bonus", []any{2.0}}}
 	d.Does = append([]deed{{"push", nil}}, d.Does...)
 	return d
@@ -100,7 +100,7 @@ func TestTrying(t *testing.T) {
 	c := cardsOf(t, b)["test_block"]
 	before := read(t, b, c.File)
 	d := c.Draft
-	d.Cost, d.Does = 2, []deed{{"block", []any{4.0}}, {"damage", []any{3.0, 2.0}}}
+	d.Cost, d.Does = "2", []deed{{"block", []any{4.0}}, {"damage", []any{3.0, 2.0}}}
 	got, err := b.try(d, c.Lua)
 	if err != nil || got.Problem != "" {
 		t.Fatal(err, got)
@@ -118,7 +118,7 @@ func TestSaving(t *testing.T) {
 	c := cardsOf(t, b)["test_hit"]
 	before := read(t, b, c.File)
 	d := c.Draft
-	d.Cost = 1
+	d.Cost = "1"
 	if _, err := b.save(d, c.Lua); err != nil {
 		t.Fatal(err)
 	}

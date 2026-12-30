@@ -11,7 +11,7 @@ fragment {
 
 fragment {
   id = "light_feet", class = "pugilist", name = "Light Feet",
-  text = "this card costs 1 less", signs = { "+1 breath" },
+  text = "this card takes a die that shows 1 less, or 1 less charge", signs = { "-1 die" },
   before_cost = 1,
 }
 
