@@ -109,11 +109,21 @@ func combatView(b *battle, p *core.Pack, h hero) *Combat {
 	}
 	for _, e := range b.Foes {
 		d, m := p.Enemies[e.Key], e.Plan(p)
-		c.Foes = append(c.Foes, Enemy{Guarding: e.Guard.Target, Protection: e.Guard.Percent, GuardTurns: e.Guard.Turns, Removable: e.Guard.Removable, GuardRank: m.Guard, PlannedProtection: m.Protection, Heal: m.Heal, Summon: p.Enemies[m.Summon].Name, Preventable: m.Preventable, Releases: m.Releases, ID: e.ID, Name: d.Name, Art: d.Art, HP: e.HP, MaxHP: d.HP, Intent: m.Name, Damage: m.Damage, Due: e.Due, Break: max(0, m.Threshold-e.Taken)})
+		c.Foes = append(c.Foes, Enemy{Guarding: e.Guard.Target, ProtectedRank: protectedRank(b, e.Guard.Target), Protection: e.Guard.Percent, GuardTurns: e.Guard.Turns, Removable: e.Guard.Removable, GuardRank: m.Guard, PlannedProtection: m.Protection, Heal: m.Heal, Summon: p.Enemies[m.Summon].Name, Preventable: m.Preventable, Releases: m.Releases, ID: e.ID, Name: d.Name, Art: d.Art, HP: e.HP, MaxHP: d.HP, Intent: m.Name, Damage: m.Damage, Due: e.Due, Break: max(0, m.Threshold-e.Taken)})
 	}
 	return c
 }
 
+// Keep the actual ID for rendering links, but name the current rank when
+// explaining a guard. A later summon may occupy a previously vacated rank.
+func protectedRank(b *battle, id ID) int {
+	for i, e := range b.Foes {
+		if e.ID == id {
+			return i + 1
+		}
+	}
+	return 0
+}
 func journey(v *View, s *state, p *core.Pack, start Start) {
 	v.Lantern, v.Hook = s.Board.Lantern, s.Board.Hook
 	v.Heal = s.recovery().Total()

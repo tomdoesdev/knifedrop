@@ -38,7 +38,7 @@ func Intent(e player.Enemy) string {
 		text += " · summon " + e.Summon
 	}
 	if e.Guarding != 0 {
-		text += fmt.Sprintf(" · guarding #%d (%d%%)", e.Guarding, e.Protection)
+		text += fmt.Sprintf(" · guarding rank %d (%d%%)", e.ProtectedRank, e.Protection)
 	}
 	return text
 }

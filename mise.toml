@@ -63,6 +63,10 @@ run = "bun tools/cards-ui.js"
 description = "Make the card builder into an app for this Mac, in dist/. Run it again after you change any Go code"
 run = "cmd/studio/make-app.sh"
 
+[tasks.core-playthrough]
+description = "Check the Core clients and return to the original game with disposable saves"
+run = "bun tools/core-playthrough.js"
+
 [tasks.perf]
 description = "Profile prepared artwork, combat, the deck and a full dungeon. Optionally pass a previous report.json."
 run = "bun tools/perf.js"

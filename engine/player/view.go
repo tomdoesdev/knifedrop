@@ -84,6 +84,7 @@ type Card struct {
 }
 
 type Enemy struct {
+	ProtectedRank                                              int
 	Guarding                                                   ID
 	GuardTurns, Protection, GuardRank, PlannedProtection, Heal int
 	Summon                                                     string

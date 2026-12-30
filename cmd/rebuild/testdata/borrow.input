@@ -1,0 +1,22 @@
+wait 450
+click 820 856
+wait 620
+key 2
+wait 1840
+click 345 893
+point 40 621
+wait 200
+shot dist/new/selected.png
+key Escape
+wait 180
+click 128 999
+wait 320
+shot dist/new/borrow.png
+click 960 773
+wait 700
+shot dist/new/loan.png
+key E
+wait 240
+key Space
+wait 460
+shot dist/new/repay.png
