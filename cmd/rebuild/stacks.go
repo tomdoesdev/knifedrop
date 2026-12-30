@@ -21,18 +21,32 @@ func (a *screens) table(p pen) {
 			p.box(x+95, 102, 107, 2, ridge)
 			p.write(bold, 36, x, 103, bone, middle, fmt.Sprintf("Stack %d", i+1))
 		}
-		if r.ID == 0 {
-			p.write(label, 31, x, 500, fog, middle, "Empty")
-			continue
-		}
-		a.area("enter", r.ID, x-250, 146, 500, 666)
-		q := p.to(x-250, 146)
-		q.backs(r.Count)
-		a.room(q, r, false)
-		a.roomControls(p, x, i, r)
+		a.pile(p, x, i, r)
+	}
+	if a.motion != nil {
+		a.moveCard(p)
 	}
 	a.hud(p)
 	a.belt(p)
+}
+
+// The Hook pulls the incoming card from behind the previous top. Draw
+// that top in place until the moving card covers it.
+func (a *screens) pile(p pen, x float64, i int, r engine.Room) {
+	if a.moving(i) && a.motion.kind == pullForward {
+		r = a.motion.previous
+	}
+	if r.ID == 0 {
+		p.write(label, 31, x, 500, fog, middle, "Empty")
+		return
+	}
+	a.area("enter", r.ID, x-250, 146, 500, 666)
+	q := p.to(x-250, 146)
+	q.backs(r.Count)
+	a.room(q, r, false)
+	if !a.moving(i) {
+		a.roomControls(p, x, i, r)
+	}
 }
 
 func (a *screens) hud(p pen) {
@@ -63,7 +77,7 @@ func (a *screens) objective() string {
 		return v.Active.Name
 	}
 	for i, r := range v.Stacks {
-		if r.Kind == "portal" || r.Kind == "boss" {
+		if !a.moving(i) && (r.Kind == "portal" || r.Kind == "boss") {
 			return fmt.Sprintf("%s   ·   Stack %d", r.Name, i+1)
 		}
 	}

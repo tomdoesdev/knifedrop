@@ -21,6 +21,9 @@ func (a *screens) area(kind string, id engine.ID, x, y, w, h float64) {
 }
 
 func (a *screens) under() zone {
+	if a.motion != nil {
+		return zone{}
+	}
 	x, y := a.in.x, a.in.y
 	for _, z := range slices.Backward(a.zones) {
 		if x >= z.x && y >= z.y && x < z.x+z.w && y < z.y+z.h {
@@ -33,11 +36,14 @@ func (a *screens) under() zone {
 type selection struct{ card, roll engine.ID }
 
 func (a *app) handle() {
-	if a.panel == "below" {
+	switch {
+	case a.motion != nil:
+		a.motionInput()
+		return
+	case a.panel == "below":
 		a.peekInput()
 		return
-	}
-	if a.in.cancel || slices.Contains(a.in.keys, ebiten.KeyEscape) {
+	case a.in.cancel || slices.Contains(a.in.keys, ebiten.KeyEscape):
 		a.cancel()
 		return
 	}
@@ -145,9 +151,10 @@ func (a *app) newRun() {
 
 func (a *app) refresh() {
 	a.since = a.now
-	previous := a.view.Decision
+	previous := a.view
 	a.view = a.run.View()
-	if previous != a.view.Decision {
+	a.motion = changedStack(previous, a.view, a.now)
+	if previous.Decision != a.view.Decision {
 		a.changed = a.now
 		a.leaveSounds()
 	}

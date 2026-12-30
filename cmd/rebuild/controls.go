@@ -16,11 +16,13 @@ type controls struct {
 	focus       engine.ID
 	marked      [5]engine.ID
 	peek        peekPanel
+	motion      *stackMotion
+	movingFace  *ebiten.Image
 }
 
 func (a *app) clear() {
-	if a.peek.face != nil {
-		a.peek.face.Deallocate()
+	if a.movingFace != nil {
+		a.movingFace.Deallocate()
 	}
 	a.controls = controls{}
 	a.held = zone{}
@@ -233,6 +235,7 @@ func (a *app) resume() {
 // Skip discards only transient presentation. Simulation and saving have
 // already completed. Recreate poses from the committed frame if needed.
 func (a *app) skip() {
+	a.clear()
 	a.leaveSounds()
 	a.steps = nil
 	a.advance()

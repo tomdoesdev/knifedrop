@@ -11,17 +11,17 @@ key 2
 wait 390
 shot dist/new/bargain.png
 click 1130 732
-wait 400
+wait 795
 key 1
 wait 400
 shot dist/new/trader.png
 click 1130 732
-wait 460
+wait 795
 key 3
 wait 440
 shot dist/new/full.png
 click 1130 732
-wait 460
+wait 795
 key 3
 wait 460
 shot dist/new/smith.png

@@ -12,7 +12,11 @@ click 910 510
 wait 1720
 shot dist/new/reward.png
 click 1130 790
-wait 490
+wait 270
+shot dist/new/cleared.png
+wait 350
+shot dist/new/burning.png
+wait 700
 shot dist/new/portal.png
 key 2
 wait 360
@@ -21,7 +25,9 @@ key 1
 wait 460
 shot dist/new/camp.png
 click 870 704
-wait 530
+wait 365
+shot dist/new/leave-camp.png
+wait 420
 key L
 key 3
 wait 200
@@ -33,7 +39,9 @@ wait 495
 shot dist/new/reminder.png
 key H
 key 3
-wait 440
+wait 325
+shot dist/new/pull.png
+wait 420
 shot dist/new/swap.png
 key 3
 wait 1900

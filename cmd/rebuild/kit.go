@@ -17,6 +17,7 @@ import (
 type kit struct {
 	look          *look.Look
 	illustrations map[[2]string]*ebiten.Image
+	burn          *ebiten.Shader
 	halo          *ebiten.Image
 	dot           *ebiten.Image
 
@@ -38,7 +39,16 @@ func newKit(files fs.FS) (*kit, error) {
 	if err != nil {
 		return nil, err
 	}
+	paper, err := fs.ReadFile(files, "shaders/burn_card.kage")
+	if err != nil {
+		return nil, err
+	}
+	burn, err := ebiten.NewShader(paper)
+	if err != nil {
+		return nil, err
+	}
 	k := &kit{
+		burn:          burn,
 		illustrations: make(map[[2]string]*ebiten.Image),
 		look:          l, halo: newHalo(), dot: newDot(), gallery: newGallery(files),
 		puppets: map[string]*look.Puppet{}, images: map[*look.Puppet][]string{}, bones: map[string]look.Place{},

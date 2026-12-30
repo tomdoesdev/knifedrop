@@ -1,0 +1,41 @@
+//kage:unit pixels
+
+package main
+
+// Keep the ragged edge anchored to the paper as it burns up the card.
+// Texture coordinates are local to the captured face, including on Retina.
+var Progress float
+
+func grain(p vec2) float {
+	q := fract(vec3(p.x, p.y, p.x) * .1031)
+	q += dot(q, q.yzx+33.33)
+	return fract((q.x+q.y)*q.z)
+}
+
+func paper(p vec2) float {
+	i, f := floor(p), fract(p)
+	f = f*f*(3-2*f)
+	a := mix(grain(i), grain(i+vec2(1,0)), f.x)
+	b := mix(grain(i+vec2(0,1)), grain(i+vec2(1,1)), f.x)
+	return mix(a,b,f.y)-.5
+}
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4) vec4 {
+	face := imageSrc0At(srcPos)
+	p := (srcPos-imageSrc0Origin())/imageSrc0Size() * vec2(512,678)
+	// Broad tongues, little bites and flecks along the edge. Skip the
+	// noise outside the moving band and leave the new card untouched.
+	height := 678-p.y - mix(-155,833,Progress)
+	if height < -112 || face.a == 0 {
+		return vec4(0)
+	}
+	if height > 152 {
+		return face
+	}
+	fuel := 125*paper(p/112) + 58*paper(p/42) + 24*paper(p/13) + 9*paper(p/3)
+	d := height + fuel
+	coal := mix(vec3(.13,.044,.034),face.rgb,smoothstep(8,42,d))
+	heat := mix(vec3(1,.28,.035),vec3(1,.93,.54),1-smoothstep(1,6,abs(d)))
+	edge := mix(coal,heat,1-smoothstep(2,17,abs(d)))
+	return vec4(edge,1)*face.a*smoothstep(-6,-2,d)
+}
