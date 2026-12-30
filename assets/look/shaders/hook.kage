@@ -1,0 +1,47 @@
+//kage:unit pixels
+
+package main
+
+// Two lines unfurl, hook around the target and pull taut. The links run
+// towards the caster even as the distance between the actors changes.
+var Long float
+var Lands float
+var Bright vec3
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	u, v, t := custom.x, custom.y, custom.z
+	out := smoothstep(0, Lands, t)
+	grip := smoothstep(Lands-.04, Lands+.19, t)
+	release := smoothstep(.73, 1, t)
+	tip := out * (1 - release)
+	x := u * Long * 2
+	back := (tip - u) * Long * 2
+	along := min(1, u/max(tip, .001))
+
+	// The split closes as the hand clenches. Leave room for both barbs to turn in.
+	span := sin(along * 3.14159)
+	y := abs(v)
+	arc := (.38-.31*grip)*span + .045*sin(4*x+t*20)*span*(1-grip)
+	arc += .17*along + .22*exp(-abs(back-.27)*6)
+	line := abs(y - arc)
+	mask := smoothstep(-.02, .06, back)
+	shaft := (1 - smoothstep(.009, .036, line)) * mask
+	halo := exp(-line*15) * mask
+
+	// A pair of recurved hooks, with their points facing back down the line.
+	p := vec2(back-.35, y-.31)
+	r := length(p)
+	angle := atan2(p.y, p.x)
+	reach := smoothstep(-1.1, -.18, angle) + (1 - smoothstep(-3.1, -1.6, angle))
+	hook := abs(r - .29)
+	barb := (1 - smoothstep(.02, .06, hook)) * reach
+	barb += (1 - smoothstep(.035, .066, abs(p.y+.25-p.x*.65))) * (1 - smoothstep(.06, .19, abs(p.x+.07)))
+	// Moving diamonds make the direction legible once both lines are straight.
+	link := abs(fract(x*1.32+4*t)-.5)*.76 + abs(v)*1.6
+	links := (1 - smoothstep(.03, .07, abs(link-.19))) * grip * mask
+	focus := exp(-length(vec2(x, v))*7) + exp(-length(p)*5)
+	core := shaft*.74 + barb + links
+	c := color.rgb*(halo+focus+core*.22) + Bright*color.a*(.66*core+.12*focus)
+	fade := smoothstep(0, .07, t) * (1 - release) * (1 - smoothstep(.7, .96, y))
+	return vec4(c, color.a*min(1, halo+focus+core)) * fade
+}

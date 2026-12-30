@@ -47,6 +47,15 @@ movement { id = "cast", name = "Cast", group = "From far away", says = "Draw pow
 movement { id = "call", name = "Call", group = "From far away", says = "Both arms up, for something from above or below.", stays = true, clips = { you = "call", foe = "call" }, self = "sigil" }
 movement { id = "drain", name = "Drain", group = "From far away", says = "Reach out, hold on, and draw something back.", stays = true, clips = { you = "drain", foe = "hex" }, between = "soul_drain", target = "dark" }
 
+-- Ranged spells. The gesture releases the spell, then its travel time sets the beat for the hit.
+
+movement { id = "force_push", name = "Force Push", group = "From far away", says = "Brace, then drive an open palm straight out.", stays = true, clips = { you = "force_push", foe = "force_push" }, between = "pressure_wave", target = "gust" }
+movement { id = "force_pull", name = "Force Pull", group = "From far away", says = "Reach out, catch them and wrench a fist back to the ribs.", stays = true, clips = { you = "force_pull", foe = "force_pull" }, between = "spirit_hook", target = "pull" }
+movement { id = "sunwing", name = "Sunwing", group = "From far away", says = "Sweep a hand up to loose a golden hawk, then point it down.", stays = true, clips = { you = "sunwing", foe = "sunwing" }, between = "sun_hawk", target = "claws" }
+movement { id = "frost_lance", name = "Frost Lance", group = "From far away", says = "Take careful aim and fire a long spear of ice.", stays = true, clips = { you = "frost_lance", foe = "frost_lance" }, between = "ice_spear", target = "frost_impact" }
+movement { id = "briar_wake", name = "Briar Wake", group = "From far away", says = "Strike the floor and send thorns racing along it.", stays = true, clips = { you = "briar_wake", foe = "briar_wake" }, between = "brambles", target = "briar_crown" }
+movement { id = "furnace_breath", name = "Furnace Breath", group = "From far away", says = "Draw a deep breath and blow a long jet of fire.", stays = true, clips = { you = "furnace_breath", foe = "furnace_breath" }, between = "flame_jet", target = "flare_up" }
+
 -- Not a blow
 
 movement { id = "shout", name = "Shout", group = "On themselves", says = "As loud as they can.", stays = true, clips = { you = "shout", foe = "roar", skeleton_warrior = "yell" }, self = "shout" }

@@ -24,7 +24,7 @@ func (s *Step) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// UnmarshalJSON reads a pose, where "hips" is a point and everything else is a turn.
+// UnmarshalJSON reads a pose. Apart from the hips and open hand, every value is a turn.
 func (t *Turns) UnmarshalJSON(b []byte) error {
 	var all map[string]json.RawMessage
 	if err := json.Unmarshal(b, &all); err != nil {
@@ -42,6 +42,9 @@ func (t *Turns) UnmarshalJSON(b []byte) error {
 func (t *Turns) read(bone string, value json.RawMessage) error {
 	if bone == "hips" {
 		return json.Unmarshal(value, &t.Hips)
+	}
+	if bone == "open" {
+		return json.Unmarshal(value, &t.Open)
 	}
 	var by float64
 	err := json.Unmarshal(value, &by)

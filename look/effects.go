@@ -25,7 +25,10 @@ type Effect struct {
 	Takes   float64  `json:"takes"`  // milliseconds. If it lasts, this is how long it takes to move on by one step
 	Size    float64  `json:"size"`   // how wide a bolt's path is, the most a halo can be, or how big anything else is
 	After   float64  `json:"after"`  // how long it waits, so that it's there when a blow lands
+	With    string   `json:"with"`   // another effect on the same person, timed from the same event
 	Goes    bool     `json:"goes"`   // from one person to another
+	From    string   `json:"from"`   // starts at this joint, or at the chest if they haven't got it
+	Tied    bool     `json:"tied"`   // both ends follow the people while it lasts
 	Lands   float64  `json:"lands"`  // if it goes, how long it takes to get there
 	Falls   float64  `json:"falls"`  // how far above someone it starts, if it comes down on them
 	Low     bool     `json:"low"`    // it's around their feet, and not their chest
@@ -117,7 +120,35 @@ func (e Effect) check() error {
 	if e.Takes <= 0 || e.Size <= 0 {
 		return errors.New("takes and size have to be more than 0")
 	}
-	return errors.Join(e.checkParts(), e.checkPicture(), e.checkSkin(), e.checkHovers(), e.checkLasting(), e.checkLink())
+	if e.With != "" && e.Reach() != AroundOne {
+		return errors.New("only an effect around one person can use with")
+	}
+	return errors.Join(e.checkParts(), e.checkTravel(), e.checkPicture(), e.checkSkin(), e.checkHovers(), e.checkLasting(), e.checkLink())
+}
+
+// checkLayers follows each chain after all files have loaded. Catch a loop here
+// so the renderer can play the layers in order without tracking visited names.
+func (m *moving) checkLayers(e Effect) error {
+	seen := map[string]bool{}
+	for e.With != "" && e.With != None {
+		if seen[e.ID] {
+			return fmt.Errorf("moves: effect %q forms a loop with %q", e.ID, e.With)
+		}
+		seen[e.ID] = true
+		if err := m.hasEffect(e.ID, e.With, AroundOne); err != nil {
+			return err
+		}
+		e = m.named[e.With]
+	}
+	return nil
+}
+
+// A joint or a tether needs both actors, which only a travelling effect receives.
+func (e Effect) checkTravel() error {
+	if !e.Goes && (e.From != "" || e.Tied) {
+		return errors.New("only an effect that goes from one person to another can have from or tied")
+	}
+	return nil
 }
 
 func (e Effect) checkParts() error {

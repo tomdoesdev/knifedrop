@@ -17,6 +17,9 @@ func (p pen) puppet(who *look.Puppet, turns look.Turns, x, floor, tall float64) 
 	who.StandInto(at, turns)
 	names := p.kit.partNames(who)
 	for i, part := range who.Parts {
+		if !part.Visible(turns) {
+			continue
+		}
 		img := p.kit.picture(names[i])
 		if img == nil {
 			continue

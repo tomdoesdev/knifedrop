@@ -122,16 +122,64 @@ func (a *app) flareTo(effect look.Effect, from, to sim.Subject) {
 		return
 	}
 	a.hearEffect(effect)
-	a.flareBetween(grown(effect), on.chest(a.tallOf(from)), at.chest(a.tallOf(to)))
+	// A joint needs the exact scale used to draw the enemy, including boss rigs.
+	startHeight := a.tallOf(from)
+	if foe := a.foe(from); effect.From != "" && foe != nil {
+		startHeight = foeHeight(*foe)
+	}
+	a.sendBetween(grown(effect), on, at, startHeight, a.tallOf(to))
 }
 
-// flareOn starts an effect on someone, wherever they are now.
+// sendBetween fixes a projectile's path at release. A tether keeps the actors too,
+// so a hand drawing back and an enemy changing ranks can pull on opposite ends.
+func (a *app) sendBetween(e look.Effect, from, to *actor, startHeight, endHeight float64) {
+	path := spellPath{from, to, startHeight, endHeight}
+	start, end := path.ends(e, a.kit.bones)
+	a.flareBetween(e, start, end)
+	if e.Tied && !a.prefs.Still {
+		a.flares[len(a.flares)-1].path = &path
+	}
+}
+
+type spellPath struct {
+	from, to               *actor
+	startHeight, endHeight float64
+}
+
+// ends uses the same bone transform as the drawing. A creature without the
+// requested joint can still cast the spell from its usual spot.
+func (s spellPath) ends(e look.Effect, bones map[string]look.Place) (start, end look.Point) {
+	start, end = s.from.spot(e, s.startHeight), s.to.spot(e, s.endHeight)
+	p := s.from.puppet
+	if joint, ok := p.Bones[e.From]; ok {
+		p.StandInto(bones, s.from.pose)
+		at := bones[e.From].Move(joint.Pin(s.from.pose))
+		k := s.startHeight / look.Tall
+		start = look.Point{s.from.x + s.from.lunge + (at[0]-look.Feet[0])*k, floor + (at[1]-look.Feet[1])*k}
+	}
+	return start, end
+}
+
+// flareOn starts all layers on the same beat. Each has its own delay and
+// lifetime, so a glint can follow a hit without holding up the next action.
 func (a *app) flareOn(id string, who sim.Subject) {
-	effect, ok := a.kit.look.Effect(id)
 	on := a.people[who]
-	if !ok || on == nil {
+	if on == nil {
 		return
 	}
+	for id != "" && id != look.None {
+		effect, ok := a.kit.look.Effect(id)
+		if !ok {
+			return
+		}
+		a.layerOn(effect, who, on)
+		id = effect.With
+	}
+}
+
+// layerOn places one layer from its own size and anchor. A skin follows the
+// pose, while loose particles keep the spot where the blow landed.
+func (a *app) layerOn(effect look.Effect, who sim.Subject, on *actor) {
 	a.hearEffect(effect)
 	effect = grown(effect)
 	at := on.spot(effect, a.tallOf(who))

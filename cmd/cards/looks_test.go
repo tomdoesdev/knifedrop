@@ -181,3 +181,17 @@ func TestShowingAMovement(t *testing.T) {
 		t.Error("nobody's drawn them")
 	}
 }
+
+// Alternate drawings occupy the same slots in every frame, even while hidden.
+func TestMovementShowsOneHandAtATime(t *testing.T) {
+	p := &look.Puppet{
+		Bones: map[string]look.Bone{"arm": {}},
+		Parts: []look.Part{{Bone: "arm"}, {Bone: "arm", Hand: "closed"}, {Bone: "arm", Hand: "open"}},
+	}
+	for _, open := range []bool{false, true} {
+		f := frame(p, look.Turns{Open: open})
+		if len(f) != 3 || f[0][0] != 1 || (f[1][0] == 0) != open || (f[2][0] != 0) != open {
+			t.Errorf("open=%v, got %v", open, f)
+		}
+	}
+}

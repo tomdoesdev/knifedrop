@@ -87,6 +87,39 @@ effect {
   shader = "drain", colour = "#7a1fe0", bright = "#d09aff", takes = 950, size = 190,
 }
 
+-- Ranged spells. The hook stays attached to the hand and fire follows the caster's breath.
+effect { id = "pressure_wave", name = "Pressure wave", says = "A curved wall of air rolls out from the palm.", goes = true, from = "cast", lands = 280, shader = "pressure", colour = "#14bbc2", bright = "#caffff", takes = 430, size = 246 }
+effect { id = "spirit_hook", name = "Spirit hook", says = "Twin hooks of purple light catch hold and reel them in.", goes = true, from = "cast", tied = true, lands = 180, shader = "hook", colour = "#b546ff", bright = "#ffcaef", takes = 760, size = 182 }
+effect { id = "sun_hawk", name = "Sun hawk", says = "A hawk of light dives at them, leaving streaks of gold.", goes = true, from = "cast", lands = 420, shader = "hawk", colour = "#ff9026", bright = "#fff8b0", takes = 600, size = 340 }
+effect { id = "ice_spear", name = "Ice spear", says = "A blue crystal grows to a point, then shoots straight at them.", goes = true, from = "cast", lands = 310, shader = "lance", colour = "#3b8bff", bright = "#b1faff", takes = 410, size = 154 }
+
+-- The shards flash first. The glint sweeps across the recovering pose and
+-- the flakes drift beyond its outline, where a skin shader cannot draw.
+effect {
+  id = "chill", name = "Chill", says = "Ice-blue light sweeps over them and snowflakes fall away.",
+  shader = "glint", skin = true, colour = "#008bff", size = 290, takes = 780, after = 100, with = "snowflakes",
+}
+effect {
+  id = "snowflakes", name = "Snowflakes", says = "A few tiny crystals of frost drift down and melt.",
+  shader = "snowflakes", colour = "#369fff", bright = "#daffff", size = 305, takes = 960, after = 250, solid = true,
+}
+
+-- Keep the plain shatter available for hits that don't leave frost behind.
+local function shatter(id, name, says, with)
+  effect {
+    id = id, name = name, says = says, with = with,
+    shader = "splinter", colour = "#398aff", bright = "#bdffff", takes = 510, size = 305,
+    sparks = { count = 12, speed = .7, size = 5, takes = 470 },
+  }
+end
+shatter("splinter", "Splinter", "Ice shatters in a spray of blue splinters.")
+shatter("frost_impact", "Frost impact", "Ice shatters, then a chill runs over them.", "chill")
+
+effect { id = "brambles", name = "Brambles", says = "A row of hooked thorns tears through the floor.", goes = true, low = true, lands = 410, shader = "briars", colour = "#56bf69", bright = "#deff86", takes = 820, size = 300, solid = true }
+effect { id = "briar_crown", name = "Crown of thorns", says = "Long thorns snap shut around their feet.", low = true, shader = "briars", colour = "#56bf69", bright = "#deff86", takes = 590, size = 370, solid = true, sparks = { count = 13, speed = .68, size = 6, takes = 480, edged = true } }
+effect { id = "flame_jet", name = "Flame jet", says = "A narrow stream of fire billows into a rolling blaze.", goes = true, from = "breath", tied = true, lands = 220, shader = "jet", colour = "#f03715", bright = "#ffda58", takes = 700, size = 206, solid = true }
+effect { id = "flare_up", name = "Flare up", says = "A short burst of flames that scatters embers.", shader = "blaze", colour = "#eb3517", bright = "#ffdb68", takes = 410, size = 205, solid = true, sparks = { count = 20, speed = .84, size = 6, takes = 510, edged = true } }
+
 -- For as long as someone has an aura. full is how many stacks it takes to look its strongest.
 
 effect { id = "bleeding", name = "Bleeding", says = "Blood runs down them, and drips on the floor.", colour = "#d5301f", takes = 1500, size = 100, full = 8, drips = { count = 9, size = 8 } }

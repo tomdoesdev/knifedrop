@@ -1,0 +1,61 @@
+//kage:unit pixels
+
+package main
+
+// A bird in side view. The two wings fold back into a dive, with gold
+// streamers following the same curve so they never run ahead of the beak.
+var Long float
+var Lands float
+var Bright vec3
+
+func height(u float) float {
+	return -.33 * sin(3.14159*u)
+}
+
+// Triangle with a sharp tip, for the beak and flight feathers.
+func feather(p, root, tip vec2, wide float) float {
+	dir := tip - root
+	k := dot(p-root, dir) / dot(dir, dir)
+	d := length(p - root - dir*clamp(k, 0, 1))
+	return 1 - smoothstep(-.006, .006, d-wide*clamp(1-k, 0, 1))
+}
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	u, v, t := custom.x, custom.y, custom.z
+	k := t / max(Lands, .001)
+	// Unfold as the bird leaves the hand, then tuck the wings into the hit.
+	// Keep the beak inside the beam even across a single rank.
+	s := min(1, Long) * (.06 + .94*smoothstep(0, .31, k)) * (1 - .94*smoothstep(1, 1.18, k))
+	fly := min(1, .89*k+.11*k*k) * (1 - .16*s/Long)
+	dive := smoothstep(.46, .95, k)
+	d := vec2((u-fly)*2*Long, v-height(fly)) / s
+	dir := normalize(vec2(2*Long, -1.04*cos(fly*3.14159)))
+	p := vec2(dot(d, dir), dot(d, vec2(-dir.y, dir.x)))
+	flap := .85 + .18*sin(k*8)
+	body := 1 - smoothstep(.1, .114, length(p*vec2(.44, 1)))
+	head := 1 - smoothstep(.064, .075, length(p-vec2(.174, -.054)))
+	beak := feather(p, vec2(.21, -.06), vec2(.306, -.012), .048)
+	wing, far := 0.0, 0.0
+	for i := 0; i < 5; i++ {
+		f := float(i) * .25
+		root := vec2(.07-.18*f, -.042)
+		tip := mix(vec2(-.13-.45*f, -flap*(.49-.31*f)), vec2(-.55-.12*f, -.25+.21*f), dive)
+		wing = max(wing, feather(p, root, tip, .082))
+		far = max(far, feather(p, root, vec2(tip.x*.84, -tip.y*.7), .062))
+	}
+	tail := feather(p, vec2(-.28, .01), vec2(-.53, -.062), .055) + feather(p, vec2(-.28, .01), vec2(-.56, .077), .055)
+	eye := 1 - smoothstep(.009, .018, length(p-vec2(.196, -.068)))
+
+	// Three ribbons break into fine trails behind the tail.
+	behind := (fly - u) * Long * 2
+	offset := v - height(u)
+	ribbon := 0.0
+	for i := 0; i < 3; i++ {
+		line := offset - float(i-1)*(.036+.135*sin(behind*2.7)) - .02*sin(u*19+t*15)
+		ribbon += (1 - smoothstep(.005, .026, abs(line))) * smoothstep(.1, .42, behind) * (1 - smoothstep(.42, 1.95, behind))
+	}
+	glow := exp(-length(p)*4.8) + .22*exp(-abs(offset)*9)*step(0, behind)*(1-smoothstep(0, 2, behind))
+	c := color.rgb * (.55*wing + .65*far + .52*tail + .73*ribbon + .46*glow)
+	c += Bright * color.a * (.92*max(body, max(head, beak)) + .28*wing + .18*ribbon)
+	return vec4(c*(1-eye), color.a) * (1 - smoothstep(Lands, 1, t)) * smoothstep(0, .07, t) * smoothstep(0, .06, u)
+}

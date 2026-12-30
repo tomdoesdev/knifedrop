@@ -17,7 +17,8 @@ const turnsOf = pose => {
 // poses in assets/look/moves are all turns from the old drawing, and this keeps every one of them right.
 const HIPS = { hips: ['', 500, 620] }
 const BONY = { ...HIPS, thigh_b: ['hips', 548, 640], shin_b: ['thigh_b', 580, 786], thigh_a: ['hips', 470, 640], shin_a: ['thigh_a', 420, 785], chest: ['hips', 505, 615], head: ['chest', 490, 340] }
-const ROBED = { ...HIPS, chest: ['hips', 510, 955], head: ['chest', 490, 345], arm_a: ['chest', 440, 420] }
+// A cast starts at the staff's stone, or at the palm for the two adventurers.
+const ROBED = { ...HIPS, chest: ['hips', 510, 955], head: ['chest', 490, 345], arm_a: ['chest', 440, 420], cast: ['arm_a', 312, 84] }
 const BOOTED = { ...HIPS, leg_b: ['hips', 562, 680], leg_a: ['hips', 448, 680], chest: ['hips', 495, 710], head: ['chest', 490, 390], arm_a: ['chest', 405, 425], arm_b: ['chest', 625, 425] }
 const CAPED = { ...BOOTED, cape: ['chest', 500, 390] }
 const GOBLIN = { ...HIPS, leg_b: ['hips', 520, 751], leg_a: ['hips', 432, 751], chest: ['hips', 466, 793], head: ['chest', 462, 557] }
@@ -29,10 +30,13 @@ const grown = (bones, scale, dx = 0) => Object.fromEntries(Object.entries(bones)
 
 const INKED = {
   marta: {
+    hand: 'fist_b',
     ...YOU, poses: () => Object.fromEntries(Object.entries({ ...POSES, ...YOUR_POSES }).map(([name, pose]) => [name, turnsOf(pose)])),
     bones: {
       hips: ['', 490, 600], thigh_b: ['hips', 565, 625], shin_b: ['thigh_b', 616, 748], thigh_a: ['hips', 455, 625], shin_a: ['thigh_a', 412, 752],
       coat: ['thigh_a', 470, 600], // so its tails lie flat when you sit
+      cast: ['fist_b', 778, 272, [805, 321]],
+      breath: ['head', 582, 291],
       chest: ['hips', 490, 600], arm_a: ['chest', 440, 395], fist_a: ['arm_a', 466, 536], head: ['chest', 505, 300], scarf: ['chest', 430, 330], arm_b: ['chest', 580, 385], fist_b: ['arm_b', 646, 500],
     },
     stance: { thigh_a: -12, thigh_b: 2, arm_a: -20, fist_a: 4, arm_b: -4, fist_b: 13 },
@@ -41,10 +45,13 @@ const INKED = {
   // Pip's staff bone is the arm that holds the stick. The stick only turns by itself when Pip sits down. It turns
   // around a point that takes it from Pip's hand to the wall, leaning on it, while the arm drops.
   pip: {
+    hand: 'arm_a',
     ...YOU, fall: .35, poses: () => PIP_POSES,
     bones: {
       hips: ['', 500, 635], leg_a: ['hips', 450, 685], shin_a: ['leg_a', 447.5, 810], foot_a: ['shin_a', 442.5, 925], leg_b: ['hips', 555, 680], shin_b: ['leg_b', 561.25, 810], foot_b: ['shin_b', 570, 925],
       chest: ['hips', 500, 720], head: ['chest', 515, 380], arm_a: ['chest', 425, 440], staff: ['chest', 590, 440], stick: ['staff', 215.5, 334.75],
+      cast: ['arm_a', 790, 476, [632, 521]],
+      breath: ['head', 583, 342],
     },
   },
   stranger: { lean: .5, poses: () => STRANGER_POSES, bones: { hips: ['', 500, 635], chest: ['hips', 505, 955], head: ['chest', 510, 330], arm_a: ['chest', 470, 425] } },
@@ -75,7 +82,8 @@ const INKED = {
   bone_king: { size: 1.15, lean: .3, bones: { ...HIPS, chest: ['hips', 530, 955], head: ['chest', 500, 285], arm_a: ['chest', 384, 340], arm_b: ['chest', 672, 330] } },
   abbess: { size: 1.1, lean: .3, bones: { ...HIPS, chest: ['hips', 530, 955], head: ['chest', 503, 345], arm_a: ['chest', 420, 400], arm_b: ['chest', 625, 390] } },
   drowned: { fall: .3, lean: .35, bones: { ...HIPS, chest: ['hips', 510, 955], head: ['chest', 492, 385], arm_a: ['chest', 420, 430], arm_b: ['chest', 612, 430] } },
-  furnace: { size: 1.15, fall: .3, bones: { ...HIPS, leg_b: ['hips', 626, 750], leg_a: ['hips', 410, 750], chest: ['hips', 520, 780], head: ['chest', 518, 260], arm_a: ['chest', 300, 320], arm_b: ['chest', 770, 312], smoke: ['chest', 716, 40] } },
+  // Fire streams from the hot grate, well below the Furnace's mouth.
+  furnace: { size: 1.15, fall: .3, bones: { ...HIPS, leg_b: ['hips', 626, 750], leg_a: ['hips', 410, 750], chest: ['hips', 520, 780], head: ['chest', 518, 260], arm_a: ['chest', 300, 320], arm_b: ['chest', 770, 312], smoke: ['chest', 716, 40], breath: ['chest', 430, 562] } },
   cinder: { fall: 0, bones: { ...HIPS, chest: ['hips', 500, 960], head: ['chest', 500, 860], smoke: ['chest', 500, 735] } },
 }
 

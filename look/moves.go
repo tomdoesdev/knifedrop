@@ -250,6 +250,9 @@ func (m *moving) check() error {
 		f := m.finishers[id]
 		wrong = append(wrong, m.hasSwing(id, f.Each), m.hasSwing(id, f.Last), m.hasSwing(id, f.Uber))
 	}
+	for _, id := range slices.Sorted(maps.Keys(m.named)) {
+		wrong = append(wrong, m.checkLayers(m.named[id]))
+	}
 	return errors.Join(append(wrong, m.checkUses())...)
 }
 

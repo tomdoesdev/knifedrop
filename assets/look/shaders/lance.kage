@@ -1,0 +1,33 @@
+//kage:unit pixels
+
+package main
+
+// The crystal grows in place, then accelerates. Use the tip as the clock
+// for contact, even when the spear is longer than the gap to the target.
+var Long float
+var Lands float
+var Bright vec3
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	u, y, t := custom.x, custom.y, custom.z
+	k := t / max(Lands, .001)
+	grow := smoothstep(0, .4, k)
+	scale := min(1, Long*.66) * max(.01, grow)
+	fly := clamp((k-.37)/.63, 0, 1.12)
+	tip := mix(2.02*scale, Long*2, fly*(.48+.52*fly))
+	x := (tip - u*Long*2) / scale
+	r := abs(y)
+	w := min(.26*x, .49*(1.61-x)) * grow
+	facet := 1 - smoothstep(w-.012, w+.012, r)
+	face := step(y, 0)*.42 + (1-smoothstep(.01, .044, r))*.62 + .4*step(1.04, x+y*.94)
+	glow := exp(-abs(r-w)*12) * .68
+	edge := (1 - smoothstep(.009, .027, abs(r-w))) * step(0, w)
+
+	// Two smaller fins break away from the long central shard at launch.
+	fin := abs(r - .28*grow - .1*fly)
+	w2 := min(.23*(x-.68), .24*(1.98-x)) * grow
+	side := 1 - smoothstep(w2-.01, w2+.01, fin)
+	tail := (1 - smoothstep(.01, .085, abs(r-.12))) * (1 - smoothstep(1.2, 4, x)) * step(1.18, x) * fly
+	c := color.rgb*(facet*.74+glow+side*.65+tail) + Bright*color.a*(edge+facet*face+side*.54+tail*.45)
+	return vec4(c, color.a*min(1, facet+glow+side+tail)) * grow * (1 - smoothstep(Lands, 1, t))
+}

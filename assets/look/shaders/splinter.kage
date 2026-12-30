@@ -1,0 +1,28 @@
+//kage:unit pixels
+
+package main
+
+// Uneven shards turn as they fan out. Each one has a pale face and a blue face.
+var Bright vec3
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t := vec2(custom.x*2-1, custom.y), custom.z
+	burst := 1 - (1-t)*(1-t)*(1-t)
+	flash := exp(-length(p)*5) * (1 - smoothstep(0, .57, t))
+	c := (color.rgb + Bright*color.a) * flash
+	for i := 0; i < 13; i++ {
+		n := float(i)
+		a := n*2.4 + custom.w
+		k := fract(n*.382 + custom.w)
+		d := p - vec2(cos(a), sin(a))*(.13+burst*(.23+.45*k))
+		d.y -= t * t * .18
+		b := a + sin(n)*t*2
+		f := vec2(cos(b), sin(b))
+		x := dot(d, f)
+		y := dot(d, vec2(-f.y, f.x))
+		r := abs(x)*(.24+.2*k) + abs(y)
+		s := .045 * (.6 + k) * (1 - .6*t)
+		c += (1 - smoothstep(s-.006, s+.005, r)) * mix(color.rgb, Bright*color.a, step(0, y))
+	}
+	return vec4(c, color.a) * (1 - smoothstep(.32, 1, t))
+}

@@ -21,8 +21,9 @@ import (
 type flare struct {
 	look.Effect
 	from, to look.Point
-	since    float64 // it can be later than now
-	seed     float64 // so no two are the same
+	path     *spellPath // only while tied to two moving actors
+	since    float64    // it can be later than now
+	seed     float64    // so no two are the same
 	sparks   []drop
 	flip     bool        // it's the other way round
 	on       sim.Subject // whoever it's on, if it's on someone
@@ -107,6 +108,9 @@ func (p pen) flare(f flare, t float64, still bool) {
 	if f.Picture != "" {
 		p.appearing(f, t)
 		return
+	}
+	if f.path != nil {
+		f.from, f.to = f.path.ends(f.Effect, p.kit.bones)
 	}
 	p.cast(f.Effect, beam{from: f.from, to: f.to, t: t, seed: f.seed, much: 1, part: whole, flip: f.flip})
 }
@@ -210,7 +214,7 @@ func (a *app) jumping(e sim.Event) (show func()) {
 	}
 	return func() {
 		a.hearEffect(effect)
-		a.flareBetween(grown(effect), from.chest(foeTall), to.chest(foeTall))
+		a.sendBetween(grown(effect), from, to, foeTall, foeTall)
 	}
 }
 

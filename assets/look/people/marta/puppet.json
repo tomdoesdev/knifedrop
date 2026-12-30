@@ -264,6 +264,24 @@
     204.97
    ]
   },
+  "cast": {
+   "on": "fist_b",
+   "at": [
+    283.51,
+    87.06
+   ],
+   "closed": [
+    289.62,
+    108.59
+   ]
+  },
+  "breath": {
+   "on": "head",
+   "at": [
+    182.8,
+    82.4
+   ]
+  },
   "chest": {
    "on": "hips",
    "at": [
@@ -361,7 +379,15 @@
    "bone": "fist_b",
    "file": "07-fist_b.png",
    "x": 195,
-   "y": 78
+   "y": 78,
+   "hand": "closed"
+  },
+  {
+   "bone": "fist_b",
+   "file": "open.png",
+   "x": 195,
+   "y": 50.5,
+   "hand": "open"
   },
   {
    "bone": "chest",

@@ -295,6 +295,24 @@
     36.2,
     99.9
    ]
+  },
+  "cast": {
+   "on": "arm_a",
+   "at": [
+    266,
+    156.4
+   ],
+   "closed": [
+    202.8,
+    174.4
+   ]
+  },
+  "breath": {
+   "on": "head",
+   "at": [
+    183.2,
+    102.8
+   ]
   }
  },
  "parts": [
@@ -350,7 +368,15 @@
    "bone": "arm_a",
    "file": "08-arm_a.png",
    "x": 96.5,
-   "y": 115.5
+   "y": 115.5,
+   "hand": "closed"
+  },
+  {
+   "bone": "arm_a",
+   "file": "open.png",
+   "x": 96.5,
+   "y": 108,
+   "hand": "open"
   },
   {
    "bone": "staff",
