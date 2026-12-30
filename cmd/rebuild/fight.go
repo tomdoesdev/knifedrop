@@ -113,7 +113,7 @@ func (a *screens) field(p pen) {
 	}
 	base, then := a.projection()
 	p.actor(a.people[0], 696, 288, a.now)
-	a.health(p, 330, 246, a.view.HP, a.view.MaxHP, then.Incoming, green)
+	a.health(p, 330, 246, a.view.HP, a.view.MaxHP, then.Incoming, b.Block, green)
 	a.incoming(p, base, then)
 	for _, e := range b.Foes {
 		a.enemy(p, e, then)
@@ -160,7 +160,7 @@ func (a *screens) enemy(p pen, e engine.Enemy, f engine.Forecast) {
 	}
 	y := a.timeline(e)
 	a.planMarker(p, x, y, e)
-	a.health(p, x, 136, e.HP, e.MaxHP, loss, healthFoe)
+	a.health(p, x, 136, e.HP, e.MaxHP, loss, 0, healthFoe)
 	p.dot(x, 750, pick(a.canAim(), 14., 8.), pick(a.canAim(), violet, fog))
 	p.dot(x, 750, 5, rankFloor)
 }
@@ -173,19 +173,27 @@ func (a *screens) intent(p pen, x, y float64, n int) {
 	q.symbol("damage", 27, 1, 44, cream)
 }
 
-func (a *screens) health(p pen, x, w float64, hp, total, loss int, tint color.RGBA) {
+// Anchor protection to the bar so it follows the character's health row.
+// When the shield occupies the right side, give the loss preview the left.
+func (a *screens) health(p pen, x, w float64, hp, total, loss, block int, tint color.RGBA) {
 	q := p.to(x-w/2, 704)
 	q.box(-3, -3, w+6, 28, ink)
 	q.box(0, 0, w, 22, healthLost)
 	q.box(0, 0, w*float64(hp)/float64(total), 22, tint)
 	q.number(w/2, 11, middle, cream, fmt.Sprint(hp))
+	lossX, anchor := w+8, left
+	if block > 0 {
+		q.symbol("block", w+28, 11, 38, blue)
+		q.number(w+50, 11, left, blue, fmt.Sprint(block))
+		lossX, anchor = -10, right
+	}
 	if loss > 0 {
 		if loss >= hp {
 			q.notched(-2, -2, w+4, 26, 4, blood)
 			q.write(label, 24, w/2, 11, cream, middle, "LETHAL")
 			return
 		}
-		q.number(w+8, 11, left, losing, fmt.Sprintf("−%d", loss))
+		q.number(lossX, 11, anchor, losing, fmt.Sprintf("−%d", loss))
 	}
 }
 

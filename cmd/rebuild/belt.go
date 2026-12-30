@@ -83,10 +83,6 @@ func (a *screens) combatButtons(p pen) {
 	p.write(label, 26, 1783, 832, bone, left, fmt.Sprint(b.Draw))
 	p.symbol("clear", 1851, 831, 23, bone)
 	p.write(label, 26, 1878, 832, bone, left, fmt.Sprint(b.Discard))
-	if b.Block > 0 {
-		p.symbol("block", 322, 621, 48, blue)
-		p.write(bold, 32, 365, 621, blue, left, fmt.Sprint(b.Block))
-	}
 }
 
 func (a *screens) hint(p pen) {
