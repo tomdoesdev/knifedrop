@@ -111,6 +111,7 @@ func (t *Resolver) cast(c Command) error {
 		index := slices.IndexFunc(t.Combat.Foes, func(f foe) bool { return f.ID == c.Target })
 		at.target = &t.Combat.Foes[index]
 		def.Damage = def.DamageAt(index + 1)
+		t.disrupt(at, def)
 	}
 	if def.Block > 0 {
 		t.block(c.Source, def.Block, at.parent)
@@ -174,16 +175,15 @@ func (t *Resolver) attack(at trigger, def core.Card) error {
 }
 
 func (t *Resolver) hit(e *foe, id ID, n, parent int) int {
-	loss := min(n, e.HP)
+	loss := min(t.protected(e.ID, n), e.HP)
 	e.HP -= loss
 	e.Taken += loss
 	hit := t.Emit(Event{Kind: "hit", Parent: parent, Source: id, Target: e.ID, Amount: loss})
 	m := e.Plan(t.Pack)
-	if e.HP > 0 && m.Threshold > 0 && e.Taken >= m.Threshold {
-		t.Broke = true
-		e.Advance(t.Pack)
-		e.Due++
-		t.Emit(Event{Kind: "break", Parent: hit, Source: id, Target: e.ID})
+	if e.HP == 0 {
+		t.unlink(e.ID, hit)
+	} else if m.Threshold > 0 && e.Taken >= m.Threshold {
+		t.cancel(e, id, hit, "break")
 	}
 	return hit
 }
@@ -191,14 +191,8 @@ func (t *Resolver) hit(e *foe, id ID, n, parent int) int {
 // EndTurn uses the same ordered response for play and a forecast. Never
 // advance to a hidden hand when only the current outcome is requested.
 func (t *Resolver) EndTurn() error {
-	for i := range t.Combat.Foes {
-		if err := t.act(&t.Combat.Foes[i]); err != nil {
-			return err
-		}
-		if t.Hero.HP <= 0 {
-			t.settle()
-			return nil
-		}
+	if err := t.respond(); err != nil || t.Hero.HP <= 0 {
+		return err
 	}
 	if err := t.tick(); err != nil {
 		return err
@@ -209,6 +203,24 @@ func (t *Resolver) EndTurn() error {
 	return t.openTurn()
 }
 
+func (t *Resolver) respond() error {
+	t.ageGuards()
+	// Snapshot the line so a newly summoned ally waits until the next round.
+	for i, old := range slices.Clone(t.Combat.Foes) {
+		if old.HP == 0 {
+			continue
+		}
+		if err := t.act(&t.Combat.Foes[i]); err != nil {
+			return err
+		}
+		if t.Hero.HP <= 0 {
+			t.settle()
+			return nil
+		}
+	}
+	return nil
+}
+
 func (t *Resolver) act(e *foe) error {
 	if e.HP == 0 {
 		return nil
@@ -216,6 +228,11 @@ func (t *Resolver) act(e *foe) error {
 	if e.Due > 1 {
 		e.Due--
 		t.Emit(Event{Kind: "countdown", Source: e.ID})
+		return nil
+	}
+	if m := e.Plan(t.Pack); m.Damage == 0 {
+		e.Advance(t.Pack)
+		t.support(e, m)
 		return nil
 	}
 	strike := t.Emit(Event{Kind: "strike", Source: e.ID})

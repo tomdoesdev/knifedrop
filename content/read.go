@@ -128,6 +128,18 @@ func (d *decoder) value(path string, v lua.LValue, to reflect.Value) error {
 	if d.left < 0 {
 		return errors.New("content definition size limit exceeded")
 	}
+	if to.Kind() == reflect.Bool {
+		a, ok := v.(lua.LBool)
+		if !ok {
+			return fmt.Errorf("%s: expected boolean", path)
+		}
+		to.SetBool(bool(a))
+		return nil
+	}
+	return d.assign(path, v, to)
+}
+
+func (d *decoder) assign(path string, v lua.LValue, to reflect.Value) error {
 	switch a := v.(type) {
 	case *lua.LTable:
 		return d.table(path, a, to)

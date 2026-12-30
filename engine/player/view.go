@@ -56,6 +56,8 @@ type Combat struct {
 }
 
 type Card struct {
+	Delay                 int
+	Interrupt, Dispel     bool
 	Charged, RankBonus    int
 	Enchant               string
 	Ranks, BonusRanks     []int
@@ -68,9 +70,13 @@ type Card struct {
 }
 
 type Enemy struct {
-	ID                            ID
-	Name, Art, Intent             string
-	HP, MaxHP, Due, Damage, Break int
+	Guarding                                                   ID
+	GuardTurns, Protection, GuardRank, PlannedProtection, Heal int
+	Summon                                                     string
+	Preventable, Removable, Releases                           bool
+	ID                                                         ID
+	Name, Art, Intent                                          string
+	HP, MaxHP, Due, Damage, Break                              int
 }
 
 type Roll struct {

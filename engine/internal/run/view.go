@@ -70,6 +70,7 @@ func face(id ID, c core.Card, p *core.Pack) Card {
 		c.Bonus = 0
 	}
 	return Card{
+		Delay: c.Delay, Interrupt: c.Interrupt, Dispel: c.Dispel,
 		Enchant: p.Marks[c.Enchant].Name, Ranks: slices.Clone(c.Ranks), BonusRanks: slices.Clone(c.BonusRanks), RankBonus: c.RankBonus,
 		ID: id, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: p.Marks[c.Mark].Name,
 		Damage: c.Damage, Block: c.Block, Bonus: c.Bonus, ExtraDice: c.ExtraDice,
@@ -99,7 +100,7 @@ func combatView(b *battle, p *core.Pack, h hero) *Combat {
 	}
 	for _, e := range b.Foes {
 		d, m := p.Enemies[e.Key], e.Plan(p)
-		c.Foes = append(c.Foes, Enemy{ID: e.ID, Name: d.Name, Art: d.Art, HP: e.HP, MaxHP: d.HP, Intent: m.Name, Damage: m.Damage, Due: e.Due, Break: max(0, m.Threshold-e.Taken)})
+		c.Foes = append(c.Foes, Enemy{Guarding: e.Guard.Target, Protection: e.Guard.Percent, GuardTurns: e.Guard.Turns, Removable: e.Guard.Removable, GuardRank: m.Guard, PlannedProtection: m.Protection, Heal: m.Heal, Summon: p.Enemies[m.Summon].Name, Preventable: m.Preventable, Releases: m.Releases, ID: e.ID, Name: d.Name, Art: d.Art, HP: e.HP, MaxHP: d.HP, Intent: m.Name, Damage: m.Damage, Due: e.Due, Break: max(0, m.Threshold-e.Taken)})
 	}
 	return c
 }

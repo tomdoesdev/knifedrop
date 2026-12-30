@@ -79,7 +79,15 @@ type Aura struct {
 	Stacks, Turns int
 }
 
+// Links point to a physical foe. Reusing a vacant rank never inherits protection.
+type Link struct {
+	Target         ID
+	Percent, Turns int
+	Removable      bool
+}
+
 type Foe struct {
+	Guard Link
 	model.Copy
 	HP, Move, Due, Taken int
 }

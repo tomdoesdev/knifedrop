@@ -46,6 +46,8 @@ type Die struct {
 type Mark struct{ Name string }
 type Ability struct{ Name, Text, Action string }
 type Card struct {
+	Delay                 int
+	Interrupt, Dispel     bool
 	Enchant               string
 	Ranks, BonusRanks     []int
 	RankBonus             int
@@ -76,8 +78,11 @@ type Request struct {
 }
 
 type Move struct {
-	Name                     string
-	Damage, Turns, Threshold int
+	Heal, Guard, Protection, Duration int
+	Preventable, Removable, Releases  bool
+	Summon                            string
+	Name                              string
+	Damage, Turns, Threshold          int
 }
 
 type Enemy struct {
@@ -188,7 +193,7 @@ func (p *Pack) combat(v *checks) {
 		p.card(v, id, c)
 	}
 	for id, m := range p.Moves {
-		v.want(m.Name != "" && m.Damage > 0 && m.Turns > 0 && m.Threshold >= 0, id, "invalid move")
+		p.move(v, id, m)
 	}
 	for id, e := range p.Enemies {
 		v.want(e.HP > 0 && len(e.Moves) > 0 && e.Art != "", id, "need health, moves and art")
@@ -196,7 +201,27 @@ func (p *Pack) combat(v *checks) {
 	}
 }
 
+// Preparation and the lifetime of a resolved effect have independent rules.
+func (p *Pack) move(v *checks, id string, m Move) {
+	v.want(m.Name != "" && m.Turns > 0 && m.Threshold >= 0, id, "invalid move")
+	n := 0
+	for _, active := range []bool{m.Damage > 0, m.Heal > 0, m.Guard > 0, m.Summon != ""} {
+		if active {
+			n++
+		}
+	}
+	v.want(n == 1, id, "choose a strike, heal, guard or summon")
+	v.want(min(m.Damage, m.Heal, m.Guard) >= 0, id, "negative move amount")
+	if m.Summon != "" {
+		refs(v, id, p.Enemies, m.Summon)
+	}
+	if m.Guard > 0 {
+		v.want(m.Guard <= 6 && m.Protection > 0 && m.Protection < 100 && m.Duration > 0, id, "invalid guard target, protection or duration")
+	}
+}
+
 func (p *Pack) card(v *checks, id string, c Card) {
+	v.want(c.Delay >= 0, id, "negative delay")
 	v.want(c.Name != "" && c.Art != "", id, "missing name or art")
 	v.want(len(c.Branches) == 0 || len(c.Branches) == 2, id, "expected two upgrade branches")
 	refs(v, id, p.Cards, c.Reveal...)
