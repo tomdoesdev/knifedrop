@@ -96,6 +96,8 @@ func (t *Resolver) Play(c Command) error {
 		t.ability(c.Roll)
 	case "borrow":
 		t.borrow()
+	case "charge":
+		t.charge(c)
 	case "play":
 		return t.cast(c)
 	}
@@ -104,9 +106,11 @@ func (t *Resolver) Play(c Command) error {
 
 func (t *Resolver) cast(c Command) error {
 	def, at := t.pay(c)
+	t.enchant(c, def.Enchant, at.parent)
 	if c.Target != 0 {
 		index := slices.IndexFunc(t.Combat.Foes, func(f foe) bool { return f.ID == c.Target })
 		at.target = &t.Combat.Foes[index]
+		def.Damage = def.DamageAt(index + 1)
 	}
 	if def.Block > 0 {
 		t.block(c.Source, def.Block, at.parent)
@@ -133,10 +137,12 @@ func (t *Resolver) pay(c Command) (core.Card, trigger) {
 	b.Discard = append(b.Discard, card)
 	b.Hand = slices.Delete(b.Hand, at, at+1)
 	paid := trigger{card: card, when: "played"}
-	if c.Roll != 0 {
-		i := slices.IndexFunc(b.Rolled, func(r result) bool { return r.ID == c.Roll })
-		paid.dice = append(paid.dice, b.Rolled[i])
-		b.Rolled = slices.Delete(b.Rolled, i, i+1)
+	paid.dice = b.Charges[c.Source]
+	delete(b.Charges, c.Source)
+	for _, id := range c.Payment() {
+		if id != 0 {
+			paid.dice = append(paid.dice, t.take(id))
+		}
 	}
 	paid.parent = t.Emit(Event{Kind: "paid", Source: c.Source, Target: c.Roll})
 	return t.Hero.Card(card, t.Pack), paid
@@ -151,7 +157,7 @@ func (t *Resolver) block(id ID, n, parent int) {
 // itself a direct hit, so it cannot recursively trigger its own listener.
 func (t *Resolver) attack(at trigger, def core.Card) error {
 	at.when, at.amount = "power", def.Damage
-	if def.Mark != "" && slices.ContainsFunc(at.dice, func(d result) bool { return t.Pack.Dice[d.Die.Key].Mark == def.Mark }) {
+	if def.Mark != "" && slices.ContainsFunc(at.dice, func(d result) bool { return d.Mark(t.Pack) == def.Mark }) {
 		at.amount += def.Bonus
 	}
 	power, err := t.react(at)

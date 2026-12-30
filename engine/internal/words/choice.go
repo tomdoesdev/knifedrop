@@ -47,7 +47,7 @@ func (n Names) label(id model.ID) string {
 // Describe follows one legal command. IDs are never inferred from a name.
 func (n Names) Describe(c model.Command) string {
 	parts := []string{c.Action}
-	ids := []model.ID{c.Source, c.Roll, c.Target}
+	ids := []model.ID{c.Source, c.Roll, c.Extra[0], c.Extra[1], c.Modify, c.Target}
 	for _, id := range append(ids, c.Redraw[:]...) {
 		if id != 0 {
 			parts = append(parts, n.label(id))

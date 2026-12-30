@@ -56,6 +56,9 @@ type Combat struct {
 }
 
 type Card struct {
+	Charged, RankBonus    int
+	Enchant               string
+	Ranks, BonusRanks     []int
 	Upgrades              []Card
 	ID                    ID
 	Name, Art, Cost, Mark string

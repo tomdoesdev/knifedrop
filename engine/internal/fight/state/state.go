@@ -1,6 +1,7 @@
 package state
 
 import (
+	"maps"
 	"slices"
 
 	core "knifedrop/content"
@@ -29,6 +30,7 @@ func (s *Field) Copy(key string) copyID {
 // Battle is discarded as a unit on every exit. Pool holds the persistent
 // dice by identity plus any temporary dice. Spending a roll affects neither.
 type Battle struct {
+	Charges                        map[ID][]Result
 	Auras                          []Aura
 	UsedAbility, Borrowed, Redrawn bool
 	Pending                        *Pending
@@ -42,13 +44,34 @@ type Battle struct {
 // A result points back to the rolled die. Only the face index changes
 // during a flip. The printed number and mark follow from its definition.
 type Result struct {
-	ID   ID
-	Die  copyID
-	Face int
+	Enchantment string
+	ID          ID
+	Die         copyID
+	Face        int
 }
 
 func (r Result) Value(p *core.Pack) int {
 	return p.Dice[r.Die.Key].Faces[r.Face-1]
+}
+
+// A roll-local enchantment covers a carving for this result only.
+func (r Result) Mark(p *core.Pack) string {
+	if r.Enchantment != "" {
+		return r.Enchantment
+	}
+	d := p.Dice[r.Die.Key]
+	if len(d.Carvings) > 0 && d.Carvings[r.Face-1] != "" {
+		return d.Carvings[r.Face-1]
+	}
+	return d.Mark
+}
+
+func (b *Battle) Charged(id ID, p *core.Pack) int {
+	n := 0
+	for _, r := range b.Charges[id] {
+		n += r.Value(p)
+	}
+	return n
 }
 
 type Aura struct {
@@ -62,6 +85,10 @@ type Foe struct {
 }
 
 func (b Battle) Clone() *Battle {
+	b.Charges = maps.Clone(b.Charges)
+	for id, list := range b.Charges {
+		b.Charges[id] = slices.Clone(list)
+	}
 	b.Auras = slices.Clone(b.Auras)
 	b.Hand = slices.Clone(b.Hand)
 	b.Draw = slices.Clone(b.Draw)

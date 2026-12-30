@@ -25,11 +25,26 @@ const (
 // Command is also the recording format. Source names the copy, not a slot or
 // a definition. A roll is a distinct payment even when the same die rolls twice.
 type Command struct {
+	Extra                [2]ID
+	Modify               ID
 	Redraw               [5]ID
 	Number               int
 	Action               string
 	Source, Roll, Target ID
 	Branch               int
+}
+
+// Payment returns the three possible sockets. Zero is always empty.
+func (c Command) Payment() [3]ID { return [3]ID{c.Roll, c.Extra[0], c.Extra[1]} }
+func (c Command) Pays(id ID) bool {
+	return id != 0 && (c.Roll == id || c.Extra[0] == id || c.Extra[1] == id)
+}
+func (c *Command) SetPayment(at int, id ID) {
+	if at == 0 {
+		c.Roll = id
+		return
+	}
+	c.Extra[at-1] = id
 }
 
 type Copy struct {

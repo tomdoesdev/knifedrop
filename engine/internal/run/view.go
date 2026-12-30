@@ -70,6 +70,7 @@ func face(id ID, c core.Card, p *core.Pack) Card {
 		c.Bonus = 0
 	}
 	return Card{
+		Enchant: p.Marks[c.Enchant].Name, Ranks: slices.Clone(c.Ranks), BonusRanks: slices.Clone(c.BonusRanks), RankBonus: c.RankBonus,
 		ID: id, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: p.Marks[c.Mark].Name,
 		Damage: c.Damage, Block: c.Block, Bonus: c.Bonus, ExtraDice: c.ExtraDice,
 		ThenBlock: c.ThenBlock, Reveals: len(c.Reveal) > 0,
@@ -84,10 +85,13 @@ func combatView(b *battle, p *core.Pack, h hero) *Combat {
 	for _, a := range b.Auras {
 		c.Auras = append(c.Auras, Condition{ID: a.ID, Name: p.Auras[a.Key].Name, Turns: a.Turns, Stacks: a.Stacks})
 	}
+	for i, x := range c.Hand {
+		c.Hand[i].Charged = b.Charged(x.ID, p)
+	}
 	// Render the real side carvings even when two sides have the same value.
 	for i, r := range b.Rolled {
 		die := p.Dice[r.Die.Key]
-		c.Rolls[i] = Roll{ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.Value(p), Faces: [6]int(die.Faces), Mark: p.Marks[die.Mark].Name}
+		c.Rolls[i] = Roll{ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.Value(p), Faces: [6]int(die.Faces), Mark: p.Marks[r.Mark(p)].Name}
 	}
 	c.NextDice = len(b.Pool)
 	if b.Borrowed {

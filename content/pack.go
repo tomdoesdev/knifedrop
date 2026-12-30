@@ -37,14 +37,18 @@ type Class struct {
 }
 
 type Die struct {
-	Effects []Effect
-	Faces   []int
-	Mark    string
+	Carvings []string
+	Effects  []Effect
+	Faces    []int
+	Mark     string
 }
 
 type Mark struct{ Name string }
 type Ability struct{ Name, Text, Action string }
 type Card struct {
+	Enchant               string
+	Ranks, BonusRanks     []int
+	RankBonus             int
 	Effects               []Effect
 	Name, Art, Cost, Mark string
 	Damage, Block, Bonus  int
@@ -168,6 +172,12 @@ func (p *Pack) die(v *checks, id string, d Die) {
 	for _, f := range d.Faces {
 		v.want(f >= 1 && f <= 6, id, "face must show 1 to 6")
 	}
+	v.want(len(d.Carvings) == 0 || len(d.Carvings) == 6, id, "need six carving entries")
+	for _, mark := range d.Carvings {
+		if mark != "" {
+			refs(v, id, p.Marks, mark)
+		}
+	}
 	if d.Mark != "" {
 		refs(v, id, p.Marks, d.Mark)
 	}
@@ -194,12 +204,15 @@ func (p *Pack) card(v *checks, id string, c Card) {
 		refs(v, id, p.Marks, c.Mark)
 	}
 	for n := 0; n <= len(c.Branches); n++ {
+		p.checkCost(v, id, c.With(n))
 		c.With(n).check(v, id)
 	}
 }
 
 func (c Card) check(v *checks, id string) {
-	v.want(slices.Contains([]string{"free", "any", "high", "odd", "even"}, c.Cost), id, "unknown cost "+c.Cost)
+	for _, rank := range append(slices.Clone(c.Ranks), c.BonusRanks...) {
+		v.want(rank >= 1 && rank <= 6, id, "rank must be from 1 to 6")
+	}
 	v.want(c.Damage >= 0 && c.Block >= 0 && c.Bonus >= 0, id, "negative card amount")
 	v.want(c.ExtraDice >= 0 && c.ExtraDice <= 4 && c.ThenBlock >= 0, id, "invalid extra dice or block")
 }
