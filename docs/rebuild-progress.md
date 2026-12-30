@@ -1,34 +1,93 @@
-# Playable rebuild
+# Playable engine rebuild
 
-Branch `codex/core-rebuild` starts at local main `f8000bb` after fetching origin (`8b6142d`). Both local design commits are included. Use [design](../DESIGN.md) for intent and [the roadmap](rebuild-merged.md) for context. This branch delivers a tiny graphical run. Leave the default game, packaging, existing scenarios, Studio and legacy saves alone.
+On `codex/core-rebuild`, run this from the repository root with the [project toolchain](../mise.toml).
 
-## Reference and decisions
+```sh
+go run ./cmd/rebuild
+```
 
-- Built and ran the original graphics with `-dir runs/reference` in this checkout. Reference frames live in `dist/reference` at 1280×720. Use `scenarios/stacks-start.jsonl`, key 2, drag the second die (173,893) onto Jab (1190,915), point at (700,510) then click. Positions are on the original 1920×1080 stage. The last die starts aiming immediately. Use `scenarios/whole-run-three-stacks.jsonl` for the ending.
-- Retain independent piles and exact copy selection, visible plans, damage previews, drag or click payment, rolling and hand timing. Compare against reference frames and equivalent cases in the old scenarios.
-- Use new expectations for portals, a reachable normal Camp, run-owned dice versus rolls, automatic equipment and individual upgrades. Retire stars, fragments, manual gear, the win quota and a forced boss at full threat.
-- Keep experimental saves and captures under ignored `runs/` and `dist/` here. Reuse the art, puppets, fonts and drawing techniques. Keep the new command free of dependencies on sim, player, session and headless from the existing game.
+**Wake up** starts a fresh run. **Continue** restores the exact decision you left, including a fight or an outstanding choice. The default game remains `go run ./cmd/game`. See [design intent](../DESIGN.md) and the [broader roadmap](rebuild-merged.md) for the longer-term direction.
 
-## Progress
+## Play a short run
 
+- Pick a stack with a click or **1–3**. Passing a service discards it. To hold it, advance another pile. **L** then a stack looks one card down. **H** then a stack swaps the top two. Finding the portal or boss leaves the decision to enter with you.
+- Hover an enemy for its move, timing and remaining break requirement. The red line is this turn. Hover a card or die for help. Drag a die onto a card, or click the two in either order. An attack waits for a target. Point to preview and click to commit. Block resolves when paid. **Right click** cancels a selection.
+- Drag a die to **Turn over** to flip it. **Borrow** rolls an extra die now and costs one roll next turn. **Redraw** can replace specific cards or your whole hand once a fight. **E** ends a turn. **Space** skips playback.
+- Collect the prize after a fight. Press **D** or click **Upgrade** to spend one unit on one of two changes to one deck copy. You may save it for later. Equipment takes effect on acquisition. Inspect it with **E** at the table.
+- The portal brings your build to the next phase. Camp lets you rest or forget a card. You can also return to the table and leave Camp available. Beat the boss to escape. Both endings offer another run. **Esc** cancels, closes a panel or opens the menu, including **Save & title**.
 
-- Core pack loader and validation in place. Lua has no libraries or globals, capture-free named hooks run in fresh bounded VMs and return checked requests. The loader tests exercise unknown fields, list holes, captures and runaway hooks.
+### Verified route on seed 7
 
-### First fight review
+Use `go run ./cmd/rebuild -seed 7` and choose **Wake up**. Other seeds can put the rooms and cards elsewhere.
 
-Seed 7, Wake up, key 2, drag (345,893) onto (580,910), point at and click (700,500). The marked die on Jab killed the first warrior and reduced the forecast from 14 to 7. Captured the aim, hit and result in `dist/new`. Fixed overlapping lethal text and a spurious zero during playback. Verified the first hit through the graphical controls. The rest of the run is still in progress.
+1. Choose stack 2. Use the orange **Ember** die on **Jab** and aim at the first warrior. The forecast drops from 14 to 7 incoming. Click to defeat him. This is a good point to try **Save & title**, quit, relaunch and **Continue**.
+2. Flip the leftmost 1 to 6. Spend it on **Haymaker** against the remaining warrior. Collect the upgrade and leave it unspent for this route.
+3. Enter the portal on stack 2. Visit Camp on stack 1 and rest. The sample allows resting at full health. Use **L, 3** to find the King, **H, 3** to bring him forward, then **3** to enter.
+4. Pay the leftmost 4 for Haymaker, target the King, then use the marked 1 on Guard. End the turn. The King deals 8 after block. On turn two, spend the 4 on Haymaker to win with **42 health**. Select **Wake up again** to start over.
 
-Follow the action from `cmd/rebuild/input.go` to `engine/choices.go`, `run.go` and `combat.go`. Only the transaction pays, hits and processes reactions. `view.go` projects ordered snapshots for `cmd/rebuild/playback.go`. This is six files across two packages for the ordinary attack. Forecast uses the same transaction on an isolated copy and stops before another roll. A hook can request an existing operation, a new operation needs a validated Go handler. Kept one combat owner and removed a client assumption about choice order. The UI caches forecasts by exact command for one decision. Source and target IDs travel with each step. Next, prove replay of accepted commands and restore at the decision boundary.
+## Follow one decision
 
-- Added `engine/record.go` for exact replay and direct checkpoint restore and `continuation.go` for a paid reveal. With a Lua-only fixture, the second of two identical rolls pays, one temporary die is introduced and three choices appear. Restoring and choosing the second identical offer grants the correct copy and remaining block exactly once. Replayed state and next choices match. Engine tests and lint pass. Saves are private versioned local data, with a checksum for accidental damage.
+The first graphical milestone was the paid Jab above. Its path is still short enough to trace across two packages.
 
-- Implemented the full decision loop. A deterministic test player finishes and replays 32 seeds using legal choices and public forecasts. Also checked defeat, borrowed dice, immediate gear reactions, upgrades, table continuity and Camp. Sample assumptions include one Lantern and Hook per deal, one flip and one loan per turn, and a guaranteed Camp visible at the start of the final phase. Seed 7 opens with Event / Fight / Chest. The portal is behind the centre fight. The boss is under the right-hand fight after the portal. These are test observations, not authored paths.
+1. [Input](../cmd/rebuild/input.go) looks up a command by its exact card, roll and target in the [legal choices](../engine/choices.go). A roll has a different identity from its die. Equal numbers and repeated copies are safe to select independently.
+2. [Run.Play](../engine/run.go) checks the decision number and complete command, resolves on an isolated copy, then publishes state and records the command together. A rejection or failing hook discards all speculative work. Deal, draw, roll and offer randomness have separate saved streams.
+3. [Combat](../engine/combat.go) pays once, applies the actual payment bonus and processes equipment in acquisition order. Only direct hits trigger the listeners. [Forecast](../engine/view.go) uses the same rules to answer what happens if you play and then end the turn. It stops at a new decision, hides future draws and leaves live randomness alone.
+4. [Playback](../cmd/rebuild/playback.go) consumes ordered events with source, target and public frames. It can place a hit on the contact frame without reconstructing the game from the final health total. The engine has no window, disk or clock dependency.
 
-- Completed the graphical loop with the actual keyboard and mouse controls. On seed 7, saved mid-fight, resumed after relaunch, flipped a die and finished with Haymaker. Collected the spark, took the portal, visited Camp, swapped the third stack, beat the King and restarted. The victory summary showed 42 health and two wins. Verified a separate defeat and restart by ending turns. Captures and records in `dist/new`, `runs/early` and `runs/loss`. Next, refine presentation and verify the final build at both sizes.
+The second review removed duplicated upgrade state. A branch lives once on the owned card ID. Combat piles reference copies. A roll carries a die reference and face index, so both the display and the rules read the same carvings. Dropping combat at any exit drops temporary dice and grants with it. The run keeps the hero and [three piles](../engine/table.go) throughout.
 
-- Reviewed the six reference pairs. Corrected clipped card corners, attacks, the damage callout and the timing of intent changes. Added per-face carvings, deck pages, a legible Camp at full health and a clearer distinction between the preview and playback. The same seed 7 GUI route at 960×540 with audio enabled and 1280×720 produced identical recordings and checkpoints. Also exercised the left upgrade on the fourth deck copy, chest, gear, redraw and borrow.
-- Ran one identical binary against a separate copy of Core in `dist/variant`. Changed the class, chapter, encounter, die faces and attack in Lua. Selected the second matching die, quit while three identical Guards were offered, relaunched, then kept the middle one. One card in discard, one temporary die, three block and four damage. No special command or interpreter state was needed. Next, expand regression checks and review state ownership.
+### Saving, continuing and replaying
 
-### Second review
+[The journal](../cmd/rebuild/journal.go) atomically replaces `runs/core/current.json` after each accepted decision. The complete checkpoint is saved before animation. Starting over archives the previous slot as `previous-*.json`. The last completed command recording is `last-run.json`. Use `-dir` for a separate slot. Save files contain private state. They are local files with corruption checks, and require a matching rules version and Core fingerprint.
 
-The hand used to duplicate the current branch on each deck entry. Storing it once per owned card means upgrades, play and preview always see the same choice. The combat roll now records a physical die and a face. Both the printed number and the displayed markings use the definition of that die. This changed the development checkpoint format. Older slots are preserved separately on a fresh start. New tests cover late hook failures, hidden futures, the immediate end of a fight, both Camp options, temporary dice, redraw and mid-fight upgrades. Coverage is above 92% in both rules packages.
+[Restore](../engine/record.go) reads a checkpoint directly. [A paid reveal](../engine/continuation.go) stores three distinct options and the work left to do. No suspended interpreter is needed. To independently check a checkpoint, including one waiting on a choice, run `go run ./cmd/rebuild -verify runs/core/current.json`. This replays the embedded recording through ordinary validation and compares the full serialized result without writing anything.
+
+### Authoring Core
+
+[Core](../assets/core/core.lua) is required and read on launch. It supplies the class, dice, cards, branches, ability, equipment, encounters, moves, boss, rooms, rewards and chapter. Edit the Lua and relaunch the same executable. The sample title uses the first class and chapter by sorted key. [Content.New](../engine/run.go) also accepts explicit keys.
+
+The [loader](../engine/internal/core/read.go) checks tables against [definitions and references](../engine/internal/core/pack.go). Prefer data. For example, the glove's named Lua hook receives damage and requests a checked damage operation. It cannot access the run. Scripts have no standard libraries, global access or captured variables and run with an instruction budget. These are constraints for authored content. Running arbitrary untrusted mods remains outside this build.
+
+## Verification record
+
+The branch started at local main `f8000bb` after fetching origin at `8b6142d`, preserving both local documentation commits. The old game was built, launched and captured before implementing the attack. The rebuild uses the same assets and adapts the original drawing, puppet and sound code. Its rule dependencies are confined to [engine](../engine/run.go) and its internal Core package.
+
+| Treatment | Evidence |
+|---|---|
+| Retained | Compare the 1-to-6 flip and 5 / 3 / 4 roll sequence in [flip](../scenarios/dice-ability-flip.jsonl) and [borrow](../scenarios/dice-borrow.jsonl) with [engine cases](../engine/invariants_test.go). Compare independent piles to [the original opening](../scenarios/stacks-start.jsonl). |
+| Changed | [Journey tests](../engine/journey_test.go) check the portal, automatic gear, Camp and per-copy upgrades. [Continuation tests](../engine/record_test.go) exercise exact twin payments and duplicate offers. The sample lets you borrow on consecutive turns. |
+| Retired | Star ladders, fragments, equipment cards and slots, the six-win quota and a sudden boss at full threat have no parity requirement. |
+
+Run `mise run check`, `go test -race ./engine/... ./cmd/rebuild` and `go test -bench . -benchmem ./engine`. The existing `mise run perf` measures the original game. Its fixture now uses supported script instructions and three available debug cards. The rebuild logs CPU time spent in Draw during scripted launches, excluding screenshot readback. This excludes display latency and GPU completion.
+
+The full project check, race checks and legacy profile passed. Both graphical commands built. The 27 new tests include 32 seeded completions with replay. Statement coverage was 93.6% in the engine and 92.3% in its Core loader. On an M3, one attack forecast averaged 2.7 µs. The 1280×720 continuation through victory spent 1.75 ms at the 95th percentile in Draw, with one frame reaching 87 ms. Initial asset loads can still hitch.
+
+### Reproduce the graphical checks
+
+Run from the repository root with a display. These [input files](../cmd/rebuild/testdata) send only normal mouse and keyboard actions. Coordinates use a 1920×1080 logical stage. Screenshots go to `dist/new`.
+
+```sh
+mkdir -p dist/new runs
+go build -o dist/core ./cmd/rebuild
+trial=$(mktemp -d runs/check-XXXXXX)
+dist/core -seed 7 -dir "$trial" -script cmd/rebuild/testdata/start.input
+dist/core -verify "$trial/current.json"
+dist/core -seed 7 -dir "$trial" -script cmd/rebuild/testdata/escape.input
+dist/core -verify "$trial"/previous-*.json
+loss=$(mktemp -d runs/loss-XXXXXX)
+dist/core -seed 7 -dir "$loss" -script cmd/rebuild/testdata/defeat.input
+dist/core -verify "$loss"/previous-*.json
+```
+
+- Tested on Apple silicon. The win took 15 commands. Four empty turns after entering combat gave a five-command defeat. Both restarts returned to the table. The win produced identical recordings and checkpoints at 1280×720 and 960×540 with audio enabled on the smaller run. A separate nine-command route exercised the chest, upgrade, partial redraw and loan.
+- Compared the original and rebuilt title, table, opening combat, aim, hit and ending at 1280×720. Corrected card masking, timing, the full-health Camp prompt and low-contrast numbers. The simpler HUD reports the current phase or encounter. Frames remain in `dist/reference`, `dist/new` and `dist/small` in this worktree.
+- In `dist/variant`, the same binary ran a Lua-only change to the class, chapter, encounter, die faces and attack. Paid with the second matching 2, saved at three identical Guards, relaunched and chose the middle one. Replay verified both checkpoints. The attack paid once, dealt four damage, added a combat die and granted three block after the choice.
+
+## Scope and next steps
+
+The sample uses a single class and chapter, two phases, three card definitions and one boss. Each deal compares twelve candidates over short sequences of choices. Camp opens in the final phase. Each phase refreshes both tools. Flip and borrow are once per turn. These choices keep the sample quick to test. Balance and general content migration can wait.
+
+1. Extend costs beyond one die and add interacting enemies, guard and disruption. Compare exact payment, timing and previews with small cases.
+2. Add visible threat bargains and preserve previously exposed offers. Extend event and equipment operations, including Blacksmith combinations.
+3. Add persistent chapter access and explicit class and chapter selection. Exercise additional content packs through the same API.
+4. Measure a larger game and review save compatibility, authoring, distribution and platform coverage before considering a release switch.
