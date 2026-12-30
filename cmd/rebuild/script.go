@@ -3,8 +3,11 @@ package main
 import (
 	"fmt"
 	"image/png"
+	"log"
 	"os"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -17,6 +20,21 @@ type script struct {
 	x, y  float64
 	shot  string // to save, once this has been drawn
 	queue []input
+	draws []time.Duration
+}
+
+// Time CPU submission separately from PNG readback. This samples Draw,
+// including resource uploads, and makes no claim about total frame time.
+func (s *script) measureDraw() func() {
+	start := time.Now()
+	return func() { s.draws = append(s.draws, time.Since(start)) }
+}
+func (s *script) report() {
+	n := len(s.draws)
+	if n > 0 {
+		slices.Sort(s.draws)
+		log.Printf("Draw CPU, %d frames: median %s, p95 %s, slowest %s", n, s.draws[n/2], s.draws[n*95/100], s.draws[n-1])
+	}
 }
 
 func newScript(text string) *script {
@@ -44,6 +62,7 @@ func (s *script) next(a *app) (input, error) {
 		return still, nil
 	}
 	if len(s.steps) == 0 {
+		s.report()
 		return still, ebiten.Termination
 	}
 	step := s.steps[0]

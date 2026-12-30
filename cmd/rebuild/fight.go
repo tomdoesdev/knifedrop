@@ -21,11 +21,13 @@ func (a *app) fight(p pen) {
 	q.box(170, 322, 1710, 4, faint(blood, .85))
 	q.symbol("end_turn", 146, 324, 30, red)
 	a.hud(p)
+	a.paymentAreas()
 	a.field(q)
 	a.hand(p)
 	a.tray(p)
 	a.aimLine(p)
 	a.hint(p)
+	a.dragged(p)
 }
 
 // Cache only for this decision. The engine returns the result for an exact
@@ -50,41 +52,87 @@ func (a *app) projection() (engine.Forecast, engine.Forecast) {
 		return engine.Forecast{}, engine.Forecast{}
 	}
 	base := a.forecast(end)
-	if c, ok := a.proposed(a.under().id); ok {
+	if c, ok := a.considered(); ok {
 		f := a.forecast(c)
 		return base, f
 	}
 	return base, base
 }
 
+func targetOutcome(f engine.Forecast, intent string) string {
+	text := fmt.Sprintf("Target loses %d health", f.Loss)
+	if f.Kill {
+		return text + "    ·    Lethal"
+	}
+	if f.Break {
+		return text + "    ·    Break " + intent
+	}
+	return text
+}
+
+// Consider an uncommitted Guard as the die is dragged over it, just as
+// we consider a paid attack when its arrow is over a target.
+func (a *app) considered() (engine.Command, bool) {
+	z := a.under()
+	if z.kind == "foe" {
+		return a.proposed(z.id)
+	}
+	sel := a.aim
+	if z.kind == "card" {
+		sel.card = z.id
+	}
+	if z.kind == "die" {
+		sel.roll = z.id
+	}
+	if a.held.kind == "die" {
+		sel.roll = a.held.id
+	}
+	if a.held.kind == "card" {
+		sel.card = a.held.id
+	}
+	return a.payment(sel, 0)
+}
+
 func (a *app) field(p pen) {
 	b := a.view.Combat
 	for i, e := range b.Foes {
 		if e.HP > 0 {
-			a.area("foe", e.ID, 600+float64(i)*210, 222, 200, 505)
+			a.area("foe", e.ID, 600+float64(i)*210, 96, 200, 631)
 		}
 	}
 	base, then := a.projection()
 	p.actor(a.people[0], 696, 288, a.now)
 	a.health(p, 330, 246, a.view.HP, a.view.MaxHP, then.Incoming, green)
-	if a.until == 0 {
-		a.intent(p, 330, 324, then.Incoming)
-	}
-	if base.Incoming != then.Incoming {
-		p.write(bold, 32, 233, 325, fog, middle, fmt.Sprint(base.Incoming))
-		p.box(206, 322, 54, 4, fog)
-	}
+	a.incoming(p, base, then)
 	for _, e := range b.Foes {
 		a.enemy(p, e, then)
 	}
 	a.feedback(p)
 	if a.until == 0 {
-		a.inspectEnemy(p, b.Foes)
+		a.inspectEnemy(p, b.Foes, then)
+	}
+}
+
+func (a *app) incoming(p pen, base, then engine.Forecast) {
+	if a.until != 0 {
+		return
+	}
+	if then.Uncertain {
+		p.write(bold, 54, 330, 324, candle, middle, "?")
+		return
+	}
+	a.intent(p, 330, 324, then.Incoming)
+	if base.Incoming != then.Incoming {
+		p.write(bold, 32, 233, 325, fog, middle, fmt.Sprint(base.Incoming))
+		p.box(206, 322, 54, 4, fog)
 	}
 }
 
 func (a *app) enemy(p pen, e engine.Enemy, f engine.Forecast) {
 	who := a.people[e.ID]
+	if who == nil {
+		return
+	}
 	x := who.x
 	loss := 0
 	if a.under().id == e.ID {
@@ -95,10 +143,10 @@ func (a *app) enemy(p pen, e engine.Enemy, f engine.Forecast) {
 	if e.HP == 0 {
 		return
 	}
-	y := []float64{324, 264, 210, 160}[min(e.Due-1, 3)]
+	y := a.timeline(e)
 	a.intent(p, x, y, e.Damage)
 	a.health(p, x, 136, e.HP, e.MaxHP, loss, healthFoe)
-	p.dot(x, 750, 8, fog)
+	p.dot(x, 750, pick(a.canAim(), 14., 8.), pick(a.canAim(), violet, fog))
 	p.dot(x, 750, 5, rankFloor)
 }
 func (a *app) intent(p pen, x, y float64, n int) {
@@ -113,22 +161,35 @@ func (a *app) health(p pen, x, w float64, hp, total, loss int, tint color.RGBA) 
 	q.box(-3, -3, w+6, 28, ink)
 	q.box(0, 0, w, 22, healthLost)
 	q.box(0, 0, w*float64(hp)/float64(total), 22, tint)
-	q.write(bold, 23, w/2, 11, cream, middle, fmt.Sprint(hp))
+	q.number(w/2, 11, middle, cream, fmt.Sprint(hp))
 	if loss > 0 {
 		if loss >= hp {
 			q.notched(-2, -2, w+4, 26, 4, blood)
 			q.write(label, 24, w/2, 11, cream, middle, "LETHAL")
 			return
 		}
-		q.write(bold, 26, w+8, 11, losing, left, fmt.Sprintf("−%d", loss))
+		q.number(w+8, 11, left, losing, fmt.Sprintf("−%d", loss))
 	}
 }
+
+// Contrast the small numbers against both the lit floor and the bar.
+func (p pen) number(x, y float64, anchor align, c color.RGBA, s string) {
+	for _, d := range [][2]float64{{-2, -2}, {-2, 2}, {2, 2}, {2, -2}} {
+		p.write(bold, 25, x+d[0], y+d[1], ink, anchor, s)
+	}
+	p.write(bold, 25, x, y, c, anchor, s)
+}
+
 func (a *app) feedback(p pen) {
 	e := a.current
+	if e.Kind == "break" {
+		p.write(bold, 50, a.people[e.Target].x, 417, candle, middle, "Break!")
+	}
 	if e.Kind != "hit" && e.Kind != "hurt" {
 		return
 	}
 	x := a.people[e.Target].x
+	p.sparks(x, 535, a.now-a.since)
 	q := p.to(x, 470-(a.now-a.since)*.2)
 	q.arrowed(-75, -36, 150, 72, 20, ink)
 	q.write(bold, 56, -16, 0, red, middle, fmt.Sprint(e.Amount))
@@ -136,7 +197,7 @@ func (a *app) feedback(p pen) {
 }
 
 // Put the move explanation on the opposite side from its owner.
-func (a *app) inspectEnemy(p pen, foes []engine.Enemy) {
+func (a *app) inspectEnemy(p pen, foes []engine.Enemy, f engine.Forecast) {
 	for _, e := range foes {
 		if a.under().id != e.ID {
 			continue
@@ -147,7 +208,9 @@ func (a *app) inspectEnemy(p pen, foes []engine.Enemy) {
 		q.notched(4, 4, 536, 160, 12, faint(ink, .96))
 		q.fitted(bold, 32, 28, 43, 490, bone, left, e.Name)
 		q.fitted(label, 27, 28, 92, 490, cream, left, fmt.Sprintf("%s   ·   %d damage   ·   %s", e.Intent, e.Damage, pick(e.Due == 1, "this turn", fmt.Sprintf("in %d turns", e.Due))))
-		if e.Break > 0 {
+		if f.Loss > 0 {
+			q.write(label, 25, 28, 134, candle, left, targetOutcome(f, e.Intent))
+		} else if e.Break > 0 {
 			q.write(label, 24, 28, 134, candle, left, fmt.Sprintf("Break with %d more damage", e.Break))
 		}
 	}

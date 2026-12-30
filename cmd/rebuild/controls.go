@@ -9,6 +9,7 @@ import (
 // A panel is local navigation. An offer or a reward, by contrast, is a
 // saved decision. Closing a panel cannot dismiss a paid choice.
 type controls struct {
+	page        int
 	panel, tool string
 	focus       engine.ID
 	marked      [5]engine.ID
@@ -34,19 +35,29 @@ func (a *app) key(k ebiten.Key) {
 	}
 	switch {
 	case k == ebiten.KeyEnter && a.run == nil:
-		a.newRun()
+		a.wake()
 	case k >= ebiten.Key1 && k <= ebiten.Key3 && a.view.Decision == engine.Table:
 		a.useRoom(a.view.Stacks[int(k-ebiten.Key1)].ID)
+	case k == ebiten.KeyE && a.view.Decision == engine.Table:
+		a.panel = "gear"
 	case k == ebiten.KeyE:
 		a.act("end", 0)
 	case k == ebiten.KeyL:
 		a.selectTool("peek")
 	case k == ebiten.KeyH:
 		a.selectTool("swap")
-	case k == ebiten.KeyD:
+	case k == ebiten.KeyD && a.run != nil:
 		a.panel = "deck"
 	}
 }
+func (a *app) wake() {
+	if a.slot.saved != nil {
+		a.resume()
+		return
+	}
+	a.newRun()
+}
+
 func (a *app) selectTool(kind string) {
 	if slices.ContainsFunc(a.choices, func(c engine.Command) bool { return c.Action == kind }) {
 		a.tool = pick(a.tool == kind, "", kind)
@@ -83,6 +94,8 @@ func (a *app) click(z zone) {
 		a.useRoom(z.id)
 	case "card", "die", "foe", "ability", "mark", "mulligan":
 		a.selectCombat(z)
+	case "page":
+		a.page = int(z.id)
 	case "improve":
 		a.focus = z.id
 	case "branch":
@@ -134,6 +147,7 @@ func (a *app) selectRoll(id engine.ID) {
 	a.try(0)
 }
 func (a *app) selectCard(id engine.ID) {
+	a.tool = ""
 	a.aim.card = id
 	if !a.canAim() {
 		a.aim.roll = 0

@@ -109,6 +109,9 @@ func (c *Content) First(seed uint64) Start {
 	return Start{seed, slices.Sorted(maps.Keys(c.p.Classes))[0], slices.Sorted(maps.Keys(c.p.Chapters))[0]}
 }
 
+// Portrait uses the same authored class the title will start.
+func (c *Content) Portrait(start Start) string { return c.p.Classes[start.Class].Art }
+
 // New creates all physical copies before the first deal. Separate streams keep
 // a change in the number of candidate deals from altering a combat roll.
 func (c *Content) New(start Start) (*Run, error) {
@@ -140,6 +143,7 @@ type transaction struct {
 	start   Start
 	steps   []Step
 	preview bool
+	broke   bool // a hit cancelled the target's current move
 }
 
 func (r *Run) begin(preview bool) *transaction {

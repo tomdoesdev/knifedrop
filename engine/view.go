@@ -147,8 +147,8 @@ func (b *battle) view(p *core.Pack) *Combat {
 }
 
 type Forecast struct {
-	Loss, Incoming          int
-	Kill, Lethal, Uncertain bool
+	Loss, Incoming                 int
+	Kill, Lethal, Uncertain, Break bool
 }
 
 // Forecast answers "play this, then stop". Use ordinary resolution until a
@@ -161,7 +161,7 @@ func (r *Run) Forecast(c Command) (Forecast, error) {
 	if err := t.resolve(c); err != nil {
 		return Forecast{}, err
 	}
-	f := Forecast{}
+	f := Forecast{Break: t.broke}
 	if c.Target != 0 {
 		before := r.live.Combat.health(c.Target)
 		after := t.Combat.health(c.Target)

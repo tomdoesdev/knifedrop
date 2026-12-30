@@ -17,11 +17,22 @@ func (a *app) cardX(id engine.ID) float64 {
 	}
 	return 987
 }
-func (a *app) hand(p pen) {
-	hand := a.view.Combat.Hand
-	for _, c := range hand {
+
+// Register both sides of a payment before the forecast is drawn. This
+// keeps the timeline and the end-turn meter in sync during a drag.
+func (a *app) paymentAreas() {
+	b := a.view.Combat
+	for _, c := range b.Hand {
 		a.area("card", c.ID, a.cardX(c.ID)-100, 785, 200, 286)
 	}
+	for i, d := range b.Rolls {
+		x, size := a.dieSlot(i)
+		a.area("die", d.ID, x-size*.61, 894-size*.65, size*1.22, size*1.3)
+	}
+}
+
+func (a *app) hand(p pen) {
+	hand := a.view.Combat.Hand
 	for _, c := range hand {
 		if !a.raised(c.ID) {
 			a.drawCard(p, c)
@@ -43,20 +54,49 @@ func (a *app) drawCard(p pen, c engine.Card) {
 	if a.raised(c.ID) {
 		scale, y = 1.02, 751
 	}
+	if a.current.Kind == "turn" || a.current.Kind == "redraw" {
+		// Deal into the hand in sequence while the dice are still tumbling.
+		delay := (x - 450) * .20
+		y += 360 * math.Pow(1-min(1, max(0, (a.now-a.since-delay)/285)), 2)
+	}
 	q := p.to(x, y).sized(scale).to(-110, 0)
 	style := pick(c.Damage > 0, "attack", "defend")
 	if a.raised(c.ID) {
 		q.tinted(a.kit.picture("frames/"+style+"-shadow"), -7, -7, 234, 326, lamp)
+	}
+	if a.dimCard(c.ID) {
+		q = q.shaded(.49)
 	}
 	a.face(q, c)
 	if a.aim.card == c.ID {
 		a.socket(q)
 	}
 }
+
+// Payment highlights follow legal commands, including zero-cost cards.
+func (a *app) dimCard(id engine.ID) bool {
+	if a.until != 0 || a.raised(id) {
+		return false
+	}
+	if a.canAim() {
+		return true
+	}
+	roll := a.aim.roll
+	if a.held.kind == "die" {
+		roll = a.held.id
+	}
+	for _, c := range a.choices {
+		if matches(c, id, roll) {
+			return false
+		}
+	}
+	return true
+}
+
 func (a *app) face(q pen, c engine.Card) {
 	style := pick(c.Damage > 0, "attack", "defend")
 	q.picture(a.kit.picture("frames/"+style), 0, 0, 220, 312)
-	q.picture(a.kit.picture("cards/"+c.Art), 7, 7, 206, 142)
+	q.picture(a.kit.art(style, c.Art), 0, 0, 220, 312)
 	q.fitted(label, 19, 110, 164, 176, bone, middle, c.Name)
 	text := fmt.Sprintf("Block %d", c.Block)
 	if c.Damage > 0 {
@@ -89,7 +129,7 @@ func (a *app) tray(p pen) {
 	if a.until == 0 {
 		_, f := a.projection()
 		p.symbol("heart", 1740, 1010, 30, losing)
-		p.write(bold, 32, 1714, 1010, losing, right, fmt.Sprint(f.Incoming))
+		p.write(bold, 32, 1714, 1010, losing, right, pick(f.Uncertain, "?", fmt.Sprint(f.Incoming)))
 	}
 	a.combatButtons(p)
 	a.area("end", 0, 1564, 878, 322, 121)
@@ -98,22 +138,26 @@ func (a *app) tray(p pen) {
 	p.write(bold, 47, 1720, 931, pick(a.under().kind == "end", candle, bone), middle, "End turn")
 	p.box(1580, 976, 278, 3, red)
 }
-func (a *app) die(p pen, i int, d engine.Roll) {
+func (a *app) dieSlot(i int) (float64, float64) {
 	count := len(a.view.Combat.Rolls)
 	size := min(64., 262/float64(count))
 	x := 221 + (float64(i)-float64(count-1)/2)*size*1.29
+	return x, size
+}
+
+func (a *app) die(p pen, i int, d engine.Roll) {
+	x, size := a.dieSlot(i)
 	y := 894.
-	a.area("die", d.ID, x-size*.61, y-size*.65, size*1.22, size*1.3)
 	rot := atRest(d.Face)
 	body := material(d)
 	if a.current.Kind == "turn" {
 		x, y, size, rot = a.tumble(i, x, y, size, rot)
 	}
-	if a.held.kind == "die" && a.held.id == d.ID {
-		x, y = a.in.x, a.in.y
+	if a.dragging(d.ID) {
+		return
 	}
 	if a.aim.roll == d.ID || a.under().id == d.ID {
-		p.glow(x, y, 83, 83, lamp, .85)
+		p.glow(x, y, 83, 83, lamp, .57)
 	}
 	if a.aim.roll != d.ID || a.aim.card == 0 {
 		p.die(x, y, size, body, rot, ink)

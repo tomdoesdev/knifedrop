@@ -76,7 +76,19 @@ func (a *app) deck(p pen) {
 	if a.available("upgrade") && !forget {
 		p.write(label, 30, 960, 192, candle, middle, "Select a card to spend one upgrade")
 	}
-	for i, c := range a.view.Deck {
+	a.deckPage(p, forget)
+}
+
+func (a *app) deckPage(p pen, forget bool) {
+	start := 8 * a.page
+	cards := a.view.Deck
+	if start > 0 {
+		a.link(p, "page", engine.ID(a.page-1), 520, 977, 240, "Previous")
+	}
+	if start+8 < len(cards) {
+		a.link(p, "page", engine.ID(a.page+1), 1400, 977, 240, "Next")
+	}
+	for i, c := range cards[start:min(len(cards), start+8)] {
 		a.deckCard(p, i, c, forget)
 	}
 }
@@ -93,7 +105,7 @@ func (a *app) deckCard(p pen, i int, c engine.Card, forget bool) {
 }
 func (a *app) branches(p pen) {
 	p.write(bold, 61, 960, 160, bone, middle, "Choose one upgrade")
-	p.write(label, 32, 960, 244, candle, middle, "Costs one spark   ·   Changes this copy only")
+	p.write(label, 32, 960, 244, candle, middle, "Costs one upgrade   ·   Changes this copy only")
 	for _, card := range a.view.Deck {
 		if card.ID != a.focus {
 			continue

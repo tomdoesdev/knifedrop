@@ -169,6 +169,7 @@ func (t *transaction) hit(e *foe, id ID, n int) {
 	t.emit(Event{Kind: "hit", Source: id, Target: e.ID, Amount: loss})
 	m := e.plan(t.pack)
 	if e.HP > 0 && m.Threshold > 0 && e.Taken >= m.Threshold {
+		t.broke = true
 		e.advance(t.pack)
 		e.Due++
 		t.emit(Event{Kind: "break", Source: id, Target: e.ID})
@@ -197,10 +198,12 @@ func (t *transaction) act(e *foe) {
 	if e.HP == 0 {
 		return
 	}
-	e.Due--
-	if e.Due > 0 {
+	if e.Due > 1 {
+		e.Due--
+		t.emit(Event{Kind: "countdown", Source: e.ID})
 		return
 	}
+	t.emit(Event{Kind: "strike", Source: e.ID})
 	dmg := e.plan(t.pack).Damage
 	stopped := min(dmg, t.Combat.Block)
 	t.Combat.Block -= stopped

@@ -1,0 +1,49 @@
+package main
+
+import (
+	"math"
+
+	"knifedrop/engine"
+)
+
+// Only the marker for the enemy whose clock ticked moves down one row.
+func (a *app) timeline(e engine.Enemy) float64 {
+	rows := [...]float64{324, 264, 210, 160}
+	y := rows[min(e.Due-1, 3)]
+	if a.current.Kind == "countdown" && a.current.Source == e.ID {
+		y += (rows[min(e.Due, 3)] - y) * max(0, 1-(a.now-a.since)/205)
+	}
+	return y
+}
+
+// Sparks have a short ballistic arc. Their movement uses presentation
+// time only, so skipping ahead has no bearing on the next roll.
+func (p pen) sparks(x, y, t float64) {
+	u := min(1, t/410)
+	q := p.faded(1 - u*u)
+	q.glow(x, y, 200, 200, ember, .44)
+	for i := range 24 {
+		theta := float64(i) * 2.4
+		r := (90 + float64(i%7)*24) * u
+		a := q.to(x+math.Cos(theta)*r, y+math.Sin(theta)*r-200*u+286*u*u)
+		a.glow(0, 0, 19, 29, ember, .76)
+		a.stretched(.65, 1.45).diamond(0, 0, 6, cream)
+	}
+}
+
+func (a *app) dragging(id engine.ID) bool {
+	return a.held.kind == "die" && a.held.id == id && a.under().kind != "die"
+}
+
+// Draw above cards and callouts so a dragging die remains under the pointer.
+func (a *app) dragged(p pen) {
+	for _, d := range a.view.Combat.Rolls {
+		if a.dragging(d.ID) {
+			p.die(a.in.x, a.in.y, 80, material(d), atRest(d.Face), ink)
+		}
+	}
+}
+
+func matches(c engine.Command, id, roll engine.ID) bool {
+	return c.Action == "play" && c.Source == id && (roll == 0 || c.Roll == roll)
+}

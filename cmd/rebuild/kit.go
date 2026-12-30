@@ -9,14 +9,16 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
+	"knifedrop/engine"
 	"knifedrop/look"
 )
 
 // kit is everything there is to draw with.
 type kit struct {
-	look *look.Look
-	halo *ebiten.Image
-	dot  *ebiten.Image
+	look          *look.Look
+	illustrations map[[2]string]*ebiten.Image
+	halo          *ebiten.Image
+	dot           *ebiten.Image
 
 	gallery
 	puppets map[string]*look.Puppet
@@ -37,7 +39,8 @@ func newKit(files fs.FS) (*kit, error) {
 		return nil, err
 	}
 	k := &kit{
-		look: l, halo: newHalo(), dot: newDot(), gallery: newGallery(files),
+		illustrations: make(map[[2]string]*ebiten.Image),
+		look:          l, halo: newHalo(), dot: newDot(), gallery: newGallery(files),
 		puppets: map[string]*look.Puppet{}, images: map[*look.Puppet][]string{}, bones: map[string]look.Place{},
 	}
 	for name, into := range map[string]**text.GoTextFaceSource{"title": &k.title, "small": &k.small, "words": &k.words} {
@@ -46,6 +49,35 @@ func newKit(files fs.FS) (*kit, error) {
 		}
 	}
 	return k, nil
+}
+
+// Read combat art in the background while the player is choosing a pile.
+func (k *kit) prepareTable(v engine.View) {
+	k.prepare("halls/"+v.Hall, "doors/"+v.Hall)
+	for _, r := range v.Stacks {
+		for _, id := range r.Team {
+			k.prepare(k.partNames(k.puppet(id))...)
+		}
+	}
+	for _, card := range v.Deck {
+		style := pick(card.Damage > 0, "attack", "defend")
+		k.prepare("cards/"+card.Art, "frames/"+style, "frames/"+style+"-window", "frames/"+style+"-shadow")
+	}
+}
+
+// Cut each illustration to the actual window in its frame once. The card
+// face and the large inspection view then use the same clean corners.
+func (k *kit) art(style, name string) *ebiten.Image {
+	key := [2]string{style, name}
+	if img := k.illustrations[key]; img != nil {
+		return img
+	}
+	img := ebiten.NewImage(440, 624)
+	p := pen{on: img, kit: k, alpha: 1}.sized(2)
+	p.picture(k.picture("cards/"+name), 7, 7, 206, 142)
+	p.pasted(k.picture("frames/"+style+"-window"), 0, 0, 220, 312, white, ebiten.BlendDestinationIn)
+	k.illustrations[key] = img
+	return img
 }
 
 func readFont(files fs.FS, name string) (*text.GoTextFaceSource, error) {

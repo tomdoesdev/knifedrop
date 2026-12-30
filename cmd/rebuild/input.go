@@ -54,11 +54,33 @@ func (a *app) release(from, to zone) {
 		a.click(to)
 		return
 	}
-	if from.kind == "die" || from.kind == "card" {
-		a.click(from)
-		a.click(to)
+	switch {
+	case from.kind == "die" && to.kind == "ability":
+		a.aim = selection{roll: from.id}
+		a.useAbility()
+	case from.kind == "card" && to.kind == "foe":
+		a.aim.card = from.id
+		a.try(to.id)
+	case from.kind == "die" && to.kind == "card":
+		a.pay(to.id, from.id)
+	case from.kind == "card" && to.kind == "die":
+		a.pay(from.id, to.id)
 	}
 }
+
+// Dragging identifies both copies at once. Do not execute a previous
+// partial selection or a button the player happens to drag across.
+func (a *app) pay(card, roll engine.ID) {
+	a.tool = ""
+	a.aim = selection{card, roll}
+	if !a.canAim() {
+		a.aim = selection{}
+		a.hear("bad_card")
+		return
+	}
+	a.try(0)
+}
+
 func (a *app) act(action string, id engine.ID) {
 	if c, ok := a.action(action, id); ok {
 		a.commit(c)
@@ -75,8 +97,11 @@ func (a *app) action(action string, id engine.ID) (engine.Command, bool) {
 	return engine.Command{}, false
 }
 func (a *app) proposed(target engine.ID) (engine.Command, bool) {
+	return a.payment(a.aim, target)
+}
+func (a *app) payment(s selection, target engine.ID) (engine.Command, bool) {
 	for _, c := range a.choices {
-		if c.Action == "play" && c.Source == a.aim.card && c.Roll == a.aim.roll && c.Target == target {
+		if c.Action == "play" && c.Source == s.card && c.Roll == s.roll && c.Target == target {
 			return c, true
 		}
 	}
@@ -104,6 +129,9 @@ func (a *app) refresh() {
 	if previous != a.view.Decision {
 		a.changed = a.now
 		a.leaveSounds("scene")
+	}
+	if a.view.Decision == engine.Table && previous != engine.Table {
+		a.kit.prepareTable(a.view)
 	}
 	a.forecasts = make(map[engine.Command]engine.Forecast)
 	a.choices = a.run.Choices()

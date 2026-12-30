@@ -79,7 +79,7 @@ func (a *app) title(p pen) {
 		q.box(-2, -10, 4, y-26*s+10, faint(bone, .45))
 		q.symbol("damage", 0, y+22*s, 104*s, pick(s > 1.4, red, steel))
 	}
-	a.posed(p, "marta", 330, ground850, 400)
+	a.posed(p, a.content.Portrait(a.content.First(a.seed)), 330, ground850, 400)
 	p.write(bold, 236, 560, 640, ink, left, "Knifedrop")
 	p.write(bold, 236, 560, 626, bone, left, "Knifedrop")
 	x := 820.

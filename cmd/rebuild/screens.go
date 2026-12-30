@@ -60,14 +60,32 @@ func (a *app) visit(p pen) {
 	a.button(p, "claim", v.Active.ID, 1130, 791, 510, "Collect")
 }
 func (a *app) camp(p, q pen) {
-	q.picture(a.kit.picture("stops/camp"), 310, 38, 460, 304)
+	a.fire(q, 540, 209, 1)
 	q.write(bold, 66, 540, 373, cream, middle, "Camp")
-	q.write(label, 31, 540, 450, bone, middle, fmt.Sprintf("Restore %d health or remove a card for free.", a.view.Heal))
+	text := fmt.Sprintf("Restore %d health.", a.view.Heal)
+	if a.view.Heal == 0 {
+		text = "You're at full health."
+	}
+	if a.available("forget") {
+		text += " You can forget a card instead."
+	}
+	q.fitted(label, 31, 540, 450, 981, bone, middle, text)
 	a.button(p, "rest", a.view.Active.ID, 870, 704, 440, "Rest")
 	if a.available("forget") {
 		a.button(p, "forgetting", 0, 1390, 704, 440, "Forget")
 	}
 	a.link(p, "leave", 0, 1130, 823, 290, "Return to stacks")
+}
+
+// Isolate the flame from the bench on the other half of the camp sheet.
+func (a *app) fire(p pen, x, y, size float64) {
+	q := p.to(x, y).sized(size)
+	q.glow(0, 0, 346*a.flicker(), 261, ember, .47)
+	q.to(-176, -198).portrait(352, 374).picture(a.kit.picture("stops/camp"), 0, -46, 784, 378)
+	for i := range 10 {
+		t := math.Mod(a.now/1375+float64(i)*.138, 1)
+		q.diamond(math.Sin(float64(i)*4+t)*97, 57-t*220, 5*(1-t), lamp)
+	}
 }
 
 // The ending uses the original doorway, walk and fallen pose. It reads
@@ -111,5 +129,4 @@ func (a *app) gotOut(p pen) {
 		pose = who.At(walk, who.Pose(walk[len(walk)-1].Pose), math.Mod(a.now, walk.Takes()))
 	}
 	p.puppet(who, pose, x, 890, 330)
-
 }

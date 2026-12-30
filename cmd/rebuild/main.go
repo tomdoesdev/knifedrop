@@ -18,13 +18,14 @@ func main() {
 	script := flag.String("script", "", "file of mouse and keyboard input")
 	width := flag.Int("width", 1280, "window width")
 	dir := flag.String("dir", "runs/core", "separate rebuild save folder")
+	audio := flag.Bool("audio", false, "also play audio with scripted controls")
 	flag.Parse()
-	if err := launch(*seed, *width, *script, *dir); err != nil {
+	if err := launch(*seed, *width, *script, *dir, *audio); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func launch(seed uint64, w int, path, dir string) error {
+func launch(seed uint64, w int, path, dir string, audio bool) error {
 	content, err := engine.Load(os.DirFS("assets/core"))
 	if err != nil {
 		return err
@@ -33,12 +34,25 @@ func launch(seed uint64, w int, path, dir string) error {
 	if err != nil {
 		return err
 	}
-	k.prepare("halls/title", "stops/lamp", "symbols/damage", "stacks/table", "stacks/chest")
+	k.prepare("halls/title", "stops/lamp", "symbols/damage", "stacks/table", "stacks/chest", "stacks/back/event", "stacks/back/treasure", "stacks/back/fight", "stacks/back/elite", "stops/echo", "stops/camp", "halls/won")
 	slot, err := openJournal(dir, content)
 	if err != nil {
 		return err
 	}
 	a := &app{slot: slot, kit: k, content: content, seed: seed, width: w}
+	if err := a.configure(path, audio); err != nil {
+		return err
+	}
+	ebiten.SetWindowTitle("Knifedrop · Core")
+	ebiten.SetWindowSize(w, w*9/16)
+	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
+	ebiten.SetWindowSizeLimits(960, 540, -1, -1)
+	return ebiten.RunGameWithOptions(a, &ebiten.RunGameOptions{InitUnfocused: a.script != nil})
+}
+
+// Scripts can exercise the same sound path as interactive play. Most
+// verification runs keep the mixer off and advance at display speed.
+func (a *app) configure(path string, audio bool) error {
 	if path != "" {
 		b, err := os.ReadFile(path)
 		if err != nil {
@@ -48,14 +62,10 @@ func launch(seed uint64, w int, path, dir string) error {
 		ebiten.SetTPS(ebiten.SyncWithFPS)
 		ebiten.SetVsyncEnabled(false)
 	}
-	if a.script == nil {
+	if a.script == nil || audio {
 		a.connect()
 	}
-	ebiten.SetWindowTitle("Knifedrop · Core")
-	ebiten.SetWindowSize(w, w*9/16)
-	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
-	ebiten.SetWindowSizeLimits(960, 540, -1, -1)
-	return ebiten.RunGameWithOptions(a, &ebiten.RunGameOptions{InitUnfocused: a.script != nil})
+	return nil
 }
 
 // app holds input and presentation time. All legal actions come from the
@@ -140,6 +150,9 @@ func (a *app) Update() error {
 }
 
 func (a *app) Draw(screen *ebiten.Image) {
+	if a.script != nil && !a.script.capturing() {
+		defer a.script.measureDraw()()
+	}
 	a.zones = a.zones[:0]
 	p := pen{kit: a.kit, on: screen, alpha: 1}.sized(float64(screen.Bounds().Dx()) / wide)
 	a.scene(p)

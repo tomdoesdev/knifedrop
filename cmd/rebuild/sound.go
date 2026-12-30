@@ -65,4 +65,4 @@ func (a *app) track() string {
 	}
 }
 
-var cues = map[string]string{"turn": "card", "paid": "swing", "hit": "punch", "hurt": "hurt", "block": "block", "break": "break", "roll": "move", "borrow": "move", "redraw": "discard", "ability": "cast", "reveal": "found", "kept": "card"}
+var cues = map[string]string{"turn": "card", "paid": "swing", "hit": "punch", "hurt": "hurt", "strike": "strike", "block": "block", "break": "break", "roll": "move", "borrow": "move", "redraw": "discard", "ability": "cast", "reveal": "found", "kept": "card"}

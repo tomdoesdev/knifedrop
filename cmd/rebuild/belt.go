@@ -15,7 +15,7 @@ func (a *app) belt(p pen) {
 		msg = pick(a.tool == "peek", "Look beneath", "Swap the top two")
 	}
 	p.fitted(bold, 36, 672, 977, 636, candle, middle, msg)
-	p.write(label, 25, 672, 1020, bone, middle, "1–3   Choose     ·     D   Deck")
+	p.write(label, 25, 672, 1020, bone, middle, "1–3   Choose     ·     D   Deck     ·     E   Equipment")
 	a.toolButton(p, 1095, "peek", "lantern", "Lantern", "L   Look beneath")
 	a.toolButton(p, 1496, "swap", "hook", "Hook", "H   Swap top two")
 }
@@ -50,7 +50,7 @@ func (a *app) roomControls(p pen, x float64, i int, r engine.Room) {
 
 func (a *app) combatButtons(p pen) {
 	b := a.view.Combat
-	p.write(label, 21, 181, 822, fog, left, "Next turn")
+	p.fitted(label, 21, 169, 822, 104, fog, left, "Next turn")
 	for i := range b.NextDice {
 		p.notched(284+float64(i)*18, 815, 14, 17, 3, bone)
 	}
@@ -98,9 +98,9 @@ func (a *app) hint(p pen) {
 		return
 	}
 	x := min(1590., max(333., a.in.x))
-	p.notched(x-320, 701, 640, 65, 10, ridge)
-	p.notched(x-317, 704, 634, 59, 8, ink)
-	p.fitted(label, 25, x, 733, 596, cream, middle, msg)
+	p.notched(x-320, 589, 640, 65, 10, ridge)
+	p.notched(x-317, 592, 634, 59, 8, ink)
+	p.fitted(label, 25, x, 621, 596, cream, middle, msg)
 }
 func (a *app) dieHint(id engine.ID) string {
 	for _, d := range a.view.Combat.Rolls {

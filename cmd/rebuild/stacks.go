@@ -12,6 +12,8 @@ func (a *app) table(p pen) {
 	a.backdrop(p, "stacks/table", 0)
 	for i, r := range a.view.Stacks {
 		x := 960 + 554*float64(i-1)
+		p.box(x-202, 102, 107, 2, ridge)
+		p.box(x+95, 102, 107, 2, ridge)
 		p.write(bold, 36, x, 103, bone, middle, fmt.Sprintf("Stack %d", i+1))
 		if r.ID == 0 {
 			p.write(label, 31, x, 500, fog, middle, "Empty")
@@ -32,7 +34,7 @@ func (a *app) hud(p pen) {
 	p.box(0, 0, wide, 61, faint(ink, .72))
 	p.symbol("card", 52, 31, 32, bone)
 	p.write(bold, 29, 86, 31, bone, left, fmt.Sprintf("%s   ·   %d / %d", v.Chapter, v.Phase, v.Phases))
-	p.write(label, 27, 960, 31, candle, middle, pick(v.Phase < v.Phases, "Find the portal", "Find the boss"))
+	p.fitted(label, 27, 960, 31, 436, candle, middle, a.objective())
 	if a.available("upgrade") {
 		a.link(p, "deck", 0, 1334, 31, 277, fmt.Sprintf("Upgrade   ·   %d", v.Upgrades))
 	}
@@ -40,6 +42,22 @@ func (a *app) hud(p pen) {
 	p.write(bold, 30, 1570, 31, cream, left, fmt.Sprintf("%d/%d", v.HP, v.MaxHP))
 	p.symbol("card", 1760, 32, 27, bone)
 	p.write(label, 30, 1784, 31, bone, left, fmt.Sprint(len(v.Deck)))
+}
+
+func (a *app) objective() string {
+	v := a.view
+	if v.Combat != nil {
+		return fmt.Sprintf("%s   ·   Turn %d", v.Active.Name, v.Combat.Turn)
+	}
+	if v.Decision != engine.Table {
+		return v.Active.Name
+	}
+	for i, r := range v.Stacks {
+		if r.Kind == "portal" || r.Kind == "boss" {
+			return fmt.Sprintf("%s   ·   Stack %d", r.Name, i+1)
+		}
+	}
+	return pick(v.Phase < v.Phases, "Find the portal", "Find the boss")
 }
 
 type roomStyle struct {
@@ -92,9 +110,12 @@ func (a *app) roomArt(p pen, c engine.Room, t roomStyle) {
 		p.picture(a.kit.picture("doors/"+a.view.Hall), 44, 8, 392, 514)
 		return
 	}
-	if c.Kind == "camp" || c.Kind == "event" {
-		art := a.kit.picture(pick(c.Kind == "camp", "stops/camp", "stops/echo"))
-		p.picture(art, 39, 42, 402, 302)
+	if c.Kind == "camp" {
+		a.fire(p, 240, 213, .77)
+		return
+	}
+	if c.Kind == "event" {
+		p.picture(a.kit.picture("stops/echo"), 39, 42, 402, 302)
 		return
 	}
 	if img := a.kit.picture("stacks/" + c.Kind); img != nil {

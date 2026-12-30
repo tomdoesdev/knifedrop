@@ -23,6 +23,10 @@ func (a *app) advance() {
 	switch step.Kind {
 	case "turn":
 		a.deal()
+	case "redraw":
+		a.until = a.now + 510
+	case "strike":
+		a.strike()
 	case "paid":
 		a.swing()
 	case "hit":
@@ -47,13 +51,31 @@ func (a *app) deal() {
 	}
 }
 
+// Match the windup of the authored enemy puppet to the subsequent hit.
+func (a *app) strike() {
+	id := a.current.Source
+	foe := a.people[id]
+	l := a.kit.look
+	heavy := false
+	for _, e := range a.view.Combat.Foes {
+		if e.ID == id {
+			heavy = e.Break > 0
+		}
+	}
+	clip := l.Clip(foe.puppet, l.Attacks(foe.puppet.ID, heavy, false).Move(0))
+	foe.play(clip, a.now)
+	lands := max(165., foe.lands(clip))
+	foe.leap(a.people[0].x+196, a.now, lands)
+	a.until = a.now + lands
+}
+
 // Rebuild only the actors on a fresh entrance, resume or skip.
 func (a *app) actors() {
 	a.people = map[engine.ID]*actor{0: a.person(a.view.Art, 330)}
 	for i, e := range a.view.Combat.Foes {
 		person := a.person(e.Art, 700+float64(i)*210)
 		if e.HP == 0 {
-			person.died = a.now - 1000
+			continue
 		}
 		a.people[e.ID] = person
 	}
@@ -83,6 +105,10 @@ func (a *app) impact(target engine.ID) {
 	victim := a.people[target]
 	victim.hit = a.now
 	victim.play("hurt", a.now)
+	if target == 0 && a.view.HP == 0 {
+		victim.died = a.now
+		victim.play("die", a.now)
+	}
 	a.until = a.now + 470
 	for _, e := range a.view.Combat.Foes {
 		if e.ID == target && e.HP == 0 {
