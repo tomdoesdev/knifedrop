@@ -1,6 +1,6 @@
 # Playable engine rebuild
 
-On `codex/core-rebuild`, run this from the repository root with the [project toolchain](../mise.toml).
+On `rebuild`, run this from the repository root with the [project toolchain](../mise.toml).
 
 ```sh
 mise run rebuild -- -seed 7
@@ -13,8 +13,10 @@ For a terminal game, run `mise run terminal -- -seed 7`. Choose an offered start
 ## Play a short run
 
 - Pick a stack with a click or **1–3**. Passing a service discards it. To hold it, advance another pile. **L** then a stack lifts the card underneath for a closer look. Click anywhere to put it back. **Below** shows it again for free. **H** then a stack pulls the second card to the top, leaving the old top beneath it. After you collect a fight reward the defeated card burns away. Used chests and services lift away intact. Click or press **Space** to finish the animation. Finding the portal or boss leaves the decision to enter with you.
-- Hover an enemy for its move, timing and remaining break requirement. The red line is this turn. Hover a card or die for help. Drag a die onto a card, or click the two in either order. An attack waits for a target. Point to preview and click to commit. Block resolves when paid. **Right click** cancels a selection.
-- Look below a die for its enchantment badge. A wolf means Wolf and a flame means Ember. The badge follows the die onto the card. The selected die keeps a gold rim. When more than one die is needed, choose the exact payment and target from the list. The numbers identify the dice from left to right.
+- Click an ordinary card to use the lowest legal total. Ties favour fewer dice, then fewer enchantments. An attack waits for a target. Point to preview and click to commit. Block resolves as soon as it’s paid. Choose each contribution to a charge card yourself.
+- To pay by hand, pick a die first or drag it onto a card. Each socket needs a separate die. You can fill the remaining sockets by clicking the card, replace a die by dropping another on it, or click a seated die to take it back before targeting. **Right click** cancels.
+- Hover a socket for its cost, a badge for the enchantment or a highlighted name such as **Ember** for its bonus. A badge follows the die onto the card. Hover an enemy to inspect its move, timing and break requirement. The red line marks this turn.
+- Stripes show the health at risk. A skull in an enemy bar predicts a kill. A skull beside the incoming damage above your character warns that you’ll die if the turn plays out as shown.
 - Drag a die to your class ability. The Pugilist flips it and the Shaman advances a face. **Borrow** lets you roll a specific owned die again, even after spending it. It sits out next turn and you cannot borrow again until the following turn. **Redraw** can replace specific cards or your whole hand once a fight. Rejected copies wait until you have drawn all available alternatives. **E** ends a turn. **Space** skips playback.
 - Collect the prize after a fight. Press **D** or click **Upgrade** to spend one unit on one of two changes to one deck copy. You may save it for later. Equipment takes effect on acquisition. Inspect it with **E** at the table.
 - The portal brings your build to the next phase. Camp lets you rest or forget a card. You can also return to the table and leave Camp available. Beat the boss to escape. Both endings offer another run. **Esc** cancels, closes a panel or opens the menu, including **Save & title**.

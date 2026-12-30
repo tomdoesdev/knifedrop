@@ -110,6 +110,7 @@ type screens struct {
 	in        input
 	zones     []zone
 	held      zone
+	hoverCard engine.ID
 	aim       selection
 	forecasts map[engine.Command]engine.Forecast
 	preview   func(engine.Command) (engine.Forecast, error)

@@ -81,27 +81,53 @@ func targetOutcome(f engine.Forecast, intent string) string {
 	return text
 }
 
-// Consider an uncommitted Guard as the die is dragged over it, just as
-// we consider a paid attack when its arrow is over a target.
+// Forecast through the same selection path as a click or a drag, without
+// committing a partial payment or silently replacing the player's roll.
 func (a *screens) considered() (engine.Command, bool) {
 	z := a.under()
 	if z.kind == "foe" {
-		return a.proposed(z.id)
+		s := a.aim
+		if a.held.kind == "card" {
+			s = a.quick(a.held.id)
+		}
+		return a.payment(s, z.id)
 	}
-	sel := a.aim
-	if z.kind == "card" {
-		sel.card = z.id
+	s, ok := a.hoverPayment(z)
+	if !ok {
+		return engine.Command{}, false
 	}
-	if z.kind == "die" {
-		sel.roll = z.id
+	return a.payment(s, 0)
+}
+
+// The held die or card takes priority over the previous selection when
+// previewing a drag. Releasing will use exactly these two controls.
+func (a *screens) paymentPair(z zone) (engine.ID, engine.ID) {
+	card, roll := a.aim.card, a.aim.loose
+	for _, item := range [2]zone{z, a.held} {
+		switch item.kind {
+		case "card":
+			card = item.id
+		case "die":
+			roll = item.id
+		}
 	}
-	if a.held.kind == "die" {
-		sel.roll = a.held.id
+	return card, roll
+}
+
+func (a *screens) hoverPayment(z zone) (selection, bool) {
+	card, roll := a.paymentPair(z)
+	if card == 0 || (roll == 0 && z.kind != "card") {
+		return selection{}, false
 	}
-	if a.held.kind == "card" {
-		sel.card = a.held.id
+	if roll == 0 {
+		return a.quick(card), true
 	}
-	return a.payment(sel, 0)
+	if a.enchanting() && z.kind == "die" {
+		s := a.aim
+		s.modify = roll
+		return s, true
+	}
+	return a.place(card, roll, a.socketAt(card))
 }
 
 func (a *screens) field(p pen) {
@@ -268,7 +294,7 @@ func (a *screens) inspectEnemy(p pen, foes []engine.Enemy, f engine.Forecast) {
 }
 
 func (a *screens) aimLine(p pen) {
-	if !a.canAim() {
+	if !a.canAim() || a.under().kind == "card" || a.under().kind == "die" {
 		return
 	}
 	x, y := a.in.x, a.in.y

@@ -60,12 +60,21 @@ func (a *screens) roomControls(p pen, x float64, i int, r engine.Room) {
 	}
 }
 
+func (a *screens) trayPrompt(p pen) {
+	b := a.view.Combat
+	if a.enchanting() {
+		p.fitted(label, 24, 169, 822, 222, candle, left, "Choose a die to enchant")
+	} else {
+		p.fitted(label, 21, 169, 822, 104, fog, left, "Next turn")
+		for i := range b.NextDice {
+			p.notched(284+float64(i)*18, 815, 14, 17, 3, bone)
+		}
+	}
+}
+
 func (a *screens) combatButtons(p pen) {
 	b := a.view.Combat
-	p.fitted(label, 21, 169, 822, 104, fog, left, "Next turn")
-	for i := range b.NextDice {
-		p.notched(284+float64(i)*18, 815, 14, 17, 3, bone)
-	}
+	a.trayPrompt(p)
 	if a.available("borrow") {
 		a.link(p, "loan", 0, 128, 999, 155, "+1 Borrow")
 	}
@@ -85,54 +94,36 @@ func (a *screens) combatButtons(p pen) {
 	p.write(label, 26, 1878, 832, bone, left, fmt.Sprint(b.Discard))
 }
 
+// Keep help close to the detail being inspected. A drag or a panel
+// already has the player's attention and must never summon a second tip.
 func (a *screens) hint(p pen) {
-	if a.panel != "" || a.until != 0 {
+	if a.panel != "" || a.until != 0 || a.held.kind != "" {
 		return
 	}
-	z := a.under()
-	msg := ""
-	switch z.kind {
-	case "die":
-		msg = a.dieHint(z.id)
-	case "ability":
-		msg = a.view.AbilityText
-	case "loan":
-		msg = "Roll an extra die now. Roll one fewer next turn."
-	case "redraw":
-		msg = "Redraw any cards once this fight."
-	case "card":
-		msg = a.paymentHint(z.id)
-	}
+	msg := a.detail(a.under())
 	if msg == "" {
 		return
 	}
-	x := min(1590., max(333., a.in.x))
-	p.notched(x-320, 589, 640, 65, 10, ridge)
-	p.notched(x-317, 592, 634, 59, 8, ink)
-	p.fitted(label, 25, x, 621, 596, cream, middle, msg)
+	w := min(615., a.kit.width(label, 23, msg)+38)
+	x := max(14., min(wide-w-14, a.in.x-w/2))
+	y := a.in.y - 79
+	p.notched(x, y, w, 50, 9, ridge)
+	p.notched(x+2, y+2, w-4, 46, 7, ink)
+	p.fitted(label, 23, x+w/2, y+25, w-32, cream, middle, msg)
 }
 
-func (a *screens) dieHint(id engine.ID) string {
-	for _, d := range a.view.Combat.Rolls {
-		if d.ID == id && d.Mark != "" {
-			return d.Mark + "   ·   Pay with this die to earn matching bonuses."
-		}
+func (a *screens) detail(z zone) string {
+	switch z.kind {
+	case "die":
+		return a.dieHint(z.id)
+	case "card":
+		return a.cardHint(z.id)
+	case "ability":
+		return a.view.AbilityText
+	case "loan":
+		return "Roll an extra die now. Roll one fewer next turn."
+	case "redraw":
+		return "Replace any cards once this fight."
 	}
-	return "Click or drag this die onto a card."
-}
-
-func (a *screens) paymentHint(id engine.ID) string {
-	if c, ok := a.action("play", id); ok && c.Roll == 0 {
-		return pick(c.Target == 0, "Free. Click to play.", "Free. Choose an enemy to attack.")
-	}
-	if a.aim.card == id && a.canAim() {
-		return "Choose an enemy. Right click to cancel."
-	}
-	if _, ok := a.action("charge", id); ok {
-		return "Spend a die to charge this copy."
-	}
-	if _, ok := a.action("play", id); !ok {
-		return "No legal payment available."
-	}
-	return "Select this card, then choose a die."
+	return ""
 }

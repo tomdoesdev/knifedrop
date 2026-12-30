@@ -54,6 +54,12 @@ assert.equal(next.run.Start.Class, "shaman");
 for (const action of ["buy", "combine", "upgrade", "play"]) {
   assert(next.run.Commands.some(c => c.Action === action), "missing " + action);
 }
+// The Vault script fills both sockets before aiming. A missed drop must
+// not pass as a one-die attack on another card.
+const pair = next.run.Commands.at(-1);
+assert.equal(pair.Action, "play");
+assert(pair.Roll && pair.Extra[0] && pair.Roll !== pair.Extra[0]);
+assert.equal(pair.Extra[1], 0);
 const before = await Bun.file(next.path).text();
 const keys = out + "/continue.input";
 await Bun.write(keys, "0\nq\n");

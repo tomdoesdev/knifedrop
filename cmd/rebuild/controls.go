@@ -27,6 +27,7 @@ func (a *app) clear() {
 	a.controls = controls{}
 	a.held = zone{}
 	a.aim = selection{}
+	a.hoverCard = 0
 	a.zones = nil
 }
 
@@ -86,8 +87,6 @@ func (a *app) click(z zone) {
 	switch z.kind {
 	case "audio":
 		a.muted = !a.muted
-	case "exact":
-		a.commit(a.choices[int(z.id)])
 	case "forge":
 		a.forge(z.id)
 	case "origin":
@@ -142,44 +141,52 @@ func (a *app) selectCombat(z zone) {
 }
 
 func (a *app) useAbility() {
-	if a.aim.roll == 0 {
+	id := a.aim.loose
+	if id == 0 {
+		a.aim = selection{}
 		a.tool = pick(a.tool == "ability", "", "ability")
 		return
 	}
 	for _, c := range a.choices {
-		if c.Action == "ability" && c.Roll == a.aim.roll {
+		if c.Action == "ability" && c.Roll == id {
 			a.commit(c)
 			return
 		}
 	}
 }
 
+// Dice selected first remain manual, even on a card that normally picks
+// for itself. A paid enchantment waits for its separate recipient.
 func (a *app) selectRoll(id engine.ID) {
-	a.aim.roll = id
-	if a.tool == "ability" {
+	switch {
+	case a.tool == "ability":
+		a.aim = selection{loose: id}
 		a.useAbility()
-		return
+	case a.aim.card == 0:
+		a.aim = selection{loose: pick(a.aim.loose == id, engine.ID(0), id)}
+	case a.enchanting():
+		a.aim.modify = id
+		a.try(0)
+	default:
+		a.pay(a.aim.card, id)
 	}
-	if a.aim.card != 0 && !a.canAim() {
-		a.aim.card = 0
-	}
-	a.try(0)
 }
 
+// A click on a seated die takes it back. Clicking the body instead fills
+// the remaining ordinary sockets without changing a manual payment.
 func (a *app) selectCard(id engine.ID) {
 	a.tool = ""
-	a.aim.card = id
-	if !a.canAim() {
-		a.aim.roll = 0
+	slot := a.socketAt(id)
+	switch {
+	case a.aim.card == id && slot >= 0 && a.aim.seats[slot] != 0:
+		a.aim.seats[slot] = 0
+		a.aim.modify = 0
+	case a.aim.loose != 0:
+		a.pay(id, a.aim.loose)
+	default:
+		a.aim = a.quick(id)
+		a.try(0)
 	}
-	a.try(0)
-}
-
-// Keep the exact payment attached to its card while the user chooses a target.
-func (a *screens) canAim() bool {
-	return slices.ContainsFunc(a.choices, func(c engine.Command) bool {
-		return matches(c, a.aim.card, a.aim.roll) && (a.aim.roll != 0 || c.Roll == 0)
-	})
 }
 
 func (a *app) mark(id engine.ID) {

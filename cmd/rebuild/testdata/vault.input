@@ -48,8 +48,12 @@ point 910 532
 shot dist/new/guards.png
 drag 97 893 782 913
 wait 280
+shot dist/new/partial.png
+drag 180 893 782 913
+point 700 510
+wait 260
 shot dist/new/payments.png
-click 960 243
+click 700 510
 wait 300
 key Space
 wait 510

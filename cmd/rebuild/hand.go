@@ -19,14 +19,31 @@ func (a *screens) cardX(id engine.ID) float64 {
 	return 987
 }
 
+// Allow the pointer to follow a card up to its raised sockets without
+// claiming the empty space above every card as another hit area.
+func (a *screens) handAreas() {
+	for _, c := range a.view.Combat.Hand {
+		a.area("card", c.ID, a.cardX(c.ID)-100, 785, 200, 286)
+	}
+	if a.aim.card != 0 {
+		a.area("card", a.aim.card, a.cardX(a.aim.card)-114, 742, 228, 60)
+	}
+	if a.hoverCard != 0 {
+		a.area("card", a.hoverCard, a.cardX(a.hoverCard)-114, 742, 228, 60)
+	}
+	z := a.under()
+	a.hoverCard = pick(z.kind == "card", z.id, engine.ID(0))
+}
+
 // Register both sides of a payment before the forecast is drawn. This
 // keeps the timeline and the end-turn meter in sync during a drag.
 func (a *screens) paymentAreas() {
 	b := a.view.Combat
-	for _, c := range b.Hand {
-		a.area("card", c.ID, a.cardX(c.ID)-100, 785, 200, 286)
-	}
+	a.handAreas()
 	for i, d := range b.Rolls {
+		if a.aim.holds(d.ID) {
+			continue
+		}
 		x, size := a.dieSlot(i)
 		height := pick(d.MarkID != "", 1.42, 1.3)
 		a.area("die", d.ID, x-size*.61, 894-size*.65, size*1.22, size*height)
@@ -72,7 +89,7 @@ func (a *screens) drawCard(p pen, c engine.Card) {
 	}
 	a.face(q, c)
 	if a.aim.card == c.ID {
-		a.socket(q)
+		a.seated(q, c)
 	}
 }
 
@@ -99,17 +116,14 @@ func (a *screens) face(q pen, c engine.Card) {
 	q.picture(a.kit.art(style, c.Art), 0, 0, 220, 312)
 	q.fitted(label, 19, 110, 164, 176, bone, middle, c.Name)
 	q.cardText(c)
-	q.notched(-9, -8, 52, 50, 10, candle)
-	q.notched(-6, -5, 46, 44, 8, trayFloor)
-	q.fitted(label, 24, 17, 17, 43, bone, middle, engine.CostLabel(c))
+	q.sockets(c)
 }
 
 // Render known effects without naming the options hidden behind a reveal.
 func (q pen) cardText(c engine.Card) {
 	lines := engine.CardText(c)
 	for i, text := range lines {
-		size := min(23., 100./float64(len(lines)))
-		y := 204 + float64(i)*min(34, 110./float64(len(lines)))
+		size, y := cardLine(i, len(lines))
 		offset := 0.
 		j := i - (len(lines) - len(c.EffectSigns))
 		if j >= 0 && c.EffectSigns[j] != "" {
@@ -117,17 +131,6 @@ func (q pen) cardText(c engine.Card) {
 			offset = size / 2
 		}
 		q.fitted(label, size, 110+offset, y, 187-2*offset, pick(i == 0, cream, violet), middle, text)
-	}
-}
-
-func (a *screens) socket(p pen) {
-	for _, die := range a.view.Combat.Rolls {
-		if die.ID == a.aim.roll {
-			p.notched(-9, -8, 52, 50, 10, lamp)
-			p.notched(-6, -5, 46, 44, 8, material(die).lit(.9))
-			p.pips(17, 17, 32, die.Value, pick(die.Value == 1, blood, ink))
-			p.dieBadge(die, 17, 44, 25)
-		}
 	}
 }
 
@@ -167,7 +170,7 @@ func (a *screens) die(p pen, i int, d engine.Roll) {
 		x, y, size, rot = a.tumble(i, x, y, size, rot)
 	}
 	// A die on a card is already shown in its socket.
-	if a.dragging(d.ID) || (a.aim.card != 0 && a.aim.roll == d.ID) {
+	if a.dragging(d.ID) || a.aim.holds(d.ID) {
 		return
 	}
 	if a.pickedRoll() == d.ID {
@@ -186,7 +189,7 @@ func (a *screens) pickedRoll() engine.ID {
 	if a.held.kind == "die" {
 		return a.held.id
 	}
-	return a.aim.roll
+	return pick(a.aim.modify != 0, a.aim.modify, a.aim.loose)
 }
 
 // Match the original tray's gold rim and halo, scaled for the drag sprite.

@@ -33,8 +33,6 @@ func (a *screens) under() zone {
 	return zone{}
 }
 
-type selection struct{ card, roll engine.ID }
-
 func (a *app) handle() {
 	switch {
 	case a.motion != nil:
@@ -71,10 +69,10 @@ func (a *app) release(from, to zone) {
 	}
 	switch {
 	case from.kind == "die" && to.kind == "ability":
-		a.aim = selection{roll: from.id}
+		a.aim = selection{loose: from.id}
 		a.useAbility()
 	case from.kind == "card" && to.kind == "foe":
-		a.aim.card = from.id
+		a.aim = a.quick(from.id)
 		a.try(to.id)
 	case from.kind == "die" && to.kind == "card":
 		a.pay(to.id, from.id)
@@ -83,16 +81,16 @@ func (a *app) release(from, to zone) {
 	}
 }
 
-// Dragging identifies both copies at once. Do not execute a previous
-// partial selection or a button the player happens to drag across.
+// A drag is an explicit choice. Leave the partial card intact when the
+// dropped roll cannot be part of any legal payment.
 func (a *app) pay(card, roll engine.ID) {
 	a.tool = ""
-	a.aim = selection{card, roll}
-	if !a.canAim() {
-		a.aim = selection{}
+	next, ok := a.place(card, roll, a.socketAt(card))
+	if !ok {
 		a.hear("bad_card")
 		return
 	}
+	a.aim = next
 	a.try(0)
 }
 
@@ -112,25 +110,7 @@ func (a *screens) action(action string, id engine.ID) (engine.Command, bool) {
 	return engine.Command{}, false
 }
 
-func (a *screens) proposed(target engine.ID) (engine.Command, bool) {
-	return a.payment(a.aim, target)
-}
-
-func (a *screens) payment(s selection, target engine.ID) (engine.Command, bool) {
-	for _, c := range a.choices {
-		if simple(c, s, target) {
-			return c, true
-		}
-	}
-	return engine.Command{}, false
-}
-
 func (a *app) try(target engine.ID) {
-	if a.needsChoice() {
-		a.panel = "payments"
-		a.page = 0
-		return
-	}
 	if c, ok := a.proposed(target); ok {
 		a.commit(c)
 	}

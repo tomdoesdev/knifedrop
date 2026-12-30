@@ -18,8 +18,6 @@ func (a *screens) overlay(p pen) {
 	switch a.panel {
 	case "loan":
 		a.loan(p)
-	case "payments":
-		a.payments(p)
 	case "menu":
 		a.menu(p)
 	case "deck", "forgetting":
@@ -46,7 +44,7 @@ func (a *screens) link(p pen, kind string, id engine.ID, x, y, w float64, text s
 
 func (a *screens) menu(p pen) {
 	p.write(bold, 81, 960, 211, bone, middle, "Knifedrop")
-	p.write(label, 30, 960, 321, candle, middle, "Drag a die to a card, then click your target.")
+	p.write(label, 30, 960, 321, candle, middle, "Click a card for quick play or drag dice into its sockets.")
 	p.write(plain, 28, 960, 381, bone, middle, "Right click cancels. Space skips playback. Esc closes a panel.")
 	a.link(p, "audio", 0, 960, 506, 352, pick(a.muted, "Sound off", "Sound on"))
 	if a.view.Decision != "" {

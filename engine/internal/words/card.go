@@ -7,19 +7,6 @@ import (
 	"strings"
 )
 
-// A compact badge is backed by full authored conditions on the face.
-func Cost(c player.Card) string {
-	if k := strings.Count(c.Cost, " and "); k > 0 {
-		return fmt.Sprintf("×%d", k+1)
-	}
-	if amount, ok := strings.CutPrefix(c.Cost, "charge:"); ok {
-		return fmt.Sprintf("%d/%s", c.Charged, amount)
-	}
-	if name, ok := map[string]string{"any": "1–6", "high": "4–6", "odd": "Odd", "even": "Even", "free": "0"}[c.Cost]; ok {
-		return name
-	}
-	return c.Cost
-}
 func Card(c player.Card) []string {
 	lines := requirements(c)
 	add := func(n int, format string) {
@@ -48,9 +35,6 @@ func Card(c player.Card) []string {
 }
 func requirements(c player.Card) []string {
 	var out []string
-	if strings.Contains(c.Cost, " and ") {
-		out = append(out, c.Cost)
-	}
 	if c.Enchant != "" {
 		out = append(out, "Enchant · "+c.Enchant)
 	}

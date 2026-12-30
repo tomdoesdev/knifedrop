@@ -1,29 +1,227 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
-	"knifedrop/engine"
+	"slices"
 	"strings"
+
+	"knifedrop/engine"
 )
 
-// The tray can directly express a simple payment. Never silently pick
-// the rest of a combination or the target of an enchantment.
-func simple(c engine.Command, s selection, target engine.ID) bool {
-	return matches(c, s.card, s.roll) && c.Roll == s.roll && c.Modify == 0 && c.Extra[0] == 0 && c.Target == target
+// A loose roll is selected in the tray. Seated rolls are reservations on
+// one card. Neither spends anything until a complete command is committed.
+type selection struct {
+	card, loose, modify engine.ID
+	seats               [3]engine.ID
 }
-func (a *screens) needsChoice() bool {
-	for _, c := range a.choices {
-		if a.complex(c) {
-			return true
-		}
-	}
-	return false
+
+func (s selection) holds(id engine.ID) bool {
+	return id != 0 && slices.Contains(s.seats[:], id)
 }
-func (a *screens) complex(c engine.Command) bool {
-	if !matches(c, a.aim.card, a.aim.roll) {
+
+// Engine commands list dice in tray order. Compare identities as a set so
+// either placement order works and two equal numbers stay distinguishable.
+func (s selection) partOf(c engine.Command) bool {
+	if !matches(c, s.card, 0) {
 		return false
 	}
-	return (c.Roll == 0 || a.aim.roll != 0) && (c.Modify != 0 || c.Extra[0] != 0)
+	for _, id := range s.seats {
+		if id != 0 && !c.Pays(id) {
+			return false
+		}
+	}
+	return true
+}
+
+func (s selection) paid(c engine.Command) bool {
+	if !s.partOf(c) {
+		return false
+	}
+	for _, id := range c.Payment() {
+		if id != 0 && !s.holds(id) {
+			return false
+		}
+	}
+	return true
+}
+
+func (a *screens) cardInHand(id engine.ID) engine.Card {
+	for _, c := range a.view.Combat.Hand {
+		if c.ID == id {
+			return c
+		}
+	}
+	return engine.Card{}
+}
+
+func (a *screens) rollByID(id engine.ID) engine.Roll {
+	for _, d := range a.view.Combat.Rolls {
+		if d.ID == id {
+			return d
+		}
+	}
+	return engine.Roll{}
+}
+
+// Rank only payments already offered by the engine. Spend the lowest
+// total first, then the fewest dice, then the fewest enchantments.
+// Keep tray order as the final tie-break.
+type price struct{ sum, count, marked int }
+
+func (a *screens) price(c engine.Command) price {
+	var p price
+	for _, d := range a.view.Combat.Rolls {
+		if c.Pays(d.ID) {
+			p.sum += d.Value
+			p.count++
+			if d.MarkID != "" {
+				p.marked++
+			}
+		}
+	}
+	return p
+}
+func (p price) less(q price) bool {
+	return cmp.Or(cmp.Compare(p.sum, q.sum), cmp.Compare(p.count, q.count), cmp.Compare(p.marked, q.marked)) < 0
+}
+
+// Preserve every manual pick, including an expensive or enchanted one.
+// Even the last contribution to a charge card must be chosen by hand.
+func (a *screens) quick(id engine.ID) selection {
+	s := a.aim
+	if s.loose != 0 {
+		// Dragging a card straight to a target must respect a tray pick.
+		placed, ok := a.place(id, s.loose, -1)
+		if !ok {
+			return s
+		}
+		s = placed
+	} else if s.card != id {
+		s = selection{card: id}
+	}
+	best := a.cheapest(s)
+	if best.Source == 0 {
+		return selection{}
+	}
+	card := a.cardInHand(id)
+	if strings.HasPrefix(card.Cost, "charge:") {
+		return s
+	}
+	return a.fill(s, card, best)
+}
+
+func (a *screens) cheapest(s selection) engine.Command {
+	var best engine.Command
+	var cost price
+	for _, c := range a.choices {
+		if !s.partOf(c) {
+			continue
+		}
+		p := a.price(c)
+		if best.Source == 0 || p.less(cost) {
+			best, cost = c, p
+		}
+	}
+	return best
+}
+
+// The order in which a player drops dice is independent of their order
+// in a recorded command. Preserve positions that already make sense.
+func (a *screens) fill(s selection, card engine.Card, c engine.Command) selection {
+	next := s
+	for _, id := range c.Payment() {
+		if id != 0 && !next.holds(id) {
+			next.seats[slices.Index(next.seats[:], 0)] = id
+		}
+	}
+	placed, ok := a.arrange(next, card, -1)
+	if !ok {
+		return s
+	}
+	return placed
+}
+
+// Try the existing layout first. At most three sockets need arranging.
+// A five placed first on "any and 5" can shift right to allow a two.
+var layouts = [...][3]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {2, 1, 0}, {1, 2, 0}, {2, 0, 1}}
+
+func (a *screens) arrange(s selection, card engine.Card, locked int) (selection, bool) {
+	slots := engine.Sockets(card)
+	for _, order := range layouts {
+		if locked >= 0 && order[locked] != locked {
+			continue
+		}
+		candidate := s
+		candidate.seats = [3]engine.ID{s.seats[order[0]], s.seats[order[1]], s.seats[order[2]]}
+		if a.fits(slots, candidate.seats) {
+			return candidate, true
+		}
+	}
+	return s, false
+}
+
+func (a *screens) fits(slots []engine.Socket, ids [3]engine.ID) bool {
+	for i, id := range ids {
+		if id != 0 && (i >= len(slots) || !slots[i].Fits(a.rollByID(id))) {
+			return false
+		}
+	}
+	return true
+}
+
+// Dropping onto a filled socket replaces only that roll. A drop on
+// the illustration adds a roll to the next available socket.
+func (a *screens) place(card, roll engine.ID, slot int) (selection, bool) {
+	s := a.aim
+	if s.card != card {
+		s = selection{card: card}
+	}
+	if s.holds(roll) {
+		return s, false
+	}
+	def := a.cardInHand(card)
+	at := slot
+	if at < 0 {
+		at = slices.Index(s.seats[:], 0)
+	}
+	if len(engine.Sockets(def)) == 1 {
+		at = 0
+	}
+	if at < 0 || at >= len(s.seats) {
+		return s, false
+	}
+	s.seats[at], s.modify = roll, 0
+	if !slices.ContainsFunc(a.choices, s.partOf) {
+		return s, false
+	}
+	return a.arrange(s, def, slot)
+}
+
+func (a *screens) canAim() bool {
+	return slices.ContainsFunc(a.choices, func(c engine.Command) bool {
+		return c.Target != 0 && c.Modify == a.aim.modify && a.aim.paid(c)
+	})
+}
+
+// An enchantment's recipient is a separate unspent roll. Never infer it
+// from a payment, or ask the player to choose from a list of combinations.
+func (a *screens) enchanting() bool {
+	return a.aim.modify == 0 && slices.ContainsFunc(a.choices, func(c engine.Command) bool {
+		return c.Modify != 0 && a.aim.paid(c)
+	})
+}
+
+func (a *screens) proposed(target engine.ID) (engine.Command, bool) {
+	return a.payment(a.aim, target)
+}
+func (a *screens) payment(s selection, target engine.ID) (engine.Command, bool) {
+	for _, c := range a.choices {
+		if c.Target == target && c.Modify == s.modify && s.paid(c) {
+			return c, true
+		}
+	}
+	return engine.Command{}, false
 }
 
 func stakes(f engine.Forecast) string {
@@ -31,52 +229,4 @@ func stakes(f engine.Forecast) string {
 		return "Incoming unknown"
 	}
 	return fmt.Sprintf("%d incoming%s", f.Incoming, pick(f.Lethal, " · Lethal", ""))
-}
-
-// List complete, legal choices keyed by the original command index. The
-// player can change the first roll or cancel without spending anything.
-func (a *screens) payments(p pen) {
-	p.fitted(bold, 58, 960, 92, 1420, bone, middle, "Choose a payment and target")
-	p.fitted(label, 27, 960, 164, 1600, candle, middle, "Dice are numbered from left to right. Choose a row to play.")
-	b := a.view.Combat
-	n := 0
-	for i, c := range a.choices {
-		if !a.complex(c) {
-			continue
-		}
-		if n/6 == a.page {
-			y := 243 + float64(n%6)*116
-			f := a.forecast(c)
-			a.link(p, "exact", engine.ID(i), 960, y, 1450, paymentLabel(b, c))
-			p.fitted(label, 25, 960, y+62, 1400, candle, middle, targetOutcome(f, "cast")+"   ·   "+stakes(f))
-		}
-		n++
-	}
-	a.pager(p, n, 6, 977)
-}
-
-// Use positions and marks for legibility. Click handling retains the
-// exact original command even when two dice have identical faces.
-func paymentLabel(b *engine.Combat, c engine.Command) string {
-	var parts []string
-	for i, d := range b.Rolls {
-		if c.Pays(d.ID) {
-			parts = append(parts, fmt.Sprintf("Die %d  (%s)", i+1, strings.TrimSpace(fmt.Sprintf("%s %d", d.Mark, d.Value))))
-		}
-	}
-	return strings.Join(parts, "   +   ") + targetLabel(b, c)
-}
-func targetLabel(b *engine.Combat, c engine.Command) string {
-	text := ""
-	for i, d := range b.Rolls {
-		if d.ID == c.Modify {
-			text += fmt.Sprintf("   ·   Enchant die %d", i+1)
-		}
-	}
-	for i, e := range b.Foes {
-		if e.ID == c.Target {
-			text += fmt.Sprintf("    →    %s   ·   rank %d", e.Name, i+1)
-		}
-	}
-	return text
 }
