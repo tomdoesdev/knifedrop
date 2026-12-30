@@ -27,7 +27,7 @@ async function profile(name, start, moves) {
   await mkdir(dir);
   const replay = dir + "/start.jsonl", script = dir + "/moves";
   await Bun.write(replay, JSON.stringify(start) + "\n");
-  await Bun.write(script, ["manual", "wait 1200", ...moves, "wait 800"].join("\n"));
+  await Bun.write(script, ["wait 1200", ...moves, "wait 800"].join("\n"));
   const prefix = dir + "/frames";
   await $`${out}/game -seed 1 -mute -dir ${dir} -replay ${replay} -script ${script} -probe ${prefix} -dots 1280`;
   const [header, ...lines] = (await Bun.file(prefix + ".csv").text()).trim().split("\n");
@@ -75,7 +75,7 @@ const deck = [
   "hit", "far_hit", "loud_hit", "dear_hit", "three_hits", "sweep", "small_sweep", "delay_hit",
   "stun_hit", "small_stun_hit", "weaken_hit", "push_hit", "near_push_hit", "push_block",
   "pull_hit", "chain_hit", "finisher", "delay", "blind", "weaken", "swap", "block", "big_block",
-  "huge_block", "protect", "weave", "recover", "recover_and_end", "draw", "set_up", "heal", "stand",
+  "huge_block", "protect", "stop_hit", "retain", "expend", "draw", "set_up", "heal", "stand",
 ].map(id => "debug_" + id);
 const path = out + "/assets/look/cards/";
 const art = (await readdir(path)).filter(name => name.endsWith(".rgba")).sort();

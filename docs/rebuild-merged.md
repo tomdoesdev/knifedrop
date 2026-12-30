@@ -1,6 +1,6 @@
 # Rebuild the engine: merged plan [Idea]
 
-This joins [my first plan](rebuild.md) with a second report on the same question. If you’re happy with it, it replaces both.
+This combines the two earlier proposals. See [the playable rebuild](rebuild-progress.md) for the portion implemented on this branch.
 
 [DESIGN.md](../DESIGN.md) is the source of design intent. The [decision table](#decisions-for-you) separates settled choices from proposals for the engine and migration. This roadmap proposes how to build and verify those choices.
 
