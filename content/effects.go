@@ -124,11 +124,6 @@ func (p *Pack) listeners(v *checks) {
 func (p *Pack) equipment(v *checks) {
 	for id, g := range p.Gear {
 		p.validateEffects(v, id, g.Effects)
-		if g.OnHit != "" {
-			refs(v, id, p.Scripts, g.OnHit)
-			g.Effects = append(g.Effects, Effect{When: "hit", Script: g.OnHit})
-			p.Gear[id] = g
-		}
 	}
 	for id, c := range p.Cards {
 		p.validateEffects(v, id, c.Effects)

@@ -13,7 +13,7 @@ import (
 var built string
 
 // madeFrom is every folder that has code in the builder.
-var madeFrom = []string{"cmd/studio", "internal/budget", "internal/checkpoint", "internal/luafile", "internal/trial", "look", "sim"}
+var madeFrom = []string{"cmd/studio", "content", "engine", "engine/design", "engine/internal/dungeon", "engine/internal/fight", "engine/internal/fight/state", "engine/internal/luck", "engine/internal/model", "engine/internal/run", "engine/internal/words", "engine/player", "internal/budget", "internal/checkpoint", "internal/luafile", "internal/trial", "look", "sim"}
 
 // fingerprint is different whenever the code is. The rules are built into the app, but it reads
 // today's cards, so an old app could be wrong about them.

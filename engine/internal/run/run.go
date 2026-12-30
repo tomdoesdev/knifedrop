@@ -108,9 +108,14 @@ func (s state) clone() state {
 	return s
 }
 
-// First returns a reproducible default for the single-class sample.
+// First is the initial unlocked chapter. References determine the root,
+// so adding a chapter whose key sorts earlier cannot silently unlock it.
 func (c *Content) First(seed uint64) Start {
-	return Start{Seed: seed, Class: slices.Sorted(maps.Keys(c.p.Classes))[0], Chapter: slices.Sorted(maps.Keys(c.p.Chapters))[0]}
+	roots := maps.Clone(c.p.Chapters)
+	for _, ch := range c.p.Chapters {
+		delete(roots, ch.Next)
+	}
+	return Start{Seed: seed, Class: slices.Sorted(maps.Keys(c.p.Classes))[0], Chapter: slices.Sorted(maps.Keys(roots))[0]}
 }
 
 // Portrait uses the same authored class the title will start.

@@ -33,7 +33,7 @@ func TestHookOrder(t *testing.T) {
 // physical gear source and the original hit through forecast and play.
 func TestHookParity(t *testing.T) {
 	alt := edited(t, func(s string) string {
-		return strings.Replace(s, `onhit="thorns"`, `effects={{when="hit",op="damage",amount=2}}`, 1)
+		return strings.Replace(s, `effects={{when="hit",script="thorns"}}`, `effects={{when="hit",op="damage",amount=2}}`, 1)
 	})
 	run := func(r *Run) []Step {
 		enter(t, r, "chest")

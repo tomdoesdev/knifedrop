@@ -70,6 +70,11 @@ func Load(files fs.FS) (*Pack, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load Core: %w", err)
 	}
+	return Decode(data)
+}
+
+// Decode checks in-memory drafts with exactly the same restrictions as disk.
+func Decode(data []byte) (*Pack, error) {
 	l := sandbox()
 	defer l.Close()
 	fn, err := l.Load(bytes.NewReader(data), "core.lua")

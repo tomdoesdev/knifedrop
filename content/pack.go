@@ -70,8 +70,8 @@ type Branch struct {
 }
 
 type Gear struct {
-	Name, Art, Text, OnHit string
-	Effects                []Effect
+	Name, Art, Text string
+	Effects         []Effect
 }
 type Script struct{ proto *lua.FunctionProto }
 type Request struct {

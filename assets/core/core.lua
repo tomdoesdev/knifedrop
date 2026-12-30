@@ -2,7 +2,7 @@
 -- Attack power here is deliberately generous so a run takes a few minutes.
 local jab = { name="Jab", class="pugilist", art="jab", cost="any", damage=12, bonus=5, mark="ember",
     branches={{ name="Heavy Jab", damage=24 }, { name="Quick Jab", cost="free" }} }
-return {
+local pack = {
     classes = {
         pugilist = {name="Marta", title="Pugilist", art="marta", health=50,
             deck={"jab","guard","haymaker","jab","guard","jab","haymaker","guard"},
@@ -39,7 +39,7 @@ return {
         ring={name="Iron ring",art="guard",text="Gain 2 block each turn.",effects={{when="turn",op="block",amount=2}}},
         gauntlet={name="Iron gauntlet",art="guard",text="Gain 5 block each turn. Hits deal 4 extra damage.",
             effects={{when="turn",op="block",amount=5},{when="power",op="add",amount=4}}},
-        glove={name="Studded glove", art="jab", text="After a direct hit, deal 2 more damage.", onhit="thorns"}
+        glove={name="Studded glove", art="jab", text="After a direct hit, deal 2 more damage.", effects={{when="hit",script="thorns"}}}
     },
     -- Hooks receive only the stated argument. They request an operation in Go.
     scripts = {thorns=function(damage) return {op="damage", amount=2} end},
@@ -97,3 +97,4 @@ return {
         }}
     }
 }
+return pack

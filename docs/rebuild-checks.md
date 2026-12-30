@@ -32,6 +32,10 @@ The [second chapter](../assets/core/core.lua) exercises the [dealer](../engine/i
 
 [Scripted controls](../cmd/rebuild/testdata/) use fresh directories. On seed 7, start and escape resume a fight, then finish in 15 commands at 42 HP. Defeat ends in five commands. Verify the archived checkpoint after restarting. With the resulting chapter profile and no active save, vault starts a Shaman, visits the trader between two threat bargains, combines gear, upgrades one copy, exposes two guards and makes a two-die payment. These are smoke checks on sample content, not balance targets.
 
+## Studio
+
+Use **Core** in Studio to edit the rebuilt pack. [Field descriptions](../content/schema.go), [actions and hooks](../content/effects.go) and [trial reports](../engine/design/study.go) come from Go. The form writes an assignment above the final `return pack`, retaining the original declarations and named scripts. The Lua view edits the full source. Save checks the opened revision under a file lock. A trial follows the selected class and encounter without a player profile. It uses a short, deterministic attack policy. An unfinished trial is inconclusive. Base prices cover direct damage, block and delay. Conditional effects are marked partial. Scoring and sampling do not tune the pack.
+
 ## Safety
 
 - A failed Continue can retire only the exact bytes it rejected. A read failure doesn't authorize removing anything. See [the second-window regression](../session/session_test.go).

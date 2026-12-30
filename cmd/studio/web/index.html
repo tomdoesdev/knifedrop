@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./studio.css">
   <link rel="stylesheet" href="./lua.css">
+  <link rel="stylesheet" href="./core.css">
 </head>
 <body>
   <header class="app-bar" inert>
@@ -23,6 +24,7 @@
     </div>
     <div class="spacer"></div>
     <span id="sync" role="status"></span>
+    <button id="core-open" title="Edit the rebuilt game">Core</button>
     <button id="open-lua" title="Browse game and scenario Lua files">Lua files</button>
     <button id="theme"></button>
   </header>
@@ -100,6 +102,31 @@
       <button id="lua-save" class="main" disabled>Save Lua</button>
     </footer>
   </dialog>
+  <dialog id="core" aria-labelledby="core-title">
+    <header><h2 id="core-title">Core · Rebuilt game</h2><button id="core-mode">Edit Lua</button><button id="core-close">Back to Studio</button></header>
+    <div id="core-body">
+      <div id="core-edit">
+        <div class="core-row"><label>Library<select id="core-group"></select></label><label>Definition<select id="core-entry"></select></label></div>
+        <small>Form edits appear at the end of the Lua file. Use Edit Lua for scripts and new definitions.</small>
+        <div id="core-fields"></div>
+      </div>
+      <div id="core-source" hidden></div>
+      <div id="core-inspector">
+        <h3>Try a deal and a fight</h3>
+        <div class="core-fields">
+          <label>Chapter<select id="core-chapter"></select></label>
+          <label>Phase<input type="number" id="core-phase" min="1" value="1"></label>
+          <label>Class<select id="core-class"></select></label>
+          <label>Encounter<select id="core-enemy"></select></label>
+          <label>Seed<input type="number" id="core-seed" min="0" value="7"></label>
+        </div>
+        <div class="core-row"><button id="core-trial">Run trial</button></div>
+        <div id="core-output"></div>
+      </div>
+    </div>
+    <footer><span id="core-status" role="status"></span><button id="core-validate">Validate</button><button class="main" id="core-save" disabled>Save Core</button></footer>
+  </dialog>
+  <script type="module" src="./core.js"></script>
   <script type="module" src="./page.js"></script>
 </body>
 </html>

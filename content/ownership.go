@@ -13,6 +13,7 @@ func (p *Pack) ownership(v *checks) {
 	}
 	p.classDecks(v)
 	p.grants(v)
+	p.progression(v)
 }
 func (p *Pack) classDecks(v *checks) {
 	for key, h := range p.Classes {
@@ -54,4 +55,25 @@ func (p *Pack) Combination(a, b string) string {
 		}
 	}
 	return ""
+}
+
+// Progression is a chain. Unreachable chapters and cycles would leave the
+// title menu with no valid starting chapter or a permanently locked one.
+func (p *Pack) progression(v *checks) {
+	children := map[string]bool{}
+	for _, ch := range p.Chapters {
+		children[ch.Next] = true
+	}
+	root := ""
+	for k := range p.Chapters {
+		if !children[k] {
+			root = k
+		}
+	}
+	visited := map[string]bool{}
+	for root != "" && !visited[root] {
+		visited[root] = true
+		root = p.Chapters[root].Next
+	}
+	v.want(root == "" && len(visited) == len(p.Chapters), "chapters", "need one connected progression without cycles")
 }
