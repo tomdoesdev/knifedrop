@@ -3,8 +3,12 @@ const YOU = { faces: 'right', like: 'you' }
 const round = n => Math.round(n * 100) / 100
 // Marta's poses say which way her limbs point. The game only wants how far each has turned.
 const turnsOf = pose => {
-  const { turns, hips } = between(pose, pose, 0), out = { hips }
-  for (const id of Object.keys(turns)) { const t = round(turns[id] - (JOINTED[id] ? turns[JOINTED[id]] : 0)); if (t) out[id] = t }
+  const out = { hips: pose.hips ?? [0, 0] }
+  for (const id of Object.keys(REST_ANGLE)) {
+    const parent = JOINTED[id]
+    const angle = round(turned(pose, id) - (parent ? turned(pose, parent) : 0))
+    if (angle) out[id] = angle
+  }
   return out
 }
 

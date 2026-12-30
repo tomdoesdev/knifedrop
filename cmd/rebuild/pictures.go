@@ -28,7 +28,6 @@ type gallery struct {
 	wanted   map[string]bool // includes the incoming scene while the old one fades
 	resident int             // bytes of uploaded source pixels, including reduced copies
 	frame    int
-	opaque   map[string]bool // which backdrops can hide a whole scene
 	smaller  map[*ebiten.Image][]*ebiten.Image
 	coming   map[string]*reading
 	order    []string      // that they were asked for
@@ -48,7 +47,7 @@ type reading struct {
 
 func newGallery(files fs.FS) gallery {
 	return gallery{
-		files: files, opaque: map[string]bool{}, ready: map[string]*texture{}, wanted: map[string]bool{}, smaller: map[*ebiten.Image][]*ebiten.Image{},
+		files: files, ready: map[string]*texture{}, wanted: map[string]bool{}, smaller: map[*ebiten.Image][]*ebiten.Image{},
 		coming: map[string]*reading{}, readers: make(chan struct{}, min(4, max(1, runtime.GOMAXPROCS(0)-1))),
 	}
 }
@@ -117,11 +116,7 @@ func (g *gallery) hangSome() {
 }
 
 func (g *gallery) hang(name string, r *reading) {
-	pic := r.read()
-	sizes := pic.Sizes
-	if pic.Backdrop {
-		g.opaque[name] = true
-	}
+	sizes := r.read().Sizes
 	if g.coming[name] != nil {
 		delete(g.coming, name)
 		g.order = slices.DeleteFunc(g.order, func(each string) bool { return each == name })
@@ -176,7 +171,6 @@ func (g *gallery) evict(budget int) {
 func (g *gallery) drop(name string) {
 	t := g.ready[name]
 	delete(g.ready, name)
-	delete(g.opaque, name)
 	g.resident -= t.bytes
 	g.release(t.img)
 }

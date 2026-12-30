@@ -138,7 +138,7 @@ func (a *app) refresh() {
 	a.view = a.run.View()
 	if previous != a.view.Decision {
 		a.changed = a.now
-		a.leaveSounds("scene")
+		a.leaveSounds()
 	}
 	if a.view.Decision == engine.Table && previous != engine.Table {
 		a.kit.prepareTable(a.view)

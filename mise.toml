@@ -27,18 +27,6 @@ run = "go run ./tools/compose"
 description = "Play the game in your terminal, or pipe commands into it"
 run = "go run ./cmd/play"
 
-[tasks.dice-game]
-description = "Play the dice prototype. It carries on from where you left it"
-run = "go run ./cmd/game -with prototypes/dice -as roller -dir runs/dice-game"
-
-[tasks.dice-fight]
-description = "Try one fight with the dice prototype. prototypes/dice/fight.jsonl says what you start with"
-run = "go run ./cmd/game -with prototypes/dice -replay prototypes/dice/fight.jsonl -dir runs/dice-fight"
-
-[tasks.dice]
-description = "Try the dice prototype in your terminal. Add -seed 5 to play the same dungeon again, or -continue to carry on"
-run = "go run ./cmd/play -with prototypes/dice -as roller -dir runs/dice"
-
 [tasks.headless]
 description = "Run fights from JSON Lines files, or everything in scenarios/"
 run = "go run ./tools/replay"

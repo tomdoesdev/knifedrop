@@ -28,7 +28,7 @@ func main() {
 	flag.StringVar((*string)(&want.Adventurer), "as", "", "who to play, such as pip")
 	from := flag.String("from", "", "carry on from where a recording or scenario ends")
 	again := flag.Bool("continue", false, "carry on with your last run in the terminal")
-	with := flag.String("with", "", "a folder to add, to try something that isn't in the game, such as prototypes/dice")
+	with := flag.String("with", "", "load extra Lua from this folder's content directory")
 	dir := flag.String("dir", "runs/terminal", "where to record and save. It's not where the real game saves, so they can't replace each other's runs")
 	flag.Parse()
 	if flag.NArg() > 0 {

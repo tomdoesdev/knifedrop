@@ -3,24 +3,25 @@ package main
 import (
 	"cmp"
 	"slices"
-	"strings"
 )
 
-// The batch ends at listen. A skip can finish a fight and enter a new
-// room in one update, so only the prefix belongs to the previous scene.
+const mostAtOnce = 5
+
+// A skip or a scene change can happen between cues in the same update.
+// Keep new sounds even when the old scene didn't queue any this frame.
 type soundBatch struct {
-	cues              []cue
-	departed, skipped int
-	fade              string
+	cues     []string
+	departed int
+	leaving  bool
 }
 
-func (b *soundBatch) leaveSounds(reason string) {
+func (b *soundBatch) leaveSounds() {
 	b.departed = len(b.cues)
-	b.fade = reason
+	b.leaving = true
 }
 
-// Groups are ordered by priority. Transitions and victory can span
-// rooms, and a win takes precedence over the rewards it unlocks.
+// Higher groups take priority when several effects arrive together.
+// Only transition sounds carry across a scene change.
 type soundGroup int
 
 const (
@@ -30,126 +31,87 @@ const (
 	impact
 	outcome
 	transition
-	victory
 )
 
 func groupOf(name string) soundGroup {
 	switch name {
-	case "press", "lift", "put_down", "slide", "card", "discard", "open", "close":
+	case "press", "lift", "slide", "card", "discard", "open":
 		return handling
 	case "lantern":
 		return ignition
-	case "hit", "hit_hard", "miss", "healed", "block":
+	case "block":
 		return impact
-	case "blocked", "dodge", "hurt", "hurt_hard", "break", "killed", "strike":
+	case "hurt", "break", "strike":
 		return outcome
-	case "won":
-		return victory
-	case "keeper", "fight", "noticed", "remembered", "commit", "path", "rested":
+	case "remembered", "rested":
 		return transition
-	}
-	if strings.HasPrefix(name, "types/") {
-		return impact
 	}
 	return actionSound
 }
 
 type soundRequest struct {
-	name    string
-	group   soundGroup
-	skipped bool
+	name  string
+	group soundGroup
 }
 
-// Counters live on the game thread. Keep reasons instead of an unbounded
-// event log so a busy fight can be inspected without recording every frame.
-type soundStats struct {
-	started        int
-	faded, dropped map[string]int
-}
-
-// Resolve first: two different cards can fall back to exactly the same punch.
-// A stable sort keeps the newest cue first among equally important events.
+// Keep the latest copy of each sound. A stable sort preserves that order
+// among effects of equal priority.
 func (m *effectMixer) requests(b soundBatch) []soundRequest {
 	var requests []soundRequest
 	seen := make(map[string]bool)
-	for i, c := range slices.Backward(b.cues) {
-		name := m.lib.find(c)
-		r := soundRequest{name, groupOf(name), i < b.skipped}
-		if why := b.ignore(r, i, seen[name]); why != "" {
-			m.stats.dropped[why]++
+	for i, name := range slices.Backward(b.cues) {
+		group := groupOf(name)
+		if seen[name] || len(m.lib.effects[name]) == 0 || (i < b.departed && group < transition) {
 			continue
 		}
 		seen[name] = true
-		requests = append(requests, r)
+		requests = append(requests, soundRequest{name, group})
 	}
 	slices.SortStableFunc(requests, func(a, b soundRequest) int { return cmp.Compare(b.group, a.group) })
 	return requests
 }
 
-// Keep the result of a skipped fight even when the screen changes in this update.
-func (b soundBatch) ignore(r soundRequest, i int, duplicate bool) string {
-	switch {
-	case r.name == "":
-		return "missing"
-	case duplicate:
-		return "duplicate"
-	case r.skipped && r.group < impact:
-		return "skip"
-	case !r.skipped && i < b.departed && r.group < transition:
-		return b.fade
-	}
-	return ""
-}
-
-// play admits a batch at one audio position. Only a sound that really
-// starts can take a turn in its rotation or ask the music to make way.
+// Admit a batch at one audio position. Only sounds that start can advance
+// their rotation or ask the music to make way.
 func (m *effectMixer) play(b soundBatch, volume float64) bool {
 	requests := m.requests(b)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.changeVolume(volume)
-	if b.fade != "" {
-		m.leave(b.fade)
+	if b.leaving {
+		m.leave()
 	}
-	starts, result, hush := 0, false, false
+	starts, hush := 0, false
 	for _, r := range requests {
-		if why := m.admit(r, starts, result); why != "" {
-			m.stats.dropped[why]++
+		if !m.admit(r) {
 			continue
 		}
-		starts++
-		result = result || r.skipped
 		hush = hush || hushes[r.name]
+		starts++
+		if starts == mostAtOnce {
+			break
+		}
 	}
 	return hush
 }
 
-// A skipped sequence has room for one result. Its old wind-ups and card
-// rustles would otherwise all arrive on the same beat as the final blow.
-func (m *effectMixer) admit(r soundRequest, starts int, result bool) string {
-	switch {
-	case m.target == 0:
-		return "muted"
-	case r.skipped && result:
-		return "skip"
-	case starts >= mostAtOnce:
-		return "tick limit"
-	case m.frame < m.next[r.name]:
-		return "repeat"
+// Rotate takes for sounds that fit and merge taps or rustles within 50 ms.
+func (m *effectMixer) admit(r soundRequest) bool {
+	if m.target == 0 || m.frame < m.next[r.name] {
+		return false
 	}
 	slot := m.slot(r.group)
 	if slot == nil {
-		return "capacity"
+		return false
 	}
 	takes := m.lib.effects[r.name]
 	n := m.turns[r.name]
-	slot.start(r, takes[n%len(takes)])
+	slot.start(r.group, takes[n%len(takes)])
 	m.turns[r.name]++
-	m.stats.started++
 	if r.group == handling {
-		m.next[r.name] = m.frame + soundRate/20 // merge taps or rustles within 50 ms
+		m.next[r.name] = m.frame + soundRate/20
 	}
-	return ""
+	return true
 }
 
 // Reserve the last two places for impacts and outcomes. Fading voices
@@ -184,11 +146,10 @@ func (m *effectMixer) retire(group soundGroup) *effectVoice {
 	if quiet.fade == 0 && (quiet.group > group || quiet.group == group && group < impact) {
 		return nil
 	}
-	m.stats.faded["capacity"]++
 	return quiet
 }
 
-// There can be one current flame and one release. A third hover replaces
+// There can be one current flame and one release. A third cue replaces
 // the older release in place, leaving the most recent flame its full fade.
 func (m *effectMixer) replaceFlame() *effectVoice {
 	var old *effectVoice
@@ -200,7 +161,7 @@ func (m *effectMixer) replaceFlame() *effectVoice {
 		if v.fade > 0 {
 			old = v
 		} else {
-			m.fade(v, "hover")
+			v.fadeOut()
 		}
 	}
 	return old
@@ -208,19 +169,19 @@ func (m *effectMixer) replaceFlame() *effectVoice {
 
 // Scene changes retire only sounds owned by the departing scene. Music
 // and transition cues deliberately span that boundary.
-func (m *effectMixer) leave(reason string) {
+func (m *effectMixer) leave() {
 	clear(m.next)
 	for i := range m.active {
 		v := &m.active[i]
 		if v.group < transition {
-			m.fade(v, reason)
+			v.fadeOut()
 		}
 	}
 }
 
-func (m *effectMixer) fade(v *effectVoice, reason string) {
+// Repeated scene changes mustn't restart a fade that's already underway.
+func (v *effectVoice) fadeOut() {
 	if v.fade == 0 {
 		v.fade = fadeFrames
-		m.stats.faded[reason]++
 	}
 }

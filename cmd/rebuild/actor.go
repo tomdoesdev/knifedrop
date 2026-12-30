@@ -32,20 +32,19 @@ func (p pen) puppet(who *look.Puppet, turns look.Turns, x, floor, tall float64) 
 // actor is someone on the stage, and how they're moving.
 type actor struct {
 	puppet *look.Puppet
-	usual  string // the clip they go back to when they've finished
 
-	clip  string // what they're doing now, or nothing if it's the usual
+	clip  string // empty while idle
 	since float64
 	from  look.Turns // how they were when it started
 	pose  look.Turns
 
-	x, goal float64 // where they are, and where they're going
-	lunge   float64 // how far from there they've jumped, to hit someone
-	jump    float64 // and how far they're trying to
-	back    float64 // when they go back
-	died    float64 // when, or 0
-	hit     float64 // when they were last hurt
-	came    float64
+	x     float64 // home position between attacks
+	lunge float64 // how far from there they've jumped, to hit someone
+	jump  float64 // and how far they're trying to
+	back  float64 // when they go back
+	died  float64 // when, or 0
+	hit   float64 // when they were last hurt
+	came  float64
 }
 
 func (a *actor) play(clip string, now float64) {
@@ -58,9 +57,8 @@ func (a *actor) play(clip string, now float64) {
 // leap jumps at someone, and then back.
 func (a *actor) leap(to, now, stay float64) { a.jump, a.back = to-a.x, now+stay }
 
-// move works out how they look now. still is for people who'd rather nothing moved.
-func (a *actor) move(now, dt float64, still bool) {
-	a.x += (a.goal - a.x) * min(1, dt/90)
+// move advances the current clip and the lunge relative to the actor's rank.
+func (a *actor) move(now, dt float64) {
 	if now > a.back {
 		a.jump = 0
 	}
@@ -76,15 +74,12 @@ func (a *actor) move(now, dt float64, still bool) {
 	if a.clip != "" {
 		a.clip, a.since, a.from = "", now, a.pose
 	}
-	a.rest(clips[a.usual], now, still)
+	a.rest(clips["idle"], now)
 }
 
-func (a *actor) rest(clip look.Clip, now float64, still bool) {
+// Loop idle from the last action's pose to avoid a jump on the first frame.
+func (a *actor) rest(clip look.Clip, now float64) {
 	if len(clip) == 0 {
-		return
-	}
-	if still {
-		a.pose = a.puppet.Pose(clip[len(clip)-1].Pose)
 		return
 	}
 	all := clip.Takes()
@@ -104,24 +99,15 @@ const lying = 82.0
 
 // draw is them, wherever they are, falling over if they're beaten.
 func (p pen) actor(a *actor, floor, tall, now float64) {
-	q := p.faded((now-a.came)/260).standing(a, floor, tall, now)
+	q := p.faded((now-a.came)/260).to(a.x+a.lunge, floor)
 	if a.died > 0 {
+		q = q.turned(look.Ease((now-a.died)/420) * lying * a.away())
 		q = q.faded(1 - (now-a.died-300)/320)
 	}
 	q.puppet(a.puppet, a.pose, 0, 0, tall)
 	if since := now - a.hit; a.hit > 0 && since < 170 {
 		q.glow(0, -tall*.55, tall*.5, tall*.62, cream, .75*(1-since/170))
 	}
-}
-
-// standing is a pen for someone, from their feet, even if they're not on them any more.
-func (p pen) standing(a *actor, floor, tall, now float64) pen {
-	p = p.to(a.x+a.lunge, floor)
-	switch {
-	case a.died > 0:
-		return p.turned(look.Ease((now-a.died)/420) * lying * a.away())
-	}
-	return p
 }
 
 // away is which way they fall.

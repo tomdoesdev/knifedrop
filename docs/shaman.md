@@ -41,7 +41,7 @@ Each Spirit Die has a Bear, Wolf or Hawk on every side. Each spirit has a low si
 
 ## Retired cards
 
-Snap, Shelter, Swoop, Stand Together and Keen Eye spent spirits that used to wait beside you. They’re out of the game. The drawings remain in [cards.js](look/mockups/ink/cards.js).
+Snap, Shelter, Swoop, Stand Together and Keen Eye spent spirits that used to wait beside you. They’re out of the game.
 
 ## What we tried, and why it went
 

@@ -41,7 +41,7 @@ func (a *app) animate() {
 		a.advance()
 	}
 	for _, person := range a.people {
-		person.move(a.now, frame, false)
+		person.move(a.now, frame)
 	}
 }
 
@@ -84,7 +84,7 @@ func (a *app) actors() {
 }
 
 func (a *app) person(art string, x float64) *actor {
-	return &actor{puppet: a.kit.puppet(art), usual: "idle", x: x, goal: x, came: a.now, pose: a.breathing(art, int(x))}
+	return &actor{puppet: a.kit.puppet(art), x: x, came: a.now, pose: a.breathing(art, int(x))}
 }
 
 func (a *app) swing() {

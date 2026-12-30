@@ -1,2 +1,0 @@
-{"note":"One fight with the dice deck, for trying the fight screen."}
-{"setup":{"seed":4,"adventurer":"roller","class":"bruiser","dice":[1,5,3,2],"hand":["dice_jab","dice_low_guard","dice_wind_up","dice_counter","dice_odd_pair"],"draw":["dice_big_swing","dice_slip","dice_jab","dice_dig_in","dice_low_guard","dice_give_and_take","dice_jab","dice_knockout","dice_catch_up","dice_clear_out"],"enemies":[{"id":"rat","at":"r1"},{"id":"rat","at":"r2"}]}}

@@ -7,12 +7,6 @@ import (
 	"knifedrop/engine"
 )
 
-// Keep cmd/game's continuous mixer and fades. Cues follow presentation
-// steps, not simulation time, so a skip cannot play a burst of future hits.
-type cue []string
-
-const mostAtOnce = 5
-
 type sound struct {
 	speaker *speaker
 	soundBatch
@@ -20,7 +14,7 @@ type sound struct {
 }
 
 func (a *app) connect() {
-	s, err := newSpeaker(os.DirFS("assets/sound"), a.kit.look.Dread().Settles)
+	s, err := newSpeaker(os.DirFS("assets/sound"))
 	if err != nil {
 		log.Printf("No audio: %v", err)
 		return
@@ -29,9 +23,10 @@ func (a *app) connect() {
 	s.stream.Play()
 }
 
+// Queue cues as the player sees each step so skipping never plays future hits.
 func (a *app) hear(id string) {
 	if id != "" && a.speaker != nil {
-		a.cues = append(a.cues, cue{id})
+		a.cues = append(a.cues, id)
 	}
 }
 
@@ -45,8 +40,7 @@ func (a *app) listen() {
 	}
 	a.soundBatch = soundBatch{}
 	s.bufferEffects()
-	tune := a.track()
-	if err := s.score(tune, map[string]float64{tune: 1}, pick(a.muted, 0., .33)); err != nil {
+	if err := s.score(a.track(), pick(a.muted, 0., .33)); err != nil {
 		log.Printf("Music: %v", err)
 		a.muted = true
 	}

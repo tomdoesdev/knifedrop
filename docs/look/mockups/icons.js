@@ -133,19 +133,3 @@ const ICONS = {
   bear: ink('M14 4A11 11 0 0 1 24 10H40A11 11 0 0 1 61 15A11 11 0 0 1 56 24C60 34 58 46 50 54C45 59 39 61 32 61C25 61 19 59 14 54C6 46 4 34 8 24A11 11 0 0 1 14 4Z') + hole('M17 27H26V34H17ZM38 27H47V34H38ZM32 38A12 9 0 1 0 32.100 38Z') + ink('M25 41H39L32 50Z'),
   hawk: ink('M32 3L39 11L37 20L63 9L60 24L52 27L57 34L47 36L49 43L39 42L44 61L32 54L20 61L25 42L15 43L17 36L7 34L12 27L4 24L1 9L27 20L25 11Z') + cut('M32 26V44'),
 }
-
-// What a symbol's about, which is also its colour. The same thing is always the same colour.
-const TONE = {
-  hurt: 'knife bow sweep twice flame blood hurt snap skull fang burst crack spring held target',
-  guard: 'shield miss dodge wing weave',
-  heal: 'heal heart needle',
-  breath: 'pip breath camp sun fist',
-  threat: 'eye loud hex summon badcard no',
-  time: 'loop delay wait spiral blind knot wave rain bolt endturn mist hush',
-}
-const toneOf = id => Object.keys(TONE).find(t => TONE[t].split(' ').includes(id)) ?? 'plain'
-
-const icon = (id, cls = '') => {
-  if (!ICONS[id]) throw new Error(`no symbol called ${id}`)
-  return `<svg class="i ${cls}" viewBox="0 0 64 64" aria-hidden="true">${ICONS[id]}</svg>`
-}

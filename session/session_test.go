@@ -580,23 +580,14 @@ func TestStaleCheckpoint(t *testing.T) {
 	check.FatalIf(t, resumed.Seed != 2, "lost newer run")
 }
 
-// Nobody plays a prototype for a while, and then it should still load.
-func TestPrototypesLoad(t *testing.T) {
+// Loading the same extra cards explicitly must give the run its own
+// content version. Otherwise a later replay could silently omit them.
+func TestContentWithExtraCards(t *testing.T) {
 	t.Chdir("..")
-	folders, err := filepath.Glob("prototypes/*")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, folder := range folders {
-		// Some prototypes are standalone games. Validate their entry point
-		// instead of attempting to compile a nonexistent Lua overlay.
-		if _, err := os.Stat(filepath.Join(folder, "content")); errors.Is(err, os.ErrNotExist) {
-			html, err := os.ReadFile(filepath.Join(folder, "index.html"))
-			check.NoError(t, err)
-			check.ErrorIf(t, !bytes.Contains(html, []byte("<script")) || !bytes.Contains(html, []byte("</html>")), "%s has no playable HTML entry", folder)
-			continue
-		}
-		_, err := LoadContentWith(folder)
-		check.NoError(t, err)
-	}
+	base, err := LoadContent()
+	mustLoad(t, err)
+	extra, err := LoadContentWith("scenarios")
+	mustLoad(t, err)
+	check.ErrorIf(t, !slices.ContainsFunc(extra.EveryCard(), isDebug), "missing extra cards")
+	check.ErrorIf(t, extra.Version() == base.Version(), "extra content didn't change the save version")
 }

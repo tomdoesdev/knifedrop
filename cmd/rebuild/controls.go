@@ -224,7 +224,7 @@ func (a *app) resume() {
 // Skip discards only transient presentation. Simulation and saving have
 // already completed. Recreate poses from the committed frame if needed.
 func (a *app) skip() {
-	a.leaveSounds("skip")
+	a.leaveSounds()
 	a.steps = nil
 	a.advance()
 	if a.view.Combat != nil {
