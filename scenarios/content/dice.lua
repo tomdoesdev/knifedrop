@@ -54,6 +54,9 @@ die { id = "debug_same_die", name = "Debug Same Die", numbers = { 4, 4, 4, 4, 4,
 enchantment { id = "debug_jagged", name = "Debug Jagged", symbol = "damage", text = "each hit does 2 more damage", signs = { "+2 damage" }, goes_on = "either", before_attack = 2 }
 enchantment { id = "debug_padded", name = "Debug Padded", symbol = "block", text = "when you spend this die, gain 2 block", on_die_spent = { block(2) } }
 enchantment { id = "debug_lively", name = "Debug Lively", text = "when you roll this die, gain 1 block", on_die_rolled = { block(1) } }
+enchantment { id = "debug_noisy", name = "Debug Noisy", text = "when you roll this die, gain 1 threat", on_die_rolled = { threat(1) } }
+enchantment { id = "debug_thorny", name = "Debug Thorny", symbol = "hurt", bad = true, text = "when you roll this die, lose 2 health", on_die_rolled = { hurt(2) } }
+enchantment { id = "debug_spiky", name = "Debug Spiky", text = "when you roll this die, deal 1 damage to every enemy", on_die_rolled = { damage_all(1) } }
 enchantment { id = "debug_restless", name = "Debug Restless", text = "when something turns this die, gain 3 block", goes_on = "either", on_die_turned = { block(3) } }
 enchantment { id = "debug_patient", name = "Debug Patient", text = "if you don't use this die, gain 4 block", on_die_unused = { block(4) } }
 enchantment { id = "debug_cracked", name = "Debug Cracked", symbol = "hurt", bad = true, text = "when you spend this die, lose 1 health", on_die_spent = { hurt(1) } }

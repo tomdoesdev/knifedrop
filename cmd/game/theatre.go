@@ -16,6 +16,7 @@ type theatre struct {
 	signsAt map[sim.Subject]float64 // how high each plan's hanging
 
 	timeline
+	opening []sim.Event // the part of this command that belongs on the incoming combat stage
 	camera  camera
 	remains []remains // of whoever's been torn apart in this fight
 	flares  []flare
@@ -187,24 +188,33 @@ func (a *app) rolling() {
 // hurry skips to the end of whatever's playing.
 func (a *app) hurry() {
 	// do also calls hurry before an ordinary command, when there's nothing to skip.
-	skipping := a.next != nil && a.fighting()
-	a.playOut()
-	for a.next != nil { // walking on by yourself gives it more to play
-		a.arrive()
-		a.playOut()
-	}
+	skipping := a.next != nil && a.fighting() || len(a.opening) != 0
+	a.finishPlayback()
 	if skipping {
 		a.leaveSounds("skip")
 		a.skipped = len(a.cues)
 	}
 	a.camera = camera{}
-	if a.fade != nil && a.fade.change != nil {
-		change := a.fade.change
-		a.fade = nil
-		change()
-	}
 	if fight, ok := a.scene.(*combatScene); ok {
 		fight.landDice()
+	}
+}
+
+// Crossing the fade can start the opening turn. Drain that too before
+// accepting another command, even when a script skips during the fade.
+func (a *app) finishPlayback() {
+	for {
+		a.playOut()
+		switch {
+		case a.next != nil:
+			a.arrive()
+		case a.fade != nil && a.fade.change != nil:
+			change := a.fade.change
+			a.fade = nil
+			change()
+		default:
+			return
+		}
 	}
 }
 

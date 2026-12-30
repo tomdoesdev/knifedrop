@@ -111,6 +111,11 @@ func (a *app) retireRun() {
 		log.Printf("The recording of your last run might not be complete: %v", err)
 	}
 	a.session, a.next, a.debug, a.panels = nil, nil, nil, nil
+	// A pending reveal belongs to the old run. Keep a fade already
+	// coming back from black, including the one that brought us here.
+	if a.fade != nil && a.fade.change != nil {
+		a.fade = nil
+	}
 	a.theatre, a.runUI = theatre{}, runUI{ui: a.ui}
 }
 
@@ -182,7 +187,7 @@ func (a *app) do(c sim.Command) bool {
 	if name := ordered[c.Kind]; name != "" {
 		a.hear(name)
 	}
-	a.timeline = a.planEvents(events)
+	a.timeline = a.planEvents(a.beforeFight(events))
 	return true
 }
 
@@ -257,6 +262,9 @@ func (a *app) reveal(to scene, now player.View) {
 	}
 	a.setTheStage()
 	a.offerImbue(old)
+	if len(a.opening) != 0 {
+		a.playOpening(now)
+	}
 }
 
 // moved is whether you've come to another grid, or another stop.

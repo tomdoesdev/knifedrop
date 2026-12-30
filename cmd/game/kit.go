@@ -58,6 +58,7 @@ func newKit(files fs.FS) (*kit, error) {
 			return nil, err
 		}
 	}
+	k.warmCards()
 	return k, nil
 }
 

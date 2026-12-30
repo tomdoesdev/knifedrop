@@ -15,7 +15,8 @@ func (a *combatScene) tray(p pen) {
 	p.fitted(bold, 28, trayX, panelY+34, end-trayX-a.comingDice(p, end, panelY+34)-14, bone, left, a.view.Adventurer.Name)
 	p.notched(trayX-2, trayY-2, trayWide+4, trayTall+4, 12, ridge)
 	p.notched(trayX, trayY, trayWide, trayTall, 11, trayFloor)
-	if len(a.allDice()) == 0 {
+	// The tray is briefly empty between the deal and the roll, too.
+	if !a.busy() && len(a.allDice()) == 0 {
 		p.write(plain, 22, trayX+trayWide/2, trayY+trayTall/2, fog, middle, "No dice left this turn")
 	}
 	a.zone(zone{id: "tray", x: trayX, y: trayY, w: trayWide, h: trayTall, tip: a.aboutDice, clear: a.panelEdges(), between: underHealth})

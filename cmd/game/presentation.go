@@ -89,10 +89,14 @@ func (a *app) showOverexerted(sim.Event) {
 // Keep the display at this beat even when later reactions in the
 // command have already healed the same character.
 func (a *app) showHealth(e sim.Event) {
-	if e.Who == sim.You {
-		a.view.Health = e.After.Health
-	} else if foe := a.foe(e.Who); foe != nil {
-		foe.Health = e.After.Health
+	setHealth(&a.view, e.Who, e.After.Health)
+}
+
+func setHealth(v *player.View, who sim.Subject, health int) {
+	if who == sim.You {
+		v.Health = health
+	} else if foe := enemyIn(*v, who); foe != nil {
+		foe.Health = health
 	}
 }
 
@@ -242,11 +246,12 @@ func (a *app) showPlaced(sim.Event) {
 }
 
 // showTurn is your next turn: a new hand, and nothing left of the last one.
-func (a *app) showTurn(sim.Event) {
+// Whatever comes later in the turn hasn't happened yet.
+func (a *app) showTurn(later []sim.Event) {
 	if a.next == nil || a.next.Between {
 		return
 	}
-	n := *a.next
+	n := rewound(*a.next, later)
 	a.view.Hand, a.view.Exertion, a.view.Block, a.view.KeptBlock, a.view.Locked = n.Hand, n.Exertion, n.Block, n.KeptBlock, n.Locked
 	a.view.Draw, a.view.Discard, a.view.Round = n.Draw, n.Discard, n.Round
 	a.act(sim.You, "")

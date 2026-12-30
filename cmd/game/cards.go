@@ -107,14 +107,28 @@ const (
 func (p pen) drained(f face) {
 	img := p.kit.cardImage(f, p.grain()/cardFine)
 	size := img.Bounds().Size()
+	var m ebiten.GeoM
+	m.Scale((cardWide+2*cardRim)/float64(size.X), (cardHigh+2*cardRim)/float64(size.Y))
+	m.Translate(-cardWide/2-cardRim, -cardRim)
+	m.Concat(p.m)
+	drawDrained(p.on, img, m, p.alpha)
+}
+
+// warmCards queues a single offscreen pixel with the real card shader.
+// Metal builds the pipeline on first draw, which would otherwise interrupt
+// the opening deal the first time a card can't be played.
+func (k *kit) warmCards() {
+	pixel := ebiten.NewImage(1, 1)
+	drawDrained(pixel, k.dot, ebiten.GeoM{}, 1)
+	pixel.Deallocate()
+}
+
+// Keep the filter and colour transform identical for warmup and play.
+func drawDrained(on, img *ebiten.Image, m ebiten.GeoM, alpha float64) {
 	var c colorm.ColorM
 	c.ChangeHSV(0, drainedColour, drainedLight)
-	c.Scale(1, 1, 1, p.alpha)
-	op := &colorm.DrawImageOptions{Filter: ebiten.FilterLinear}
-	op.GeoM.Scale((cardWide+2*cardRim)/float64(size.X), (cardHigh+2*cardRim)/float64(size.Y))
-	op.GeoM.Translate(-cardWide/2-cardRim, -cardRim)
-	op.GeoM.Concat(p.m)
-	colorm.DrawImage(p.on, img, c, op)
+	c.Scale(1, 1, 1, alpha)
+	colorm.DrawImage(on, img, c, &colorm.DrawImageOptions{GeoM: m, Filter: ebiten.FilterLinear})
 }
 
 // silhouette is a card's shape in one colour, to go behind it. It's bigger than the card by a

@@ -271,7 +271,11 @@ func TestEnterHitsWhoYouSee(t *testing.T) {
 	if _, aimed := c.combat().aimingAt(1); aimed || c.combat().aimedAt() != 0 {
 		t.Fatal("the arrow keys should win over a mouse that hasn't moved")
 	}
-	c.frame(t, c.at(t, rankID(1)))
+	// Move within the same target deliberately. Its centre can already
+	// be stationary by the time the opening turn gives us control.
+	mouse := c.at(t, rankID(1))
+	mouse.x -= 12
+	c.frame(t, mouse)
 	check.FatalIf(t, c.combat().aimedAt() != 1, "moving the mouse should aim again")
 	c.frame(t, c.at(t, "you"))
 	check.FatalIf(t, c.combat().aimedAt() != 1, "moving the mouse to something else shouldn't lose who you're aiming at")

@@ -67,6 +67,10 @@ func (a *app) soon(v player.View) {
 	k.prepare(hallName(v.Row))
 	k.prepare("halls/stone", "halls/rays", "stops/lamp", "lamp/tank", "lamp/flame", "lamp/smoke")
 	k.prepare(k.look.EffectPictures()...)
+	// Keep the common fight controls ready while a room is being chosen.
+	// Starting directly in a fight uses the same preparation.
+	k.prepare("symbols/end_turn", "symbols/step", "symbols/draw", "symbols/drop", "symbols/swap", "symbols/hurt", "symbols/scroll")
+	k.soonAuras(v.Auras)
 	a.soonDealt(v.Deck)
 	for _, c := range v.Hand {
 		k.prepare(k.drawnOn(handFace(c))...)
@@ -74,10 +78,29 @@ func (a *app) soon(v player.View) {
 	}
 	for _, e := range v.Enemies {
 		k.prepare(k.parts(string(e.ID))...)
+		k.soonAuras(e.Auras)
+		k.prepare(signArt(nil, e.Signs)...)
 	}
 	if v.Row != nil {
 		a.soonOnBoard(v.Row)
 	}
+}
+
+// Passive auras also check for a coin to decide whether to display it.
+func (k *kit) soonAuras(auras []player.Aura) {
+	for _, aura := range auras {
+		k.prepare("coins/" + string(aura.ID))
+	}
+}
+
+// signArt mirrors the symbols and status coins drawn on cards and plans.
+func signArt(names []string, lines []sim.Signs) []string {
+	for _, line := range lines {
+		for _, sign := range line {
+			names = append(names, pick(sign.Coin, "coins/", "symbols/")+sign.Means)
+		}
+	}
+	return names
 }
 
 // The ending uses the adventurer and at most one opponent. Loading the
@@ -147,6 +170,7 @@ func (k *kit) roomArt(c player.RowCard) []string {
 func (k *kit) drawnOn(f face) []string {
 	frame := "frames/" + f.Frame
 	names := []string{frame, frame + "-window", frame + "-shadow", f.Art}
+	names = signArt(names, f.Lines)
 	names = captionArt(names, f.Words)
 	names = captionArt(names, f.Critical)
 	for _, id := range f.Who {

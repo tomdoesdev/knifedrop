@@ -69,7 +69,7 @@ var playback = map[sim.EventKind]struct {
 	sim.PlacedLost:   {sounds("killed"), timed(120, (*app).showPlaced)},
 	sim.CardEarned:   {sounds("earned"), onYou(sim.SignBonusCard)},
 	sim.CardAdded:    {sounds("bad_card"), onYou(sim.SignBadCard)},
-	sim.TurnStarted:  {sounds("turn"), timed(260, (*app).showTurn)},
+	sim.TurnStarted:  {sounds("turn"), (*planner).planTurn},
 
 	sim.MemoriesGained:   {sounds("memories"), counted(sim.SignLearning)},
 	sim.MemoriesSpent:    {sounds("treasure"), timed(160, func(a *app, e sim.Event) { a.riseOver(sim.You, 46, sim.Sign{Means: sim.SignLearning, N: -e.Amount}) })},
@@ -104,8 +104,60 @@ type planner struct {
 	sequence
 	app    *app
 	next   *sim.Event
+	rest   []sim.Event // everything after the one being scheduled
 	attack attack
 	torn   []sim.Subject // already scheduled by a finisher
+}
+
+// beforeFight leaves travel and room effects on the outgoing screen. Only
+// defer the opening if the fight survives its own starting effects.
+func (a *app) beforeFight(events []sim.Event) []sim.Event {
+	if a.fighting() || a.next.Between || a.next.Ending != "" {
+		return events
+	}
+	for i, e := range events {
+		if e.Kind == sim.FightStarted {
+			a.opening = events[i:]
+			return events[:i]
+		}
+	}
+	return events
+}
+
+// playOpening runs the first turn on its own stage, using the same input
+// lock and cues as later turns. The final frame is already showing, so go
+// back to the numbers before the events, and let DiceRolled introduce the
+// dice on its own beat.
+func (a *app) playOpening(final player.View) {
+	a.next = &final
+	a.view = rewound(final, a.opening)
+	a.loseDice()
+	a.timeline = a.planEvents(a.opening)
+	a.opening = nil
+}
+
+// rewound is a frame with its numbers as they were before some events. It
+// undoes what playing each of them does. A change that has no event counts
+// as being there from the start.
+func rewound(v player.View, events []sim.Event) player.View {
+	v.Enemies = slices.Clone(v.Enemies)
+	for _, e := range slices.Backward(events) {
+		switch e.Kind {
+		case sim.NoiseMade, sim.ThreatChanged:
+			v.Threat -= e.Amount
+		case sim.ExertionRaised:
+			v.Exertion -= e.Amount
+		case sim.ExertionLowered:
+			v.Exertion += e.Amount
+		case sim.BlockGained:
+			v.Block, v.KeptBlock = e.After.Block-e.Amount, e.After.KeptBlock
+		case sim.Healed, sim.EnemyHealed:
+			setHealth(&v, e.Who, e.After.Health-e.Amount)
+		case sim.Wounded, sim.AuraHurt, sim.EnemyHurt:
+			setHealth(&v, e.Who, e.After.Health+e.Amount)
+		}
+	}
+	return v
 }
 
 // planEvents turns the completed simulation into a timeline without playing it.
@@ -116,6 +168,7 @@ func (a *app) planEvents(events []sim.Event) timeline {
 		if i+1 < len(events) {
 			p.next = &events[i+1]
 		}
+		p.rest = events[i+1:]
 		p.show(e)
 	}
 	if a.next != nil && a.fighting() && a.next.Between {
@@ -177,6 +230,11 @@ func (p *planner) planCard(e sim.Event) {
 		return
 	}
 	p.perform(a.playing(e.Card), e.Play.Reached)
+}
+
+func (p *planner) planTurn(sim.Event) {
+	a, later := p.app, p.rest
+	p.step(260, func() { a.showTurn(later) })
 }
 
 func (p *planner) planItem(e sim.Event) {
