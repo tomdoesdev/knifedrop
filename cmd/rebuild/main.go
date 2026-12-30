@@ -49,7 +49,8 @@ func launch(content *engine.Content, seed uint64, w int, path, dir string, audio
 	if err != nil {
 		return err
 	}
-	a := &app{slot: slot, kit: k, content: content, seed: seed, width: w}
+	a := &app{slot: slot, content: content, seed: seed, width: w}
+	a.kit = k
 	if err := a.configure(path, audio); err != nil {
 		return err
 	}
@@ -78,34 +79,38 @@ func (a *app) configure(path string, audio bool) error {
 	return nil
 }
 
-// app holds input and presentation time. All legal actions come from the
-// last committed engine decision. Drawing and skipping cannot settle a fight.
+// Only the app has a session. A screen can propose a choice and ask
+// what it would do. The stage underneath can only play published steps.
 type app struct {
-	failure error
-	origin  int
-	sound
+	screens
+	failure       error
+	origin, width int
+	slot          journal
+	content       *engine.Content
+	seed          uint64
+	run           *engine.Run
+	script        *script
+	err           error
+}
+type screens struct {
+	stage
 	controls
-	changed    float64
-	slot       journal
-	kit        *kit
-	content    *engine.Content
-	seed       uint64
-	run        *engine.Run
-	view       engine.View
-	choices    []engine.Command
-	width      int
-	now, since float64
-	script     *script
-	err        error
-	in         input
-	zones      []zone
-	held       zone
-	aim        selection
-	people     map[engine.ID]*actor
-	steps      []engine.Step
-	current    engine.Event
-	until      float64
-	forecasts  map[engine.Command]engine.Forecast
+	choices   []engine.Command
+	in        input
+	zones     []zone
+	held      zone
+	aim       selection
+	forecasts map[engine.Command]engine.Forecast
+	preview   func(engine.Command) (engine.Forecast, error)
+}
+type stage struct {
+	sound
+	kit                        *kit
+	view                       engine.View
+	now, since, changed, until float64
+	people                     map[engine.ID]*actor
+	steps                      []engine.Step
+	current                    engine.Event
 }
 
 type input struct {

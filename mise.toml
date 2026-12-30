@@ -27,6 +27,10 @@ run = "go run ./tools/compose"
 description = "Play the game in your terminal, or pipe commands into it"
 run = "go run ./cmd/play"
 
+[tasks.rebuild]
+description = "Play the Core rebuild in a separate save folder"
+run = "go run ./cmd/rebuild"
+
 [tasks.terminal]
 description = "Play Core in the terminal using numbered choices"
 run = "go run ./cmd/terminal"

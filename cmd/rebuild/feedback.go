@@ -7,7 +7,7 @@ import (
 )
 
 // Only the marker for the enemy whose clock ticked moves down one row.
-func (a *app) timeline(e engine.Enemy) float64 {
+func (a *screens) timeline(e engine.Enemy) float64 {
 	rows := [...]float64{324, 264, 210, 160}
 	y := rows[min(e.Due-1, 3)]
 	if a.current.Kind == "countdown" && a.current.Source == e.ID {
@@ -31,12 +31,12 @@ func (p pen) sparks(x, y, t float64) {
 	}
 }
 
-func (a *app) dragging(id engine.ID) bool {
+func (a *screens) dragging(id engine.ID) bool {
 	return a.held.kind == "die" && a.held.id == id && a.under().kind != "die"
 }
 
 // Draw above cards and callouts so a dragging die remains under the pointer.
-func (a *app) dragged(p pen) {
+func (a *screens) dragged(p pen) {
 	for _, d := range a.view.Combat.Rolls {
 		if a.dragging(d.ID) {
 			p.pickedDie(a.in.x, a.in.y, 80, d)
@@ -45,5 +45,5 @@ func (a *app) dragged(p pen) {
 }
 
 func matches(c engine.Command, id, roll engine.ID) bool {
-	return c.Action == "play" && c.Source == id && (roll == 0 || c.Roll == roll)
+	return (c.Action == "play" || c.Action == "charge") && c.Source == id && (roll == 0 || c.Pays(roll))
 }

@@ -1,0 +1,56 @@
+wait 490
+click 1060 726
+click 1060 726
+click 1060 726
+wait 420
+shot dist/new/chapter.png
+click 820 856
+wait 580
+shot dist/new/choices.png
+key 2
+wait 390
+shot dist/new/bargain.png
+click 1130 732
+wait 400
+key 1
+wait 400
+shot dist/new/trader.png
+click 1130 732
+wait 460
+key 3
+wait 440
+shot dist/new/full.png
+click 1130 732
+wait 460
+key 3
+wait 460
+shot dist/new/smith.png
+click 1130 348
+wait 420
+click 1130 824
+wait 370
+click 1334 31
+wait 220
+click 462 539
+wait 320
+shot dist/new/branches.png
+click 700 820
+wait 400
+shot dist/new/held.png
+key 2
+wait 1910
+shot dist/new/formation.png
+key E
+wait 290
+key Space
+wait 540
+point 910 532
+shot dist/new/guards.png
+drag 97 893 782 913
+wait 280
+shot dist/new/payments.png
+click 960 243
+wait 300
+key Space
+wait 510
+shot dist/new/after.png

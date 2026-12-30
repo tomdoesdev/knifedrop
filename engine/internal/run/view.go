@@ -1,10 +1,10 @@
 package run
 
 import (
-	"fmt"
 	"slices"
 
 	core "knifedrop/content"
+	"knifedrop/engine/internal/words"
 )
 
 func (r *Run) View() View { return r.live.view(r.content.p, r.start) }
@@ -78,7 +78,7 @@ func face(id ID, c core.Card, p *core.Pack) Card {
 		c.Bonus = 0
 	}
 	return Card{
-		Delay: c.Delay, Interrupt: c.Interrupt, Dispel: c.Dispel,
+		Effects: words.Effects(p, c.Effects), Delay: c.Delay, Interrupt: c.Interrupt, Dispel: c.Dispel,
 		Enchant: p.Marks[c.Enchant].Name, Ranks: slices.Clone(c.Ranks), BonusRanks: slices.Clone(c.BonusRanks), RankBonus: c.RankBonus,
 		ID: id, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: p.Marks[c.Mark].Name,
 		Damage: c.Damage, Block: c.Block, Bonus: c.Bonus, ExtraDice: c.ExtraDice,
@@ -141,10 +141,10 @@ func describe(r *Room, p *core.Pack, def core.Room) {
 		r.Benefit = p.Gear[prize.Gear].Text
 	}
 	if prize.Coins > 0 {
-		r.Benefit += fmt.Sprintf(" +%d coins", prize.Coins)
+		r.Benefit += " +" + words.Count(prize.Coins, "coin")
 	}
 	if prize.Upgrades > 0 {
-		r.Benefit += fmt.Sprintf(" +%d card upgrade", prize.Upgrades)
+		r.Benefit += " +" + words.Count(prize.Upgrades, "card upgrade")
 	}
 }
 

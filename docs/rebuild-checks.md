@@ -26,6 +26,12 @@ The [fight](../engine/internal/fight/) can change the combat field. It has no ac
 
 The [second chapter](../assets/core/core.lua) exercises the [dealer](../engine/internal/dungeon/compare.go) and a second class without Go cases for either. [Held stock and forging](../engine/internal/run/service_test.go) and [threat, the Hook and restored offers](../engine/internal/run/danger_test.go) cover changed rules. The sample counts a revealed mystery by its outcome. Invalid opening mixes fail separately from exhausting candidate attempts. The normal final Camp is guaranteed by its opening position. No legal command discards an exit. Scouting alone leaves a future threat assignment open.
 
+## Clients and recovery
+
+[Session faults](../session/core/slot_test.go) cover refusing a recording, keeping a move pending after a failed checkpoint, retry, a stale second writer, read failure and a win interrupted before unlocking the next chapter. [A paid pick](../session/core/pick_test.go) survives restarting in that gap. The clients share one Core folder and never open the original game's slot.
+
+[Scripted controls](../cmd/rebuild/testdata/) use fresh directories. On seed 7, start and escape resume a fight, then finish in 15 commands at 42 HP. Defeat ends in five commands. Verify the archived checkpoint after restarting. With the resulting chapter profile and no active save, vault starts a Shaman, visits the trader between two threat bargains, combines gear, upgrades one copy, exposes two guards and makes a two-die payment. These are smoke checks on sample content, not balance targets.
+
 ## Safety
 
 - A failed Continue can retire only the exact bytes it rejected. A read failure doesn't authorize removing anything. See [the second-window regression](../session/session_test.go).

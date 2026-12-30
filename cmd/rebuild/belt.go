@@ -7,7 +7,7 @@ import (
 )
 
 // Keep each tool's selected state visible while choosing its pile.
-func (a *app) belt(p pen) {
+func (a *screens) belt(p pen) {
 	p.box(0, 918, wide, 162, ink)
 	p.box(0, 918, wide, 3, ridge)
 	a.link(p, "gear", 0, 140, 992, 245, fmt.Sprintf("Equipment   %d", len(a.view.Gear)))
@@ -21,7 +21,7 @@ func (a *app) belt(p pen) {
 	a.toolButton(p, 1496, "swap", "hook", "Hook", "H   Swap top two")
 }
 
-func (a *app) toolButton(p pen, x float64, action, art, name, text string) {
+func (a *screens) toolButton(p pen, x float64, action, art, name, text string) {
 	q := p.to(x, 939)
 	if a.available(action) {
 		a.area(action, 0, x, 939, 388, 110)
@@ -41,7 +41,7 @@ func (a *app) toolButton(p pen, x float64, action, art, name, text string) {
 	q.write(label, 23, 365, 37, bone, right, pick(remaining, "1/1", "0/1"))
 }
 
-func (a *app) roomControls(p pen, x float64, i int, r engine.Room) {
+func (a *screens) roomControls(p pen, x float64, i int, r engine.Room) {
 	if _, ok := a.action("pass", r.ID); ok && a.tool == "" {
 		a.link(p, "pass", r.ID, x+157, 199, 134, "× Pass")
 	}
@@ -50,7 +50,7 @@ func (a *app) roomControls(p pen, x float64, i int, r engine.Room) {
 	}
 }
 
-func (a *app) combatButtons(p pen) {
+func (a *screens) combatButtons(p pen) {
 	b := a.view.Combat
 	p.fitted(label, 21, 169, 822, 104, fog, left, "Next turn")
 	for i := range b.NextDice {
@@ -79,7 +79,7 @@ func (a *app) combatButtons(p pen) {
 	}
 }
 
-func (a *app) hint(p pen) {
+func (a *screens) hint(p pen) {
 	if a.panel != "" || a.until != 0 {
 		return
 	}
@@ -106,7 +106,7 @@ func (a *app) hint(p pen) {
 	p.fitted(label, 25, x, 621, 596, cream, middle, msg)
 }
 
-func (a *app) dieHint(id engine.ID) string {
+func (a *screens) dieHint(id engine.ID) string {
 	for _, d := range a.view.Combat.Rolls {
 		if d.ID == id && d.Mark != "" {
 			return d.Mark + "   ·   Pay with this die to earn matching bonuses."
@@ -115,12 +115,15 @@ func (a *app) dieHint(id engine.ID) string {
 	return "Click or drag this die onto a card."
 }
 
-func (a *app) paymentHint(id engine.ID) string {
+func (a *screens) paymentHint(id engine.ID) string {
 	if c, ok := a.action("play", id); ok && c.Roll == 0 {
 		return pick(c.Target == 0, "Free. Click to play.", "Free. Choose an enemy to attack.")
 	}
 	if a.aim.card == id && a.canAim() {
 		return "Choose an enemy. Right click to cancel."
+	}
+	if _, ok := a.action("charge", id); ok {
+		return "Spend a die to charge this copy."
 	}
 	if _, ok := a.action("play", id); !ok {
 		return "No legal payment available."

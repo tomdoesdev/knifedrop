@@ -3,6 +3,7 @@ package run
 import (
 	"fmt"
 	core "knifedrop/content"
+	"knifedrop/engine/internal/words"
 	"slices"
 )
 
@@ -17,7 +18,7 @@ func (s *state) danger(p *core.Pack, start Start, id ID) core.Danger {
 }
 func consequence(p *core.Pack, d core.Danger) string {
 	m := p.Moves[d.Move]
-	return fmt.Sprintf("%s opens with %s (%s) in %d turn(s)", p.Enemies[d.Enemy].Name, m.Name, p.MoveEffect(m), m.Turns)
+	return fmt.Sprintf("%s opens with %s (%s) in %s", p.Enemies[d.Enemy].Name, m.Name, p.MoveEffect(m), words.Count(m.Turns, "turn"))
 }
 func (s *state) roomView(p *core.Pack, pile []copyID, start Start) Room {
 	r := visibleRoom(p, pile, start.Class)

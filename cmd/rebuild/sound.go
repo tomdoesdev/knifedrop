@@ -13,7 +13,7 @@ type sound struct {
 	muted bool
 }
 
-func (a *app) connect() {
+func (a *stage) connect() {
 	s, err := newSpeaker(os.DirFS("assets/sound"))
 	if err != nil {
 		log.Printf("No audio: %v", err)
@@ -24,13 +24,13 @@ func (a *app) connect() {
 }
 
 // Queue cues as the player sees each step so skipping never plays future hits.
-func (a *app) hear(id string) {
+func (a *stage) hear(id string) {
 	if id != "" && a.speaker != nil {
 		a.cues = append(a.cues, id)
 	}
 }
 
-func (a *app) listen() {
+func (a *stage) listen() {
 	if a.speaker == nil {
 		return
 	}
@@ -46,7 +46,7 @@ func (a *app) listen() {
 	}
 }
 
-func (a *app) track() string {
+func (a *stage) track() string {
 	switch a.view.Decision {
 	case "":
 		return "title"

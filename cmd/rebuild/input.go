@@ -16,11 +16,11 @@ type zone struct {
 	x, y, w, h float64
 }
 
-func (a *app) area(kind string, id engine.ID, x, y, w, h float64) {
+func (a *screens) area(kind string, id engine.ID, x, y, w, h float64) {
 	a.zones = append(a.zones, zone{kind, id, x, y, w, h})
 }
 
-func (a *app) under() zone {
+func (a *screens) under() zone {
 	x, y := a.in.x, a.in.y
 	for _, z := range slices.Backward(a.zones) {
 		if x >= z.x && y >= z.y && x < z.x+z.w && y < z.y+z.h {
@@ -93,7 +93,7 @@ func (a *app) act(action string, id engine.ID) {
 }
 
 // action looks up a ready command. Never rely on the order of choices.
-func (a *app) action(action string, id engine.ID) (engine.Command, bool) {
+func (a *screens) action(action string, id engine.ID) (engine.Command, bool) {
 	for _, c := range a.choices {
 		if c.Action == action && c.Source == id {
 			return c, true
@@ -102,13 +102,13 @@ func (a *app) action(action string, id engine.ID) (engine.Command, bool) {
 	return engine.Command{}, false
 }
 
-func (a *app) proposed(target engine.ID) (engine.Command, bool) {
+func (a *screens) proposed(target engine.ID) (engine.Command, bool) {
 	return a.payment(a.aim, target)
 }
 
-func (a *app) payment(s selection, target engine.ID) (engine.Command, bool) {
+func (a *screens) payment(s selection, target engine.ID) (engine.Command, bool) {
 	for _, c := range a.choices {
-		if c.Action == "play" && c.Source == s.card && c.Roll == s.roll && c.Target == target {
+		if simple(c, s, target) {
 			return c, true
 		}
 	}
@@ -116,6 +116,11 @@ func (a *app) payment(s selection, target engine.ID) (engine.Command, bool) {
 }
 
 func (a *app) try(target engine.ID) {
+	if a.needsChoice() {
+		a.panel = "payments"
+		a.page = 0
+		return
+	}
 	if c, ok := a.proposed(target); ok {
 		a.commit(c)
 	}
@@ -145,6 +150,7 @@ func (a *app) refresh() {
 	if a.view.Decision == engine.Table && previous != engine.Table {
 		a.kit.prepareTable(a.view)
 	}
+	a.preview = a.run.Forecast
 	a.forecasts = make(map[engine.Command]engine.Forecast)
 	a.choices = a.run.Choices()
 	a.zones = nil

@@ -16,19 +16,19 @@ var hanging = [][3]float64{{620, 250, 1.5}, {800, 170, 1.05}, {975, 330, 2.1}, {
 
 const ground850 = 856.0 // where the floor is on these screens
 
-func (a *app) cell(p pen, dark float64) {
+func (a *stage) cell(p pen, dark float64) {
 	a.backdrop(p, "halls/title", 8)
 	a.lamplight(p, 96, 262, 1)
 	a.veil(p, faint(ink, dark))
 }
 
 // posed is anyone standing about on a screen that isn't part of a run.
-func (a *app) posed(p pen, id string, x, floor, tall float64) {
+func (a *stage) posed(p pen, id string, x, floor, tall float64) {
 	p.puppet(a.kit.puppet(id), a.breathing(id, len(id)), x, floor, tall)
 }
 
 // breathing is someone standing about. Everyone's at a different moment.
-func (a *app) breathing(id string, n int) look.Turns {
+func (a *stage) breathing(id string, n int) look.Turns {
 	who := a.kit.puppet(id)
 	clip := who.Moves.Clips["idle"]
 	if len(clip) == 0 {
@@ -38,10 +38,10 @@ func (a *app) breathing(id string, n int) look.Turns {
 	return who.At(clip, end, math.Mod(a.now+float64(n)*433, clip.Takes()))
 }
 
-func (a *app) lamplight(p pen, x, y, size float64) { a.lantern(p, x, y, size, 1) }
+func (a *stage) lamplight(p pen, x, y, size float64) { a.lantern(p, x, y, size, 1) }
 
 // lantern is a lamp hanging from the ceiling. It gives no light at 0, and all of it at 1.
-func (a *app) lantern(p pen, x, y, size, light float64) {
+func (a *stage) lantern(p pen, x, y, size, light float64) {
 	far := size * a.flicker()
 	p.glow(x, y, 640*far, 640*far, ember, .42*light)
 	p.glow(x, y, 250*far, 250*far, pale, .55*light)
@@ -52,19 +52,19 @@ func (a *app) lantern(p pen, x, y, size, light float64) {
 }
 
 // flicker is how far a flame's light reaches now, next to how far it usually does.
-func (a *app) flicker() float64 {
+func (a *stage) flicker() float64 {
 	return 1 + a.dawdle(.05, 190) + a.dawdle(.03, 71)
 }
 
-func (a *app) dawdle(by, pace float64) float64 {
+func (a *stage) dawdle(by, pace float64) float64 {
 	return by * math.Sin(a.now/pace)
 }
 
-func (a *app) backdrop(p pen, key string, past float64) {
+func (a *stage) backdrop(p pen, key string, past float64) {
 	p.picture(a.kit.picture(key), -past, -past, wide+2*past, high+2*past)
 }
 
-func (a *app) veil(p pen, c color.RGBA) { p.box(0, 0, wide, high, c) }
+func (a *stage) veil(p pen, c color.RGBA) { p.box(0, 0, wide, high, c) }
 
 // Clip artwork to each stack's illustrated area.
 func (p pen) portrait(w, h float64) pen {
@@ -84,8 +84,8 @@ func (a *app) title(p pen) {
 		q.symbol("damage", 0, y+22*s, 104*s, pick(s > 1.4, red, steel))
 	}
 	a.posed(p, a.content.Portrait(a.start()), 330, ground850, 400)
-	p.write(bold, 236, 560, 640, ink, left, "Knifedrop")
-	p.write(bold, 236, 560, 626, bone, left, "Knifedrop")
+	p.write(bold, 225, 560, 562, ink, left, "Knifedrop")
+	p.write(bold, 225, 560, 548, bone, left, "Knifedrop")
 	a.link(p, "origin", 0, 1060, 726, 790, "New run   ·   "+a.content.Title(a.start())+"    ›")
 	x := 820.
 	if a.slot.saved != nil {
@@ -98,7 +98,7 @@ func (a *app) title(p pen) {
 	p.write(label, 26, 960, 990, rose, middle, a.slot.warning)
 }
 
-func (a *app) button(p pen, kind string, id engine.ID, x, y, w float64, name string) {
+func (a *screens) button(p pen, kind string, id engine.ID, x, y, w float64, name string) {
 	a.area(kind, id, x-w/2, y-48, w, 96)
 	p.arrowed(x-w/2, y-48, w, 96, 21, pick(a.under().kind == kind && a.under().id == id, candle, lamp))
 	p.symbol("then", x-w/2+63, y, 37, ink)

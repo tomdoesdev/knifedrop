@@ -9,7 +9,7 @@ import (
 
 // Position references use the physical card ID. Identical faces can move
 // independently when their neighbours leave the hand.
-func (a *app) cardX(id engine.ID) float64 {
+func (a *screens) cardX(id engine.ID) float64 {
 	hand := a.view.Combat.Hand
 	for i, c := range hand {
 		if c.ID == id {
@@ -21,7 +21,7 @@ func (a *app) cardX(id engine.ID) float64 {
 
 // Register both sides of a payment before the forecast is drawn. This
 // keeps the timeline and the end-turn meter in sync during a drag.
-func (a *app) paymentAreas() {
+func (a *screens) paymentAreas() {
 	b := a.view.Combat
 	for _, c := range b.Hand {
 		a.area("card", c.ID, a.cardX(c.ID)-100, 785, 200, 286)
@@ -32,7 +32,7 @@ func (a *app) paymentAreas() {
 	}
 }
 
-func (a *app) hand(p pen) {
+func (a *screens) hand(p pen) {
 	hand := a.view.Combat.Hand
 	for _, c := range hand {
 		if !a.raised(c.ID) {
@@ -46,11 +46,11 @@ func (a *app) hand(p pen) {
 	}
 }
 
-func (a *app) raised(id engine.ID) bool {
+func (a *screens) raised(id engine.ID) bool {
 	return a.aim.card == id || a.under().id == id
 }
 
-func (a *app) drawCard(p pen, c engine.Card) {
+func (a *screens) drawCard(p pen, c engine.Card) {
 	x := a.cardX(c.ID)
 	scale, y := .86, 793.
 	if a.raised(c.ID) {
@@ -76,7 +76,7 @@ func (a *app) drawCard(p pen, c engine.Card) {
 }
 
 // Payment highlights follow legal commands, including zero-cost cards.
-func (a *app) dimCard(id engine.ID) bool {
+func (a *screens) dimCard(id engine.ID) bool {
 	if a.until != 0 || a.raised(id) {
 		return false
 	}
@@ -92,7 +92,7 @@ func (a *app) dimCard(id engine.ID) bool {
 	return true
 }
 
-func (a *app) face(q pen, c engine.Card) {
+func (a *screens) face(q pen, c engine.Card) {
 	style := pick(c.Damage > 0, "attack", "defend")
 	q.picture(a.kit.picture("frames/"+style), 0, 0, 220, 312)
 	q.picture(a.kit.art(style, c.Art), 0, 0, 220, 312)
@@ -100,37 +100,19 @@ func (a *app) face(q pen, c engine.Card) {
 	q.cardText(c)
 	q.notched(-9, -8, 52, 50, 10, candle)
 	q.notched(-6, -5, 46, 44, 8, trayFloor)
-	q.fitted(label, 24, 17, 17, 43, bone, middle, map[string]string{"any": "1–6", "high": "4–6", "odd": "Odd", "even": "Even", "free": "0"}[c.Cost])
+	q.fitted(label, 24, 17, 17, 43, bone, middle, engine.CostLabel(c))
 }
 
 // Render known effects without naming the options hidden behind a reveal.
 func (q pen) cardText(c engine.Card) {
-	lines := []string{}
-	if c.Block > 0 {
-		lines = append(lines, fmt.Sprintf("Block %d", c.Block))
-	}
-	if c.Damage > 0 {
-		lines = append(lines, fmt.Sprintf("Deal %d damage", c.Damage))
-	}
-	if c.Mark != "" {
-		lines = append(lines, fmt.Sprintf("+%d with %s", c.Bonus, c.Mark))
-	}
-	if c.ExtraDice > 0 {
-		lines = append(lines, pick(c.ExtraDice == 1, "+1 combat die", fmt.Sprintf("+%d combat dice", c.ExtraDice)))
-	}
-	if c.Reveals {
-		lines = append(lines, "Keep one of three")
-	}
-	if c.ThenBlock > 0 {
-		lines = append(lines, fmt.Sprintf("Then block %d", c.ThenBlock))
-	}
+	lines := engine.CardText(c)
 	for i, text := range lines {
 		size := min(23., 100./float64(len(lines)))
 		q.fitted(label, size, 110, 204+float64(i)*min(34, 110./float64(len(lines))), 187, pick(i == 0, cream, violet), middle, text)
 	}
 }
 
-func (a *app) socket(p pen) {
+func (a *screens) socket(p pen) {
 	for _, die := range a.view.Combat.Rolls {
 		if die.ID == a.aim.roll {
 			p.notched(-9, -8, 52, 50, 10, lamp)
@@ -140,7 +122,7 @@ func (a *app) socket(p pen) {
 	}
 }
 
-func (a *app) tray(p pen) {
+func (a *screens) tray(p pen) {
 	p.notched(33, 790, 375, 265, 12, ridge)
 	p.notched(37, 794, 367, 257, 10, ink)
 	p.fitted(bold, 31, 54, 825, 111, bone, left, a.view.Name)
@@ -161,14 +143,14 @@ func (a *app) tray(p pen) {
 	p.box(1580, 976, 278, 3, red)
 }
 
-func (a *app) dieSlot(i int) (float64, float64) {
+func (a *screens) dieSlot(i int) (float64, float64) {
 	count := len(a.view.Combat.Rolls)
 	size := min(64., 262/float64(count))
 	x := 221 + (float64(i)-float64(count-1)/2)*size*1.29
 	return x, size
 }
 
-func (a *app) die(p pen, i int, d engine.Roll) {
+func (a *screens) die(p pen, i int, d engine.Roll) {
 	x, size := a.dieSlot(i)
 	y := 894.
 	rot := atRest(d.Face)
@@ -192,7 +174,7 @@ func (a *app) die(p pen, i int, d engine.Roll) {
 
 // Use the same roll for the gold rim and the payment hints. Picking up
 // another die takes priority over a previous click, even for equal rolls.
-func (a *app) pickedRoll() engine.ID {
+func (a *screens) pickedRoll() engine.ID {
 	if a.held.kind == "die" {
 		return a.held.id
 	}
@@ -215,7 +197,7 @@ func material(d engine.Roll) dieBody {
 }
 
 // Follow a fixed arc and settle on the face the engine already rolled.
-func (a *app) tumble(i int, x, y, size float64, rot attitude) (float64, float64, float64, attitude) {
+func (a *screens) tumble(i int, x, y, size float64, rot attitude) (float64, float64, float64, attitude) {
 	t := max(0, a.now-a.since-55*float64(i))
 	by := min(1, t/820)
 	rot = rotation(point3{1, 2, 1}.unit(), (1-by)*math.Pi*4.2).after(rot)

@@ -29,7 +29,7 @@ func (a *app) screen(p pen) {
 		a.table(p)
 	case engine.Fight:
 		a.fight(p)
-	case engine.Camp, engine.Reward:
+	case engine.Camp, engine.Reward, engine.Visit:
 		a.visit(p)
 	case engine.Pick:
 		a.pickCard(p)
@@ -41,12 +41,12 @@ func (a *app) screen(p pen) {
 	}
 }
 
-func (a *app) menuButton(p pen, x, y float64) {
+func (a *screens) menuButton(p pen, x, y float64) {
 	a.area("menu", 0, x-39, y-31, 78, 62)
 	p.symbol("menu", x, y, 35, pick(a.under().kind == "menu", lamp, bone))
 }
 
-func (a *app) visit(p pen) {
+func (a *screens) visit(p pen) {
 	v := a.view
 	a.backdrop(p, "halls/"+v.Hall, 8)
 	a.lamplight(p, 96, 262, 1)
@@ -56,6 +56,10 @@ func (a *app) visit(p pen) {
 	q := p.to(590, 155)
 	q.notched(0, 0, 1080, 736, 30, ridge)
 	q.notched(5, 5, 1070, 726, 26, ink)
+	if v.Decision == engine.Visit {
+		a.service(p, q)
+		return
+	}
 	if v.Decision == engine.Camp {
 		a.camp(p, q)
 		return
@@ -68,7 +72,7 @@ func (a *app) visit(p pen) {
 	a.button(p, "claim", v.Active.ID, 1130, 791, 510, "Collect")
 }
 
-func (a *app) camp(p, q pen) {
+func (a *screens) camp(p, q pen) {
 	a.fire(q, 540, 209, 1)
 	q.write(bold, 66, 540, 373, cream, middle, "Camp")
 	text := fmt.Sprintf("Restore %d health.", a.view.Heal)
@@ -87,7 +91,7 @@ func (a *app) camp(p, q pen) {
 }
 
 // Isolate the flame from the bench on the other half of the camp sheet.
-func (a *app) fire(p pen, x, y, size float64) {
+func (a *screens) fire(p pen, x, y, size float64) {
 	q := p.to(x, y).sized(size)
 	q.glow(0, 0, 346*a.flicker(), 261, ember, .47)
 	q.to(-176, -198).portrait(352, 374).picture(a.kit.picture("stops/camp"), 0, -46, 784, 378)
@@ -99,7 +103,7 @@ func (a *app) fire(p pen, x, y, size float64) {
 
 // The ending uses the original doorway, walk and fallen pose. It reads
 // the settled summary after the last animation, without consulting battle state.
-func (a *app) ending(p pen) {
+func (a *screens) ending(p pen) {
 	x := 90.
 	words := "You\ngot out"
 	description := fmt.Sprintf("You escaped with %d health left.", a.view.HP)
@@ -128,7 +132,7 @@ func (a *app) ending(p pen) {
 	a.link(p, "title", 0, x+280, 1030, 290, "Title screen")
 }
 
-func (a *app) gotOut(p pen) {
+func (a *screens) gotOut(p pen) {
 	a.backdrop(p, "halls/won", 8)
 	who := a.kit.puppet(a.view.Art)
 	walk := who.Moves.Clips["walk"]

@@ -20,7 +20,9 @@ func sandboxGame(t *testing.T) *app {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &app{kit: kit, slot: journal{dir: t.TempDir()}, content: content, seed: 7}
+	a := &app{slot: journal{dir: t.TempDir()}, content: content, seed: 7}
+	a.kit = kit
+	return a
 }
 
 // The checkpoint is durable before the first animation finishes. Compare

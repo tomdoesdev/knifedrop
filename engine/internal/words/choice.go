@@ -24,11 +24,11 @@ func Index(v player.View) Names {
 	n.cards(v.Offers)
 	if b := v.Combat; b != nil {
 		n.cards(b.Hand)
-		for _, d := range b.Rolls {
-			n[d.ID] = fmt.Sprintf("%s %d", d.Mark, d.Value)
+		for i, d := range b.Rolls {
+			n[d.ID] = fmt.Sprintf("die %d (%s%d)", i+1, d.Mark, d.Value)
 		}
-		for _, e := range b.Foes {
-			n[e.ID] = e.Name
+		for i, e := range b.Foes {
+			n[e.ID] = fmt.Sprintf("rank %d %s", i+1, e.Name)
 		}
 	}
 	return n
@@ -47,11 +47,17 @@ func (n Names) label(id model.ID) string {
 // Describe follows one legal command. IDs are never inferred from a name.
 func (n Names) Describe(c model.Command) string {
 	parts := []string{c.Action}
-	ids := []model.ID{c.Source, c.Roll, c.Extra[0], c.Extra[1], c.Modify, c.Target}
+	ids := []model.ID{c.Source, c.Roll, c.Extra[0], c.Extra[1]}
 	for _, id := range append(ids, c.Redraw[:]...) {
 		if id != 0 {
 			parts = append(parts, n.label(id))
 		}
+	}
+	if c.Modify != 0 {
+		parts = append(parts, "enchant", n.label(c.Modify))
+	}
+	if c.Target != 0 {
+		parts = append(parts, "→", n.label(c.Target))
 	}
 	if c.Branch != 0 {
 		parts = append(parts, fmt.Sprintf("branch %d", c.Branch))

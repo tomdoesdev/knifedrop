@@ -14,6 +14,9 @@ func (a *app) advance() {
 		a.refresh()
 		return
 	}
+	a.present()
+}
+func (a *stage) present() {
 	step := a.steps[0]
 	a.steps = a.steps[1:]
 	a.current, a.view = step.Event, step.Then
@@ -21,6 +24,8 @@ func (a *app) advance() {
 	a.since = a.now
 	a.until = a.now + 220
 	switch step.Kind {
+	case "summon":
+		a.actors()
 	case "turn":
 		a.deal()
 	case "redraw":
@@ -45,7 +50,7 @@ func (a *app) animate() {
 	}
 }
 
-func (a *app) deal() {
+func (a *stage) deal() {
 	a.until = a.now + 1360
 	if a.view.Combat.Turn == 1 {
 		a.actors()
@@ -54,7 +59,7 @@ func (a *app) deal() {
 }
 
 // Match the windup of the authored enemy puppet to the subsequent hit.
-func (a *app) strike() {
+func (a *stage) strike() {
 	id := a.current.Source
 	foe := a.people[id]
 	l := a.kit.look
@@ -72,7 +77,7 @@ func (a *app) strike() {
 }
 
 // Rebuild only the actors on a fresh entrance, resume or skip.
-func (a *app) actors() {
+func (a *stage) actors() {
 	a.people = map[engine.ID]*actor{0: a.person(a.view.Art, 330)}
 	for i, e := range a.view.Combat.Foes {
 		person := a.person(e.Art, 700+float64(i)*210)
@@ -83,11 +88,11 @@ func (a *app) actors() {
 	}
 }
 
-func (a *app) person(art string, x float64) *actor {
+func (a *stage) person(art string, x float64) *actor {
 	return &actor{puppet: a.kit.puppet(art), x: x, came: a.now, pose: a.breathing(art, int(x))}
 }
 
-func (a *app) swing() {
+func (a *stage) swing() {
 	if len(a.steps) == 0 || a.steps[0].Kind != "hit" {
 		return
 	}
@@ -106,7 +111,7 @@ func (a *app) swing() {
 	a.until = a.now + lands
 }
 
-func (a *app) impact(target engine.ID) {
+func (a *stage) impact(target engine.ID) {
 	victim := a.people[target]
 	victim.hit = a.now
 	victim.play("hurt", a.now)

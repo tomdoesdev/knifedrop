@@ -9,7 +9,7 @@ import (
 	"knifedrop/look"
 )
 
-func (a *app) table(p pen) {
+func (a *screens) table(p pen) {
 	a.backdrop(p, "stacks/table", 0)
 	for i, r := range a.view.Stacks {
 		x := 960 + 554*float64(i-1)
@@ -30,12 +30,15 @@ func (a *app) table(p pen) {
 	a.belt(p)
 }
 
-func (a *app) hud(p pen) {
+func (a *screens) hud(p pen) {
 	v := a.view
 	a.area("deck", 0, 1711, 0, 118, 62)
 	p.box(0, 0, wide, 61, faint(ink, .72))
 	p.symbol("card", 52, 31, 32, bone)
 	p.write(bold, 29, 86, 31, bone, left, fmt.Sprintf("%s   ·   %d / %d", v.Chapter, v.Phase, v.Phases))
+	if v.MaxThreat > 0 {
+		p.fitted(label, 25, 525, 31, 372, candle, middle, fmt.Sprintf("Threat %d/%d   ·   %s", v.Threat, v.MaxThreat, engine.Count(v.Coins, "coin")))
+	}
 	p.fitted(label, 27, 960, 31, 436, candle, middle, a.objective())
 	if a.available("upgrade") {
 		a.link(p, "deck", 0, 1334, 31, 277, fmt.Sprintf("Upgrade   ·   %d", v.Upgrades))
@@ -46,7 +49,7 @@ func (a *app) hud(p pen) {
 	p.write(label, 30, 1784, 31, bone, left, fmt.Sprint(len(v.Deck)))
 }
 
-func (a *app) objective() string {
+func (a *screens) objective() string {
 	v := a.view
 	if v.Combat != nil {
 		return fmt.Sprintf("%s   ·   Turn %d", v.Active.Name, v.Combat.Turn)
@@ -68,15 +71,18 @@ type roomStyle struct {
 }
 
 var styles = map[string]roomStyle{
-	"fight":  {rose, fightRibbon, "fight", "damage", "Fight"},
-	"boss":   {stackPurple, eliteRibbon, "elite", "elite", "Face boss"},
-	"chest":  {aqua, prizeRibbon, "treasure", "vault", "Open"},
-	"portal": {stackPurple, eliteRibbon, "elite", "then", "Enter portal"},
-	"camp":   {candle, shopRibbon, "event", "camp", "Visit camp"},
-	"event":  {coinGood, eventRibbon, "event", "unknown", "Inspect"},
+	"shop":    {coinGood, shopRibbon, "treasure", "vault", "Browse"},
+	"smith":   {candle, shopRibbon, "treasure", "items", "Visit forge"},
+	"bargain": {rose, eventRibbon, "event", "threat", "See terms"},
+	"fight":   {rose, fightRibbon, "fight", "damage", "Fight"},
+	"boss":    {stackPurple, eliteRibbon, "elite", "elite", "Face boss"},
+	"chest":   {aqua, prizeRibbon, "treasure", "vault", "Open"},
+	"portal":  {stackPurple, eliteRibbon, "elite", "then", "Enter portal"},
+	"camp":    {candle, shopRibbon, "event", "camp", "Visit camp"},
+	"event":   {coinGood, eventRibbon, "event", "unknown", "Inspect"},
 }
 
-func (a *app) room(p pen, c engine.Room) {
+func (a *screens) room(p pen, c engine.Room) {
 	tone := styles[c.Kind]
 	hot := a.under().id == c.ID
 	edge := pick(hot, cream, tone.edge)
@@ -94,11 +100,11 @@ func (a *app) room(p pen, c engine.Room) {
 	p.diamond(36, 410, 7, tone.edge)
 	p.diamond(464, 410, 7, tone.edge)
 	p.fittedParagraph(27, 250, 466, 442, 65, cream, c.Text)
-	p.fitted(label, 26, 250, 547, 434, candle, middle, c.Benefit)
+	p.fitted(label, 26, 250, 547, 434, candle, middle, roomDetail(c))
 	p.stackAction(tone.verb, tone.ribbon, cream, tone.icon, hot)
 }
 
-func (a *app) roomArt(p pen, c engine.Room, t roomStyle) {
+func (a *screens) roomArt(p pen, c engine.Room, t roomStyle) {
 	p.picture(a.kit.picture("stacks/back/"+t.background), 0, 0, 480, 360)
 	for i, id := range c.Team {
 		who := a.kit.puppet(id)
@@ -117,11 +123,19 @@ func (a *app) roomArt(p pen, c engine.Room, t roomStyle) {
 		a.fire(p, 240, 213, .77)
 		return
 	}
-	if c.Kind == "event" {
+	if c.Kind == "bargain" || c.Kind == "event" {
 		p.picture(a.kit.picture("stops/echo"), 39, 42, 402, 302)
 		return
 	}
-	if img := a.kit.picture("stacks/" + c.Kind); img != nil {
+	a.stockArt(p, c, t)
+}
+func (a *screens) stockArt(p pen, c engine.Room, t roomStyle) {
+	if c.Kind == "smith" {
+		p.symbol(t.icon, 240, 190, 192, candle)
+		return
+	}
+	key := pick(c.Kind == "shop", "merchant", c.Kind)
+	if img := a.kit.picture("stacks/" + key); img != nil {
 		p.picture(img, 0, 0, 480, 360)
 		return
 	}

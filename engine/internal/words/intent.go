@@ -9,15 +9,22 @@ import (
 func Terms(v player.View) string {
 	switch v.Active.Kind {
 	case "shop":
-		return fmt.Sprintf("Price %d coins · You have %d", v.Active.Price, v.Coins)
+		return fmt.Sprintf("Price %s · You have %d", Count(v.Active.Price, "coin"), v.Coins)
 	case "bargain":
-		alt := fmt.Sprintf("−%d maximum health", v.Active.MaxCost)
+		alt := fmt.Sprintf("%d maximum health", v.Active.MaxCost)
 		if v.Threat == v.MaxThreat {
-			return "Threat full. Pay " + alt + " instead of +1 threat, or leave."
+			return "Threat full. Lose " + alt + " to take the reward, or leave."
 		}
-		return "+1 threat. Future encounters only. " + v.NextDanger + ". At maximum, pay " + alt + "."
+		return "+1 threat. In new fights, " + v.NextDanger + ". At maximum threat, lose " + alt + " instead."
 	}
 	return ""
+}
+
+func Count(n int, noun string) string {
+	if n != 1 {
+		noun += "s"
+	}
+	return fmt.Sprintf("%d %s", n, noun)
 }
 
 func Intent(e player.Enemy) string {

@@ -9,7 +9,7 @@ import (
 )
 
 // Threats sit above their owner, on the same descending timeline as cmd/game.
-func (a *app) fight(p pen) {
+func (a *screens) fight(p pen) {
 	q := p.to(0, -24)
 	a.backdrop(q, "halls/"+a.view.Hall, 8)
 	a.lamplight(q, 512, 276, .84)
@@ -33,11 +33,11 @@ func (a *app) fight(p pen) {
 
 // Cache only for this decision. The engine returns the result for an exact
 // payment and target. No preview survives a command or a restart.
-func (a *app) forecast(c engine.Command) engine.Forecast {
+func (a *screens) forecast(c engine.Command) engine.Forecast {
 	if f, ok := a.forecasts[c]; ok {
 		return f
 	}
-	f, err := a.run.Forecast(c)
+	f, err := a.preview(c)
 	if err != nil {
 		f = engine.Forecast{Uncertain: true}
 	}
@@ -45,7 +45,7 @@ func (a *app) forecast(c engine.Command) engine.Forecast {
 	return f
 }
 
-func (a *app) projection() (engine.Forecast, engine.Forecast) {
+func (a *screens) projection() (engine.Forecast, engine.Forecast) {
 	if a.until != 0 {
 		return engine.Forecast{}, engine.Forecast{}
 	}
@@ -74,7 +74,7 @@ func targetOutcome(f engine.Forecast, intent string) string {
 
 // Consider an uncommitted Guard as the die is dragged over it, just as
 // we consider a paid attack when its arrow is over a target.
-func (a *app) considered() (engine.Command, bool) {
+func (a *screens) considered() (engine.Command, bool) {
 	z := a.under()
 	if z.kind == "foe" {
 		return a.proposed(z.id)
@@ -95,7 +95,7 @@ func (a *app) considered() (engine.Command, bool) {
 	return a.payment(sel, 0)
 }
 
-func (a *app) field(p pen) {
+func (a *screens) field(p pen) {
 	b := a.view.Combat
 	for i, e := range b.Foes {
 		if e.HP > 0 {
@@ -109,13 +109,14 @@ func (a *app) field(p pen) {
 	for _, e := range b.Foes {
 		a.enemy(p, e, then)
 	}
+	a.links(p, b.Foes)
 	a.feedback(p)
 	if a.until == 0 && a.panel == "" {
 		a.inspectEnemy(p, b.Foes, then)
 	}
 }
 
-func (a *app) incoming(p pen, base, then engine.Forecast) {
+func (a *screens) incoming(p pen, base, then engine.Forecast) {
 	if a.until != 0 {
 		return
 	}
@@ -124,13 +125,16 @@ func (a *app) incoming(p pen, base, then engine.Forecast) {
 		return
 	}
 	a.intent(p, 330, 324, then.Incoming)
+	if then.Lethal {
+		p.write(bold, 34, 330, 399, rose, middle, "Lethal")
+	}
 	if base.Incoming != then.Incoming {
 		p.write(bold, 32, 233, 325, fog, middle, fmt.Sprint(base.Incoming))
 		p.box(206, 322, 54, 4, fog)
 	}
 }
 
-func (a *app) enemy(p pen, e engine.Enemy, f engine.Forecast) {
+func (a *screens) enemy(p pen, e engine.Enemy, f engine.Forecast) {
 	who := a.people[e.ID]
 	if who == nil {
 		return
@@ -146,13 +150,13 @@ func (a *app) enemy(p pen, e engine.Enemy, f engine.Forecast) {
 		return
 	}
 	y := a.timeline(e)
-	a.intent(p, x, y, e.Damage)
+	a.planMarker(p, x, y, e)
 	a.health(p, x, 136, e.HP, e.MaxHP, loss, healthFoe)
 	p.dot(x, 750, pick(a.canAim(), 14., 8.), pick(a.canAim(), violet, fog))
 	p.dot(x, 750, 5, rankFloor)
 }
 
-func (a *app) intent(p pen, x, y float64, n int) {
+func (a *screens) intent(p pen, x, y float64, n int) {
 	q := p.to(x, y)
 	q.shape(ink, -60, -36, 60, -36, 60, 25, 0, 48, -60, 25)
 	q.shape(pick(n > 0, blood, slate), -54, -30, 54, -30, 54, 20, 0, 41, -54, 20)
@@ -160,7 +164,7 @@ func (a *app) intent(p pen, x, y float64, n int) {
 	q.symbol("damage", 27, 1, 44, cream)
 }
 
-func (a *app) health(p pen, x, w float64, hp, total, loss int, tint color.RGBA) {
+func (a *screens) health(p pen, x, w float64, hp, total, loss int, tint color.RGBA) {
 	q := p.to(x-w/2, 704)
 	q.box(-3, -3, w+6, 28, ink)
 	q.box(0, 0, w, 22, healthLost)
@@ -184,7 +188,7 @@ func (p pen) number(x, y float64, anchor align, c color.RGBA, s string) {
 	p.write(bold, 25, x, y, c, anchor, s)
 }
 
-func (a *app) feedback(p pen) {
+func (a *screens) feedback(p pen) {
 	e := a.current
 	if e.Kind == "break" {
 		p.write(bold, 50, a.people[e.Target].x, 417, candle, middle, "Break!")
@@ -201,18 +205,19 @@ func (a *app) feedback(p pen) {
 }
 
 // Put the move explanation on the opposite side from its owner.
-func (a *app) inspectEnemy(p pen, foes []engine.Enemy, f engine.Forecast) {
+func (a *screens) inspectEnemy(p pen, foes []engine.Enemy, f engine.Forecast) {
 	for _, e := range foes {
 		if a.under().id != e.ID {
 			continue
 		}
 		x := a.people[e.ID].x
-		q := p.to(pick(x < 1200, x+112, x-660), 400)
-		q.notched(0, 0, 544, 168, 16, ridge)
-		q.notched(4, 4, 536, 160, 12, faint(ink, .96))
+		q := p.to(pick(x < 1300, 1344., x-680), 415)
+		q.notched(0, 0, 544, 213, 16, ridge)
+		q.notched(4, 4, 536, 205, 12, faint(ink, .96))
 		q.fitted(bold, 32, 28, 43, 490, bone, left, e.Name)
-		q.fitted(label, 27, 28, 92, 490, cream, left, fmt.Sprintf("%s   ·   %d damage   ·   %s", e.Intent, e.Damage, pick(e.Due == 1, "this turn", fmt.Sprintf("in %d turns", e.Due))))
-		if f.Loss > 0 {
+		q.fitted(label, 27, 28, 92, 490, cream, left, planLabel(e))
+		q.fitted(label, 22, 28, 179, 490, aqua, left, permissions(e))
+		if f.Loss > 0 || f.Break {
 			q.write(label, 25, 28, 134, candle, left, targetOutcome(f, e.Intent))
 		} else if e.Break > 0 {
 			q.write(label, 24, 28, 134, candle, left, fmt.Sprintf("Break with %d more damage", e.Break))
@@ -220,7 +225,7 @@ func (a *app) inspectEnemy(p pen, foes []engine.Enemy, f engine.Forecast) {
 	}
 }
 
-func (a *app) aimLine(p pen) {
+func (a *screens) aimLine(p pen) {
 	if !a.canAim() {
 		return
 	}

@@ -46,8 +46,11 @@ var ErrInvalid = run.ErrInvalid
 // Load validates a mandatory Core pack before creating any run.
 func Load(files fs.FS) (*Content, error) { return run.Load(files) }
 
-func Terms(v View) string   { return words.Terms(v) }
-func Intent(e Enemy) string { return words.Intent(e) }
+func Count(n int, noun string) string { return words.Count(n, noun) }
+func CardText(c Card) []string        { return words.Card(c) }
+func CostLabel(c Card) string         { return words.Cost(c) }
+func Terms(v View) string             { return words.Terms(v) }
+func Intent(e Enemy) string           { return words.Intent(e) }
 
 // Labels gives terminal clients and trials the same text for exact choices.
 func Labels(v View, choices []Command) []string {

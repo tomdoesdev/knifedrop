@@ -80,6 +80,10 @@ func (a *app) click(z zone) {
 	switch z.kind {
 	case "audio":
 		a.muted = !a.muted
+	case "exact":
+		a.commit(a.choices[int(z.id)])
+	case "forge":
+		a.forge(z.id)
 	case "origin":
 		a.origin = (a.origin + 1) % len(a.starts())
 	case "new":
@@ -167,9 +171,9 @@ func (a *app) selectCard(id engine.ID) {
 }
 
 // Keep the exact payment attached to its card while the user chooses a target.
-func (a *app) canAim() bool {
+func (a *screens) canAim() bool {
 	return slices.ContainsFunc(a.choices, func(c engine.Command) bool {
-		return c.Action == "play" && c.Source == a.aim.card && c.Roll == a.aim.roll
+		return matches(c, a.aim.card, a.aim.roll) && (a.aim.roll != 0 || c.Roll == 0)
 	})
 }
 
