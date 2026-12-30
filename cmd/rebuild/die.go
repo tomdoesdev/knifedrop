@@ -64,8 +64,6 @@ type dieBody struct {
 	framed  bool       // it's a special kind, so there's a line round the inside of each side
 }
 
-var plainBody = dieBody{numbers: [6]int{1, 2, 3, 4, 5, 6}}
-
 // Opposite sides add up to 7.
 var dieFaces = [6]side{
 	{1, point3{0, 0, 1}, point3{1, 0, 0}, point3{0, 1, 0}},

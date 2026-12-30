@@ -5,13 +5,15 @@ import (
 	"slices"
 )
 
-// View contains only disclosed facts, with no references into writable
-// storage. In particular neither draw order nor a seed reaches the client.
 type Item struct {
 	ID         ID
 	Name, Text string
 }
+
+// View contains only disclosed facts, with no references into writable
+// storage. In particular neither draw order nor a seed reaches the client.
 type View struct {
+	Title, LastEnemy                         string
 	Gear                                     []Item
 	Lantern, Hook                            bool
 	Heal                                     int
@@ -55,6 +57,7 @@ type Enemy struct {
 type Roll struct {
 	ID, Die     ID
 	Face, Value int
+	Faces       [6]int
 	Mark        string
 }
 type Event struct {
@@ -78,7 +81,7 @@ func (r *Run) View() View { return r.live.view(r.content.p, r.start) }
 func (s *state) view(p *core.Pack, start Start) View {
 	h := p.Classes[start.Class]
 	ch := p.Chapters[start.Chapter]
-	v := View{Number: s.Number, Decision: s.Decision, Name: h.Name, Art: h.Art, Chapter: ch.Name, Hall: ch.Hall, HP: s.Hero.HP, MaxHP: h.Health, Wins: s.Wins, Phase: s.Board.Phase + 1, Phases: len(ch.Phases), Upgrades: s.Hero.Upgrades}
+	v := View{Title: h.Title, LastEnemy: s.LastEnemy, Number: s.Number, Decision: s.Decision, Name: h.Name, Art: h.Art, Chapter: ch.Name, Hall: ch.Hall, HP: s.Hero.HP, MaxHP: h.Health, Wins: s.Wins, Phase: s.Board.Phase + 1, Phases: len(ch.Phases), Upgrades: s.Hero.Upgrades}
 	for i, pile := range s.Board.Stacks {
 		if len(pile) > 0 {
 			v.Stacks[i] = visibleRoom(p, pile)
@@ -127,6 +130,11 @@ func face(id ID, c core.Card) Card {
 }
 func (b *battle) view(p *core.Pack) *Combat {
 	c := &Combat{Turn: b.Turn, Block: b.Block, Hand: cards(b.Hand, p), Rolls: slices.Clone(b.Rolled), Draw: len(b.Draw), Discard: len(b.Discard)}
+	// Render the real side carvings even when two sides have the same value.
+	for i, r := range c.Rolls {
+		at := slices.IndexFunc(b.Pool, func(d copyID) bool { return d.ID == r.Die })
+		c.Rolls[i].Faces = [6]int(p.Dice[b.Pool[at].Key].Faces)
+	}
 	c.NextDice = len(b.Pool)
 	if b.Borrowed {
 		c.NextDice--

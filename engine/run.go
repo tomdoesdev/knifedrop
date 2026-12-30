@@ -58,7 +58,11 @@ type Run struct {
 	history []Command
 }
 
+// Finished distinguishes summary checkpoints from resumable runs.
+func (r *Run) Finished() bool { return r.live.Decision == Defeat || r.live.Decision == Victory }
+
 type state struct {
+	LastEnemy                    string
 	Number                       int
 	Decision                     Decision
 	Next                         ID

@@ -11,7 +11,6 @@ Branch `codex/core-rebuild` starts at local main `f8000bb` after fetching origin
 
 ## Progress
 
-Reference capture complete. Next, prove an authored attack through real graphics. Review its path, extend to a run and verify restore, replay, defeat, restart, Lua changes and visual fidelity. Keep game scope small. No release switch.
 
 - Core pack loader and validation in place. Lua has no libraries or globals, capture-free named hooks run in fresh bounded VMs and return checked requests. The loader tests exercise unknown fields, list holes, captures and runaway hooks.
 
@@ -24,3 +23,5 @@ Follow the action from `cmd/rebuild/input.go` to `engine/choices.go`, `run.go` a
 - Added `engine/record.go` for exact replay and direct checkpoint restore and `continuation.go` for a paid reveal. With a Lua-only fixture, the second of two identical rolls pays, one temporary die is introduced and three choices appear. Restoring and choosing the second identical offer grants the correct copy and remaining block exactly once. Replayed state and next choices match. Engine tests and lint pass. Saves are private versioned local data, with a checksum for accidental damage.
 
 - Implemented the full decision loop. A deterministic test player finishes and replays 32 seeds using legal choices and public forecasts. Also checked defeat, borrowed dice, immediate gear reactions, upgrades, table continuity and Camp. Sample assumptions include one Lantern and Hook per deal, one flip and one loan per turn, and a guaranteed Camp visible at the start of the final phase. Seed 7 opens with Event / Fight / Chest. The portal is behind the centre fight. The boss is under the right-hand fight after the portal. These are test observations, not authored paths.
+
+- Completed the graphical loop with the actual keyboard and mouse controls. On seed 7, saved mid-fight, resumed after relaunch, flipped a die and finished with Haymaker. Collected the spark, took the portal, visited Camp, swapped the third stack, beat the King and restarted. The victory summary showed 42 health and two wins. Verified a separate defeat and restart by ending turns. Captures and records in `dist/new`, `runs/early` and `runs/loss`. Next, refine presentation and verify the final build at both sizes.

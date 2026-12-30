@@ -10,19 +10,21 @@ import (
 	"log"
 	"math/rand/v2"
 	"os"
+	"slices"
 )
 
 func main() {
 	seed := flag.Uint64("seed", rand.Uint64N(1000000), "reproducible first run")
 	script := flag.String("script", "", "file of mouse and keyboard input")
 	width := flag.Int("width", 1280, "window width")
+	dir := flag.String("dir", "runs/core", "separate rebuild save folder")
 	flag.Parse()
-	if err := launch(*seed, *width, *script); err != nil {
+	if err := launch(*seed, *width, *script, *dir); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func launch(seed uint64, w int, path string) error {
+func launch(seed uint64, w int, path, dir string) error {
 	content, err := engine.Load(os.DirFS("assets/core"))
 	if err != nil {
 		return err
@@ -32,7 +34,11 @@ func launch(seed uint64, w int, path string) error {
 		return err
 	}
 	k.prepare("halls/title", "stops/lamp", "symbols/damage", "stacks/table", "stacks/chest")
-	a := &app{kit: k, content: content, seed: seed, width: w}
+	slot, err := openJournal(dir, content)
+	if err != nil {
+		return err
+	}
+	a := &app{slot: slot, kit: k, content: content, seed: seed, width: w}
 	if path != "" {
 		b, err := os.ReadFile(path)
 		if err != nil {
@@ -41,6 +47,9 @@ func launch(seed uint64, w int, path string) error {
 		a.script = newScript(string(b))
 		ebiten.SetTPS(ebiten.SyncWithFPS)
 		ebiten.SetVsyncEnabled(false)
+	}
+	if a.script == nil {
+		a.connect()
 	}
 	ebiten.SetWindowTitle("Knifedrop · Core")
 	ebiten.SetWindowSize(w, w*9/16)
@@ -52,6 +61,10 @@ func launch(seed uint64, w int, path string) error {
 // app holds input and presentation time. All legal actions come from the
 // last committed engine decision. Drawing and skipping cannot settle a fight.
 type app struct {
+	sound
+	controls
+	changed    float64
+	slot       journal
 	kit        *kit
 	content    *engine.Content
 	seed       uint64
@@ -113,7 +126,12 @@ func (a *app) Update() error {
 	}
 	a.in = in
 	a.kit.hangSome()
+	defer a.listen()
 	a.animate()
+	if a.until > a.now && slices.Contains(in.keys, ebiten.KeySpace) {
+		a.skip()
+		return nil
+	}
 	if a.until > a.now {
 		return nil
 	}
@@ -124,16 +142,7 @@ func (a *app) Update() error {
 func (a *app) Draw(screen *ebiten.Image) {
 	a.zones = a.zones[:0]
 	p := pen{kit: a.kit, on: screen, alpha: 1}.sized(float64(screen.Bounds().Dx()) / wide)
-	switch a.view.Decision {
-	case "":
-		a.title(p)
-	case engine.Table:
-		a.table(p)
-	case engine.Fight:
-		a.fight(p)
-	default:
-		a.table(p)
-	}
+	a.scene(p)
 	a.kit.tidy(textureBudget)
 	if a.script.capturing() {
 		a.err = savePicture(a.script.shot, screen)

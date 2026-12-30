@@ -17,6 +17,7 @@ func (a *app) advance() {
 	step := a.steps[0]
 	a.steps = a.steps[1:]
 	a.current, a.view = step.Event, step.Then
+	a.hear(cues[step.Kind])
 	a.since = a.now
 	a.until = a.now + 220
 	switch step.Kind {
@@ -40,12 +41,21 @@ func (a *app) animate() {
 }
 func (a *app) deal() {
 	a.until = a.now + 1360
-	b := a.view.Combat
-	if b.Turn == 1 {
-		a.people = map[engine.ID]*actor{0: a.person(a.view.Art, 330)}
-		for i, e := range b.Foes {
-			a.people[e.ID] = a.person(e.Art, 700+float64(i)*210)
+	if a.view.Combat.Turn == 1 {
+		a.actors()
+		a.changed = a.now
+	}
+}
+
+// Rebuild only the actors on a fresh entrance, resume or skip.
+func (a *app) actors() {
+	a.people = map[engine.ID]*actor{0: a.person(a.view.Art, 330)}
+	for i, e := range a.view.Combat.Foes {
+		person := a.person(e.Art, 700+float64(i)*210)
+		if e.HP == 0 {
+			person.died = a.now - 1000
 		}
+		a.people[e.ID] = person
 	}
 }
 func (a *app) person(art string, x float64) *actor {

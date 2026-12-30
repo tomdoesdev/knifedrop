@@ -48,6 +48,13 @@ func (a *app) drawCard(p pen, c engine.Card) {
 	if a.raised(c.ID) {
 		q.tinted(a.kit.picture("frames/"+style+"-shadow"), -7, -7, 234, 326, lamp)
 	}
+	a.face(q, c)
+	if a.aim.card == c.ID {
+		a.socket(q)
+	}
+}
+func (a *app) face(q pen, c engine.Card) {
+	style := pick(c.Damage > 0, "attack", "defend")
 	q.picture(a.kit.picture("frames/"+style), 0, 0, 220, 312)
 	q.picture(a.kit.picture("cards/"+c.Art), 7, 7, 206, 142)
 	q.fitted(label, 19, 110, 164, 176, bone, middle, c.Name)
@@ -62,9 +69,6 @@ func (a *app) drawCard(p pen, c engine.Card) {
 	q.notched(-9, -8, 52, 50, 10, candle)
 	q.notched(-6, -5, 46, 44, 8, trayFloor)
 	q.fitted(label, 24, 17, 17, 43, bone, middle, map[string]string{"any": "1–6", "high": "4–6", "odd": "Odd", "even": "Even", "free": "0"}[c.Cost])
-	if a.aim.card == c.ID {
-		a.socket(q)
-	}
 }
 func (a *app) socket(p pen) {
 	for _, die := range a.view.Combat.Rolls {
@@ -87,6 +91,7 @@ func (a *app) tray(p pen) {
 		p.symbol("heart", 1740, 1010, 30, losing)
 		p.write(bold, 32, 1714, 1010, losing, right, fmt.Sprint(f.Incoming))
 	}
+	a.combatButtons(p)
 	a.area("end", 0, 1564, 878, 322, 121)
 	p.box(1580, 885, 278, 3, red)
 	p.diamond(1720, 887, 7, red)
@@ -99,20 +104,10 @@ func (a *app) die(p pen, i int, d engine.Roll) {
 	x := 221 + (float64(i)-float64(count-1)/2)*size*1.29
 	y := 894.
 	a.area("die", d.ID, x-size*.61, y-size*.65, size*1.22, size*1.3)
-	rot := atRest(d.Value)
-	body := plainBody
-	if d.Mark != "" {
-		body.framed = true
-		body.tone = ember
-	}
+	rot := atRest(d.Face)
+	body := material(d)
 	if a.current.Kind == "turn" {
-		t := max(0, a.now-a.since-55*float64(i))
-		by := min(1, t/820)
-		rot = rotation(point3{1, 2, 1}.unit(), (1-by)*math.Pi*4.2).after(rot)
-		away := min(1, max(0, (1240-t)/160))
-		x += (700 + float64(i)*155 - x) * away
-		y -= (284 + math.Sin(by*math.Pi)*116) * away
-		size += 40 * away
+		x, y, size, rot = a.tumble(i, x, y, size, rot)
 	}
 	if a.held.kind == "die" && a.held.id == d.ID {
 		x, y = a.in.x, a.in.y
@@ -120,5 +115,27 @@ func (a *app) die(p pen, i int, d engine.Roll) {
 	if a.aim.roll == d.ID || a.under().id == d.ID {
 		p.glow(x, y, 83, 83, lamp, .85)
 	}
-	p.die(x, y, size, body, rot, ink)
+	if a.aim.roll != d.ID || a.aim.card == 0 {
+		p.die(x, y, size, body, rot, ink)
+	}
+}
+
+func material(d engine.Roll) dieBody {
+	body := dieBody{numbers: d.Faces}
+	if d.Mark != "" {
+		body.framed = true
+		body.tone = ember
+	}
+	return body
+}
+
+// Follow a fixed arc and settle on the face the engine already rolled.
+func (a *app) tumble(i int, x, y, size float64, rot attitude) (float64, float64, float64, attitude) {
+	t := max(0, a.now-a.since-55*float64(i))
+	by := min(1, t/820)
+	rot = rotation(point3{1, 2, 1}.unit(), (1-by)*math.Pi*4.2).after(rot)
+	away := min(1, max(0, (1170-t)/160))
+	x += (700 + float64(i)*155 - x) * away
+	y -= (284 + math.Sin(by*math.Pi)*116) * away
+	return x, y, size + 40*away, rot
 }

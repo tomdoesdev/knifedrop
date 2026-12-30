@@ -31,7 +31,7 @@ type selection struct{ card, roll engine.ID }
 
 func (a *app) handle() {
 	if a.in.cancel || slices.Contains(a.in.keys, ebiten.KeyEscape) {
-		a.aim = selection{}
+		a.cancel()
 		return
 	}
 	for _, k := range a.in.keys {
@@ -39,21 +39,12 @@ func (a *app) handle() {
 	}
 	if a.in.pressed {
 		a.held = a.under()
+		a.hear(pick(a.held.kind == "die" || a.held.kind == "card", "lift", "press"))
 	}
 	if a.in.released {
 		down := a.held
 		a.held = zone{}
 		a.release(down, a.under())
-	}
-}
-func (a *app) key(k ebiten.Key) {
-	switch {
-	case k == ebiten.KeyEnter && a.run == nil:
-		a.newRun()
-	case k >= ebiten.Key1 && k <= ebiten.Key3 && a.view.Decision == engine.Table:
-		a.act("enter", a.view.Stacks[int(k-ebiten.Key1)].ID)
-	case k == ebiten.KeyE:
-		a.act("end", 0)
 	}
 }
 
@@ -68,25 +59,6 @@ func (a *app) release(from, to zone) {
 		a.click(to)
 	}
 }
-func (a *app) click(z zone) {
-	switch z.kind {
-	case "new":
-		a.newRun()
-	case "die":
-		a.aim.roll = z.id
-		a.try(0)
-	case "card":
-		a.aim.card = z.id
-		a.try(0)
-	case "foe":
-		a.try(z.id)
-	case "":
-		a.aim = selection{}
-	default:
-		a.act(z.kind, z.id)
-	}
-}
-
 func (a *app) act(action string, id engine.ID) {
 	if c, ok := a.action(action, id); ok {
 		a.commit(c)
@@ -116,22 +88,35 @@ func (a *app) try(target engine.ID) {
 	}
 }
 func (a *app) newRun() {
+	a.clear()
 	a.run, a.err = a.content.New(a.content.First(a.seed))
-	if a.err == nil {
-		a.refresh()
+	if a.err != nil {
+		return
 	}
+	a.seed++
+	a.err = a.slot.store(a.run, true)
+	a.refresh()
 }
 func (a *app) refresh() {
 	a.since = a.now
+	previous := a.view.Decision
 	a.view = a.run.View()
+	if previous != a.view.Decision {
+		a.changed = a.now
+		a.leaveSounds("scene")
+	}
 	a.forecasts = make(map[engine.Command]engine.Forecast)
 	a.choices = a.run.Choices()
 	a.zones = nil
 }
 func (a *app) commit(c engine.Command) {
 	a.steps, a.err = a.run.Play(c)
+	if a.err != nil {
+		return
+	}
+	a.hear(map[string]string{"claim": "earned", "peek": "lantern", "swap": "slide", "upgrade": "remembered", "rest": "rested", "enter": "open", "forget": "discard"}[c.Action])
+	a.err = a.slot.store(a.run, false)
 	a.choices = nil
-	a.aim = selection{}
-	a.zones = nil
+	a.clear()
 	a.advance()
 }

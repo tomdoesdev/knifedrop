@@ -25,6 +25,7 @@ func (a *app) fight(p pen) {
 	a.hand(p)
 	a.tray(p)
 	a.aimLine(p)
+	a.hint(p)
 }
 
 // Cache only for this decision. The engine returns the result for an exact
@@ -152,7 +153,7 @@ func (a *app) inspectEnemy(p pen, foes []engine.Enemy) {
 	}
 }
 func (a *app) aimLine(p pen) {
-	if a.aim.roll == 0 || a.aim.card == 0 {
+	if !a.canAim() {
 		return
 	}
 	x, y := a.in.x, a.in.y

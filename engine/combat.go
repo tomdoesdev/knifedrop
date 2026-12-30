@@ -205,6 +205,9 @@ func (t *transaction) act(e *foe) {
 	stopped := min(dmg, t.Combat.Block)
 	t.Combat.Block -= stopped
 	loss := min(dmg-stopped, t.Hero.HP)
+	if loss == t.Hero.HP {
+		t.LastEnemy = t.pack.Enemies[e.Key].Art
+	}
 	t.Hero.HP -= loss
 	e.advance(t.pack)
 	t.emit(Event{Kind: "hurt", Source: e.ID, Amount: loss})

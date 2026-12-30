@@ -127,7 +127,7 @@ func (o *options) upgrades(s *state, p *core.Pack) {
 func (v *View) journey(s *state, p *core.Pack, start Start) {
 	v.Lantern, v.Hook = s.Board.Lantern, s.Board.Hook
 	v.Heal = s.recovery(p, start)
-	if s.Decision == Reward || s.Decision == Camp {
+	if s.Decision != Table {
 		v.Active = v.Stacks[s.Board.Active]
 	}
 	for _, piece := range s.Hero.Gear {

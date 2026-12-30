@@ -1,0 +1,206 @@
+package main
+
+import (
+	"github.com/hajimehoshi/ebiten/v2"
+	"knifedrop/engine"
+	"slices"
+)
+
+// A panel is local navigation. An offer or a reward, by contrast, is a
+// saved decision. Closing a panel cannot dismiss a paid choice.
+type controls struct {
+	panel, tool string
+	focus       engine.ID
+	marked      [5]engine.ID
+}
+
+func (a *app) clear() {
+	a.controls = controls{}
+	a.held = zone{}
+	a.aim = selection{}
+	a.zones = nil
+}
+func (a *app) cancel() {
+	idle := a.aim == (selection{}) && a.controls == (controls{})
+	a.clear()
+	if idle && !a.in.cancel {
+		a.panel = "menu"
+	}
+}
+
+func (a *app) key(k ebiten.Key) {
+	if a.panel != "" || a.view.Decision == engine.Victory || a.view.Decision == engine.Defeat {
+		return
+	}
+	switch {
+	case k == ebiten.KeyEnter && a.run == nil:
+		a.newRun()
+	case k >= ebiten.Key1 && k <= ebiten.Key3 && a.view.Decision == engine.Table:
+		a.useRoom(a.view.Stacks[int(k-ebiten.Key1)].ID)
+	case k == ebiten.KeyE:
+		a.act("end", 0)
+	case k == ebiten.KeyL:
+		a.selectTool("peek")
+	case k == ebiten.KeyH:
+		a.selectTool("swap")
+	case k == ebiten.KeyD:
+		a.panel = "deck"
+	}
+}
+func (a *app) selectTool(kind string) {
+	if slices.ContainsFunc(a.choices, func(c engine.Command) bool { return c.Action == kind }) {
+		a.tool = pick(a.tool == kind, "", kind)
+	}
+}
+func (a *app) useRoom(id engine.ID) {
+	if a.tool != "" {
+		a.act(a.tool, id)
+		return
+	}
+	a.act("enter", id)
+}
+func (a *app) click(z zone) {
+	switch z.kind {
+	case "audio":
+		a.muted = !a.muted
+	case "new":
+		a.newRun()
+	case "continue":
+		a.resume()
+	case "title":
+		a.back()
+	case "close":
+		a.clear()
+	case "menu", "deck", "forgetting", "redraw", "gear":
+		a.clear()
+		a.panel = z.kind
+	case "peek", "swap":
+		a.selectTool(z.kind)
+	case "below":
+		a.panel = "below"
+		a.focus = z.id
+	case "enter":
+		a.useRoom(z.id)
+	case "card", "die", "foe", "ability", "mark", "mulligan":
+		a.selectCombat(z)
+	case "improve":
+		a.focus = z.id
+	case "branch":
+		a.upgrade(int(z.id))
+	case "":
+		a.clear()
+	default:
+		a.act(z.kind, z.id)
+	}
+}
+func (a *app) selectCombat(z zone) {
+	switch z.kind {
+	case "die":
+		a.selectRoll(z.id)
+	case "ability":
+		a.useAbility()
+	case "card":
+		a.selectCard(z.id)
+	case "foe":
+		a.try(z.id)
+	case "mark":
+		a.mark(z.id)
+	case "mulligan":
+		a.mulligan()
+	}
+}
+
+func (a *app) useAbility() {
+	if a.aim.roll == 0 {
+		a.tool = pick(a.tool == "ability", "", "ability")
+		return
+	}
+	for _, c := range a.choices {
+		if c.Action == "ability" && c.Roll == a.aim.roll {
+			a.commit(c)
+			return
+		}
+	}
+}
+func (a *app) selectRoll(id engine.ID) {
+	a.aim.roll = id
+	if a.tool == "ability" {
+		a.useAbility()
+		return
+	}
+	if a.aim.card != 0 && !a.canAim() {
+		a.aim.card = 0
+	}
+	a.try(0)
+}
+func (a *app) selectCard(id engine.ID) {
+	a.aim.card = id
+	if !a.canAim() {
+		a.aim.roll = 0
+	}
+	a.try(0)
+}
+
+// Keep the exact payment attached to its card while the user chooses a target.
+func (a *app) canAim() bool {
+	return slices.ContainsFunc(a.choices, func(c engine.Command) bool {
+		return c.Action == "play" && c.Source == a.aim.card && c.Roll == a.aim.roll
+	})
+}
+func (a *app) mark(id engine.ID) {
+	for i, c := range a.view.Combat.Hand {
+		if c.ID == id {
+			a.marked[i] = pick(a.marked[i] == id, engine.ID(0), id)
+		}
+	}
+}
+func (a *app) mulligan() {
+	chosen := a.marked
+	if chosen == [5]engine.ID{} {
+		for i, c := range a.view.Combat.Hand {
+			chosen[i] = c.ID
+		}
+	}
+	for _, c := range a.choices {
+		if c.Action == "redraw" && c.Redraw == chosen {
+			a.commit(c)
+			return
+		}
+	}
+}
+func (a *app) upgrade(n int) {
+	for _, c := range a.choices {
+		if c.Action == "upgrade" && c.Source == a.focus && c.Branch == n {
+			a.commit(c)
+			return
+		}
+	}
+}
+
+func (a *app) back() {
+	a.clear()
+	a.run = nil
+	a.view = engine.View{}
+	a.choices = nil
+	a.people = nil
+	a.since = a.now
+}
+func (a *app) resume() {
+	a.clear()
+	a.run = a.slot.saved
+	a.refresh()
+	if a.view.Combat != nil {
+		a.actors()
+	}
+}
+
+// Skip discards only transient presentation. Simulation and saving have
+// already completed. Recreate poses from the committed frame if needed.
+func (a *app) skip() {
+	a.leaveSounds("skip")
+	a.steps = nil
+	a.advance()
+	if a.view.Combat != nil {
+		a.actors()
+	}
+}

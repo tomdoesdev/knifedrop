@@ -27,6 +27,7 @@ var (
 
 // Harm, help and threat.
 var (
+	blue   = hex("#6cb0e2")
 	blood  = hex("#b32a1b")
 	red    = hex("#e4513a")
 	rose   = hex("#e58a76")

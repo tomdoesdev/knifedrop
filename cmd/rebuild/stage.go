@@ -82,11 +82,19 @@ func (a *app) title(p pen) {
 	a.posed(p, "marta", 330, ground850, 400)
 	p.write(bold, 236, 560, 640, ink, left, "Knifedrop")
 	p.write(bold, 236, 560, 626, bone, left, "Knifedrop")
-	a.button(p, "new", 0, 820, 856, 405, "Wake up")
+	x := 820.
+	if a.slot.saved != nil {
+		a.button(p, "continue", 0, 800, 856, 390, "Continue")
+		x = 1230
+	}
+	a.button(p, "new", 0, x, 856, 405, "Wake up")
+	p.arrowed(x+230, 808, 130, 96, 21, ink)
+	a.menuButton(p, x+295, 856)
+	p.write(label, 26, 960, 990, rose, middle, a.slot.warning)
 }
 func (a *app) button(p pen, kind string, id engine.ID, x, y, w float64, name string) {
 	a.area(kind, id, x-w/2, y-48, w, 96)
-	p.arrowed(x-w/2, y-48, w, 96, 21, pick(a.under().kind == kind, candle, lamp))
+	p.arrowed(x-w/2, y-48, w, 96, 21, pick(a.under().kind == kind && a.under().id == id, candle, lamp))
 	p.symbol("then", x-w/2+63, y, 37, ink)
 	p.fitted(bold, 52, x+24, y, w-126, ink, middle, name)
 }

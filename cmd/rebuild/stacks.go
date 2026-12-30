@@ -21,18 +21,21 @@ func (a *app) table(p pen) {
 		q := p.to(x-250, 146)
 		q.backs(r.Count)
 		a.room(q, r)
+		a.roomControls(p, x, i, r)
 	}
 	a.hud(p)
-	p.box(0, 918, wide, 162, ink)
-	p.write(bold, 38, 960, 972, candle, middle, "Choose a stack")
-	p.write(label, 26, 960, 1020, bone, middle, "1–3   Choose")
+	a.belt(p)
 }
 func (a *app) hud(p pen) {
 	v := a.view
+	a.area("deck", 0, 1711, 0, 118, 62)
 	p.box(0, 0, wide, 61, faint(ink, .72))
 	p.symbol("card", 52, 31, 32, bone)
 	p.write(bold, 29, 86, 31, bone, left, fmt.Sprintf("%s   ·   %d / %d", v.Chapter, v.Phase, v.Phases))
 	p.write(label, 27, 960, 31, candle, middle, pick(v.Phase < v.Phases, "Find the portal", "Find the boss"))
+	if a.available("upgrade") {
+		a.link(p, "deck", 0, 1334, 31, 277, fmt.Sprintf("Upgrade   ·   %d", v.Upgrades))
+	}
 	p.symbol("heart", 1540, 32, 35, rose)
 	p.write(bold, 30, 1570, 31, cream, left, fmt.Sprintf("%d/%d", v.HP, v.MaxHP))
 	p.symbol("card", 1760, 32, 27, bone)
@@ -46,7 +49,7 @@ type roomStyle struct {
 
 var styles = map[string]roomStyle{
 	"fight":  {rose, fightRibbon, "fight", "damage", "Fight"},
-	"boss":   {stackPurple, eliteRibbon, "elite", "elite", "Fight boss"},
+	"boss":   {stackPurple, eliteRibbon, "elite", "elite", "Face boss"},
 	"chest":  {aqua, prizeRibbon, "treasure", "vault", "Open"},
 	"portal": {stackPurple, eliteRibbon, "elite", "then", "Enter portal"},
 	"camp":   {candle, shopRibbon, "event", "camp", "Visit camp"},
@@ -70,6 +73,8 @@ func (a *app) room(p pen, c engine.Room) {
 	p.fitted(bold, 41, 250, 408, 416, cream, middle, c.Name)
 	p.diamond(36, 410, 7, tone.edge)
 	p.diamond(464, 410, 7, tone.edge)
+	p.fittedParagraph(27, 250, 466, 442, 65, cream, c.Text)
+	p.fitted(label, 26, 250, 547, 434, candle, middle, c.Benefit)
 	p.stackAction(tone.verb, tone.ribbon, cream, tone.icon, hot)
 }
 func (a *app) roomArt(p pen, c engine.Room, t roomStyle) {
@@ -81,6 +86,15 @@ func (a *app) roomArt(p pen, c engine.Room, t roomStyle) {
 		p.puppet(who, a.breathing(id, i), x, 392, h)
 	}
 	if len(c.Team) > 0 {
+		return
+	}
+	if c.Kind == "portal" {
+		p.picture(a.kit.picture("doors/"+a.view.Hall), 44, 8, 392, 514)
+		return
+	}
+	if c.Kind == "camp" || c.Kind == "event" {
+		art := a.kit.picture(pick(c.Kind == "camp", "stops/camp", "stops/echo"))
+		p.picture(art, 39, 42, 402, 302)
 		return
 	}
 	if img := a.kit.picture("stacks/" + c.Kind); img != nil {

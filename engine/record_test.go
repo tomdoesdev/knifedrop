@@ -85,7 +85,7 @@ func TestSecondDieAndSecondOffer(t *testing.T) {
 	}
 	steps := play(t, r, cmd)
 	events(t, steps, "paid", "hit", "roll", "reveal")
-	if r.live.Combat.Rolled[0] != v.Rolls[0] || steps[0].Target != v.Rolls[1].ID {
+	if r.View().Combat.Rolls[0] != v.Rolls[0] || steps[0].Target != v.Rolls[1].ID {
 		t.Fatal("spent wrong twin")
 	}
 	pickSecond(t, r)
