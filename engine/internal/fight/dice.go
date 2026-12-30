@@ -1,6 +1,7 @@
 package fight
 
 import (
+	"knifedrop/engine/internal/luck"
 	"slices"
 )
 
@@ -13,33 +14,41 @@ func (c Redraw) Apply(t *Resolver) error {
 	return nil
 }
 
+// Hold the rejected copies aside until every alternative has been dealt.
+// A short deck can return some of them only to fill the remaining gaps.
 func (t *Resolver) replaceCards(c Redraw) {
 	b := t.Combat
 	kept := b.Hand[:0]
-	n := 0
+	var back []copyID
 	for i, card := range b.Hand {
 		if c[i] != 0 {
-			b.Discard = append(b.Discard, card)
-			n++
+			back = append(back, card)
 			continue
 		}
 		kept = append(kept, card)
 	}
 	b.Hand = kept
-	for range n {
+	other := min(len(back), len(b.Draw)+len(b.Discard))
+	for range other {
 		t.draw()
 	}
-	t.Emit(Event{Kind: "redraw"})
+	b.Draw = slices.Concat(b.Draw, back)
+	luck.Shuffle(t.source(&t.Draws, "redraw"), b.Draw)
+	for range len(back) - other {
+		t.draw()
+	}
+	t.Emit(Event{Kind: "redraw", Amount: len(back)})
 }
 
 // A loan rerolls one owned die without replacing it. Sit that die out
 // next turn, then discharge the debt. Extra combat dice are independent.
-func (t *Resolver) borrow() {
+func (t *Resolver) borrow(id ID) {
 	b := t.Combat
-	b.Borrowed = true
+	b.Borrowed = id
 	t.Disclose(func() {
-		t.roll(t.Hero.Dice[0])
-		t.Emit(Event{Kind: "borrow", Target: b.Rolled[len(b.Rolled)-1].ID})
+		i := slices.IndexFunc(t.Hero.Dice, func(d copyID) bool { return d.ID == id })
+		t.roll(t.Hero.Dice[i])
+		t.Emit(Event{Kind: "borrow", Source: id, Target: b.Rolled[len(b.Rolled)-1].ID})
 	})
 }
 
@@ -48,11 +57,12 @@ func (t *Resolver) rollTurn() {
 	b.UsedAbility = false
 	b.Rolled = nil
 	for _, d := range b.Pool {
-		if !b.Borrowed || d.ID != t.Hero.Dice[0].ID {
+		if d.ID != b.Borrowed {
 			t.roll(d)
 		}
 	}
-	b.Borrowed = false
+	b.Repaying = b.Borrowed != 0
+	b.Borrowed = 0
 }
 
 // Flip the physical face even if the die has two sides with the same

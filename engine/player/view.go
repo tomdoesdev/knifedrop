@@ -58,6 +58,7 @@ type Condition struct {
 }
 
 type Combat struct {
+	Owned                      []Item
 	Auras                      []Condition
 	NextDice                   int
 	Hand                       []Card

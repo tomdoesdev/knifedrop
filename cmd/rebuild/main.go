@@ -19,7 +19,7 @@ func main() {
 	seed := flag.Uint64("seed", rand.Uint64N(1000000), "reproducible first run")
 	script := flag.String("script", "", "file of mouse and keyboard input")
 	width := flag.Int("width", 1280, "window width")
-	dir := flag.String("dir", "runs/core-v3", "separate rebuild save folder")
+	dir := flag.String("dir", "runs/core-v4", "separate rebuild save folder")
 	audio := flag.Bool("audio", false, "also play audio with scripted controls")
 	check := flag.String("verify", "", "replay a rebuild checkpoint and compare the full state without starting a game")
 	probe := flag.String("probe", "", "record frame and memory samples for a scripted run")

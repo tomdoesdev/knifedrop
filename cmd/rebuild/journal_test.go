@@ -73,3 +73,35 @@ func TestNewRunPreservesDamagedSlot(t *testing.T) {
 		t.Fatal("wrong backup", err)
 	}
 }
+
+// The menu must offer spent owners too. Its row points to the same owned
+// die after a save and only that die is absent on the repayment turn.
+func TestLoanByOwner(t *testing.T) {
+	a := sandboxGame(t)
+	a.newRun()
+	a.useRoom(a.view.Stacks[1].ID)
+	a.skip()
+	b := a.view.Combat
+	die := b.Owned[3].ID
+	a.pay(b.Hand[0].ID, b.Rolls[3].ID)
+	a.try(b.Foes[0].ID)
+	a.skip()
+	a.click(zone{kind: "loan"})
+	if a.panel != "loan" {
+		t.Fatal("missing chooser")
+	}
+	a.click(zone{kind: "borrow", id: die})
+	a.skip()
+	rolls := a.view.Combat.Rolls
+	if len(rolls) != 4 || rolls[3].Die != die {
+		t.Fatal("wrong loan")
+	}
+	a.act("end", 0)
+	a.skip()
+	if a.available("borrow") || len(a.view.Combat.Rolls) != 3 {
+		t.Fatal("debt missing")
+	}
+	if err := verify(a.content, filepath.Join(a.slot.dir, "current.json")); err != nil {
+		t.Fatal(err)
+	}
+}

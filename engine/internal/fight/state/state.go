@@ -32,7 +32,8 @@ func (s *Field) Copy(key string) copyID {
 type Battle struct {
 	Charges                        map[ID][]Result
 	Auras                          []Aura
-	UsedAbility, Borrowed, Redrawn bool
+	UsedAbility, Repaying, Redrawn bool
+	Borrowed                       ID
 	Pending                        *Pending
 	Turn, Block                    int
 	Hand, Draw, Discard            []copyID

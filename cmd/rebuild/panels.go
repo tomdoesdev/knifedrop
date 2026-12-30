@@ -12,6 +12,8 @@ func (a *screens) overlay(p pen) {
 	a.veil(p, faint(ink, .88))
 	a.zones = nil
 	switch a.panel {
+	case "loan":
+		a.loan(p)
 	case "payments":
 		a.payments(p)
 	case "menu":

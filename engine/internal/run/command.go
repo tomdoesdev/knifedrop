@@ -27,7 +27,7 @@ var commands = map[string]func(Command) answer{
 	"charge":  func(c Command) answer { return combatAnswer{fight.Charge{Source: c.Source, Roll: c.Roll}} },
 	"redraw":  func(c Command) answer { return combatAnswer{fight.Redraw(c.Redraw)} },
 	"ability": func(c Command) answer { return combatAnswer{fight.Ability{Roll: c.Roll}} },
-	"borrow":  func(Command) answer { return combatAnswer{fight.Borrow{}} },
+	"borrow":  func(c Command) answer { return combatAnswer{fight.Borrow{Die: c.Source}} },
 	"keep":    func(c Command) answer { return combatAnswer{fight.Keep{Offer: c.Source}} },
 }
 

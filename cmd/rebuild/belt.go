@@ -6,6 +6,16 @@ import (
 	"knifedrop/engine"
 )
 
+// Allow borrowing a spent die by its owner, independent of what's left
+// in the tray. The same ID will sit out the following turn.
+func (a *screens) loan(p pen) {
+	p.write(bold, 64, 960, 183, bone, middle, "Borrow a die")
+	p.fitted(label, 32, 960, 276, 1580, candle, middle, "Roll it again now. It sits out next turn, when you cannot borrow.")
+	for i, d := range a.view.Combat.Owned {
+		a.link(p, "borrow", d.ID, 960, 419+float64(i)*118, 1190, d.Name+"      "+d.Text)
+	}
+}
+
 // Keep each tool's selected state visible while choosing its pile.
 func (a *screens) belt(p pen) {
 	p.box(0, 918, wide, 162, ink)
@@ -57,7 +67,7 @@ func (a *screens) combatButtons(p pen) {
 		p.notched(284+float64(i)*18, 815, 14, 17, 3, bone)
 	}
 	if a.available("borrow") {
-		a.link(p, "borrow", 0, 128, 999, 155, "+1 Borrow")
+		a.link(p, "loan", 0, 128, 999, 155, "+1 Borrow")
 	}
 	if a.available("ability") {
 		a.link(p, "ability", 0, 308, 999, 168, a.view.Ability)
@@ -90,7 +100,7 @@ func (a *screens) hint(p pen) {
 		msg = a.dieHint(z.id)
 	case "ability":
 		msg = a.view.AbilityText
-	case "borrow":
+	case "loan":
 		msg = "Roll an extra die now. Roll one fewer next turn."
 	case "redraw":
 		msg = "Redraw any cards once this fight."

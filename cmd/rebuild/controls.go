@@ -94,7 +94,7 @@ func (a *app) click(z zone) {
 		a.back()
 	case "close":
 		a.clear()
-	case "menu", "deck", "forgetting", "redraw", "gear":
+	case "menu", "deck", "forgetting", "redraw", "gear", "loan":
 		a.clear()
 		a.panel = z.kind
 	case "peek", "swap":

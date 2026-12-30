@@ -16,7 +16,7 @@ func Choices(b *battle, h model.Hero, p *core.Pack, add func(Command)) {
 }
 func (o *options) fight(b *battle, h model.Hero, p *core.Pack) {
 	o.add(Command{Action: "end"})
-	o.luck(b)
+	o.luck(b, h)
 	for _, card := range b.Hand {
 		def := h.Card(card, p)
 		o.payments(card.ID, def, b, p)
@@ -38,17 +38,23 @@ func (o *options) targets(cmd Command, c core.Card, foes []foe) {
 
 // One class action per turn, a loan against the next roll, and one redraw
 // per fight solve distinct problems. The selected roll has its own ID.
-func (o *options) luck(b *battle) {
+func (o *options) luck(b *battle, h model.Hero) {
 	if !b.UsedAbility {
 		for _, r := range b.Rolled {
 			o.add(Command{Action: "ability", Roll: r.ID})
 		}
 	}
-	if !b.Borrowed {
-		o.add(Command{Action: "borrow"})
-	}
+	o.loans(b, h)
 	if !b.Redrawn {
 		o.redraws(b.Hand)
+	}
+}
+
+func (o *options) loans(b *battle, h model.Hero) {
+	if b.Borrowed == 0 && !b.Repaying {
+		for _, d := range h.Dice {
+			o.add(Command{Action: "borrow", Source: d.ID})
+		}
 	}
 }
 

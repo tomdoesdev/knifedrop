@@ -185,13 +185,27 @@ func TestFlipAndLoan(t *testing.T) {
 	if roll.Value != 1 || after.Value != 6 || roll.Die != after.Die || roll.ID != after.ID {
 		t.Fatal(roll, after)
 	}
-	play(t, r, choice(t, r, "borrow"))
+	checkLoan(t, r)
+}
+func checkLoan(t *testing.T, r *Run) {
+	t.Helper()
+	die := r.View().Combat.Owned[3].ID
+	play(t, r, Command{Number: r.View().Number, Action: "borrow", Source: die})
+	r = restore(t, r)
+	if r.View().Combat.Rolls[4].Die != die {
+		t.Fatal("wrong loan")
+	}
 	if r.View().Combat.NextDice != 3 || len(r.View().Combat.Rolls) != 5 {
 		t.Fatal("loan forecast")
 	}
 	play(t, r, choice(t, r, "end"))
 	if r.View().Combat.NextDice != 4 || len(r.View().Combat.Rolls) != 3 {
 		t.Fatal("debt carried twice")
+	}
+	r = restore(t, r)
+	reject(t, r, Command{Number: r.View().Number, Action: "borrow", Source: die})
+	if slices.ContainsFunc(r.View().Combat.Rolls, func(d Roll) bool { return d.Die == die }) {
+		t.Fatal("borrowed die rolled during repayment")
 	}
 	play(t, r, choice(t, r, "end"))
 	if len(r.View().Combat.Rolls) != 4 {

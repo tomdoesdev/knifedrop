@@ -50,7 +50,7 @@ func (r *Run) validateIdentities() error {
 }
 
 func (ids identities) battle(b *battle, h hero) error {
-	if len(b.Pool) < len(h.Dice) || !slices.Equal(b.Pool[:len(h.Dice)], h.Dice) || !ids.copies(b.Pool[len(h.Dice):]) {
+	if !ids.validPool(b, h) {
 		return errors.New("inconsistent combat dice pool")
 	}
 	for _, list := range [][]copyID{b.Hand, b.Draw, b.Discard} {
@@ -61,9 +61,18 @@ func (ids identities) battle(b *battle, h hero) error {
 	if b.Pending != nil && !ids.copies(b.Pending.Cards) {
 		return errors.New("invalid offer identity")
 	}
+	if !validLoan(b, h) {
+		return errors.New("invalid loan")
+	}
 	return ids.combatants(b)
 }
 
+func (ids identities) validPool(b *battle, h hero) bool {
+	return len(b.Pool) >= len(h.Dice) && slices.Equal(b.Pool[:len(h.Dice)], h.Dice) && ids.copies(b.Pool[len(h.Dice):])
+}
+func validLoan(b *battle, h hero) bool {
+	return b.Borrowed == 0 || !b.Repaying && slices.ContainsFunc(h.Dice, func(d copyID) bool { return d.ID == b.Borrowed })
+}
 func (ids identities) pile(xs, deck []copyID) bool {
 	for _, x := range xs {
 		if !slices.Contains(deck, x) && !ids.add(x.ID) {

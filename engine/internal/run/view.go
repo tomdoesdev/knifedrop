@@ -103,7 +103,8 @@ func combatView(b *battle, p *core.Pack, h hero) *Combat {
 		c.Rolls[i] = Roll{ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.Value(p), Faces: [6]int(die.Faces), Mark: p.Marks[r.Mark(p)].Name}
 	}
 	c.NextDice = len(b.Pool)
-	if b.Borrowed {
+	c.Owned = words.Dice(h.Dice, p)
+	if b.Borrowed != 0 {
 		c.NextDice--
 	}
 	for _, e := range b.Foes {
