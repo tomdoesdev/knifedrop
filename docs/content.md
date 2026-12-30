@@ -1,6 +1,6 @@
 # Add a card, enemy or ability
 
-This guide covers the **current tools and content**. The fields below still describe adventurer dice, equipment cards, elite fragments and stars. See [starting class](../DESIGN.md#starting-class-decided), [card upgrades](../DESIGN.md#card-upgrades-decided) and [equipment](../DESIGN.md#equipment-decided) for the decisions that supersede those rules.
+This guide primarily covers the original game. For the rebuild use Studio’s **Core** page, the [Core pack](../assets/core/core.lua) and its [generated Lua reference](core-reference.md). The fields below still describe adventurer dice, equipment cards, elite fragments and stars. See [starting class](../DESIGN.md#starting-class-decided), [card upgrades](../DESIGN.md#card-upgrades-decided) and [equipment](../DESIGN.md#equipment-decided) for the decisions that supersede those rules.
 
 Start with a [scenario](tech.md#runs-as-files) that shows what the player should see. Write the rule in [Lua](../assets/content/), and look up what you can use in the [Lua reference](../assets/content/README.md). Use [debug content](tech.md#runs-as-files) in the scenario, so that changing real cards or classes later won’t break it. Then run it and try it in the terminal.
 
@@ -8,7 +8,7 @@ Start with a [scenario](tech.md#runs-as-files) that shows what the player should
 
 **[Design requirement](../DESIGN.md#go-and-lua-decided).** Authors combine existing operations in Lua. For instance, Lua describes a chapter’s phases and the constraints on each deal. Go checks those constraints and resolves the player’s choice to take a portal.
 
-**Future check.** Add a chapter to the built-in pack, Core, using only Lua and existing encounters. Vary its phase count and the mix of stacks. Play through a portal to the boss, then repeat with the same seed and choices. The same deals and outcomes should follow without editing Go or granting Core special access. Today’s [dungeon fields](#the-board) describe the older win goal.
+**In the rebuild**, the [extension test](../engine/internal/run/extension_test.go) adds a class and a three-phase chapter in Lua, then plays to the boss and replays the result. The [Core guide](rebuild-progress.md#authoring-core) explains how to try a change in Studio. The [dungeon fields below](#the-board) describe the original game’s win goal.
 
 ## Where everything goes
 

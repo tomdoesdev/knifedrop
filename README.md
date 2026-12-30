@@ -1,6 +1,6 @@
 # Knifedrop
 
-**Playable rebuild** — Run `go run ./cmd/rebuild` here. The [walkthrough and engine notes](docs/rebuild-progress.md) cover controls, a complete seed 7 run, the separate save slot and replay checks.
+**Play the rebuild** with `mise run rebuild -- -seed 7` or use `mise run terminal` for the same Core profile. See the [walkthrough, save policy and checks](docs/rebuild-progress.md), [architecture and evidence](docs/rebuild-checks.md) and [Core Lua reference](docs/core-reference.md). The original game remains the default. Its saves and scenarios have their own format.
 
 Start with [design intent and decisions](DESIGN.md) to see what a run should feel like, what’s settled and what remains open. Player and technical guides describe the build in this checkout.
 
