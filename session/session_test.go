@@ -225,13 +225,14 @@ func TestSavesThatCannotBeRead(t *testing.T) {
 // checkUnreadable is for a save that says what's wrong with it, and that's kept.
 func checkUnreadable(t *testing.T, dir, text, want string) {
 	t.Helper()
-	if _, err := Continue(testCatalog(t), dir); err == nil || !strings.Contains(err.Error(), want) {
+	_, err := Continue(testCatalog(t), dir)
+	if err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("got %v, want it to mention %s", err, want)
 	}
 	if now, _ := os.ReadFile(filepath.Join(dir, saveFile)); string(now) != text {
 		t.Error("trying to read a save changed it")
 	}
-	aside, err := SetAside(dir)
+	aside, err := SetAside(err)
 	if kept, _ := os.ReadFile(aside); err != nil || string(kept) != text || CanContinue(dir) {
 		t.Errorf("want it moved out of the way: %v", err)
 	}
@@ -590,4 +591,24 @@ func TestContentWithExtraCards(t *testing.T) {
 	mustLoad(t, err)
 	check.ErrorIf(t, !slices.ContainsFunc(extra.EveryCard(), isDebug), "missing extra cards")
 	check.ErrorIf(t, extra.Version() == base.Version(), "extra content didn't change the save version")
+}
+
+// A second window may save between a failed Continue and its error dialog.
+func TestRejectOnlyTheFailedSave(t *testing.T) {
+	dir := t.TempDir()
+	cat := testCatalog(t)
+	_, missing := Continue(cat, dir)
+	mustLoad(t, os.WriteFile(filepath.Join(dir, saveFile), []byte("bad"), 0600))
+	_, rejected := Continue(cat, dir)
+	other := start(t, dir, 13, marta)
+	defer mustClose(t, other)
+	for _, failure := range []error{missing, rejected} {
+		if _, err := SetAside(failure); err == nil {
+			t.Fatal("retired a replacement")
+		}
+	}
+	resumed, err := Continue(cat, dir)
+	mustLoad(t, err)
+	defer mustClose(t, resumed)
+	check.FatalIf(t, resumed.Seed != 13, "lost the replacement")
 }

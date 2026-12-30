@@ -162,20 +162,30 @@ func CanContinue(dir string) bool {
 	return err == nil
 }
 
-// SetAside retires the old slot only after a durable copy exists. Leave a newer
-// game alone if another instance saved while the copy was being written.
-func SetAside(dir string) (string, error) {
-	path := filepath.Join(dir, saveFile)
-	data, err := os.ReadFile(path)
+// Only a rejected snapshot can authorize removal. An I/O failure has no
+// snapshot and must never cause us to quarantine a readable file later.
+type rejectedSave struct {
+	dir   string
+	data  []byte
+	cause error
+}
+
+func (s *rejectedSave) Error() string { return filepath.Join(s.dir, saveFile) + ": " + s.cause.Error() }
+func (s *rejectedSave) Unwrap() error { return s.cause }
+
+// SetAside preserves the exact bytes Continue rejected. The locked revision
+// check protects a new run even if a second window saved before this call.
+func SetAside(failure error) (string, error) {
+	var rejected *rejectedSave
+	if !errors.As(failure, &rejected) {
+		return "", errors.New("no rejected save")
+	}
+	aside, err := preserve(rejected.dir, rejected.data)
 	if err != nil {
 		return "", err
 	}
-	aside, err := preserve(dir, data)
-	if err != nil {
-		return "", err
-	}
-	was := checkpoint.Revision(data)
-	return aside, checkpoint.Update(path, &was, nil)
+	was := checkpoint.Revision(rejected.data)
+	return aside, checkpoint.Update(filepath.Join(rejected.dir, saveFile), &was, nil)
 }
 
 // Use a unique path even for two restarts within the same millisecond.
@@ -199,12 +209,12 @@ func Continue(cat *sim.Catalog, dir string) (*Session, error) {
 	}
 	var saved savedRun
 	if err := json.Unmarshal(b, &saved); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, &rejectedSave{dir, b, err}
 	}
 	var r *sim.Run
 	var opening []sim.Event
 	if err := attempt(func() (err error) { r, opening, err = saved.Run.Continue(cat); return err }); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, &rejectedSave{dir, b, err}
 	}
 	// The cards can have changed since it was saved. What happens from here, and the
 	// recording of it, belongs to the ones there are now.

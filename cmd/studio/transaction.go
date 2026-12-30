@@ -186,13 +186,29 @@ func createLua(root *os.Root, c rewritten) error {
 func (e luaEdit) rollback(root *os.Root, changes []rewritten) error {
 	var err error
 	for _, c := range slices.Backward(changes) {
-		if e.before[c.File] == nil {
-			err = errors.Join(err, root.Remove(c.File))
-		} else {
-			err = errors.Join(err, writeLua(root, c.File, c.Was))
-		}
+		err = errors.Join(err, e.undo(root, c))
 	}
 	return err
+}
+
+// Only undo our own published bytes. A conflicting edit survives even if
+// this file was newly created as part of a failed multi-file change.
+func (e luaEdit) undo(root *os.Root, c rewritten) error {
+	info, err := root.Lstat(c.File)
+	if err != nil {
+		return err
+	}
+	current, err := readRegularLua(root, c.File, fs.FileInfoToDirEntry(info))
+	if err != nil {
+		return err
+	}
+	if string(current) != c.Lua {
+		return fmt.Errorf("%s: %w", c.File, errMoved)
+	}
+	if e.before[c.File] == nil {
+		return root.Remove(c.File)
+	}
+	return writeLua(root, c.File, c.Was)
 }
 
 // Reserve the temporary file exclusively so a concurrent editor's work survives.
