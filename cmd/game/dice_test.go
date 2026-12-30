@@ -311,3 +311,17 @@ func TestStillDiceDoNotTumble(t *testing.T) {
 		check.ErrorIf(t, s.rolling(c.now), "die %d is rolling", s.num)
 	}
 }
+
+// A card that comes up looks like one you can use. You can still read the others.
+func TestUnusableCardsStayDown(t *testing.T) {
+	c := rolled(t, "debug_flipper", `"debug_six","debug_high"`) // nothing shows 6
+	for i, comes := range []bool{false, true} {
+		for range 20 { // it follows the mouse a frame later
+			c.frame(t, c.at(t, cardZone(i)))
+		}
+		z := c.ptr.pointedAt()
+		check.FatalIf(t, z == nil || z.id != cardZone(i) || z.tip() == nil, "you can't read card %d", i)
+		check.ErrorIf(t, c.combat().raised(i) != comes, "card %d: raised is %t", i, !comes)
+		check.ErrorIf(t, (c.combat().sprites[i].k > .9) != comes, "card %d is drawn at %v", i, c.combat().sprites[i].k)
+	}
+}

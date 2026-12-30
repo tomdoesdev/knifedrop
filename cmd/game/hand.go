@@ -86,17 +86,22 @@ func (a *combatScene) follow() {
 func (a *combatScene) hand(p pen) {
 	// Hit zones stay in hand order. Paint the single raised card last
 	// so it covers its neighbours without sorting or allocating a draw list.
-	up := -1
+	up, at := -1, -1
 	for i := range a.view.Hand {
 		a.handZone(i)
+		if a.pointed(i) {
+			at = i
+		}
 		if a.raised(i) {
 			up = i
 			continue
 		}
 		a.handCard(p, i)
 	}
+	if at >= 0 {
+		a.handTags(at)
+	}
 	if up >= 0 {
-		a.handTags(up)
 		a.handCard(p, up)
 	}
 }
@@ -113,7 +118,13 @@ func (a *combatScene) handTags(i int) {
 	a.tagZones(*z, a.view.Hand[i].Keywords, x, y-cardHigh*k, k)
 }
 
+// raised is whether a card comes up out of the row. One that you can't use stays where it is.
 func (a *combatScene) raised(i int) bool {
+	return a.pointed(i) && (a.from == "hand" || !a.dull(i))
+}
+
+// pointed is whether you're looking at a card, or holding it. You can read any of them.
+func (a *combatScene) pointed(i int) bool {
 	return a.from == "hand" && a.which == i || (a.from == "" || a.from == "die") && a.over(i)
 }
 
@@ -181,7 +192,7 @@ func (a *combatScene) handCard(p pen, i int) {
 	c, s := a.view.Hand[i], a.sprites[i]
 	t := a.handTarget(i)
 	c = c.Aimed(t)
-	shown := s.face.preview(t, a.raised(i))
+	shown := s.face.preview(t, a.pointed(i))
 	if t != nil {
 		shown.Cost, shown.Dice = handFace(c).Cost, c.Dice
 	}
@@ -197,14 +208,21 @@ func (a *combatScene) handCard(p pen, i int) {
 	case c.BonusCard:
 		q.silhouette(s.face, 6, faint(q.kit.colour(sim.SignBonusCard, onDark), .8))
 	}
-	q.card(shown)
-	if a.raised(i) {
-		q.to(-cardWide/2, 0).tags(shown, a.ptr.tag)
+	lit := q
+	switch {
+	case a.dull(i):
+		lit = q.shaded(1 - drainedLight)
+		q.drained(shown)
+	case a.aimingCard() && !a.raised(i):
+		lit = q.shaded(.5)
+		lit.card(shown)
+	default:
+		q.card(shown)
 	}
-	if a.dull(i) || a.aimingCard() && !a.raised(i) {
-		q.silhouette(s.face, 0, faint(ink, .5))
+	if a.pointed(i) {
+		lit.to(-cardWide/2, 0).tags(shown, a.ptr.tag)
 	}
-	a.diceOn(p, q, i)
+	a.diceOn(p, lit, i)
 	q.targetLoss(t, len(shown.Tags) > 0)
 	a.warnings(q, i, c)
 }

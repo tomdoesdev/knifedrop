@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/colorm"
 
 	"knifedrop/look"
 	"knifedrop/player"
@@ -94,6 +95,26 @@ func costOf(cost int, quick, stuck bool) string {
 func (p pen) card(f face) {
 	img := p.kit.cardImage(f, p.grain()/cardFine)
 	p.picture(img, -cardWide/2-cardRim, -cardRim, cardWide+2*cardRim, cardHigh+2*cardRim)
+}
+
+// How a card looks when you can't use it. 1 is as it was.
+const (
+	drainedColour = .22
+	drainedLight  = .52
+)
+
+// drained is a card you can't use. The colour goes out of all of it, along with anything that sticks out past its edge.
+func (p pen) drained(f face) {
+	img := p.kit.cardImage(f, p.grain()/cardFine)
+	size := img.Bounds().Size()
+	var c colorm.ColorM
+	c.ChangeHSV(0, drainedColour, drainedLight)
+	c.Scale(1, 1, 1, p.alpha)
+	op := &colorm.DrawImageOptions{Filter: ebiten.FilterLinear}
+	op.GeoM.Scale((cardWide+2*cardRim)/float64(size.X), (cardHigh+2*cardRim)/float64(size.Y))
+	op.GeoM.Translate(-cardWide/2-cardRim, -cardRim)
+	op.GeoM.Concat(p.m)
+	colorm.DrawImage(p.on, img, c, op)
 }
 
 // silhouette is a card's shape in one colour, to go behind it. It's bigger than the card by a
