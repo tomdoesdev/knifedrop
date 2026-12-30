@@ -1,8 +1,10 @@
 # Change the art or animation
 
+This guide covers the current assets and build tools. See [what players need to see](../look.md) and [design intent](../../DESIGN.md) for the reasons behind them.
+
 Edit [assets/look](../../assets/look/) to change how the game looks. Edit [assets/content](../../assets/content/) to change the rules. The game uses the rules to check whether it can replay a saved run. A new animation should leave that run playable.
 
-## Change a card [Decided]
+## Change a card
 
 Write the [card and its description](../content.md#card-descriptions) in Lua. Use placeholders for values such as damage. The terminal and the game both use the [player’s view](../tech.md#what-the-player-knows) to show what the card will do.
 
@@ -22,7 +24,8 @@ Find the file under [assets/look](../../assets/look/). For a card, use its Lua I
 | Spirit that hovers near someone | `SPIRIT_ART` in [spirits.js](mockups/ink/spirits.js) | `assets/look/effects`, and a copy in [scenarios/look](../../scenarios/look/) for debug content |
 | Character | [People](mockups/ink/people.js) or [other enemies](mockups/ink/foes.js), and their joints in `INKED` in [puppets.js](bake/puppets.js) | `people/` |
 | Hall you fight in | `PLACES` in [rooms.js](mockups/ink/rooms.js) | `halls/` |
-| Anywhere else, such as the cell, a door, a card in the dungeon or a stop | `SCENES` in [places.js](mockups/ink/places.js), under the file’s name | `halls/`, `cell/`, `doors/`, `board/` and `stops/` |
+| [Three Stacks](../board.md) | [Stack art](../../assets/look/stacks/) and [Lua art keys](../../assets/content/README.md#three-stacks-and-exploration-items) | `stacks/`, `stacks/gear/`, `stacks/piles/` and [fallbacks](../../cmd/game/stacks_art.go) |
+| Other scenes, including the cell, doors and stops | `SCENES` in [places.js](mockups/ink/places.js), under the file’s name | `halls/`, `cell/`, `doors/`, `board/` and `stops/` |
 
 On a card, draw one big shape doing one thing, because you mostly see it about 170 dots wide. Keep it away from the top left corner, where the cost goes. On a card that gets in your way, keep it near the top, because labels cover the lower half. `pose('marta', 'block')` gives you someone from the game in one of their poses, so they always match the fight. To build only the cards, run `bun docs/look/bake/bake.js cards`.
 
@@ -43,7 +46,7 @@ The game is drawn for a screen that’s 1920 by 1080. On a taller one, a picture
 
 If you supply your own PNG, remove the drawing that generates the same file. Otherwise the next build will overwrite it.
 
-### Change a symbol [Decided]
+### Change a symbol
 
 The [simulation](../../sim/text_signs.go) works out most symbols from what a card does. For example, it gives the client a quantity and the meaning “block”. The [game](../../cmd/game/signs.go) draws the number and a shield. The terminal can show the same information in words.
 
@@ -164,9 +167,9 @@ With `skin`, the shader also gets the person’s picture. Read it with `imageSrc
 
 **Less movement** leaves out the sparks. The effect stays in one shape and fades. One for an aura keeps still.
 
-### Effects that still need ink [Open]
+### Earlier notes on ink effects
 
-An effect needs a black edge and 2 or 3 flat colours, like the people. A new drawing also needs `solid = true`, or its black edge won’t show.
+The following were suggestions for matching the people’s inked edges and flat colours. They aren’t an inventory of unfinished work. In this renderer a drawing needs `solid = true` for its black edge to show.
 
 - **Draw again:** shell, ball, smoke, rings, cracked floor and circle of signs. Parry, for when Aegis stops an attack, is one of the shells.
 - **Less blur and fewer sparkles:** the light that lifts off people, and lightning.

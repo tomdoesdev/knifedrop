@@ -1,6 +1,8 @@
 # What you can use in Lua
 
-Everything a card, item, fragment, enemy, or board card can do, to look up while you write one. [Add content](../../docs/content.md) says where each thing goes, and links to the readers for each field.
+This is the **Lua API for this checkout**. [Add content](../../docs/content.md) lists file locations and readers. For the intended game, see [design decisions](../../DESIGN.md). Existing fields for stars, fragments, slots and adventurer dice describe the playable build. The current [item reader](../../sim/lua_items.go) loads combat equipment as cards. In the [design](../../DESIGN.md#equipment-decided), gear stays outside the deck and is ready as soon as you find it. [Chain hooks](../../docs/combat.md#older-rules-in-scenarios) support older scenarios.
+
+Examples show individual definitions or fields. Use distinct IDs when adding definitions to the existing game.
 
 - [Which kind do I need?](#which-kind-do-i-need)
 - [Things that happen in a fight](#things-that-happen-in-a-fight): damage, block, moving enemies, cards
@@ -9,8 +11,8 @@ Everything a card, item, fragment, enemy, or board card can do, to look up while
 - [Conditions](#conditions): stun, burn, blind, and the rest
 - [When things happen](#when-things-happen): `on_turn`, `on_kill`, and the rest
 - [Scripts](#scripts): `game:damage(target, 4)`, and what you can ask
-- [The board](#the-board)
 - [Three Stacks and exploration items](#three-stacks-and-exploration-items)
+- [Board hooks](#board-hooks)
 
 ## Which kind do I need?
 
@@ -33,7 +35,7 @@ card {
 
 A list happens in order. Something has to give you the card too: [Adding an ability](../../docs/content.md#adding-an-ability) says what.
 
-For unknown memories, leave out `suits` to keep a card out of the pool. A weight of zero declares a source but gives the card no chance of appearing. Use a nonnegative whole number for a fixed weight. Use a function such as `suits = function(you) return 2 + you:count("fumble") end` when the answer depends on the person.
+For unknown memories, leave out `suits` to keep a card out of the pool. The [current selection](../../sim/dungeon_unknown.go) checks weight without filtering by starting class. A weight of zero declares a source but gives the card no chance of appearing. Use a nonnegative whole number for a fixed weight. Use a function such as `suits = function(you) return 2 + you:count("fumble") end` when the answer depends on the person.
 
 For a scripted `on_use`, set `role` to `"offensive"`, `"defensive"`, `"both"` or `"neutral"`. This keeps the role stable when you change signs. Older scripts without a role still use the damage sign for the attack frame. Lists infer the role from their actions unless you set it yourself.
 
@@ -45,7 +47,7 @@ These go in lists. [Deeds](../../docs/content.md#deeds) has the details.
 
 ### On cards, items, and abilities
 
-Effects can use these too, except `end_turn`. An adventurer’s `ability` and an item’s active action both take an `on_use` list. Add `charges = 2` inside the ability to allow two uses per fight. The default is one. If a step needs a target, the player must aim. For example, `ability r2` targets rank 2 in the terminal.
+Effects can use these too, except `end_turn`. An `ability` and an item’s active action both take an `on_use` list. [Adventurers get their ability from their class](../../sim/card_classes.go). Add `charges = 2` inside the ability to allow two uses per fight. The default is one. If a step needs a target, the player must aim. For example, `ability r2` targets rank 2 in the terminal.
 
 **Hurt an enemy**
 
@@ -100,12 +102,12 @@ If either enemy is Immobilized, neither moves. Add `"allow_immobilized"` as the 
 
 **Change a die**
 
-Only an ability can use these, for someone who [rolls dice](#dice).
+Matching, flipping, raising and keeping are ability actions for someone who [rolls dice](#dice). [Enchanting](#kinds-of-dice-and-enchantments) also works on cards, items and enemy moves.
 
 | Write | What it does |
 |---|---|
-| `match_die()` | You choose 2 dice. The first one becomes the same as the second |
-| `flip_die()` | You flip a die over, so a 1 becomes a 6 |
+| `match_die()` | You choose 2 dice. Turn the first to a side showing the second’s number |
+| `flip_die()` | Turn a die to its opposite side. On a plain die 1 becomes 6 |
 | `enchant("sharpened", { turns = 2 })` | You put an [enchantment](#kinds-of-dice-and-enchantments) on a die you choose, for this turn and the next |
 | `raise_die(1)` | You raise a die by as much as you like, and lose 1 health for each number |
 | `keep_die()` | You keep a die, with its number, for next turn |
@@ -252,39 +254,38 @@ An unplayable card can borrow another card’s immediate action while an effect 
 
 ## Classes, fragments, and stars
 
-**A class** is whose cards and fragments you're offered. One with a `deck` can start a run. One without can only be your second. `always` is true in every fight, and it's written like an aura:
+In this build, `deck` lets a class start a run. A class without one can still supply fragments. The current loader [requires at least 3 fragments](../../sim/lua.go) per non-debug class. The [target class rule](../../DESIGN.md#starting-class-decided) ends cross-class borrowing.
 
-```lua
-class {
-  id = "pugilist", name = "Pugilist", text = "Your body is your weapon", deck = { "punch", "punch", "guard" },
-  always = { effects = { hardened = 2 }, text = "an attack card gives you Protection {n} until your next turn" },
-}
-```
-
-A card joins a class's rewards with `class = "pugilist"`.
+`always` applies in every fight and uses the same form as an aura. Set a card’s `class` to the class ID to include it in that class’s rewards. See the [class reader](../../sim/card_classes.go).
 
 ### Dice
 
-You pay for cards with dice. An adventurer with `dice = 4` rolls 4 each turn. [The dice design](../../docs/dice.md) says why, and how often a roll can pay for each cost. Their ability comes from their class, and they can use it as often as they like in a turn until its `charges` run out:
+Today the `dice` field belongs to an adventurer. The class supplies a dice ability, usable while it has charges. In the [design](../../DESIGN.md#dice-pools-decided) the class determines the four starting dice. Any die introduced in combat belongs only to the combat dice pool and disappears by the end of the fight. The [bonus die from raising a six](../../docs/dice.md#adding-one-to-a-die) is an idea. The existing `raise_die(1)` can’t produce it.
 
 ```lua
-adventurer { id = "ace", name = "Ace", class = "gambler", dice = 4, slots = 0, passive = "Rolls 4 dice each turn" }
+adventurer { id = "ace", name = "Ace", class = "gambler", dice = 4, slots = 0, passive = "Starts with 4 plain dice" }
 ability { id = "same_again", name = "Same Again", charges = 4, description = "Make one die match another.", on_use = { match_die() } }
 class { id = "gambler", name = "Gambler", text = "You make your own luck", ability = "same_again", deck = { "jab" } }
 ```
 
-A card's `cost` is text, and says which dice it takes:
+A card’s `cost` is text. These are [current cost forms](../../sim/dice_costs.go). The frequent use of `"1-6"` when moving cards to dice was a [temporary shortcut](../../DESIGN.md#starting-class-decided).
 
 | Write | What it takes |
 |---|---|
-| `cost = "1-6"` | Any die. Cards have this until they get a cost of their own |
+| `cost = "1-6"` | Any die |
 | `cost = "3+"` | A die that shows 3 or higher |
 | `cost = "1-3"` | A die that shows 1, 2 or 3 |
 | `cost = "6"` | A die that shows 6 |
 | `cost = "odd"`, `cost = "even"` | An odd die, or an even one |
-| `cost = "odd and 4+"` | 2 dice at once, one for each. You can have up to 3 |
-| `cost = "charge 12"` | Any dice that add up to 12. The card keeps what you've added until the fight ends. Once it's full, you can play it without any dice |
+| `cost = "1-6 and 1-6"` | Any 2 dice |
+| `cost = "odd and odd"`, `cost = "even and even"` | 2 odd dice or 2 even dice. They can show different numbers |
+| `cost = "5 and 5"` | 2 distinct dice, both showing 5 |
+| `cost = "odd and 4+"` | An odd die and another showing 4 or higher |
+| `cost = "even and 2 and 2"` | An even die and 2 more showing 2 |
+| `cost = "charge 12"` | Add dice until the total reaches 12. Excess is lost. Play the full card for free. Playing it or ending the fight clears the charge |
 | `cost = "free"` | Nothing |
+
+Join up to **three sockets** with ` and `. Fill them all at once in any order with a separate die in each. [Two independent sockets](../../sim/dice_test.go) can’t require the dice to match at an unspecified value. [Any matching pair](../../docs/dice.md#a-matching-pair-idea) is a proposal. Charge is a separate cost, paid towards a total.
 
 A star replaces the whole cost, so `stars = { { cost = "free" } }` works on any card. `before_cost` makes a card take a lower die or less charge, but odd stays odd.
 
@@ -292,7 +293,7 @@ To give someone more dice, use `roll(1)` for this turn, or an effect with `adds 
 
 #### Kinds of dice, and enchantments
 
-You have dice of your own for the whole run. Each is a kind of die, and can have enchantments on it. You can write:
+Each [die you own](../../docs/dice.md#your-dice-and-this-turns-roll) has a kind and can have enchantments. Spending a result leaves the owned die unchanged.
 
 ```lua
 enchantment { id = "sharpened", name = "Sharpened", text = "each hit does 2 more damage", signs = { "+2 damage" }, before_attack = 2 }
@@ -301,7 +302,7 @@ enchantment { id = "loaded", name = "Loaded", goes_on = "side", shows = 6 }
 enchantment { id = "owl", name = "Owl", goes_on = "either" }
 enchantment { id = "omen", name = "Omen", sides = { "owl", false, false, false, false, "owl" } }
 die { id = "omen_die", name = "Omen Die", numbers = { 1, 2, 3, 4, 5, 6 }, enchantments = { "omen" }, holds = 2 }
-adventurer { id = "seer", name = "Seer", class = "gambler", dice = { "omen_die", "plain_die", "plain_die" }, slots = 0, passive = "Reads the dice" }
+adventurer { id = "seer", name = "Seer", class = "gambler", dice = { "omen_die", "plain_die", "plain_die", "plain_die" }, slots = 0, passive = "Reads the dice" }
 ```
 
 - **A die** has 6 `numbers`, from 1 to 6. The first side is opposite the last, the second is opposite the fifth, and the third is opposite the fourth. Nothing can take its own `enchantments` away.
@@ -314,7 +315,7 @@ adventurer { id = "seer", name = "Seer", class = "gambler", dice = { "omen_die",
 - **`symbol`** is the sign that marks it on the screen, such as `"damage"`. If you leave it out, it uses the picture in `assets/look/coins` with its ID, or the first letter of its name.
 - **It needs an ID of its own,** which no aura or fragment has.
 
-**`enchant` puts one on your dice for part of a fight.** The dice you have for the run never change. Its settings are all optional:
+**`enchant` puts one on your dice for part of a fight.** This combat action leaves the dice you own for the run unchanged. Its settings are all optional:
 
 | Setting | What it says |
 |---|---|
@@ -328,7 +329,7 @@ You can't choose a die that you're paying with. If you have no others, the rest 
 item { id = "oilstone", name = "Oilstone", charges = 1, auras = { fierce = 1 }, on_use = { enchant("sharpened", { dice = "all", turns = 1 }) } }
 ```
 
-An enemy's move can say `on_land = { enchant("cursed", { dice = "highest", turns = 2 }) }`.
+An enemy's move can say `on_land = { enchant("cracked", { dice = "highest", turns = 2 }) }`.
 
 Cards can ask for an enchantment, but never for a kind of die:
 
@@ -340,7 +341,13 @@ Cards can ask for an enchantment, but never for a kind of die:
 | `before_attack = die_shows` | Uses what the card's dice show, added up. It counts the ones you charged it with |
 | `if game:paid_with("owl") then` | Does more if you paid with Owl |
 
+A [conditional bonus](../../docs/combat.md#conditional-bonuses) can reward spending a die even when other dice also fit. Compare the [card that checks its payment](../../scenarios/dice-paid-with.jsonl) with an [enchantment required to play](../../scenarios/dice-cost-enchantment.jsonl). [`game:paid_with`](../../sim/dice_enchantments.go) checks active enchantments on the dice used for that card, including earlier contributions to its charge.
+
 A number, such as `cost = 2`, is refused.
+
+### Fragments and stars in the current build
+
+These fields still work in existing content. The two entries in a `stars` list are successive changes. They do **not** encode [two alternative card upgrades](../../DESIGN.md#card-upgrades-decided) or [smithing](../../DESIGN.md#equipment-decided).
 
 **A memory fragment** changes one copy of a card, for the rest of the run. It's written like an aura, but it only works while you use that card. So it can use any moment or question that comes up then:
 
@@ -369,7 +376,7 @@ card {
 }
 ```
 
-`while_used` works on any card. It's written like an aura, and it lasts until the card is done. A card without `stars` can't be improved. Equipment gets its stars from spare copies instead, so you can always improve it. Without `stars`, or with only one, the rest change nothing.
+`while_used` works on any card. It's written like an aura, and it lasts until the card is done. An ordinary card without `stars` can’t gain a star. Equipment gets stars from spare copies and can reach 3 even when its later stars change nothing.
 
 ## Tags on effects and auras
 
@@ -462,7 +469,7 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 - Bleeding has no timer. Bleeding 10 deals 5, 3, 1 and then 1.
 - Applying Mending or Immobilized again adds time.
 
-**Damage types [Decided].** Bleeding is physical, Burning is fire, Poison is poison and Torment is true. True damage ignores Protection and Weaken. Lightning is a card, with no type of its own.
+**Damage types.** Bleeding is physical, Burning is fire, Poison is poison and Torment is true. True damage ignores Protection and Weaken. Lightning is a card, with no type of its own.
 
 Any other aura works by its `id` too, such as `gain("untouched")`. [Auras](../../docs/content.md#auras) says how to write a new one.
 
@@ -546,7 +553,7 @@ before_repeat = 1                   -- repeat the attack once
 | `game:damage(target, n)`, `game:sweep(target, n)` | Damage. A type can come last, such as `"fire"` |
 | `game:push(target)`, `game:drag(target)`, `game:delay(target)` | The same as in a list |
 | `game:apply(who, "burning", n)`, `game:apply(who, "weaken", n, 2)` | Gives a condition. The last number is how many turns it lasts. Without one, it lasts as long as that condition usually does |
-| `game:spend_all(who, "wolf")` | Removes every grant, even above the stack cap. Returns the usable stack count. |
+| `game:spend_all(who, "bleeding")` | Removes every grant, even above the stack cap. Returns the usable stack count. |
 | `game:spend(who, "bleeding", n)` | Uses up stacks, and returns how many there were |
 | `game:call_back(who, "gripped")` | Ends an aura early, runs its `on_called_back`, and returns how many stacks there were |
 | `game:go_off(who, "bitten")` | Makes it do what it does each turn, now. If it loses a stack each turn, it loses one now too. Returns how many stacks there were |
@@ -605,9 +612,13 @@ You can call it anything. The files often use `hit`, `attack`, or `card`.
 
 ### Three Stacks and exploration items
 
-Start with [dungeons.lua](dungeons.lua). Each dungeon grants exploration items and defines three piles in display order. Use the same [item](items/lantern.lua) declaration as combat equipment with an `exploration` effect. The item stays in the exploration loadout and uses no combat slot.
+[Three Stacks](../../docs/board.md) is the exploration design. Each dungeon in [dungeons.lua](dungeons.lua) sets a win goal, defines three piles in display order and can grant exploration items. Use the same [item](items/lantern.lua) declaration as combat equipment with an `exploration` effect. The item stays in the exploration loadout and uses no combat slot.
 
-For example, this adds a two-charge lamp and a room that gives memories. Put the item in `items/wick.lua`, the room in `board/events.lua` and the local table above a dungeon in `dungeons.lua`. Set that dungeon’s `stacks = expedition`.
+The loader checks for a guaranteed opening fight. It can’t express a general limit across all three piles such as “at most one shop on the opening table.” A stop’s `one_of` can resolve to a merchant. See [deals that illustrate this](../../docs/board.md#what-makes-a-good-deal) and [the design for comparing whole levels](../../docs/content.md#checking-a-whole-level).
+
+The current `tools` list describes the Lantern and Hook model. [Single-use exploration items and class actions](../../docs/board.md#other-ways-to-explore) are ideas only. The `threat` values below add [points in this build](../../docs/threat.md#in-the-current-build). The proposed threat steps have no equivalent field here.
+
+For example, this adds a two-charge lamp and a room that gives currency. Put the item in `items/wick.lua`, the room in `board/events.lua` and the local table above a dungeon in `dungeons.lua`. Set that dungeon’s `stacks = expedition`.
 
 ```lua
 item {
@@ -636,7 +647,7 @@ local expedition = {
 
 - **Order.** The seed picks one list per pile, top first. Reserve at least one pile that always starts with an ordinary monster. The dealer pads each pile with the hidden ordinary `padding` card until it contains at least `goal` fights. Services never refill.
 - **Pool.** Each `"*"` draws a room from that pile without replacement. Weight defaults to 1. In Cells, the letter is twice as likely as Quiet Corner. List an entry twice for two copies. Conditions use the level and threat tier at deal time. Tier 1 starts at 20 threat. Leave enough unconditional entries for every draw.
-- **Encounters.** Each level has a `meets` and `led_by` list, as in `levels = { { meets = { "rats", "ghouls" }, led_by = { "champion" } } }`. A pile’s optional `meets` overrides the level after the opening `early` fights. Repeat names to add weight. Hidden elites draw from `led_by`. The monster’s `appears` script filters both pools at first sight, so leave at least one valid choice per tier. `on_notice` can add Hounds for future ordinary encounters. A peek fixes the team or the outcome of `one_of`.
+- **Encounters.** Each level has a `meets` and `led_by` list, as in `levels = { { meets = { "rats", "ghouls" }, led_by = { "champion" } } }`. A pile’s optional `meets` overrides the level after the opening `early` fights. Repeat names to add weight. Hidden elites draw from `led_by`. The monster’s `appears` script filters both pools at first sight, so leave at least one valid choice per tier. `on_notice` can add Hounds for future ordinary encounters. A peek fixes the team or the outcome of `one_of`. It doesn’t run the encounter or open a shop.
 - **Tools.** List up to two distinct item IDs or omit `tools` entirely. Positive `charges` reset on each level. The `"peek"` effect remembers the second card. The `"swap"` effect trades the first two without triggering either. The ID and picture can change independently.
 - **Pictures.** Set `name` for the label and an optional lowercase `art` key for the picture. Store PNGs in `assets/look/stacks/` for cards and stops, `gear/` underneath for tools and `piles/` for pile icons. Missing art uses the game’s default drawing. Do not put paths or extensions in Lua.
 - **Stops.** Set `merchant = true` on a [shop](board/stops.lua) to retain its wares after leaving. The first purchase or trade adds the service cost once. For a vault, the offer’s own `threat` deed supplies its whole cost. Browsing, passing and Camp are free. Reserve the level’s `camp` stop for the end of the level, including when choosing outcomes for `one_of`. What's in `on_arrive` happens with the first thing you take, or as you use a stop that has no offers.
@@ -646,13 +657,19 @@ local expedition = {
 
 Lists of levels and offers use consecutive positions starting at 1. Keep named fields inside each record.
 
-Board cards have their own list, even where a name is the same. **A list of three is for levels 1, 2, and 3,** such as `hurt { 4, 6, 8 }`. [The board](../../docs/content.md#the-board) has the hooks, such as `on_reach`.
+A stack win runs the dungeon’s `on_win` before the original encounter slot’s `on_past`. A victory over this dungeon’s Keeper ends the run directly. The [chapter design](../../docs/dungeon.md#climbing-into-a-new-chapter) changes how the game determines the boss and what defeating one can unlock. These files describe today’s runs. For hidden elites, check [the slot](monsters/hidden.lua) as well as [the revealed leader](monsters/elites.lua). Passing a room skips its effects. Known teams, prize tiers and any shop stock follow the card when it moves.
+
+The current identifier `memories` means spending currency. The similarly named `offer_memory` and `row:offer_memories` offer **cards**. These names say nothing about how [upgrade currency](../../DESIGN.md#card-upgrades-decided) will work.
+
+Lists of levels and offers use consecutive positions starting at 1. Keep named fields inside each record.
+
+Board cards have their own list, even where a name is the same. A list of three gives the amounts for levels 1, 2 and 3, such as `hurt { 4, 6, 8 }`. [The board](../../docs/content.md#the-board) has the hooks, such as `on_reach`.
 
 | Write | What it does |
 |---|---|
 | `hurt(4)`, `heal(4)` | Takes or gives you health |
 | `threat(6)` | Raises threat |
-| `memories(2)`, `items(1)`, `offer_memory(3)` | Memories, items, or one of 3 cards to choose |
+| `memories(2)`, `items(1)`, `offer_memory(3)` | Currency, items, or a choice of 1 of 3 cards |
 | `catch_breath()` | Rest before your next fight |
 | `gain("patient")` | Gives you an aura |
 | `apply("burning")`, `apply_one("calling")` | Gives monsters an aura, or only the first of them |
@@ -683,6 +700,7 @@ These only work in `offers`. You can't take one if the die has no room for every
 | Told | What it has |
 |---|---|
 | `row`, in a dungeon's hooks and `on_claim` | `row.level`, `row.threat`, `row.threat_level`, `row:shuffle_in("hound", 1)`, `row:gain_memories(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, `row:offer_memories(choices, picks)`, `row:offer_cards(choices, memories)` for cards from your class, or some memories if you turn them down |
+| `danger`, the second argument to `on_claim` | A stack prize’s value when first seen, from 1 to 3 |
 | `fight`, in `on_win` | `fight.danger` |
 | `offer`, in an offer's `price` | `offer.stars` on the card you chose, `offer.bought` this run, `offer.level` |
 | `you`, in a card's `suits` | `you.cards`, `you.attacks`, `you.health`, `you.max_health`, `you:count("jab")`, `you:is("pugilist")` |

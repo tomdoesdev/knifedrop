@@ -1,5 +1,7 @@
 # Run and test Knifedrop
 
+These commands and file contracts describe the current build. [Design decisions](../DESIGN.md) cover what changes. Scenarios covering [equipment cards and manual loadouts](items.md#in-the-current-build) and [chains](combat.md#older-rules-in-scenarios) document rules this build supports. Passing them doesn’t make those rules part of a redesign.
+
 Review [mise.toml](../mise.toml), then run `mise trust` and `mise install` from the project root. Use `mise tasks` to list commands.
 
 ## Play a run
@@ -11,7 +13,9 @@ Review [mise.toml](../mise.toml), then run `mise trust` and `mise install` from 
 | Play in the terminal | `mise run play` |
 | Try a specific adventurer and seed | `mise run play -- -seed 7 -as pip` |
 | Resume the last terminal run | `mise run play -- -continue` |
-| Try the [wounded start](board.md#try-the-fork-example) with graphics | `mise run game -- -replay scenarios/stacks-start.jsonl` |
+| Try the [wounded start](board.md#keep-the-shop-or-pass) with graphics | `mise run game -- -replay scenarios/stacks-start.jsonl` |
+
+The terminal’s [`-delve` option](../cmd/play/main.go) sets the dungeon for a run. In this build each dungeon has a fixed Keeper. This is a way to reproduce today’s game. In the [chapter design](dungeon.md#climbing-into-a-new-chapter) the game determines the boss. A deal can leave the outcome of [a later choice](dungeon.md#who-did-you-wake) open.
 
 Type `help` in the terminal to see the commands. During a fight, try `inspect r2` or `log`.
 
@@ -31,7 +35,7 @@ See also [profiling](../cmd/game/probe.go) and [sound settings](sound.md#playing
 
 ## Test anything without playing up to it
 
-Press the key under Escape in the game, which is `~` or `§` on most keyboards. That opens the test menu. From there you can:
+Press the key under Escape in the game, which is `~` or `§` on most keyboards. That opens the test menu. It exposes this build’s [stars and fragments](classes.md), including options missing from ordinary play. You can do the following.
 
 - add any card or piece of equipment, with any number of stars
 - put any memory fragment in a card, or carry it
@@ -69,7 +73,7 @@ Use `expect` to check the result. A checked-in scenario ends with a check on or 
 - Use `enemies` for every living enemy. Include each rank once. A rank alone checks occupancy. Add an ID, health, plan or auras for the behavior you are testing.
 - Use `fails` with part of the error message. Include an `expect` on the same line to show what stayed unchanged. See [using Set Off before and after sending a Wolf](../scenarios/haunting-setting-off-a-new-hex.jsonl).
 - `said` checks the last command’s messages in order. `"quiet":true` or `"said":[]` checks silence. In the [combat log](../scenarios/log-says-where-it-came-from.jsonl), `"by_you":[]` checks that your half is empty even when the other half has entries.
-- `ability_left` checks how many more times you can use your ability this fight. [Marta](../scenarios/abilities-come-back.jsonl) spends her only charge, waits a turn, then gets it back in the next fight.
+- `ability_left` checks how many more times you can use your ability this fight. [A single charge](../scenarios/abilities-come-back.jsonl) spent this fight comes back next fight. A [dice ability](../scenarios/dice-ability-match.jsonl) can spend several charges in one turn.
 
 Whoever rolls dice pays for cards with them. To give someone dice, name an adventurer such as `debug_roller`, or use `your_dice`. **In a fight without dice, every card is free,** so most scenarios can leave them out.
 
@@ -80,9 +84,9 @@ For example, this checks that a refused play leaves the card in hand and says no
 {"play":"debug_locked","fails":"can't be played","expect":{"hand":["debug_locked"],"quiet":true}}
 ```
 
-Before moving or combining a scenario, check its name and IDs in docs, Go tests and tools. [Unknown memory](../scenarios/unknown-memory-choosing.jsonl) stops at a choice for a Go test to continue. The full run also drives graphics and performance checks. For a manual artwork check use `mise run game -- -replay scenarios/try-crowded-fight.jsonl`. Its [opening position](../scenarios/try-crowded-fight.jsonl) uses the game’s actual cards and enemies to fill the screen.
+Before moving or combining a scenario, check its name and IDs in docs, Go tests and tools. [Unknown memory](../scenarios/unknown-memory-choosing.jsonl) stops at a choice for a Go test to continue. The [full run](../scenarios/whole-run-three-stacks.jsonl) also drives graphics and performance checks. For a manual artwork check use `mise run game -- -replay scenarios/try-crowded-fight.jsonl`. Its [opening position](../scenarios/try-crowded-fight.jsonl) uses the game’s actual cards and enemies to fill the screen.
 
-Scenarios and tests must not rely on anything in [the game's own content](../assets/content/), because it changes all the time. Use debug content instead:
+For tests of the rules, use debug content so that tuning [the game’s own content](../assets/content/) won’t break them.
 
 - [Debug cards](../scenarios/content/debug.lua) are named after what they do, such as `debug_hit` or `debug_block`.
 - [Debug classes](../scenarios/content/classes.lua) come with fragments and an adventurer for each. Start with `"adventurer":"debug_marta"` or `"adventurer":"debug_pip"` to use them.
@@ -91,7 +95,7 @@ Scenarios and tests must not rely on anything in [the game's own content](../ass
 
 Add a fixture when you need a new behavior. Keep existing fixture semantics stable. Debug Lua loads alongside the game for scenarios and stays outside the shipped revision. Some older files and the whole run also use real board cards, conditions and negative cards. Review those dependencies when tuning content. Follow [recorded runs](#recorded-runs) if a change breaks a full run.
 
-Use the real content only to check the content itself, such as whether a card's text fits. No test checks that a real card or fragment does what you meant, so play it.
+Use real content to check the content itself, such as whether a card’s text fits. Play the card to check that the result matches what you meant.
 
 | What you need | Where to look |
 |---|---|
@@ -100,11 +104,11 @@ Use the real content only to check the content itself, such as whether a card's 
 | Piles, tools and checks | [DelveSetup](../headless/delve.go) and [stack commands](../headless/stacks.go) |
 | Results and previews | [Expect](../headless/expect.go), [forecast](../headless/delve.go), [visible and hidden information](../headless/shown.go) |
 
-For someone who rolls dice, set them with `"dice":[1,5,3,2]` in the setup. Choose them by what they show, such as `{"play":"debug_odd_even","dice":[1,2]}`. If you leave `dice` out, it uses the lowest ones that work. See [filling sockets](../scenarios/dice-sockets.jsonl).
+Set the results available this turn with `"dice":[1,5,3,2]` in the setup. Choose them by what they show, such as `{"play":"debug_odd_even","dice":[1,2]}`. If you leave `dice` out, it uses the lowest ones that work. See [filling sockets](../scenarios/dice-sockets.jsonl).
 
-Use `"your_dice"` to change which dice someone has for the whole run, such as `["debug_spirit_die","plain_die:debug_jagged:debug_wolf@6"]`. Start with the kind, and add its enchantments. A number after `@` is the side it goes on. The first number in `dice` is what your first die shows, and so on.
+Use `"your_dice"` to set the [dice pool](dice.md#your-dice-and-this-turns-roll) for a run, such as `["debug_spirit_die","plain_die:debug_jagged:debug_wolf@6"]`. Start with the kind, and add its enchantments. A number after `@` is the side it goes on. The first number in `dice` is what your first die shows, and so on.
 
-If 2 dice show the same number, add an enchantment to say which you mean, such as `"dice":["3:debug_jagged"]`. See [choosing one](../scenarios/dice-enchanted-choose.jsonl).
+If 2 dice show the same number, add an enchantment to say which you mean, such as `"dice":["3:debug_jagged"]`. See [choosing one](../scenarios/dice-enchanted-choose.jsonl). If the dice still look alike, a recording can include the [die’s number](../sim/dice_names.go). For example, `"5#12"` selects die 12 showing a 5. [Replaying that choice](../headless/command_identity_test.go) uses the same die.
 
 If something lets you choose a die to enchant, add `"die":5`, and `"side":2` if it goes on one side. In the terminal, add `on 5 side 2`. See [a card](../scenarios/dice-enchant-from-a-card.jsonl) and [an ability](../scenarios/dice-enchant-from-an-ability.jsonl).
 
@@ -114,7 +118,7 @@ Run `go doc ./headless Line` or `go doc ./headless Expect` to see the JSON keys.
 
 ## Recorded runs
 
-To play a complete seeded dungeon automatically, run `go run ./tools/stacks -seed 2 -delve crown > runs/example.jsonl`, then `mise run headless -- runs/example.jsonl`. Choose `crown`, `chapel` or `forge`. The [automated player](../tools/stacks/main.go) uses public actions and combat forecasts.
+To play a complete seeded dungeon automatically, create the output folder with `mkdir -p runs`. Run `go run ./tools/stacks -seed 2 -delve crown > runs/example.jsonl`, then `mise run headless -- runs/example.jsonl`. Choose `crown`, `chapel` or `forge`. The [automated player](../tools/stacks/main.go) uses public actions and combat forecasts.
 
 A recorded run with rules and content stamps is checked before the first deal. To investigate an incompatible recording, start with its original content and rules. Handwritten scenarios may omit both stamps.
 
@@ -135,19 +139,23 @@ Find the first move where the result changed. If the rule changed on purpose, pl
 
 ## Who owns the rules
 
-The [command registry](../sim/run_command.go) checks the recording fields and passes a typed selection to each handler. A fight keeps its board and history between commands. Each resolution gets its own temporary attack and reaction state. Events carry the action, parent and hit that caused them, including the source of a triggered Aura. Author effects and modifiers in [Lua](../assets/content/README.md).
+**[Design requirement](../DESIGN.md#go-and-lua-decided).** Go decides when a Lua hook runs and what it can read or request. The engine validates requests, applies changes and controls randomness so the same content, seed and commands reproduce a run. The built-in pack, Core, has no special privileges. See the [Lua chapter example](content.md#authoring-with-existing-mechanics).
+
+Support for loading or distributing third-party mods is a future possibility. The [current script runner](../sim/lua_scripts.go) restricts access to game objects and counts instructions. These checks do not establish that untrusted code is safe to run.
+
+**In this build**, the simulation advances on commands. Seeded play makes it possible to repeat a decision without matching the original input timing, animation speed or display. The [command registry](../sim/run_command.go) checks the recording fields and passes a typed selection to each handler. A fight keeps its board and history between commands. Each resolution gets its own temporary attack and reaction state. Events carry the action, parent and hit that caused them, including the source of a triggered Aura. Author effects and modifiers in [Lua](../assets/content/README.md).
 
 [`sim.Compile`](../sim/lua.go) returns a catalog with its own Lua definitions and interpreter pool. A run uses the same catalog for its board, fights, predictions and UI. Pass it to the session when starting, replaying or resuming a run. Independent runs can share read-only definitions. Public lookups return detached descriptions, signs, gear and encounter lists. The resolver borrows the catalog’s internal definitions.
 
 CodeMirror 6 and its Lua mode ship as a local module with [license notices](../cmd/studio/web/codemirror-LICENSE.txt). To update it, edit the [CodeMirror integration](../tools/lua-editor/editor.js) or the pinned dependencies in `tools/lua-editor`. For dependency changes, regenerate `bun.lock` there with `bun install --ignore-scripts`. Run `mise run cards-editor` from the project root with Bun 1.4.2. Keep the generated module and license file together. Run `mise run cards-ui` to verify editing, recovery and saving in a temporary project.
 
-The [builder](../cmd/studio/builder.go) stages Lua changes in a [shared transaction](../cmd/studio/transaction.go). It validates the draft, rechecks the original files just before writing and restores earlier files if a later write fails. It compiles each draft separately and uses that catalog for previews, pricing and trials. Two drafts can give the same card or Aura different effects without changing a game in progress. Saves keep IDs and the program revision. [Resuming](../sim/run_save.go) resolves those IDs against the supplied catalog before replaying any commands.
+The [builder](../cmd/studio/builder.go) stages Lua changes in a [shared transaction](../cmd/studio/transaction.go). It validates the draft, rechecks the original files just before writing and restores earlier files if a later write fails. It compiles each draft separately and uses that catalog for previews, pricing and trials. Two drafts can give the same card or Aura different effects without changing a game in progress.
 
 ## What the player knows
 
-[Session](../session/session.go) handles recording and saving. The terminal and graphics share the same [view](../player/view.go) and [table](../player/stacks.go). [Stack tests](../player/stacks_test.go) compare frames across different concealed cards. [Combat privacy tests](../player/knowledge_test.go) check that the draw order stays hidden and scouting leaves play unchanged.
+[Session](../session/session.go) handles recording and saving. The terminal and graphics share the same [view](../player/view.go) and [table](../player/stacks.go). [Stack tests](../player/stacks_test.go) compare frames across different concealed cards. [Combat privacy tests](../player/knowledge_test.go) check that draw order stays hidden. Reviewing a known card leaves play unchanged. Using the Lantern is a recorded choice that spends a charge. Today’s [peek](board.md#look-or-swap) fixes a team. The [design promise](../DESIGN.md#three-stacks-decided) protects every card that has been face up on top from later threat changes, even after a reload.
 
-[Predictions](../sim/fight_forecast.go) resolve the same command as live combat. They use public pile contents without consulting draw order. If the outcome depends on a draw or a roll you can’t see, the attack forecast shows a question mark. The selected forecast covers the entire turn, including any forced enemy response.
+[Predictions](../sim/fight_forecast.go) resolve the same command as live combat. They use public pile contents without consulting draw order. If the outcome depends on a draw or a roll you can’t see, the attack forecast shows a question mark. The selected forecast covers the entire turn, including any forced enemy response. The [design](../DESIGN.md#combat-forecasts-decided) calls for a clear warning whenever a play or ending the turn could be lethal.
 
 The [client](../cmd/game/events.go) schedules animation and sound from combat events. One incoming strike reports what you blocked and the health you lost together. A play records the original target, direct effects and kills per swing. Health and block events carry the totals at impact. Playing normally and skipping drain the same [timeline](../cmd/game/timeline.go).
 
@@ -157,13 +165,25 @@ If a rule breaks during a preview, a [guard](../player/guard.go) shows that resu
 
 [Scenes](../cmd/game/scenes.go) own selections and animation updates. The top [panel](../cmd/game/panels.go) gets input first. Switching scenes retires the previous frame’s pointer callbacks.
 
+## Saves and recordings
+
+**In the design**, [chapter access](../DESIGN.md#chapters-and-bosses-decided) belongs to the player across runs. Starting a fresh run in an unlocked chapter uses the chosen class’s starting build. Continuing a saved run restores that run’s decisions. A player keeps the unlock even when there’s no run left to resume.
+
+**In this build**, the [title screen](../cmd/game/start.go) offers **Wake up** and, when a save is available, **Continue**. There’s no chapter selection yet.
+
+Each client keeps a separate save. Replaying a file leaves that save alone. The [session](../session/session.go) preserves incompatible saves before starting fresh and stops if it can’t keep a copy. Play older recordings with the original build.
+
 If saving a move fails, **Save and leave** retries the latest position. A session that has fallen behind another writer cannot replace that writer's save. Keep playing, or save a separate copy in the `recovered-…` folder shown by the game. To continue that copy in the terminal with the same game version and content, use `mise run play -- -continue -dir "/path/to/recovered-…"`. Leaving without saving discards progress since the last successful checkpoint.
 
-[Save layout and rules](../sim/run_save.go) each have a version. The [session](../session/session.go) preserves incompatible saves before starting fresh and stops if it can’t keep a copy. Play older recordings with the original build. Explicit grid scenarios have a separate entry path.
+The [save reader](../sim/run_save.go) checks file layout, simulation rules and compiled gameplay separately. It resolves saved IDs against the supplied catalog before replaying commands.
 
-Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/run_save_test.go) replays accepted commands against the compiled Lua program. Changing that program stops you from resuming that fight. Between fights there are no moves to replay, so you can carry on as long as everything in the save still exists. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
+| File | What must match |
+|---|---|
+| Stamped recording | Rules and compiled gameplay, even before the first move |
+| [Save during a fight](../sim/run_save_test.go) | Layout, rules and compiled gameplay. Loading replays the accepted moves from the opening. |
+| Save between fights | Layout and rules. The saved state and its references must still be valid. A new recording uses the gameplay revision you resumed with. |
 
-Save layout, simulation rules, compiled gameplay and prepared artwork have separate revisions. [Recordings, and saves made during a fight](../sim/run_save.go), require the current rules and compiled gameplay revisions, even before the first move. A save made between fights requires the current rules, but not the same gameplay. Its new recording uses the gameplay it was resumed with. Every save requires the current layout. Editing artwork leaves all three revisions intact.
+The [catalog](../sim/lua.go) computes the gameplay revision from the compiled Lua program. Debug fixtures stay outside the shipped revision. `CompilePrototype` includes the prototype’s own Lua in the revision. Changes to comments or formatting that leave the program unchanged don’t change its revision. [Artwork](../assets/look/) has its own revision.
 
 ## Measure the graphical client
 
@@ -173,7 +193,7 @@ Pass an earlier report with `mise run perf -- dist/perf-ABC/report.json`. The ta
 
 The [gallery](../cmd/game/pictures.go) releases outgoing scene art after transitions and trims idle textures against a soft 128 MiB budget. This counts uploaded pictures and their smaller copies. The GPU figure also includes shared atlases, composed surfaces and engine buffers.
 
-## Shipping the game [Decided]
+## Shipping the game
 
 Run `mise run build` on a Mac with the Xcode Command Line Tools installed. It creates two ZIP files in `dist/`. Extract the whole archive before playing.
 

@@ -1,6 +1,6 @@
-# Sound and music [Direction]
+# Sound and music
 
-Players should be able to hear whether they blocked a hit, dodged it or took damage. Show each outcome on screen too, so the game works with the sound off.
+Players should be able to hear whether they blocked a hit, dodged it or took damage. Show each outcome on screen too, so the game works with the sound off. The examples, mix and tools below describe the current production.
 
 ## How should it feel?
 
@@ -8,7 +8,7 @@ Heavy, cold and wrong. The dungeon is too big, something in it is alive, and you
 
 - **Weight.** Use iron, bone, stone and wet things. Keep the pitch low. Push deep sounds until small speakers can play some of them.
 - **Something else is here.** Put a second, inhuman voice under a human one. Add whispers with no words, slow breathing and chanting from below.
-- **Nothing settles.** The tune climbs d, f, a, then slips to a flat. Use notes that rub against each other, instruments a little out of tune, and falls that never reach the bottom.
+- **Nothing settles.** Use notes that rub against each other, instruments a little out of tune, and falls that never reach the bottom.
 - **Leave space.** Constant noise stops being frightening. Go quiet before something heavy.
 
 Good news can sound hollow, but never sour. Keep the sour notes for harm, so that players can tell the two apart.
@@ -27,16 +27,18 @@ Build an effect from layers that make the action clear. Leave room for sounds yo
 
 ## Music
 
-Use the same theme to connect the rooms. Give the player space to think between fights and a steady pulse in one. The Keeper’s music has seven beats in a bar, so it limps. Let the camp be the one warm place. Let the theme resolve only when the player escapes.
+Use the same theme to connect the rooms. Give the player space to think between fights and a steady pulse in one. In this build the Keeper’s music has seven beats in a bar, so it limps. Let the camp be the one warm place. Let the theme resolve only when the player escapes.
 
 Keep the music going through short pauses and reward choices. When a tune returns, pick up where it left off. See [how the game chooses the music](../cmd/game/hearing.go).
 
 ## Threat
 
-The Keeper wakes up as [threat](threat.md) rises. Layers go over the tune that’s playing: breathing, then whispers and chanting, then a fall that never ends, then your own heartbeat. Every point of threat makes something louder, and the tune sinks to make room.
+Sound can help a player feel the cost of a [threat bargain](threat.md#the-sword-in-the-stone). The consequences still need to be clear on screen before the player accepts.
+
+In the [current build](threat.md#in-the-current-build), the mix follows the visible meter. Breathing, whispers and chanting give way to the sensation of falling, then your own heartbeat. The tune fades back as these layers rise. The [music selector](../cmd/game/hearing.go) uses the track ID `dungeon` while you explore Three Stacks.
 
 - **Match the eye.** The music uses the same threat number as the eye at the top of the screen. It never hints at anything the player can’t see.
-- **Keep fights clear.** The layers replace the tune instead of adding to it, so a fight stays about as loud as before.
+- **Keep fights clear.** Lower the music under the layers so attacks still cut through.
 - **Let camp help.** The layers are quieter there, but they don’t go away.
 - **Keep the layers for threat.** Don’t put breathing or whispers in any tune.
 - **Leave out a beat.** The game can’t keep two tunes exactly in time.
@@ -60,4 +62,4 @@ The lantern uses [Warm Flare](../tools/compose/recordings/lantern.wav), a 275 ms
 3. Check for old files after renaming a sound or reducing the number of variations. Apart from the retired lantern takes, the composer leaves them in place and the game can still play them.
 4. Run `mise run check`. The [composer tests](../tools/compose/compose_test.go) check pitch and loops. The [game tests](../cmd/game/hearing_test.go) check which sounds play. Listen in a fight to judge whether the player can tell them apart.
 
-[Open] Does the music help players notice rising threat? Can they recognize each Keeper by sound?
+When listening, can players tell that the danger has risen? Can they still hear a move break over the music?

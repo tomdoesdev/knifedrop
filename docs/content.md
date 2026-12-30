@@ -1,6 +1,14 @@
 # Add a card, enemy or ability
 
+This guide covers the **current tools and content**. The fields below still describe adventurer dice, equipment cards, elite fragments and stars. See [starting class](../DESIGN.md#starting-class-decided), [card upgrades](../DESIGN.md#card-upgrades-decided) and [equipment](../DESIGN.md#equipment-decided) for the decisions that supersede those rules.
+
 Start with a [scenario](tech.md#runs-as-files) that shows what the player should see. Write the rule in [Lua](../assets/content/), and look up what you can use in the [Lua reference](../assets/content/README.md). Use [debug content](tech.md#runs-as-files) in the scenario, so that changing real cards or classes later won’t break it. Then run it and try it in the terminal.
+
+## Authoring with existing mechanics
+
+**[Design requirement](../DESIGN.md#go-and-lua-decided).** Authors combine existing operations in Lua. For instance, Lua describes a chapter’s phases and the constraints on each deal. Go checks those constraints and resolves the player’s choice to take a portal.
+
+**Future check.** Add a chapter to the built-in pack, Core, using only Lua and existing encounters. Vary its phase count and the mix of stacks. Play through a portal to the boss, then repeat with the same seed and choices. The same deals and outcomes should follow without editing Go or granting Core special access. Today’s [dungeon fields](#the-board) describe the older win goal.
 
 ## Where everything goes
 
@@ -14,7 +22,7 @@ Keep each enemy or item in the same file as its own cards and effects. A class h
 | A card for a class | A `card` with a `class`, in the class’s `cards.lua` | Nothing, or the class’s `deck` to start with it |
 | A star | An entry in the card’s `stars`, with only what’s different | Nothing |
 | A memory fragment | A `fragment` with a `class`, in the class’s `fragments.lua` | Nothing |
-| A class | A folder in `classes/`, with a `class` and at least 3 fragments | An adventurer’s `class`, to start as one. An elite’s `classes`, to win its fragments |
+| A class | A folder in `classes/`, with a `class` and at least 3 fragments for the [current loader](../sim/lua.go) | An adventurer’s `class` for starting decks. Existing elite `classes` lists supply the older fragment rewards |
 | An elite | A `delve_card` with `classes`, and an `enemy` | `led_by` in `dungeons.lua`. To see more of them, add `elite` to another pile order |
 | An ordinary encounter | A `delve_card` with `teams`, in `monsters/` | `meets` in `dungeons.lua`. For the first few fights, `meets` under `early` |
 | A stop in a pile | A `delve_stop`, in `board/stops.lua` | A pile order or pool in `dungeons.lua`, or `one_of` for an event |
@@ -24,7 +32,7 @@ Keep each enemy or item in the same file as its own cards and effects. A class h
 | An enemy | An `enemy`, in the file for its kind | The monster card’s `teams` |
 | A room or prize | A `delve_card`, in `monsters/` or `board/` | A pile order or pool in `dungeons.lua` |
 | A tool | An `item` with `exploration` and `charges` | `stacks.tools` in `dungeons.lua` |
-| [A tougher kind of fight](board.md#how-tough-a-fight-is-example) | An `aura`, in `dungeons.lua` | `fights` in `dungeons.lua` |
+| [A tougher kind of fight](dungeon.md#who-youll-fight) | An `aura`, in `dungeons.lua` | `fights` in `dungeons.lua` |
 
 To choose how it looks, see [how everyone moves](look/building.md#how-everyone-moves).
 
@@ -40,12 +48,16 @@ Run `mise run fields` to list the top-level Lua fields and types the game reads 
 | Fragments | [Fragments](../sim/card_fragments.go) | [The Pugilist’s fragments](../assets/content/classes/pugilist/fragments.lua) |
 | Stars | [Stars](../sim/card_growth.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
 | Stack orders, enemies and services | [Loading](../sim/dungeon_stacks_content.go), [dealing](../sim/dungeon_stacks_deal.go), [offers](../sim/dungeon_offers.go) | [Dungeons](../assets/content/dungeons.lua), [stops](../assets/content/board/stops.lua) |
-| Chains | [Chains](../sim/lua_chains.go) | [A debug chain](../scenarios/content/debug.lua) |
+| Chains in older scenarios | [Chains](../sim/lua_chains.go) | [A debug chain](../scenarios/content/debug.lua) |
 | Adventurers and enemy plans | [People](../sim/lua_people.go) | [Adventurers](../assets/content/adventurers.lua), [Rats](../assets/content/monsters/rats.lua) |
 
 ### Card descriptions
 
 Use a placeholder for both the value and the unit. For example, `Deal {damage}.` shows the damage the attack would deal. If the card gives a bonus in certain ranks, use `critical` for the extra line or `{range}` in the main sentence. A card with `only_ranks` has to say `{only_ranks}`.
+
+For dice, distinguish a required [cost](../assets/content/README.md#dice) from a benefit for [paying with a certain enchantment](../scenarios/dice-paid-with.jsonl). Try [two equal rolls](dice.md#payment-and-bonuses) and switch payment or target. Check which plays are legal and whether the card and forecast show the actual outcome.
+
+For multiple dice, [each socket checks one die](dice.md#sockets-in-the-current-build). Two odd numbers can differ. Requiring any matching pair would need a comparison across dice, still a proposal. The [temporary costs](../DESIGN.md#starting-class-decided) on existing decks are no guide to what a card should cost.
 
 If a card gives out an aura, let its words read the numbers from that aura. Then you only change each number in one place.
 
@@ -95,6 +107,8 @@ For a custom `on_use` function, give the card, ability or equipment an explicit 
 
 Use `plan` for a repeating sequence of moves. Use `choose` when the enemy needs to decide what to do. [Enemy tests](../sim/lua_test.go) cover the first move, memory, summoning and scripted moves.
 
+In this build [a slow move](../sim/lua_people.go) with `turns` requires `winds_up` and `breaks`. This works for [attacks, healing and summoning](../assets/content/monsters/skeletons.lua). Today’s [interrupt](../assets/content/conditions/control.lua) can both prevent and end a guard. The [design](enemy-plan.md#stopping-a-taunt-or-ending-a-guard) treats those as independent choices.
+
 ## Auras
 
 Give an aura to someone who gains an ability or condition for a time. An effect says what it does. The aura groups effects and sets how they combine. Each source says how much it gives and for how long.
@@ -129,9 +143,35 @@ For a [move you can stop](../assets/content/README.md#stop-something), use a lis
 
 ## The board
 
-The [Lua guide](../assets/content/README.md#three-stacks-and-exploration-items) has a complete three-pile example. The [loader](../sim/dungeon_stacks_content.go) checks the pools at each threat tier, the supply of rooms and the exploration items. Explicit stair scenarios still use their [older checks](../sim/lua_dungeon.go), and support pairs.
+In the current build, [Three Stacks](board.md) gives each pile an independent order. The [Lua guide](../assets/content/README.md#three-stacks-and-exploration-items) shows a complete table. Use `stacks` for the piles, tools, threat costs, win goal and Camp. Set `meets` and, for hidden elites, `led_by` on each level. The [loader](../sim/dungeon_stacks_content.go) checks the supply of rooms, available opponents and exploration items.
+
+The threat fields here implement [today’s points](threat.md#in-the-current-build). [The proposed steps](threat.md#one-possible-model) have no Lua fields yet.
+
+The [dealer](../sim/dungeon_stacks_deal.go) chooses one order per pile using the seed and level. Each `*` draws a weighted entry from that pile’s eligible pool without replacement. The [loader](../sim/dungeon_stacks_content.go) requires at least one pile that starts with an ordinary fight in every order. The [current orders](../assets/content/dungeons.lua) guarantee that in Chapel. The [game](../sim/dungeon_stacks.go) fills out all three piles in advance, then resolves hidden teams and `one_of` events as they’re revealed, including by a peek.
+
+There’s no general Lua rule for the mix across piles. For example, [an event](../assets/content/board/stops.lua) can resolve to a second shop. Reproduce it with `mise run play -- -as marta -delve crown -seed 11`. The [wounded example](board.md#keep-the-shop-or-pass) supplies its own piles, so it differs even with the same seed.
+
+Use `on_reach` for an event’s effects. A prize uses `on_claim` with the danger fixed at first sight. Merchant stock is set on the first visit. Check a reveal, a swap, a purchase and a return in [the same recording](../scenarios/stacks-merchant.jsonl). See [board hooks](../assets/content/README.md#board-hooks) for the order of effects.
 
 [Arrival rules](../sim/dungeon_rules.go) · [Board actions in Lua](../sim/lua_scripts_dungeon.go)
+
+### Checking a whole level
+
+**[Agreed starting design](../DESIGN.md#designing-the-whole-table-decided).** Before showing a [phase](dungeon.md#phases-within-a-chapter), generate several complete deals for the three piles together. Simulate different sequences of choices through each and select the best valid deal under the designer’s rules. This comparison isn’t in the current build.
+
+One option is to place a hidden portal first, or the boss card in the final phase, and work backwards to build each candidate. The order of generation is open. Placing the boss card needn’t decide who the boss is. In [the forge proposal](dungeon.md#who-did-you-wake), passing the forge and relighting it could lead to different opponents in the same deal.
+
+1. **Check requirements.** Reject deals that break a hard rule. A limit on shops must count events that become shops. Keep a way forward to the [portal or boss](board.md#finding-the-way-forward), even at [maximum threat](../DESIGN.md#maximum-threat-decided). Check the table after a tool moves a card and leaves an elite blocking a pile. No legal move should strand the player by removing the last exit.
+2. **Compare choices.** One way to think about the choices is a graph. Each point represents a possible state of the table and each link a player action. Compare sequences like keeping a shop through several fights, passing services or swapping cards. Include relevant history, revealed events, tools, inventory, shop stock, progress and threat. Three positions in the piles alone can’t tell you what’s possible.
+3. **Prefer variety.** Do different choices lead to useful opportunities, or the same offer over and over? Sampling can help rank deals. It can’t prove that every sequence works or that the level will be fun. [Ask players](plan.md#which-details-matter) what made them change plans.
+
+**Check [access to Camp](dungeon.md#reaching-camp-before-the-boss) across phases.** Try taking an early portal or bringing the boss forward with a swap. Every legal approach must offer a normal Camp before the player commits to the boss fight. A player may pass up Camp. A deal fails if its only Camp stays out of reach in an unused pile. Finding Camp on a few sampled paths can’t establish the guarantee.
+
+Limit the search and make it repeatable with the same seed and rules. If a rule is impossible, explain the conflict, such as “Two piles always open with a shop, but only one shop is allowed.” Distinguish that from running out of attempts.
+
+No map, stored graph or full combat simulation is required. The sample count, scoring weights, search method and exact Lua syntax are open.
+
+Players still see Three Stacks and choose freely. The chosen orders stand, with no rerolls in response to player choices. A player can still move cards or leave a service in place. Changed threat can affect new encounters on reveal. [Former top cards](../DESIGN.md#three-stacks-decided) stay as shown. Replay the same choices to check the same results.
 
 ## Rules for scripts
 

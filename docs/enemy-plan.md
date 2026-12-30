@@ -1,20 +1,30 @@
-# Enemy ability ideas [Idea]
+# What makes a team worth fighting again?
 
-**Enemies rarely make you change your mind.** You check how much damage is coming and when, and then you block it or break it. Only a few enemies spend a turn on anything else. Taunting is in the game. The rest of this page isn’t. Every enemy and move here is an [Example].
+[Give the player a problem they can learn to read](../DESIGN.md#learning-to-read-a-fight). What does one enemy let another get away with? What changes if the player interrupts it? The player should be able to predict the difference before spending a card.
 
-## What makes a good ability
+## Two Warriors and an Archer
 
-1. **It’s a move.** It hangs above the enemy, so you can see it coming.
-2. **It costs a turn.** An enemy that’s protecting or shouting isn’t attacking.
-3. **You can answer it in 2 ways.** [Example] Break it, move your target, or wait until it ends.
-4. **It asks a new question.** If the answer is always “block more”, it’s only another attack.
-5. **You can tell what it was with the sound off.** Each kind of ability has its own movement and effect.
+[Example] An Archer is lining up a dangerous shot. One Skeleton Warrior guards the Archer. A second Warrior guards the first. You can aim at the Archer, but most of the damage from your hits will be lost.
 
-An enemy needs 1 signature move. A group is interesting when its signature moves work together.
+**Who is exposed?** Stop the outer Warrior and you can hit the Archer’s defender at full strength. The Archer still has its guard. In today’s fight, breaking the defender’s swing exposes the Archer too. Can you do that in time, or should you block the shot?
 
-## Abilities to try
+Now change the hand. A Shaman with Hawk’s Cry can interrupt both Warriors at once. A player who sees the taunts coming might hit the Archer before either guard takes effect. [Today’s Skeleton fight](combat.md#the-skeletons-in-play) shows how those answers work.
 
-Start with Rally and Call, because the enemies already exist. Then add 1 at a time, each to an enemy that needs something to do.
+Follow the [shot above the Archer](look.md#read-a-fight) as it counts down. Aim a card at the outer Warrior. Can you see whether the Warrior will die and whether you’ll survive the shot? Leave the choice of what to do about it to the player.
+
+## Stopping a taunt or ending a guard
+
+[Design decision](../DESIGN.md#breaking-a-move-decided) A designer can allow **prevention only, removal only, both or neither**. Stopping a taunt before it lands prevents that guard. Disrupting an established guard ends the protection it already gives.
+
+Suppose the defender is now swinging a sword. Breaking that swing cancels the hit. Does the Archer also lose protection? Make that consequence explicit for this move. A break needn’t strip earlier effects or touch another Warrior’s guard.
+
+## Give recognition time to matter
+
+A few spaced encounters on [Three Stacks](dungeon.md#who-youll-fight) let the player try a different answer while the earlier fight is still memorable. Consider what the player learns from a repeat and what has changed since the last one. If the same sequence always wins, recognition has turned into routine.
+
+[Try a different hand](plan.md#did-the-player-learn-the-fight) and ask which enemy the player would leave alone this time.
+
+## Earlier examples
 
 | Ability | What happens | What you ask yourself |
 |---|---|---|
@@ -28,9 +38,9 @@ Start with Rally and Call, because the enemies already exist. Then add 1 at a ti
 | **Mark** | It marks you now, and everyone who hits you later does more. | Do I clear the mark, or break the hits? |
 | **Last stand** | It changes its plan when it’s nearly dead. | Can I finish it this turn? If not, should I leave it alone? |
 
-Some need a new general hook. Brace and Last stand need an enemy to give itself an aura. Rally, Swap in and Drain need a move aimed at one other enemy, which can pick the way [guarding](../sim/fight_guarding.go) does. Punish needs an enemy to react to your cards.
+These names describe possibilities. Some overlap with existing moves such as guarding, retreating and summoning. These examples don’t define a set of [threat effects](threat.md#one-possible-model) or a build order.
 
-## To settle [Open]
+## Questions for play
 
-- **How many signature moves can one fight have** before it’s too much to read?
-- **Do enemies get easier if they attack less?** Only playing will tell.
+- When does a group have too many different warnings to read?
+- Is a turn spent helping another enemy as threatening as an attack?

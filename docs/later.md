@@ -1,21 +1,17 @@
-# Ideas for later [Idea]
+# Earlier ideas
 
-These depend on a single run being worth repeating. Revisit them after the [playtests](plan.md).
+These sketches explored questions about replaying a run. They were never a release plan. [Design decisions](../DESIGN.md) and [current playtest questions](plan.md) are separate.
 
-## Give the next run a reason to feel different
+[Any unlocked chapter can start a fresh run](../DESIGN.md#chapters-and-bosses-decided). [Optional difficulty and completion records](dungeon.md#replaying-a-chapter-for-a-challenge) are under discussion. The earlier ideas below don’t set conditions for chapter access.
 
-- **Unlock more choices.** A new adventurer, class or Keeper could reward an escape. A first-time player should still be able to win with the starting choices.
-- **Meet the last adventurer you lost.** Let the player recognize an old fighting style and recover a card or item. Limit the enemy’s strength so a powerful past run can’t make the next one unwinnable.
-- **Choose a harder rule.** Check whether the player makes different choices as a result.
-- **A relaxed mode.** The Keeper could wait at the exit even when threat fills.
+| Question | Earlier suggestion | What made it uncertain |
+|---|---|---|
+| What could make a fresh run different? | Unlock more starting choices or offer a harder rule. | Would a new player still have a fair chance? Would the rule change anyone’s decisions? |
+| Could a loss leave a trace? | Encounter the previous adventurer. | A powerful earlier run could make the next one unwinnable. |
+| Could pressure be adjustable? | A relaxed mode could delay the Keeper until the exit. | Without an early confrontation, what keeps an extra reward risky? |
+| Could a declined reward matter? | Give the Keeper something the player passed up. | Getting stronger could feel like a punishment. |
+| Could gear change target selection? | Spread an ailment after a defeat or leave a trap in an emptied rank. | The effect might decide the rest of a fight for you. |
 
-## Make choices cut both ways
+The Keeper sketches assumed the boss would hunt you. In the design, [maximum threat](../DESIGN.md#maximum-threat-decided) lets you keep exploring at full danger. Ordinary chapter progress brings you to the boss.
 
-- **The Keeper remembers what you don’t.** Each time you pick 1 of 3, the Keeper gains something from the ones you left. “Which do I want?” becomes “Which could I stand to face?” It could feel like a punishment for getting stronger.
-
-## Equipment
-
-- **Passed on.** When an enemy dies, its Bleeding, Burning and Poison move to the next enemy. With 3 stars, spread them from a living enemy once a fight.
-- **Ground.** An enemy that dies leaves a trap in its rank. With 3 stars, set off everything you’ve placed once a fight.
-- **Choose your third star.** Offer 2 versions, and keep 1.
-- **Elites wear equipment.** You see what it does when it’s used on you. Win, and you can take a copy.
+Old suggestions for a third-star choice and stacking imbuements belong to [the previous upgrade system](classes.md#stars-in-this-build). [Blacksmith crafting](../DESIGN.md#equipment-decided) replaces equipment stars. Combining crafted items again is speculative. [Equipment from elites](../DESIGN.md#equipment-from-elites-idea) remains a proposal.
