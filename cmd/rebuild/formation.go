@@ -8,7 +8,7 @@ import (
 
 func (a *screens) planMarker(p pen, x, y float64, e engine.Enemy) {
 	if e.Damage > 0 {
-		a.intent(p, x, y, e.Damage)
+		a.intent(p, x, y, e.Damage, "damage")
 		return
 	}
 	p.notched(x-82, y-31, 164, 62, 11, slate)

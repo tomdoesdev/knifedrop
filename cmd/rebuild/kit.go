@@ -66,7 +66,7 @@ func (k *kit) prepareTable(v engine.View) {
 	// Forget earlier prefetch requests. Visible art remains protected by
 	// its last-used frame and the gallery can evict older scenes as needed.
 	clear(k.wanted)
-	k.prepare("halls/"+v.Hall, "doors/"+v.Hall)
+	k.prepare("halls/"+v.Hall, "doors/"+v.Hall, "symbols/death")
 	k.prepare(k.partNames(k.puppet(v.Art))...)
 	if v.Combat != nil {
 		for _, e := range v.Combat.Foes {

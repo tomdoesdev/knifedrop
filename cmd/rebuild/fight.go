@@ -113,7 +113,7 @@ func (a *screens) field(p pen) {
 	}
 	base, then := a.projection()
 	p.actor(a.people[0], 696, 288, a.now)
-	a.health(p, 330, 246, a.view.HP, a.view.MaxHP, then.Incoming, b.Block, green)
+	a.heroHealth(p, then, b.Block)
 	a.incoming(p, base, then)
 	for _, e := range b.Foes {
 		a.enemy(p, e, then)
@@ -133,10 +133,8 @@ func (a *screens) incoming(p pen, base, then engine.Forecast) {
 		p.write(bold, 54, 330, 324, candle, middle, "?")
 		return
 	}
-	a.intent(p, 330, 324, then.Incoming)
-	if then.Lethal {
-		p.write(bold, 34, 330, 399, rose, middle, "Lethal")
-	}
+	// Keep a fatal warning on the number it qualifies, including while aiming.
+	a.intent(p, 330, 324, then.Incoming, pick(then.Lethal, "death", "damage"))
 	if base.Incoming != then.Incoming {
 		p.write(bold, 32, 233, 325, fog, middle, fmt.Sprint(base.Incoming))
 		p.box(206, 322, 54, 4, fog)
@@ -149,10 +147,9 @@ func (a *screens) enemy(p pen, e engine.Enemy, f engine.Forecast) {
 		return
 	}
 	x := who.x
-	loss := 0
-	if a.under().id == e.ID {
+	aimed := a.under().id == e.ID
+	if aimed {
 		p.glow(x, 552, 196, 235, violet, .35)
-		loss = f.Loss
 	}
 	p.actor(who, 696, 305, a.now)
 	if e.HP == 0 {
@@ -160,40 +157,64 @@ func (a *screens) enemy(p pen, e engine.Enemy, f engine.Forecast) {
 	}
 	y := a.timeline(e)
 	a.planMarker(p, x, y, e)
-	a.health(p, x, 136, e.HP, e.MaxHP, loss, 0, healthFoe)
+	p.foeHealth(x, e, aimed, f)
 	p.dot(x, 750, pick(a.canAim(), 14., 8.), pick(a.canAim(), violet, fog))
 	p.dot(x, 750, 5, rankFloor)
 }
 
-func (a *screens) intent(p pen, x, y float64, n int) {
+func (a *screens) intent(p pen, x, y float64, n int, symbol string) {
 	q := p.to(x, y)
 	q.shape(ink, -60, -36, 60, -36, 60, 25, 0, 48, -60, 25)
 	q.shape(pick(n > 0, blood, slate), -54, -30, 54, -30, 54, 20, 0, 41, -54, 20)
 	q.write(bold, 45, -18, 1, cream, middle, fmt.Sprint(n))
-	q.symbol("damage", 27, 1, 44, cream)
+	q.symbol(symbol, 27, 1, 44, cream)
 }
 
-// Anchor protection to the bar so it follows the character's health row.
-// When the shield occupies the right side, give the loss preview the left.
-func (a *screens) health(p pen, x, w float64, hp, total, loss, block int, tint color.RGBA) {
-	q := p.to(x-w/2, 704)
-	q.box(-3, -3, w+6, 28, ink)
-	q.box(0, 0, w, 22, healthLost)
-	q.box(0, 0, w*float64(hp)/float64(total), 22, tint)
-	q.number(w/2, 11, middle, cream, fmt.Sprint(hp))
-	lossX, anchor := w+8, left
+// The overhead marker already gives the exact incoming total. Leave
+// the end of the health bar free for the shield, even when damage gets through.
+func (a *screens) heroHealth(p pen, f engine.Forecast, block int) {
+	q := p.to(207, 704)
+	q.health(246, a.view.HP, a.view.MaxHP, pick(f.Uncertain, 0, f.Incoming), green)
+	q.number(123, 11, middle, cream, fmt.Sprint(a.view.HP))
 	if block > 0 {
-		q.symbol("block", w+28, 11, 38, blue)
-		q.number(w+50, 11, left, blue, fmt.Sprint(block))
-		lossX, anchor = -10, right
+		q.symbol("block", 274, 11, 38, blue)
+		q.number(296, 11, left, blue, fmt.Sprint(block))
 	}
+}
+
+// A hidden draw can obscure future incoming damage without obscuring the
+// hit itself. Only the forecast for this particular target can mark a kill.
+func (p pen) foeHealth(x float64, e engine.Enemy, aimed bool, f engine.Forecast) {
+	q := p.to(x-68, 704)
+	known := aimed && !f.UnknownTarget
+	loss := pick(known, f.Loss, 0)
+	q.health(136, e.HP, e.MaxHP, loss, healthFoe)
+	if known && f.Kill {
+		q.box(-3, -3, 142, 28, faint(ink, .72))
+		q.dot(68, 11, 21, ink)
+		q.symbol("death", 68, 11, 32, cream)
+		return
+	}
+	q.number(68, 11, middle, cream, fmt.Sprint(e.HP))
 	if loss > 0 {
-		if loss >= hp {
-			q.notched(-2, -2, w+4, 26, 4, blood)
-			q.write(label, 24, w/2, 11, cream, middle, "LETHAL")
-			return
-		}
-		q.number(lossX, 11, anchor, losing, fmt.Sprintf("−%d", loss))
+		q.number(144, 11, left, losing, fmt.Sprintf("−%d", loss))
+	}
+}
+
+// Hatch only the interval between remaining and current health. Existing
+// wounds stay dark and the original current-health number stays readable.
+func (p pen) health(w float64, hp, total, loss int, tint color.RGBA) {
+	end := w * float64(hp) / float64(total)
+	start := end - w*float64(min(hp, max(0, loss)))/float64(total)
+	p.box(-3, -3, w+6, 28, ink)
+	p.box(0, 0, w, 22, healthLost)
+	p.box(0, 0, end, 22, tint)
+	if end <= start {
+		return
+	}
+	p.box(start, 0, end-start, 22, blood)
+	for x := start; x+5 < end; x += 11 {
+		p.shape(losing, x+5, 0, min(x+10, end), 0, x+5, 22, x, 22)
 	}
 }
 

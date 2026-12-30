@@ -14,7 +14,8 @@ wait 170
 key E
 wait 165
 key Space
-wait 170
+wait 300
+shot dist/new/fatal.png
 key E
 wait 165
 key Space
