@@ -27,7 +27,9 @@ type Resolver struct {
 	Class   string
 	Preview bool
 	Broke   bool
-	Emit    func(Event)
+	Emit    func(Event) int
+	Private func(Event)
+	Random  *luck.Tape
 	Finish  func(won bool)
 	Wait    func(picking bool)
 }
@@ -36,7 +38,7 @@ type Resolver struct {
 // Combat piles hold references to deck copies. They never own the deck.
 func (t *Resolver) Engage(e core.Encounter) {
 	b := &battle{Pool: slices.Clone(t.Hero.Dice), Draw: slices.Clone(t.Hero.Deck)}
-	luck.Shuffle(&t.Draws, b.Draw)
+	luck.Shuffle(t.source(&t.Draws, "shuffle"), b.Draw)
 	for _, key := range e.Team {
 		def := t.Pack.Enemies[key]
 		b.Foes = append(b.Foes, foe{Copy: t.Copy(key), HP: def.HP, Due: t.Pack.Moves[def.Moves[0]].Turns})
@@ -63,17 +65,23 @@ func (t *Resolver) draw() {
 	b := t.Combat
 	if len(b.Draw) == 0 {
 		b.Draw, b.Discard = b.Discard, nil
-		luck.Shuffle(&t.Draws, b.Draw)
+		luck.Shuffle(t.source(&t.Draws, "shuffle"), b.Draw)
 	}
 	b.Hand = append(b.Hand, b.Draw[0])
 	b.Draw = b.Draw[1:]
+	t.Private(Event{Kind: "draw", Target: b.Hand[len(b.Hand)-1].ID})
+}
+
+func (t *Resolver) source(stream *luck.Stream, purpose string) luck.Source {
+	return luck.Source{Stream: stream, Purpose: purpose, Tape: t.Random}
 }
 
 func (t *Resolver) roll(d copyID) {
 	def := t.Pack.Dice[d.Key]
-	face := t.Rolls.Index(len(def.Faces))
+	face := t.source(&t.Rolls, "roll").Index(len(def.Faces))
 	t.Next++
 	t.Combat.Rolled = append(t.Combat.Rolled, result{ID: t.Next, Die: d, Face: face + 1})
+	t.Private(Event{Kind: "rolled", Source: d.ID, Target: t.Next, Amount: face + 1})
 }
 
 func (t *Resolver) Play(c Command) error {
@@ -95,7 +103,7 @@ func (t *Resolver) Play(c Command) error {
 func (t *Resolver) cast(c Command) error {
 	def, mark := t.pay(c)
 	if def.Block > 0 {
-		t.block(c.Source, def.Block)
+		t.block(c.Source, def.Block, 0)
 	}
 	if def.Damage > 0 {
 		if err := t.attack(c, def, mark); err != nil {
@@ -125,9 +133,9 @@ func (t *Resolver) pay(c Command) (core.Card, string) {
 	return t.Hero.Card(card, t.Pack), mark
 }
 
-func (t *Resolver) block(id ID, n int) {
+func (t *Resolver) block(id ID, n, parent int) {
 	t.Combat.Block += n
-	t.Emit(Event{Kind: "block", Source: id, Amount: n})
+	t.Emit(Event{Kind: "block", Parent: parent, Source: id, Amount: n})
 }
 
 // A direct hit notifies owned gear in acquisition order. A response is not
@@ -139,12 +147,12 @@ func (t *Resolver) attack(c Command, def core.Card, mark string) error {
 	}
 	i := slices.IndexFunc(t.Combat.Foes, func(f foe) bool { return f.ID == c.Target })
 	enemy := &t.Combat.Foes[i]
-	t.hit(enemy, c.Source, n)
-	return t.respond(enemy, n)
+	direct := t.hit(enemy, c.Source, n, 0)
+	return t.respond(enemy, n, direct)
 }
 
 // respond runs hooks in ownership order, with the triggering damage as input.
-func (t *Resolver) respond(enemy *foe, n int) error {
+func (t *Resolver) respond(enemy *foe, n, parent int) error {
 	for _, piece := range t.Hero.Gear {
 		if enemy.HP == 0 {
 			break
@@ -154,26 +162,27 @@ func (t *Resolver) respond(enemy *foe, n int) error {
 			return err
 		}
 		if req.Op == "block" {
-			t.block(piece.ID, req.Amount)
+			t.block(piece.ID, req.Amount, parent)
 			continue
 		}
-		t.hit(enemy, piece.ID, req.Amount)
+		t.hit(enemy, piece.ID, req.Amount, parent)
 	}
 	return nil
 }
 
-func (t *Resolver) hit(e *foe, id ID, n int) {
+func (t *Resolver) hit(e *foe, id ID, n, parent int) int {
 	loss := min(n, e.HP)
 	e.HP -= loss
 	e.Taken += loss
-	t.Emit(Event{Kind: "hit", Source: id, Target: e.ID, Amount: loss})
+	hit := t.Emit(Event{Kind: "hit", Parent: parent, Source: id, Target: e.ID, Amount: loss})
 	m := e.Plan(t.Pack)
 	if e.HP > 0 && m.Threshold > 0 && e.Taken >= m.Threshold {
 		t.Broke = true
 		e.Advance(t.Pack)
 		e.Due++
-		t.Emit(Event{Kind: "break", Source: id, Target: e.ID})
+		t.Emit(Event{Kind: "break", Parent: hit, Source: id, Target: e.ID})
 	}
+	return hit
 }
 
 func (t *Resolver) EndTurn() {
@@ -198,7 +207,7 @@ func (t *Resolver) act(e *foe) {
 		t.Emit(Event{Kind: "countdown", Source: e.ID})
 		return
 	}
-	t.Emit(Event{Kind: "strike", Source: e.ID})
+	strike := t.Emit(Event{Kind: "strike", Source: e.ID})
 	dmg := e.Plan(t.Pack).Damage
 	stopped := min(dmg, t.Combat.Block)
 	t.Combat.Block -= stopped
@@ -208,7 +217,7 @@ func (t *Resolver) act(e *foe) {
 	}
 	t.Hero.HP -= loss
 	e.Advance(t.Pack)
-	t.Emit(Event{Kind: "hurt", Source: e.ID, Amount: loss})
+	t.Emit(Event{Kind: "hurt", Parent: strike, Source: e.ID, Amount: loss})
 }
 
 // Report the outcome once, leaving progression and the disposal of the

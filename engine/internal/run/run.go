@@ -64,6 +64,7 @@ type Run struct {
 	start   Start
 	live    state
 	history []Command
+	last    []fact // only the most recent decision, never sent to the client
 }
 
 // Finished distinguishes summary checkpoints from resumable runs.
@@ -80,8 +81,8 @@ type state struct {
 
 // Phase transitions replace the table only. Issuing IDs through the run
 // keeps room and combat copies unique across the entire chapter.
-func (s *state) deal(p *core.Pack, chapter string) {
-	s.Board = dungeon.Deal(p, chapter, s.Board.Phase, &s.Layout, s.Copy)
+func (s *state) deal(p *core.Pack, chapter string, trace *luck.Tape) {
+	s.Board = dungeon.Deal(p, chapter, s.Board.Phase, luck.Source{Stream: &s.Layout, Purpose: "deal", Tape: trace}, s.Copy)
 }
 
 // Copy every mutable collection before trying a command or a forecast.
@@ -127,7 +128,7 @@ func (c *Content) New(start Start) (*Run, error) {
 	for _, id := range class.Dice {
 		s.Hero.Dice = append(s.Hero.Dice, s.Copy(id))
 	}
-	s.deal(c.p, start.Chapter)
+	s.deal(c.p, start.Chapter, nil)
 	return &Run{content: c, start: start, live: s}, nil
 }
 
@@ -135,6 +136,10 @@ func (c *Content) New(start Start) (*Run, error) {
 // frames as they land, so playback never rewinds or edits the final view.
 type transaction struct {
 	*state
+	accepted     state
+	command      Command
+	facts        []fact
+	random       luck.Tape
 	pack         *core.Pack
 	start        Start
 	steps        []Step
@@ -144,7 +149,7 @@ type transaction struct {
 
 func (r *Run) begin(preview bool) *transaction {
 	copy := r.live.clone()
-	return &transaction{state: &copy, pack: r.content.p, start: r.start, preview: preview}
+	return &transaction{state: &copy, accepted: r.live, pack: r.content.p, start: r.start, preview: preview}
 }
 
 var ErrInvalid = errors.New("stale or illegal command")
@@ -156,11 +161,14 @@ func (r *Run) Play(c Command) ([]Step, error) {
 		return nil, ErrInvalid
 	}
 	t := r.begin(false)
+	t.command = c
 	if err := t.resolve(c); err != nil {
 		return nil, err
 	}
-	t.Number++
-	r.live = *t.state
+	if err := t.seal(); err != nil {
+		return nil, err
+	}
+	r.live, r.last = t.accepted, t.facts
 	r.history = append(r.history, c)
 	return t.steps, nil
 }
@@ -190,7 +198,7 @@ func (t *transaction) resolve(c Command) error {
 // A fight gets no handle on the board. Its only exits return control to the run.
 func (t *transaction) fighter() *fight.Resolver {
 	if t.fighterState == nil {
-		t.fighterState = &fight.Resolver{Field: &t.Field, Pack: t.pack, Class: t.start.Class, Preview: t.preview, Emit: t.emit, Finish: t.finish, Wait: t.wait}
+		t.fighterState = &fight.Resolver{Field: &t.Field, Pack: t.pack, Class: t.start.Class, Preview: t.preview, Emit: t.emit, Private: t.private, Random: &t.random, Finish: t.finish, Wait: t.wait}
 	}
 	return t.fighterState
 }

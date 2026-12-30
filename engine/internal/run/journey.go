@@ -35,7 +35,7 @@ func (t *transaction) visit(room core.Room) {
 	switch room.Kind {
 	case "portal":
 		t.Board.Phase++
-		t.deal(t.pack, t.start.Chapter)
+		t.deal(t.pack, t.start.Chapter, &t.random)
 	case "camp":
 		t.Decision = Camp
 	case "fight", "boss":

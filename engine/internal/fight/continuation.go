@@ -24,7 +24,7 @@ func (t *Resolver) follow(source ID, c core.Card) {
 	}
 	pick := &pending{Source: source, Block: c.ThenBlock}
 	for range 3 {
-		key := c.Reveal[t.Offers.Index(len(c.Reveal))]
+		key := c.Reveal[t.source(&t.Offers, "reveal").Index(len(c.Reveal))]
 		pick.Cards = append(pick.Cards, t.Copy(key))
 	}
 	t.Combat.Pending = pick
@@ -49,8 +49,8 @@ func (t *Resolver) Keep(id ID) {
 	b.Hand = append(b.Hand, p.Cards[at])
 	b.Pending = nil
 	t.Wait(false)
-	t.Emit(Event{Kind: "kept", Source: p.Source, Target: id})
+	kept := t.Emit(Event{Kind: "kept", Source: p.Source, Target: id})
 	if p.Block > 0 {
-		t.block(p.Source, p.Block)
+		t.block(p.Source, p.Block, kept)
 	}
 }

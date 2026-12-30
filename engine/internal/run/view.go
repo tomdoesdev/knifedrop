@@ -7,14 +7,6 @@ import (
 	core "knifedrop/content"
 )
 
-// emit records what can be shown at the exact moment an effect lands.
-// These frames have no authority and may be discarded to skip animations.
-func (t *transaction) emit(e Event) {
-	if !t.preview {
-		t.steps = append(t.steps, Step{Event: e, Then: t.state.view(t.pack, t.start)})
-	}
-}
-
 func (r *Run) View() View { return r.live.view(r.content.p, r.start) }
 func (s *state) view(p *core.Pack, start Start) View {
 	h := p.Classes[start.Class]

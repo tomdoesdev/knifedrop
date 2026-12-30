@@ -19,7 +19,7 @@ type Board struct {
 
 // deal materialises the entire winning order once. Only player commands can
 // change it afterwards. The validated final opening guarantees access to Camp.
-func Deal(p *core.Pack, chapter string, phase int, rng *luck.Stream, allocate func(string) model.Copy) Board {
+func Deal(p *core.Pack, chapter string, phase int, rng luck.Source, allocate func(string) model.Copy) Board {
 	ph := p.Chapters[chapter].Phases[phase]
 	table := Board{Phase: phase, Lantern: true, Hook: true}
 	best := -1
@@ -42,7 +42,7 @@ func Deal(p *core.Pack, chapter string, phase int, rng *luck.Stream, allocate fu
 
 // candidate places the required opening kinds in random order, then deals
 // the remaining cards. Taking a card moves that pile alone.
-func candidate(p *core.Pack, ph core.Phase, rng *luck.Stream) [3][]string {
+func candidate(p *core.Pack, ph core.Phase, rng luck.Source) [3][]string {
 	deck := slices.Clone(ph.Cards)
 	luck.Shuffle(rng, deck)
 	first := slices.Clone(ph.Opening)

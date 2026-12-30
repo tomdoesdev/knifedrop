@@ -44,10 +44,12 @@ func choice(t *testing.T, r *Run, action string) Command {
 
 func play(t *testing.T, r *Run, c Command) []Step {
 	t.Helper()
+	before := r.live.clone()
 	steps, err := r.Play(c)
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkFacts(t, before, r)
 	return steps
 }
 
