@@ -100,7 +100,8 @@ func combatView(b *battle, p *core.Pack, h hero) *Combat {
 	// Render the real side carvings even when two sides have the same value.
 	for i, r := range b.Rolled {
 		die := p.Dice[r.Die.Key]
-		c.Rolls[i] = Roll{ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.Value(p), Faces: [6]int(die.Faces), Mark: p.Marks[r.Mark(p)].Name}
+		mark := r.Mark(p)
+		c.Rolls[i] = Roll{ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.Value(p), Faces: [6]int(die.Faces), MarkID: mark, Mark: p.Marks[mark].Name}
 	}
 	c.NextDice = len(b.Pool)
 	c.Owned = words.Dice(h.Dice, p)

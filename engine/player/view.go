@@ -98,7 +98,9 @@ type Roll struct {
 	ID, Die     ID
 	Face, Value int
 	Faces       [6]int
-	Mark        string
+	// MarkID identifies the current enchantment for artwork. Mark is
+	// its player-facing name, which can change independently.
+	MarkID, Mark string
 }
 
 type Event struct {

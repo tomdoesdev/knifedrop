@@ -22,6 +22,11 @@ func TestExactPairAndEnchantment(t *testing.T) {
 	cmd := findCommand(t, r, func(c Command) bool { return c.Roll == dice[2].ID && c.Modify == dice[1].ID })
 	play(t, r, cmd)
 	r = restore(t, r)
+	// Matching values must not transfer the visible mark to another
+	// roll, even when the target was enchanted just before saving.
+	for _, d := range r.View().Combat.Rolls {
+		check.ErrorIf(t, (d.MarkID == "ember") != (d.ID == dice[1].ID), "wrong enchantment badge after Continue: %+v", d)
+	}
 	plain := findCommand(t, r, func(c Command) bool { return c.Roll == dice[0].ID && c.Extra[0] == dice[3].ID })
 	enhanced := plain
 	enhanced.Extra[0] = dice[1].ID

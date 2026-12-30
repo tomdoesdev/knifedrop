@@ -28,7 +28,8 @@ func (a *screens) paymentAreas() {
 	}
 	for i, d := range b.Rolls {
 		x, size := a.dieSlot(i)
-		a.area("die", d.ID, x-size*.61, 894-size*.65, size*1.22, size*1.3)
+		height := pick(d.MarkID != "", 1.42, 1.3)
+		a.area("die", d.ID, x-size*.61, 894-size*.65, size*1.22, size*height)
 	}
 }
 
@@ -125,6 +126,7 @@ func (a *screens) socket(p pen) {
 			p.notched(-9, -8, 52, 50, 10, lamp)
 			p.notched(-6, -5, 46, 44, 8, material(die).lit(.9))
 			p.pips(17, 17, 32, die.Value, pick(die.Value == 1, blood, ink))
+			p.dieBadge(die, 17, 44, 25)
 		}
 	}
 }
@@ -161,7 +163,6 @@ func (a *screens) die(p pen, i int, d engine.Roll) {
 	x, size := a.dieSlot(i)
 	y := 894.
 	rot := atRest(d.Face)
-	body := material(d)
 	if a.current.Kind == "turn" {
 		x, y, size, rot = a.tumble(i, x, y, size, rot)
 	}
@@ -176,7 +177,7 @@ func (a *screens) die(p pen, i int, d engine.Roll) {
 	if a.under().id == d.ID {
 		p.glow(x, y, 83, 83, lamp, .57)
 	}
-	p.die(x, y, size, body, rot, ink)
+	p.roll(x, y, size, d, rot, ink)
 }
 
 // Use the same roll for the gold rim and the payment hints. Picking up
@@ -191,14 +192,14 @@ func (a *screens) pickedRoll() engine.ID {
 // Match the original tray's gold rim and halo, scaled for the drag sprite.
 func (p pen) pickedDie(x, y, size float64, d engine.Roll) {
 	p.glow(x, y, size*1.15, size*1.15, lamp, .85)
-	p.die(x, y, size, material(d), atRest(d.Face), lamp)
+	p.roll(x, y, size, d, atRest(d.Face), lamp)
 }
 
 func material(d engine.Roll) dieBody {
 	body := dieBody{numbers: d.Faces}
-	if d.Mark != "" {
+	if d.MarkID != "" {
 		body.framed = true
-		body.tone = ember
+		_, body.tone = badgeArt(d.MarkID)
 	}
 	return body
 }
