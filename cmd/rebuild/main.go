@@ -22,6 +22,7 @@ func main() {
 	dir := flag.String("dir", "runs/core-v3", "separate rebuild save folder")
 	audio := flag.Bool("audio", false, "also play audio with scripted controls")
 	check := flag.String("verify", "", "replay a rebuild checkpoint and compare the full state without starting a game")
+	probe := flag.String("probe", "", "record frame and memory samples for a scripted run")
 	flag.Parse()
 	content, err := engine.Load(os.DirFS("assets/core"))
 	if err != nil {
@@ -33,12 +34,12 @@ func main() {
 		}
 		return
 	}
-	if err := launch(content, *seed, *width, *script, *dir, *audio); err != nil {
+	if err := launch(content, *seed, *width, *script, *dir, *probe, *audio); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func launch(content *engine.Content, seed uint64, w int, path, dir string, audio bool) error {
+func launch(content *engine.Content, seed uint64, w int, path, dir, probe string, audio bool) error {
 	k, err := newKit(os.DirFS("assets/look"))
 	if err != nil {
 		return err
@@ -58,7 +59,11 @@ func launch(content *engine.Content, seed uint64, w int, path, dir string, audio
 	ebiten.SetWindowSize(w, w*9/16)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowSizeLimits(960, 540, -1, -1)
-	return ebiten.RunGameWithOptions(a, &ebiten.RunGameOptions{InitUnfocused: a.script != nil})
+	opts := &ebiten.RunGameOptions{InitUnfocused: a.script != nil}
+	if probe != "" {
+		return a.measure(probe, opts)
+	}
+	return ebiten.RunGameWithOptions(a, opts)
 }
 
 // Scripts can exercise the same sound path as interactive play. Most
