@@ -9,7 +9,7 @@ import (
 )
 
 // You have dice of your own for the whole run, and roll them each turn. Each has a kind, and can have enchantments.
-// docs/dice-effects-plan.md says why.
+// docs/dice.md says why.
 
 // DieKindID names a kind of die.
 type DieKindID string

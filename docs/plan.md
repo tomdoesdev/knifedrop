@@ -30,7 +30,7 @@ Check whether they choose different paths, cards and equipment. Watch how often 
 - **Deck size.** Do players turn cards down? If they take one every time, they rarely see the card they changed.
 - **Memories.** Do they run out before players have bought everything they want?
 - **Redrawing.** Do players save it for a bad hand later, or always use it on the first one? Do they forget they have it?
-- **Dice costs.** Every card takes any die for now, so a turn is 4 cards. Give the Pugilist’s deck its own costs first, and then the Shaman’s.
+- **Names.** Memories, memory fragments and unknown memories are 3 different things with nearly the same name. Do players mix them up?
 - **Borrowing a die.** Do players borrow to finish a fight, to survive, or never?
 - **Defense.** Can a Pugilist avoid all damage from two Rats just by ending turns? Does a group still pose a threat?
 - **The first fights.** Are the first three ordinary wins easy enough to learn from, without being dull?

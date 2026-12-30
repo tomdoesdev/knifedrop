@@ -1,4 +1,4 @@
-// What there is to say about a deck. docs/decks.md explains each of these.
+// What there is to say about a deck.
 import { make } from "./make.js";
 
 const whole = (n) => `${Math.round(n)}%`;
@@ -44,7 +44,7 @@ function since(score) {
   return make("p", {}, why ? `It was ${whole(before.percent)} before your changes. ${lately[why](score, before)}` : "Your changes don’t move the score.");
 }
 
-// report answers the questions in docs/decks.md, in the same order.
+// report says how strong a deck is, then what holds it back.
 export function report({ score, nameOf, toneOf, unpriced, helped }) {
   const title = make("p", { class: `verdict ${toneOf(score)}` }, score.percent === null ? score.verdict : `${score.verdict}: ${whole(score.percent)}`);
   return [title,

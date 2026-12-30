@@ -1,6 +1,6 @@
 # Three Stacks
 
-After a fight, pick one of three face-up cards. Each stack advances on its own. Leave a merchant where it is while you earn memories, or give up the shop to uncover the next card. [See the table](look/screens.md#whats-on-this-level).
+After a fight, pick one of three face-up cards. Each stack advances on its own. Leave a merchant where it is while you earn memories, or give up the shop to uncover the next card.
 
 ## Choose one card
 

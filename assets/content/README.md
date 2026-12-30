@@ -1,8 +1,6 @@
 # What you can use in Lua
 
-Everything a card, item, fragment, enemy, or board card can do, to look up while you write one. [Content in Lua](../../docs/content.md) links to the readers for each field.
-
-Run `mise run cards` and choose [**Edit Lua**](../../docs/content.md#edit-lua-in-studio) on a saved definition or **Lua files** in the top bar. Choose **Validate** to check and review an edit before saving.
+Everything a card, item, fragment, enemy, or board card can do, to look up while you write one. [Add content](../../docs/content.md) says where each thing goes, and links to the readers for each field.
 
 - [Which kind do I need?](#which-kind-do-i-need)
 - [Things that happen in a fight](#things-that-happen-in-a-fight): damage, block, moving enemies, cards
@@ -270,7 +268,7 @@ A card joins a class's rewards with `class = "pugilist"`.
 
 ### Dice
 
-You pay for cards with dice. An adventurer with `dice = 4` rolls 4 each turn. [The dice plan](../../docs/dice-plan.md) says why. Their ability comes from their class, and they can use it as often as they like in a turn until its `charges` run out:
+You pay for cards with dice. An adventurer with `dice = 4` rolls 4 each turn. [The dice design](../../docs/dice.md) says why, and how often a roll can pay for each cost. Their ability comes from their class, and they can use it as often as they like in a turn until its `charges` run out:
 
 ```lua
 adventurer { id = "ace", name = "Ace", class = "gambler", dice = 4, slots = 0, passive = "Rolls 4 dice each turn" }
@@ -297,7 +295,7 @@ To give someone more dice, use `roll(1)` for this turn, or an effect with `adds 
 
 #### Kinds of dice, and enchantments
 
-You have dice of your own for the whole run. Each is a kind of die, and can have enchantments on it. [The dice effects plan](../../docs/dice-effects-plan.md) says why. You can write:
+You have dice of your own for the whole run. Each is a kind of die, and can have enchantments on it. You can write:
 
 ```lua
 enchantment { id = "sharpened", name = "Sharpened", text = "each hit does 2 more damage", signs = { "+2 damage" }, before_attack = 2 }
@@ -378,11 +376,7 @@ card {
 
 ## Tags on effects and auras
 
-In Studio, open **Effects** or **Auras**. Type a name in **Tags** and press Enter, or choose an existing tag. Save the definition. **All tags** in Browse filters either list alongside the name, workspace and owner filters. Tag IDs are local to their kind. An effect and an aura can share a tag without sharing membership.
-
-In Lua, add `tags = { "frost", "ward" }` to an `effect` or `aura`. Use up to 24 distinct IDs, each starting with a lowercase letter and containing at most 40 lowercase letters, digits or underscores. Studio converts spaces and hyphens to underscores. Duplicates count once. A tag with no remaining members matches nothing.
-
-For example, give a hidden aura the tag `primed`. Give a separate effect the tag `frost` and grant it at strength 2 per stack from another aura. In **Given**, add **Has aura tag**, choose **You**, `primed` and **Yes**. In **When**, choose the attack damage calculation. In **Then**, add damage to each blow based on **Tagged effect strength**, **You**, `frost`. Three active stacks add 6 per blow while the marker lasts. Choose **No** to test absence.
+Add `tags = { "frost", "ward" }` to an `effect` or `aura`, and rules can ask about every member at once. Use up to 24 distinct IDs, each starting with a lowercase letter and containing at most 40 lowercase letters, digits or underscores. Tag IDs are local to their kind, so an effect and an aura can share a tag without sharing membership.
 
 | Rule or action fact | Meaning |
 |---|---|
@@ -391,26 +385,20 @@ For example, give a hidden aura the tag `primed`. Give a separate effect the tag
 | `aura_tag_stacks:you:ward` | Sum of matching aura stacks after each aura’s cap and reapplication policy |
 | `effect_tag_strength:all:frost` | Total matching effect strength across the enemy line, including strength per stack |
 
-Presence supports `you`, `target`, `any` and `all`. Every enemy must independently match for `all`, and neither enemy group matches an empty line. Counts support `you`, `target`, `all` and numbered ranks. Use `target` only where the trigger has one. Each applicable named effect contributes independently through each granting aura. Paused or expired grants, private owner passives and unnamed inline hooks contribute nothing. Hidden authored auras count in rules, but Studio keeps tag IDs out of generated player wording. Use the description field to explain visible results. Tags do not add card keywords or combat roles.
+Presence supports `you`, `target`, `any` and `all`. Every enemy must independently match for `all`, and neither enemy group matches an empty line. Counts support `you`, `target`, `all` and numbered ranks. Use `target` only where the trigger has one. Each applicable named effect contributes independently through each granting aura. Paused or expired grants, private owner passives and unnamed inline hooks contribute nothing. Hidden auras count in rules. Tags do not add card keywords or combat roles.
 
-## Build an effect in the card editor
+## Rules
 
-Open **Effects**. The **Debug only** workspace saves experiments in **scenarios/content**. Choose a template, add conditions and select a result. **Try** runs the draft on test cards, a test ability or a test jacket. Expand **Why?** to see the calculation. Review the Lua and changed files before saving. **Game content** edits the shipped library and can invalidate a saved fight. The editor shows unsupported Lua as read-only.
-
-Choose **Action list** for multiple triggers or for a sequence of actions. Use **Damage each turn**, **Stat while active** or **Through block** for a status. Set the holder and choose the triggers that start and end its effects. Use **Repeat an attack** to repeat the whole attack once when the result is positive. This does not add a third attack when you overexert.
-
-Choose **New status** under **Attach** to create a reusable buff. Set its stack limit, duration and what happens when you gain it again. After saving, choose that status as the result of another effect.
-
-A card carries its effects in `while_used` and equipment in `while_worn`. Both take an effects table with a strength for each effect. A card's effect lasts for its play. Each worn piece owns its activation. A class or adventurer can react to every activation. An effect can also belong to an aura or a fragment.
-
-The editor writes a simple action list when possible. Otherwise it writes a rule table. For example, the following fields add up to two damage per blow for consecutive plays of the same named card.
+A `rule` is a trigger, optional checks and one result, written as data so that [Studio](../../docs/content.md#studio) can edit it. This one adds up to two damage per blow for consecutive plays of the same named card.
 
 ```lua
 rule = { when = "before_attack", action = "damage", value = "same",
          times = 1, divide = 1, cap = 2 }
 ```
 
-Streaks count earlier plays this turn. Repeats and extra hits do not add plays. A turn includes the enemy response until the next turn starts. Spending six exertion then recovering two counts as six spent and leaves four on an initially empty bar. A delayed effect remembers the amount when it triggers. Choose **Next playable turn** to wait through a winded turn. Removing the source aura cancels its pending rewards. A card can leave a reward after its play ends.
+A card carries its effects in `while_used` and equipment in `while_worn`. Both take an effects table with a strength for each effect. A card's effect lasts for its play. An effect can also belong to an aura, a class, an adventurer or a fragment.
+
+Streaks count earlier plays this turn. Repeats and extra hits do not add plays. A turn includes the enemy response until the next turn starts. A delayed effect remembers the amount when it triggers. Removing the source aura cancels its pending rewards. A card can leave a reward after its play ends.
 
 ## Conditions
 
@@ -469,6 +457,15 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 | `"stability"` | Can't be pushed, dragged, or Stunned | The fight |
 | `"leech"` | Hits that get through heal up to N | The fight |
 | `"thorns"` | Whoever lands an attack on them takes N | The fight |
+
+**If they already have it,** the aura’s `more` says what happens.
+
+- Burning, Poison and Torment add strength, and the newest one sets the time for the whole stack.
+- Fierce, Vulnerability and Weaken add up, and each source can end at a different time.
+- Bleeding has no timer. Bleeding 10 deals 5, 3, 1 and then 1.
+- Applying Mending or Immobilized again adds time.
+
+**Damage types [Decided].** Bleeding is physical, Burning is fire, Poison is poison and Torment is true. True damage ignores Protection and Weaken. Lightning is a card, with no type of its own.
 
 Any other aura works by its `id` too, such as `gain("untouched")`. [Auras](../../docs/content.md#auras) says how to write a new one.
 

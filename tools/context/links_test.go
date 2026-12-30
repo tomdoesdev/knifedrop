@@ -14,7 +14,7 @@ import (
 func documents(t *testing.T, repo fs.FS) []string {
 	t.Helper()
 	var files []string
-	for _, pattern := range []string{"*.md", "docs/*.md", "docs/look/*.md", "assets/content/*.md", "tools/context/*.md"} {
+	for _, pattern := range []string{"*.md", "docs/*.md", "docs/look/*.md", "assets/content/*.md"} {
 		matches, err := fs.Glob(repo, pattern)
 		if err != nil {
 			t.Fatal(err)

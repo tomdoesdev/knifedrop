@@ -1,5 +1,5 @@
 -- How you move when nothing else says so, and for the cards everyone can have.
--- "How you move" in docs/look/building.md explains every word here.
+-- "How everyone moves" in docs/look/building.md explains every word here.
 
 clip { id = "idle", steps = { { "breathe", 1000 }, { "idle", 1000 } } }
 clip { id = "tired", steps = { { "tired", 700 }, { "breathe", 700 } } }

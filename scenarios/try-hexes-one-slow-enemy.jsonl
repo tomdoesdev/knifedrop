@@ -1,2 +1,2 @@
-{"note": "Try the Spirit Link and hex prototype against one slow enemy. Change the seed to shuffle your deck. See docs/shaman.md for the differences."}
+{"note": "Try the Spirit Link and hex prototype against one slow enemy. Change the seed to shuffle your deck."}
 {"setup": {"seed": 1, "adventurer": "debug_hexer", "class": "debug_hexes", "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}, "expect": {"round": 1, "health": 50, "coming": [0, 0, 28, 0], "auras": {"debug_hexes": 1}, "ability_left": 1}}

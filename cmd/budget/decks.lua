@@ -1,5 +1,5 @@
 -- Your own decks, and the fights that test them. The deck builder saves decks here. None of this
--- is in the game. docs/decks.md explains the rules. All of these numbers are examples.
+-- is in the game. All of these numbers are examples.
 
 rules {
   lopsided = 1.5,  -- a deck leans one way if it has this many times as many attacks as defenses, or the other way round

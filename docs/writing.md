@@ -9,9 +9,9 @@ Address the player as “you”. Name the target. Put a condition first when it 
 | If the player needs to know… | Write something like… [Example] |
 |---|---|
 | Who a card affects | Stun the target. |
-| When an effect applies | When you break a move, recover 4 exertion. |
+| When an effect applies | When you break a move, gain 4 block. |
 | What a choice costs | Discard 1 attack to clear Fumble. |
-| Why an action failed | That path is locked. Use a monster from your hand to force it. |
+| Why an action failed | That enemy is too far away. Aim at rank 1 or 2. |
 
 Use digits for quantities and write ranges as “1 to 3”. Spell out health and experience. Give each sentence one job. Aim for 15 words and keep each sentence within 25.
 
@@ -19,12 +19,9 @@ Use digits for quantities and write ranges as “1 to 3”. Spell out health and
 
 | Term | Meaning |
 |---|---|
-| Exertion | What most cards cost. You use exertion when you play them. Holding cards back helps you recover it. |
-| Locked exertion | The part of the bar you can’t use until the fight ends. |
 | Hit | One instance of direct damage. An attack can hit several times. |
 | Break a move | Stop a move by dealing enough damage with hits. |
 | Off balance | The pause after an enemy’s move breaks. |
-| Route | The cards you choose on the stair. |
 | Rank | A place in the enemy line. You can place a Totem in an empty rank. |
 | Defeat | What you do when you reduce an enemy’s health to zero. |
 | Negative card | A card such as Fumble or Strain that makes a turn harder. |

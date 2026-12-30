@@ -14,13 +14,13 @@ Find the file under [assets/look](../../assets/look/). For a card, use its Lua I
 
 | To change | Edit the drawing | Check the result in |
 |---|---|---|
-| Card, [in ink](../art-plan.md) | `CARD_ART` in [cards.js](mockups/ink/cards.js), under the card’s Lua ID | `cards/` |
+| Card | `CARD_ART` in [cards.js](mockups/ink/cards.js), under the card’s Lua ID | `cards/` |
 | Item you’ve equipped | `ITEM_ART` in [things.js](mockups/ink/things.js), under the item’s Lua ID | `items/` |
 | Card that stays in a rank | `PLACED_ART` in [things.js](mockups/ink/things.js), under the card’s Lua ID | `placed/` |
 | Symbol or aura | [Icons](mockups/icons.js) and [colours](../../assets/look/look.json) | `symbols/` and `coins/` |
 | Aura from [debug content](../tech.md#runs-as-files) | [Icons](mockups/icons.js), and its name in `DEBUG_COINS` in [page.js](bake/page.js) | [scenarios/look](../../scenarios/look/), so it doesn’t ship with the game |
 | Spirit that hovers near someone | `SPIRIT_ART` in [spirits.js](mockups/ink/spirits.js) | `assets/look/effects`, and a copy in [scenarios/look](../../scenarios/look/) for debug content |
-| Character, [in ink](../art-plan.md) | [People](mockups/ink/people.js) or [other enemies](mockups/ink/foes.js), and their joints in `INKED` in [puppets.js](bake/puppets.js) | `people/` |
+| Character | [People](mockups/ink/people.js) or [other enemies](mockups/ink/foes.js), and their joints in `INKED` in [puppets.js](bake/puppets.js) | `people/` |
 | Lamp that shows your exertion | `lamp/` in `SCENES` in [places.js](mockups/ink/places.js). The [game](../../cmd/game/lamp.go) draws the oil and the iron band | `lamp/` |
 | Hall you fight in | `PLACES` in [rooms.js](mockups/ink/rooms.js) | `halls/` |
 | Anywhere else, such as the cell, a door, a room on the stair or a stop | `SCENES` in [places.js](mockups/ink/places.js), under the file’s name | `halls/`, `cell/`, `doors/`, `rooms/`, `board/` and `stops/` |
@@ -29,7 +29,14 @@ On a card, draw one big shape doing one thing, because you mostly see it about 1
 
 A card with no picture shows [a placeholder](../../assets/look/no-picture.png), so you can play it before you draw it. To list those cards, run `go test ./look -run Undrawn -v`.
 
-In an inked drawing, `on('head')` puts every shape after it on that bone. If they stand differently from their old drawing, `stance` says how far to turn each bone back, so the same poses still work. `size` makes someone bigger, and `fall` sets how dark they get towards the floor.
+Everything is drawn in ink: dark grey halls, warm light on the floor, and black shadows on everyone.
+
+- **Put a black edge round every piece** of a person, so an arm stands out from the body behind it.
+- **Draw Keepers wide, not tall,** or their crown is behind their own attack on the red line.
+- **Check that you can recognize each enemy** as a black shape at a third of its size.
+- **Give an item’s darkest shadow its own colour,** because black doesn’t show on an item’s slot.
+
+`on('head')` puts every shape after it on that bone. If they stand differently from their old drawing, `stance` says how far to turn each bone back, so the same poses still work. `size` makes someone bigger, and `fall` sets how dark they get towards the floor.
 
 Run `mise run art` to [build the images](bake/bake.js). To build only the inked ones, run `bun docs/look/bake/bake.js equipment,cards,placed,inked,inked_too,inked_halls,inked_places`. If a body part has a new name or number, delete its old picture. This step needs Bun and Chrome. Set `CHROME` to the browser executable if it’s outside the default Mac location. Restart the game to see the result.
 
@@ -47,7 +54,7 @@ If a script needs to supply [its own symbols](../content.md#signs), check them a
 
 A **movement** is a word that everyone shares, such as Strike, Bonk, Bite or Cast. A card or an enemy only names the word. Whoever does it has their own version, called a clip. So a new card needs no new drawing, and a new character only needs their own version of each word.
 
-The quickest way to choose one is **How it looks** in the [card builder](../content.md#card-builder). The game reads every Lua file in [moves](../../assets/look/moves/) when it starts.
+The quickest way to choose one is **How it looks** in the [Studio](../content.md#studio). The game reads every Lua file in [moves](../../assets/look/moves/) when it starts.
 
 | File | What’s in it |
 |---|---|
@@ -70,7 +77,7 @@ An aura or a fragment can set `lasts` for as long as someone has it, `gained` fo
 
 ### Add a movement
 
-1. Add a `movement` with a `name`, a `group`, what it `says` in the card builder, and `clips` for `you` and `foe`. Add someone’s ID to `clips` to give only them another one. Set `stays` if they do it without going over to their target.
+1. Add a `movement` with a `name`, a `group`, what it `says` in Studio, and `clips` for `you` and `foe`. Add someone’s ID to `clips` to give only them another one. Set `stays` if they do it without going over to their target.
 2. Add each `clip`. Give every step a pose and a time in milliseconds, and mark the moment it lands with `"hit"`. Set `who = "foe"` for enemies. Add a `sound` or a `finisher` if needed.
 3. Add each `pose`. In `bodies`, give one for `marta`, `pip` and `foe`. Someone who’s holding something may need their own. Each bone has a turn in degrees from how it was drawn.
 
@@ -80,7 +87,7 @@ The other entries are for special moments:
 |---|---|
 | `finisher` | Choose how to show a killing blow. Use `last` to change the final blow of a fight and `uber` for a special enemy. |
 | `uber` | List the `enemies` that break apart when they die and set their `blood` colour. See [the Keepers](../../assets/look/moves/ubers.lua). |
-| `escape` | Set how long each part of [getting out of the cell](screens.md#how-do-i-get-out) takes, and how fast you run. |
+| `escape` | Set how long each part of getting out of the cell takes, and how fast you run. |
 | `dread` | Set how [the music gets worse](../sound.md#threat) as threat rises. |
 
 Marta and Pip both have knees. A shin hangs from a leg, so it turns with it. Pip has ankles too: turn a `foot` back by as much as its `leg` and `shin` have turned together, and it stays flat on the floor. The bones are listed in [puppets.js](bake/puppets.js), and Marta’s poses are in [rig.js](mockups/rig.js).
@@ -107,7 +114,7 @@ An effect is there for a moment, such as a slash or a bolt, or for as long as so
 
 | Field | What to set |
 |---|---|
-| `name`, `says` | What the card builder calls it, and what it looks like. |
+| `name`, `says` | What Studio calls it, and what it looks like. |
 | `shader` | The shape. The same one in another colour or size can be a different effect. |
 | `picture` | Use it instead of `shader` for a picture in [effects](../../assets/look/effects/), such as the shield for block. It grows as it fades in, then fades out. If the effect lasts, it’s a halo that turns behind their head, and it can have a `shader` as well. Then `size` is the widest it can be. |
 | `colour`, `size`, `takes` | How it looks, and how many milliseconds it lasts. |
@@ -158,6 +165,14 @@ With `skin`, the shader also gets the person’s picture. Read it with `imageSrc
 
 **Less movement** leaves out the sparks. The effect stays in one shape and fades. One for an aura keeps still.
 
+### Effects that still need ink [Open]
+
+An effect needs a black edge and 2 or 3 flat colours, like the people. A new drawing also needs `solid = true`, or its black edge won’t show.
+
+- **Draw again:** shell, ball, smoke, rings, cracked floor and circle of signs. Parry, for when Aegis stops an attack, is one of the shells.
+- **Less blur and fewer sparkles:** the light that lifts off people, and lightning.
+- **Add a dark edge:** stars, dust, poison, bite, splash, slash and pierce.
+
 ## Check the result
 
 Run `mise run check`. Then [replay the scene](../tech.md#play-a-run) at normal speed and skip the animation. Both should end with the same characters, cards and health.
@@ -168,5 +183,5 @@ Run `mise run check`. Then [replay the scene](../tech.md#play-a-run) at normal s
 | A missing pose or clip | [Artwork](../../look/look_test.go), [movement files](../../look/moves_test.go) |
 | The wrong enemy reacting | [Event playback](../../cmd/game/events.go). Match `Who` because two enemies can share a name. |
 | A missing effect, or one in the wrong place | [Effects](../../cmd/game/flares_test.go), [effects of auras](../../cmd/game/ailments_test.go), [their settings](../../look/effects_test.go) |
-| The wrong movement, or none | [Movements](../../look/movements_test.go), [choosing them in the card builder](../../cmd/cards/looks_test.go) |
+| The wrong movement, or none | [Movements](../../look/movements_test.go), [choosing them in Studio](../../cmd/cards/looks_test.go) |
 | A long pause or a stuck camera | [Swing timing](../../cmd/game/swings_test.go), [Keeper effects](../../cmd/game/uber_test.go) |

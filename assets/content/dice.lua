@@ -1,4 +1,4 @@
--- Dice, and what can be on them. docs/dice-effects-plan.md says how they work.
+-- Dice, and what can be on them. docs/dice.md says how they work.
 
 -- What everyone rolls, unless they start with others. The rules need this one.
 --

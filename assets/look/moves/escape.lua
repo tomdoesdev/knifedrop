@@ -1,7 +1,7 @@
 -- How you get out of the cell. A stranger in a hood unlocks the gate, and you run for it.
 --
 -- Everything's in milliseconds, apart from speed, which is how many steps you run in each one.
--- "How you move" in docs/look/building.md explains the other words.
+-- "How everyone moves" in docs/look/building.md explains the other words.
 escape {
   arrives = 1150, -- the stranger comes down the passage
   unlocks = 620,  -- and turns the key

@@ -8,8 +8,7 @@ import (
 )
 
 // A deck can be weak even if every card in it is fair. You draw a new hand each turn, and can
-// only pay for some of it, so what you can afford matters as much as what you draw. docs/decks.md
-// explains all of this.
+// only pay for some of it, so what you can afford matters as much as what you draw.
 
 // Deck is some cards, and who's using them.
 type Deck struct {

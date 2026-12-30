@@ -22,7 +22,7 @@ At six wins, collect the last fight’s rewards. The table closes. If the Keeper
 
 ## On the way
 
-Change [equipment](items.md), merge spares and imbue cards before selecting a fight. After combat and rewards you return directly to your next decision. Check the [level and win count](look/screens.md#where-am-i) before leaving something for later.
+Change [equipment](items.md), merge spares and imbue cards before selecting a fight. After combat and rewards you return directly to your next decision.
 
 ## Who you’ll fight [Direction]
 
@@ -56,7 +56,7 @@ An Unknown card reveals one of five encounters.
 - **Bone Carver.** Put 1 of 4 enchantments on one of your dice. The strongest puts a curse on the opposite side.
 - **The Last Game.** Swap a die for one with unusual numbers, or put an enchantment on a side.
 
-The last 2 [change your dice](dice-effects-plan.md) for the rest of the run. You see the die before you decide.
+The last 2 [change your dice](dice.md) for the rest of the run. You see the die before you decide.
 
 ## Rest on the way
 

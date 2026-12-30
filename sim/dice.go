@@ -15,7 +15,7 @@ import (
 )
 
 // Some adventurers pay for cards with dice, and not with exertion. You roll them as your turn
-// starts, and lose any you haven't used when it ends. docs/dice-plan.md says why.
+// starts, and lose any you haven't used when it ends. docs/dice.md says why.
 
 const (
 	dieSides    = 6

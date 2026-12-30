@@ -161,7 +161,7 @@ const (
 )
 
 // Aura is a condition someone can have: a name, what it does, and what more of it does.
-// docs/auras.md explains how they work.
+// docs/content.md#auras explains how they work.
 type Aura struct {
 	definitionTags
 	Role CombatRole // queried by conditions, independent of whether this harms its holder

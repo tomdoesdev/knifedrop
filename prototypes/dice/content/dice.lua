@@ -1,6 +1,6 @@
 -- Someone to try dice with. This isn't in the real game. Play it with: mise run dice
 --
--- docs/dice-plan.md says what this is for. All names and numbers are examples, so change any of them.
+-- docs/dice.md says what this is for. All names and numbers are examples, so change any of them.
 
 adventurer {
   id = "roller", name = "Roller", class = "bruiser", dice = 4, slots = 0, passive = "Rolls 4 dice each turn",

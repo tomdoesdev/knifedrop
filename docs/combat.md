@@ -41,7 +41,7 @@ A fragment, an item or an aura can [give your cards a keyword](../scenarios/effe
 | Deal enough damage in time | Hit the enemy until you break its move. Hits from earlier turns count. | The enemy loses that move. Each time you break a move, that enemy’s next move gets harder to break. |
 | Win with one more turn | Delay the attack. | The attack hits harder when it lands. |
 | Make an attack miss | Blind the attacker. | A short Blind can wear off before the attack. |
-| Stop a move for a turn | Stun the enemy. | [Stability](auras.md#control) prevents a stun. |
+| Stop a move for a turn | Stun the enemy. | Stability prevents a stun. |
 | Move the enemy out of range | Push a close attacker back or pull an archer forward. | The enemy can move back into range. |
 
 [Example] An Ogre will hit for 28 this turn. Delay it once and the hit rises to 42. Delay it again and it rises to 56. You keep any [progress towards breaking it](../scenarios/delaying-doesnt-undo-the-damage.jsonl).
@@ -80,9 +80,7 @@ A placed card affects a rank. [Lightning](../scenarios/lightning.jsonl) hits who
 
 ### Enemies that help each other
 
-Some enemies help the others for as long as they live. [Example] A Skeleton Warrior protects whoever’s behind it, and a Drummer makes the others hit harder. **Break its move or stun it, and that help pauses.** It comes back once every enemy has acted. An enemy that’s stunned for longer can’t help until it has used up its stuns.
-
-A buff that lasts a number of turns doesn’t pause, such as the healing from a Skeleton Mage. Break the move that gives it instead.
+Some enemies help the others for as long as they live. [Example] A Drummer makes the others hit harder. **Break its move or stun it, and that help pauses.** It comes back once every enemy has acted. A buff that lasts a number of turns doesn’t pause, such as the healing from a Skeleton Mage.
 
 Try [breaking a Drummer’s move](../scenarios/breaking-the-drummer.jsonl) or [stunning it](../scenarios/stunning-the-drummer.jsonl). [How the game decides](../sim/helping.go).
 
@@ -91,7 +89,7 @@ Try [breaking a Drummer’s move](../scenarios/breaking-the-drummer.jsonl) or [s
 You can use an item and your ability in the same turn. Using one doesn’t stop you from using the other.
 
 - **An item:** spend a charge to [use equipment](items.md) you’re wearing. You can only use 1 item each turn, however many you wear [Idea].
-- **Your ability:** this comes from your [class](character.md), and changes your dice. Use it as often as you like in a turn, until you run out of charges for the fight. With Shifting ground, you can move a card you placed instead [Idea].
+- **Your ability:** this comes from your [class](classes.md#your-class-decided), and changes your dice. Use it as often as you like in a turn, until you run out of charges for the fight.
 
 You can still play cards afterwards.
 
@@ -115,44 +113,28 @@ You pay for cards with dice. You [roll new ones each turn](../scenarios/dice-are
 | Two of these | [2 dice at once](../scenarios/dice-doubles.jsonl), one for each |
 | **0 of 12** | [Any dice, added up](../scenarios/dice-charge.jsonl). The card keeps what you add until the fight ends. Once it’s full, [play it when you like](../scenarios/dice-charge-waits-until-you-play-it.jsonl). |
 
-**Every card takes any die for now [Example].** We’ll give each deck its own costs, one at a time.
+**Only the Shaman’s starting deck has its own costs so far [Example].** Every other card takes any die, until we [give each deck its own](dice.md#whats-left).
 
 **You can borrow a die.** Once in your turn, [roll 1 more now](../scenarios/dice-borrow.jsonl). Next turn you roll 1 fewer, and you can’t borrow. If your dice aren’t all the same, [choose which one](../scenarios/dice-own-borrow.jsonl).
 
-**Dice can have enchantments.** Some [help the card you spend the die on](../scenarios/dice-enchanted-hit.jsonl). Some [only work while their side is up](../scenarios/dice-side-flip.jsonl). Some cards [cost a certain enchantment](../scenarios/dice-cost-enchantment.jsonl). You find them at [events](dungeon.md#events), and choose the die. Each die [holds 3](../scenarios/dice-build-enchant.jsonl) [Example]. [The plan](dice-effects-plan.md)
+**Dice can have enchantments.** Some [help the card you spend the die on](../scenarios/dice-enchanted-hit.jsonl). Some [only work while their side is up](../scenarios/dice-side-flip.jsonl). Some cards [cost a certain enchantment](../scenarios/dice-cost-enchantment.jsonl). You find them at [events](dungeon.md#events), and choose the die. Each die [holds 3](../scenarios/dice-build-enchant.jsonl) [Example].
 
 **A fight can enchant your dice too.** [Cards](../scenarios/dice-enchant-from-a-card.jsonl), [abilities](../scenarios/dice-enchant-from-an-ability.jsonl), [equipment](../scenarios/dice-enchant-from-an-item.jsonl) and [enemies](../scenarios/dice-enchant-from-an-enemy.jsonl) can all do it. It lasts for some turns, or until the fight ends. It never counts towards the 3. If an enemy does it, it waits until you next roll [Idea].
 
 Some cards let you [roll more dice](../scenarios/dice-roll-more-now.jsonl). Some enemies [take dice from your next turn](../scenarios/dice-enemies-can-take-some.jsonl). You [always roll at least 1](../scenarios/dice-you-always-roll-one.jsonl), and [never more than 8](../scenarios/dice-you-never-roll-more-than-eight.jsonl).
 
-[Why dice, and what we’re still deciding](dice-plan.md) · [How to write a cost](../assets/content/README.md#dice)
+[Why dice, and what we’re still deciding](dice.md) · [How to write a cost](../assets/content/README.md#dice)
+
+## Hard to hurt
+
+A Pugilist is safest in the middle of the fight. Each attack card they play [gives them Protection](../scenarios/attacking-gives-protection.jsonl) until their next turn. A card that hits several times still counts as one attack card. A hit always does at least 1.
 
 ## Exertion
 
-**Dice have replaced this.** Nobody you can play as uses it. The rules are still in the game, because many test scenarios need them. We’ll take them out later.
+**Dice have replaced this,** and nobody you can play as uses it. The rules are still in the game because many test scenarios need them. We’ll [take them out later](dice.md#whats-left).
 
-Cards fill your exertion bar. Most cards from your deck that you discard at the end of your turn help you recover exertion, on top of your [adventurer’s base recovery](character.md). Playing less now lets you do more next turn.
+## Negative cards
 
-### Overexertion
-
-A card that fills or exceeds the usable part of your bar makes you overexert. A free card never does.
-
-- The card usually takes effect twice. Equipment is [free](../scenarios/equipment-free.jsonl), so it never does this.
-- You add a Strain card to your discard pile.
-- Your turn ends. Part of your bar [locks until the fight ends](../scenarios/locked-until-the-fight-ends.jsonl), unless that card defeated an enemy or an effect prevented the lock.
-
-[Example] Each time, 2 of your 10 exertion lock. The last 4 never do. Once they’re all you have, overexerting [costs you your next turn](../scenarios/overexerting-again-and-again.jsonl) instead. You draw nothing and can only use an item, use your ability or end your turn. To change these numbers, edit `overexertion` in [overexerting.lua](../assets/content/cards/overexerting.lua).
-
-**Overexerting only costs you in that fight.** You start the next one with [your whole bar and no Strain](../scenarios/overexerting-ends-with-the-fight.jsonl). So if you know a card will win the fight, there’s no reason to hold back.
-
-### Hard to hurt
-
-A Pugilist is safest in the middle of the fight. Each attack card they play gives them Protection until their next turn, so every hit they take does less damage. A hit always does at least 1.
-
-[Example] Each attack card gives [2 Protection](../scenarios/attacking-gives-protection.jsonl). A card that hits several times still counts as one attack card. An attack that overexerts you happens twice, so it gives Protection twice.
-
-## Strain and other negative cards
+A negative card gets in your way until you deal with it. To clear Fumble, you must discard an attack card. If you need that attack this turn, you can clear Fumble later, but you’ll draw 1 less card until you do.
 
 **Strain takes the place of a better card.** You can’t play it or clear it. You discard it at the end of your turn, but you can draw it again. It leaves your deck when the fight ends.
-
-Other negative cards have their own costs. To clear Fumble, you must discard an attack card. If you need that attack this turn, you can clear Fumble later, but you’ll draw 1 less card until you do.

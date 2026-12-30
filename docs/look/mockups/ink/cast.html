@@ -1,5 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>Knifedrop, inked: everyone</title><body style="margin:0;background:#2a2b2c"><script src="ink.js"></script><script src="people.js"></script><script src="foes.js"></script>
-<script>
-const q = new URLSearchParams(location.search)
-for (const n of (q.get('who') ?? Object.keys(WHO).join()).split(',')) { const w = q.get('w') ?? 600, c = WHO[n]({ k: w / 500 }).finish(); c.style.width = `${w}px`; document.body.append(c) }
-</script>

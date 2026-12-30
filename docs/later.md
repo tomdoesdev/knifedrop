@@ -1,22 +1,21 @@
 # Ideas for later [Idea]
 
-These ideas depend on a single run being worth repeating. Revisit them after the [playtests](plan.md).
+These depend on a single run being worth repeating. Revisit them after the [playtests](plan.md).
 
 ## Give the next run a reason to feel different
 
 - **Unlock more choices.** A new adventurer, class or Keeper could reward an escape. A first-time player should still be able to win with the starting choices.
 - **Meet the last adventurer you lost.** Let the player recognize an old fighting style and recover a card or item. Limit the enemy’s strength so a powerful past run can’t make the next one unwinnable.
-- **Choose a harder rule.** [Example] Make held monsters cost more threat. Check whether the player chooses different routes as a result.
+- **Choose a harder rule.** Check whether the player makes different choices as a result.
+- **A relaxed mode.** The Keeper could wait at the exit even when threat fills.
 
-## Change how much pressure the player faces
+## Make choices cut both ways
 
-A relaxed mode could keep the Keeper at the exit even when threat fills. Try it if players need time to learn the stair. Watch whether they still have a reason to fight monsters early.
+- **The Keeper remembers what you don’t.** Each time you pick 1 of 3, the Keeper gains something from the ones you left. “Which do I want?” becomes “Which could I stand to face?” It could feel like a punishment for getting stronger.
 
-## Teach the game as people play
+## Equipment
 
-Players can miss that the cards they don’t play help them [recover exertion](combat.md). It happened in a playtest.
-
-- **Show where it comes from first.** The bar already marks the exertion you’ll get back with stripes. Nothing links that to the cards you’re holding. Light up those cards when you point at the bar or end your turn.
-- **Then try a short first fight.** Give each hint once, at the moment it matters.
-
-Check whether showing it is enough before building the first fight.
+- **Passed on.** When an enemy dies, its Bleeding, Burning and Poison move to the next enemy. With 3 stars, spread them from a living enemy once a fight.
+- **Ground.** An enemy that dies leaves a trap in its rank. With 3 stars, set off everything you’ve placed once a fight.
+- **Choose your third star.** Offer 2 versions, and keep 1.
+- **Elites wear equipment.** You see what it does when it’s used on you. Win, and you can take a copy.

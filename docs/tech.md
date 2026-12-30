@@ -112,7 +112,7 @@ Run `go doc ./headless Line` or `go doc ./headless Expect` to see the JSON keys.
 
 ## Recorded runs
 
-To play a complete seeded dungeon automatically, run `go run ./tools/stacks -seed 2 -delve crown > runs/example.jsonl`, then `mise run headless -- runs/example.jsonl`. Choose `crown`, `chapel` or `forge`. The [automated player](../tools/stacks/main.go) uses public actions and combat forecasts. Its recording checks for stalls and deterministic outcomes. Measure pacing with [human playtests](plan.md).
+To play a complete seeded dungeon automatically, run `go run ./tools/stacks -seed 2 -delve crown > runs/example.jsonl`, then `mise run headless -- runs/example.jsonl`. Choose `crown`, `chapel` or `forge`. The [automated player](../tools/stacks/main.go) uses public actions and combat forecasts.
 
 A recorded run with rules and content stamps is checked before the first deal. To investigate an incompatible recording, start with its original content and rules. Handwritten scenarios may omit both stamps.
 
@@ -120,15 +120,11 @@ Find the first move where the result changed. If the rule changed on purpose, pl
 
 ## Who owns the rules
 
-The [original engine proposal](engine-proposal.md) records the design review as it was written. Its code links point to the revision under review. The [implementation audit](engine-audit.md) maps the proposal to current code and checks.
-
 The [command registry](../sim/command.go) checks the recording fields and passes a typed selection to each handler. A fight keeps its board and history between commands. Each resolution gets its own temporary attack and reaction state. Events carry the action, parent and hit that caused them, including the source of a triggered Aura. Author effects and modifiers in [Lua](../assets/content/README.md).
 
 [`sim.Compile`](../sim/content.go) returns a catalog with its own Lua definitions and interpreter pool. A run uses the same catalog for its board, fights, predictions and UI. Pass it to the session when starting, replaying or resuming a run. Independent runs can share read-only definitions. Public lookups return detached descriptions, signs, gear and encounter lists. The resolver borrows the catalog’s internal definitions.
 
-Studio’s [Lua editor](../cmd/cards/web/lua.js) opens an existing file from a [server snapshot](../cmd/cards/lua_source.go). The server checks both content directories and uses the game's sandbox. Only a save request enters the write transaction. The visual forms keep their own restricted serializers and draft revisions.
-
-CodeMirror 6 and its Lua mode ship as a local module with [license notices](../cmd/cards/web/codemirror-LICENSE.txt). Go embeds both alongside the page for the browser and Wails. A normal build needs no JavaScript tools or downloads for the editor. To update it, edit the [CodeMirror integration](../tools/lua-editor/editor.js) or the pinned dependencies in `tools/lua-editor`. For dependency changes, regenerate `bun.lock` there with `bun install --ignore-scripts`. Run `mise run cards-editor` from the project root with Bun 1.4.2. Keep the generated module and license file together. Run `mise run cards-ui` to verify editing, recovery and saving in a temporary project.
+CodeMirror 6 and its Lua mode ship as a local module with [license notices](../cmd/cards/web/codemirror-LICENSE.txt). To update it, edit the [CodeMirror integration](../tools/lua-editor/editor.js) or the pinned dependencies in `tools/lua-editor`. For dependency changes, regenerate `bun.lock` there with `bun install --ignore-scripts`. Run `mise run cards-editor` from the project root with Bun 1.4.2. Keep the generated module and license file together. Run `mise run cards-ui` to verify editing, recovery and saving in a temporary project.
 
 The [builder](../cmd/cards/builder.go) stages Lua changes in a [shared transaction](../cmd/cards/transaction.go). It validates the draft, rechecks the original files just before writing and restores earlier files if a later write fails. It compiles each draft separately and uses that catalog for previews, pricing and trials. Two drafts can give the same card or Aura different effects without changing a game in progress. Saves keep IDs and the program revision. [Resuming](../sim/save.go) resolves those IDs against the supplied catalog before replaying any commands.
 
@@ -148,7 +144,7 @@ If a rule breaks during a preview, a [guard](../player/guard.go) shows that resu
 
 If saving a move fails, **Save and leave** retries the latest position. A session that has fallen behind another writer cannot replace that writer's save. Keep playing, or save a separate copy in the `recovered-…` folder shown by the game. To continue that copy in the terminal with the same game version and content, use `mise run play -- -continue -dir "/path/to/recovered-…"`. Leaving without saving discards progress since the last successful checkpoint.
 
-Three Stacks uses save layout 31 and rules 30. The [session](../session/session.go) preserves incompatible saves before starting fresh and stops if it can’t keep a copy. Play older recordings with the original build. Explicit grid scenarios have a separate entry path. Existing grid journeys have no automatic conversion.
+[Save layout and rules](../sim/save.go) each have a version. The [session](../session/session.go) preserves incompatible saves before starting fresh and stops if it can’t keep a copy. Play older recordings with the original build. Explicit grid scenarios have a separate entry path.
 
 Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/save_test.go) replays accepted commands against the compiled Lua program. Changing that program stops you from resuming that fight. Between fights there are no moves to replay, so you can carry on as long as everything in the save still exists. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
 
