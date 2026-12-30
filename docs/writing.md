@@ -30,4 +30,4 @@ Use digits for quantities and write ranges as “1 to 3”. Spell out health and
 
 Use [placeholders](content.md#card-descriptions) for values that can change. Check the text before and after aiming. Make sure the terminal gives the same information without relying on symbols or colour.
 
-[Automated checks](../sim/plain_test.go) flag long sentences and terms to avoid in Lua text. To check understanding, ask a player what they expect the card to do before they use it. This is how we apply ISO 24495-1:2023 to game text.
+[Automated checks](../sim/text_plain_test.go) flag long sentences and terms to avoid in Lua text. To check understanding, ask a player what they expect the card to do before they use it. This is how we apply ISO 24495-1:2023 to game text.

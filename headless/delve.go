@@ -21,9 +21,6 @@ const literalNone CardRef = "none#1"
 
 var errNoDelve = errors.New("you aren't in a dungeon")
 
-// RefTo names one particular card.
-func RefTo(c *sim.DelveCard) CardRef { return numbered(c.ID, c.Num) }
-
 func numbered[ID ~string](id ID, num int) CardRef { return CardRef(fmt.Sprintf("%s#%d", id, num)) }
 
 // parts is the name, and the number if it has one.

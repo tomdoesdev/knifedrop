@@ -35,7 +35,7 @@ const classFile = id => join(dir, "assets/content/classes", id, "class.lua");
 const dir = await mkdtemp(join(tmpdir(), "knifedrop-ui-"));
 let server, browser;
 try {
-  for (const folder of ["assets/content", "assets/look", "cmd/budget", "scenarios/content"]) {
+  for (const folder of ["assets/content", "assets/look", "internal/budget", "scenarios/content"]) {
     await cp(folder, join(dir, folder), { recursive: true });
   }
   await writeFile(join(dir, "assets/content/cards/test_slip.lua"), testCard);
@@ -53,7 +53,7 @@ try {
 `);
   await mkdir(join(dir, "home"));
   const bin = join(dir, "builder");
-  await $`go build -tags server -o ${bin} ./cmd/cards`;
+  await $`go build -tags server -o ${bin} ./cmd/studio`;
   const socket = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
   const port = String(socket.port);
   socket.stop();
@@ -1516,7 +1516,7 @@ async function checkParkedChanges(page,{tab,jump,fresh,field,button,savedWork}) 
   await button("Save prices").click();
   await $("#result").getByText(/Saved\. Prices/).waitFor();
   await savedWork(work => !work.prices.length);
-  assert.match(await readFile(join(dir,"cmd/budget/prices.lua"),"utf8"), /damage = 2/);
+  assert.match(await readFile(join(dir,"internal/budget/prices.lua"),"utf8"), /damage = 2/);
 
   // Same-field conflicts require an explicit decision. A reset returns
   // to the newer disk version, never the stale starting value.
@@ -1594,7 +1594,7 @@ async function checkDeckRecovery(page,{button,savedWork}) {
 }
 
 async function checkPriceRecovery(page,{tab,button,field,savedWork}) {
-  const prices = join(dir,"cmd/budget/prices.lua");
+  const prices = join(dir,"internal/budget/prices.lua");
   const before = await readFile(prices,"utf8");
   await tab("prices");
   const input = key => page.locator(`[data-price="effects.${key}"]`);

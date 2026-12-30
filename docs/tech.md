@@ -45,7 +45,7 @@ During a fight, a card you add goes into your hand. You can also win the fight, 
 
 If you open the menu from the title screen, it starts a new run that’s never saved. Your real run is still there afterwards. If you open it during your real run, that run changes.
 
-In the terminal, type `help cheat` to see the same changes as commands. In a scenario, use a `cheat` line, such as `{"cheat":{"do":"card","id":"debug_hit"}}`. [CheatKind](../sim/cheat.go) lists them all, and [this scenario](../scenarios/cheat-building-a-character.jsonl) uses most of them.
+In the terminal, type `help cheat` to see the same changes as commands. In a scenario, use a `cheat` line, such as `{"cheat":{"do":"card","id":"debug_hit"}}`. [CheatKind](../sim/run_cheat.go) lists them all, and [this scenario](../scenarios/cheat-building-a-character.jsonl) uses most of them.
 
 Cheats are recorded like any other move, so you can replay a run that used them. `mise run build` leaves the menu out of the game you ship.
 
@@ -120,21 +120,34 @@ A recorded run with rules and content stamps is checked before the first deal. T
 
 Find the first move where the result changed. If the rule changed on purpose, play a fresh run to the same outcome. Copy the new recording from `runs/terminal` or `runs/game`. Add a note and keep the final checks. Editing individual moves can hide a change in the random sequence.
 
+## Where the code is
+
+| Folder | What it’s for |
+|---|---|
+| [sim](../sim/doc.go) | The rules. The first word of a file’s name says what it’s about, such as `card_` or `dungeon_` |
+| [session](../session/session.go) | Starting, saving and recording a run |
+| [player](../player/view.go) | What you can see, for the graphics and the terminal |
+| [headless](../headless/line.go) | Reading and checking scenarios |
+| [look](../look/movements.go) | How everyone moves, and which effects they use |
+| [cmd](../cmd) | The programs you use: `game`, `play` for the terminal, and `studio` |
+| [tools](../tools) | The programs that build or check something, such as sounds, budgets and scenarios |
+| [internal](../internal) | Code that several programs share, such as [prices](../internal/budget/prices.go) and [test fights](../internal/trial/trial.go) |
+
 ## Who owns the rules
 
-The [command registry](../sim/command.go) checks the recording fields and passes a typed selection to each handler. A fight keeps its board and history between commands. Each resolution gets its own temporary attack and reaction state. Events carry the action, parent and hit that caused them, including the source of a triggered Aura. Author effects and modifiers in [Lua](../assets/content/README.md).
+The [command registry](../sim/run_command.go) checks the recording fields and passes a typed selection to each handler. A fight keeps its board and history between commands. Each resolution gets its own temporary attack and reaction state. Events carry the action, parent and hit that caused them, including the source of a triggered Aura. Author effects and modifiers in [Lua](../assets/content/README.md).
 
-[`sim.Compile`](../sim/content.go) returns a catalog with its own Lua definitions and interpreter pool. A run uses the same catalog for its board, fights, predictions and UI. Pass it to the session when starting, replaying or resuming a run. Independent runs can share read-only definitions. Public lookups return detached descriptions, signs, gear and encounter lists. The resolver borrows the catalog’s internal definitions.
+[`sim.Compile`](../sim/lua.go) returns a catalog with its own Lua definitions and interpreter pool. A run uses the same catalog for its board, fights, predictions and UI. Pass it to the session when starting, replaying or resuming a run. Independent runs can share read-only definitions. Public lookups return detached descriptions, signs, gear and encounter lists. The resolver borrows the catalog’s internal definitions.
 
-CodeMirror 6 and its Lua mode ship as a local module with [license notices](../cmd/cards/web/codemirror-LICENSE.txt). To update it, edit the [CodeMirror integration](../tools/lua-editor/editor.js) or the pinned dependencies in `tools/lua-editor`. For dependency changes, regenerate `bun.lock` there with `bun install --ignore-scripts`. Run `mise run cards-editor` from the project root with Bun 1.4.2. Keep the generated module and license file together. Run `mise run cards-ui` to verify editing, recovery and saving in a temporary project.
+CodeMirror 6 and its Lua mode ship as a local module with [license notices](../cmd/studio/web/codemirror-LICENSE.txt). To update it, edit the [CodeMirror integration](../tools/lua-editor/editor.js) or the pinned dependencies in `tools/lua-editor`. For dependency changes, regenerate `bun.lock` there with `bun install --ignore-scripts`. Run `mise run cards-editor` from the project root with Bun 1.4.2. Keep the generated module and license file together. Run `mise run cards-ui` to verify editing, recovery and saving in a temporary project.
 
-The [builder](../cmd/cards/builder.go) stages Lua changes in a [shared transaction](../cmd/cards/transaction.go). It validates the draft, rechecks the original files just before writing and restores earlier files if a later write fails. It compiles each draft separately and uses that catalog for previews, pricing and trials. Two drafts can give the same card or Aura different effects without changing a game in progress. Saves keep IDs and the program revision. [Resuming](../sim/save.go) resolves those IDs against the supplied catalog before replaying any commands.
+The [builder](../cmd/studio/builder.go) stages Lua changes in a [shared transaction](../cmd/studio/transaction.go). It validates the draft, rechecks the original files just before writing and restores earlier files if a later write fails. It compiles each draft separately and uses that catalog for previews, pricing and trials. Two drafts can give the same card or Aura different effects without changing a game in progress. Saves keep IDs and the program revision. [Resuming](../sim/run_save.go) resolves those IDs against the supplied catalog before replaying any commands.
 
 ## What the player knows
 
 [Session](../session/session.go) handles recording and saving. The terminal and graphics share the same [view](../player/view.go) and [table](../player/stacks.go). [Stack tests](../player/stacks_test.go) compare frames across different concealed cards. [Combat privacy tests](../player/knowledge_test.go) check that the draw order stays hidden and scouting leaves play unchanged.
 
-[Predictions](../sim/forecast.go) resolve the same command as live combat. They use public pile contents without consulting draw order. If the outcome depends on a draw or a roll you can’t see, the attack forecast shows a question mark. The selected forecast covers the entire turn, including any forced enemy response.
+[Predictions](../sim/fight_forecast.go) resolve the same command as live combat. They use public pile contents without consulting draw order. If the outcome depends on a draw or a roll you can’t see, the attack forecast shows a question mark. The selected forecast covers the entire turn, including any forced enemy response.
 
 The [client](../cmd/game/events.go) schedules animation and sound from combat events. One incoming strike reports what you blocked and the health you lost together. A play records the original target, direct effects and kills per swing. Health and block events carry the totals at impact. Playing normally and skipping drain the same [timeline](../cmd/game/timeline.go).
 
@@ -146,11 +159,11 @@ If a rule breaks during a preview, a [guard](../player/guard.go) shows that resu
 
 If saving a move fails, **Save and leave** retries the latest position. A session that has fallen behind another writer cannot replace that writer's save. Keep playing, or save a separate copy in the `recovered-…` folder shown by the game. To continue that copy in the terminal with the same game version and content, use `mise run play -- -continue -dir "/path/to/recovered-…"`. Leaving without saving discards progress since the last successful checkpoint.
 
-[Save layout and rules](../sim/save.go) each have a version. The [session](../session/session.go) preserves incompatible saves before starting fresh and stops if it can’t keep a copy. Play older recordings with the original build. Explicit grid scenarios have a separate entry path.
+[Save layout and rules](../sim/run_save.go) each have a version. The [session](../session/session.go) preserves incompatible saves before starting fresh and stops if it can’t keep a copy. Play older recordings with the original build. Explicit grid scenarios have a separate entry path.
 
-Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/save_test.go) replays accepted commands against the compiled Lua program. Changing that program stops you from resuming that fight. Between fights there are no moves to replay, so you can carry on as long as everything in the save still exists. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
+Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/run_save_test.go) replays accepted commands against the compiled Lua program. Changing that program stops you from resuming that fight. Between fights there are no moves to replay, so you can carry on as long as everything in the save still exists. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
 
-Save layout, simulation rules, compiled gameplay and prepared artwork have separate revisions. [Recordings, and saves made during a fight](../sim/save.go), require the current rules and compiled gameplay revisions, even before the first move. A save made between fights requires the current rules, but not the same gameplay. Its new recording uses the gameplay it was resumed with. Every save requires the current layout. Editing artwork leaves all three revisions intact.
+Save layout, simulation rules, compiled gameplay and prepared artwork have separate revisions. [Recordings, and saves made during a fight](../sim/run_save.go), require the current rules and compiled gameplay revisions, even before the first move. A save made between fights requires the current rules, but not the same gameplay. Its new recording uses the gameplay it was resumed with. Every save requires the current layout. Editing artwork leaves all three revisions intact.
 
 ## Measure the graphical client
 
@@ -167,6 +180,6 @@ Run `mise run build` on a Mac with the Xcode Command Line Tools installed. It cr
 - **Windows x64** — Open `Knifedrop.exe` from `Knifedrop-windows-amd64.zip`.
 - **macOS 13 or later** — Open `Knifedrop.app` from `Knifedrop-macos-universal.zip` on Apple silicon or Intel. The app saves to `~/Library/Application Support/Knifedrop/`. The build uses an ad hoc signature. It does not notarize the app.
 
-The [artwork build](../cmd/prepare/main.go) converts source PNGs to compressed, premultiplied textures with smaller sizes and a flag for opaque backdrops in a fresh staging directory. Animation files are copied unchanged. The builder and development client still read the original PNGs.
+The [artwork build](../tools/prepare/main.go) converts source PNGs to compressed, premultiplied textures with smaller sizes and a flag for opaque backdrops in a fresh staging directory. Animation files are copied unchanged. The builder and development client still read the original PNGs.
 
 Ship the program with `assets/` beside it. The [loader](../session/assets.go) also supports running from the project root. [Ebitengine](https://ebitengine.org) draws the game. [Lint rules](../.golangci.yml) keep the simulation independent of graphics, input and the clock.

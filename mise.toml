@@ -21,7 +21,7 @@ run = "bun docs/look/bake/bake.js"
 
 [tasks.sound]
 description = "Build the sound effects and music. Needs ffmpeg for music"
-run = "go run ./cmd/compose"
+run = "go run ./tools/compose"
 
 [tasks.play]
 description = "Play the game in your terminal, or pipe commands into it"
@@ -41,19 +41,19 @@ run = "go run ./cmd/play -with prototypes/dice -as roller -dir runs/dice"
 
 [tasks.headless]
 description = "Run fights from JSON Lines files, or everything in scenarios/"
-run = "go run ./cmd/headless"
+run = "go run ./tools/replay"
 
 [tasks.budget]
 description = "Compare what every card does with what it costs. Name some cards to see how their points add up"
-run = "go run ./cmd/budget"
+run = "go run ./tools/budget"
 
 [tasks.cards]
 description = "Change your cards and decks or make new ones, and see how strong they are"
-run = "go run ./cmd/cards"
+run = "go run ./cmd/studio"
 
 [tasks.cards-web]
 description = "The same, but in your browser. Tests use this"
-run = "go run -tags server ./cmd/cards"
+run = "go run -tags server ./cmd/studio"
 
 [tasks.cards-editor]
 description = "Rebuild Studio's bundled Lua editor and license notices with Bun"
@@ -65,7 +65,7 @@ run = "bun tools/cards-ui.js"
 
 [tasks.cards-app]
 description = "Make the card builder into an app for this Mac, in dist/. Run it again after you change any Go code"
-run = "cmd/cards/make-app.sh"
+run = "cmd/studio/make-app.sh"
 
 [tasks.perf]
 description = "Profile prepared artwork, combat, the deck and a full dungeon. Optionally pass a previous report.json."

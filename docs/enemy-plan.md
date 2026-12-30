@@ -28,7 +28,7 @@ Start with Rally and Call, because the enemies already exist. Then add 1 at a ti
 | **Mark** | It marks you now, and everyone who hits you later does more. | Do I clear the mark, or break the hits? |
 | **Last stand** | It changes its plan when it’s nearly dead. | Can I finish it this turn? If not, should I leave it alone? |
 
-Some need a new general hook. Brace and Last stand need an enemy to give itself an aura. Rally, Swap in and Drain need a move aimed at one other enemy, which can pick the way [guarding](../sim/guarding.go) does. Punish needs an enemy to react to your cards.
+Some need a new general hook. Brace and Last stand need an enemy to give itself an aura. Rally, Swap in and Drain need a move aimed at one other enemy, which can pick the way [guarding](../sim/fight_guarding.go) does. Punish needs an enemy to react to your cards.
 
 ## To settle [Open]
 

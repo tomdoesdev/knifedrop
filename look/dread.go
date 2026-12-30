@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math"
 
-	"knifedrop/luafile"
+	"knifedrop/internal/luafile"
 )
 
 // Dread is how the music gets worse as the Keeper gets closer. It goes over whatever's playing, and

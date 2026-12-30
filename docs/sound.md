@@ -21,7 +21,7 @@ Use sounds that suit the scene. Cards rustle like old skin, buttons click like b
 
 Build an effect from layers that make the action clear. Leave room for sounds you hear often. On character select, the lantern catches with a single quiet rush of flame. Choosing someone whose lamp is already lit plays just the button press.
 
-- **Make it from a material.** [Iron, bone, fire and wet things](../cmd/compose/matter.go) sound a little different every time. A few pure notes sound like a bell, however low they are.
+- **Make it from a material.** [Iron, bone, fire and wet things](../tools/compose/matter.go) sound a little different every time. A few pure notes sound like a bell, however low they are.
 - **Put it somewhere.** Each effect has a place, from `near` to `abyss`. The further in it is, the more echo it has.
 - **Keep block and hurt apart.** A block is all iron. Being hurt is bone and flesh.
 
@@ -53,11 +53,11 @@ When you upgrade the audio engine, check that a whole device request fits in the
 
 ## Change a sound
 
-The lantern uses [Warm Flare](../cmd/compose/recordings/lantern.wav), a 275 ms recording made with Sound and mixed for quick hovers. Run `mise run sound -- -only lantern` from the project root to copy the 44.1 kHz stereo WAV unchanged and clear the two retired takes. Keep this master outside the generated asset folder so a clean build can always restore it.
+The lantern uses [Warm Flare](../tools/compose/recordings/lantern.wav), a 275 ms recording made with Sound and mixed for quick hovers. Run `mise run sound -- -only lantern` from the project root to copy the 44.1 kHz stereo WAV unchanged and clear the two retired takes. Keep this master outside the generated asset folder so a clean build can always restore it.
 
-1. Edit the [effect](../cmd/compose/effects.go), [voice](../cmd/compose/voices.go) or [music](../cmd/compose/tunes.go) in the composer. What the effects are made of is in [matter.go](../cmd/compose/matter.go). The frightening parts that they share with the music are in [dread.go](../cmd/compose/dread.go).
+1. Edit the [effect](../tools/compose/effects.go), [voice](../tools/compose/voices.go) or [music](../tools/compose/tunes.go) in the composer. What the effects are made of is in [matter.go](../tools/compose/matter.go). The frightening parts that they share with the music are in [dread.go](../tools/compose/dread.go).
 2. Run `mise run sound -- -only hit` to rebuild names containing `hit`. Run `mise run sound` for all [audio files](../assets/sound/). Building the music requires ffmpeg.
 3. Check for old files after renaming a sound or reducing the number of variations. Apart from the retired lantern takes, the composer leaves them in place and the game can still play them.
-4. Run `mise run check`. The [composer tests](../cmd/compose/compose_test.go) check pitch and loops. The [game tests](../cmd/game/hearing_test.go) check which sounds play. Listen in a fight to judge whether the player can tell them apart.
+4. Run `mise run check`. The [composer tests](../tools/compose/compose_test.go) check pitch and loops. The [game tests](../cmd/game/hearing_test.go) check which sounds play. Listen in a fight to judge whether the player can tell them apart.
 
 [Open] Does the music help players notice rising threat? Can they recognize each Keeper by sound?

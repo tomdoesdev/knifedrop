@@ -1,6 +1,6 @@
 // Bundle only Studio's editor and its Lua mode. The committed output is
 // embedded by Go, so neither the desktop app nor its build needs npm.
-const out = import.meta.dir + "/../../cmd/cards/web/";
+const out = import.meta.dir + "/../../cmd/studio/web/";
 const result = await Bun.build({
   entrypoints: [import.meta.dir + "/editor.js"],
   target: "browser", format: "esm", minify: true,

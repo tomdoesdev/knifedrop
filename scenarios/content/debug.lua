@@ -193,12 +193,6 @@ card {
 }
 
 card {
-  id = "debug_quicken", name = "Debug Quicken", cost = "free",
-  description = "Gain Alacrity {debug_alacrity} for 2 turns.",
-  on_use = { gain("debug_alacrity", 1, 2) },
-}
-
-card {
   id = "debug_quicken_and_end", name = "Debug Quicken And End", cost = "free",
   description = "Gain Alacrity {debug_alacrity} for 2 turns.\nEnd your turn.",
   on_use = { gain("debug_alacrity", 1, 2), end_turn() },

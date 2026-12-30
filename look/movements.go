@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"knifedrop/luafile"
+	"knifedrop/internal/luafile"
 )
 
 // A movement is a word that everyone shares, such as "strike" or "cast". A card or an enemy only says

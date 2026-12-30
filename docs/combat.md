@@ -82,7 +82,7 @@ A placed card affects a rank. [Lightning](../scenarios/lightning.jsonl) hits who
 
 Some enemies help the others for as long as they live. [Example] A Drummer makes the others hit harder. **Break its move or stun it, and that help pauses.** It comes back once every enemy has acted. A buff that lasts a number of turns doesn’t pause, such as the healing from a Skeleton Mage.
 
-Try [breaking a Drummer’s move](../scenarios/breaking-the-drummer.jsonl) or [stunning it](../scenarios/stunning-the-drummer.jsonl). [How the game decides](../sim/helping.go).
+Try [breaking a Drummer’s move](../scenarios/breaking-the-drummer.jsonl) or [stunning it](../scenarios/stunning-the-drummer.jsonl). [How the game decides](../sim/aura_helping.go).
 
 ## Items and your ability [Direction]
 

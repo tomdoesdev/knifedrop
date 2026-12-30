@@ -526,7 +526,7 @@ before_repeat = 1                   -- repeat the attack once
 
 `before_hit_behind` is only asked of an enemy that can act. One that's off balance or Stunned can't protect anyone.
 
-`before_applied` is one too, but it returns `true` or `false`: can they be given this? [Questions](../../sim/moments.go) explains them all.
+`before_applied` is one too, but it returns `true` or `false`: can they be given this? [Questions](../../sim/aura_moments.go) explains them all.
 
 ## Scripts
 

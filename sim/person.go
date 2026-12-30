@@ -23,7 +23,7 @@ type Person struct {
 	Worn    []int    `json:"worn,omitempty"`   // permanent copy numbers, in slot order
 	Cards   []Card   `json:"cards"`            // your deck
 	OwnDice []OwnDie `json:"dice,omitempty"`   // the ones you roll each turn
-	Spares  []CardID `json:"spares,omitempty"` // other copies of your equipment. copies.go explains them
+	Spares  []CardID `json:"spares,omitempty"` // other copies of your equipment. dungeon_copies.go explains them
 	Made    int      `json:"made"`             // the last number given to a card, or to something in the line
 	carryover
 }

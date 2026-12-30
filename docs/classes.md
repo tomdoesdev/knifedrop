@@ -42,7 +42,7 @@ Each fragment in a card uses 1 slot. You start with none. Elites give you 1 each
 
 **A card should be able to hold several fragments [Direction].** The limit of 1 was a mistake. It isn’t built. A card’s fragment is 1 value, so it has to become a list in the rules, saves, terminal, screen and Studio. [Open] Does a card need a limit too, or are slots enough?
 
-[Put one in a card](../scenarios/fragment-imbuing.jsonl) · [Beat an elite](../scenarios/elite.jsonl) · [Mix 3 classes](../scenarios/elite-from-a-third-class.jsonl) · [The rules](../sim/fragments.go)
+[Put one in a card](../scenarios/fragment-imbuing.jsonl) · [Beat an elite](../scenarios/elite.jsonl) · [Mix 3 classes](../scenarios/elite-from-a-third-class.jsonl) · [The rules](../sim/card_fragments.go)
 
 ## Cards or memories [Decided]
 
@@ -60,4 +60,4 @@ A card starts with 1 star. Each upgrade adds a star to that copy, and 3 is the m
 
 Some cards are powerful from the start, so they have fewer upgrades or none.
 
-[Add a star](../scenarios/camp-adding-a-star.jsonl) · [What stars change](../scenarios/stars.jsonl) · [The rules](../sim/growth.go)
+[Add a star](../scenarios/camp-adding-a-star.jsonl) · [What stars change](../scenarios/stars.jsonl) · [The rules](../sim/card_growth.go)

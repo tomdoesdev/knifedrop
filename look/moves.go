@@ -9,7 +9,7 @@ import (
 	"path"
 	"slices"
 
-	"knifedrop/luafile"
+	"knifedrop/internal/luafile"
 )
 
 // How everyone moves is written in Lua, in assets/look/moves. It isn't with the cards, because then

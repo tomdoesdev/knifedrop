@@ -45,7 +45,7 @@ If you supply your own PNG, remove the drawing that generates the same file. Oth
 
 ### Change a symbol [Decided]
 
-The [simulation](../../sim/signs.go) works out most symbols from what a card does. For example, it gives the client a quantity and the meaning “block”. The [game](../../cmd/game/signs.go) draws the number and a shield. The terminal can show the same information in words.
+The [simulation](../../sim/text_signs.go) works out most symbols from what a card does. For example, it gives the client a quantity and the meaning “block”. The [game](../../cmd/game/signs.go) draws the number and a shield. The terminal can show the same information in words.
 
 If a script needs to supply [its own symbols](../content.md#signs), check them against the description. Type `signs` in a terminal fight.
 
@@ -178,9 +178,9 @@ Run `mise run check`. Then [replay the scene](../tech.md#play-a-run) at normal s
 
 | If you see… | Check… |
 |---|---|
-| A wrong value or clipped text | [Symbols](../../sim/signs_test.go), [card layout and cache keys](../../cmd/game/cards_test.go) |
+| A wrong value or clipped text | [Symbols](../../sim/text_signs_test.go), [card layout and cache keys](../../cmd/game/cards_test.go) |
 | A missing pose or clip | [Artwork](../../look/look_test.go), [movement files](../../look/moves_test.go) |
 | The wrong enemy reacting | [Event playback](../../cmd/game/events.go). Match `Who` because two enemies can share a name. |
 | A missing effect, or one in the wrong place | [Effects](../../cmd/game/flares_test.go), [effects of auras](../../cmd/game/ailments_test.go), [their settings](../../look/effects_test.go) |
-| The wrong movement, or none | [Movements](../../look/movements_test.go), [choosing them in Studio](../../cmd/cards/looks_test.go) |
+| The wrong movement, or none | [Movements](../../look/movements_test.go), [choosing them in Studio](../../cmd/studio/looks_test.go) |
 | A long pause or a stuck camera | [Swing timing](../../cmd/game/swings_test.go), [Keeper effects](../../cmd/game/uber_test.go) |

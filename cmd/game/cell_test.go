@@ -211,7 +211,7 @@ func TestHearingALamp(t *testing.T) {
 // would otherwise bring back the metallic sound every few hovers.
 func TestLanternInGame(t *testing.T) {
 	t.Chdir("../..")
-	master, err := os.ReadFile("cmd/compose/recordings/lantern.wav")
+	master, err := os.ReadFile("tools/compose/recordings/lantern.wav")
 	check.NoError(t, err)
 	want, err := unpack(master)
 	check.NoError(t, err)

@@ -9,7 +9,7 @@ await mkdir("dist", { recursive: true });
 const out = await mkdtemp("dist/perf-");
 console.log("Capturing", out);
 await cp("assets/content", out + "/assets/content", { recursive: true });
-await $`go run ./cmd/prepare ${out}/assets/look`;
+await $`go run ./tools/prepare ${out}/assets/look`;
 await $`go build -o ${out}/game ./cmd/game`;
 
 // Give the debug fixtures representative rigs without changing the game

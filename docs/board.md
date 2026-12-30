@@ -34,7 +34,7 @@ A separate [prize](../assets/content/board/prizes.lua) uses your last victory on
 | 2 | Find 2 items | Take 1 of 4 cards |
 | 3 | Find 3 items | Take 2 of 4 cards |
 
-Unknown memories [favor cards that suit your deck](../sim/delve_unknown.go).
+Unknown memories [favor cards that suit your deck](../sim/dungeon_unknown.go).
 
 ## How tough a fight is [Example]
 

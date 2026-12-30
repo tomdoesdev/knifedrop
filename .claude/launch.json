@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "cards", "runtimeExecutable": "go", "runtimeArgs": ["run", "-tags", "server", "./cmd/cards"], "port": 4180 }
+    { "name": "cards", "runtimeExecutable": "go", "runtimeArgs": ["run", "-tags", "server", "./cmd/studio"], "port": 4180 }
   ]
 }

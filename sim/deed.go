@@ -9,7 +9,7 @@ import (
 // list of them, and so is whatever an effect or an enemy's move does at a moment.
 //
 // It only holds what a file asked for. Everything else about it is worked out from that:
-// deeds.go has what each kind does, how to say it, and how to show it. So anything can read
+// deed_kinds.go has what each kind does, how to say it, and how to show it. So anything can read
 // a deed without running it.
 type Deed struct {
 	Do     string     `json:"do"` // what it's called in Lua
@@ -31,7 +31,7 @@ type Deed struct {
 	Instead  int           `json:"instead,omitempty"`
 	Discount discount      `json:"discount,omitzero"` // for the cards it gives you
 
-	// What it puts on your dice. enchanting.go explains these.
+	// What it puts on your dice. dice_enchanting.go explains these.
 	Enchantment EnchantmentID `json:"enchantment,omitempty"`
 	Dice        string        `json:"dice,omitempty"`     // which ones
 	OneSide     bool          `json:"one_side,omitempty"` // and not the whole die

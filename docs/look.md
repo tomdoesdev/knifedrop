@@ -24,7 +24,7 @@ Keep the illustration separate from the frame, words, symbols and numbers. The g
 - Give the same symbol the same meaning everywhere. Let the player inspect it for a [plain explanation](writing.md).
 - Give an aura a blue rim if it helps whoever has it, even an enemy, and a red one if it hurts them.
 
-[Card layout](../cmd/game/description.go) · [Symbols](../sim/signs.go) · [Readability tests](../cmd/game/cards_test.go)
+[Card layout](../cmd/game/description.go) · [Symbols](../sim/text_signs.go) · [Readability tests](../cmd/game/cards_test.go)
 
 ## Colour and shape
 

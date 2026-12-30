@@ -34,14 +34,14 @@ Run `mise run fields` to list the top-level Lua fields and types the game reads 
 
 | Definition | Reader and validation | Working example |
 |---|---|---|
-| Combat cards | [Cards](../sim/content_cards.go), [strikes and totems](../sim/content_placed.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
-| Equipment | [Items](../sim/content_items.go) | [Grudge Plate](../assets/content/items/grudge_plate.lua) |
-| Classes and what’s always true | [Classes](../sim/classes.go) | [The Pugilist](../assets/content/classes/pugilist/class.lua) |
-| Fragments | [Fragments](../sim/fragments.go) | [The Pugilist’s fragments](../assets/content/classes/pugilist/fragments.lua) |
-| Stars | [Stars](../sim/growth.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
-| Stack orders, enemies and services | [Loading](../sim/stack_content.go), [dealing](../sim/stack_deal.go), [offers](../sim/offers.go) | [Dungeons](../assets/content/dungeons.lua), [stops](../assets/content/board/stops.lua) |
-| Chains | [Chains](../sim/content_chains.go) | [A debug chain](../scenarios/content/debug.lua) |
-| Adventurers and enemy plans | [People](../sim/content_people.go) | [Adventurers](../assets/content/adventurers.lua), [Rats](../assets/content/monsters/rats.lua) |
+| Combat cards | [Cards](../sim/lua_cards.go), [strikes and totems](../sim/lua_placed.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
+| Equipment | [Items](../sim/lua_items.go) | [Grudge Plate](../assets/content/items/grudge_plate.lua) |
+| Classes and what’s always true | [Classes](../sim/card_classes.go) | [The Pugilist](../assets/content/classes/pugilist/class.lua) |
+| Fragments | [Fragments](../sim/card_fragments.go) | [The Pugilist’s fragments](../assets/content/classes/pugilist/fragments.lua) |
+| Stars | [Stars](../sim/card_growth.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
+| Stack orders, enemies and services | [Loading](../sim/dungeon_stacks_content.go), [dealing](../sim/dungeon_stacks_deal.go), [offers](../sim/dungeon_offers.go) | [Dungeons](../assets/content/dungeons.lua), [stops](../assets/content/board/stops.lua) |
+| Chains | [Chains](../sim/lua_chains.go) | [A debug chain](../scenarios/content/debug.lua) |
+| Adventurers and enemy plans | [People](../sim/lua_people.go) | [Adventurers](../assets/content/adventurers.lua), [Rats](../assets/content/monsters/rats.lua) |
 
 ### Card descriptions
 
@@ -56,7 +56,7 @@ This works in a card’s `description` and `critical`, and in an effect’s `tex
 
 For your own icons and live values, make a placeholder in [Studio](#studio). A live value shows its fallback text when the forecast can’t be sure of it.
 
-[How the game fills in values](../sim/descriptions.go) · [Example hexes](../assets/content/classes/shaman/hexes.lua) · [Writing for players](writing.md)
+[How the game fills in values](../sim/text_descriptions.go) · [Example hexes](../assets/content/classes/shaman/hexes.lua) · [Writing for players](writing.md)
 
 ## Studio
 
@@ -79,21 +79,21 @@ Choose **Edit Lua** on a saved definition, or **Lua files** in the top bar. **Va
 
 `mise run budget` compares what every card does with what it costs, and Studio shows the same scores for cards and decks. They only count how many dice a card takes, not how hard its numbers are to roll, so treat a score as a hint. You [play](plan.md) to decide whether a card is right.
 
-A new action or fragment still needs a [price](../cmd/budget/prices.lua), or a card with it can’t be scored.
+A new action or fragment still needs a [price](../internal/budget/prices.lua), or a card with it can’t be scored.
 
 ### Add a new action
 
-Define it in the [list of deeds](../sim/deeds.go): what it’s given, what it does, how to say it and which symbols show it. The loader reads its arguments from [the same list Studio uses](../sim/action_spec.go), so you don’t write a reader. If it needs something no other deed has, add a field to [`Deed`](../sim/deed.go). Keep that plain data, with no functions, so that pricing and previews can read it. To offer it in Studio, add its labels to [Studio’s list](../cmd/cards/deeds.go). A test checks that every combat action has an editor or a reason to stay in Lua. Then run `mise run cards-ui`, which needs Bun and Chrome.
+Define it in the [list of deeds](../sim/deed_kinds.go): what it’s given, what it does, how to say it and which symbols show it. The loader reads its arguments from [the same list Studio uses](../sim/deed_registry.go), so you don’t write a reader. If it needs something no other deed has, add a field to [`Deed`](../sim/deed.go). Keep that plain data, with no functions, so that pricing and previews can read it. To offer it in Studio, add its labels to [Studio’s list](../cmd/studio/deeds.go). A test checks that every combat action has an editor or a reason to stay in Lua. Then run `mise run cards-ui`, which needs Bun and Chrome.
 
 ## Deeds
 
-A deed is one action, such as dealing damage or drawing a card. List deeds in the order they should happen. The [Lua reference](../assets/content/README.md#things-that-happen-in-a-fight) has them all. For checks, see the [combat](../sim/content_deeds.go) and [board](../sim/content_delve_deeds.go) readers.
+A deed is one action, such as dealing damage or drawing a card. List deeds in the order they should happen. The [Lua reference](../assets/content/README.md#things-that-happen-in-a-fight) has them all. For checks, see the [combat](../sim/lua_deeds.go) and [board](../sim/lua_dungeon_deeds.go) readers.
 
 For a custom `on_use` function, give the card, ability or equipment an explicit `role`. That keeps combat and deck filters independent of the artwork.
 
 ## Enemies
 
-Use `plan` for a repeating sequence of moves. Use `choose` when the enemy needs to decide what to do. [Enemy tests](../sim/content_test.go) cover the first move, memory, summoning and scripted moves.
+Use `plan` for a repeating sequence of moves. Use `choose` when the enemy needs to decide what to do. [Enemy tests](../sim/lua_test.go) cover the first move, memory, summoning and scripted moves.
 
 ## Auras
 
@@ -105,15 +105,15 @@ Set `hidden = true` to keep an aura out of player status lists, signs, tooltips 
 
 Use `game:has` to check for an effect. For example, [Stunned](../assets/content/conditions/control.lua) checks for `unshaken` before it takes effect.
 
-[Fields and duration](../sim/content_auras.go) · [How sources combine](../sim/grants.go) · [Content checks](../sim/content_policy_test.go)
+[Fields and duration](../sim/lua_auras.go) · [How sources combine](../sim/aura_grants.go) · [Content checks](../sim/lua_policy_test.go)
 
 ### Signs
 
-The game works out symbols from deeds when it can. Otherwise supply `signs`, one string per line. Put the quantity before its symbol. Use `n` for strength and `>` between a condition and its result. Type `signs` in a terminal fight to [check the result](../sim/signs_test.go).
+The game works out symbols from deeds when it can. Otherwise supply `signs`, one string per line. Put the quantity before its symbol. Use `n` for strength and `>` between a condition and its result. Type `signs` in a terminal fight to [check the result](../sim/text_signs_test.go).
 
 ### Moments
 
-A hook runs when an event happens. Check the [list of moments](../sim/moments.go) for the event and what its amount means. If no hook fits, add one that other content can use. Keep rules for a single item in Lua.
+A hook runs when an event happens. Check the [list of moments](../sim/aura_moments.go) for the event and what its amount means. If no hook fits, add one that other content can use. Keep rules for a single item in Lua.
 
 - `on_swing` runs when an enemy’s attack is over, even if it missed or you blocked it all. `on_hurting` only runs if some of it got through.
 - `on_applied` runs when someone first gets an aura. `on_raised` runs when they already have it and get more. Its strength only counts what’s new.
@@ -129,12 +129,12 @@ For a [move you can stop](../assets/content/README.md#stop-something), use a lis
 
 ## The board
 
-The [Lua guide](../assets/content/README.md#three-stacks-and-exploration-items) has a complete three-pile example. The [loader](../sim/stack_content.go) checks the pools at each threat tier, the supply of rooms and the exploration items. Explicit stair scenarios still use their [older checks](../sim/content_delve.go), and support pairs.
+The [Lua guide](../assets/content/README.md#three-stacks-and-exploration-items) has a complete three-pile example. The [loader](../sim/dungeon_stacks_content.go) checks the pools at each threat tier, the supply of rooms and the exploration items. Explicit stair scenarios still use their [older checks](../sim/lua_dungeon.go), and support pairs.
 
-[Arrival rules](../sim/delve_rules.go) · [Board actions in Lua](../sim/scripts_row.go)
+[Arrival rules](../sim/dungeon_rules.go) · [Board actions in Lua](../sim/lua_scripts_dungeon.go)
 
 ## Rules for scripts
 
 Use `local` for variables and helper functions. The loader rejects assignments to globals, even inside a hook. A hook can read a number or call a helper from its file, but it can’t change a captured variable or share a table between calls. Use an aura to keep an effect in play.
 
-A preview may ask the same question several times. Keep [queries](../sim/scripts_game.go) free of changes to the game. The [script runner](../sim/scripts.go) limits what scripts can access and how long they run. Test each branch in a scenario. An error can stay hidden until the game takes that branch.
+A preview may ask the same question several times. Keep [queries](../sim/lua_scripts_fight.go) free of changes to the game. The [script runner](../sim/lua_scripts.go) limits what scripts can access and how long they run. Test each branch in a scenario. An error can stay hidden until the game takes that branch.

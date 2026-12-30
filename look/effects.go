@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"knifedrop/luafile"
+	"knifedrop/internal/luafile"
 )
 
 // Effect is something that's there for a moment, such as a slash, or for as long as someone has an

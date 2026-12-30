@@ -26,7 +26,7 @@ Change [equipment](items.md), merge spares and imbue cards before selecting a fi
 
 ## Who you’ll fight [Direction]
 
-Until your third ordinary victory, ordinary draws come from Rats and Skeletons. Elites count toward Camp but leave this introductory count alone. After that the [dealer](../sim/stack_deal.go) uses eligible groups in each level’s or pile’s `meets` list, plus enemies sent by the Keeper. Repeating a group makes it more likely.
+Until your third ordinary victory, ordinary draws come from Rats and Skeletons. Elites count toward Camp but leave this introductory count alone. After that the [dealer](../sim/dungeon_stacks_deal.go) uses eligible groups in each level’s or pile’s `meets` list, plus enemies sent by the Keeper. Repeating a group makes it more likely.
 
 Elites rotate through eligible leaders from `led_by`. A team stays fixed once it’s shown, even if the Lantern revealed it and you then crossed a threat threshold elsewhere.
 

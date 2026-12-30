@@ -41,7 +41,7 @@ async function mask(path, inside) {
   await save(path, c)
 }
 
-// What each meaning in sim/signs.go looks like.
+// What each meaning in sim/text_signs.go looks like.
 const SYMBOLS = {
   damage: 'knife', shot: 'bow', block: 'shield', death: 'skull', danger: 'skull', break: 'snap', others: 'group', through: 'crack', super: 'target',
   end_turn: 'endturn', later: 'wait', each_turn: 'loop', quick: 'tool', attack_card: 'attackcard', bad_card: 'badcard', threat: 'eye', items: 'pouch', memories: 'memory', rest: 'sun', grow: 'up', you: 'fist', them: 'fang',
