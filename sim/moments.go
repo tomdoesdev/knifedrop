@@ -35,25 +35,24 @@ const (
 	// And these are for you.
 	beforeFight  When = "before_fight" // your deck is about to be shuffled, once for every stack
 	onFightStart When = "on_fight_start"
-	onBlow       When = "on_blow"      // each direct hit from one of your attacks
-	onAttack     When = "on_attack"    // you've attacked someone, once for each time the card happens
-	onBreak      When = "on_break"     // you've broken someone's attack
-	onBlind      When = "on_blind"     // you've just Blinded someone, before they miss
-	onDodge      When = "on_dodge"     // someone's attack has missed you
-	onHurt       When = "on_hurt"      // an attack got past your block
-	onUnhurt     When = "on_unhurt"    // everyone's had a turn, and no attack hurt you
-	onKill       When = "on_kill"      // someone's died
-	onHit        When = "on_hit"       // you've hit one enemy, whether that was a card, a strike, or hitting back
-	onGuarded    When = "on_guarded"   // your block or Protection stopped some of an attack
-	onMoved      When = "on_moved"     // a card of yours has moved someone. It's once a card, after you've paid for it
-	onPush       When = "on_push"      // you've pushed someone back, and they're where they've ended up
-	onCollide    When = "on_collide"   // you've pushed two enemies together, once for each of them
-	onChain      When = "on_chain"     // you've finished a chain
-	onFinisher   When = "on_finisher"  // you've played what a chain earned you
-	onClear      When = "on_clear"     // you've cleared a negative card
-	onOverexert  When = "on_overexert" // you've pushed yourself too far
-	onWait       When = "on_wait"      // your turn's over, however many of your cards you left unplayed
-	onStrike     When = "on_strike"    // a strike has landed
+	onBlow       When = "on_blow"     // each direct hit from one of your attacks
+	onAttack     When = "on_attack"   // you've attacked someone, once for each time the card happens
+	onBreak      When = "on_break"    // you've broken someone's attack
+	onBlind      When = "on_blind"    // you've just Blinded someone, before they miss
+	onDodge      When = "on_dodge"    // someone's attack has missed you
+	onHurt       When = "on_hurt"     // an attack got past your block
+	onUnhurt     When = "on_unhurt"   // everyone's had a turn, and no attack hurt you
+	onKill       When = "on_kill"     // someone's died
+	onHit        When = "on_hit"      // you've hit one enemy, whether that was a card, a strike, or hitting back
+	onGuarded    When = "on_guarded"  // your block or Protection stopped some of an attack
+	onMoved      When = "on_moved"    // a card of yours has moved someone. It's once a card, after you've paid for it
+	onPush       When = "on_push"     // you've pushed someone back, and they're where they've ended up
+	onCollide    When = "on_collide"  // you've pushed two enemies together, once for each of them
+	onChain      When = "on_chain"    // you've finished a chain
+	onFinisher   When = "on_finisher" // you've played what a chain earned you
+	onClear      When = "on_clear"    // you've cleared a negative card
+	onWait       When = "on_wait"     // your turn's over, however many of your cards you left unplayed
+	onStrike     When = "on_strike"   // a strike has landed
 	onAbility    When = "on_ability"
 	onItem       When = "on_item"
 	onEnemyMove  When = "on_enemy_move"
@@ -88,18 +87,9 @@ const (
 	beforeHeal      When = "before_heal"       // how much of some healing don't they get?
 
 	// With these, nothing answering means that you can't.
-	beforeDodge       When = "before_dodge"       // how much damage do you dodge for each exertion?
 	beforeRepeat      When = "before_repeat"      // does your attack happen again? Anything but 0 means that it does
 	beforeUnbreakable When = "before_unbreakable" // how much damage breaks an attack that you couldn't?
-	beforeAbsorb      When = "before_absorb"      // how much exertion do you get back for taking in a strike yourself?
 	beforeShift       When = "before_shift"       // how far can you move something you've put in the line, instead of using your ability?
-
-	// And with these, it means that there's no limit.
-	beforeDodgeCost When = "before_dodge_cost" // what's the most exertion that dodging an attack takes?
-	beforeDodgeRoom When = "before_dodge_room" // what's the most you can spend on dodging in a turn?
-
-	// This one is for a card that gets in your way, for as long as you hold it.
-	beforeBreath When = "before_breath" // how many of the cards you've left unplayed still get you some breath?
 )
 
 // owner is what can do something at a moment.
@@ -144,7 +134,7 @@ var moments = []momentKind{
 	{when: onHit, size: "how hard you hit, before anything of theirs changes it"},
 	{when: onPush}, {when: onCollide}, {when: onPlay, nobody: true},
 	{when: onChain, nobody: true}, {when: onFinisher, nobody: true},
-	{when: onClear, nobody: true}, {when: onOverexert, nobody: true},
+	{when: onClear, nobody: true},
 	{when: onWait, nobody: true, size: "how many cards you left"},
 	{when: onStrike}, {when: onAct, nobody: true}, {when: onLanding}, {when: onBlindEarly}, {when: onFightEnd, nobody: true},
 	{when: onDieRolled, nobody: true, size: dieSize}, {when: onDieSpent, nobody: true, size: dieSize},
@@ -158,7 +148,7 @@ var dieMoments = []When{onDieRolled, onDieSpent, onDieTurned, onDieUnused}
 // asked is the moments that are only asked about. Most are asked again and again, to show
 // you what would happen, so only before_blow can be once a turn.
 var asked = []When{beforeAttack, beforeScale, beforeBlow, beforeStrike, beforeBreak, beforeCost, beforeHitBehind, beforeHit, beforeHeal,
-	beforeDodge, beforeRepeat, beforeUnbreakable, beforeAbsorb, beforeShift, beforeDodgeCost, beforeDodgeRoom}
+	beforeRepeat, beforeUnbreakable, beforeShift}
 
 // attacking is what there is to know about an attack before it's aimed at anyone, whoever's it is.
 type attacking struct {
@@ -172,7 +162,6 @@ type finalShare struct{ worn, stacks int }
 type moment struct {
 	aimedCard             CardID // a death on the chosen target, not collateral damage
 	removed               []finalShare
-	endBar                *int // frozen before end-turn reactions can change it
 	damage                DamageType
 	fromAura, preparation bool
 	equipment             int

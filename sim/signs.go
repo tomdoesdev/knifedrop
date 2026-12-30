@@ -61,16 +61,12 @@ const (
 	SignThrough   = "through" // an attack gets past your block
 	SignSuper     = "super"   // they're in the ranks it's super effective in
 
-	// Your breath, and time.
-	SignExerting   = "exertion"
-	SignBreathing  = "breath"
-	SignOverexerts = "overexert"
-	SignLocking    = "lock"
-	SignEnding     = "end_turn"
-	SignLater      = "later"
-	SignEachTurn   = "each_turn"
-	SignStarting   = "start"
-	SignQuickly    = "quick"
+	// Time.
+	SignEnding   = "end_turn"
+	SignLater    = "later"
+	SignEachTurn = "each_turn"
+	SignStarting = "start"
+	SignQuickly  = "quick"
 
 	// Cards.
 	SignAnyCard    = "card"
@@ -107,8 +103,8 @@ const (
 // meanings is all of those, so that a mistake in a Lua file can be found.
 var meanings = []string{
 	SignThen, SignOr, SignNo, SignDamaging, SignShooting, SignSweeping, SignTwice, SignBlocking, SignHealing, SignHurting, SignDying, SignBreaking, SignDelaying, SignMissing, SignDodged,
-	SignPushing, SignDragging, SignSwapping, SignStepping, SignRetreats, SignSummoning, SignEveryone, SignReeling, SignPreparing, SignThrough, SignSuper, SignExerting, SignBreathing,
-	SignOverexerts, SignLocking, SignEnding, SignLater, SignEachTurn, SignStarting, SignQuickly, SignAnyCard, SignAttackCard, SignBadCard, SignDrawing, SignBonusCard, SignFinding,
+	SignPushing, SignDragging, SignSwapping, SignStepping, SignRetreats, SignSummoning, SignEveryone, SignReeling, SignPreparing, SignThrough, SignSuper,
+	SignEnding, SignLater, SignEachTurn, SignStarting, SignQuickly, SignAnyCard, SignAttackCard, SignBadCard, SignDrawing, SignBonusCard, SignFinding,
 	SignClearing, SignDiscarding, SignChaining, SignHoldingOn, SignDanger, SignThreat, SignItems, SignCamping, SignGoingDown, SignLearning, SignCollar, SignResting, SignGrowing,
 	SignYou, SignThem, SignStar, SignFragment, SignImbuing, SignSlot, SignForgetting, SignRolling,
 }
@@ -124,7 +120,6 @@ func means(words ...string) Signs {
 // signNames is what the player calls a sign, if its own word isn't plain enough.
 var signNames = map[string]string{
 	SignBadCard:    "negative card",
-	SignBreathing:  "exertion back",
 	SignDiscarding: "discard",
 	SignEveryone:   "everyone else",
 	SignReeling:    "off balance",
@@ -359,7 +354,7 @@ var momentSigns = map[When]Signs{
 	onBlind: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),
 	onGuarded: means(SignBlocking), onMoved: means(SignStepping),
 	onKill: means(SignDying), onHit: means(SignDamaging), onPush: means(SignPushing), onCollide: means(SignPushing), onChain: means(SignChaining), onFinisher: means(SignBonusCard),
-	onClear: means(SignBadCard, SignClearing), onOverexert: means(SignOverexerts), onWait: means(SignNo, SignAnyCard), onStrike: means(SignLater), onPlay: means(SignAnyCard),
+	onClear: means(SignBadCard, SignClearing), onWait: means(SignNo, SignAnyCard), onStrike: means(SignLater), onPlay: means(SignAnyCard),
 	onDieRolled: means(SignRolling), onDieSpent: means(SignRolling), onDieTurned: means(SignRolling), onDieUnused: means(SignNo, SignRolling),
 }
 
@@ -372,8 +367,6 @@ var statSigns = map[Stat]func(n int) Signs{
 	DamageReturned:  plus(means(SignHurting), SignDamaging),
 	ExtraTurns:      plus(nil, SignDelaying),
 	FewerTurns:      func(n int) Signs { return Signs{{Means: SignDelaying, N: -n}} },
-	BreathGained:    plus(nil, SignBreathing),
-	BreathLost:      func(n int) Signs { return Signs{{Means: SignBreathing, N: -n}} },
 	MoreDice:        plus(nil, SignRolling),
 	FewerDice:       func(n int) Signs { return Signs{{Means: SignRolling, N: -n}} },
 	MaxHealthLost:   func(n int) Signs { return Signs{{Means: SignHealing, N: -n}} },

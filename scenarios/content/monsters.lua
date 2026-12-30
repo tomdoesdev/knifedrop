@@ -28,7 +28,7 @@ enemy {
     { name = "circle", damage = 4 },
   },
   choose = function(game, me)
-    if game.overexerted then return "pounce" end
+    if game.borrowed then return "pounce" end
     return "circle"
   end,
 }
@@ -141,7 +141,7 @@ enemy {
   id = "debug_abbess", name = "Debug Drowned Abbess", health = 42, fixed_start = true,
   plan = {
     { damage = 8, on_hurting = { gain("vulnerability", 1, "rest") } },
-    { prepare = "lets the water rise", turns = 2, breaks = 20, winds_up = "calls to the water", on_land = { add_card("strain"), apply_others("aegis") } },
+    { prepare = "lets the water rise", turns = 2, breaks = 20, winds_up = "calls to the water", on_land = { add_card("debug_strain"), apply_others("aegis") } },
     { damage = 13 },
   },
 }

@@ -2,7 +2,7 @@ package sim
 
 import "slices"
 
-// A draw can be owed until the next playable turn. Track its position in
+// A draw can be owed until your next turn. Track its position in
 // the queue so its discount never spills onto the ordinary opening hand.
 type handChange struct {
 	discount
@@ -85,7 +85,7 @@ func sayDraw(noun string) wording {
 func (f *Fight) drawSoon(n int) { handChange{}.draw(f, n) }
 
 func showSetUp(s signing, d Deed) []Signs {
-	return []Signs{means(SignBonusCard), slices.Concat(means(SignAttackCard, SignThen), Signs{{Means: SignExerting, N: -s.amount(d.Amount)}})}
+	return []Signs{means(SignBonusCard), slices.Concat(means(SignAttackCard, SignThen), Signs{{Means: SignRolling, N: -s.amount(d.Amount)}})}
 }
 
 // setUp is the original shorthand for one discounted bonus draw.

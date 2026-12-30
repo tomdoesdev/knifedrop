@@ -82,9 +82,6 @@ func (m *mismatches) after(r *sim.Run, want map[sim.CardID]ExpectAfter) {
 	for _, id := range slices.Sorted(maps.Keys(want)) {
 		what, each := "after "+string(id), want[id]
 		then := afterUsing(hand, id, each.At)
-		if each.Next != nil && (then.Next == nil || *then.Next != *each.Next) {
-			m.add(what+", exertion next turn", then.Next, *each.Next)
-		}
 		m.stillComing(what, then.Turn, each)
 	}
 }

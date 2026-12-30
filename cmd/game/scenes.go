@@ -73,7 +73,7 @@ func (a *roomScene) walkIn(x float64) {
 	if since < 60 {
 		you.x = x - 260
 	}
-	usual := a.mood()
+	usual := "idle"
 	if since < 420 {
 		you.x = x - 260*(1-since/420)
 		usual = "walk"

@@ -119,15 +119,6 @@ const SCENES = {
     for (const y of [184, 386]) { d.part(`5,${y - 10}* 265,${y - 10}* 265,${y + 10}* 5,${y + 10}*`, '#6a6662', { black: .46, shade: [0, 1] }); for (let i = 0; i < 5; i++) rivet(d, 24 + i * 55.5, y, 3) }
     d.part('48,242* 108,242* 106,320* 50,320*', '#8a7a62', { black: .4 }); keyhole(d, 78, 268, .8)
   }, { line: 4.500, edge: 2, fall: .2 })],
-  // The lamp that shows your exertion. The game draws the oil and the glass behind the tank, 14,42 to 90,230.
-  'lamp/tank': [104, 244, 3, g => inkOn(g, 104, 244, d => {
-    for (const x of [5, 89]) d.part(`${x},34* ${x + 10},34* ${x + 10},236* ${x},236*`, '#6a645a', { black: .4, shaky: .3 })
-    d.part('2,228* 102,228* 103,241* 1,241*', '#6a645a', { black: .46, shade: [0, 1], shaky: .4 }); d.part('41,8* 63,8* 65,26* 39,26*', '#8a8272', { black: .44, shaky: .4 })
-    d.part('19,19* 85,19* 103,44* 1,44*', '#6a645a', { black: .46, shade: [0, 1], shaky: .4 })
-  }, { line: 3.500, edge: 2, fall: 0 })],
-  // Its flame and its smoke stand on the middle of their bottom edge.
-  'lamp/flame': [72, 96, 3, g => { for (const [z, c] of [[1.16, BLACK], [1, '#e07a1e'], [.68, '#ffc65a'], [.36, '#fff3d0']]) { const x = 36, y = 94; g.fillStyle = c; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 26 * z, y - 10, x - 19 * z, y + 20 - 62 * z, x + 3 * z, y + 24 - 92 * z); g.bezierCurveTo(x + 5 * z, y + 22 - 66 * z, x + 27 * z, y + 24 - 48 * z, x, y); g.fill() } }],
-  'lamp/smoke': [60, 84, 3, g => { g.lineCap = 'round'; for (const [w, c] of [[11, BLACK], [5, '#8f8875']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(30, 76); g.bezierCurveTo(6, 54, 52, 38, 28, 10); g.stroke() } }],
   // It appears when you gain block. The other shields that were tried are in shields.js too.
   'effects/halo': [400, 400, 2, g => { inkOn(g, 400, 400, d => AEGIS.halo(d), { seed: 4, line: 6, edge: 3, fall: .2 }); AEGIS.opened(g) }], // behind whoever has Aegis
   'effects/shield': [240, 300, 3, g => inkOn(g, 240, 300, d => SHIELDS.knight(d), { seed: 4, edge: 3, fall: .25, light: [-.6, -.8] })],

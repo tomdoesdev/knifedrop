@@ -97,7 +97,7 @@ func TestAuraEditsPreserveLua(t *testing.T) {
 	const source = `local time = 4
 aura{id="debug_handmade", name="Test", lasts=time, ends="hit",
   -- Keep the hook.
-  text="Recover", on_turn={recover(1)} }
+  text="Guard", on_turn={block(1)} }
 `
 	put(t, filepath.Join(b.home, "scenarios/content/handmade.lua"), source)
 	r := openAura(t, shelfOf(t, b, "debug"), "debug_handmade")

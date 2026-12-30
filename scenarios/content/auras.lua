@@ -8,78 +8,30 @@
 -- Who has them.
 
 adventurer {
-  id = "debug_marta", name = "Debug Marta", class = "debug_first", recovery = 1,
+  id = "debug_marta", name = "Debug Marta", class = "debug_first",
   slots = 0,
   effects = { debug_marta = 1 },
-  ability = { name = "Debug breath", description = "Recover {recover}.", on_use = { recover(4) } },
 }
 
 effect {
-  id = "debug_marta", name = "Debug Marta's passive", text = "your attacks do {n} more damage for every 4 exertion you have used",
-  before_attack = n * (exertion / 4), signs = { "exertion > +n damage" },
+  id = "debug_marta", name = "Debug Marta's passive", text = "your attacks do {n} more damage for each die you used before them this turn",
+  before_attack = n * dice_used, signs = { "die > +n damage" },
 }
 
 adventurer {
-  id = "debug_pip", name = "Debug Pip", class = "debug_second_start", recovery = 2,
+  id = "debug_pip", name = "Debug Pip", class = "debug_second_start",
   slots = 5,
   passive = "Starts with 5 equipment slots",
-  ability = { name = "Debug fingers", description = "Draw a bonus card.", on_use = { draw_bonus(1) } },
 }
 
-aura { id = "debug_striker", name = "Debug Striker", max_stacks = 1, effects = { debug_fleet_footwork = true, debug_relentless = 2 } }
+aura { id = "debug_striker", name = "Debug Striker", max_stacks = 1, effects = { debug_relentless = 2 } }
 effect {
   id = "debug_relentless", name = "Debug Relentless",
   text = "each of your hits counts as {n} more damage towards breaking an attack",
   before_break = n, signs = { "+n break" },
 }
 
--- Dodging.
-
-effect {
-  id = "debug_fleet_footwork", name = "Debug Fleet Footwork",
-  text = "you can use up to 3 exertion to dodge each turn. Each attack card you play lowers that limit by 1. If you overexert, you can't dodge until you Blind an enemy",
-  signs = { "start > dodge" },
-  on_fight_start = { gain("debug_fleet_footed") },
-}
-effect {
-  id = "debug_dodges", name = "Debug Dodges",
-  text = "you dodge attacks. Each {n} damage you dodge uses 1 exertion",
-  before_dodge = n,
-  signs = { "dodge" },
-}
-
-effect {
-  id = "debug_footwork", name = "Debug Footwork",
-  text = "you can use up to {n} exertion to dodge each turn, minus 1 for each attack card you play",
-  before_dodge_room = function(game, me, dodge) return math.max(0, dodge.amount - game.attacks) end,
-  signs = { "dodge > n exertion" },
-}
-
-aura {
-  id = "debug_fleet_footed", name = "Debug Fleet-footed", effects = { debug_dodges = 3, debug_footwork = 3 },
-  text = "until you overexert", on_overexert = { use_up(), gain("debug_flat_footed"), add_to_hand("debug_blind") },
-}
-
--- Keep a zero dodge allowance until Blind restores the active form.
-effect {
-  id = "debug_no_dodge", name = "Flat-footed", bad = true,
-  before_dodge = 0,
-  text = "you can't dodge",
-  signs = { "no dodge" },
-}
-aura {
-  id = "debug_flat_footed", name = "Debug Flat-footed", effects = { debug_no_dodge = true },
-  text = "until you Blind an enemy", on_blind = { use_up(), gain("debug_fleet_footed") },
-}
-
-effect {
-  id = "debug_weaving", name = "Debug Weaving",
-  text = "dodging an attack costs at most {n} exertion",
-  before_dodge_cost = n,
-  signs = { "dodge > n exertion" },
-}
-
-aura { id = "debug_weaving", name = "Debug Weaving", lasts = 1, effects = { debug_weaving = 1 } }
+-- Attacks that miss you.
 
 aura { id = "debug_never_still", name = "Debug Never still", max_stacks = 1, effects = { debug_never_still = true } }
 effect {
@@ -133,8 +85,8 @@ aura { id = "debug_rhythm", name = "Debug Rhythm", lasts = 1, effects = { debug_
 aura { id = "debug_whos_next", name = "Debug Who's next?", max_stacks = 1, effects = { debug_whos_next = 2 } }
 effect {
   id = "debug_whos_next", name = "Debug Who's next?", once_a_turn = true,
-  text = "the first time you defeat an enemy each turn, recover {n} exertion",
-  on_kill = { recover(n) },
+  text = "the first time you defeat an enemy each turn, gain {n} block",
+  on_kill = { block(n) },
 }
 
 aura { id = "debug_knockout", name = "Debug Knockout", max_stacks = 1, effects = { debug_knockout = true } }
@@ -169,15 +121,15 @@ effect {
 aura { id = "debug_worked_up", name = "Debug Worked up", max_stacks = 1, effects = { debug_worked_up = 1 } }
 effect {
   id = "debug_worked_up", name = "Debug Worked up",
-  text = "your attacks do {n} more damage for every 2 exertion you have used",
-  before_attack = n * (exertion / 2), signs = { "exertion > +n damage" },
+  text = "your attacks do {n} more damage for every 2 attacks you have played this turn",
+  before_attack = n * (attacks / 2), signs = { "attack_card > +n damage" },
 }
 
 aura { id = "debug_second_wind", name = "Debug Second wind", max_stacks = 1, effects = { debug_second_wind = 4 } }
 effect {
   id = "debug_second_wind", name = "Debug Second wind",
-  text = "when you break an attack, recover {n} exertion",
-  on_break = { recover(n) },
+  text = "when you break an attack, gain {n} block",
+  on_break = { block(n) },
 }
 
 aura { id = "debug_patience", name = "Debug Patience", max_stacks = 1, effects = { debug_patient = 2 } }
@@ -187,35 +139,20 @@ effect {
   on_wait = { gain("fierce", n * size, "attack") },
 }
 
-card { id = "debug_toss", name = "Debug Toss", cost = 1, description = "Deal {damage}.", on_use = { damage(7) } }
+card { id = "debug_toss", name = "Debug Toss", cost = "1-6", description = "Deal {damage}.", on_use = { damage(7) } }
 aura { id = "debug_bad_habits", name = "Debug Bad habits", max_stacks = 1, effects = { debug_bad_habits = 7 } }
 effect {
   id = "debug_bad_habits", name = "Debug Bad habits",
-  text = "you can play negative cards, such as Strain, as attacks that do {n} damage. They stay in your deck",
+  text = "you can play negative cards, such as Debug Strain, as attacks that do {n} damage. They stay in your deck",
   play_as = { debug_toss = "junk" },
   signs = { "bad_card > n damage" },
-}
-
-effect {
-  id = "debug_all_in", name = "Debug All in", aura = { max_stacks = 1 },
-  text = "when an attack overexerts you, it happens again to every enemy",
-  before_again = { stop(), at_everyone() },
-  signs = { "overexert > others damage" },
 }
 
 aura { id = "debug_pain_is_fuel", name = "Debug Pain is fuel", max_stacks = 1, effects = { debug_fuelled = 2 } }
 effect {
   id = "debug_fuelled", name = "Debug Fuelled",
-  text = "when a hit hurts you, recover {n} exertion",
-  on_hurt = { recover(n) },
-}
-
-aura { id = "debug_tireless", name = "Debug Tireless", max_stacks = 1, effects = { debug_tireless = true } }
-effect {
-  id = "debug_tireless", name = "Debug Tireless",
-  text = "overexerting doesn't lock any of your exertion",
-  before_lock = { stop() },
-  signs = { "overexert > no lock" },
+  text = "when a hit hurts you, gain {n} block",
+  on_hurt = { block(n) },
 }
 
 aura { id = "debug_avalanche", name = "Debug Avalanche", max_stacks = 1, effects = { debug_avalanche = 1 } }
@@ -223,7 +160,7 @@ effect {
   id = "debug_avalanche", name = "Debug Avalanche",
   text = "each attack costs {n} less for every attack you have already played this turn",
   only_if = function(game, me, card) return card.is_attack end,
-  before_cost = n * attacks, signs = { "attack_card > -n exertion" },
+  before_cost = n * attacks, signs = { "attack_card > -n die" },
 }
 
 aura { id = "debug_titan", name = "Debug Titan", max_stacks = 1, effects = { debug_titan = 5 } }
@@ -235,11 +172,11 @@ effect {
 
 -- Minors.
 
-aura { id = "debug_warmed_up", name = "Debug Warmed up", max_stacks = 1, effects = { debug_warmed_up = 4 } }
+aura { id = "debug_warmed_up", name = "Debug Warmed up", max_stacks = 1, effects = { debug_warmed_up = 1 } }
 effect {
   id = "debug_warmed_up", name = "Debug Warmed up",
-  text = "start each fight with {n} exertion already used, and 1 extra card",
-  on_fight_start = { tire(n), draw(1) },
+  text = "start each fight with {n} extra card",
+  on_fight_start = { draw(n) },
 }
 
 aura { id = "debug_grudge", name = "Debug Grudge", max_stacks = 1, effects = { debug_grudge = true } }
@@ -287,13 +224,6 @@ effect {
   on_collide = { damage(n) },
 }
 
-aura { id = "debug_cover_up", name = "Debug Cover up", max_stacks = 1, effects = { debug_cover_up = 6 } }
-effect {
-  id = "debug_cover_up", name = "Debug Cover up",
-  text = "when you overexert, gain {n} block",
-  on_overexert = { block(n) },
-}
-
 -- For cards you place in the line.
 
 -- Its majors.
@@ -319,14 +249,6 @@ effect {
 }
 
 aura { id = "debug_charged", name = "Debug Charged", max_stacks = 30, effects = { debug_charge = 1 } }
-
-aura { id = "debug_eye_of_the_storm", name = "Debug Eye of the storm", max_stacks = 1, effects = { debug_eye_of_storm = 5 } }
-effect {
-  id = "debug_eye_of_storm", name = "Debug Eye of the storm",
-  text = "you can use Debug Strike on yourself to recover up to {n} exertion",
-  before_absorb = n,
-  signs = { "later > n breath" },
-}
 
 aura { id = "debug_endless_storm", name = "Debug Endless storm", max_stacks = 1, effects = { debug_endless = true } }
 effect {
@@ -402,14 +324,9 @@ effect {
   text = "slow attacks land later (turns added: {n})",
   adds = "extra_turns",
 }
-effect {
-  id = "short_of_breath", name = "Short of breath", bad = true, only = "you",
-  text = "you recover {n} less exertion each turn",
-  adds = "breath_lost",
-}
 aura {
   id = "slow", name = "Slow", max_stacks = 9, more = "lasts_longer",
-  effects = { slower = 1, short_of_breath = 1 },
+  effects = { slower = 1 },
 }
 
 -- Only if the time runs out, so it's no use on someone who's about to die.
@@ -463,10 +380,10 @@ effect {
 }
 aura { id = "debug_interrupted", name = "Debug Interrupted", lasts = 1, effects = { debug_cut_off = true } }
 card {
-  id = "debug_interrupt", name = "Debug Interrupt", cost = 1, on_use = { damage(1), apply("debug_interrupted") },
+  id = "debug_interrupt", name = "Debug Interrupt", cost = "1-6", on_use = { damage(1), apply("debug_interrupted") },
 }
 card {
-  id = "debug_interrupt_all", name = "Debug Interrupt All", cost = 1, on_use = { apply_all("debug_interrupted"), damage(8) },
+  id = "debug_interrupt_all", name = "Debug Interrupt All", cost = "1-6", on_use = { apply_all("debug_interrupted"), damage(8) },
 }
 
 -- How tough a fight is. The debug dungeon called debug_uneven gives these out.
@@ -486,13 +403,10 @@ aura { id = "debug_feeble", name = "Debug Feeble", max_stacks = 99, lasts = 1, e
 
 -- A script can say how long a condition lasts.
 card {
-  id = "debug_long_weaken", name = "Debug Long Weaken", cost = 1, targeted = true,
+  id = "debug_long_weaken", name = "Debug Long Weaken", cost = "1-6", targeted = true,
   text = "the target gets Weaken 3 for 2 turns", signs = { "-3 damage 2 later" },
   on_use = function(game, target) game:apply(target, "weaken", 3, 2) end,
 }
-
--- What overexerting costs in a test. The game has its own numbers, and changing those can't break a scenario.
-overexertion { id = "debug_overexertion", name = "Debug Overexertion", locks = 3, leaves = 4 }
 
 -- Something that lasts for the whole run. It takes some of your health, and puts a card in your way in every fight.
 effect { id = "debug_frail", name = "Debug Frail", bad = true, text = "your maximum health is {n}% lower", adds = "max_health_lost" }
@@ -502,16 +416,27 @@ aura {
   text = "you have a Debug Burden card in your deck",
 }
 card {
+  id = "debug_strain", name = "Debug Strain",
+  description = "This takes the place of a better card until the fight ends.",
+  text = "this takes the place of a better card. It leaves your deck when the fight ends",
+}
+card {
   id = "debug_burden", name = "Debug Burden", keywords = { "retain" },
-  description = "Unplayed cards don't help you recover. Discard 2 cards to clear this.",
+  description = "Discard 2 cards to clear this.",
   clear = { cards = 2 },
-  before_breath = 0, signs = { "no breath" },
-  text = "unplayed cards don't help you recover exertion. Discard 2 cards to clear this",
+  text = "discard 2 cards to clear this",
 }
 
--- For anyone who uses exertion. The real Alacrity and Harrying are about dice.
+-- Like the real Alacrity and Harrying, but nothing in the game can change these.
 effect { id = "debug_quicker", name = "Quicker", only = "them", text = "slow attacks land sooner (turns removed: {n})", adds = "fewer_turns" }
-effect { id = "debug_fresh", name = "Fresh", only = "you", text = "you recover {n} more exertion each turn", adds = "breath_gained" }
+effect { id = "debug_fresh", name = "Fresh", only = "you", text = "you roll {n} more dice each turn", adds = "more_dice" }
 aura { id = "debug_alacrity", name = "Alacrity", max_stacks = 9, more = "lasts_longer", effects = { debug_quicker = 1, debug_fresh = 1 } }
-effect { id = "debug_tiring", name = "Tiring", text = "if its attack gets past your block, it adds {n} to your exertion", on_hurting = { tire(n) } }
+effect { id = "debug_tiring", name = "Tiring", text = "if its attack gets past your block, you roll {n} fewer dice next turn", on_hurting = { roll_fewer(n) } }
 aura { id = "debug_harrying", name = "Harrying", max_stacks = 2, effects = { debug_tiring = 1 } }
+
+-- Hands you a card once your turn is over.
+aura { id = "debug_late_gift", name = "Debug Late gift", max_stacks = 1, effects = { debug_late_gift = true } }
+effect {
+  id = "debug_late_gift", name = "Debug Late gift", text = "when your turn ends, you get Debug Blind for the next one",
+  on_wait = { use_up(), add_to_hand("debug_blind") },
+}

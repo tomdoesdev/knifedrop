@@ -50,9 +50,6 @@ func (s screen) draw() {
 		health += "   " + block(v)
 	}
 	s.say("%s   %s   %s", v.Adventurer.Name, health, threat)
-	if v.Strains > 0 {
-		s.say("Strain in your deck until this fight ends: %d", v.Strains)
-	}
 	for _, a := range v.Auras {
 		s.condition("Condition: ", a)
 	}
@@ -85,15 +82,9 @@ func (s screen) fight() {
 	if v.Dice != nil {
 		s.dice()
 	} else {
-		s.say("\nRound %d   Exertion left: %d. Used: %d. If you end your turn now, you'll have %s next turn", v.Round, v.Left(), v.Exertion, exertionLeft(v.Next()))
-		s.locked()
+		s.say("\nRound %d", v.Round)
 	}
 	s.stopping()
-	s.dodging()
-	s.footing()
-	if v.Winded {
-		s.say("You're out of breath. You can only use an item or your ability, then end your turn")
-	}
 	s.say("\nEnemies, from front to back. Close attacks come from the front %d ranks. Ranged attacks come from the back %d:", v.FrontRanks, v.BackRanks)
 	for _, e := range v.Enemies {
 		s.say("  %s  %s, health %d of %d: %s%s%s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, breaks(e), auras(e.Auras), sheltered(e)+guarding(e))
@@ -112,27 +103,6 @@ func (s screen) fight() {
 	s.otherwise()
 }
 
-func exertionLeft(b sim.Bar) string {
-	if b.Winded {
-		return "none, because you lose that turn"
-	}
-	if b.Locked > 0 {
-		return fmt.Sprintf("%d left and %d locked", b.Left(), b.Locked)
-	}
-	return fmt.Sprintf("%d left", b.Left())
-}
-
-// locked is what overexerting has done to the bar, or could do next.
-func (s screen) locked() {
-	v := s.v
-	if v.Locked > 0 {
-		s.say("Locked until this fight ends: %d of %d exertion", v.Locked, v.BarSize)
-	}
-	if !v.Winded && v.CostsATurn {
-		s.say("Warning: if you overexert and don't defeat an enemy, you lose your next turn")
-	}
-}
-
 // stopping is what ending your turn now would do to your health.
 func (s screen) stopping() {
 	switch {
@@ -142,21 +112,6 @@ func (s screen) stopping() {
 		s.say("Warning: if you end your turn now, you die")
 	case s.v.Loses > 0:
 		s.say("If you end your turn now, you lose %d health", s.v.Loses)
-	}
-}
-
-// dodging is what dodging would take if you ended your turn now. How much it saves you is
-// already off what they'll hit for.
-func (s screen) dodging() {
-	if s.v.Dodges.Cost > 0 {
-		s.say("If you end your turn now, dodging uses %d exertion", s.v.Dodges.Cost)
-	}
-}
-
-// footing is how you're standing, and how much you could still dodge.
-func (s screen) footing() {
-	if text := s.v.Footing.Describe(); text != "" {
-		s.say("%s", text)
 	}
 }
 
@@ -193,7 +148,7 @@ func (s screen) coming() {
 	for _, n := range s.v.Coming[1:] {
 		later = append(later, strconv.Itoa(n))
 	}
-	s.say("This turn you'll take %d damage, after what you block and dodge. On the turns after that, the attacks they've already started will hit for %s", s.v.Coming[0], strings.Join(later, ", "))
+	s.say("This turn you'll take %d damage, after what you block. On the turns after that, the attacks they've already started will hit for %s", s.v.Coming[0], strings.Join(later, ", "))
 }
 
 // held is everything you could use.
@@ -254,20 +209,14 @@ func (s screen) otherwise() {
 	if v.UsedItem {
 		s.say("You've used an item this turn")
 	}
-	if v.UsedAbility {
-		s.say("You've used your ability this turn")
-	}
 }
 
 // costing leaves out equipment, which is always free.
-func (s screen) costing(item bool, cost int, dice sim.DiceCost) string {
-	switch {
-	case item:
+func costing(item bool, dice sim.DiceCost) string {
+	if item {
 		return ""
-	case s.v.Adventurer.Dice > 0:
-		return fmt.Sprintf("Costs: %s. ", dice)
 	}
-	return fmt.Sprintf("Costs %d. ", cost)
+	return fmt.Sprintf("Costs: %s. ", dice)
 }
 
 // Number duplicate cards so upgraded, imbued and bonus copies can be chosen separately.
@@ -282,9 +231,9 @@ func handName(hand []player.Card, c player.Card) string {
 func (s screen) card(verb, name string, c player.Card) {
 	typed, about := verb+" "+name, c.Name+". "
 	if !c.Quick && !c.Negative {
-		about += s.costing(c.Item, c.Cost, c.Dice)
+		about += costing(c.Item, c.Dice)
 		if c.CostVaries {
-			about = strings.TrimSuffix(about, ". ") + " or more, depending on who you aim it at. "
+			about = strings.TrimSuffix(about, ". ") + ", but that depends on who you aim it at. "
 		}
 	}
 	about += withCritical(c.Text, c.Super)
@@ -306,7 +255,7 @@ func (s screen) card(verb, name string, c player.Card) {
 		s.say("  %s", about)
 		s.ways(typed, c)
 	default:
-		s.row(typed+with(c.Pays), about+over(c.Overexerts)+after(c.Then)+s.still(c.Then.Turn))
+		s.row(typed+with(c.Pays), about+after(c.Then)+s.still(c.Then.Turn))
 	}
 }
 
@@ -337,7 +286,7 @@ func extras(c player.Card) string {
 		text += " (bonus card)"
 	}
 	if c.Cheaper > 0 {
-		text += fmt.Sprintf(" (costs %d less)", c.Cheaper)
+		text += fmt.Sprintf(" (its dice can show %d less)", c.Cheaper)
 	}
 	return text
 }
@@ -351,12 +300,9 @@ func (s screen) targets(typed string, c player.Card) {
 			does = "places it there"
 		}
 		if c.CostVaries {
-			does = fmt.Sprintf("costs %d, ", t.Cost) + does
+			does = fmt.Sprintf("costs: %s, ", t.Dice) + does
 		}
-		s.row(fmt.Sprintf("%s %s%s", typed, t.At, with(t.Pays)), does+outcome(t)+losses(t.Others)+super(t)+over(c.Aimed(&t).Overexerts)+after(t.Then)+s.still(t.Then.Turn))
-	}
-	if c.Absorbs > 0 {
-		s.row(fmt.Sprintf("%s choose %s", typed, sim.Absorb), fmt.Sprintf("use it on yourself, to recover %d exertion", c.Absorbs))
+		s.row(fmt.Sprintf("%s %s%s", typed, t.At, with(t.Pays)), does+outcome(t)+losses(t.Others)+super(t)+after(t.Then)+s.still(t.Then.Turn))
 	}
 }
 
@@ -423,13 +369,6 @@ func (s screen) findOptions() {
 	}
 }
 
-func over(exerts bool) string {
-	if exerts {
-		return ", and you'd overexert"
-	}
-	return ""
-}
-
 // after is what doing something would mean for you.
 func after(then sim.Aftermath) string {
 	text := ""
@@ -442,12 +381,6 @@ func after(then sim.Aftermath) string {
 		text = ", and you'd die"
 	case then.Loses > 0:
 		text = fmt.Sprintf(", and you'd lose %d health this turn", then.Loses)
-	}
-	if then.Steadies {
-		text += ", and you could dodge again"
-	}
-	if then.Next != nil {
-		text += ". Exertion next turn: " + exertionLeft(*then.Next)
 	}
 	return text
 }
@@ -470,7 +403,7 @@ func (s screen) deck() {
 		if c.Cleared > 0 {
 			cleared = fmt.Sprintf(", %d cleared", c.Cleared)
 		}
-		s.say("  %d %-18s %s%s (%s%s)", c.Count, c.ID, s.costing(c.Item, c.Cost, c.Dice), withCritical(c.Text, c.Super), c.From, cleared)
+		s.say("  %d %-18s %s%s (%s%s)", c.Count, c.ID, costing(c.Item, c.Dice), withCritical(c.Text, c.Super), c.From, cleared)
 	}
 	s.notes(notesIn(s.v.Deck))
 	s.ownDice()
@@ -562,7 +495,7 @@ func (s screen) merging(c player.Card, edit bool) {
 	}
 }
 
-// dice is what you have to pay with, instead of exertion.
+// dice is what you have to pay with.
 func (s screen) dice() {
 	d := s.v.Dice
 	s.say("\nRound %d   Your dice: %s   Dice next turn: %d", s.v.Round, showing(d.Now), d.Next)

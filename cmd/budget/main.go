@@ -48,7 +48,7 @@ var verdicts = []budget.Verdict{budget.Weak, budget.Strong, budget.Fine, budget.
 
 // report is every card, with the ones to look at first.
 func report(to io.Writer, p *budget.Prices) {
-	fmt.Fprintf(to, "Each exertion buys %g points. 1 point is 1 damage to 1 enemy.\n", p.EachExertion)
+	fmt.Fprintf(to, "Each die buys %g points. 1 point is 1 damage to 1 enemy.\n", p.EachDie)
 	groups := map[budget.Verdict][]budget.Score{}
 	for _, s := range p.ScoreAll() {
 		groups[s.Verdict] = append(groups[s.Verdict], s)

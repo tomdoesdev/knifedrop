@@ -11,10 +11,10 @@ import (
 // zero still declares a source even though this person cannot draw it.
 func TestMemoryWeights(t *testing.T) {
 	cat, err := loadText(taught + `
-		card{id="x",name="Absent",cost=1,on_use={block(1)}}
-		card{id="zero",name="Zero",suits=0,cost=1,on_use={block(1)}}
-		card{id="fixed",name="Fixed",suits=2,cost=1,on_use={block(1)}}
-		card{id="script",name="Script",suits=function(you) return you.health end,cost=1,on_use={block(1)}}`)
+		card{id="x",name="Absent",cost="1-6",on_use={block(1)}}
+		card{id="zero",name="Zero",suits=0,cost="1-6",on_use={block(1)}}
+		card{id="fixed",name="Fixed",suits=2,cost="1-6",on_use={block(1)}}
+		card{id="script",name="Script",suits=function(you) return you.health end,cost="1-6",on_use={block(1)}}`)
 	check.NoError(t, err)
 	p := &Person{Catalog: cat, Health: 2}
 	check.ErrorIf(t, cat.cards["x"].suits != nil || cat.cards["zero"].suits == nil, "lost the source distinction")

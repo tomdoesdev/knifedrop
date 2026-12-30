@@ -406,7 +406,7 @@ export function studio({ catalog, mount, leave, create, issue }) {
         enchantments: "Goes on a die or a side",
         auras: "Status or hidden marker",
         effects: "Given, When, Then",
-        abilities: "Adventurer action in combat",
+        abilities: "What a class can do in combat",
       }[type];
       const item = button(
         () => create(type, dest),

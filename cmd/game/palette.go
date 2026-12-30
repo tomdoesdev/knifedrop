@@ -66,20 +66,10 @@ var (
 	stackPurple = hex("#dba4ff")
 )
 
-// Exertion.
-var (
-	amber    = hex("#e0a236")
-	oil      = hex("#c98419") // what you have left
-	oilGoing = hex("#5d3f16") // what the card you're holding would use
-	oilLight = hex("#ffe2a0")
-	oilOver  = hex("#8c2317") // the same, if it would overexert you
-	glass    = hex("#17141a")
-	lockIron = hex("#4a4540") // over what's locked
-	lockEdge = hex("#77705f")
-)
-
 // Dice, and where they go.
 var (
+	amber      = hex("#e0a236")
+	oil        = hex("#c98419") // how full a tank is
 	boneShine  = hex("#f0e2bb") // the edge of a cut
 	boneLight  = hex("#d9c89c") // by the lamp, and then further away
 	boneWarm   = hex("#bfaa7c")

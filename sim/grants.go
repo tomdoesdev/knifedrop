@@ -129,8 +129,6 @@ func (s source) called(cat *Catalog, gave AuraID) string {
 	case AuraID(s.name).Known(cat):
 		a := AuraID(s.name).Kind(cat)
 		return pick(a.Hidden, "", a.Name)
-	case AdventurerID(s.name).Known(cat):
-		return AdventurerID(s.name).kind(cat).AbilityName
 	}
 	return s.name
 }

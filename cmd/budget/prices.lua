@@ -5,8 +5,8 @@
 -- right. All of these numbers are examples.
 
 budget {
-  each_exertion = 3.5, -- how many points a card should be worth for each exertion it costs
-  free_card = 3.5,     -- and if it costs nothing. Playing it still loses the 1 exertion you'd get back for holding it
+  each_die = 3.5,      -- how many points a card should be worth for each die it costs
+  free_card = 3.5,     -- and if it costs nothing
   weak_below = 85,     -- a card's weak if it's worth less than this % of its budget
   strong_above = 115,  -- and strong if it's worth more than this
 }
@@ -20,7 +20,6 @@ effects {
 
   draw = 1.75,
   draw_bonus = 1.75,
-  recover = 1.75,  -- a card and an exertion are worth a 1-exertion card between them
   discount = 1.75, -- the number in set_up
 
   delay = 7,
@@ -43,7 +42,7 @@ auras {
   stunned = 4.5,
   blinded = 3.5, -- about what a quick attack does
 
-  alacrity = 1.75, -- 1 exertion
+  alacrity = 1.75, -- 1 die
   protection = .5,
   weaken = .5, -- like Protection, against one enemy
   fierce = .8,

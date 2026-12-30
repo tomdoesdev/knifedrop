@@ -55,7 +55,7 @@ func (a *app) soon(v player.View) {
 		return
 	}
 	k.prepare(hallName(v.Row))
-	k.prepare("halls/stone", "halls/rays", "stops/lamp", "lamp/tank", "lamp/flame", "lamp/smoke")
+	k.prepare("halls/stone", "halls/rays", "stops/lamp")
 	k.prepare(k.look.EffectPictures()...)
 	// Keep the common fight controls ready while a room is being chosen.
 	// Starting directly in a fight uses the same preparation.
@@ -100,7 +100,7 @@ func (k *kit) soonEnding(v player.View) {
 		k.prepare("halls/won")
 		return
 	}
-	k.prepare("halls/title", "stops/lamp", "lamp/tank", "lamp/flame", "lamp/smoke")
+	k.prepare("halls/title", "stops/lamp")
 	if len(v.Enemies) > 0 {
 		k.prepare(k.parts(string(v.Enemies[0].ID))...)
 	}

@@ -368,9 +368,9 @@ func (l Line) aim(f *sim.Fight, kind sim.CommandKind, card sim.Card) (sim.Comman
 	switch {
 	case l.At != nil:
 		c.Target = *l.At
-	case targeted(f, card, kind) && c.Way != sim.Absorb && len(f.Enemies) > 1:
+	case targeted(f, card, kind) && len(f.Enemies) > 1:
 		return c, fmt.Errorf(`%s needs a target, such as "at":"r1"`, card.ID)
-	case len(f.Enemies) == 1 && targeted(f, card, kind) && c.Way != sim.Absorb:
+	case len(f.Enemies) == 1 && targeted(f, card, kind):
 		c.Target = f.Enemies[0].At
 	}
 	return c, nil
@@ -484,7 +484,7 @@ func recordUse(f *sim.Fight, c sim.Command) Line {
 		card = sim.CardByNumber(f.Hand, c.Num)
 		l.Play, l.Dice = nameInHand(f, card), f.NameDice(c.Dice)
 	}
-	if targeted(f, card, c.Kind) && c.Way != sim.Absorb {
+	if targeted(f, card, c.Kind) {
 		l.At = &c.Target
 	}
 	return l

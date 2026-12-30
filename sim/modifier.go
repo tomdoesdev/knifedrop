@@ -29,7 +29,7 @@ func modifierIn(v lua.LValue) modifier {
 	return modifier{uses: q.By, read: func(_ *Fight, m moment) int { return q.in(m) }}
 }
 
-// Divide where the author put the slash. For example n * (exertion / 4)
+// Divide where the author put the slash. For example n * (attacks / 2)
 // awards n per full group, while n * size / 100 scales before rounding.
 func divide(number *lua.LTable) lua.LGFunction {
 	return func(L *lua.LState) int {
@@ -46,13 +46,12 @@ func divide(number *lua.LTable) lua.LGFunction {
 // Only questions about a specific amount can use size.
 func (w When) hasSize() bool {
 	switch w {
-	case beforeBreath, beforeBreak, beforeUnbreakable, beforeHit, beforeHitBehind, beforeHeal:
+	case beforeBreak, beforeUnbreakable, beforeHit, beforeHitBehind, beforeHeal:
 		return true
 	}
 	return false
 }
 
 func (mod modifier) check(d *definition, when When) {
-	d.reject(when == beforeBreath && slices.Contains(mod.uses, byStrength), "%s has no effect strength", when)
 	d.reject(!when.hasSize() && slices.Contains(mod.uses, bySize), "%s has no size", when)
 }

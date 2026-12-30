@@ -10,7 +10,7 @@ import (
 )
 
 // Owner is the stable source ID, including the ID of a standalone
-// ability. Assigning it to an adventurer is a separate, optional edit.
+// ability. Assigning it to a class is a separate, optional edit.
 type quickAction struct {
 	Kind, Owner, Name, Description, Role string
 	Charges                              int
@@ -28,10 +28,10 @@ func quickEntry(cat *sim.Catalog, kind, id string, b block) effectEntry {
 	if kind == "item" {
 		return entry.readActive(b)
 	}
-	a := sim.AdventurerID(id).Kind(cat)
-	entry.Name, entry.Text, entry.Uses = a.Name+" · "+a.AbilityName, a.Ability, []string{a.Name}
+	a := cat.As("", sim.ClassID(id))
+	entry.Name, entry.Text, entry.Uses = owner.Name+" · "+a.AbilityName, a.Ability, []string{owner.Name}
 	if !inlineAbility(b) {
-		entry.Locked = "Custom ability. Edit the adventurer in Lua."
+		entry.Locked = "Custom ability. Edit the class in Lua."
 		return entry
 	}
 	return entry.readAbility(again(table + b.value("ability")))
@@ -52,7 +52,7 @@ func (entry effectEntry) readActive(inner block) effectEntry {
 	return entry.readCharges(inner)
 }
 
-// Preserve the existing charge default when editing an adventurer.
+// Preserve the existing charge default when editing an ability.
 func (entry effectEntry) readCharges(inner block) effectEntry {
 	q := entry.Quick
 	q.Charges = 1
@@ -77,7 +77,7 @@ func (entry effectEntry) readCharges(inner block) effectEntry {
 
 func (w effectWorkspace) planQuick(req workshopRequest) (string, error) {
 	q := req.Draft.Quick
-	if !slices.Contains([]string{"item", "adventurer"}, q.Kind) {
+	if !slices.Contains([]string{"item", "class"}, q.Kind) {
 		return "", errCode
 	}
 	all, err := w.ownerBlocks(q.Kind)
@@ -110,7 +110,7 @@ func (q quickAction) write(old effectEntry) (string, error) {
 	}
 	before, _ := listOf(old.Quick.Does)
 	text := old.Lua
-	if q.Kind == "adventurer" {
+	if q.Kind == "class" {
 		text = table + again(text).value("ability")
 	}
 	if q.Kind != "item" {
@@ -123,7 +123,7 @@ func (q quickAction) write(old effectEntry) (string, error) {
 	text = changed(text, "role", quote(old.Quick.Role), quote(q.Role), "charges", " ")
 	text = changed(text, "keywords", keywordList(old.Quick.Keywords), keywordList(q.Keywords), "charges", " ")
 	text = changed(text, "on_use", before, body, "charges", " ")
-	if q.Kind != "adventurer" {
+	if q.Kind != "class" {
 		return text, nil
 	}
 	return set(old.Lua, "ability", strings.TrimPrefix(text, table), "name", " "), nil

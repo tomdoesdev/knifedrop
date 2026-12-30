@@ -34,20 +34,19 @@ func shippedDefinitions(t *testing.T) []*definition {
 // A new field in the Go reader must not silently turn a one-off effect into
 // a rule. Only these facts belong directly on the corresponding definitions.
 var contentFacts = map[string][]string{
-	"placeholder":  {"times", "divide", "add", "minimum", "cap", "round_up", "reveal"},
-	"adventurer":   {"slots", "recovery", "dice"},
-	"ability":      {"charges", "targeted"},
-	"aura":         {"bad", "hidden", "lasts", "max_stacks"},
-	"card":         {"cost", "charge", "targeted", "suits"},
-	"chain":        {"consecutive"},
-	"delve_card":   {"hidden", "elite"},   // what you're told about it
-	"delve_stop":   {"picks", "merchant"}, // how many offers, and whether stock persists
-	"die":          {"holds"},             // how many enchantments you can add
-	"enchantment":  {"bad", "shows"},      // what its side shows is a fact about the die
-	"effect":       {"bad", "once_a_turn", "marker", "consumes_own_stacks"},
-	"enemy":        {"fixed_start", "health", "worth"},
-	"item":         {"cost", "charges", "targeted"},
-	"overexertion": {"locks", "leaves"}, // what the rules cost you
+	"placeholder": {"times", "divide", "add", "minimum", "cap", "round_up", "reveal"},
+	"adventurer":  {"slots", "dice"},
+	"ability":     {"charges", "targeted"},
+	"aura":        {"bad", "hidden", "lasts", "max_stacks"},
+	"card":        {"cost", "charge", "targeted", "suits"},
+	"chain":       {"consecutive"},
+	"delve_card":  {"hidden", "elite"},   // what you're told about it
+	"delve_stop":  {"picks", "merchant"}, // how many offers, and whether stock persists
+	"die":         {"holds"},             // how many enchantments you can add
+	"enchantment": {"bad", "shows"},      // what its side shows is a fact about the die
+	"effect":      {"bad", "once_a_turn", "marker", "consumes_own_stacks"},
+	"enemy":       {"fixed_start", "health", "worth"},
+	"item":        {"cost", "charges", "targeted"},
 }
 
 func TestContentUsesHooks(t *testing.T) {
@@ -100,9 +99,9 @@ func checkFacts(t *testing.T, d *definition) {
 	}
 }
 
-// Unplayed cards, maintained auras and combat modifiers share the same arithmetic.
+// Maintained auras and combat modifiers share the same arithmetic.
 func (w When) modifier() bool {
-	return w == beforeBreath || w == "how_much" || slices.Contains(asked, w)
+	return w == "how_much" || slices.Contains(asked, w)
 }
 
 // Bundle the defining item and class with their supporting content. The game

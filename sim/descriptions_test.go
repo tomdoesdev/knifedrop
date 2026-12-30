@@ -10,7 +10,7 @@ import (
 
 // Changing an effect in Lua is enough to change the displayed value too.
 func TestLuaDescriptions(t *testing.T) {
-	lib, err := loadDebug(`card { cost=1,id = "x", name = "X", description = "Hit for {damage} and heal {heal}.", on_use = { damage(11), heal(2) } }`)
+	lib, err := loadDebug(`card { cost="1-6",id = "x", name = "X", description = "Hit for {damage} and heal {heal}.", on_use = { damage(11), heal(2) } }`)
 	check.NoError(t, err)
 	words := lib.cards["x"].Description
 	if words.String() != "Hit for 11 damage and heal 2 health." || words[1].Icon != SignDamaging || words[3].Icon != SignHealing {
@@ -20,7 +20,7 @@ func TestLuaDescriptions(t *testing.T) {
 
 // Repeating a Lua action must not overwrite the amount from the first match.
 func TestFirstDescriptionQuantity(t *testing.T) {
-	lib, err := loadDebug(`card { cost=1, id="x", name="X", description="Heal {heal}.", on_use={heal(2), heal(5)} }`)
+	lib, err := loadDebug(`card { cost="1-6", id="x", name="X", description="Heal {heal}.", on_use={heal(2), heal(5)} }`)
 	check.NoError(t, err)
 	got := lib.cards["x"].Description.String()
 	check.ErrorIf(t, got != "Heal 2 health.", "first heal: %s", got)
@@ -29,7 +29,7 @@ func TestFirstDescriptionQuantity(t *testing.T) {
 // A typo should fail while loading content, before anyone draws the card.
 func TestInvalidDescriptions(t *testing.T) {
 	for _, text := range []string{"{damage}", "{dodge}", "{dodge_cost}", "{healing}", "{range}", "{heal", "heal}", "{}", " "} {
-		_, err := loadDebug(`card { cost=1,id = "x", name = "X", description = "` + text + `", on_use = { heal(7) } }`)
+		_, err := loadDebug(`card { cost="1-6",id = "x", name = "X", description = "` + text + `", on_use = { heal(7) } }`)
 		check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), "description"), "%q: got %v", text, err)
 	}
 }
@@ -72,9 +72,7 @@ func TestBonusQuantities(t *testing.T) {
 		{"debug_block", SignBlocking, false},
 		{"debug_chain_hit", SignBonusCard, true},
 		{"debug_set_up", SignBonusCard, true},
-		{"debug_set_up", SignExerting, false},
 		{"debug_draw", SignDrawing, false},
-		{"debug_recover_and_end", SignExerting, false},
 	} {
 		k := test.card.Kind(testCatalog())
 		span, ok := find(slices.Concat(k.Description, k.Critical), func(s Span) bool { return s.Icon == test.icon })
@@ -84,7 +82,7 @@ func TestBonusQuantities(t *testing.T) {
 
 // The top and bottom templates can use the same placeholder independently.
 func TestCriticalTemplate(t *testing.T) {
-	lib, err := loadDebug(`card { cost=1,id="x", name="X", description="Deal {damage}. Gain {block}.", critical="Gain {block}.", on_use={damage(3), block(1)}, range={3,4}, in_range={block(5)} }`)
+	lib, err := loadDebug(`card { cost="1-6",id="x", name="X", description="Deal {damage}. Gain {block}.", critical="Gain {block}.", on_use={damage(3), block(1)}, range={3,4}, in_range={block(5)} }`)
 	check.NoError(t, err)
 	c := lib.cards["x"]
 	if c.Description.String() != "Deal 3 damage. Gain 1 block." || c.Critical.String() != "Gain 5 block." {

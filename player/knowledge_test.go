@@ -104,10 +104,10 @@ func TestPreviewIncludesMovementReactions(t *testing.T) {
 	}
 }
 
-// Overexertion ends the turn. The enemy's own Burning tick is not part of the attack.
+// The enemy's own Burning tick is not part of what your card does to it.
 func TestPreviewStopsBeforeEnemyTurn(t *testing.T) {
 	r := previewFight(t, headless.Setup{
-		Seed: 1, Hand: []sim.CardID{"debug_hit"}, Exertion: sim.BarSize - 1,
+		Seed: 1, Hand: []sim.CardID{"debug_stop_hit"},
 		Enemies: []headless.EnemySetup{{ID: "debug_ogre", Step: 1, Auras: headless.Auras{"burning": {Stacks: 3}}}},
 	})
 	target := player.Look(r).Hand[0].Targets[0]
@@ -116,8 +116,8 @@ func TestPreviewStopsBeforeEnemyTurn(t *testing.T) {
 	if _, err := r.Apply(sim.Command{Kind: sim.PlayCard, Num: r.Fight.Hand[0].Num, Target: target.At}); err != nil {
 		t.Fatal(err)
 	}
-	if target.Loses != 12 || target.Then.Next == nil || target.Then.Next.Used != f.Exertion || hp-f.Enemies[0].Health != target.Loses+3 {
-		t.Fatalf("forecast %+v, lost %d, exertion %d", target, hp-f.Enemies[0].Health, f.Exertion)
+	if target.Loses != 6 || f.Round != 2 || hp-f.Enemies[0].Health != target.Loses+3 {
+		t.Fatalf("forecast %+v, lost %d by round %d", target, hp-f.Enemies[0].Health, f.Round)
 	}
 }
 
@@ -129,7 +129,7 @@ func TestPreviewQuickActions(t *testing.T) {
 		Enemies: []headless.EnemySetup{{ID: "debug_ogre", Step: 1}},
 	})
 	v := player.Look(r)
-	if r.Fight.UsedItem || r.Fight.UsedAbility || r.Fight.Equipped[0].Spent != 0 || r.Fight.AbilityLeft() != 2 {
+	if r.Fight.UsedItem || r.Fight.Equipped[0].Spent != 0 || r.Fight.AbilityLeft() != 2 {
 		t.Fatal("hover spent a charge")
 	}
 	checkQuickAction(t, r.Fight, sim.UseAbility, v.AbilityTargets)

@@ -19,8 +19,8 @@ aura { id="debug_signal", name="Signal", hidden=true, tags={"primed"}, lasts=1 }
 effect { id="debug_tagged_hit", name="Hit", text="Bonus damage", rule={
     when="before_attack", action="damage", value="effect_tag_strength:you:frost", times=1, divide=1, cap=100,
     conditions={{value="has_aura_tag:you:primed",op="=",number=1},{value="has_effect_tag:you:armed",op="=",number=1}} } }
-card { id="debug_tagged_strike", name="Strike", cost=0, on_use={damage(1)}, while_used={effects={debug_tagged_hit=1,debug_ward=9}} }
-card { id="debug_tagged_action", name="Read", cost=0,
+card { id="debug_tagged_strike", name="Strike", cost="free", on_use={damage(1)}, while_used={effects={debug_tagged_hit=1,debug_ward=9}} }
+card { id="debug_tagged_action", name="Read", cost="free",
     on_use={damage(1,{value="aura_tag_stacks:target:shell",check="has_effect_tag:target:armed",op="=",threshold=1})} }
 `
 
@@ -111,7 +111,7 @@ func checkTaggedLine(t *testing.T, f *Fight) {
 
 func TestTagScriptQueries(t *testing.T) {
 	cat := withContent(t, taggedContent+`
-    card { id="debug_tag_script",name="Tagged script",targeted=true,cost=0,text="Test",on_use=function(game,target)
+    card { id="debug_tag_script",name="Tagged script",targeted=true,cost="free",text="Test",on_use=function(game,target)
       if game:aura_tagged("debug_ward","shell") and not game:aura_tagged("debug_ward","frost")
         and game:effect_tagged("debug_ward","frost") and game:has_aura_tag(game.you,"primed")
         and game:has_effect_tag(target,"armed") then

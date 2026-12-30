@@ -16,10 +16,8 @@ type Setup struct {
 	MaxHealth int          `json:"max_health,omitempty"`
 	Enemies   []EnemySetup `json:"enemies"`
 
-	Exertion int          `json:"exertion,omitempty"`
-	Locked   int          `json:"locked,omitempty"` // pips you can't use for the rest of the fight, from overexerting
-	Dice     []sim.DieRef `json:"dice,omitempty"`   // what yours show, instead of rolling them. It can add an enchantment, such as 5:jagged
-	Auras    Auras        `json:"auras,omitempty"`  // yours, with their stacks
+	Dice  []sim.DieRef `json:"dice,omitempty"`  // what yours show, instead of rolling them. It can add an enchantment, such as 5:jagged
+	Auras Auras        `json:"auras,omitempty"` // yours, with their stacks
 
 	// Set a hand to choose exactly what you hold and draw, instead of a deck. You still get any
 	// bonus cards that your equipment gives you as the fight starts.
@@ -163,9 +161,6 @@ func (s Setup) you(cat *sim.Catalog) (sim.Setup, error) {
 
 // adjust changes a fight that's just started into exactly what was asked for.
 func (s Setup) adjust(f *sim.Fight) error {
-	if err := s.exert(f); err != nil {
-		return err
-	}
 	if s.Dice != nil {
 		if err := f.SetDice(s.Dice); err != nil {
 			return err
@@ -198,22 +193,6 @@ func (s Setup) adjustEnemies(f *sim.Fight) error {
 			return err
 		}
 	}
-	return nil
-}
-
-// exert locks and fills some of the bar, if you asked for that.
-func (s Setup) exert(f *sim.Fight) error {
-	if s.Locked < 0 || s.Locked >= sim.BarSize {
-		return fmt.Errorf("locked pips have to be from 0 to %d, not %d", sim.BarSize-1, s.Locked)
-	}
-	f.Locked = s.Locked
-	if s.Exertion == 0 {
-		return nil
-	}
-	if s.Exertion < 0 || s.Exertion >= f.Limit() {
-		return fmt.Errorf("exertion has to be from 0 to %d, not %d", f.Limit()-1, s.Exertion)
-	}
-	f.Exertion = s.Exertion
 	return nil
 }
 

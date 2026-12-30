@@ -73,7 +73,7 @@ func checkChoices(t *testing.T, r *sim.Run, names map[string]bool) {
 	v := player.Look(r)
 	// A reload has no last fight. The board should show the same information
 	// whether we got here by winning a fight or resuming its save.
-	check.ErrorIf(t, v.Between && (v.Round != 0 || v.UsedItem || v.UsedAbility), "the board still reports the previous fight's turn")
+	check.ErrorIf(t, v.Between && (v.Round != 0 || v.UsedItem), "the board still reports the previous fight's turn")
 	for _, c := range v.Choices {
 		check.FatalIf(t, c.Name == "" || c.Note == "", "a choice with nothing on it: %+v", c)
 		names[c.Name] = true
@@ -103,38 +103,6 @@ func lookAt(t *testing.T, lines ...string) player.View {
 		t.Fatal(err)
 	}
 	return player.Look(p.Run)
-}
-
-func TestHowYouAreStanding(t *testing.T) {
-	const setup = `{"setup":{"seed":1,"always":["debug_striker"],"hand":["debug_weave","debug_chain_hit","debug_blind"],"draw":["debug_block"],"exertion":%d,"enemies":[{"id":"debug_rat","at":"r1","health":40}]}}`
-	for _, c := range []struct {
-		what  string
-		lines []string
-		want  sim.Footing
-	}{
-		{"fresh", []string{fmt.Sprintf(setup, 0)}, sim.Footing{Fleet: true, Damage: 9}},
-		{"debug_weaving", []string{fmt.Sprintf(setup, 4), `{"play":"debug_weave"}`}, sim.Footing{Fleet: true, Attacks: 3}},
-		{"out of breath", []string{fmt.Sprintf(setup, 9)}, sim.Footing{Fleet: true}},
-		{"after overexerting", []string{fmt.Sprintf(setup, 9), `{"play":"debug_chain_hit","at":"r1"}`}, sim.Footing{Flat: true}},
-		{"not a Striker", []string{`{"setup":{"seed":1,"hand":["debug_block"],"enemies":[{"id":"debug_rat","at":"r1"}]}}`}, sim.Footing{}},
-	} {
-		if got := lookAt(t, c.lines...).Footing; got != c.want {
-			t.Errorf("%s: got %+v, want %+v", c.what, got, c.want)
-		}
-	}
-}
-
-// Blinding someone gets your footing back after overexerting, but only if you kept some cards, and
-// so got enough breath back to play it. Otherwise it would overexert you again.
-func TestBlindingSaysItSteadiesYou(t *testing.T) {
-	for hand, want := range map[string]bool{`"debug_far_hit","debug_block","debug_block"`: true, `"debug_far_hit"`: false} {
-		v := lookAt(t, fmt.Sprintf(`{"setup":{"seed":1,"always":["debug_striker"],"hand":[%s],"draw":["debug_blind","debug_block"],"exertion":9,"enemies":[{"id":"debug_rat","at":"r1","health":40}]}}`, hand),
-			`{"play":"debug_far_hit","at":"r1"}`)
-		i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return c.ID == "debug_blind" })
-		if sand := v.Hand[i]; sand.Targets[0].Then.Steadies != want || sand.Overexerts == want {
-			t.Errorf("holding %s: %+v", hand, sand)
-		}
-	}
 }
 
 // A card says what it will do to each enemy, so that has to come true.
@@ -221,7 +189,7 @@ func checkComing(t *testing.T, what string, said *sim.TurnPreview, now player.Vi
 // The text-only view, the number beside the damage icon and the separate
 // target preview must agree while leaving the underlying card unchanged.
 func TestLiveDescriptions(t *testing.T) {
-	v := lookAt(t, `{"setup":{"seed":1,"adventurer":"debug_marta","exertion":4,"hand":["debug_chain_hit","debug_strike","debug_block"],"always":["debug_thunderhead"],"auras":{"debug_charged":2},"enemies":[{"id":"debug_ogre","at":"r1","auras":{"vulnerability":{"stacks":3,"until":"hit"}}},{"id":"debug_rat","at":"r2","health":2}]}}`)
+	v := lookAt(t, `{"setup":{"seed":1,"adventurer":"debug_marta","hand":["debug_chain_hit","debug_strike","debug_block"],"always":["debug_thunderhead"],"auras":{"debug_charged":2,"fierce":1},"enemies":[{"id":"debug_ogre","at":"r1","auras":{"vulnerability":{"stacks":3,"until":"hit"}}},{"id":"debug_rat","at":"r2","health":2}]}}`)
 	checkHitText(t, v.Hand[0])
 	checkHitTargets(t, v.Hand[0])
 	if got := v.Hand[1]; got.Strikes || got.Text != "Deal 12 damage to a rank now." {
@@ -230,7 +198,7 @@ func TestLiveDescriptions(t *testing.T) {
 	if got := v.Hand[2].Text; got != "Gain 4 block." {
 		t.Fatal(got)
 	}
-	if who := v.Adventurer; who.Description.String() != who.Ability || who.Ability != "Recover 4 exertion." {
+	if who := v.Adventurer; who.Description.String() != who.Ability || who.Ability != "Gain 4 block." {
 		t.Fatal(who)
 	}
 }
@@ -270,7 +238,7 @@ func TestEquipmentInView(t *testing.T) {
 	play(t, r, headless.Line{Stack: 1})
 	v = player.Look(r)
 	g := v.Equipped[1]
-	if !g.Quick || g.Uses != 1 || g.Grant == nil || g.Grant.Cost != 2 || !strings.Contains(g.Grant.Text, "ranks 1 and 2") {
+	if !g.Quick || g.Uses != 1 || g.Grant == nil || g.Grant.Dice.String() != "2 or higher" || !strings.Contains(g.Grant.Text, "ranks 1 and 2") {
 		t.Fatalf("missing grant preview: %+v", g)
 	}
 	if gear := v.Hand[0]; !gear.Playable {

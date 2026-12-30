@@ -316,7 +316,7 @@ func TestCarryingOnFromAFile(t *testing.T) {
 func TestSessionsOwnTheirContent(t *testing.T) {
 	const setup = `{"setup":{"seed":5,"always":["debug_local"],"hand":["debug_local_hit"],"enemies":[{"id":"debug_ogre","at":"r1","health":40}]}}`
 	const draft = `
-card { id = "debug_local_hit", name = %q, cost = 1, description = "Deal {damage}.", on_use = { damage(3) } }
+card { id = "debug_local_hit", name = %q, cost = "1-6", description = "Deal {damage}.", on_use = { damage(3) } }
 aura { id = "debug_local", name = "Local", max_stacks = 1, effects = { debug_local = true } }
 effect { id = "debug_local", name = "Local", text = "Your attacks do %d more damage.",
   before_attack = function() return %d end, signs = { "+n damage" } }
@@ -455,8 +455,7 @@ const brittle = `
 effect { id = "debug_brittle", name = "Brittle", text = "Test",
   before_attack = function(game) if game.block > 0 then return "oops" end return 0 end }
 class { id = "debug_brittle", name = "Brittle", text = "Test", deck = { "debug_block", "debug_hit", "debug_block", "debug_hit", "debug_block" } }
-adventurer { id = "debug_brittle", name = "Brittle", class = "debug_brittle", recovery = 1, slots = 0, effects = { debug_brittle = 1 },
-  ability = { name = "Rest", description = "Recover 1.", on_use = { recover(1) } } }
+adventurer { id = "debug_brittle", name = "Brittle", class = "debug_brittle", slots = 0, effects = { debug_brittle = 1 } }
 `
 
 func withDraft(t *testing.T, text string) *sim.Catalog {

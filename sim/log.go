@@ -43,7 +43,7 @@ type Cause struct {
 func (e Event) side(cat *Catalog) Side {
 	switch e.Kind {
 	case PlayerAttacked, EnemyMissed, BlockGained, BlockKept, Healed,
-		ExertionRaised, Overexerted, PipsLocked, CardAdded, ChainBroken, EnemyWaited,
+		CardAdded, ChainBroken, EnemyWaited,
 		EnemyPrepared, EnemyWoundUp, EnemyJoined, EnemyRose, EnemyHealed, PlacedLost:
 		return ToYou
 	case EnemyHurt, EnemyDied, EnemyPushed, EnemyDragged, EnemyBroken, EnemyDelayed,
@@ -88,7 +88,7 @@ func (f *Fight) Log() []LogLine {
 var arrivals = []EventKind{EnemyPushed, EnemyDragged, EnemyMoved, EnemyJoined, EnemyRose}
 
 // caused is whatever's worth saying the cause of. The rest already say it, or it's obvious.
-var caused = []EventKind{EnemyHurt, AuraGained, BlockGained, Healed, ExertionRaised, CardAdded, EnemyHealed}
+var caused = []EventKind{EnemyHurt, AuraGained, BlockGained, Healed, CardAdded, EnemyHealed}
 
 // logged is what the player's told, with which enemy it was, where it came from, and how any
 // damage came to that much.
@@ -96,7 +96,7 @@ func (e Event) logged() string {
 	if !slices.Contains(arrivals, e.Kind) && e.Which != "" {
 		e.Name = e.Which
 	}
-	if e.Kind == PlayerAttacked && !e.FullyDodged() {
+	if e.Kind == PlayerAttacked {
 		return e.attacked()
 	}
 	text, stop := strings.CutSuffix(e.String(), ".")
@@ -134,22 +134,11 @@ func (e Event) worked() string {
 
 // attacked is how hard an attack was, and then where all of it went.
 func (e Event) attacked() string {
-	d := e.Incoming.Dodge
-	block, dodge, take := fmt.Sprintf("block %d", e.Blocked), fmt.Sprintf("dodge %d", d.Damage), fmt.Sprintf("take %d", e.Amount)
-	went := take
-	switch blocks, dodges := e.Blocked > 0, d.Damage > 0; {
-	case blocks && dodges:
-		went = fmt.Sprintf("%s, %s, and %s", block, dodge, take)
-	case blocks:
-		went = block + " and " + take
-	case dodges:
-		went = dodge + " and " + take
+	went := fmt.Sprintf("take %d", e.Amount)
+	if e.Blocked > 0 {
+		went = fmt.Sprintf("block %d and %s", e.Blocked, went)
 	}
-	text := fmt.Sprintf("The %s attacks for %d%s: you %s.", e.Name, e.Sum.total(), e.worked(), went)
-	if d.Cost > 0 {
-		text += fmt.Sprintf(" Dodging uses %d exertion.", d.Cost)
-	}
-	return text
+	return fmt.Sprintf("The %s attacks for %d%s: you %s.", e.Name, e.Sum.total(), e.worked(), went)
 }
 
 // words is how to say it about something that happened to someone. It's nothing if they only

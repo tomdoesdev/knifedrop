@@ -13,21 +13,20 @@ func TestKnownDrawFromDiscard(t *testing.T) {
 	f := cat.fightWith(cat.NewEnemy("debug_rat", 0))
 	all := made("debug_draw", "debug_hit", "debug_unplayable")
 	f.Hand, f.Draw, f.Discard = all[:1:1], all[1:2:2], all[2:]
-	f.Exertion = 6
 	cmd := Command{Kind: PlayCard, Num: all[0].Num}
 	p := mustPredict(t, f, cmd).Then
-	if p.Turn == nil || p.Next == nil || p.Uncertain || len(f.Discard) != 1 || len(f.Draw) != 1 {
+	if p.Turn == nil || p.Uncertain || len(f.Discard) != 1 || len(f.Draw) != 1 {
 		t.Fatalf("drawing the remaining two cards: %+v", p)
 	}
 	before := f.Health
 	mustApply(t, f, cmd)
 	mustApply(t, f, Command{Kind: EndTurn})
-	if p.Turn.Loses != before-f.Health || p.Next.Used != f.Exertion {
-		t.Fatalf("predicted loss %d, exertion %d; got %d and %d", p.Turn.Loses, p.Next.Used, before-f.Health, f.Exertion)
+	if p.Turn.Loses != before-f.Health {
+		t.Fatalf("predicted a loss of %d, and got %d", p.Turn.Loses, before-f.Health)
 	}
 }
 
-// An unresolved draw must neither leak the top card nor invent an exact bar.
+// An unresolved draw must neither leak the top card nor invent an exact outcome.
 func TestHiddenDrawHasNoInventedOutcome(t *testing.T) {
 	cat := testCatalog()
 	f := cat.fightWith(cat.NewEnemy("debug_rat", 0))
@@ -37,12 +36,12 @@ func TestHiddenDrawHasNoInventedOutcome(t *testing.T) {
 	p := mustPredict(t, f, cmd)
 	slices.Reverse(f.Draw)
 	q := mustPredict(t, f.Visible(), cmd)
-	if !p.Then.Uncertain || p.Then.Turn != nil || p.Then.Next != nil || !reflect.DeepEqual(p, q) {
+	if !p.Then.Uncertain || p.Then.Turn != nil || !reflect.DeepEqual(p, q) {
 		t.Fatalf("partial draw depends on hidden order: %+v vs %+v", p, q)
 	}
-	// Different ordinary cards all give the same breath when discarded.
+	// Ordinary cards do nothing while you hold them, so it doesn't matter which you draw.
 	f.Draw[0].ID = "debug_block"
-	if got := mustPredict(t, f, cmd).Then; got.Uncertain || got.Next == nil {
+	if got := mustPredict(t, f, cmd).Then; got.Uncertain || got.Turn == nil {
 		t.Fatalf("ordinary cards should have a known outcome: %+v", got)
 	}
 }
@@ -50,15 +49,14 @@ func TestHiddenDrawHasNoInventedOutcome(t *testing.T) {
 // Once a copy leaves the pile the repeated effect has no remaining target.
 // Even an identical spare must be left alone.
 func TestRepeatedFindKeepsItsOriginalTarget(t *testing.T) {
-	cat := withContent(t, `card {id="debug_find_once",name="Test",cost=1,choose={find=1,heal=2}}`)
+	cat := withContent(t, `card {id="debug_find_once",name="Test",cost="1-6",choose={find=1,heal=2},while_used={text="it happens twice",before_repeat=1}}`)
 	f := cat.fightWith(cat.NewEnemy("debug_rat", 0))
 	cards := made("debug_find_once", "debug_hit", "debug_hit")
 	f.Hand, f.Draw = cards[:1:1], cards[1:]
-	f.Exertion = 9
 	cmd := Command{Kind: PlayCard, Num: cards[0].Num, Way: Find, Find: []int{cards[2].Num}}
 	p := mustPredict(t, f, cmd)
 	events := mustApply(t, f, cmd)
-	if countWhere(events, func(e Event) bool { return e.Kind == CardFound }) != 1 || p.Then.Next == nil || p.Then.Next.Used != f.Exertion {
+	if countWhere(events, func(e Event) bool { return e.Kind == CardFound }) != 1 || !slices.Equal(p.Then.Turn.Coming, f.PreviewTurn().Coming) {
 		t.Fatal("repeated find took a second card or disagreed with the preview")
 	}
 }
@@ -115,7 +113,7 @@ func checkForecast(t *testing.T, f *Fight, c Command, seed uint64) {
 	if then.Uncertain {
 		return
 	}
-	if then.Turn == nil || then.Turn.Dies != (g.Outcome == Lost) || then.Turn.Loses != max(0, f.Health-g.Health) || !reflect.DeepEqual(then.Next, g.barNow()) {
-		t.Fatalf("seed %d round %d move %+v predicted %+v bar %+v, got %v loss %d bar %+v", seed, f.Round, c, then.Turn, then.Next, g.Outcome, f.Health-g.Health, g.barNow())
+	if then.Turn == nil || then.Turn.Dies != (g.Outcome == Lost) || then.Turn.Loses != max(0, f.Health-g.Health) {
+		t.Fatalf("seed %d round %d move %+v predicted %+v, got %v loss %d", seed, f.Round, c, then.Turn, g.Outcome, f.Health-g.Health)
 	}
 }

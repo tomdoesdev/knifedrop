@@ -84,7 +84,7 @@ func TestAskingSideBySide(t *testing.T) {
 	s := serve(t)
 	hit := cardsOf(t, s.builder.Load())["test_hit"]
 	saved := hit.Draft.Cost
-	hit.Draft.Cost = "9"
+	hit.Draft.Cost = `"6"`
 	try, err := json.Marshal(question{Do: "try", Card: hit.Draft, Was: hit.Lua})
 	if err != nil {
 		t.Fatal(err)

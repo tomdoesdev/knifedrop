@@ -1,4 +1,4 @@
-{"note": "You keep a card with Retain when your turn ends, on top of the 5 you draw. It doesn't help you recover exertion, but the card you discard does."}
-{"setup": {"seed": 1, "adventurer": "debug_marta", "exertion": 5, "hand": ["debug_retain", "debug_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
-{"end": true, "expect": {"exertion": 3, "hand": ["debug_retain", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "discard": ["debug_block"]}}
+{"note":"You keep a card with Retain when your turn ends, on top of the 5 you draw."}
+{"setup": {"seed": 1, "adventurer": "debug_marta", "hand": ["debug_retain", "debug_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
+{"end": true, "expect": {"hand": ["debug_retain", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "discard": ["debug_block"]}}
 {"play": "debug_retain", "expect": {"discard": ["debug_block", "debug_retain"]}}

@@ -81,11 +81,6 @@ func (a *app) flyItem(e sim.Event) {
 	a.fliers = append(a.fliers, flier{face: f, x: x, y: y, toX: 960, toY: 450, k: .2, tk: .8, since: a.now, takes: 420})
 }
 
-func (a *app) showOverexerted(sim.Event) {
-	a.shake += 16
-	a.riseOver(sim.You, 74, sim.Sign{Means: sim.SignOverexerts})
-}
-
 // Keep the display at this beat even when later reactions in the
 // command have already healed the same character.
 func (a *app) showHealth(e sim.Event) {
@@ -218,12 +213,6 @@ func (a *app) showHealed(e sim.Event) {
 	a.riseOver(sim.You, 50, sim.Sign{Means: sim.SignHealing, N: e.Amount, Plus: true})
 }
 
-func (a *app) showBreath(e sim.Event) {
-	a.view.Exertion = max(0, a.view.Exertion-e.Amount)
-	a.moment("breath", sim.You)
-	a.riseOver(sim.You, 42, sim.Sign{Means: sim.SignBreathing, N: e.Amount})
-}
-
 // Use the same aura copy for the sound, gain effect and persistent overlay.
 func (a *app) showAura(e sim.Event, found player.Aura) {
 	effect, _ := a.kit.look.Gains(string(found.ID))
@@ -252,7 +241,7 @@ func (a *app) showTurn(later []sim.Event) {
 		return
 	}
 	n := rewound(*a.next, later)
-	a.view.Hand, a.view.Exertion, a.view.Block, a.view.KeptBlock, a.view.Locked = n.Hand, n.Exertion, n.Block, n.KeptBlock, n.Locked
+	a.view.Hand, a.view.Block, a.view.KeptBlock = n.Hand, n.Block, n.KeptBlock
 	a.view.Draw, a.view.Discard, a.view.Round = n.Draw, n.Discard, n.Round
 	a.act(sim.You, "")
 }

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"math"
@@ -35,11 +34,11 @@ type face struct {
 	Words    sim.Description
 	Tags     []sim.Keyword
 	Critical sim.Description
-	Aim      int        // selected position, counting from 1 so zero means no selection
-	Range    []sim.Rank // where it's super effective
-	Calls    bool       // it's on everyone
-	Cost     string
-	Dice     sim.DiceCost // what it costs instead, if you roll dice
+	Aim      int          // selected position, counting from 1 so zero means no selection
+	Range    []sim.Rank   // where it's super effective
+	Calls    bool         // it's on everyone
+	Priced   bool         // show what it costs
+	Dice     sim.DiceCost // what it costs
 	Quick    bool         // you use it instead of playing it
 	Loud     bool
 	Bonus    bool
@@ -58,11 +57,8 @@ func faceOf(id sim.CardID, name string, f player.Face) face {
 
 func handFace(c player.Card) face {
 	f := faceOf(c.ID, c.Name, c.Face)
-	f.Cost, f.Quick, f.Bonus, f.Up = costOf(c.Cost, c.Quick, c.Negative && !c.Playable), c.Quick, c.BonusCard, pick(len(c.Words) == 0, c.Bonus, 0)
+	f.Priced, f.Quick, f.Bonus, f.Up = !c.Quick && (c.Playable || !c.Negative), c.Quick, c.BonusCard, pick(len(c.Words) == 0, c.Bonus, 0)
 	f.Dice = c.Dice
-	if c.CostVaries {
-		f.Cost += "+" // it depends on who you aim it at
-	}
 	if c.Quick {
 		f.Uses = c.Uses
 	}
@@ -73,7 +69,7 @@ func handFace(c player.Card) face {
 func deckFace(c player.DeckCard) face {
 	f := faceOf(c.ID, c.Name, c.Face)
 	f.fallback(c.Text)
-	f.Cost, f.Dice, f.Quick = costOf(c.Cost, false, c.Negative && c.Cost == 0), c.Dice, false
+	f.Priced, f.Dice = !c.Negative || c.Dice.Size() > 0, c.Dice
 	return f
 }
 
@@ -82,13 +78,6 @@ func (f *face) fallback(text string) {
 	if len(f.Words) == 0 && text != "" {
 		f.Words = sim.Description{{Text: sentence(text)}}
 	}
-}
-
-func costOf(cost int, quick, stuck bool) string {
-	if quick || stuck {
-		return ""
-	}
-	return fmt.Sprint(cost)
 }
 
 // card draws one with its top middle at 0, 0.
@@ -136,14 +125,6 @@ func drawDrained(on, img *ebiten.Image, m ebiten.GeoM, alpha float64) {
 func (p pen) silhouette(f face, by float64, c color.RGBA) {
 	w, h := cardWide+2*by, cardHigh+2*by
 	p.tinted(p.kit.picture("frames/"+f.Frame+"-shadow"), -w/2, -by, w, h, c)
-}
-
-// costsDice is for a run with someone else. Every card you've seen has the wrong cost on it now.
-func (k *kit) costsDice(dice bool) {
-	if k.dice != dice {
-		k.dice = dice
-		k.cards.clear()
-	}
 }
 
 // A deck grid may show dozens of faces. Render them with the same full
@@ -210,7 +191,7 @@ func halfOf(img *ebiten.Image) *ebiten.Image {
 
 // key is everything on a card, so that two only share a picture if they look the same.
 func (f face) key(b []byte) []byte {
-	b = keyed(b, []string{f.Frame, f.Art, f.Name, f.Cost}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Range), len(f.Who), len(f.Tags), len(f.Words), len(f.Critical), f.Aim, f.Stars, f.MostStars}, []bool{f.Quick, f.Loud, f.Bonus, f.Calls, f.Imbued})
+	b = keyed(b, []string{f.Frame, f.Art, f.Name}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Range), len(f.Who), len(f.Tags), len(f.Words), len(f.Critical), f.Aim, f.Stars, f.MostStars}, []bool{f.Priced, f.Quick, f.Loud, f.Bonus, f.Calls, f.Imbued})
 	for _, at := range f.Range {
 		b = append(b, byte(at))
 	}
@@ -372,19 +353,13 @@ func (p pen) ranks(f face) {
 
 func (p pen) cost(f face) {
 	switch {
-	case f.Cost == "" && !f.Quick:
-		return
-	case p.kit.dice && !f.Quick:
-		p.diceCost(f.Dice)
-		return
-	}
-	p.diamond(18, 18, 34, ink)
-	p.diamond(18, 18, 26, amber)
-	if f.Quick {
+	case f.Quick:
+		p.diamond(18, 18, 34, ink)
+		p.diamond(18, 18, 26, amber)
 		p.symbol(sim.SignQuickly, 18, 18, 25, ink)
-		return
+	case f.Priced:
+		p.diceCost(f.Dice)
 	}
-	p.write(bold, 30, 18, 17, ink, middle, f.Cost)
 }
 
 // grown is a star for each it could have, and a shard if there's a memory in it.

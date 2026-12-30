@@ -12,7 +12,7 @@ import (
 func TestSharedCalculation(t *testing.T) {
 	cat := withContent(t, `
 		placeholder{id="debug_answer",name="Answer",fallback="?",value="health",times=2,divide=3,round_up=true,add=-1,minimum=1,cap=6}
-		card{id="debug_amount",name="Amount",cost=1,description="Gain {debug_answer}.",
+		card{id="debug_amount",name="Amount",cost="1-6",description="Gain {debug_answer}.",
 		  on_use={block(2,{value="health",divide=3,round_up=true,add=-1,minimum=1,cap=6,check={value="target_health",op=">",number=0}})}}
 		effect{id="debug_reward",name="Reward",text="Gain block",aura={},once_a_turn=true,
 		  rule={when="on_play",action="block",value="health",times=2,divide=3,round_up=true,add=-1,minimum=1,cap=6,
@@ -35,7 +35,7 @@ func TestSharedCalculation(t *testing.T) {
 }
 
 func TestComparisonValidation(t *testing.T) {
-	const card = `card{id="x",name="X",cost=1,on_use={block(1,{check=`
+	const card = `card{id="x",name="X",cost="1-6",on_use={block(1,{check=`
 	const rule = `effect{id="x",name="X",text="?",rule={when="on_play",action="block",value="one",times=1,divide=1,cap=1,check=`
 	for _, bad := range []string{`{value="health",op="==" ,number=1}`, `{value="health",op=">",number=1000001}`, `{value="draw_order",op="=",number=0}`, `{value="health",op=">"}`} {
 		_, a := loadDebug(card + bad + "})}}")
@@ -52,7 +52,7 @@ func TestComparisonValidation(t *testing.T) {
 // while instead changes the successful hit without adding another event.
 func TestCheckedActionSequence(t *testing.T) {
 	cat := withContent(t, `
-	card{id="debug_checked_sequence",name="Steps",cost=1,on_use={
+	card{id="debug_checked_sequence",name="Steps",cost="1-6",on_use={
 		block(2),
 		block(8,{check={value="block",op="=",number=0}}),
 		damage(1,{check={value="block",op="=",number=2},instead=5})}}`)

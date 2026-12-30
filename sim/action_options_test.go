@@ -12,9 +12,9 @@ import (
 // all agree about the type and the identity of each recipient.
 func TestSeparateActionTargets(t *testing.T) {
 	lib := withContent(t, `
- card{id="debug_centre",name="Centre",cost=1,on_use={sweep(1,2,"fire"),apply("bleeding",1,{target="selected"}),apply("poison",1,{target="hit"})}}
- card{id="debug_original",name="Original",cost=1,on_use={damage(1,"fire"),swap(3),apply("bleeding",1,{target="original"}),apply("poison",1,{target="hit"})}}
- card{id="debug_legacy",name="Old sweep",cost=1,on_use={sweep(1),apply("bleeding",1)}}
+ card{id="debug_centre",name="Centre",cost="1-6",on_use={sweep(1,2,"fire"),apply("bleeding",1,{target="selected"}),apply("poison",1,{target="hit"})}}
+ card{id="debug_original",name="Original",cost="1-6",on_use={damage(1,"fire"),swap(3),apply("bleeding",1,{target="original"}),apply("poison",1,{target="hit"})}}
+ card{id="debug_legacy",name="Old sweep",cost="1-6",on_use={sweep(1),apply("bleeding",1)}}
  `)
 	for _, tc := range []struct {
 		id            CardID
@@ -47,7 +47,7 @@ func checkMarks(t *testing.T, f *Fight, ids []Subject, status AuraID, want []int
 
 func TestRelativeActionValues(t *testing.T) {
 	lib := withContent(t, `
- card{id="debug_half",name="Half",cost=1,on_use={
+ card{id="debug_half",name="Half",cost="1-6",on_use={
  apply("bleeding",1,{target="selected",value="stacks:target:bleeding",divide=2,round_up=true}),
  damage(1,{target="next",value="stacks:all:bleeding"}),delay({target="ranks",first=1,last=2,turns=3,move="attack"})}}
  `)
@@ -65,7 +65,7 @@ func TestRelativeActionValues(t *testing.T) {
 
 func TestSelectiveDraw(t *testing.T) {
 	lib := withContent(t, `
- card{id="debug_offer",name="Offer",cost=1,on_use={draw_bonus(2,{discount=1,filter="attack",this_turn=true}),add_to_hand("debug_pause",2,{discount=1})}}
+ card{id="debug_offer",name="Offer",cost="1-6",on_use={draw_bonus(2,{discount=1,filter="attack",this_turn=true}),add_to_hand("debug_pause",2,{discount=1})}}
  `)
 	f := lib.fightWith(lib.NewEnemy("debug_target", 0))
 	f.Hand = nil
@@ -82,9 +82,9 @@ func TestSelectiveDraw(t *testing.T) {
 
 func TestAimedAbilityCharges(t *testing.T) {
 	lib := withContent(t, `
- adventurer{id="debug_tug",name="Tug",class="debug_workshop",recovery=1,slots=1,passive="None",ability={name="Aim",charges=2,on_use={damage(3,"poison")}}}
+ class{id="debug_tug",name="Tug",text="?",deck={"debug_tap"},ability={name="Aim",charges=2,on_use={damage(3,"poison")}}}
  `)
-	f, _ := lib.NewFight(1, Setup{Adventurer: "debug_tug", Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_jacket"}}, []Enemy{lib.NewEnemy("debug_target", 1), lib.NewEnemy("debug_target", 2)})
+	f, _ := lib.NewFight(1, Setup{Class: "debug_tug", Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_jacket"}}, []Enemy{lib.NewEnemy("debug_target", 1), lib.NewEnemy("debug_target", 2)})
 	if n := countWhere(f.Legal(), func(c Command) bool { return c.Kind == UseAbility }); n != 2 {
 		t.Fatalf("%d targets", n)
 	}
@@ -92,10 +92,9 @@ func TestAimedAbilityCharges(t *testing.T) {
 		t.Fatal("invalid target spent a charge")
 	}
 	mustApply(t, f, Command{Kind: UseAbility, Target: 2})
-	if f.AbilityLeft() != 1 || f.Enemies[1].Health != 97 || !errors.Is(f.Check(Command{Kind: UseAbility, Target: 2}), ErrAbilityTurn) || f.UsedItem {
+	if f.AbilityLeft() != 1 || f.Enemies[1].Health != 97 || f.UsedItem {
 		t.Fatal("wrong target or charge")
 	}
-	f.pass(t)
 	mustApply(t, f, Command{Kind: UseAbility, Target: f.Enemies[0].At})
 	check.FatalIf(t, f.AbilityLeft() != 0 || !errors.Is(f.Check(Command{Kind: UseAbility}), ErrAbilityUsed), "ability was not exhausted")
 }
@@ -130,7 +129,7 @@ aura{id="debug_again_status",name="Again",effects={debug_again=1}}`)
 	f := lib.workshopFight("debug_again_status")
 	f.Hand = made("debug_volley", "debug_tap")
 	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
-	if f.Enemies[0].Health != 94 || f.Exertion != 2 || f.Facts().Plays != 1 {
+	if f.Enemies[0].Health != 94 || f.Facts().Plays != 1 {
 		t.Fatalf("after repeat: %+v", f.Facts())
 	}
 	f.Health--
@@ -184,7 +183,7 @@ func TestAuraPresenceScopes(t *testing.T) {
 // another step in the list, even during a forecast.
 func TestReplaceDamageWhenBurning(t *testing.T) {
 	lib := withContent(t, `
-	card{id="debug_ember",name="Ember",cost=1,on_use={
+	card{id="debug_ember",name="Ember",cost="1-6",on_use={
 	  damage(3,{check="has:target:burning",op="=",threshold=1,instead=8}),block(2)}}
 	effect{id="debug_when_burning",name="When burning",text="Gain block",rule={
 	  when="on_attack",action="block",value="one",times=4,divide=1,cap=4,
@@ -212,7 +211,7 @@ func TestReplaceDamageWhenBurning(t *testing.T) {
 func TestAimedGroupFollowsSubjects(t *testing.T) {
 	cat := withContent(t, `
 	effect{id="debug_mark",name="Mark",text="Heal {n}",on_turn={mend(n)},aura={max_stacks=99}}
-	card{id="debug_aim",name="Aim",cost=1,on_use={
+	card{id="debug_aim",name="Aim",cost="1-6",on_use={
 	   swap(4),sweep(2,2),apply("debug_mark",1,{target="aimed"}),
 	   apply("debug_mark",2,{target="selected"}),apply("debug_mark",4,{target="original"}),
 	   apply("debug_mark",8,{target="hit"})}}`)

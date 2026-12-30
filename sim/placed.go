@@ -31,10 +31,10 @@ type blow struct {
 }
 
 var (
+	ErrShifted   = errors.New("you've already moved something in the line this turn, in place of your ability")
 	ErrNoRoom    = errors.New("that needs an empty rank")
 	ErrNoShift   = errors.New("you need an effect that lets you move something you have placed")
 	ErrNotPlaced = errors.New("you haven't placed that")
-	ErrNotTaken  = errors.New("you can only use Lightning on yourself, and only when you have exertion to recover")
 )
 
 // Sets says whether this can go in an empty rank.
@@ -247,8 +247,8 @@ func (f *Fight) canShift(c aimInput) error {
 	switch {
 	case reach == 0:
 		return ErrNoShift
-	case f.UsedAbility:
-		return ErrAbilityTurn
+	case f.Shifted:
+		return ErrShifted
 	case i < 0:
 		return ErrNotPlaced
 	case max(c.Target-f.Placed[i].At, f.Placed[i].At-c.Target) > reach:
@@ -262,7 +262,7 @@ func (f *Fight) canShift(c aimInput) error {
 // shift moves something you've put in the line. It takes the place of your ability this turn.
 func (f *Fight) shift(c aimInput) {
 	p := &f.Placed[f.placed(c.Num)]
-	p.At, f.UsedAbility = c.Target, true
+	p.At, f.Shifted = c.Target, true
 	f.emit(Event{Kind: PlacedMoved, Name: p.kind(f.Catalog).Name, Target: p.At})
 }
 
@@ -290,22 +290,6 @@ func (f *Fight) carryOn(from []Placed) {
 		}
 		f.Placed = append(f.Placed, p)
 	}
-}
-
-// Absorbs is how much breath you'd get back for taking in a strike yourself, or 0 if
-// you can't.
-func (f *Fight) Absorbs(card Card) int {
-	if card.kind(f.Catalog).strikes == nil {
-		return 0
-	}
-	return min(f.Exertion, f.ask(beforeAbsorb))
-}
-
-func (f *Fight) absorb(c playInput) {
-	card := takeOut(&f.Hand, cardIndex(f.Hand, c.Num))
-	f.emit(cardEvent(f.Catalog, CardAbsorbed, card))
-	f.calm(f.Absorbs(card))
-	f.putAway(card)
 }
 
 // standing is the cards that are still standing in the line.

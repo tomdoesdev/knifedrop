@@ -4,4 +4,4 @@
 {"clear": "daze", "discard": ["debug_block", "debug_hit"], "fails": "discard 1 other card"}
 {"clear": "daze", "discard": ["daze"], "fails": "that you could play"}
 {"clear": "daze", "discard": ["fumble"], "fails": "that you could play"}
-{"clear": "daze", "discard": ["debug_block"], "expect": {"exertion": 0, "hand": ["daze", "fumble", "debug_hit"], "discard": ["debug_block"], "graveyard": ["daze"]}}
+{"clear": "daze", "discard": ["debug_block"], "expect": {"hand": ["daze", "fumble", "debug_hit"], "discard": ["debug_block"], "graveyard": ["daze"]}}

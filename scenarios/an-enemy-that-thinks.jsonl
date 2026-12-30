@@ -1,5 +1,6 @@
-{"note": "The Stalker chooses as your turn starts. It pounces if you overexerted last turn, and then goes back to circling, even though some of your exertion is still locked."}
-{"setup": {"seed": 1, "exertion": 9, "hand": ["debug_hit"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_stalker", "at": "r1", "health": 30}]}}
-{"expect": {"enemies": [{"at": "r1", "damage": 4}]}}
-{"play": "debug_hit", "expect": {"locked":3, "health": 50, "enemies": [{"at": "r1", "health": 18, "damage": 14}]}}
-{"end": true, "expect": {"locked": 3, "health": 35, "enemies": [{"at": "r1", "damage": 4}]}}
+{"note":"The Stalker chooses as your turn starts. It pounces if you borrowed a die last turn, and then goes back to circling."}
+{"setup":{"seed":1,"adventurer":"debug_roller","hand":["debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_stalker","at":"r1","health":30}]}}
+{"expect":{"enemies":[{"at":"r1","damage":4}]}}
+{"borrow":true}
+{"end":true,"expect":{"round":2,"health":46,"enemies":[{"at":"r1","damage":14}]}}
+{"end":true,"expect":{"round":3,"enemies":[{"at":"r1","damage":4}]}}

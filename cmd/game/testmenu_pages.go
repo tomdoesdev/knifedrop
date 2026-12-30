@@ -242,7 +242,7 @@ func (a *testMenu) testFight(p pen, y float64) {
 		return
 	}
 	p.write(bold, 32, 40, y, lamp, left, "This fight")
-	x := 40 + a.testButton(p, "refresh", 40, y+30, "Get back exertion, ability and charges", false, a.changeRun(sim.Cheat{Do: sim.CheatRefresh}, "You're fresh again")) + 12
+	x := 40 + a.testButton(p, "refresh", 40, y+30, "Get back your ability and charges", false, a.changeRun(sim.Cheat{Do: sim.CheatRefresh}, "You're fresh again")) + 12
 	a.testButton(p, "win", x, y+30, "Win it", false, a.winNow)
 }
 

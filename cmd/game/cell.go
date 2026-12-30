@@ -192,14 +192,12 @@ func (a *cellScene) aboutWho(p pen, id sim.AdventurerID) {
 		p.write(bold, 44, aboutX+aboutWide/2, aboutY+aboutHigh/2, faint(bone, .7), middle, "Who do you wake up as?")
 		return
 	}
-	one := id.Kind(a.catalog)
+	one := a.catalog.As(id, "")
 	class := one.Class.Kind(a.catalog)
 	x := aboutX + 38
 	p.fitted(bold, 58, x, aboutY+56, 270, bone, left, one.Name)
 	p.fitted(bold, 28, x, aboutY+110, 270, lamp, left, class.Name)
-	// Say what the two base stats are. A new player hasn't learned the symbols yet.
-	p.fitted(plain, 21, x, aboutY+166, 270, bone, left, fmt.Sprintf("Recovers %d exertion each turn", one.Recovery))
-	p.fitted(plain, 21, x, aboutY+194, 270, bone, left, fmt.Sprintf("Equipment slots: %d", one.Slots))
+	p.fitted(plain, 21, x, aboutY+166, 270, bone, left, fmt.Sprintf("Equipment slots: %d", one.Slots))
 	x += 306
 	for i, each := range abilities(one, class) {
 		p.fitted(label, 24, x, aboutY+44, aboutRoom[i], pale, left, each.title)
@@ -214,7 +212,7 @@ type ability struct{ title, text string }
 func abilities(one sim.Adventurer, class sim.Class) []ability {
 	all := []ability{
 		{"Passive", one.Passive},
-		{one.AbilityName, "Once each fight. " + one.Ability},
+		{one.AbilityName, one.Ability},
 		{"Every " + class.Name, class.Always},
 	}
 	if class.Always == "" {

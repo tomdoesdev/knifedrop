@@ -1,6 +1,6 @@
 {"note":"Light Fingers draws one bonus card once a fight. You can still use an item in the same turn."}
 {"setup":{"seed":1,"adventurer":"debug_pip","health":30,"hand":["debug_block"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","step":1}],"equipped":["debug_shield"]}}
-{"ability":true,"expect":{"hand":["debug_block","debug_block"],"ability":false,"item":true}}
+{"ability":true,"expect":{"hand":["debug_block","debug_block"],"item":true}}
 {"activate":"debug_shield","expect":{"block":5,"charges":[1],"item":false}}
 {"end":true}
 {"ability":true,"fails":"this fight"}

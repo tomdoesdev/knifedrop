@@ -11,7 +11,7 @@ import (
 )
 
 func TestPublicActDoesNotShareFormula(t *testing.T) {
-	cat := withContent(t, `card{id="debug_alter_fixture",name="Alter",cost=1,on_use={damage(1,{value="one"})}}`)
+	cat := withContent(t, `card{id="debug_alter_fixture",name="Alter",cost="1-6",on_use={damage(1,{value="one"})}}`)
 	f := cat.workshopFight()
 	f.Hand = made("debug_alter_fixture")
 	draft := f.Kind(f.Hand[0])
@@ -54,7 +54,7 @@ func checkOpeningPhase(t *testing.T, when, deed string) {
 }
 
 func TestDebugDefinitionsDoNotChangeOrdinaryPools(t *testing.T) {
-	cat := withContent(t, `card{id="debug_shadow",name="Shadow",class="pugilist",cost=0,on_use={damage(1)},suits=function() return 1000 end}
+	cat := withContent(t, `card{id="debug_shadow",name="Shadow",class="pugilist",cost="free",on_use={damage(1)},suits=function() return 1000 end}
     fragment{id="debug_chip",class="pugilist",name="Chip",keywords={"innate"}}`)
 	k := ClassID("pugilist")
 	check.FatalIf(t, slices.Contains(k.Cards(cat), "debug_shadow") || slices.Contains(k.Fragments(cat), "debug_chip"), "debug reward in ordinary pool")

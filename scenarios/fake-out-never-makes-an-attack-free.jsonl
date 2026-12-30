@@ -1,0 +1,4 @@
+{"note":"An attack that already takes any die costs a die as ever, however much cheaper it gets."}
+{"setup":{"seed":1,"your_dice":["plain_die","plain_die","plain_die","plain_die","plain_die","plain_die"],"dice":[6,6,6,6,6,6],"hand":["debug_set_up"],"draw":["debug_push_hit","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","health":60}]}}
+{"play":"debug_set_up","expect":{"costs":{"debug_push_hit":"1 to 6"}}}
+{"play":"debug_push_hit","expect":{"dice_left":4}}

@@ -10,8 +10,8 @@ import (
 // File layout and deterministic rules change independently. Only the latter
 // is relevant to a recording that starts from a seed.
 const (
-	SaveVersion  = 31
-	RulesVersion = 30
+	SaveVersion  = 32
+	RulesVersion = 31
 )
 
 var (

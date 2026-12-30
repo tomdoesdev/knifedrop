@@ -77,7 +77,7 @@ type cardSample struct {
 
 func samplePlay(cat *sim.Catalog, id sim.CardID, q question) (*cardSample, error) {
 	deck := []sim.CardID{id, "debug_tap", "debug_pause", "debug_volley", "debug_pause", "debug_tap", "debug_pause"}
-	s := sim.Setup{Deck: deck, Health: 40, MaxHealth: 50, Class: "debug_workshop", Adventurer: "debug_tester", Grown: []sim.Grown{{Card: id, Growth: sim.Growth{Upgrades: q.Star - 1}}}}
+	s := sim.Setup{Deck: deck, Health: 40, MaxHealth: 50, Class: workshopClass, Adventurer: "debug_tester", Grown: []sim.Grown{{Card: id, Growth: sim.Growth{Upgrades: q.Star - 1}}}}
 	var enemies []sim.Enemy
 	for at := range sim.Rank(3) {
 		enemies = append(enemies, cat.NewEnemy("debug_target", at))

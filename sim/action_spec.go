@@ -149,7 +149,7 @@ func AuraHooks() map[When]HookSpec {
 // have no enemy to aim at, even when an attack prompted the effect.
 func interception(w When) momentKind {
 	switch w {
-	case beforeLock, beforeAgain, beforeWaiting, beforeFade, beforeTrampled:
+	case beforeWaiting, beforeFade, beforeTrampled:
 		return momentKind{when: w, nobody: true}
 	}
 	return momentKind{when: w}

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"knifedrop/internal/check"
 	"knifedrop/sim"
 )
 
@@ -130,7 +131,7 @@ func optionIndex(t *testing.T, v *trialView, name string) int {
 func TestWorkshopSnapshots(t *testing.T) {
 	b := workshopCopy(t)
 	r := experiment(shelfOf(t, b, "debug"))
-	for key, want := range map[string]int{"spent": 6, "exertion": 4} {
+	for key, want := range map[string]int{"dice_used": 3, "plays": 4} {
 		r.Trial.Steps = nil
 		r.Draft.Rule = sim.Rule{When: "on_wait", Do: "gain", Aura: "protection", Turns: 1, Formula: sim.Formula{Value: key, Times: 1, Divide: 1, Cap: 10}, Delay: "next", Conditions: []sim.RuleCondition{{Value: "round", Op: "=", Number: 1}}}
 		for _, name := range []string{"Test tap", "Test tap", "Test tap", "Test pause", "End turn"} {
@@ -257,9 +258,10 @@ func TestTrialHealthAndAbility(t *testing.T) {
 func TestTrialOpeningAndThreshold(t *testing.T) {
 	b := workshopCopy(t)
 	r := experiment(shelfOf(t, b, "debug"))
-	r.Trial.Exertion = 3
-	r.Draft.Rule = sim.Rule{When: "on_fight_start", Do: "block", Formula: sim.Formula{Value: "opening", Times: 1, Divide: 1, Cap: 10}}
+	r.Trial.Health = 3
+	r.Draft.Rule = sim.Rule{When: "on_fight_start", Do: "block", Formula: sim.Formula{Value: "health", Times: 1, Divide: 1, Cap: 10}}
 	checkTrialBlock(t, trialOf(t, b, r).Trial, 3)
+	r.Trial.Health = 50
 	r.Draft.Rule = sim.Rule{When: "on_health_loss", Do: "block", Formula: sim.Formula{Value: "lost", Times: 1, Divide: 1, Cap: 10}, Delay: "next", Conditions: []sim.RuleCondition{{Value: "health_before", Op: ">", Number: 45}, {Value: "health_after", Op: "<=", Number: 45}}}
 	initial := trialOf(t, b, r).Trial
 	r.Trial.Steps = []string{initial.Options[optionIndex(t, initial, "End turn")].Key}
@@ -303,23 +305,25 @@ func TestReusableStatus(t *testing.T) {
 	}
 }
 
-// A cost based on the other cards in hand must be identical before and
-// after taking out the played card. Changing the direction must stay legal.
+// The price in the list is what the dice pay, and a card you can't pay for isn't there.
 func TestTrialPriceAndPayment(t *testing.T) {
 	b := workshopCopy(t)
 	r := experiment(shelfOf(t, b, "debug"))
 	r.Attach = attachment{"card", "debug_tap", 1}
-	for action, want := range map[string]int{"surcharge": 6, "discount": 0} {
+	price := func(action string, times int) *trialView {
 		r.Trial.Steps = nil
-		r.Draft.Rule = sim.Rule{When: "before_cost", Do: action, Formula: sim.Formula{Value: "hand", Times: 1, Divide: 1, Cap: 10}}
-		v := trialOf(t, b, r).Trial
+		r.Draft.Rule = sim.Rule{When: "before_cost", Do: action, Formula: sim.Formula{Value: "one", Times: times, Divide: 1, Cap: 10}}
+		return trialOf(t, b, r).Trial
+	}
+	for action, want := range map[string]string{"surcharge": "3 or higher", "discount": "1 or higher"} {
+		v := price(action, 1)
 		tap := v.Options[optionIndex(t, v, "Test tap")]
 		r.Trial.Steps = []string{tap.Key}
 		after := trialOf(t, b, r).Trial
-		if tap.Cost != want || after.Facts.CardsPaid != want || after.Exertion != want {
-			t.Errorf("%s price %d paid %d bar %d", action, tap.Cost, after.Facts.CardsPaid, after.Exertion)
-		}
+		check.ErrorIf(t, tap.Cost != want || after.Dice != v.Dice-1, "%s: it costs %q, and leaves %d of %d dice", action, tap.Cost, after.Dice, v.Dice)
 	}
+	dear := price("surcharge", 4) // the dice all show 4
+	check.ErrorIf(t, slices.ContainsFunc(dear.Options, func(o trialOption) bool { return o.Label == "Test tap" }), "no die could pay for it")
 }
 
 func TestRuleSourceIsData(t *testing.T) {

@@ -1,4 +1,3 @@
 {"note":"If what Debug Set Up draws isn't an attack, it costs the same as ever."}
-{"setup":{"seed":1,"hand":["debug_set_up"],"draw":["debug_big_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","health":60}]}}
-{"play":"debug_set_up","expect":{"exertion":1,"hand":["debug_big_block"]}}
-{"play":"debug_big_block","expect":{"exertion":3}}
+{"setup":{"seed":1,"your_dice":["plain_die","plain_die","plain_die","plain_die","plain_die","plain_die"],"dice":[6,6,6,6,6,6],"hand":["debug_set_up"],"draw":["debug_big_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","health":60}]}}
+{"play":"debug_set_up","expect":{"hand":["debug_big_block"],"costs":{"debug_big_block":"2 or higher"}}}

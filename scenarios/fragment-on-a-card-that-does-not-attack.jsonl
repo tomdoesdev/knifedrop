@@ -1,3 +1,3 @@
 {"note":"A fragment that reacts to playing the card works on any of them, and only once even if the card happens twice."}
-{"setup":{"seed":1,"exertion":7,"hand":["debug_huge_block","debug_block"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"grown":[{"card":"debug_huge_block","fragment":"debug_steadying"}],"enemies":[{"id":"debug_ogre","at":"r1","step":1,"in":2}]}}
+{"setup":{"seed":1,"hand":["debug_huge_block","debug_block"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"grown":[{"card":"debug_huge_block","fragment":"debug_steadying"}],"enemies":[{"id":"debug_ogre","at":"r1","step":1,"in":2}]}}
 {"play":"debug_block","expect":{"block":4}}

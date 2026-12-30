@@ -1,7 +1,0 @@
-{"note": "Each time you overexert, more of your exertion locks, but some of it never does. Once that is all you have, nothing more locks and you lose your next turn instead."}
-{"setup": {"seed": 1, "draw": ["debug_block", "daze", "daze", "daze", "daze", "debug_block", "daze", "debug_block", "daze", "debug_block", "daze", "debug_block", "daze"], "exertion": 9, "hand": ["debug_block"], "enemies": [{"id": "debug_rat", "at": "r1", "health": 46}]}}
-{"play": "debug_block", "expect": {"locked": 3, "winded": false}}
-{"play": "debug_block", "expect": {"locked": 6, "winded": false}}
-{"play": "debug_block", "expect": {"locked": 6, "exertion": 0, "winded": true, "said": ["You're out of breath"]}}
-{"play": "daze", "fails": "out of breath"}
-{"end": true, "expect": {"locked": 6, "exertion": 0, "winded": false}}

@@ -60,8 +60,6 @@ Fighting
                        you have left. If it goes on one side, you can say which, such as "on 5 side 2"
   borrow               take a die from your next turn, and roll it now
   borrow 2             choose which of your own dice that is
-  play lightning choose absorb
-                       use Lightning on yourself, if you have an effect that lets you
   move totem r3        move something you've placed, if you have an effect that lets you.
                        It takes the place of your ability this turn
   play grit choose find punch roundhouse

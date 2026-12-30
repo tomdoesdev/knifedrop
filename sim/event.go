@@ -3,40 +3,37 @@ package sim
 type EventKind int
 
 const (
-	TurnStarted     EventKind = iota // Amount is the round
-	CardPlayed                       // Card is the copy played, Target preserves the chosen rank, Dice are what paid for it
-	CardCleared                      // Name is the negative card
-	Overexerted                      // Name is the card it puts in your deck
-	BlockGained                      // Amount
-	EnemyHurt                        // Name, Target, Amount
-	EnemyDied                        // Name, Target
-	EnemyPushed                      // Name, Target is where it ended up
-	EnemyDragged                     // Name, Target is where it ended up
-	AuraGained                       // Name, or nobody for you, Text is the aura, Amount is the total if it stacks
-	AuraEnded                        // Name, or nobody for you, Text is the aura
-	AuraRefused                      // Name, or nobody for you, couldn't get Text
-	AuraBrought                      // Name, or nobody for you, started the fight with Text, because of Cause. Only the log has it
-	AuraHurt                         // Name, or nobody for you, Text is the effect, Amount
-	HitStopped                       // Name, or nobody for you, had an attack stopped before it hit them
-	EnemyStood                       // Name couldn't be pushed or dragged
-	EnemyStuck                       // Name wanted to move, but it can't
-	EnemyLostTurn                    // Name, Text is the aura
-	EnemyMoved                       // Name, Target is where it ended up
-	EnemyWaited                      // Name wanted to move, but there was no room
-	EnemyPrepared                    // Name, Text is what it did
-	EnemyWoundUp                     // Name, Text is what it's doing
-	EnemyBroken                      // Name at Target lost what it was winding up for. Text is what it does instead of reeling, if anything
-	EnemyDelayed                     // Text is the added time, Amount the new damage, Blocked the turns left
-	PlayerAttacked                   // Amount got through, Blocked hit your guard, Incoming.Dodge is what you avoided
-	CardAdded                        // Name is a card an enemy put in your discard pile
-	Reshuffled                       // the discard pile became the draw pile
-	CardsRedrawn                     // Amount, from your hand
-	ItemUsed                         // Name, Amount is how many uses are left, if it had several
-	NoiseMade                        // Amount of threat. If an effect did it, Text is which, and Name is who, or nobody for you
-	Healed                           // Amount
-	ExertionLowered                  // Amount
-	ExertionRaised                   // Amount
-	AbilityUsed                      // Text
+	TurnStarted    EventKind = iota // Amount is the round
+	CardPlayed                      // Card is the copy played, Target preserves the chosen rank, Dice are what paid for it
+	CardCleared                     // Name is the negative card
+	BlockGained                     // Amount
+	EnemyHurt                       // Name, Target, Amount
+	EnemyDied                       // Name, Target
+	EnemyPushed                     // Name, Target is where it ended up
+	EnemyDragged                    // Name, Target is where it ended up
+	AuraGained                      // Name, or nobody for you, Text is the aura, Amount is the total if it stacks
+	AuraEnded                       // Name, or nobody for you, Text is the aura
+	AuraRefused                     // Name, or nobody for you, couldn't get Text
+	AuraBrought                     // Name, or nobody for you, started the fight with Text, because of Cause. Only the log has it
+	AuraHurt                        // Name, or nobody for you, Text is the effect, Amount
+	HitStopped                      // Name, or nobody for you, had an attack stopped before it hit them
+	EnemyStood                      // Name couldn't be pushed or dragged
+	EnemyStuck                      // Name wanted to move, but it can't
+	EnemyLostTurn                   // Name, Text is the aura
+	EnemyMoved                      // Name, Target is where it ended up
+	EnemyWaited                     // Name wanted to move, but there was no room
+	EnemyPrepared                   // Name, Text is what it did
+	EnemyWoundUp                    // Name, Text is what it's doing
+	EnemyBroken                     // Name at Target lost what it was winding up for. Text is what it does instead of reeling, if anything
+	EnemyDelayed                    // Text is the added time, Amount the new damage, Blocked the turns left
+	PlayerAttacked                  // Amount got through, Blocked hit your guard
+	CardAdded                       // Name is a card an enemy put in your discard pile
+	Reshuffled                      // the discard pile became the draw pile
+	CardsRedrawn                    // Amount, from your hand
+	ItemUsed                        // Name, Amount is how many uses are left, if it had several
+	NoiseMade                       // Amount of threat. If an effect did it, Text is which, and Name is who, or nobody for you
+	Healed                          // Amount
+	AbilityUsed                     // Text
 
 	// These come from a run, not a fight.
 	FightStarted // Amount is its number
@@ -50,16 +47,12 @@ const (
 	RunEnded      // Name is the outcome
 	PlayedAgain   // Name, Text is why
 	BlockKept     // your turn started, and Amount of your block became permanent
-	BreathKept    // you overexerted, but it didn't lock anything. Text is why
-	PipsLocked    // Amount, and Blocked is how many you can still use
-	OutOfBreath   // you overexerted with nothing left to lock, so you lose your next turn
 	FightEnded    // Name is the outcome, Amount is the round
 	EnemyJoined   // Name, Target
 	EnemyMissed   // Name, Target
 	EnemyRose     // Name, Target, Amount is its health
 	EnemyHealed   // Name, Amount
 	CardPlaced    // Name is the card, Target, Amount is how many turns until it lands, if it does
-	CardAbsorbed  // Name is a strike you took in yourself
 	StrikeLanded  // Name is the card, Who is there, Target
 	PlacedActed   // Name is something standing in the line, Target
 	PlacedMoved   // Name is something in the line, Target is where it is now
@@ -162,18 +155,10 @@ func (f *Fight) enterReaction(when When, id EffectID) Action {
 
 func (f *Fight) leave(parent Action) { f.action = parent }
 
-// Incoming captures one enemy strike. A partial dodge and the damage
-// that gets through share the same swing, projectile and sound.
+// Incoming is who made an attack on you, and how.
 type Incoming struct {
 	Enemy  EnemyID
 	Ranged bool
-	Dodge  Dodging
-}
-
-// FullyDodged means the attack never touched you. Even a fully blocked
-// attack makes contact, as does one reduced to zero by protection alone.
-func (e Event) FullyDodged() bool {
-	return e.Incoming.Dodge.Damage > 0 && e.Blocked == 0 && e.Amount == 0
 }
 
 // Vitals are the visible totals after a hit, heal or block gain. A client

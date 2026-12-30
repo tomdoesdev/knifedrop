@@ -10,7 +10,7 @@ import (
 func (s screen) found(v *player.Row) {
 	s.say("\nReward. Cards you can take: %d. You keep them for the rest of the run:", v.Picks)
 	for _, c := range v.Found {
-		s.row("pick "+string(c.ID), c.Name+". "+s.costing(c.Item, c.Cost, c.Dice)+withCritical(c.Text, c.Super)+having(&c))
+		s.row("pick "+string(c.ID), c.Name+". "+costing(c.Item, c.Dice)+withCritical(c.Text, c.Super)+having(&c))
 	}
 	for _, f := range v.FoundFragments {
 		s.row("pick "+string(f.ID), fmt.Sprintf("%s, from the %s. %s", f.Name, f.Class, f.Text))

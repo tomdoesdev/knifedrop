@@ -1,25 +1,26 @@
 -- Isolated opponents and actions for the effect editor. No class reward pool
 -- includes these cards, so adding a workshop case cannot change other deals.
+ability { id = "debug_focus", name = "Test focus", description = "Gain {block}.", on_use = { block(1) } }
 class {
-  id = "debug_workshop", name = "Debug Workshop", text = "Try an effect",
+  id = "debug_workshop", name = "Debug Workshop", text = "Try an effect", ability = "debug_focus",
   deck = { "debug_tap", "debug_tap", "debug_tap", "debug_volley", "debug_pause" },
 }
 card {
-  id = "debug_tap", name = "Test tap", cost = 2,
+  id = "debug_tap", name = "Test tap", cost = "2+",
   description = "Deal {damage}.", on_use = { damage(3) },
 }
 card {
-  id = "debug_volley", name = "Test volley", cost = 2,
+  id = "debug_volley", name = "Test volley", cost = "2+",
   description = "Deal {damage}.", on_use = { damage(1, 3) },
 }
 card {
-  id = "debug_pause", name = "Test pause", cost = 0,
-  description = "Recover {recover}.", on_use = { recover(2) },
+  id = "debug_pause", name = "Test pause", cost = "free",
+  description = "Gain {block}.", on_use = { block(2) },
 }
 adventurer {
-  id = "debug_tester", name = "Debug Tester", class = "debug_workshop", recovery = 1,
+  id = "debug_tester", name = "Debug Tester", class = "debug_workshop",
   passive = "No passive",
-  slots = 1, ability = { name = "Test focus", description = "Gain {block}.", on_use = { block(1) } },
+  slots = 1,
 }
 enemy { id = "debug_target", name = "Test target", health = 100, plan = { { damage = 8, front = true } } }
 effect {
@@ -45,8 +46,8 @@ effect {
 }
 aura { id = "debug_saving", name = "Debug Saving", effects = { debug_saving = 1 } }
 effect {
-  id = "debug_reserve", name = "Debug Reserve", text = "gain Protection next turn equal to the exertion spent",
-  rule = { when = "on_wait", action = "gain", aura = "protection", turns = 1, value = "spent", times = 1, divide = 1, cap = 10, delay = "next" },
+  id = "debug_reserve", name = "Debug Reserve", text = "gain Protection next turn for each card you play",
+  rule = { when = "on_wait", action = "gain", aura = "protection", turns = 1, value = "plays", times = 1, divide = 1, cap = 10, delay = "next" },
 }
 aura { id = "debug_reserve", name = "Debug Reserve", effects = { debug_reserve = 1 } }
 effect {
@@ -83,10 +84,14 @@ item {
 -- An ability for targeting and charge replay. The workshop's
 -- default adventurer stays untargeted so old trials have the same commands.
 adventurer {
-  id = "debug_marksman", name = "Test Marksman", class = "debug_workshop",
-  recovery = 1, passive = "No passive", slots = 1,
-  ability = {
-    name = "Test flare", charges = 2, description = "Deal {damage} (fire). Delay that attack by two turns.",
-    on_use = { damage(2, 2, "fire"), delay({turns = 2, move = "attack"}) },
-  },
+  id = "debug_marksman", name = "Test Marksman", class = "debug_marksman",
+  passive = "No passive", slots = 1,
+}
+class {
+  id = "debug_marksman", name = "Test Marksman", text = "Try an ability that needs a target", ability = "debug_flare",
+  deck = { "debug_tap", "debug_tap", "debug_tap", "debug_volley", "debug_pause" },
+}
+ability {
+  id = "debug_flare", name = "Test flare", charges = 2, description = "Deal {damage} (fire). Delay that attack by two turns.",
+  on_use = { damage(2, 2, "fire"), delay({turns = 2, move = "attack"}) },
 }

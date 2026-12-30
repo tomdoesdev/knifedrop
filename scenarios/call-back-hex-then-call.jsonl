@@ -1,4 +1,4 @@
 {"note": "Hex an enemy and call back in the same turn. You get a smaller effect now, and keep your Bears."}
 {"setup": {"seed": 1, "adventurer": "debug_hexer", "class": "debug_hexes", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_bear": 2}, "hand": ["debug_bears_grip", "debug_call_back"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
 {"play": "debug_bears_grip"}
-{"play": "debug_call_back", "expect": {"exertion": 3, "auras": {"debug_hexes": 1, "debug_bear": 2, "protection": 2}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 63, "auras": {"weaken": 2, "bleeding": 6}}]}}
+{"play": "debug_call_back", "expect": {"auras": {"debug_hexes": 1, "debug_bear": 2, "protection": 2}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 63, "auras": {"weaken": 2, "bleeding": 6}}]}}

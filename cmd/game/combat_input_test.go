@@ -99,7 +99,7 @@ func TestFindEveryResultFits(t *testing.T) {
 }
 
 func TestMouseLeavingEnemyClearsAim(t *testing.T) {
-	c := authoredControls(t, `placeholder{id="debug_hp",name="Target",value="target_health",fallback="aim"} card{id="debug_shot",name="Test shot",cost=1,on_use={damage(2)},description="Deal {damage}. Health {debug_hp}."}`, `"hand":["debug_shot"],"enemies":[{"id":"debug_rat","at":"r1"},{"id":"debug_ogre","at":"r2"}]`)
+	c := authoredControls(t, `placeholder{id="debug_hp",name="Target",value="target_health",fallback="aim"} card{id="debug_shot",name="Test shot",cost="1-6",on_use={damage(2)},description="Deal {damage}. Health {debug_hp}."}`, `"hand":["debug_shot"],"enemies":[{"id":"debug_rat","at":"r1"},{"id":"debug_ogre","at":"r2"}]`)
 	c.click(t, cardZone(0))
 	c.frame(t, c.at(t, rankID(1)))
 	c.frame(t, input{x: 500, y: 820})
@@ -148,7 +148,7 @@ func TestDragBorrowedDefense(t *testing.T) {
 
 func TestOneStackStatusWithoutArtIsVisible(t *testing.T) {
 	c := authoredControls(t, `aura { id = "not_drawn", name = "Stings", lasts = 2, effects = { barbs = 1 } }
- card { id = "debug_stings", name = "Sting", cost = 1, on_use = { gain("not_drawn") } }`, `"hand":["debug_stings","punch"],"enemies":[{"id":"rat","at":"r1"}]`)
+ card { id = "debug_stings", name = "Sting", cost = "1-6", on_use = { gain("not_drawn") } }`, `"hand":["debug_stings","punch"],"enemies":[{"id":"rat","at":"r1"}]`)
 	c.click(t, cardZone(0))
 	c.settle(t)
 	check.FatalIf(t, len(c.view.Auras) == 0, "aura not applied")

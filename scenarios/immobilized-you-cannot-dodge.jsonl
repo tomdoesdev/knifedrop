@@ -1,4 +1,0 @@
-{"note":"You can't dodge or swap places while you're Immobilized."}
-{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"always":["debug_striker"],"hand":["debug_swap"],"auras":{"immobilized":{"stacks":1,"turns":2}},"enemies":[{"id":"debug_rat","at":"r1"}]}}
-{"play":"debug_swap","fails":"you're Immobilized"}
-{"end":true,"expect":{"health":47}}

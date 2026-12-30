@@ -93,7 +93,7 @@ func TestAnimationsUseOwnCatalog(t *testing.T) {
 	k, err := newKit(os.DirFS("../../assets/look"))
 	check.NoError(t, err)
 	game := func(action string) *app {
-		lua := fmt.Sprintf(`card { id = "debug_draft", name = "Draft", cost = 1, on_use = { %s } }`, action)
+		lua := fmt.Sprintf(`card { id = "debug_draft", name = "Draft", cost = "1-6", on_use = { %s } }`, action)
 		catalog, err := sim.Compile(os.DirFS("../../assets/content"), fstest.MapFS{"draft.lua": {Data: []byte(lua)}})
 		check.NoError(t, err)
 		a := &app{}
@@ -283,7 +283,7 @@ func TestYourHandMovesWithoutBeingDrawn(t *testing.T) {
 	game.runControls = game
 	a := &combatScene{playfield: &game.playfield}
 	a.dt, a.scene = 1000.0/60, a
-	a.view.Hand = []player.Card{{ID: "debug_chain_hit"}, {ID: "debug_blind"}, {ID: "debug_weave"}}
+	a.view.Hand = []player.Card{{ID: "debug_chain_hit"}, {ID: "debug_blind"}, {ID: "debug_heal"}}
 	a.people = map[sim.Subject]*actor{}
 	for range 60 {
 		game.move()
@@ -328,7 +328,7 @@ func TestCardsInYourHandKeepTheirPlace(t *testing.T) {
 	}
 	hand("debug_chain_hit", "debug_blind", "debug_chain_hit")
 	first, sand, last := a.sprites[0], a.sprites[1], a.sprites[2]
-	hand("debug_chain_hit", "debug_chain_hit", "debug_weave")
+	hand("debug_chain_hit", "debug_chain_hit", "debug_heal")
 	check.ErrorIf(t, a.sprites[0] != first || a.sprites[1] != last, "the cards you kept should be the same ones")
 	check.ErrorIf(t, len(a.fliers) != 1 || a.sprites[2] == sand, "the one that went should have flown off")
 }

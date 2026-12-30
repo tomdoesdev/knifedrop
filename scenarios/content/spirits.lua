@@ -22,19 +22,19 @@ spirit("debug_hawk", "Hawk", "some cards spend Hawks to draw cards", "held > dra
 -- Cards that call.
 
 card {
-  id = "debug_claw", name = "Claw", cost = 2,
+  id = "debug_claw", name = "Claw", cost = "2+",
   description = "Deal {damage}. Call a Wolf.",
   on_use = { damage(4), gain("debug_wolf") },
 }
 
 card {
-  id = "debug_thick_hide", name = "Thick Hide", cost = 2,
+  id = "debug_thick_hide", name = "Thick Hide", cost = "2+",
   description = "Gain {block}. Call a Bear.",
   on_use = { block(5), gain("debug_bear") },
 }
 
 card {
-  id = "debug_keen_eye", name = "Keen Eye", cost = 1,
+  id = "debug_keen_eye", name = "Keen Eye", cost = "1-6",
   description = "Apply Vulnerability {vulnerability}. Call a Hawk.",
   on_use = { apply("vulnerability", 2, "hit"), gain("debug_hawk") },
 }
@@ -43,7 +43,7 @@ card {
 
 -- A card spends every spirit of its kind, and does more for each. What it does on top of its normal job is an
 -- effect of its own. on_attack comes each time the card happens, and on_play comes once, after all of them. So
--- if you overexert, you pay once and get it twice. There's no target the second time if the first defeated them.
+-- if something makes the card happen twice, you pay once and get it twice. There's no target the second time if the first defeated them.
 
 -- How much you get for having 1, 2 or 3 of something.
 local function level(count, one, two, three)
@@ -95,21 +95,21 @@ effect {
   on_play = function(game) spend_all(game, "debug_hawk") end,
 }
 card {
-  id = "debug_swoop", name = "Swoop", cost = 1,
+  id = "debug_swoop", name = "Swoop", cost = "1-6",
   description = "Deal {damage}. Spend every Hawk: draw 1, 2 or 4.",
   on_use = { damage(3) }, while_used = { effects = { debug_swooping = true } },
 }
 
 wolves_hit("debug_rending", "Rending", 5, 12, 21)
 card {
-  id = "debug_rend", name = "Rend", cost = 2,
+  id = "debug_rend", name = "Rend", cost = "2+",
   description = "Deal {damage}. Spend every Wolf to add 5, 12 or 21.",
   on_use = { damage(5) }, while_used = { effects = { debug_rending = true } },
 }
 
 bears_block("debug_mauling", "Mauling", 5, 12, 21)
 card {
-  id = "debug_maul", name = "Maul", cost = 3,
+  id = "debug_maul", name = "Maul", cost = "3+",
   description = "Deal {damage}. Spend every Bear: gain 5, 12 or 21 block.",
   on_use = { damage(8) }, while_used = { effects = { debug_mauling = true } },
 }
@@ -133,7 +133,7 @@ effect {
   end,
 }
 card {
-  id = "debug_wild_hunt", name = "Wild Hunt", cost = 4,
+  id = "debug_wild_hunt", name = "Wild Hunt", cost = "4+",
   description = "Deal {damage}. Spend every spirit. Each Wolf adds 5, each Bear blocks 5 and each Hawk draws 1.",
   on_use = { damage(8) }, while_used = { effects = { debug_hunting = true } },
 }
@@ -142,14 +142,14 @@ card {
 
 wolves_hit("debug_snapping", "Snapping", 5, 8, 11)
 card {
-  id = "debug_snap", name = "Snap", cost = 1,
+  id = "debug_snap", name = "Snap", cost = "1-6",
   description = "Deal {damage}. Spend every Wolf to add 5, 8 or 11.",
   on_use = { damage(3) }, while_used = { effects = { debug_snapping = true } },
 }
 
 bears_block("debug_sheltering", "Sheltering", 5, 8, 11)
 card {
-  id = "debug_shelter", name = "Shelter", cost = 1,
+  id = "debug_shelter", name = "Shelter", cost = "1-6",
   description = "Deal {damage}. Spend every Bear: gain 5, 8 or 11 block.",
   on_use = { damage(2) }, while_used = { effects = { debug_sheltering = true } },
 }
@@ -171,7 +171,7 @@ effect {
   end,
 }
 card {
-  id = "debug_stand_together", name = "Stand Together", cost = 3,
+  id = "debug_stand_together", name = "Stand Together", cost = "3+",
   description = "Deal {damage}. Spend every Wolf to add 3 and every Bear to block 3. With both, delay its attack.",
   on_use = { damage(6) }, while_used = { effects = { debug_standing = true } },
 }
@@ -181,7 +181,7 @@ card {
 -- Only 2 kinds of spirit, to see if that's easier to follow.
 
 class {
-  id = "debug_two_spirits", name = "Debug Two Spirits", text = "You call Wolves and Bears, then spend them",
+  id = "debug_two_spirits", name = "Debug Two Spirits", ability = "debug_fingers", text = "You call Wolves and Bears, then spend them",
   deck = {
     "debug_claw", "debug_claw", "debug_claw", "debug_claw",
     "debug_thick_hide", "debug_thick_hide", "debug_thick_hide", "debug_thick_hide",
@@ -190,14 +190,13 @@ class {
 }
 
 adventurer {
-  id = "debug_pack_caller", name = "Debug Pack Caller", class = "debug_two_spirits", recovery = 2, slots = 0, passive = "No passive",
-  ability = { name = "Debug fingers", description = "Draw a bonus card.", on_use = { draw_bonus(1) } },
+  id = "debug_pack_caller", name = "Debug Pack Caller", class = "debug_two_spirits", slots = 0, passive = "No passive",
 }
 
 -- And with Hawks too.
 
 class {
-  id = "debug_three_spirits", name = "Debug Three Spirits", text = "You call Wolves, Bears and Hawks, then spend them",
+  id = "debug_three_spirits", name = "Debug Three Spirits", ability = "debug_fingers", text = "You call Wolves, Bears and Hawks, then spend them",
   deck = {
     "debug_claw", "debug_claw", "debug_claw", "debug_thick_hide", "debug_thick_hide", "debug_thick_hide",
     "debug_keen_eye", "debug_keen_eye", "debug_keen_eye",
@@ -206,8 +205,7 @@ class {
 }
 
 adventurer {
-  id = "debug_hawk_caller", name = "Debug Hawk Caller", class = "debug_three_spirits", recovery = 2, slots = 0, passive = "No passive",
-  ability = { name = "Debug fingers", description = "Draw a bonus card.", on_use = { draw_bonus(1) } },
+  id = "debug_hawk_caller", name = "Debug Hawk Caller", class = "debug_three_spirits", slots = 0, passive = "No passive",
 }
 
 -- Spirit Link: each spirit helps you while it's with you. If you spend it, or send it to haunt an enemy, that
@@ -225,10 +223,10 @@ end
 
 linked("debug_link_bear", "Bear Link", "debug_bear", "protection", "you have Protection " .. link .. " for each Bear with you", "held > -" .. link .. " hurt")
 linked("debug_link_wolf", "Wolf Link", "debug_wolf", "fierce", "you have Fierce " .. link .. " for each Wolf with you", "held > +" .. link .. " damage")
-linked("debug_link_hawk", "Hawk Link", "debug_hawk", "debug_alacrity", "you have Alacrity " .. link .. " for each Hawk with you", "held > +" .. link .. " breath")
+linked("debug_link_hawk", "Hawk Link", "debug_hawk", "debug_alacrity", "you have Alacrity " .. link .. " for each Hawk with you", "held > +" .. link .. " die")
 
 -- Hexes: you spend every spirit of a kind, and they haunt an enemy until something sets them off. The enemy has
--- a stack for each spirit, and each makes the hex stronger. If you overexert, it gets twice as many.
+-- a stack for each spirit, and each makes the hex stronger. If the card happens twice, it gets twice as many.
 
 -- For each spirit: how much Bears weaken an attack and hurt, and how much Wolves bite. Then how many times they bite.
 local grip, bite, bites = 8, 5, 2
@@ -311,7 +309,7 @@ end
 haunts("debug_gripping", "Gripping", "debug_bear", "debug_gripped",
   "spend every Bear: for each, its next attack does " .. grip .. " less damage and it takes " .. grip, "held > -" .. grip .. " damage " .. grip .. " hurt")
 card {
-  id = "debug_bears_grip", name = "Bear’s Grip", cost = 2,
+  id = "debug_bears_grip", name = "Bear’s Grip", cost = "2+",
   description = "Apply Weaken {weaken}. Spend Bears: its next attack deals 8 less and it takes 8, each. Call back: Bleeding 3 each.",
   on_use = { apply("weaken", 2) }, while_used = { effects = { debug_gripping = true } },
 }
@@ -319,7 +317,7 @@ card {
 haunts("debug_stalking", "Stalking", "debug_wolf", "debug_bitten",
   "spend every Wolf: for each, it takes " .. bite .. " as each of your next " .. bites .. " turns starts", "held > each_turn " .. bite .. " hurt")
 card {
-  id = "debug_wolf_at_the_door", name = "Wolf at the Door", cost = 2,
+  id = "debug_wolf_at_the_door", name = "Wolf at the Door", cost = "2+",
   description = "Apply Bleeding {bleeding}. Spend Wolves: it takes 5 each as your next 2 turns start. Call back: it takes 4 each.",
   on_use = { apply("bleeding", 2) }, while_used = { effects = { debug_stalking = true } },
 }
@@ -327,7 +325,7 @@ card {
 haunts("debug_shadowing", "Shadowing", "debug_hawk", "debug_shadowed",
   "spend every Hawk: for each, one of its attacks from ranks 3 to 6 misses", "held > miss")
 card {
-  id = "debug_hawks_shadow", name = "Hawk’s Shadow", cost = 2,
+  id = "debug_hawks_shadow", name = "Hawk’s Shadow", cost = "2+",
   description = "Apply Vulnerability {vulnerability}. Spend Hawks: 1 attack each from rank 3+ misses. Call back: Immobilized 1 each.",
   on_use = { apply("vulnerability", 2, "hit") }, while_used = { effects = { debug_shadowing = true } },
 }
@@ -354,13 +352,13 @@ effect {
   end,
 }
 card {
-  id = "debug_call_back", name = "Call Back", cost = 1,
+  id = "debug_call_back", name = "Call Back", cost = "1-6",
   description = "Deal {damage}. Every spirit haunting it comes back to you, and does its call back part.",
   on_use = { damage(3) }, while_used = { effects = { debug_calling_back = true } },
 }
 
 class {
-  id = "debug_hexes", name = "Debug Hexes", text = "Your spirits help you, until you send them away",
+  id = "debug_hexes", name = "Debug Hexes", ability = "debug_fingers", text = "Your spirits help you, until you send them away",
   always = { effects = { debug_link_bear = true, debug_link_wolf = true, debug_link_hawk = true } },
   deck = {
     "debug_claw", "debug_claw", "debug_claw", "debug_thick_hide", "debug_thick_hide", "debug_thick_hide",
@@ -371,8 +369,7 @@ class {
 }
 
 adventurer {
-  id = "debug_hexer", name = "Debug Hexer", class = "debug_hexes", recovery = 2, slots = 0, passive = "Spirit Link: spirits help you while they're with you",
-  ability = { name = "Debug fingers", description = "Draw a bonus card.", on_use = { draw_bonus(1) } },
+  id = "debug_hexer", name = "Debug Hexer", class = "debug_hexes", slots = 0, passive = "Spirit Link: spirits help you while they're with you",
 }
 
 -- Who to play it against. They're as tough as the real ones were when this was written, so the

@@ -27,7 +27,7 @@ const cheatHelp = `Testing. These change your run however you like. Use the name
   cheat health 40      or max_health, memories, threat, slots, or imbue_slots
   cheat meet merchant  walk straight into a stop, an elite or any other fight on the board
   cheat grid 3         deal any of the grids on this level (recorded grids only)
-  cheat refresh        get back your exertion, ability and charges
+  cheat refresh        get back your ability and charges
   cheat win            end the fight
 `
 

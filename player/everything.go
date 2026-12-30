@@ -32,7 +32,7 @@ func Everything(cat *sim.Catalog, stars int) Catalogue {
 		}
 	}
 	slices.SortStableFunc(all.Cards, func(a, b DeckCard) int {
-		return cmp.Or(cmp.Compare(a.From, b.From), cmp.Compare(a.Cost, b.Cost), cmp.Compare(a.Name, b.Name))
+		return cmp.Or(cmp.Compare(a.From, b.From), cmp.Compare(a.Dice.Size(), b.Dice.Size()), cmp.Compare(a.Name, b.Name))
 	})
 	all.Fragments = list(cat.EveryFragment(), func(f sim.Fragment) Fragment { return d.fragmentOf(f.ID) })
 	all.Auras = aurasOf(list(cat.EveryAura(), func(id sim.AuraID) sim.AuraOn { return sim.AuraOn{Aura: id.Kind(cat), Stacks: 1} }))

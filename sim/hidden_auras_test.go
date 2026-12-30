@@ -15,11 +15,11 @@ aura { id="debug_count", name="Counter", hidden=true, lasts=1, max_stacks=3 }
 effect { id="debug_check", name="Check", text="Bonus damage", rule={
 	when="before_attack", action="damage", value="one", times=2, divide=1, cap=2,
 	conditions={{value="has:you:debug_latch",op="=",number=1}} } }
-card { id="debug_set", name="Set", cost=0,
+card { id="debug_set", name="Set", cost="free",
 	on_use={gain("debug_latch",1), block(2), apply("debug_count",2)} }
-card { id="debug_probe", name="Probe", cost=0, description="Deal {damage}.",
+card { id="debug_probe", name="Probe", cost="free", description="Deal {damage}.",
 	on_use={damage(1,3)}, while_used={effects={debug_check=1}} }
-card { id="debug_read", name="Read", cost=0, on_use={
+card { id="debug_read", name="Read", cost="free", on_use={
 	damage(1,{value="stacks:target:debug_count"}),
 	block(1,{check="has:you:debug_latch",op="=",threshold=0})} }
 `
@@ -84,8 +84,8 @@ func TestMarkerPresentation(t *testing.T) {
 		effect { id="debug_handout", name="Handout", text="Gain Latch", rule={
 			when="on_attack",action="gain",aura="debug_latch",value="one",times=1,divide=1,cap=1} }
 		effect { id="debug_native", name="Native", text="Gain Latch", on_attack={gain("debug_latch",1)} }
-		card { id="debug_hand", name="Hand", cost=1, on_use={damage(2)}, while_used={effects={debug_handout=1, debug_native=1}} }
-		card { id="debug_zone", name="Zone", cost=0, on_use={damage(2)}, range={1,2}, in_range={apply("debug_count",1)} }
+		card { id="debug_hand", name="Hand", cost="1-6", on_use={damage(2)}, while_used={effects={debug_handout=1, debug_native=1}} }
+		card { id="debug_zone", name="Zone", cost="free", on_use={damage(2)}, range={1,2}, in_range={apply("debug_count",1)} }
 	`)
 	f := cat.fightWith(cat.NewEnemy("debug_keeper_test", 0))
 	f.SetAura(You, AuraStack{Aura: "debug_latch", Stacks: 1, From: "Opening"})
@@ -159,7 +159,7 @@ func TestHiddenAuraConsequences(t *testing.T) {
 	if len(f.events) != 0 || f.Stacks(You, "debug_count") != 0 {
 		t.Fatal("hidden refusal became public or was ignored")
 	}
-	checkNextPlay(t, f, 5, 2)
+	checkNextPlay(t, f, 5, 0)
 	events := f.pass(t)
 	checkNoMarker(t, events, f.Log())
 	if !slices.ContainsFunc(events, func(e Event) bool { return e.Kind == AuraHurt && e.Amount == 3 }) ||

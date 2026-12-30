@@ -54,7 +54,7 @@ type Trigger struct {
 	Card            bool
 }
 
-var ruleActions = []string{"block", "gain", "heal", "recover", "tire", "draw"}
+var ruleActions = []string{"block", "gain", "heal", "draw"}
 var targetFacts = []string{"target_loss", "target_health", "same_target"}
 var streaks = []string{"same", "same_copy", "attack_streak", "is_attack", "is_defensive", "printed_cost", "interrupted"}
 
@@ -76,7 +76,7 @@ func scriptOnly(w When) string {
 		return "requires an enemy holder"
 	case onApplied, onRaised, beforeRemoved, afterRemoved, onTimeUp, onCalledBack:
 		return "requires aura lifecycle context"
-	case beforeStrike, beforeBreak, beforeHitBehind, beforeHit, beforeHeal, beforeDodge, beforeUnbreakable, beforeAbsorb, beforeShift, beforeDodgeCost, beforeDodgeRoom:
+	case beforeStrike, beforeBreak, beforeHitBehind, beforeHit, beforeHeal, beforeUnbreakable, beforeShift:
 		return "specialized modifier"
 	}
 	if slices.Contains(stoppable, w) {
@@ -178,8 +178,7 @@ func (r Rule) timing() error {
 		return errors.New("only gain and apply take an aura and duration (0 to 99)")
 	}
 	canWait := r.When != onFightEnd && !slices.Contains(asked, r.When)
-	validDelay := slices.Contains([]string{"next", "playable"}, r.Delay)
-	return invalidIf(r.Delay != "" && (!canWait || !validDelay), "only reactions can wait until the next or next playable turn")
+	return invalidIf(r.Delay != "" && (!canWait || r.Delay != "next"), "only reactions can wait until the next turn")
 }
 
 // readRule accepts a single data table. Existing scripts are never combined
@@ -240,7 +239,7 @@ func (in *interpreter) checkEffectRule(e Effect) error {
 // Dynamic amounts have no fixed numeral. Keep an aura's own icon and
 // duration so the game and the editor can display the same result.
 func (r Rule) signs(c *content, strength int) []Signs {
-	symbol := map[string]string{"block": SignBlocking, "heal": SignHealing, "recover": SignBreathing, "tire": SignExerting, "draw": SignDrawing, "discount": SignBreathing, "surcharge": SignExerting}
+	symbol := map[string]string{"block": SignBlocking, "heal": SignHealing, "draw": SignDrawing, "discount": SignRolling, "surcharge": SignRolling}
 	result := Sign{Means: symbol[r.Do]}
 	if result.Means == "" {
 		result.Means = SignDamaging
@@ -255,6 +254,14 @@ func (r Rule) signs(c *content, strength int) []Signs {
 	if r.Value == "strength" || r.Value == "one" {
 		result.N = r.amount(&Fight{}, moment{amount: strength})
 	}
+	if r.Do == "discount" { // the die can show less
+		result.N = -result.N
+	}
+	return []Signs{append(r.leadIn(), result)}
+}
+
+// leadIn is what an icon line shows before the result: when it happens, and whether it waits.
+func (r Rule) leadIn() Signs {
 	line := slices.Clone(momentSigns[r.When])
 	if len(line) > 0 {
 		line = append(line, Sign{Means: SignThen})
@@ -262,5 +269,5 @@ func (r Rule) signs(c *content, strength int) []Signs {
 	if r.Delay != "" {
 		line = append(line, Sign{Means: SignLater})
 	}
-	return []Signs{append(line, result)}
+	return line
 }

@@ -17,7 +17,7 @@ import (
 // testMemories is what an unknown memory offers.
 const testMemories = `local function suits() return 2 end
 card {
-  id = "test_hit", name = "Test Hit", cost = 2,
+  id = "test_hit", name = "Test Hit", cost = "2+",
   description = "Deal {damage}.",
   critical = "Draw {bonus}.",
   on_use = { damage(6) },
@@ -25,31 +25,31 @@ card {
   suits = suits,
 }
 card {
-  id = "test_hits", name = "Test Hits", cost = 1,
+  id = "test_hits", name = "Test Hits", cost = "1-6",
   description = "Deal {damage}.",
   on_use = { damage(1, 3) },
   suits = suits,
 }
 card {
-  id = "test_block", name = "Test Block", cost = 1,
+  id = "test_block", name = "Test Block", cost = "1-6",
   description = "Gain {block}.",
   on_use = { block(4) },
   suits = suits,
 }
 card {
-  id = "test_big_block", name = "Test Big Block", cost = 2,
+  id = "test_big_block", name = "Test Big Block", cost = "2+",
   description = "Gain {block}.",
   on_use = { block(7) },
   suits = suits,
 }
 card {
-  id = "test_code", name = "Test Code", cost = 1,
+  id = "test_code", name = "Test Code", cost = "1-6",
   description = "Gain {block}.", text = "gain 3 block", signs = { "3 block" },
   on_use = function(game) game:block(3) end,
   suits = suits,
 }
 card {
-  id = "test_choice", name = "Test Choice", cost = 0,
+  id = "test_choice", name = "Test Choice", cost = "free",
   description = "Choose {find} from your draw pile, or heal {heal}.",
   choose = { find = 2, heal = 8 },
   suits = suits,
@@ -71,31 +71,31 @@ class {
 }
 
 enchantment { id = "test_sharp", name = "Test sharp", text = "each hit does 1 more damage", signs = { "+1 damage" }, goes_on = "either", before_attack = 1 }
-effect { id = "test_spark", name = "Test spark", text = "when you defeat an enemy, recover {n} exertion", on_kill = { recover(n) } }
+effect { id = "test_spark", name = "Test spark", text = "when you defeat an enemy, gain {n} block", on_kill = { block(n) } }
 effect {
   id = "test_locked", name = "Test locked", text = "your blows break more",
   before_break = function(game, me, blow) return 1 end, signs = { "+n break" },
 }
-aura { id = "test_glow", name = "Test glow", text = "recover 1 exertion each turn", on_turn = { recover(1) } }
+aura { id = "test_glow", name = "Test glow", text = "gain 1 block each turn", on_turn = { block(1) } }
 `
 
 // testCards is what a Test class has. Test Plain has no class, so it's only in the game because the
 // class starts with it.
-const testCards = `card { id = "test_jab", class = "test_class", name = "Test Jab", cost = 2, description = "Deal {damage}.", on_use = { damage(5) } }
-card { id = "test_dodge", class = "test_class", name = "Test Dodge", cost = 1, description = "Gain {block}.", on_use = { block(3) } }
-card { id = "test_weave", class = "test_class", name = "Test Weave", cost = 0, description = "Gain {block}.", on_use = { block(1) } }
+const testCards = `card { id = "test_jab", class = "test_class", name = "Test Jab", cost = "2+", description = "Deal {damage}.", on_use = { damage(5) } }
+card { id = "test_dodge", class = "test_class", name = "Test Dodge", cost = "1-6", description = "Gain {block}.", on_use = { block(3) } }
+card { id = "test_weave", class = "test_class", name = "Test Weave", cost = "free", description = "Gain {block}.", on_use = { block(1) } }
 card {
-  id = "test_flurry", class = "test_class", name = "Test Flurry", cost = 1,
+  id = "test_flurry", class = "test_class", name = "Test Flurry", cost = "1-6",
   description = "Deal {damage}.",
   on_use = { damage(2, 2) },
   stars = {
     { on_use = { damage(2, 3) } },
-    { cost = 0, critical = "Draw {bonus}.", range = { 1, 2 }, in_range = { draw_bonus(1) } },
+    { cost = "free", critical = "Draw {bonus}.", range = { 1, 2 }, in_range = { draw_bonus(1) } },
   },
 }
-card { id = "test_kick", class = "test_class", name = "Test Kick", cost = 1, description = "Deal {damage}. Push it back {push}.", on_use = { damage(2), push() } }
-card { id = "test_plain", name = "Test Plain", cost = 1, description = "Deal {damage}.", on_use = { damage(3) } }
-card { id = "test_uppercut", name = "Test Uppercut", cost = 0, description = "Deal {damage}.", on_use = { damage(6) } }
+card { id = "test_kick", class = "test_class", name = "Test Kick", cost = "1-6", description = "Deal {damage}. Push it back {push}.", on_use = { damage(2), push() } }
+card { id = "test_plain", name = "Test Plain", cost = "1-6", description = "Deal {damage}.", on_use = { damage(3) } }
+card { id = "test_uppercut", name = "Test Uppercut", cost = "free", description = "Deal {damage}.", on_use = { damage(6) } }
 chain { id = "test_chain", name = "Test chain", consecutive = true, cards = { "test_jab", "test_jab" }, earns = "test_uppercut" }
 `
 
@@ -119,15 +119,14 @@ fragment {
 `
 
 const testPerson = `adventurer {
-  id = "test_person", name = "Test person", class = "test_class", recovery = 1, slots = 0,
+  id = "test_person", name = "Test person", class = "test_class", dice = 4, slots = 0,
   passive = "Has no passive",
-  ability = { name = "Test ability", description = "Recover {recover}.", on_use = { recover(4) } },
 }
 `
 
 // testPrices has a comment after the last aura, which is where a new one goes.
 const testPrices = `-- What it's worth.
-budget { each_exertion = 4, free_card = 4, weak_below = 80, strong_above = 120 }
+budget { each_die = 4, free_card = 4, weak_below = 80, strong_above = 120 }
 effects {
   damage = 1, -- to 1 enemy
   sweep = 1.75,

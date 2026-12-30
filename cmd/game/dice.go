@@ -10,8 +10,8 @@ import (
 	"knifedrop/sim"
 )
 
-// Some adventurers pay with dice. They roll across the floor as your turn starts, and wait in a tray where
-// the lamp would be. You put them on your cards. The rules have already decided what each one shows, so the
+// You pay for cards with dice. They roll across the floor as your turn starts, and wait in a tray. You put
+// them on your cards. The rules have already decided what each one shows, so the
 // tumbling only has to end on it.
 
 // How a roll looks, in milliseconds. Change these to make it slower or faster.

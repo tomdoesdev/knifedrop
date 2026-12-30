@@ -1,5 +1,5 @@
 {"note":"With two copies of a card, its name means the one that isn't a bonus card. Add the number for the other."}
 {"setup":{"seed":1,"hand":["debug_set_up","debug_hit"],"draw":["debug_hit","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","health":60}]}}
-{"play":"debug_set_up","expect":{"exertion":1,"hand":["debug_hit","debug_hit"]}}
-{"play":"debug_hit","expect":{"exertion":3}}
-{"play":"debug_hit","expect":{"exertion":4}}
+{"play":"debug_set_up","expect":{"hand":["debug_hit","debug_hit"]}}
+{"play":"debug_hit","expect":{"hand":["debug_hit"],"discard":["debug_set_up","debug_hit"]}}
+{"play":"debug_hit","expect":{"hand":[]}}

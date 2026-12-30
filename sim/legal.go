@@ -31,10 +31,6 @@ func (f *Fight) waysToUse(card CardKind, c Command) []Command {
 			c.Target = at
 			all = append(all, c)
 		}
-		if card.Strikes() {
-			c.Target, c.Way = 0, Absorb
-			all = append(all, c)
-		}
 		return all
 	}
 	return f.waysToChoose(card.Choose, c)

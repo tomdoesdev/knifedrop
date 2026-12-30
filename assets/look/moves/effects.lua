@@ -146,7 +146,6 @@ effect {
 -- What looks the same whatever caused it.
 
 moment { id = "healed", effect = "mend" }
-moment { id = "breath", effect = "breath" } -- your exertion went down
 moment { id = "block", effect = "shield" } -- you gained some
 moment { id = "blocked", effect = "parry" } -- it stopped all of a hit
 moment { id = "stopped", effect = "parry" } -- something else stopped a hit

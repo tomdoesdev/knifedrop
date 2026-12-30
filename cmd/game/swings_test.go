@@ -98,16 +98,6 @@ func TestEachBlowIsASwing(t *testing.T) {
 	}
 }
 
-// A partial dodge has two player reactions, but the attacker winds up once.
-func TestPartialDodgeHasOneSwing(t *testing.T) {
-	a := fighting(t, `"hand":["debug_hit"],"exertion":8,"auras":{"debug_fleet_footed":1},"enemies":[{"id":"debug_giant_rat","at":"r1","step":1}]`)
-	a.cues = nil
-	clips := a.watch(t, `{"end":true}`).clips
-	check.ErrorIf(t, !slices.Equal(clips, []string{"dodge", "hurt"}), "played %q", clips)
-	want := []cue{{"end"}, {"discard"}, {"swing"}, {"dodge"}, {"hurt"}, {"turn"}}
-	check.ErrorIf(t, !slices.EqualFunc(a.cues, want, slices.Equal[cue]), "heard %q, want %q", a.cues, want)
-}
-
 const twoLeft = `"hand":["debug_hit"],"enemies":[{"id":"rat","at":"r1","health":%d},{"id":"ogre","at":"r3"}]`
 
 // punching is a fight of its own, so that each of them starts from the same place.

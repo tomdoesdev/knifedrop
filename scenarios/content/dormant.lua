@@ -6,7 +6,7 @@
 -- wakes it.
 
 class {
-  id = "debug_dormant", name = "Debug Dormant", text = "Your spirits go dormant when you send them away",
+  id = "debug_dormant", name = "Debug Dormant", ability = "debug_fingers", text = "Your spirits go dormant when you send them away",
   always = {
     effects = { debug_link_bear = true, debug_link_wolf = true, debug_link_hawk = true, debug_first_spirits = true },
   },
@@ -17,8 +17,7 @@ class {
 }
 
 adventurer {
-  id = "debug_sleeper", name = "Debug Sleeper", class = "debug_dormant", recovery = 2, slots = 0, passive = "No passive",
-  ability = { name = "Debug fingers", description = "Draw a bonus card.", on_use = { draw_bonus(1) } },
+  id = "debug_sleeper", name = "Debug Sleeper", class = "debug_dormant", slots = 0, passive = "No passive",
 }
 
 effect {
@@ -111,7 +110,7 @@ local function sends(id, name, spirit, hex, text, also)
     on_play = function(game) game:spend_all(game.you, spirit) end,
   }
   card {
-    id = id, name = name, cost = 1, description = "Deal {damage}. Send every spirit of a kind to haunt it.",
+    id = id, name = name, cost = "1-6", description = "Deal {damage}. Send every spirit of a kind to haunt it.",
     on_use = { damage(1) }, while_used = { effects = { [id .. "ing"] = true } },
   }
 end
@@ -137,7 +136,7 @@ effect {
   end,
 }
 card {
-  id = "debug_wake", name = "Wake", cost = 1, description = "Gain {block}. Wake every dormant spirit.",
+  id = "debug_wake", name = "Wake", cost = "1-6", description = "Gain {block}. Wake every dormant spirit.",
   on_use = { block(1) }, while_used = { effects = { debug_waking = true } },
 }
 
@@ -155,7 +154,7 @@ effect {
   end,
 }
 card {
-  id = "debug_recall", name = "Recall", cost = 1, description = "Deal {damage}. Every spirit haunting it comes back.",
+  id = "debug_recall", name = "Recall", cost = "1-6", description = "Deal {damage}. Every spirit haunting it comes back.",
   on_use = { damage(1) }, while_used = { effects = { debug_recalling = true } },
 }
 
@@ -168,7 +167,7 @@ effect {
   end,
 }
 card {
-  id = "debug_unleash", name = "Unleash", cost = 1, description = "Deal {damage}. Spend every Wolf to add 5 each.",
+  id = "debug_unleash", name = "Unleash", cost = "1-6", description = "Deal {damage}. Spend every Wolf to add 5 each.",
   on_use = { damage(1) }, while_used = { effects = { debug_unleashing = true } },
 }
 
@@ -196,11 +195,11 @@ effect {
 }
 aura { id = "debug_channelled", name = "Channelled", hidden = true, max_stacks = 99, lasts = 1 }
 effect {
-  id = "debug_climbing", name = "Climbing", text = "it costs 1 more for each time you've played it this turn",
-  signs = { "card > +1 exertion" },
+  id = "debug_climbing", name = "Climbing", text = "its die must show 1 more for each time you've played it this turn",
+  signs = { "card > +1 die" },
   rule = { when = "before_cost", action = "surcharge", value = "stacks:you:debug_channelled", times = 1, divide = 1, cap = 9 },
 }
 card {
-  id = "debug_channel", name = "Channel", cost = 0, description = "Deal {damage}. Every hex on it gets 1 stronger.",
+  id = "debug_channel", name = "Channel", cost = "1+", description = "Deal {damage}. Every hex on it gets 1 stronger.",
   on_use = { damage(1) }, while_used = { effects = { debug_channelling = true, debug_climbing = 1 } },
 }

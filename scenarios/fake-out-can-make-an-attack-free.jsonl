@@ -1,4 +1,0 @@
-{"note":"An attack that costs 1 can be free, unless it draws a card. A free one never overexerts you."}
-{"setup":{"seed":1,"exertion":8,"hand":["debug_set_up"],"draw":["debug_push_hit","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","health":60}]}}
-{"play":"debug_set_up","expect":{"exertion":9}}
-{"play":"debug_push_hit","expect":{"round":1,"exertion":9,"strains":0,"locked":0}}

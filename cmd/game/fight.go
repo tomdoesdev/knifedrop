@@ -308,7 +308,6 @@ func (a *runUI) aboutYou() *tip {
 	t := says(v.Adventurer.Name, v.Adventurer.Passive)
 	t.line(v.KeptBlock > 0, "Permanent block. It stays until damage uses it up, or the fight ends", sim.Sign{Means: sim.SignBlocking, N: v.KeptBlock})
 	t.line(v.Loses > 0, pick(v.Dies, "Health you lose when your turn ends. This kills you", "Health you lose when your turn ends"), sim.Sign{Means: sim.SignHurting, N: v.Loses})
-	t.line(v.Dodges.Damage > 0, fmt.Sprintf("Damage you dodge. This uses %d exertion", v.Dodges.Cost), sim.Sign{Means: sim.SignDodged, N: v.Dodges.Damage})
 	t.rows = append(t.rows, a.aurasInWords(a.affecting(v.Auras))...)
 	return t
 }

@@ -61,7 +61,7 @@ func (v *View) showLoadout(r *sim.Run) {
 func ownGear(r *sim.Run, held sim.Card) Card {
 	d := display{r.Catalog}
 	k := held.Kind(r.Catalog)
-	c := Card{ID: held.ID, Num: held.Num, Name: k.Name, Face: d.grownFace(k, held.Growth), Cost: k.Cost,
+	c := Card{ID: held.ID, Num: held.Num, Name: k.Name, Face: d.grownFace(k, held.Growth),
 		Text: k.Description.String(), Item: true, Uses: held.UsesLeft(r.Catalog), Copies: copiesOf(r, held.ID)}
 	c.previewGrant(d, k.Gear)
 	return c
@@ -97,6 +97,6 @@ func (c *Card) previewGrant(d display, g *sim.Equipment) {
 func (c *Card) equipment(d display, g *sim.Equipment, use sim.Command) {
 	c.previewGrant(d, g)
 	if use.Kind == sim.Activate {
-		c.Quick, c.Cost, c.Overexerts, c.Targeted = g.Active.Play != nil, 0, false, g.Active.Targeted
+		c.Quick, c.Targeted = g.Active.Play != nil, g.Active.Targeted
 	}
 }

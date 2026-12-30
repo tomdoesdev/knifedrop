@@ -107,13 +107,12 @@ func TestOtherAbilitiesTakeNoDice(t *testing.T) {
 
 func TestDiceContentIsChecked(t *testing.T) {
 	for _, text := range []string{
-		`card { id = "debug_x", name = "X", cost = 1, sockets = { 7 }, on_use = { block(1) } }`,
-		`card { id = "debug_x", name = "X", cost = 1, sockets = {}, on_use = { block(1) } }`,
-		`card { id = "debug_x", name = "X", cost = 1, sockets = { "both" }, on_use = { block(1) } }`,
-		`card { id = "debug_x", name = "X", cost = 1, sockets = { { 5, 2 } }, on_use = { block(1) } }`,
-		`card { id = "debug_x", name = "X", cost = 1, sockets = { 2 }, charge = 3, on_use = { block(1) } }`,
-		`card { id = "debug_x", name = "X", cost = 1, on_use = { flip_die() } }`,
-		`adventurer { id = "debug_x", name = "X", class = "debug_flipper", slots = 0, passive = "None", recovery = 1, ability = "debug_flip" }`,
+		`card { id = "debug_x", name = "X", cost = "1-6", sockets = { 7 }, on_use = { block(1) } }`,
+		`card { id = "debug_x", name = "X", cost = "1-6", sockets = {}, on_use = { block(1) } }`,
+		`card { id = "debug_x", name = "X", cost = "1-6", sockets = { "both" }, on_use = { block(1) } }`,
+		`card { id = "debug_x", name = "X", cost = "1-6", sockets = { { 5, 2 } }, on_use = { block(1) } }`,
+		`card { id = "debug_x", name = "X", cost = "1-6", sockets = { 2 }, charge = 3, on_use = { block(1) } }`,
+		`card { id = "debug_x", name = "X", cost = "1-6", on_use = { flip_die() } }`,
 		`adventurer { id = "debug_x", name = "X", class = "debug_flipper", slots = 0, passive = "None", dice = 4, ability = "debug_flip" }`,
 	} {
 		_, err := Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), fstest.MapFS{"test.lua": {Data: []byte(text)}})

@@ -25,7 +25,7 @@ func (n Note) Whole() string {
 
 // The things a card can do that need explaining, and aren't auras.
 var explained = map[string]Note{
-	SignBonusCard: {Name: "Bonus card", Text: "if you don't play it, it doesn't help you recover exertion"},
+	SignBonusCard: {Name: "Bonus card", Text: "an extra card, which doesn't count as one of yours that you left unplayed"},
 	SignDelaying:  {Name: "Delayed", Text: "lands 1 turn later, but does more damage"},
 }
 

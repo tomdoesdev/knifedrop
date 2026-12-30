@@ -41,7 +41,6 @@ var eventWords = map[EventKind]eventPhrase{
 	CardEarned:    withName("You finish the chain and earn %s."),
 	CardGiven:     withName("You get a bonus card: %s."),
 	ChainBroken:   fixedText("That breaks your chain."),
-	Overexerted:   fixedText("You overexert yourself! A Strain goes into your discard pile."),
 	BlockGained:   withAmount("You gain %d block."),
 	BlockKept:     withAmount("You keep %d block. It's permanent now."),
 	EnemyHurt:     withNameAndAmount("The %s takes %d damage."),
@@ -68,13 +67,11 @@ var eventWords = map[EventKind]eventPhrase{
 		}
 		return fmt.Sprintf("The %s is %s, and loses its turn.", e.Name, strings.ToLower(e.Text))
 	},
-	CardImbued:      func(e Event) string { return fmt.Sprintf("You imbue %s with %s.", e.Name, e.Text) },
-	ItemUsed:        withNameAndAmount("You use the %s. Charges left: %d."),
-	NoiseMade:       Event.noise,
-	Healed:          withAmount("You heal %d health."),
-	ExertionLowered: withAmount("You recover %d exertion."),
-	ExertionRaised:  withAmount("Your exertion goes up by %d."),
-	AbilityUsed:     withName("You use %s."),
+	CardImbued:  func(e Event) string { return fmt.Sprintf("You imbue %s with %s.", e.Name, e.Text) },
+	ItemUsed:    withNameAndAmount("You use the %s. Charges left: %d."),
+	NoiseMade:   Event.noise,
+	Healed:      withAmount("You heal %d health."),
+	AbilityUsed: withName("You use %s."),
 
 	FightStarted:     fixedText("You're in a fight!"),
 	ItemFound:        fixedText("You find some equipment."),
@@ -99,9 +96,6 @@ var eventWords = map[EventKind]eventPhrase{
 	},
 
 	PlayedAgain: func(e Event) string { return fmt.Sprintf("%s happens again because of %s.", e.Name, e.Text) },
-	BreathKept:  func(e Event) string { return e.Text + ". None of your exertion locks." },
-	PipsLocked:  Event.locked,
-	OutOfBreath: fixedText("You're out of breath. You lose your next turn."),
 
 	EnemyJoined: withRank("The %s joins the fight in %s."),
 	EnemyMissed: withName("The %s attacks you and misses."),
@@ -109,7 +103,6 @@ var eventWords = map[EventKind]eventPhrase{
 		return fmt.Sprintf("The %s gets back up in %s with %d health.", e.Name, e.Target.Place(), e.Amount)
 	},
 	CardPlaced:    Event.placed,
-	CardAbsorbed:  withName("You use %s on yourself."),
 	StrikeLanded:  Event.struck,
 	PlacedActed:   withRank("The %s in %s acts."),
 	PlacedMoved:   withRank("You move the %s to %s."),
@@ -161,16 +154,8 @@ var eventWords = map[EventKind]eventPhrase{
 	},
 }
 
-// A dodge can spend breath and still leave damage for the same strike.
 func (e Event) incoming() string {
-	text := fmt.Sprintf("The %s attacks.", e.Name)
-	if d := e.Incoming.Dodge; d.Damage > 0 {
-		text = fmt.Sprintf("You dodge %d damage from the %s. This uses %d exertion.", d.Damage, e.Name, d.Cost)
-	}
-	if e.FullyDodged() {
-		return text
-	}
-	return fmt.Sprintf("%s You take %d damage and block %d.", text, e.Amount, e.Blocked)
+	return fmt.Sprintf("The %s attacks. You take %d damage and block %d.", e.Name, e.Amount, e.Blocked)
 }
 
 func (e Event) placed() string {
@@ -351,26 +336,4 @@ func capital(text string) string { return strings.ToUpper(text[:1]) + text[1:] }
 
 func article(name string) string {
 	return pick(strings.ContainsRune("AEIOU", rune(name[0])), "an ", "a ") + name
-}
-
-func (e Event) locked() string {
-	return fmt.Sprintf("%d of your exertion is locked for the rest of this fight. You can use up to %d.", e.Amount, e.Blocked)
-}
-
-// Describe explains the remaining dodge capacity even when the bar still
-// has room. Recovery cannot buy back footwork spent on attacks.
-func (f Footing) Describe() string {
-	switch {
-	case f.Flat:
-		return "You're Flat-footed, so you can't dodge until you Blind an enemy"
-	case f.Pinned:
-		return "You're Immobilized, so you can't dodge"
-	case f.Attacks > 0:
-		return "You can dodge " + plural("attack")(f.Attacks) + " of any size this turn"
-	case f.Damage > 0:
-		return fmt.Sprintf("You can dodge up to %d damage this turn", f.Damage)
-	case f.Fleet:
-		return "You can't dodge any more this turn"
-	}
-	return ""
 }

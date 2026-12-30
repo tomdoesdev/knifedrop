@@ -17,7 +17,7 @@ func TestRandomRuns(t *testing.T) {
 		outcomes[same.a.Outcome]++
 	}
 	check.ErrorIf(t, outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0, "want every run finished, with some won and some lost: %v", outcomes)
-	for _, kind := range []EventKind{Rested, SlotGained, ImbueSlotGained, MemoriesSpent, CardStarred, CardForgotten, FragmentsOffered, RolledAgain, FragmentFound, NewClass, CardFound, AbilityUsed, ItemUsed, ItemFound, MemoriesGained, CardPlaced, StrikeLanded, PlacedActed, PlacedMoved, CardAbsorbed} {
+	for _, kind := range []EventKind{Rested, SlotGained, ImbueSlotGained, MemoriesSpent, CardStarred, CardForgotten, FragmentsOffered, RolledAgain, FragmentFound, NewClass, CardFound, AbilityUsed, ItemUsed, ItemFound, MemoriesGained, CardPlaced, StrikeLanded, PlacedActed, PlacedMoved} {
 		check.ErrorIf(t, saw[kind] == 0, "event %d never happened", kind)
 	}
 }
@@ -77,7 +77,7 @@ func (s *sameRun) check() {
 		s.t.Fatalf("seed %d, after fight %d: threat dropped from %d to %d", s.seed, a.Number, s.threat, a.Threat)
 	}
 	s.threat = a.Threat
-	if a.Health > a.MaxHealth() || a.Health < 0 || a.Between() && countOf(Strain, a.Added) > 0 || a.Outcome == Ongoing && a.MaxHealth() <= 0 {
+	if a.Health > a.MaxHealth() || a.Health < 0 || a.Outcome == Ongoing && a.MaxHealth() <= 0 {
 		s.t.Fatalf("seed %d: impossible numbers: %+v", s.seed, a)
 	}
 }

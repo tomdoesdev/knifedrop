@@ -65,9 +65,9 @@ func TestModifierFragment(t *testing.T) {
 	b := again(`fragment { id = "debug_two", class = "debug_example", name = "Second", text = "Repeat",
     before_repeat = 1, signs = { "twice" }, on_play = { hurt(2) } }`)
 	d := b.fragment().fragmentDraft
-	d.When, d.Answer = "before_attack", &modifierValue{"exertion", 3}
+	d.When, d.Answer = "before_attack", &modifierValue{"dice_used", 3}
 	s, err := b.changeFragment(d)
-	if err != nil || !strings.Contains(s, "before_attack = exertion / 3") || !strings.Contains(s, "hurt(2)") || !strings.Contains(s, "twice") {
+	if err != nil || !strings.Contains(s, "before_attack = dice_used / 3") || !strings.Contains(s, "hurt(2)") || !strings.Contains(s, "twice") {
 		t.Error(s, err)
 	}
 }

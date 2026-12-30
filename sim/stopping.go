@@ -19,14 +19,12 @@ const (
 	beforeReeling When = "before_reeling" // you've broken their attack, so they're about to reel
 
 	// These are only for you.
-	beforeLock     When = "before_lock"     // overexerting is about to lock some of your pips
-	beforeAgain    When = "before_again"    // you've overexerted, and an attack is about to happen again
 	beforeWaiting  When = "before_waiting"  // a strike of yours is about to wait for next turn
 	beforeFade     When = "before_fade"     // your turn's starting, so your block is about to go
 	beforeTrampled When = "before_trampled" // an enemy's about to step where you've put something
 )
 
-var stoppable = []When{beforeHurting, beforeHurt, beforeAct, beforeStep, beforeMoved, beforeGuard, beforeReeling, beforeLock, beforeAgain, beforeWaiting, beforeFade, beforeTrampled}
+var stoppable = []When{beforeHurting, beforeHurt, beforeAct, beforeStep, beforeMoved, beforeGuard, beforeReeling, beforeWaiting, beforeFade, beforeTrampled}
 
 // The loader requires stop() in every interception, so the same hook
 // lookup works for both planning and execution.

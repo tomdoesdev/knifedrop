@@ -1,6 +1,0 @@
-{"note": "Overexerting puts a Strain in your discard pile. You already have locked pips to deal with, so you won't draw it until you shuffle. Enemies don't hit any harder."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "exertion": 9, "hand": ["debug_hit"], "enemies": [{"id": "debug_rat", "at": "r1", "health": 46}]}}
-{"play": "debug_hit", "expect": {"hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "discard": ["debug_hit", "strain"], "strains": 1, "enemies": [{"at": "r1", "damage": 3}], "said": ["A Strain goes into your discard pile"]}}
-{"end": true, "expect": {"hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "discard": ["debug_hit", "strain", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"]}}
-{"note": "The piles are shuffled together once you run out of cards to draw."}
-{"end": true, "expect": {"discard": [], "strains": 1}}

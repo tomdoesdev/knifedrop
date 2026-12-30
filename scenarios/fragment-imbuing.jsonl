@@ -1,5 +1,5 @@
 {"note":"You imbue one copy of a card with a fragment between fights. You need a free imbue slot, and a card can only have one. It stays there for the rest of the run."}
-{"run":{"seed":1,"class":"debug_first","deck":["debug_hit","debug_hit","debug_block"],"fragments":["debug_burning","debug_burning","debug_cheap","debug_heavy"],"imbue_slots":2,"delve":{"id":"debug_dungeon","stacks":[["debug_robbers[debug_rat+debug_rat]"]]}}}
+{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_first","deck":["debug_hit","debug_hit","debug_block"],"fragments":["debug_burning","debug_burning","debug_cheap","debug_heavy"],"imbue_slots":2,"delve":{"id":"debug_dungeon","stacks":[["debug_robbers[debug_rat+debug_rat]"]]}}}
 {"expect":{"run":{"class":"debug_first","imbue_slots":2,"fragments":["debug_burning","debug_burning","debug_cheap","debug_heavy"]}}}
 {"imbue":"debug_steadying","into":"debug_hit","fails":"don't have that memory fragment"}
 {"imbue":"debug_burning","into":"debug_block","fails":"doesn't work on that card"}
@@ -8,5 +8,5 @@
 {"imbue":"debug_cheap","into":"debug_block"}
 {"imbue":"debug_heavy","into":"debug_hit#2","fails":"free imbue slot"}
 {"reload":true,"expect":{"run":{"imbued":{"debug_hit":"debug_burning","debug_block":"debug_cheap"},"fragments":["debug_burning","debug_heavy"]}}}
-{"stack":1,"expect":{"costs":{"debug_block":0}}}
+{"stack":1,"expect":{"costs":{"debug_block":"1 to 6"}}}
 {"imbue":"debug_heavy","into":"debug_hit#2","fails":"during a fight"}

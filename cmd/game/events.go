@@ -24,7 +24,6 @@ var playback = map[sim.EventKind]struct {
 	sim.CardsRedrawn:  {sounds("discard"), timed(200, (*app).showRedrawn)},
 	sim.HandDiscarded: {sounds("discard"), timed(200, (*app).showDiscarded)},
 	sim.ItemUsed:      {sounds("equipped"), (*planner).planItem},
-	sim.Overexerted:   {sounds("overexert"), timed(330, (*app).showOverexerted)},
 	sim.AbilityUsed:   {sounds("rest"), (*planner).planAbility},
 
 	sim.DiceRolled:    {sounds("discard"), timed(rollFor+rollStays, (*app).showRolled)},
@@ -51,18 +50,14 @@ var playback = map[sim.EventKind]struct {
 	sim.EnemyRose:      {sounds("joined"), timed(240, (*app).showJoined)},
 	sim.PlayerAttacked: {(*app).hearSwing, (*planner).planEnemyHit},
 
-	sim.BlockGained:     {sounds("guard"), timed(130, (*app).showBlock)},
-	sim.BlockKept:       {sounds("guard"), timed(130, func(a *app, e sim.Event) { a.riseOver(sim.You, 48, sim.Sign{Means: sim.SignBlocking, N: e.Amount}) })},
-	sim.Healed:          {sounds("healed"), timed(180, (*app).showHealed)},
-	sim.ExertionLowered: {sounds("breath"), timed(130, (*app).showBreath)},
-	sim.ExertionRaised:  {nil, timed(60, func(a *app, e sim.Event) { a.view.Exertion += e.Amount })},
-	sim.PipsLocked:      {sounds("locked"), onYou(sim.SignLocking)},
-	sim.OutOfBreath:     {sounds("locked"), onYou(sim.SignReeling)},
-	sim.AuraGained:      {nil, (*planner).planAura},
-	sim.AuraEnded:       {nil, timed(0, (*app).loses)},
-	sim.AuraRefused:     {sounds("no"), onThem(sim.SignNo, 160)},
-	sim.NoiseMade:       {louder("threat"), (*planner).planNoise},
-	sim.ThreatChanged:   {louder("threat"), (*planner).planNoise},
+	sim.BlockGained:   {sounds("guard"), timed(130, (*app).showBlock)},
+	sim.BlockKept:     {sounds("guard"), timed(130, func(a *app, e sim.Event) { a.riseOver(sim.You, 48, sim.Sign{Means: sim.SignBlocking, N: e.Amount}) })},
+	sim.Healed:        {sounds("healed"), timed(180, (*app).showHealed)},
+	sim.AuraGained:    {nil, (*planner).planAura},
+	sim.AuraEnded:     {nil, timed(0, (*app).loses)},
+	sim.AuraRefused:   {sounds("no"), onThem(sim.SignNo, 160)},
+	sim.NoiseMade:     {louder("threat"), (*planner).planNoise},
+	sim.ThreatChanged: {louder("threat"), (*planner).planNoise},
 
 	sim.StrikeLanded: {sounds("strike"), timed(260, (*app).showStrike)},
 	sim.CardPlaced:   {sounds("placed"), timed(120, (*app).showPlaced)},
@@ -160,10 +155,6 @@ func rewound(v player.View, events []sim.Event) player.View {
 		switch e.Kind {
 		case sim.NoiseMade, sim.ThreatChanged:
 			v.Threat -= e.Amount
-		case sim.ExertionRaised:
-			v.Exertion -= e.Amount
-		case sim.ExertionLowered:
-			v.Exertion += e.Amount
 		case sim.BlockGained:
 			v.Block, v.KeptBlock = e.After.Block-e.Amount, e.After.KeptBlock
 		case sim.Healed, sim.EnemyHealed:
@@ -286,21 +277,10 @@ func (p *planner) planDeath(e sim.Event) {
 	})
 }
 
-// A partial dodge has two reactions to a single swing. Let the dodge
-// finish before showing the rest of the blow against your guard or health.
 func (p *planner) planEnemyHit(e sim.Event) {
 	a := p.app
 	target := p.attacks(e)
-	if n := e.Incoming.Dodge.Damage; n > 0 {
-		p.step(240, func() {
-			a.hear("dodge")
-			a.act(sim.You, "dodge")
-			a.riseOver(sim.You, 50, sim.Sign{Means: sim.SignDodged, N: n})
-		})
-	}
-	if !e.FullyDodged() {
-		p.step(260, func() { a.takeBlow(e, target) })
-	}
+	p.step(260, func() { a.takeBlow(e, target) })
 }
 
 // An aura may have ended again before the command finished. Only show a lasting gain.

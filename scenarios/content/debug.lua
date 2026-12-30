@@ -7,7 +7,7 @@
 -- Attacks.
 
 card {
-  id = "debug_hit", name = "Debug Hit", cost = 2,
+  id = "debug_hit", name = "Debug Hit", cost = "2+",
   description = "Deal {damage}.",
   critical = "Gain {block}.",
   on_use = { damage(6) },
@@ -15,7 +15,7 @@ card {
 }
 
 card {
-  id = "debug_far_hit", name = "Debug Far Hit", cost = 2,
+  id = "debug_far_hit", name = "Debug Far Hit", cost = "2+",
   description = "Deal {damage}.",
   critical = "Apply Vulnerability {vulnerability}.",
   on_use = { damage(5) },
@@ -23,7 +23,7 @@ card {
 }
 
 card {
-  id = "debug_loud_hit", name = "Debug Loud Hit", cost = 4,
+  id = "debug_loud_hit", name = "Debug Loud Hit", cost = "4+",
   description = "Deal {damage}.",
   critical = "Apply Vulnerability {vulnerability}.",
   on_use = { damage(13) },
@@ -32,25 +32,25 @@ card {
 }
 
 card {
-  id = "debug_dear_hit", name = "Debug Dear Hit", cost = 5,
+  id = "debug_dear_hit", name = "Debug Dear Hit", cost = "3+ and 2+",
   description = "Deal {damage}.",
   on_use = { damage(17) },
 }
 
 card {
-  id = "debug_three_hits", name = "Debug Three Hits", cost = 1,
+  id = "debug_three_hits", name = "Debug Three Hits", cost = "1-6",
   description = "Deal {damage}.",
   on_use = { damage(1, 3) },
 }
 
 card {
-  id = "debug_sweep", name = "Debug Sweep", cost = 4,
+  id = "debug_sweep", name = "Debug Sweep", cost = "4+",
   description = "Deal {damage} to the target and the enemies next to it.",
   on_use = { sweep(7) },
 }
 
 card {
-  id = "debug_small_sweep", name = "Debug Small Sweep", cost = 3,
+  id = "debug_small_sweep", name = "Debug Small Sweep", cost = "2+ and 1-6",
   description = "Deal {damage} to the target and the enemies next to it.",
   on_use = { sweep(5) },
 }
@@ -58,25 +58,25 @@ card {
 -- Attacks that also do something to the enemy.
 
 card {
-  id = "debug_delay_hit", name = "Debug Delay Hit", cost = 1,
+  id = "debug_delay_hit", name = "Debug Delay Hit", cost = "1-6",
   description = "Deal {damage}. Delay the target's attack. Gain {block}.",
   on_use = { damage(3), delay(), block(3) },
 }
 
 card {
-  id = "debug_stun_hit", name = "Debug Stun Hit", cost = 2,
+  id = "debug_stun_hit", name = "Debug Stun Hit", cost = "2+",
   description = "Deal {damage}.\nStun the target.",
   on_use = { damage(3), apply("stunned") },
 }
 
 card {
-  id = "debug_small_stun_hit", name = "Debug Small Stun Hit", cost = 2,
+  id = "debug_small_stun_hit", name = "Debug Small Stun Hit", cost = "2+",
   description = "Deal {damage}.\nStun the target.",
   on_use = { damage(2), apply("stunned") },
 }
 
 card {
-  id = "debug_weaken_hit", name = "Debug Weaken Hit", cost = 3,
+  id = "debug_weaken_hit", name = "Debug Weaken Hit", cost = "3+",
   description = "Deal {damage}. Apply Vulnerability {vulnerability}.",
   critical = "Draw {draw}.",
   on_use = { damage(7), apply("vulnerability", 3, "hit") },
@@ -84,13 +84,13 @@ card {
 }
 
 card {
-  id = "debug_push_hit", name = "Debug Push Hit", cost = 1,
+  id = "debug_push_hit", name = "Debug Push Hit", cost = "1-6",
   description = "Deal {damage}.\nPush it back {push}.",
   on_use = { damage(2), push() },
 }
 
 card {
-  id = "debug_near_push_hit", name = "Debug Near Push Hit", cost = 2,
+  id = "debug_near_push_hit", name = "Debug Near Push Hit", cost = "2+",
   description = "Deal {damage}. Push it back {push}.",
   critical = "Apply Vulnerability {vulnerability}.",
   on_use = { damage(4), push() },
@@ -98,13 +98,13 @@ card {
 }
 
 card {
-  id = "debug_push_block", name = "Debug Push Block", cost = 2,
+  id = "debug_push_block", name = "Debug Push Block", cost = "2+",
   description = "Deal {damage}. Push it back {push}. Gain {block}.",
   on_use = { damage(3), push(), block(3) },
 }
 
 card {
-  id = "debug_pull_hit", name = "Debug Pull Hit", cost = 1,
+  id = "debug_pull_hit", name = "Debug Pull Hit", cost = "1-6",
   description = "Deal {damage}. Pull it to rank 1.",
   critical = "Apply Vulnerability {vulnerability}.",
   on_use = { damage(2), drag() },
@@ -114,7 +114,7 @@ card {
 -- Two of the first in a row earn the second.
 
 card {
-  id = "debug_chain_hit", name = "Debug Chain Hit", cost = 2,
+  id = "debug_chain_hit", name = "Debug Chain Hit", cost = "2+",
   description = "Deal {damage}.",
   critical = "Draw {bonus}.",
   on_use = { damage(4) },
@@ -122,7 +122,7 @@ card {
 }
 
 card {
-  id = "debug_finisher", name = "Debug Finisher", cost = 0,
+  id = "debug_finisher", name = "Debug Finisher", cost = "free",
   description = "Deal {damage}.",
   on_use = { damage(10) },
 }
@@ -136,25 +136,25 @@ chain {
 -- Cards that only do something to the enemy.
 
 card {
-  id = "debug_delay", name = "Debug Delay", cost = 1,
+  id = "debug_delay", name = "Debug Delay", cost = "1-6",
   description = "Delay the target's attack by 1 turn.",
   on_use = { delay() },
 }
 
 card {
-  id = "debug_blind", name = "Debug Blind", cost = 1,
+  id = "debug_blind", name = "Debug Blind", cost = "1-6",
   description = "Blind an enemy that attacks this turn.",
   on_use = { apply("blinded", 1, 1) },
 }
 
 card {
-  id = "debug_weaken", name = "Debug Weaken", cost = 1,
+  id = "debug_weaken", name = "Debug Weaken", cost = "1-6",
   description = "Apply Vulnerability {vulnerability}.",
   on_use = { apply("vulnerability", 3, "hit") },
 }
 
 card {
-  id = "debug_swap", name = "Debug Swap", cost = 1,
+  id = "debug_swap", name = "Debug Swap", cost = "1-6",
   description = "Swap the target with the front enemy.",
   on_use = { step_past() },
 }
@@ -162,61 +162,62 @@ card {
 -- Cards for you.
 
 card {
-  id = "debug_block", name = "Debug Block", cost = 1,
+  id = "debug_block", name = "Debug Block", cost = "1-6",
   description = "Gain {block}.",
   on_use = { block(4) },
 }
 
 card {
-  id = "debug_big_block", name = "Debug Big Block", cost = 2,
+  id = "debug_big_block", name = "Debug Big Block", cost = "2+",
   description = "Gain {block}.",
   on_use = { block(7) },
 }
 
 card {
-  id = "debug_huge_block", name = "Debug Huge Block", cost = 3,
+  id = "debug_huge_block", name = "Debug Huge Block", cost = "3+",
   description = "Gain {block}.",
   on_use = { block(11) },
 }
 
 card {
-  id = "debug_protect", name = "Debug Protect", cost = 2,
+  id = "debug_protect", name = "Debug Protect", cost = "2+",
   description = "Gain {block}.\nGain Protection {protection} for 2 turns.",
   on_use = { block(5), gain("protection", 1, 2) },
 }
 
+-- Hits, and then ends your turn.
 card {
-  id = "debug_weave", name = "Debug Weave", cost = 0,
-  description = "This turn, each attack you dodge costs at most {dodge_cost}.",
-  on_use = { gain("debug_weaving") },
+  id = "debug_stop_hit", name = "Debug Stop Hit", cost = "1-6",
+  description = "Deal {damage}. End your turn.",
+  on_use = { damage(6), end_turn() },
 }
 
 card {
-  id = "debug_recover", name = "Debug Recover", cost = 0,
-  description = "Recover {recover}. Gain Alacrity {debug_alacrity} for 2 turns.",
-  on_use = { recover(1), gain("debug_alacrity", 1, 2) },
+  id = "debug_quicken", name = "Debug Quicken", cost = "free",
+  description = "Gain Alacrity {debug_alacrity} for 2 turns.",
+  on_use = { gain("debug_alacrity", 1, 2) },
 }
 
 card {
-  id = "debug_recover_and_end", name = "Debug Recover And End", cost = 0,
-  description = "Recover {recover}. Gain Alacrity {debug_alacrity} for 2 turns.\nEnd your turn.",
-  on_use = { recover(4), gain("debug_alacrity", 1, 2), end_turn() },
+  id = "debug_quicken_and_end", name = "Debug Quicken And End", cost = "free",
+  description = "Gain Alacrity {debug_alacrity} for 2 turns.\nEnd your turn.",
+  on_use = { gain("debug_alacrity", 1, 2), end_turn() },
 }
 
 card {
-  id = "debug_draw", name = "Debug Draw", cost = 1,
+  id = "debug_draw", name = "Debug Draw", cost = "1-6",
   description = "Draw {draw}.",
   on_use = { draw(2) },
 }
 
 card {
-  id = "debug_set_up", name = "Debug Set Up", cost = 1,
+  id = "debug_set_up", name = "Debug Set Up", cost = "1-6",
   description = "Draw {bonus}. If it’s an attack, it costs {discount} less.",
   on_use = { set_up(1) },
 }
 
 card {
-  id = "debug_heal", name = "Debug Heal", cost = 1,
+  id = "debug_heal", name = "Debug Heal", cost = "1-6",
   description = "Heal {heal}.\nApply Vulnerability {vulnerability} to all enemies.",
   on_use = { heal(3), apply_all("vulnerability", 2, 2) },
 }
@@ -224,13 +225,13 @@ card {
 -- Cards you place in the line.
 
 card {
-  id = "debug_stand", name = "Debug Stand", cost = 2,
+  id = "debug_stand", name = "Debug Stand", cost = "2+",
   description = "Each turn, deal {damage} to the enemy on each side.",
   on_turn = { damage(3) },
 }
 
 card {
-  id = "debug_strike", name = "Debug Strike", cost = 2,
+  id = "debug_strike", name = "Debug Strike", cost = "2+",
   description = "Deal {damage} to a rank {timing}.",
   on_strike = { damage(10) },
 }
@@ -299,7 +300,7 @@ item {
 }
 
 card {
-  id = "debug_sword_swing", name = "Debug Sword Swing", cost = 2, keywords = { "expend" },
+  id = "debug_sword_swing", name = "Debug Sword Swing", cost = "2+", keywords = { "expend" },
   description = "Deal {damage} to ranks 1 and 2.",
   on_use = { damage_ranks(1, 2, 6) },
 }
@@ -368,8 +369,8 @@ item {
   },
 }
 effect {
-  id = "debug_weathered", name = "Debug Weathered", text = "when your turn ends, gain block equal to {n}% of the exertion on your bar", signs = { "end_turn > block" },
-  on_wait = function(game, me, turn) game:gain_block(math.ceil(game.exertion * turn.amount / 100)) end,
+  id = "debug_weathered", name = "Debug Weathered", text = "when your turn ends, gain {n}% as much block as the attacks you played", signs = { "end_turn > block" },
+  on_wait = function(game, me, turn) game:gain_block(math.ceil(game.attacks * turn.amount / 100)) end,
 }
 aura { id = "debug_weathered", name = "Debug Weathered", max_stacks = 100, effects = { debug_weathered = 1 } }
 effect { id = "debug_steadfast", name = "Debug Steadfast", text = "when your next turn starts, the block you have left becomes permanent", signs = { "later > held block" }, before_fade = { stop() } }
@@ -393,8 +394,8 @@ item {
   stars = { { auras = { debug_weighty = 50 } } },
 }
 effect {
-  id = "debug_weighty", name = "Debug Weighty", text = "attacks that normally cost 3 or more do {n}% more damage", signs = { "3 exertion attack_card > n grow" },
-  rule = { when = "before_scale", action = "percent", value = "strength", times = 1, divide = 1, cap = 1000, conditions = { { value = "printed_cost", op = ">=", number = 3 } } },
+  id = "debug_weighty", name = "Debug Weighty", text = "attacks that normally take 2 dice or more do {n}% more damage", signs = { "2 die attack_card > n grow" },
+  rule = { when = "before_scale", action = "percent", value = "strength", times = 1, divide = 1, cap = 1000, conditions = { { value = "printed_cost", op = ">=", number = 2 } } },
 }
 aura { id = "debug_weighty", name = "Debug Weighty", max_stacks = 100, effects = { debug_weighty = 1 } }
 
@@ -433,13 +434,13 @@ effect {
 }
 aura { id = "debug_hoard", name = "Debug Hoard", max_stacks = 999, effects = { debug_hoard = 1 } }
 
--- Breath back for moving people. With 3 stars, the next card that does it Stuns them.
+-- Block for moving people. With 3 stars, the next card that does it Stuns them.
 item {
   id = "debug_crook", name = "Debug Crook",
   auras = { debug_herding = 1 },
   stars = { { auras = { debug_herding = 2 } }, { charges = 1, on_use = { gain("debug_whistle") } } },
 }
-effect { id = "debug_herding", name = "Debug Herding", text = "when a card moves an enemy, recover {n} exertion", on_moved = { recover(n) } }
+effect { id = "debug_herding", name = "Debug Herding", text = "when a card moves an enemy, gain {n} block", on_moved = { block(n) } }
 aura { id = "debug_herding", name = "Debug Herding", max_stacks = 99, effects = { debug_herding = 1 } }
 effect {
   id = "debug_whistle", name = "Debug Whistle", text = "your next card that moves an enemy also Stuns everyone it moves",
@@ -466,7 +467,7 @@ effect {
 aura { id = "debug_kindled", name = "Debug Kindled", max_stacks = 2, effects = { debug_kindling = 1 } }
 
 card {
-  id = "debug_fire", name = "Debug Fire", cost = 2, keywords = { "ethereal", "expend" },
+  id = "debug_fire", name = "Debug Fire", cost = "2+", keywords = { "ethereal", "expend" },
   description = "Apply Burning {burning} to ranks 1 to 3 for 2 turns.",
   on_use = { apply_ranks(1, 3, "burning", 2, 2) },
 }
@@ -485,7 +486,7 @@ effect {
 aura { id = "debug_rupturing", name = "Debug Rupturing", max_stacks = 99, effects = { debug_ruptures = 1 } }
 
 card {
-  id = "debug_rupture", name = "Debug Rupture", cost = 1, targeted = true, keywords = { "ethereal", "expend" },
+  id = "debug_rupture", name = "Debug Rupture", cost = "1-6", targeted = true, keywords = { "ethereal", "expend" },
   description = "Increase the target's Bleeding by half.",
   text = "increase the target's Bleeding by half, rounded up",
   signs = { "hurt > grow" },
@@ -495,16 +496,16 @@ card {
 }
 
 -- One card for each keyword, and effects that change the keywords on other cards.
-card { id = "debug_retain", name = "Debug Retain", cost = 1, keywords = { "retain" }, on_use = { block(3) } }
-card { id = "debug_innate", name = "Debug Innate", cost = 1, keywords = { "innate" }, on_use = { block(3) } }
-card { id = "debug_expend", name = "Debug Expend", cost = 1, keywords = { "expend" }, on_use = { block(3) } }
-card { id = "debug_ethereal", name = "Debug Ethereal", cost = 1, keywords = { "ethereal" }, on_use = { block(3) } }
-card { id = "debug_purge", name = "Debug Purge", cost = 1, keywords = { "purge" }, on_use = { block(3) } }
+card { id = "debug_retain", name = "Debug Retain", cost = "1-6", keywords = { "retain" }, on_use = { block(3) } }
+card { id = "debug_innate", name = "Debug Innate", cost = "1-6", keywords = { "innate" }, on_use = { block(3) } }
+card { id = "debug_expend", name = "Debug Expend", cost = "1-6", keywords = { "expend" }, on_use = { block(3) } }
+card { id = "debug_ethereal", name = "Debug Ethereal", cost = "1-6", keywords = { "ethereal" }, on_use = { block(3) } }
+card { id = "debug_purge", name = "Debug Purge", cost = "1-6", keywords = { "purge" }, on_use = { block(3) } }
 card {
   id = "debug_unplayable", name = "Debug Unplayable", keywords = { "unplayable" },
   text = "if you have this when your turn ends, gain 4 block", signs = { "held > 4 block" }, on_wait = { block(4) },
 }
-card { id = "debug_locked", name = "Debug Locked", cost = 1, keywords = { "unplayable" }, on_use = { block(9) } }
+card { id = "debug_locked", name = "Debug Locked", cost = "1-6", keywords = { "unplayable" }, on_use = { block(9) } }
 effect {
   id = "debug_unlocking", name = "Debug Unlocking", text = "you can play Debug Locked",
   take_keywords = { unplayable = "debug_locked" },
@@ -525,26 +526,26 @@ aura { id = "debug_loose", name = "Debug Loose", effects = { debug_letting_go = 
 -- Cards that reach ranks you choose, or everyone.
 
 card {
-  id = "debug_hit_ranks", name = "Debug Hit Ranks", cost = 1,
+  id = "debug_hit_ranks", name = "Debug Hit Ranks", cost = "1-6",
   description = "Deal {damage} to ranks 2 to 4.",
   on_use = { damage_ranks(2, 4, 3) },
 }
 
 card {
-  id = "debug_weaken_rank", name = "Debug Weaken Rank", cost = 1,
+  id = "debug_weaken_rank", name = "Debug Weaken Rank", cost = "1-6",
   description = "Apply Vulnerability {vulnerability} to rank 5.",
   on_use = { apply_ranks(5, 5, "vulnerability", 2) },
 }
 
 card {
-  id = "debug_hit_all", name = "Debug Hit All", cost = 1,
+  id = "debug_hit_all", name = "Debug Hit All", cost = "1-6",
   description = "Deal {damage} to all enemies.",
   on_use = { damage_all(2) },
 }
 
 -- One that gives you a choice, works once, and stays in your deck until you use it.
 card {
-  id = "debug_well_rested", name = "Debug Well Rested", cost = 0, keywords = { "purge" },
+  id = "debug_well_rested", name = "Debug Well Rested", cost = "free", keywords = { "purge" },
   description = "Choose {find} from your draw pile, or heal {heal}.",
   choose = { find = 2, heal = 8 },
   on_fight_end = { keep() },
@@ -552,29 +553,29 @@ card {
 
 -- Finish an encounter without depending on the health of its current team.
 card {
-  id = "debug_finish", name = "Debug Finish", cost = 1,
+  id = "debug_finish", name = "Debug Finish", cost = "1-6",
   description = "Deal {damage} to all enemies.",
   on_use = { damage_ranks(1, 6, 200) },
 }
 
 -- Leaves an enemy open, and makes it hit for less.
 card {
-  id = "debug_daze_and_expose", name = "Debug Daze and Expose", cost = 1,
+  id = "debug_daze_and_expose", name = "Debug Daze and Expose", cost = "1-6",
   description = "Apply Vulnerability {vulnerability}. Apply Debug Feeble {debug_feeble}.",
   on_use = { apply("vulnerability", 2, "attack"), apply("debug_feeble", 4) },
 }
 card {
-  id = "debug_two_blows", name = "Debug Two Blows", cost = 1,
+  id = "debug_two_blows", name = "Debug Two Blows", cost = "1-6",
   description = "Deal {damage}.", on_use = { damage(5, 2) },
 }
 card {
-  id = "debug_true_blow", name = "Debug True Blow", cost = 1,
+  id = "debug_true_blow", name = "Debug True Blow", cost = "1-6",
   description = "Deal {damage} (true).", on_use = { damage(5, 1, "true") },
 }
 
 -- You have to be close to use this. It can push them out of its own reach.
 card {
-  id = "debug_close_shove", name = "Debug Close Shove", cost = 1,
+  id = "debug_close_shove", name = "Debug Close Shove", cost = "1-6",
   description = "Only {only_ranks}. Deal {damage}. Push it back {push}.",
   only_ranks = { 1, 2 }, on_use = { damage(3), push() },
 }

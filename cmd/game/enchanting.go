@@ -204,7 +204,7 @@ type putting struct {
 // carryOut does something, unless you still have to choose a die for it to enchant.
 func (a *combatScene) carryOut(c sim.Command, e *sim.Enchanting) {
 	spare := a.unpaid(c.Dice)
-	if e == nil || c.Way == sim.Absorb || len(spare) == 0 {
+	if e == nil || len(spare) == 0 {
 		a.do(c)
 		return
 	}

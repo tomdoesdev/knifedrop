@@ -74,7 +74,7 @@ func (in *interpreter) readNegative(d *definition, c *CardKind) {
 	if !d.has("description") {
 		d.need("text")
 	}
-	c.Text, c.stuck, c.beforeBreath = d.text("text"), !d.has("clear"), in.howMuch(d, string(beforeBreath))
+	c.Text, c.stuck = d.text("text"), !d.has("clear")
 	c.Keywords = inOrder(append(c.Keywords, Unplayable))
 	var deeds []Deed
 	c.onClear, _ = in.readHook(d, momentKind{when: onClear, nobody: true}, aCard)
@@ -181,7 +181,7 @@ func (in *interpreter) sortOut(u use, c *CardKind) {
 	// what makes a guarded manoeuvre defensive.
 	c.guards = u.any(func(do Deed) bool {
 		a := in.auras[do.Aura]
-		return do.kind().guards || a.strengthOf(beforeDodgeCost, youHave) > 0 || c.swaps && do.Do == "gain" && a.addsFor(DamageStopped, youHave) > 0
+		return do.kind().guards || c.swaps && do.Do == "gain" && a.addsFor(DamageStopped, youHave) > 0
 	})
 	c.passes = u.any(func(do Deed) bool { return do.kind().passes })
 	c.timed = u.any(func(do Deed) bool { return do.timed(&in.content) })

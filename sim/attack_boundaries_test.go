@@ -38,8 +38,8 @@ func TestFragmentArcsOnEveryPrimaryContact(t *testing.T) {
 }
 
 func TestOneBonusAcrossDamageDeeds(t *testing.T) {
-	cat := withContent(t, `card{id="debug_two_actions_fixture",name="First",cost=1,on_use={damage(6),damage(6)}}
- card{id="debug_two_hits_fixture",name="Second",cost=1,on_use={damage(6,2)}}`)
+	cat := withContent(t, `card{id="debug_two_actions_fixture",name="First",cost="1-6",on_use={damage(6),damage(6)}}
+ card{id="debug_two_hits_fixture",name="Second",cost="1-6",on_use={damage(6,2)}}`)
 	for _, id := range []CardID{"debug_two_hits_fixture", "debug_two_actions_fixture"} {
 		f := cat.workshopFight()
 		f.Hand = made(id)
@@ -62,7 +62,7 @@ func TestBorrowedActionKeepsRanks(t *testing.T) {
 }
 
 func TestTimedActionKeepsRanks(t *testing.T) {
-	cat := withContent(t, `card{id="debug_time_fixture",name="Flash",cost=1,only_ranks={1,2},description="Only {only_ranks}",on_use={apply("blinded",1,1)}}`)
+	cat := withContent(t, `card{id="debug_time_fixture",name="Flash",cost="1-6",only_ranks={1,2},description="Only {only_ranks}",on_use={apply("blinded",1,1)}}`)
 	e := cat.NewEnemy("debug_archer", 4)
 	if err := e.SetStep(1); err != nil {
 		t.Fatal(err)
@@ -102,7 +102,7 @@ func TestLuaAndDeedsFollowMovedEnemy(t *testing.T) {
 
 func TestNoTargetForUnaimedCaption(t *testing.T) {
 	cat := withContent(t, `placeholder{id="debug_target_health_fixture",name="HP",value="target_health",when="on_attack",fallback="?"}
- card{id="debug_wave_fixture",name="Wave",cost=1,description="{debug_target_health_fixture}",on_use={damage_all(3)}}`)
+ card{id="debug_wave_fixture",name="Wave",cost="1-6",description="{debug_target_health_fixture}",on_use={damage_all(3)}}`)
 	f := cat.workshopFight()
 	f.Hand = made("debug_wave_fixture")
 	p := mustPredict(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
@@ -113,7 +113,7 @@ func TestNoTargetForUnaimedCaption(t *testing.T) {
 }
 
 func TestNoImplicitRankForAreaAttack(t *testing.T) {
-	cat := withContent(t, `card{id="debug_unaimed_fixture",name="Wave",cost=1,on_use={damage(3,{target="all"})}}
+	cat := withContent(t, `card{id="debug_unaimed_fixture",name="Wave",cost="1-6",on_use={damage(3,{target="all"})}}
  effect{id="debug_attach_fixture",name="Mark",text="Apply Burning",rule={when="on_attack",action="apply",aura="burning",value="one",times=2,divide=1,cap=2}}
  aura{id="debug_mark_fixture",name="Marks",effects={debug_attach_fixture=1}}`)
 	for _, at := range []Rank{0, 1, 4} {
@@ -126,15 +126,6 @@ func TestNoImplicitRankForAreaAttack(t *testing.T) {
 	}
 }
 
-func TestReplacementDoesNotUndoDefeat(t *testing.T) {
-	cat := withContent(t, `enemy{id="debug_hatch_fixture",name="Hatch",health=1,plan={{damage=1}},on_death={summon("debug_target")}}`)
-	f := cat.fightWith(cat.NewEnemy("debug_hatch_fixture", 0))
-	f.Hand = made("punch")
-	f.Exertion = 8
-	playNamedCard(t, f, "punch", 0)
-	check.ErrorIf(t, f.Locked > 0, "locked despite defeat")
-}
-
 func TestClearCanEndCombat(t *testing.T) {
 	cat := withContent(t, `aura{id="debug_fatal_clear_fixture",name="Penalty",text="Lose 20 health",on_clear={hurt(20)}}`)
 	f := cat.workshopFight("debug_fatal_clear_fixture")
@@ -144,23 +135,25 @@ func TestClearCanEndCombat(t *testing.T) {
 	check.ErrorIf(t, f.Outcome != Lost || len(f.Legal()) != 0, "outcome %s at %d health", f.Outcome, f.Health)
 }
 
-func TestRepeatedPlaySpendsOnlyOneGrudge(t *testing.T) {
-	f := testCatalog().workshopFight()
-	f.Hand = made("punch")
-	f.SetAura(You, AuraStack{Aura: "grudge", Stacks: 4})
-	f.Exertion = BarSize - 1
-	events := playNamedCard(t, f, "punch", 0)
+func TestRepeatedPlaySpendsABonusOnce(t *testing.T) {
+	cat := withContent(t, `effect{id="debug_anger",name="Anger",text="the first hit of your next attack does {n} more damage",adds="damage_dealt"}
+		aura{id="debug_anger",name="Anger",max_stacks=9,ends="attack",effects={debug_anger=1}}`)
+	f := cat.workshopFight()
+	f.Hand = made("debug_hit")
+	f.SetAura(You, AuraStack{Aura: "debug_anger", Stacks: 4})
+	f.SetAura(You, AuraStack{Aura: "debug_untouched", Stacks: 1})
+	events := playNamedCard(t, f, "debug_hit", 0)
 	var hits []int
 	for _, e := range events {
 		if e.Kind == EnemyHurt {
 			hits = append(hits, e.Amount)
 		}
 	}
-	check.FatalIf(t, len(hits) != 2 || hits[0] != 10 || hits[1] != 6, "Grudge hits %v", hits)
+	check.FatalIf(t, len(hits) != 2 || hits[0] != 10 || hits[1] != 6, "it hit for %v", hits)
 }
 
 func TestHiddenDrawInvalidatesForcedTurn(t *testing.T) {
-	cat := withContent(t, `card{id="debug_draw_end_fixture",name="Draw and stop",cost=1,on_use={draw(1),end_turn()}}`)
+	cat := withContent(t, `card{id="debug_draw_end_fixture",name="Draw and stop",cost="1-6",on_use={draw(1),end_turn()}}`)
 	for _, defense := range []bool{true, false} {
 		f := cat.workshopFight()
 		cards := made("debug_draw_end_fixture", "debug_unplayable", "punch")
@@ -172,7 +165,7 @@ func TestHiddenDrawInvalidatesForcedTurn(t *testing.T) {
 		cmd := Command{Kind: PlayCard, Num: cards[0].Num}
 		for _, view := range []*Fight{f, f.Visible()} {
 			then := mustPredict(t, view, cmd).Then
-			check.FatalIf(t, !then.Uncertain || then.Turn != nil || then.Next != nil || then.Dies, "definite hidden result %+v", then)
+			check.FatalIf(t, !then.Uncertain || then.Turn != nil || then.Dies, "definite hidden result %+v", then)
 		}
 		mustApply(t, f, cmd)
 		check.FatalIf(t, (f.Outcome != Lost) != defense, "wrong fixture, defense %v, health %d", defense, f.Health)
@@ -180,7 +173,7 @@ func TestHiddenDrawInvalidatesForcedTurn(t *testing.T) {
 }
 
 func TestUntargetedLuaReceivesNoEnemy(t *testing.T) {
-	cat := withContent(t, `card{id="debug_no_aim",name="Area",cost=0,text="No target",on_use=function(game,target)
+	cat := withContent(t, `card{id="debug_no_aim",name="Area",cost="free",text="No target",on_use=function(game,target)
         if target then game:damage(target,9) end
     end}`)
 	f := cat.workshopFight()

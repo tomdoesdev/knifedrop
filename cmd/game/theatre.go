@@ -123,13 +123,7 @@ func (a *app) setTheStage() {
 			delete(a.people, who)
 		}
 	}
-	a.you().settle(a.mood(), a.now)
-}
-
-// mood is how you stand when nothing's happening.
-func (a *runUI) mood() string {
-	v := a.view
-	return pick(v.BarSize > 0 && v.Exertion*10 >= v.BarSize*8 || v.Winded, "tired", "idle")
+	a.you().settle("idle", a.now)
 }
 
 func (a *ui) newActor(id string, x float64, n int) *actor {

@@ -50,7 +50,7 @@ func (c class) allOpen() []fragmentDraft {
 
 func TestReadingAClass(t *testing.T) {
 	c := openClass(t, tryOut(t), "test_class")
-	if c.Locked != "" || len(c.Draft.Always) != 1 || c.Draft.Always[0] != (strength{"test_spark", 1}) || !strings.Contains(c.Always, "ecover 1") {
+	if c.Locked != "" || len(c.Draft.Always) != 1 || c.Draft.Always[0] != (strength{"test_spark", 1}) || !strings.Contains(c.Always, "ain 1 block") {
 		t.Errorf("got %+v", c)
 	}
 	if rush := fragmentOf(t, c, "test_rush"); rush.Locked != "" || rush.When != "on_kill" || rush.Fits != "attack" || len(rush.Does) != 1 {

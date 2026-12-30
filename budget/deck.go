@@ -84,7 +84,7 @@ const (
 	Attacks  = "attack"
 	Defenses = "defense"
 	Draws    = "draws"
-	Exertion = "exertion"
+	Dice     = "dice"
 )
 
 // pace is what a deck does each turn.
@@ -92,9 +92,8 @@ type pace struct{ cost, draw, plays float64 }
 
 func (p pace) points() float64 { return p.plays * p.draw }
 
-// paceOf is worked out from averages. Each card you play costs you its exertion, and the 1 you'd
-// have got back for leaving it.
-func paceOf(cards []Score, recovery int) pace {
+// paceOf is worked out from averages, if every die you roll fits the card you want to play.
+func paceOf(cards []Score, dice float64) pace {
 	if len(cards) == 0 {
 		return pace{}
 	}
@@ -105,23 +104,26 @@ func paceOf(cards []Score, recovery int) pace {
 	}
 	n := float64(len(cards))
 	p.cost, p.draw = p.cost/n, p.draw/n
-	p.plays = min(sim.CardsATurn, affordable(p.cost, recovery))
+	p.plays = min(sim.CardsATurn, affordable(p.cost, dice))
 	return p
 }
 
 // affordable is how many cards you could pay for each turn, if you drew enough of them.
-func affordable(cost float64, recovery int) float64 {
-	return float64(recovery+sim.CardsATurn) / (cost + 1)
+func affordable(cost, dice float64) float64 {
+	if cost == 0 {
+		return math.Inf(1)
+	}
+	return dice / cost
 }
 
-// usualPlays is how many cards you'd usually play each turn. Discarding the rest pays for about that
-// many, if they cost what most cards do.
-const usualPlays = 2
+// dice is how many you roll each turn. Only a debug adventurer has none, so that counts as 1.
+func (d Deck) dice(cat *sim.Catalog) float64 { return float64(max(1, d.Adventurer.Kind(cat).Dice)) }
 
-// turnBudget is a usual turn of cards that are exactly on budget, and that cost all you get back.
-func (p *Prices) turnBudget(recovery int) float64 {
-	return p.EachExertion * float64(recovery+sim.CardsATurn-usualPlays)
-}
+// fewPlays is how few cards a turn is a problem.
+const fewPlays = 2
+
+// turnBudget is a turn of cards that are exactly on budget, and that use every die.
+func (p *Prices) turnBudget(dice float64) float64 { return p.EachDie * dice }
 
 // scorable leaves out cards without a fixed score. The page says which.
 func (p *Prices) scorable(ids []sim.CardID) []Score {
@@ -136,17 +138,17 @@ func (p *Prices) scorable(ids []sim.CardID) []Score {
 
 // ScoreDeck works out everything about a deck that you can without playing it.
 func (p *Prices) ScoreDeck(d Deck, r Rules) DeckScore {
-	recovery := d.Adventurer.Kind(p.Catalog).Recovery
+	dice := d.dice(p.Catalog)
 	cards := p.scorable(d.Cards)
-	turn := paceOf(cards, recovery)
+	turn := paceOf(cards, dice)
 	s := DeckScore{
 		Size: len(d.Cards), Cost: turn.cost, Draw: turn.draw, Plays: turn.plays,
-		Points: turn.points(), Budget: p.turnBudget(recovery),
+		Points: turn.points(), Budget: p.turnBudget(dice),
 	}
 	if s.Verdict = Unknown; len(cards) > 0 {
 		s.Percent = new(100 * s.Points / s.Budget)
 		s.Verdict = p.band(*s.Percent)
-		s.Short = short(turn.cost, recovery)
+		s.Short = short(turn.cost, dice)
 	}
 	s.balance(p.Catalog, d.Cards, r)
 	s.Cards = p.links(d, r)
@@ -154,13 +156,13 @@ func (p *Prices) ScoreDeck(d Deck, r Rules) DeckScore {
 }
 
 // short is what you run out of first, if it's a problem. You'll nearly always have some cards left
-// over, and they help you recover, so that alone isn't one.
-func short(cost float64, recovery int) string {
-	switch plays := affordable(cost, recovery); {
+// over, so that alone isn't one.
+func short(cost, dice float64) string {
+	switch plays := affordable(cost, dice); {
 	case plays > sim.CardsATurn+.1:
 		return Draws
-	case plays < usualPlays-.1:
-		return Exertion
+	case plays < fewPlays-.1:
+		return Dice
 	}
 	return ""
 }
@@ -262,8 +264,8 @@ func (p *Prices) Since(was, is Deck) *Shift {
 	if len(before) == 0 || len(after) == 0 || was.Adventurer != is.Adventurer {
 		return nil
 	}
-	recovery := is.Adventurer.Kind(p.Catalog).Recovery
-	return new(shift(paceOf(before, recovery), paceOf(after, recovery), p.turnBudget(recovery)))
+	dice := is.dice(p.Catalog)
+	return new(shift(paceOf(before, dice), paceOf(after, dice), p.turnBudget(dice)))
 }
 
 // shift splits the change in two, and those always add up to all of it. The bigger one is why.

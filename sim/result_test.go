@@ -42,7 +42,7 @@ func TestPlayResultSeparatesReactions(t *testing.T) {
 
 // Two changes on the same enemy should play the targeted effect once.
 func TestPlayResultDirectTargets(t *testing.T) {
-	cat := withContent(t, `card { id = "mark", name = "Mark", cost = 1, on_use = { delay(), apply("stunned") } }`)
+	cat := withContent(t, `card { id = "mark", name = "Mark", cost = "1-6", on_use = { delay(), apply("stunned") } }`)
 	f, target := cat.ogreFight()
 	f.Hand = made("mark")
 	p := mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})[0].Play
@@ -65,28 +65,19 @@ func TestImpactTotals(t *testing.T) {
 	}
 }
 
-// Only a complete dodge avoids retaliation. Even if dodging prevents
-// all the remaining damage, a blow that touched block made contact.
-func TestDodgeIsPartOfTheStrike(t *testing.T) {
+// A blow that touched block made contact, even if the block stopped all of it.
+func TestBlockedStrikesStillReturnDamage(t *testing.T) {
 	cat := withContent(t, `
 		effect { id = "prick", name = "Prick", text = "?", adds = "damage_returned" }
 		aura { id = "briars", name = "Briars", effects = { prick = 2 } }`)
-	for _, tc := range []struct {
-		block, exertion int
-		dodge           Dodging
-		lost, returned  int
-	}{
-		{0, 0, Dodging{8, 3}, 0, 0},
-		{2, 0, Dodging{6, 2}, 0, 2},
-		{2, 8, Dodging{3, 1}, 3, 2},
-	} {
-		f := cat.workshopFight("debug_fleet_footed", "briars")
-		f.Block, f.Exertion = tc.block, tc.exertion
+	for block, lost := range map[int]int{0: 8, 2: 6, 8: 0} {
+		f := cat.workshopFight("briars")
+		f.Block = block
 		events := f.pass(t)
 		strikes := collect(events, func(e Event) (Event, bool) { return e, e.Kind == PlayerAttacked })
 		check.FatalIf(t, len(strikes) != 1, "expected a single strike, got %v", events)
 		hit := strikes[0]
-		check.ErrorIf(t, hit.Incoming.Dodge != tc.dodge || hit.Blocked != tc.block || hit.Amount != tc.lost, "unexpected outcome for %+v: %s", tc, hit)
-		check.ErrorIf(t, hit.After.Health != 50-tc.lost || f.Enemies[0].Health != 100-tc.returned, "wrong totals for %+v", tc)
+		check.ErrorIf(t, hit.Blocked != block || hit.Amount != lost, "unexpected outcome with %d block: %s", block, hit)
+		check.ErrorIf(t, hit.After.Health != 50-lost || f.Enemies[0].Health != 98, "wrong totals with %d block", block)
 	}
 }

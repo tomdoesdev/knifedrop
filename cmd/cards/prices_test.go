@@ -83,7 +83,7 @@ func TestPricesThatCannotBeSaved(t *testing.T) {
 		"heal has changed":              priceOf(budget.Effects, "heal", new(1.0), 2),
 		`nothing called "nonsense"`:     priceOf(budget.Auras, "nonsense", nil, 2),
 		"can't find exception":          priceOf("exception", "card", nil, 2),
-		"have to be more than 0":        priceOf("budget", "each_exertion", new(4.0), 0),
+		"have to be more than 0":        priceOf("budget", "each_die", new(4.0), 0),
 		"weak_below can't be more than": priceOf("budget", "weak_below", new(80.0), 200),
 	} {
 		if _, err := b.savePrices([]newPrice{change}); err == nil || !strings.Contains(err.Error(), want) {
@@ -99,7 +99,7 @@ func TestPricesThatCannotBeSaved(t *testing.T) {
 func TestMissingPrices(t *testing.T) {
 	b := tryOut(t)
 	want := budget.Price{Group: budget.Effects, Name: "heal"}
-	d := draft{Name: "Test Rest", Cost: "1", Description: "Heal {heal}.", Does: []deed{{"heal", []any{3.0}}}}
+	d := draft{Name: "Test Rest", Cost: `"1-6"`, Description: "Heal {heal}.", Does: []deed{{"heal", []any{3.0}}}}
 	got, err := b.tryNew(d, source{Suits: 2})
 	if err != nil || got.Faces == nil {
 		t.Fatal(err, got)

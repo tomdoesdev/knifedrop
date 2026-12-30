@@ -30,7 +30,7 @@ func TestNewCardAndDeckRollBackTogether(t *testing.T) {
 func TestCardSaveRechecksAfterPlanning(t *testing.T) {
 	b := tryOut(t)
 	c := cardsOf(t, b)["test_hit"]
-	c.Draft.Cost = "7"
+	c.Draft.Cost = `"6"`
 	_, plan, err := b.change(c.Draft, c.Lua)
 	if err != nil {
 		t.Fatal(err)

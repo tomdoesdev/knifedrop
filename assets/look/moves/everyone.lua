@@ -2,7 +2,6 @@
 -- "How everyone moves" in docs/look/building.md explains every word here.
 
 clip { id = "idle", steps = { { "breathe", 1000 }, { "idle", 1000 } } }
-clip { id = "tired", steps = { { "tired", 700 }, { "breathe", 700 } } }
 clip { id = "walk", steps = { { "step", 190 }, { "idle", 190 } } }
 clip { id = "block", steps = { { "block", 80, "hit" }, { "block", 320 }, { "idle", 200 } } }
 clip { id = "dodge", steps = { { "lean", 90, "hit" }, { "lean", 240 }, { "idle", 220 } } }

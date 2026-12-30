@@ -135,7 +135,7 @@ func sameMap[K, V comparable](m *mismatches, what string, got, want map[K]V) {
 
 // checkCards looks at what the cards in your hand say and cost.
 func (want Expect) checkCards(m *mismatches, f *sim.Fight) {
-	checkHand(m, f, "cost of ", want.Costs, f.Cost)
+	checkHand(m, f, "cost of ", want.Costs, func(c sim.Card) string { return f.DiceCost(c).String() })
 	checkHand(m, f, "text of ", want.Reads, func(c sim.Card) string { return f.Describe(c).String() })
 }
 

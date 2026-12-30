@@ -194,7 +194,7 @@ func (c *CardKind) attach(a Aura) {
 }
 
 // usable is every moment that can come up while you're using a card.
-var usable = []When{onEnemyLoss, onHealthLoss, onAttack, onBlow, onBreak, onBlind, onBlindEarly, onKill, onHit, onPush, onCollide, onClear, onOverexert, onStrike, onAct, onPlay}
+var usable = []When{onEnemyLoss, onHealthLoss, onAttack, onBlow, onBreak, onBlind, onBlindEarly, onKill, onHit, onPush, onCollide, onClear, onStrike, onAct, onPlay}
 
 // checkUsable makes sure that everything an aura does could happen in the time you have it.
 func checkUsable(d *definition, a Aura, also ...When) {
@@ -208,12 +208,12 @@ func checkUsable(d *definition, a Aura, also ...When) {
 
 // UsualCost is what this copy costs before you're in a fight. It only counts what's always the same,
 // such as a fragment that takes 1 off, because anything else depends on the fight.
-func (g Growth) UsualCost(cat *Catalog, id CardID) int {
-	k, cheaper := g.of(cat, id), 0
+func (g Growth) UsualCost(cat *Catalog, id CardID) DiceCost {
+	cheaper := 0
 	for _, a := range g.whileUsed(cat, id) {
 		cheaper += sumOf(a.Kind(cat).parts, func(p part) int { return p.cheaper })
 	}
-	return max(k.leastCost(), k.Cost-cheaper)
+	return g.of(cat, id).diceCost(cheaper)
 }
 
 // imbuing does something with everything that one card changes in force. It's fine to be in the

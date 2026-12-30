@@ -64,7 +64,7 @@ func (f *Fight) useItem(c itemInput) {
 	used := cardEvent(f.Catalog, ItemUsed, card)
 	used.Amount = card.UsesLeft(f.Catalog)
 
-	// Activations bypass attack and overexertion. Validation already
+	// Activations bypass attacks. Validation already
 	// established that this piece of equipment has an active effect.
 	active := card.kind(f.Catalog).Gear.Active
 	target := Subject(You)

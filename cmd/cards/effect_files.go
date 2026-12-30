@@ -376,7 +376,7 @@ func (w effectWorkspace) edit(b *builder, op string, req workshopRequest) (*work
 	return result, nil
 }
 
-// A debug adventurer can also refer to a game ability. Check that overlay
+// A debug class can also refer to a game ability. Check that overlay
 // before deleting a definition which appears unused in the game workspace.
 func (w effectWorkspace) validateStaged(b *builder, req workshopRequest) (*sim.Catalog, error) {
 	staged, err := w.compile()

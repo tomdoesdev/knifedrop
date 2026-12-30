@@ -1,4 +1,0 @@
-{"note":"Debug Weave is no help against small hits, which already cost 1 each to dodge."}
-{"setup":{"seed":1,"always":["debug_striker"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_weave"],"enemies":[{"id":"debug_rat","at":"r1"},{"id":"debug_rat","at":"r2"}]}}
-{"expect":{"dodges":{"damage":6,"cost":2}}}
-{"play":"debug_weave","expect":{"exertion":0,"dodges":{"damage":6,"cost":2}}}

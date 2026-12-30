@@ -76,9 +76,9 @@ func TestForecasts(t *testing.T) {
 	check.ErrorIf(t, checked < 1000 || changed < 500, "only checked %d forecasts, and %d with damage", checked, changed)
 
 	f, _ := testCatalog().ogreFight()
-	f.Exertion = 9
+	f.SetAura(You, AuraStack{Aura: "debug_untouched", Stacks: 1})
 	if got := f.forecastLosses(made("debug_weaken_hit")[0], 0)[0]; got != 17 {
-		t.Errorf("overexerting with a Hammer fist forecasts %d, want 7, then 7 and 3 more for its Vulnerability", got)
+		t.Errorf("a hit that happens twice forecasts %d, want 7, then 7 and 3 more for its Vulnerability", got)
 	}
 }
 
@@ -133,9 +133,6 @@ func forecast(t *testing.T, seed uint64, f *Fight, card Card, target Rank) (tota
 func (f *Fight) usedBy(c Command) Card {
 	switch c.Kind {
 	case PlayCard:
-		if c.Way == Absorb {
-			return Card{} // it never lands on anyone
-		}
 		return CardByNumber(f.Hand, c.Num)
 	case Activate:
 		return CardByNumber(f.Equipped, c.Num)
@@ -393,11 +390,23 @@ func TestSourcesAfterAHook(t *testing.T) {
 	}
 }
 
+// A status from your class's ability says which ability gave it to you.
+func TestAStatusNamesTheAbilityItCameFrom(t *testing.T) {
+	lib := withContent(t, `
+class { id = "debug_tug", name = "Tug", text = "?", deck = { "debug_tap" }, ability = { name = "Dig in", on_use = { gain("debug_charged", 2) } } }`)
+	f, _ := lib.NewFight(1, Setup{Class: "debug_tug", Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{lib.NewEnemy("debug_target", 0)})
+	mustApply(t, f, Command{Kind: UseAbility})
+	i := slices.IndexFunc(f.grants, func(g grant) bool { return g.on == You && g.aura == "debug_charged" })
+	check.FatalIf(t, i < 0, "the ability gave nothing")
+	got := f.grants[i].from.called(lib, "debug_charged")
+	check.ErrorIf(t, got != "Dig in", "it says it came from %q", got)
+}
+
 func TestAnAbilityCanEndTheFight(t *testing.T) {
-	lib := withContent(t, "") // so changing Marta doesn't outlast the test
-	i := slices.IndexFunc(lib.adventurers, func(a Adventurer) bool { return a.ID == "debug_marta" })
-	lib.adventurers[i].Active.Play = func(f *Fight, _ Rank) { f.kill(0) }
-	f, _ := lib.NewFight(1, Setup{Adventurer: "debug_marta", Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{lib.NewEnemy("debug_ogre", 0)})
+	lib := withContent(t, "") // so changing the class doesn't outlast the test
+	i := slices.IndexFunc(lib.classes, func(c Class) bool { return c.ID == "debug_workshop" })
+	lib.classes[i].ability.active.Play = func(f *Fight, _ Rank) { f.kill(0) }
+	f, _ := lib.NewFight(1, Setup{Class: "debug_workshop", Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{lib.NewEnemy("debug_ogre", 0)})
 	if _, err := f.Apply(Command{Kind: UseAbility}); err != nil || f.Outcome != Won {
 		t.Errorf("%v: %v, want a win", err, f.Outcome)
 	}

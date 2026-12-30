@@ -139,13 +139,11 @@ const (
 	MaxHealthGained Stat = "max_health_gained" // the same, and only an enemy's
 
 	// These are only yours, and not an enemy's.
-	BreathLost   Stat = "breath_lost"
-	FewerDice    Stat = "fewer_dice" // that you roll as your turn starts
-	MoreDice     Stat = "more_dice"
-	BreathGained Stat = "breath_gained"
+	FewerDice Stat = "fewer_dice" // that you roll as your turn starts
+	MoreDice  Stat = "more_dice"
 )
 
-var stats = []Stat{DamageDealt, DamageLost, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, ExtraTurns, BreathLost, FewerDice, MoreDice, MaxHealthLost, MaxHealthGained}
+var stats = []Stat{DamageDealt, DamageLost, DamageTaken, DamageStopped, DamageReturned, FewerTurns, ExtraTurns, FewerDice, MoreDice, MaxHealthLost, MaxHealthGained}
 
 // ending is why an aura went away.
 type ending string
@@ -272,12 +270,6 @@ func (a Aura) addsFor(s Stat, on holder) int {
 
 func (a Aura) hasFor(id EffectID, on holder) bool {
 	return slices.ContainsFunc(a.parts, func(p part) bool { return p.ID == id && p.only.counts(on) })
-}
-
-// strengthOf only counts answers that can apply to the intended holder.
-func (a Aura) strengthOf(when When, on holder) int {
-	p, _ := find(a.parts, func(p part) bool { return p.only.counts(on) && p.asks[when] != nil })
-	return p.strength
 }
 
 // Usual is how long it lasts, unless whatever gives it out says.

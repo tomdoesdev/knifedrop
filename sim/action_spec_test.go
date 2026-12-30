@@ -54,7 +54,7 @@ func TestEveryDeedDoesSomething(t *testing.T) {
 
 // Asking about the target mustn't turn a swap of two ranks into a swap with the target.
 func TestSwapOfTwoRanksWithACheck(t *testing.T) {
-	cat := withContent(t, `card { id = "debug_shuffle", name = "Shuffle", cost = 0, on_use = { swap(2, 3, { check = "target_health", op = ">", threshold = 0 }) } }`)
+	cat := withContent(t, `card { id = "debug_shuffle", name = "Shuffle", cost = "free", on_use = { swap(2, 3, { check = "target_health", op = ">", threshold = 0 }) } }`)
 	f := cat.fightWith(cat.NewEnemy("debug_skeleton", 0), cat.NewEnemy("debug_archer", 1), cat.NewEnemy("debug_ogre", 2))
 	k := CardID("debug_shuffle").kind(cat)
 	check.ErrorIf(t, !k.Targeted, "it needs an enemy to ask about")

@@ -20,10 +20,6 @@ type Expect struct {
 	Loses     *int                       `json:"loses,omitempty"` // health, if you ended your turn now
 	Dies      *bool                      `json:"dies,omitempty"`  // if you ended your turn now
 	Block     *int                       `json:"block,omitempty"`
-	Exertion  *int                       `json:"exertion,omitempty"`
-	Strains   *int                       `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
-	Locked    *int                       `json:"locked,omitempty"`  // pips you can't use
-	Winded    *bool                      `json:"winded,omitempty"`
 	Dice      []sim.DieRef               `json:"dice,omitempty"`       // what each one you have left shows, in any order
 	DiceLeft  *int                       `json:"dice_left,omitempty"`  // how many that is
 	NextDice  *int                       `json:"next_dice,omitempty"`  // how many you'd have next turn
@@ -38,7 +34,7 @@ type Expect struct {
 	Charges   []int                      `json:"charges,omitempty"`
 	Loadout   []sim.CardID               `json:"loadout,omitempty"`
 	Hand      []sim.CardID               `json:"hand,omitempty"`
-	Costs     map[CardRef]int            `json:"costs,omitempty"`  // of cards in your hand
+	Costs     map[CardRef]string         `json:"costs,omitempty"`  // of cards in your hand, written as they are in Lua
 	Reads     map[CardRef]string         `json:"reads,omitempty"`  // what they say
 	Timely    []sim.CardID               `json:"timely,omitempty"` // the cards in your hand that you're told are good to play now
 	Draw      []sim.CardID               `json:"draw,omitempty"`
@@ -48,15 +44,12 @@ type Expect struct {
 	Placed    map[string]sim.CardID      `json:"placed,omitempty"`  // every card you've put in the line, by its rank. Two in one are joined with "+"
 	Coming    []int                      `json:"coming,omitempty"`  // how much they'll hit for on each of the next few turns, from this one. This turn's is only what would get through to you
 	After     map[sim.CardID]ExpectAfter `json:"after,omitempty"`   // what you're told would still hit you, if you used a card in your hand
-	Dodges    *sim.Dodging               `json:"dodges,omitempty"`  // what Fleet Footwork would do if you ended your turn now
 	Run       *ExpectRun                 `json:"run,omitempty"`
 	Said      []string                   `json:"said,omitempty"`  // part of each thing the last command told you, in order. There can be others
 	Quiet     bool                       `json:"quiet,omitempty"` // it told you nothing
 	Log       *ExpectLog                 `json:"log,omitempty"`   // what you could look back on
 
-	// Using the action and spending the last charge are separate limits.
-	Ability     *bool `json:"ability,omitempty"`      // whether the ability action is unused this turn
-	AbilityLeft *int  `json:"ability_left,omitempty"` // remaining charges this fight
+	AbilityLeft *int `json:"ability_left,omitempty"` // how many more times you can use it this fight
 }
 
 // ExpectAfter is for one card. Leave out the rank if you don't aim it.
@@ -64,8 +57,6 @@ type ExpectAfter struct {
 	At     *sim.Rank `json:"at,omitempty"`
 	Loses  *int      `json:"loses,omitempty"` // health, if you ended your turn then
 	Coming []int     `json:"coming,omitempty"`
-
-	Next *sim.Bar `json:"next,omitempty"` // your exertion next turn, if you ended your turn then
 }
 
 // ExpectLog checks each half of the log. Each has part of some lines, in order. There can be
@@ -154,8 +145,8 @@ func (want Expect) validateLookups() error {
 	}
 	for _, id := range slices.Sorted(maps.Keys(want.After)) {
 		a := want.After[id]
-		if a.Next == nil && a.Loses == nil && a.Coming == nil {
-			return fmt.Errorf("after %s needs next, loses or coming", id)
+		if a.Loses == nil && a.Coming == nil {
+			return fmt.Errorf("after %s needs loses or coming", id)
 		}
 	}
 	return nil
@@ -258,13 +249,8 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	want.checkPreview(&m, f)
 	same(&m, "block", f.Guard(), want.Block)
 	same(&m, "permanent block", f.KeptBlock, want.Permanent)
-	same(&m, "exertion", f.Exertion, want.Exertion)
-	same(&m, "strains", f.Strains(), want.Strains)
 	same(&m, "threat", f.Threat, want.Threat)
-	same(&m, "locked pips", f.Locked, want.Locked)
-	same(&m, "winded", f.Winded, want.Winded)
 	same(&m, "whether you can use an item", !f.UsedItem, want.Item)
-	same(&m, "whether your ability action is unused", !f.UsedAbility, want.Ability)
 	if want.AbilityLeft != nil {
 		same(&m, "ability charges left", f.AbilityLeft(), want.AbilityLeft)
 	}
@@ -318,13 +304,12 @@ func (want Expect) checkDice(m *mismatches, f *sim.Fight) {
 // Only a forecast assertion needs to simulate ending the turn. An
 // inventory or log check should not run unrelated future effects.
 func (want Expect) checkPreview(m *mismatches, f *sim.Fight) {
-	if want.Loses == nil && want.Dies == nil && want.Dodges == nil && want.Coming == nil {
+	if want.Loses == nil && want.Dies == nil && want.Coming == nil {
 		return
 	}
 	turn := f.PreviewTurn()
 	same(m, "health you'd lose", turn.Loses, want.Loses)
 	same(m, "whether you'd die", turn.Dies, want.Dies)
-	same(m, "what you'd dodge", turn.Dodges, want.Dodges)
 	if want.Coming != nil && !slices.Equal(turn.Coming, want.Coming) {
 		m.add("damage coming each turn", turn.Coming, want.Coming)
 	}

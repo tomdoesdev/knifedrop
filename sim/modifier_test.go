@@ -8,18 +8,18 @@ import (
 )
 
 // Grouping and percentages round at different points. Reading a modifier
-// again after the bar changes must use the new value on the same fight.
+// again after it changes must use the new value on the same fight.
 func TestModifierArithmetic(t *testing.T) {
 	cat := withContent(t, `
 effect { id = "debug_scaling", name = "Scaling", text = "Scale by {n}",
-  before_attack = n * (exertion / 4), before_heal = n * size / 100 }
+  before_attack = n * (attacks / 4), before_heal = n * size / 100 }
 aura { id = "debug_scaling", name = "Scaling", effects = { debug_scaling = 3 } }
 `)
 	f := cat.workshopFight("debug_scaling")
-	for bar, want := range map[int]int{7: 3, 8: 6} {
-		f.Exertion = bar
+	for attacks, want := range map[int]int{7: 3, 8: 6} {
+		f.attacks = attacks
 		if got := f.AttackBonus(f.Hand[0]); got != want {
-			t.Errorf("bonus at %d = %d, want %d", bar, got, want)
+			t.Errorf("bonus at %d = %d, want %d", attacks, got, want)
 		}
 	}
 	if got := f.asks(You, beforeHeal, moment{size: 67}).total(); got != 2 {
@@ -55,7 +55,7 @@ aura { id = "debug_borrow", name = "Borrow", effects = { debug_borrow = true } }
 	card := f.Hand[0]
 	check.FatalIf(t, f.Kind(card).Targeted || f.HasKeyword(card, Unplayable), "unexpected targeting or unplayable")
 	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
-	check.ErrorIf(t, f.Block != 4 || f.Exertion != 1, "block %d, exertion %d", f.Block, f.Exertion)
+	check.ErrorIf(t, f.Block != 4, "block %d", f.Block)
 	check.ErrorIf(t, len(f.Discard) != 1 || f.Discard[0].ID != card.ID, "discard = %v", f.Discard)
 	check.ErrorIf(t, !cat.workshopFight().HasKeyword(card, Unplayable), "action changed the base card")
 }

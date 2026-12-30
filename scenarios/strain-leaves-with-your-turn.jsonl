@@ -1,4 +1,4 @@
-{"note": "You discard Strain with the rest of your hand, however many you have, so they can never fill your hand for good. Once you shuffle, you can draw them again."}
-{"setup": {"seed": 1, "adventurer": "debug_marta", "hand": ["strain", "strain", "strain", "strain", "debug_big_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
-{"end": true, "expect": {"round": 2, "strains": 4, "hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "draw": [], "discard": ["debug_big_block", "strain", "strain", "strain", "strain"]}}
-{"end": true, "expect": {"round": 3, "strains": 4}}
+{"note":"You discard Debug Strain with the rest of your hand, however many you have, so they can never fill your hand for good. Once you shuffle, you can draw them again."}
+{"setup": {"seed": 1, "adventurer": "debug_marta", "hand": ["debug_strain", "debug_strain", "debug_strain", "debug_strain", "debug_big_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
+{"end": true, "expect": {"round": 2, "hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "draw": [], "discard": ["debug_big_block", "debug_strain", "debug_strain", "debug_strain", "debug_strain"]}}
+{"end": true, "expect": {"round": 3}}

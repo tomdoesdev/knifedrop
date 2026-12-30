@@ -77,7 +77,7 @@ Choose **Edit Lua** on a saved definition, or **Lua files** in the top bar. **Va
 
 ### Points and scores
 
-`mise run budget` compares what every card does with what it costs, and Studio shows the same scores for cards and decks. **They still count exertion, and not dice, so don’t use them to balance.** The [dice work](dice.md#whats-left) has to fix that first. The test fights have the same problem. You [play](plan.md) to decide whether a card is right.
+`mise run budget` compares what every card does with what it costs, and Studio shows the same scores for cards and decks. They only count how many dice a card takes, not how hard its numbers are to roll, so treat a score as a hint. You [play](plan.md) to decide whether a card is right.
 
 A new action or fragment still needs a [price](../cmd/budget/prices.lua), or a card with it can’t be scored.
 
@@ -118,7 +118,7 @@ A hook runs when an event happens. Check the [list of moments](../sim/moments.go
 - `on_swing` runs when an enemy’s attack is over, even if it missed or you blocked it all. `on_hurting` only runs if some of it got through.
 - `on_applied` runs when someone first gets an aura. `on_raised` runs when they already have it and get more. Its strength only counts what’s new.
 - `on_called_back` runs when a script ends an aura early with `game:call_back`. The aura has already gone by then, but its strength still counts.
-- `on_dodge` runs when a Blinded enemy misses. [Dodging with exertion](../sim/dodging.go) can prevent damage without triggering it.
+- `on_dodge` runs when a Blinded enemy misses.
 - `on_guarded` runs when your block or Protection stops damage, and its amount is how much.
 - `on_moved` runs once for each card that moves an enemy, after you’ve paid for the card.
 - `before_scale` adds a percentage to every hit, after any other bonuses. It works for enemies too.

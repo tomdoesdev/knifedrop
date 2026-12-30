@@ -29,9 +29,9 @@ card { id = "debug_odd_even", name = "Debug Odd Even", cost = "odd and even", de
 card { id = "debug_evens", name = "Debug Evens", cost = "even and even", description = "Deal {damage}.", on_use = { damage(8) } }
 card { id = "debug_charged", name = "Debug Charged", cost = "charge 12", description = "Deal {damage}.", on_use = { damage(9) } }
 
--- These have no dice cost of their own, so they take one from their exertion.
-card { id = "debug_costly", name = "Debug Costly", cost = 5, description = "Gain {block}.", on_use = { block(9) } }
-card { id = "debug_no_cost", name = "Debug No Cost", cost = 0, description = "Gain {block}.", on_use = { block(1) } }
+-- A dear one, and a free one.
+card { id = "debug_costly", name = "Debug Costly", cost = "5+", description = "Gain {block}.", on_use = { block(9) } }
+card { id = "debug_no_cost", name = "Debug No Cost", cost = "free", description = "Gain {block}.", on_use = { block(1) } }
 
 -- Cards and auras that change how many dice you have.
 card { id = "debug_any", name = "Debug Any", cost = "1-6", description = "Gain {block}.", on_use = { block(1) } }

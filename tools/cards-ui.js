@@ -14,7 +14,7 @@ const testCard = `-- An author’s notes should stay here.
 local times = 2
 
 card {
-  id = "test_slip", class = "pugilist", name = "Test slip", cost = 1,
+  id = "test_slip", class = "pugilist", name = "Test slip", cost = "1-6",
   description = "Swap the target with the front enemy. Gain Protection {protection}.",
   on_use = { step_past(), gain("protection", 2, 1) },
   stars = {
@@ -25,26 +25,12 @@ card {
 }
 `;
 
-// These have abilities of their own, which the form can change. The real ones get theirs from their class.
-const testPeople = `adventurer {
-  id = "marta", name = "Marta", class = "pugilist", recovery = 1,
-  slots = 0,
-  effects = { marta = 1 },
-  ability = { name = "Deep breath", description = "Recover {recover}.", on_use = { recover(4) } },
-}
-
-effect {
-  id = "marta", name = "Marta's passive", text = "your attacks do {n} more damage for every 4 exertion you have used",
-  before_attack = n * (exertion / 4), signs = { "exertion > +n damage" },
-}
-
-adventurer {
-  id = "pip", name = "Pip", class = "shaman", recovery = 2,
-  slots = 5,
-  passive = "Starts with 5 equipment slots",
-  ability = { name = "Light fingers", description = "Draw a bonus card.", on_use = { draw_bonus(1) } },
-}
-`;
+// Write two abilities straight into their classes, which the form can change too.
+const inline = {
+  pugilist: ["double_up", `{ name = "Deep breath", description = "Gain {block}.", on_use = { block(4) } }`],
+  shaman: ["other_side", `{ name = "Light fingers", description = "Draw a bonus card.", on_use = { draw_bonus(1) } }`],
+};
+const classFile = id => join(dir, "assets/content/classes", id, "class.lua");
 
 const dir = await mkdtemp(join(tmpdir(), "knifedrop-ui-"));
 let server, browser;
@@ -53,7 +39,12 @@ try {
     await cp(folder, join(dir, folder), { recursive: true });
   }
   await writeFile(join(dir, "assets/content/cards/test_slip.lua"), testCard);
-  await writeFile(join(dir, "assets/content/adventurers.lua"), testPeople);
+  for (const [id, [was, ability]] of Object.entries(inline)) {
+    const before = await readFile(classFile(id), "utf8");
+    const after = before.replace(`ability = "${was}"`, "ability = " + ability);
+    assert.notEqual(after, before, id + " has another ability now");
+    await writeFile(classFile(id), after);
+  }
   await writeFile(join(dir,"scenarios/content/test_tags.lua"),`effect {
   id = "debug_briar_mantle", name = "Briar mantle", text = "Gain 1 block.",
   -- keep this hook
@@ -362,7 +353,7 @@ async function exercise(page) {
   await button("Add trigger").click();
   const third = page.getByRole("region", { name:"Trigger 3" });
   await pick("Trigger","Calculate attack damage",third);
-  await pick("Amount based on","Strength per group of exertion",third);
+  await pick("Amount based on","Strength per group of dice",third);
   await third.getByLabel("For every").fill("3");
   await third.getByLabel("For every").blur();
   // A hit supplies an amount, so it can leech health. The allowed
@@ -408,7 +399,7 @@ async function exercise(page) {
   await name.fill("Test recovery");
   await page.getByText("Starting conditions", { exact: true }).click();
   await field("Health").fill("37");
-  await pick("Starting status", "adds 1 to your exertion");
+  await pick("Starting status", "Harrying");
   await page.waitForFunction(() => document.querySelector("#trial-result")?.textContent.includes("37 health"));
   await savedDraft(s => s?.trial?.Status === "debug_harrying");
   await page.reload();
@@ -673,7 +664,7 @@ async function exercise(page) {
   await checkStudio(page,{field,button,tab,fresh,jump,pick,savedWork,checked});
   await checkEditorPosition(page,{fresh,pick,field,jump,button});
   await checkTags(page,{tab,jump,fresh,pick,field,button,checked,savedWork});
-  // The conflict test rewrites Pip's bonus draw. Exercise the shipped
+  // The conflict test rewrites the Shaman's bonus draw. Exercise the shipped
   // ability first, then let the conflict test change the same source.
   await checkAbilities(page,{tab,button,field,fresh,jump,pick,checked,savedWork});
   await checkParkedChanges(page,{tab,jump,fresh,field,button,savedWork});
@@ -844,11 +835,11 @@ async function checkStudio(page, {field, button, tab, fresh, jump, pick, savedWo
   assert.equal(await button("Review on latest version").count(),0);
   // Keeping the name on disk but changing an independent field allows
   // an explicit merge. Review still requires a separate validated save.
-  await writeFile(file,previous.replace(/cost = \d+/, "cost = 8"));
+  await writeFile(file,previous.replace(/cost = "[^"]+"/, `cost = "odd"`));
   await page.reload();
   await button("Review on latest version").click();
   assert.equal(await field("Name").inputValue(),"Local slip");
-  assert.equal(await field("Cost in exertion").inputValue(),"8");
+  assert.equal(await field("Cost in dice").inputValue(),"odd");
   assert.doesNotMatch(await readFile(file,"utf8"),/Local slip/);
 }
 
@@ -1547,10 +1538,10 @@ async function checkParkedChanges(page,{tab,jump,fresh,field,button,savedWork}) 
   assert.equal(await field("Max stacks").inputValue(),"34");
 
   // Preserve a one-sided edit to an ordered list as well as the wording.
-  await jump("adventurer:pip");
+  await jump("class:shaman");
   await field("Uses per fight").fill("3");
   await savedWork(work => work.rules.some(([,r]) => r?.draft.Quick?.Charges === 3));
-  const path = join(dir,"assets/content/adventurers.lua");
+  const path = classFile("shaman");
   const original = await readFile(path,"utf8");
   await writeFile(path,original.replace("Draw a bonus card.","Outside wording.").replace("draw_bonus(1)","draw_bonus(2)"));
   await page.reload();
@@ -1559,8 +1550,8 @@ async function checkParkedChanges(page,{tab,jump,fresh,field,button,savedWork}) 
   assert.equal(await $("#form textarea").first().inputValue(),"Outside wording.");
   await button("Save to game").click();
   await agree(page);
-  await page.getByText(/Saved and reopened Pip/).waitFor();
-  const saved = (await readFile(path,"utf8")).split('id = "pip"').at(-1);
+  await page.getByText(/Saved and reopened Shaman/).waitFor();
+  const saved = (await readFile(path,"utf8")).split('id = "shaman"').at(-1);
   assert.match(saved,/charges = 3/);
   assert.match(saved,/Outside wording/);
   assert.match(saved,/draw_bonus\(2\)/);
@@ -1613,9 +1604,9 @@ async function checkPriceRecovery(page,{tab,button,field,savedWork}) {
   const url = page.url();
   await page.goto("about:blank");
   await writeFile(join(dir,"assets/content/cards/price_test.lua"),`
-card { id = "test_variable_price", name = "Test variable price", cost = 1, suits = function() return 1 end,
+card { id = "test_variable_price", name = "Test variable price", cost = "1-6", suits = function() return 1 end,
   on_use = { damage(1,{value="health"}) } }
-card { id = "test_choice_price", name = "Test choice price", cost = 1, suits = function() return 1 end,
+card { id = "test_choice_price", name = "Test choice price", cost = "1-6", suits = function() return 1 end,
   choose = { find = 2, heal = 8 } }
 `);
   const endpoint = new URL("/recovery/shared/work",url);
@@ -1662,14 +1653,14 @@ async function checkAbilities(page,{tab,button,field,fresh,jump,pick,checked,sav
   };
   await tab("abilities");
   await $("#criteria").getByText("Game content",{exact:true}).click();
-  await $("#find").fill("Pip");
+  await $("#find").fill("Shaman");
   await $("#list button").filter({hasText:/Light fingers/}).click();
   await checked();
   await button("Use ability").click();
   await $("#trial-result").getByText(/6 cards in hand · 1 bonus card/).waitFor();
   await button("Restart").click();
   await tab("abilities");
-  await $("#find").fill("Marta");
+  await $("#find").fill("Pugilist");
   await $("#list button").filter({hasText:/Deep breath/}).click();
   await checked();
   assert.equal(await name.inputValue(),"Deep breath");
@@ -1690,27 +1681,27 @@ async function checkAbilities(page,{tab,button,field,fresh,jump,pick,checked,sav
   await checked();
   await button("Use ability").click();
   await $("#trial-info").getByText(/2 uses left/).waitFor();
-  assert.equal(await button("Use ability").count(),0);
-  await pick("Give to","Marta");
+  assert.equal(await button("Use ability").count(),1);
+  await pick("Give to","Pugilist");
   await checked();
   assert.match(await $("#replacement").innerText(),/Deep breath/);
-  await savedWork(w => w?.rules?.some(([,r])=>r?.draft.Quick?.Owner==="brace_yourself" && r.owner.ID==="marta"));
+  await savedWork(w => w?.rules?.some(([,r])=>r?.draft.Quick?.Owner==="brace_yourself" && r.owner.ID==="pugilist"));
   await page.reload();
-  await $("#replacement").filter({hasText:"Marta"}).waitFor();
+  await $("#replacement").filter({hasText:"Pugilist"}).waitFor();
   // An open inline draft would lose its original source identity if
-  // another tab could silently replace that adventurer's ability.
-  await jump("adventurer:marta");
+  // another tab could silently replace that class's ability.
+  await jump("class:pugilist");
   await field("Uses per fight").fill("8");
   await jump("Brace yourself");
   await button("Save to game").click();
   await $("dialog.question[open]").getByText(/Save or reset/).waitFor();
   await agree(page);
-  await jump("adventurer:marta");
+  await jump("class:pugilist");
   assert.equal(await field("Uses per fight").inputValue(),"8");
   await button("Reset").click();
   await jump("Brace yourself");
   await save("Brace yourself");
-  const content = join(dir,"assets/content/adventurers.lua");
+  const content = classFile("pugilist");
   assert.match(await readFile(content,"utf8"),/ability = "brace_yourself"/);
   await jump("Second wind");
   assert.equal(await field("Uses per fight").inputValue(),"2");
@@ -1725,7 +1716,7 @@ async function checkAbilities(page,{tab,button,field,fresh,jump,pick,checked,sav
   await checked();
   assert.equal(await field("Uses per fight").inputValue(),"3");
   assert.equal(await $("#form [id^='action-active-']").count(),2);
-  assert.match(await $("#form").innerText(),/Used by Marta/);
+  assert.match(await $("#form").innerText(),/Used by Pugilist/);
   if (process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS,"ability.png")});
   await field("Uses per fight").fill("5");
   await save("Brace yourself");
@@ -1742,10 +1733,10 @@ async function checkAbilities(page,{tab,button,field,fresh,jump,pick,checked,sav
   await $('#criteria select[aria-label="Filter library"]').selectOption("free");
   await $("#list button").filter({hasText:/Deep breath/}).click();
   assert.equal(await name.inputValue(),"Deep breath");
-  await pick("Give to","Marta");
+  await pick("Give to","Pugilist");
   await button("Preview").click();
   await save("Deep breath");
-  assert.match(await readFile(content,"utf8"),/ability = "marta_original"/);
+  assert.match(await readFile(content,"utf8"),/ability = "pugilist_original"/);
   await jump("ability:second_wind");
   await button("Remove ability").click();
   await agree(page);

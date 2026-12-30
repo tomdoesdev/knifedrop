@@ -97,8 +97,6 @@ func everyDeed() map[string]*deedKind {
 		// To you.
 		"block":      {ActionSpec: withArgs(scaled("block")), guards: true, do: yours((*Fight).gainBlock), say: quoting("%d block"), show: amountOf(SignBlocking)},
 		"heal":       {ActionSpec: withArgs(scaled("health")), do: yours((*Fight).heal), say: quoting("heal %d health"), show: amountOf(SignHealing)},
-		"recover":    {ActionSpec: withArgs(scaled("exertion")), do: recovers, say: quoting("recover %d exertion"), show: amountOf(SignBreathing)},
-		"tire":       {ActionSpec: withArgs(scaled("exertion")), do: yours((*Fight).tire), say: quoting("add %d to your exertion"), show: amountOf(SignExerting)},
 		"draw":       {ActionSpec: drawArgs, draws: true, do: draws, say: sayDraw("card"), show: several(SignDrawing)},
 		"draw_bonus": {ActionSpec: drawArgs, draws: true, do: draws, say: sayDraw("bonus card"), show: several(SignBonusCard)},
 		"set_up":     {ActionSpec: withArgs(number("discount")), draws: true, do: yours((*Fight).setUp), say: quoting("draw 1 bonus card. If it's an attack, it costs %d less"), show: showSetUp},
@@ -138,7 +136,6 @@ func everyDeed() map[string]*deedKind {
 		"stop":           fixed(deedKind{stops: true}, aStop),
 		"get_up":         fixed(deedKind{whom: toHolder, rises: true, do: func(f *Fight, who Subject, _ moment, _ Deed, _ int) { f.fallen = append(f.fallen, f.cast[who-1]) }, show: showing(SignStarting)}, anAura).on(onDeath),
 		"shuffle_in":     {ActionSpec: withArgs(identifier("negative_card"), optional(number("cards"))).forOwners(aStart)},
-		"at_everyone":    fixed(deedKind{do: simply((*Fight).performOnAll)}, aStop).on(beforeAgain),
 		"others_act":     fixed(deedKind{do: func(f *Fight, _ Subject, m moment, _ Deed, _ int) { f.othersAct(m.placed) }}).on(onAct),
 		"carry_over":     fixed(deedKind{whom: toThem, do: func(f *Fight, _ Subject, m moment, _ Deed, _ int) { f.carryOver(m.them) }}).on(onLanding),
 		"keep_line":      fixed(deedKind{do: simply(func(f *Fight) { f.Carried = slices.Clone(f.Placed) })}).on(onFightEnd),
@@ -251,9 +248,9 @@ func heals(_ *content, d Deed) string {
 // handedOver is how to say that you're given some.
 func (c CardKind) handedOver(n int) string {
 	if n > 1 {
-		return fmt.Sprintf("gain %d %s (cost %d)", n, c.Name, c.Cost)
+		return fmt.Sprintf("gain %d %s (%s)", n, c.Name, c.DiceCost())
 	}
-	return fmt.Sprintf("gain %s (cost %d)", c.Name, c.Cost)
+	return fmt.Sprintf("gain %s (%s)", c.Name, c.DiceCost())
 }
 
 func worksOnYou(c *content, d Deed) error {
@@ -328,13 +325,6 @@ func handsOver(f *Fight, _ Subject, _ moment, d Deed, n int) {
 
 // usesUp is one stack of an aura.
 func usesUp(f *Fight, who Subject, m moment, _ Deed, _ int) { f.spend(who, m.aura, 1, !m.quiet) }
-
-// recovers gets some breath back. An aura says nothing if you haven't lost any.
-func recovers(f *Fight, _ Subject, m moment, _ Deed, n int) {
-	if m.card || f.Exertion > 0 {
-		f.calm(n)
-	}
-}
 
 // screams is noise. An aura says who's making it.
 func screams(f *Fight, who Subject, m moment, _ Deed, n int) {

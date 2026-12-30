@@ -1,3 +1,0 @@
-{"note":"Debug Cover up: overexerting gives you block, in time for what they do next."}
-{"setup":{"seed":1,"always":["debug_cover_up"],"exertion":9,"hand":["debug_loud_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_bone_king","at":"r1","step":2},{"id":"debug_archer","at":"r2","step":1}]}}
-{"play":"debug_loud_hit","at":"r1","expect":{"locked":3,"health":50}}

@@ -1,7 +1,7 @@
 {"note":"You can save your redraw, and use it at any point on your turn. It's still once each fight, however many turns that takes."}
 {"setup":{"seed":1,"hand":["debug_hit","debug_dear_hit"],"draw":["debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
 {"play":"debug_hit"}
-{"redraw":["debug_dear_hit"],"expect":{"round":1,"exertion":2,"hand":["debug_block"],"draw":["debug_dear_hit"],"discard":["debug_hit"]}}
+{"redraw":["debug_dear_hit"],"expect":{"round":1,"hand":["debug_block"],"draw":["debug_dear_hit"],"discard":["debug_hit"]}}
 {"redraw":["debug_block"],"fails":"you can only redraw once each fight"}
 {"end":true}
 {"redraw":["debug_block"],"fails":"you can only redraw once each fight"}

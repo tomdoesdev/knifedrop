@@ -1,6 +1,0 @@
-{"note":"What locks stays locked for the rest of the fight, however long you go without overexerting."}
-{"setup":{"seed":1,"exertion":9,"hand":["debug_block"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_rat","at":"r1","health":46}]}}
-{"play":"debug_block","expect":{"round":2,"locked":3,"said":["3 of your exertion is locked for the rest of this fight. You can use up to 7"]}}
-{"end":true,"expect":{"locked":3}}
-{"end":true,"expect":{"locked":3}}
-{"end":true,"expect":{"locked":3,"exertion":0}}

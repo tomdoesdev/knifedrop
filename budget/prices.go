@@ -44,10 +44,10 @@ const (
 
 // Allowance is how much a card should be worth.
 type Allowance struct {
-	EachExertion float64 `json:"each_exertion"`
-	FreeCard     float64 `json:"free_card"`
-	WeakBelow    float64 `json:"weak_below"`
-	StrongAbove  float64 `json:"strong_above"`
+	EachDie     float64 `json:"each_die"`
+	FreeCard    float64 `json:"free_card"`
+	WeakBelow   float64 `json:"weak_below"`
+	StrongAbove float64 `json:"strong_above"`
 }
 
 // Aura is what 1 stack is worth for 1 turn, if it has a price.
@@ -121,11 +121,11 @@ func priceOf(do string) string { return cmp.Or(samePrice[do], do) }
 // signNames is for a script, which can only say what it does in signs. The rest have the same name as
 // the deed that does the same thing.
 var signNames = map[string]string{
-	sim.SignBreathing: "recover", sim.SignExerting: "tire", sim.SignSwapping: "step_past", sim.SignBonusCard: "draw_bonus",
+	sim.SignSwapping: "step_past", sim.SignBonusCard: "draw_bonus",
 }
 
 func signPrice(s sim.Sign) string {
-	if s.Means == sim.SignExerting && s.N < 0 {
+	if s.Means == sim.SignRolling && s.N < 0 {
 		return discount
 	}
 	return cmp.Or(signNames[s.Means], s.Means)
@@ -180,8 +180,8 @@ func (p *Prices) readException(b []byte) error {
 }
 
 func (p *Prices) check(name string) error {
-	if p.EachExertion <= 0 || p.FreeCard <= 0 {
-		return errors.New(name + ": each_exertion and free_card have to be more than 0")
+	if p.EachDie <= 0 || p.FreeCard <= 0 {
+		return errors.New(name + ": each_die and free_card have to be more than 0")
 	}
 	if p.WeakBelow > p.StrongAbove {
 		return errors.New(name + ": weak_below can't be more than strong_above")

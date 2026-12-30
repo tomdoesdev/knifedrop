@@ -1,4 +1,0 @@
-{"note":"It's not the moment for Debug Blind until someone's attack is about to land."}
-{"setup":{"seed":1,"hand":["debug_blind"],"draw":["debug_block","debug_block","debug_block","debug_block"],"auras":{"debug_flat_footed":1},"enemies":[{"id":"debug_ogre","at":"r1","step":1,"in":2}]}}
-{"expect":{"timely":[]}}
-{"end":true,"expect":{"timely":["debug_blind"]}}

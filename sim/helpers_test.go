@@ -58,10 +58,10 @@ func testDeck() []CardID { return ClassID("debug_first").Kind(testCatalog()).Dec
 // always is the auras for testing with, each of which could be true of you for a whole run.
 var always = []AuraID{
 	"debug_striker", "debug_never_still", "debug_untouchable", "debug_combination", "debug_keep_going", "debug_whos_next", "debug_knockout",
-	"debug_monk", "debug_toe_to_toe", "debug_worked_up", "debug_second_wind", "debug_patience", "debug_bad_habits", "debug_all_in",
-	"debug_pain_is_fuel", "debug_tireless", "debug_avalanche", "debug_titan", "debug_warmed_up", "debug_grudge", "debug_stubborn",
-	"debug_shake_it_off", "debug_openings", "debug_follow_through", "debug_pile_up", "debug_cover_up", "debug_chain", "debug_gathering_storm",
-	"debug_eye_of_the_storm", "debug_endless_storm", "debug_thunderhead", "debug_shifting_ground", "debug_rooted", "debug_grounded", "debug_circle",
+	"debug_monk", "debug_toe_to_toe", "debug_worked_up", "debug_second_wind", "debug_patience", "debug_bad_habits",
+	"debug_pain_is_fuel", "debug_avalanche", "debug_titan", "debug_warmed_up", "debug_grudge", "debug_stubborn",
+	"debug_shake_it_off", "debug_openings", "debug_follow_through", "debug_pile_up", "debug_chain", "debug_gathering_storm",
+	"debug_endless_storm", "debug_thunderhead", "debug_shifting_ground", "debug_rooted", "debug_grounded", "debug_circle",
 }
 
 // someAuras is 5 of those, and they're different for every number.
@@ -75,7 +75,7 @@ func someAuras(n int) []Lasting {
 
 // someCards is a deck with some of everything, and it's different for every number too.
 func someCards(n int) []CardID {
-	extra := []CardID{"debug_chain_hit", "debug_three_hits", "debug_blind", "debug_weave", "debug_stand", "debug_strike", "debug_big_block", "debug_push_hit", "debug_well_rested"}
+	extra := []CardID{"debug_chain_hit", "debug_three_hits", "debug_blind", "debug_heal", "debug_stand", "debug_strike", "debug_big_block", "debug_push_hit", "debug_well_rested"}
 	deck := slices.Clone(testDeck())
 	for i := range 4 {
 		deck = append(deck, extra[(n+i*3)%len(extra)])
@@ -115,14 +115,14 @@ func says(wrong any, want string) bool {
 
 var testGear = []CardID{"debug_hook", "debug_shield", "debug_boots"}
 
-// whoTires is people who use exertion, and not dice.
-var whoTires = []AdventurerID{"debug_marta", "debug_pip"}
+// whoFights is someone who rolls dice, and someone whose cards are all free.
+var whoFights = []AdventurerID{"debug_roller", "debug_marta"}
 
 // anyFight is a different fight for every seed.
 func anyFight(seed uint64) *Fight {
 	cat := testCatalog()
 	n := int(seed)
-	f, _ := cat.NewFight(seed, Setup{Adventurer: whoTires[n%2], Health: StartingHealth, MaxHealth: StartingHealth,
+	f, _ := cat.NewFight(seed, Setup{Adventurer: whoFights[n%2], Health: StartingHealth, MaxHealth: StartingHealth,
 		Deck: someCards(n), Lasting: someAuras(n), Equipped: testGear}, someEnemies(n))
 	return f
 }

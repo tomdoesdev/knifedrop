@@ -1,3 +1,0 @@
-{"note":"Debug All in: the second time an overexerted attack happens, it's to everyone in the line, wherever they are."}
-{"setup":{"seed":1,"always":["debug_all_in"],"exertion":9,"hand":["debug_loud_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1"},{"id":"debug_ogre","at":"r2"},{"id":"debug_archer","at":"r3","health":12}]}}
-{"play":"debug_loud_hit","at":"r2","expect":{"enemies":[{"at":"r1","health":5},{"at":"r2","id":"debug_ogre","health":17}]}}

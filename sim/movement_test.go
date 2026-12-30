@@ -11,10 +11,10 @@ import (
 // target and fixed ranks finding the occupants present at resolution.
 func TestRankMovement(t *testing.T) {
 	lib := withContent(t, `
-		card { id="debug_far", name="Far", cost=1, description="Push back {push}.", on_use={ push(4) } }
-		card { id="debug_near", name="Near", cost=1, description="Pull forward {pull}.", on_use={ pull(3) } }
-		card { id="debug_pair", name="Pair", cost=1, on_use={ swap(3,1) } }
-		card { id="debug_positions", name="Positions", cost=1, on_use={ push(1), swap(3), damage(4) } }
+		card { id="debug_far", name="Far", cost="1-6", description="Push back {push}.", on_use={ push(4) } }
+		card { id="debug_near", name="Near", cost="1-6", description="Pull forward {pull}.", on_use={ pull(3) } }
+		card { id="debug_pair", name="Pair", cost="1-6", on_use={ swap(3,1) } }
+		card { id="debug_positions", name="Positions", cost="1-6", on_use={ push(1), swap(3), damage(4) } }
 	`)
 	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0), lib.NewEnemy("debug_ogre", 2))
 	a, b := f.whoIsAt(0), f.whoIsAt(2)
@@ -59,13 +59,13 @@ func checkDistances(t *testing.T, f *Fight, a, b Subject) {
 // action, never to the enemy, the whole card or another movement immunity.
 func TestImmobileEndpoints(t *testing.T) {
 	lib := withContent(t, `
-		card { id="debug_force", name="Force", cost=1, on_use={ swap(1,3,"allow_immobilized"), swap(1,3) } }
-		card { id="debug_pair", name="Pair", cost=1, on_use={ swap(1,3) } }
-		card { id="debug_exchange", name="Exchange", cost=1, on_use={ swap(1) } }
-		card { id="debug_forced_target", name="Forced", cost=1, on_use={ swap(1,"allow_immobilized") } }
-		card { id="debug_forced_pull", name="Pull", cost=1, on_use={ pull(2,"allow_immobilized") } }
-		card { id="debug_forced_push", name="Push", cost=1, on_use={ push(2,"allow_immobilized") } }
-		card { id="debug_forced_pass", name="Pass", cost=1, on_use={ step_past("allow_immobilized") } }
+		card { id="debug_force", name="Force", cost="1-6", on_use={ swap(1,3,"allow_immobilized"), swap(1,3) } }
+		card { id="debug_pair", name="Pair", cost="1-6", on_use={ swap(1,3) } }
+		card { id="debug_exchange", name="Exchange", cost="1-6", on_use={ swap(1) } }
+		card { id="debug_forced_target", name="Forced", cost="1-6", on_use={ swap(1,"allow_immobilized") } }
+		card { id="debug_forced_pull", name="Pull", cost="1-6", on_use={ pull(2,"allow_immobilized") } }
+		card { id="debug_forced_push", name="Push", cost="1-6", on_use={ push(2,"allow_immobilized") } }
+		card { id="debug_forced_pass", name="Pass", cost="1-6", on_use={ step_past("allow_immobilized") } }
 	`)
 	for _, status := range []AuraID{"immobilized", "stability"} {
 		for _, at := range []Rank{0, 2} {
@@ -101,7 +101,7 @@ func checkImmobile(t *testing.T, lib *Catalog, status AuraID, at Rank) {
 // enemy must keep its identity, and targeting it must not count as a hit.
 func TestDefensiveSwapWithAura(t *testing.T) {
 	lib := withContent(t, `
-		card{id="debug_swap_lock",name="Swap and lock",cost=1,
+		card{id="debug_swap_lock",name="Swap and lock",cost="1-6",
 		  on_use={step_past(),gain("protection",2,1),apply("immobilized",1)}}
 	`)
 	f := lib.fightWith(lib.NewEnemy("debug_target", 0), lib.NewEnemy("debug_target", 2))
@@ -124,9 +124,9 @@ func TestDefensiveSwapWithAura(t *testing.T) {
 // including when a status follows the hit and the swap.
 func TestSwapAttack(t *testing.T) {
 	lib := withContent(t, `
-		card{id="debug_pass_hit",name="Pass first",cost=1,
+		card{id="debug_pass_hit",name="Pass first",cost="1-6",
 		  on_use={step_past(),damage(4),apply("immobilized",1)}}
-		card{id="debug_hit_pass",name="Hit first",cost=1,
+		card{id="debug_hit_pass",name="Hit first",cost="1-6",
 		  on_use={damage(4),step_past(),apply("immobilized",1)}}
 	`)
 	for _, id := range []CardID{"debug_pass_hit", "debug_hit_pass"} {
@@ -146,13 +146,13 @@ func TestSwapAttack(t *testing.T) {
 // Reject the whole command before consuming a charge or a card.
 func TestMovementRequirement(t *testing.T) {
 	lib := withContent(t, `
-		card{id="debug_step_guard",name="Step",cost=1,keywords={"movement"},on_use={block(3)}}
-		card{id="debug_plain_swap",name="Exchange",cost=1,on_use={swap(1)}}
+		card{id="debug_step_guard",name="Step",cost="1-6",keywords={"movement"},on_use={block(3)}}
+		card{id="debug_plain_swap",name="Exchange",cost="1-6",on_use={swap(1)}}
 		item{id="debug_step_gear",name="Boots",auras={},charges=2,keywords={"movement"},on_use={damage(3)}}
-		adventurer{id="debug_stepper",name="Stepper",class="debug_workshop",recovery=1,slots=1,passive="None",
+		class{id="debug_stepper",name="Stepper",text="?",deck={"debug_tap"},
 		  ability={name="Dodge",keywords={"movement"},on_use={block(3)}}}
 	`)
-	f, _ := lib.NewFight(1, Setup{Adventurer: "debug_stepper", Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_step_gear"}}, []Enemy{lib.NewEnemy("debug_target", 0), lib.NewEnemy("debug_target", 2)})
+	f, _ := lib.NewFight(1, Setup{Class: "debug_stepper", Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_step_gear"}}, []Enemy{lib.NewEnemy("debug_target", 0), lib.NewEnemy("debug_target", 2)})
 	f.Hand = made("debug_step_guard", "debug_plain_swap", "debug_step_gear")
 	immobile := f.Copy(0)
 	immobile.SetAura(You, AuraStack{Aura: "immobilized", Stacks: 1})
@@ -176,7 +176,7 @@ func checkBlockedCommands(t *testing.T, f, immobile *Fight) {
 			t.Fatalf("movement %v: %v", c, err)
 		}
 	}
-	if immobile.UsedItem || immobile.UsedAbility || immobile.AbilityLeft() != 1 || immobile.Equipped[0].UsesLeft(immobile.Catalog) != 2 || len(immobile.Hand) != 3 || immobile.Exertion != 0 {
+	if immobile.UsedItem || immobile.AbilityLeft() != 1 || immobile.Equipped[0].UsesLeft(immobile.Catalog) != 2 || len(immobile.Hand) != 3 {
 		t.Fatal("failed movement spent resources")
 	}
 }

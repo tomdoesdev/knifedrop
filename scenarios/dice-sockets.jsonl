@@ -9,7 +9,7 @@
 {"play":"debug_odd","dice":[2],"fails":"don't fit"}
 {"play":"debug_even","dice":[1],"fails":"don't fit"}
 {"play":"debug_high","dice":[4],"fails":"don't have a die","expect":{"dice":[1,2,3,5]}}
-{"play":"debug_range","dice":[3],"expect":{"block":3,"dice":[1,2,5],"exertion":0}}
+{"play":"debug_range","dice":[3],"expect":{"block":3,"dice":[1,2,5]}}
 {"play":"debug_odd","dice":[1],"expect":{"block":7,"dice":[2,5]}}
 {"play":"debug_even","dice":[2],"expect":{"block":12,"dice":[5]}}
 {"play":"debug_high","dice":[5],"expect":{"dice":[],"hand":["debug_six","debug_evens"]}}

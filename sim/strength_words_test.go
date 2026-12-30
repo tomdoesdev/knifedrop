@@ -17,7 +17,7 @@ effect {
   text="gain {n} and it takes {debug_word_bitten.debug_word_bite}", on_play={block(n)},
 }
 card {
-  id="debug_word_card", name="Words", cost=1, on_use={damage(2)}, while_used={effects={debug_word_biting=4}},
+  id="debug_word_card", name="Words", cost="1-6", on_use={damage(2)}, while_used={effects={debug_word_biting=4}},
   description="{damage}: {debug_word_bitten.debug_word_bite} for {debug_word_bitten.lasts}, {debug_word_bitten.debug_word_mark}. {{debug_word_bitten.lasts}}",
 }
 `
@@ -50,7 +50,7 @@ func TestWordsMustNameSomethingReal(t *testing.T) {
 		"{debug_word_unending.lasts}":           "debug_word_unending doesn't last for a number of turns",
 	} {
 		for where, text := range map[string]string{
-			"card":   `card {id="debug_word_wrong", name="Wrong", cost=1, on_use={damage(1)}, description="` + wrong + `"}`,
+			"card":   `card {id="debug_word_wrong", name="Wrong", cost="1-6", on_use={damage(1)}, description="` + wrong + `"}`,
 			"effect": `effect {id="debug_word_wrong", name="Wrong", text="` + wrong + `", on_turn={hurt(n)}}`,
 			"signs":  `effect {id="debug_word_wrong", name="Wrong", text="wrong", signs={"` + wrong + ` hurt"}, on_turn={hurt(n)}}`,
 		} {

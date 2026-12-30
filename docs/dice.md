@@ -11,9 +11,8 @@ You pay for cards with dice, and you build your dice during a run as well as you
 1. **Give each deck its own costs.** [The Shaman’s starting deck](shaman.md#pips-deck-example) has them. The Pugilist’s comes next, and then the cards you find later. Those take any die for now.
 2. **Redesign [5 Shaman cards](shaman.md#cards-to-redesign-open)** for spirit dice.
 3. **Check the cards that make others cheaper.** They do nothing for a card that takes any die.
-4. **Teach the auto-player, the budgets and the deck scores about dice.** They still count exertion, so don’t use them to balance.
-5. **Remove exertion,** and with it overexerting and Strain. Many scenarios still use it.
-6. **Remove the [prototype](../prototypes/dice/content/dice.lua)** (`mise run dice`), once its cards have nothing left to teach us.
+4. **Teach the budgets which costs are hard to fill.** They count how many dice a card takes, so 6 and “3 or higher” are worth the same.
+5. **Remove the [prototype](../prototypes/dice/content/dice.lua)** (`mise run dice`), once its cards have nothing left to teach us.
 
 ## The rules behind them
 

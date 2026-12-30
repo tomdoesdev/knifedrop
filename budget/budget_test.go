@@ -14,8 +14,8 @@ import (
 
 // Round numbers, so it's easy to see where a score comes from.
 const testPrices = `
-budget { each_exertion = 10, free_card = 5, weak_below = 80, strong_above = 120 }
-effects { damage = 1, block = 2, draw_bonus = 4, recover = 3, loud = -1 }
+budget { each_die = 10, free_card = 5, weak_below = 80, strong_above = 120 }
+effects { damage = 1, block = 2, draw_bonus = 4, loud = -1 }
 auras { burning = 1, vulnerability = 1 }
 multiply { front = .5, back = .25, everyone = 3, each_turn = 2, later = .5 }
 gear { each_hit = 2 }
@@ -24,22 +24,23 @@ exception { card = "test_free", why = "it's a test" }
 
 // Every one of these goes from Lua, through the game's own reader, to a number of points.
 const testCards = `
-card { id = "test_blows", name = "Blows", cost = 1, on_use = { damage(2, 3) } }
-card { id = "test_front", name = "Front", cost = 1, on_use = { damage(6) }, range = { 1, 2 }, in_range = { draw_bonus(1) } }
-card { id = "test_back", name = "Back", cost = 1, on_use = { damage(6) }, range = { 4, 6 }, in_range = { block(2) } }
-card { id = "test_burn", name = "Burn", cost = 1, on_use = { apply("burning", 4, 2) } }
-card { id = "test_all", name = "All", cost = 1, on_use = { block(2), apply_all("vulnerability", 2, 2) } }
-card { id = "test_wide", name = "Wide", cost = 1, on_use = { damage_ranks(1, 2, 6) } }
-card { id = "test_rank", name = "Rank", cost = 1, on_use = { damage_ranks(3, 3, 9) } }
-card { id = "test_loud", name = "Loud", cost = 2, on_use = { damage(17) }, on_play = { threat(1) } }
-card { id = "test_free", name = "Free", cost = 0, on_use = { damage(50) } }
-card { id = "test_strike", name = "Strike", cost = 1, on_strike = { damage(30) } }
-card { id = "test_stand", name = "Stand", cost = 1, on_turn = { damage(5) } }
-card { id = "test_each", name = "Each", cost = 1, on_use = { damage(1, 3) }, while_used = { text = "each hit gives the enemy Burning 1", on_blow = { apply("burning", 1, 2) } } }
-card { id = "test_move", name = "Move", cost = 1, on_use = { push(3), pull(5), swap(1, 3) } }
-card { id = "test_mixed", name = "Mixed", cost = 1, on_use = { damage(6), apply_all("vulnerability", 1, 1) } }
-card { id = "test_variable", name = "Variable", cost = 1, on_use = { damage(1, {value="health"}), push() } }
-card { id = "test_push", name = "Push", cost = 1, on_use = { damage(9), push() } }
+card { id = "test_blows", name = "Blows", cost = "1-6", on_use = { damage(2, 3) } }
+card { id = "test_front", name = "Front", cost = "1-6", on_use = { damage(6) }, range = { 1, 2 }, in_range = { draw_bonus(1) } }
+card { id = "test_back", name = "Back", cost = "1-6", on_use = { damage(6) }, range = { 4, 6 }, in_range = { block(2) } }
+card { id = "test_burn", name = "Burn", cost = "1-6", on_use = { apply("burning", 4, 2) } }
+card { id = "test_all", name = "All", cost = "1-6", on_use = { block(2), apply_all("vulnerability", 2, 2) } }
+card { id = "test_wide", name = "Wide", cost = "1-6", on_use = { damage_ranks(1, 2, 6) } }
+card { id = "test_rank", name = "Rank", cost = "1-6", on_use = { damage_ranks(3, 3, 9) } }
+card { id = "test_loud", name = "Loud", cost = "1-6 and 1-6", on_use = { damage(17) }, on_play = { threat(1) } }
+card { id = "test_free", name = "Free", cost = "free", on_use = { damage(50) } }
+card { id = "test_dear", name = "Dear", cost = "1-6 and 1-6 and 1-6", on_use = { damage(17) } }
+card { id = "test_strike", name = "Strike", cost = "1-6", on_strike = { damage(30) } }
+card { id = "test_stand", name = "Stand", cost = "1-6", on_turn = { damage(5) } }
+card { id = "test_each", name = "Each", cost = "1-6", on_use = { damage(1, 3) }, while_used = { text = "each hit gives the enemy Burning 1", on_blow = { apply("burning", 1, 2) } } }
+card { id = "test_move", name = "Move", cost = "1-6", on_use = { push(3), pull(5), swap(1, 3) } }
+card { id = "test_mixed", name = "Mixed", cost = "1-6", on_use = { damage(6), apply_all("vulnerability", 1, 1) } }
+card { id = "test_variable", name = "Variable", cost = "1-6", on_use = { damage(1, {value="health"}), push() } }
+card { id = "test_push", name = "Push", cost = "1-6", on_use = { damage(9), push() } }
 `
 
 // loadCards adds the ones above to the real ones, because the rules need some of those.
@@ -119,7 +120,7 @@ func TestMistakesInPrices(t *testing.T) {
 		`gear { each_hot = 1 }`:                    `each_hot`,
 		`exception { card = "punhc", why = "no" }`: `no card called "punhc"`,
 		`exception { card = "debug_hit" }`:         `needs a why`,
-		`budget { each_exertion = 0 }`:             `more than 0`,
+		`budget { each_die = 0 }`:                  `more than 0`,
 		testPrices + `budget { weak_below = 130 }`: `weak_below`,
 	} {
 		if _, err := read(cat, text); err == nil || !strings.Contains(err.Error(), want) {

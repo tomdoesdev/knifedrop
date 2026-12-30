@@ -104,7 +104,7 @@ func (p *Prices) allows(cost int) float64 {
 	if cost == 0 {
 		return p.FreeCard
 	}
-	return p.EachExertion * float64(cost)
+	return p.EachDie * float64(cost)
 }
 
 // sale is one thing to pay for.
@@ -133,7 +133,7 @@ func (p *Prices) addAct(s *Score, act sim.Act) {
 	}
 	s.add(one.says+says, p, one.price, often*float64(one.units))
 	if act.Deed.Do == "set_up" {
-		less := sim.Sign{Means: sim.SignExerting, N: -act.N}
+		less := sim.Sign{Means: sim.SignRolling, N: -act.N}
 		s.add(less.String(p.Catalog)+" ("+sim.SignAttackCard+")", p, Price{Effects, discount}, s.look(p, Price{Multiply, sim.SignAttackCard})*float64(act.N))
 	}
 }

@@ -41,7 +41,7 @@ func groupOf(name string) soundGroup {
 		return ignition
 	case "hit", "hit_hard", "miss", "healed", "block":
 		return impact
-	case "blocked", "dodge", "hurt", "hurt_hard", "break", "killed", "strike", "overexert":
+	case "blocked", "dodge", "hurt", "hurt_hard", "break", "killed", "strike":
 		return outcome
 	case "won":
 		return victory

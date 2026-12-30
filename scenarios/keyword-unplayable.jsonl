@@ -1,4 +1,4 @@
-{"note": "You can't play a card with Unplayable, but it can do something while you hold it. It's a card of your own, so it still helps you recover when you discard it."}
-{"setup": {"seed": 1, "adventurer": "debug_marta", "exertion": 5, "hand": ["debug_unplayable"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_skeleton", "at": "r1", "step": 1}]}}
+{"note":"You can't play a card with Unplayable, but it can do something while you hold it."}
+{"setup": {"seed": 1, "adventurer": "debug_marta", "hand": ["debug_unplayable"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_skeleton", "at": "r1", "step": 1}]}}
 {"play": "debug_unplayable", "fails": "can't be played"}
-{"end": true, "expect": {"exertion": 3, "health": 46, "discard": ["debug_unplayable"]}}
+{"end": true, "expect": {"health": 46, "discard": ["debug_unplayable"]}}

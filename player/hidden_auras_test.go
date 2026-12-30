@@ -19,9 +19,9 @@ func TestMarkerIsInvisibleOnBothSides(t *testing.T) {
 	const id = "debug_quiet_token"
 	extra := fstest.MapFS{"markers.lua": {Data: []byte(`
 		aura { id="debug_quiet_token", name="Quiet token", hidden=true, lasts=1 }
-		card { id="debug_signal", name="Signal", cost=0,
+		card { id="debug_signal", name="Signal", cost="free",
 			on_use={apply("debug_quiet_token",1), gain("debug_quiet_token",1), block(2)} }
-		card { id="debug_respond", name="Respond", cost=1, description="Deal {damage}.",
+		card { id="debug_respond", name="Respond", cost="1-6", description="Deal {damage}.",
 			on_use={damage(2,{check="has:target:debug_quiet_token",op="=",threshold=1,instead=7})} }
 	`)}}
 	cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), extra)

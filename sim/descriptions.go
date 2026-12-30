@@ -113,8 +113,7 @@ func (c *CardKind) placeholder(d *definition, values map[string]Span, key string
 }
 
 // quantities indexes the first matching sign, as duplicate effects can have
-// different amounts. Dodge cost belongs to the granted aura, even if that
-// grant appears in the separate critical caption.
+// different amounts.
 func (in *content) quantities(c *CardKind) map[string]Span {
 	values := map[string]Span{}
 	if c.strikes != nil {
@@ -128,9 +127,6 @@ func (in *content) quantities(c *CardKind) map[string]Span {
 		}
 	}
 	c.typeDamage(values)
-	if cost := in.dodgeCost(c); cost > 0 {
-		values["dodge_cost"] = captionNumber(cost, SignExerting, "exertion")
-	}
 	return values
 }
 
@@ -153,18 +149,6 @@ func (c *CardKind) typeDamage(values map[string]Span) {
 	}
 }
 
-func (in *content) dodgeCost(c *CardKind) int {
-	for _, s := range slices.Concat(c.Signs...) {
-		if !s.Coin {
-			continue
-		}
-		if cost := in.auras[AuraID(s.Means)].strengthOf(beforeDodgeCost, youHave); cost > 0 {
-			return cost
-		}
-	}
-	return 0
-}
-
 func indexLine(values map[string]Span, line Signs) {
 	extra := false
 	for _, s := range line {
@@ -176,13 +160,12 @@ func indexLine(values map[string]Span, line Signs) {
 	}
 }
 
-// Exertion retains its own colour even when earned by hitting a particular rank.
 func (s Sign) quantity(extra bool) (string, Span) {
 	if s.Coin {
 		return s.Means, Span{Text: strconv.Itoa(s.N)}
 	}
 	key, value := s.amountWords()
-	value.Boosted = value.Icon == SignBonusCard || (extra && value.Icon != SignExerting)
+	value.Boosted = extra || value.Icon == SignBonusCard
 	return key, value
 }
 
@@ -195,8 +178,8 @@ func (s Sign) amountWords() (string, Span) {
 		return "damage", damageWords(n, max(1, s.Times))
 	case SignHurting:
 		return s.Means, captionNumber(n, SignDamaging, "damage")
-	case SignBreathing, SignExerting, SignRolling:
-		return payWords(s.Means, n)
+	case SignRolling:
+		return diceWords(n)
 	case SignDragging:
 		if n > 0 {
 			return "pull", Span{Text: plural("rank")(n)}
@@ -217,15 +200,13 @@ func (s Sign) amountWords() (string, Span) {
 	return "", Span{}
 }
 
-// payWords is for what you pay for cards with.
-func payWords(means string, n int) (string, Span) {
+// diceWords is for dice you'd roll, or how much lower one can be.
+func diceWords(n int) (string, Span) {
 	switch {
-	case means == SignBreathing && n > 0:
-		return "recover", captionNumber(n, SignExerting, "exertion")
-	case means == SignExerting && n < 0:
-		return "discount", captionNumber(-n, SignExerting, "exertion")
-	case means == SignRolling && n > 0:
+	case n > 0:
 		return "roll", Span{Text: fmt.Sprintf("%d more %s", n, pick(n == 1, "die", "dice"))}
+	case n < 0:
+		return "discount", Span{Text: strconv.Itoa(-n)}
 	}
 	return "", Span{}
 }

@@ -15,7 +15,7 @@ import (
 func TestImplicitClassMatchesExplicit(t *testing.T) {
 	_, fights := ready(t)
 	cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), fstest.MapFS{"trial.lua": {Data: []byte(
-		`adventurer{id="debug_own",name="Own",class="debug_always",recovery=1,slots=0,passive="?",ability={name="Rest",description="Recover {recover}.",on_use={recover(1)}}}`)}})
+		`adventurer{id="debug_own",name="Own",class="debug_always",slots=0,passive="?"}`)}})
 	check.NoError(t, err)
 	for _, k := range []sim.ClassID{"", "debug_always"} {
 		d := budget.Deck{Name: "Own", Adventurer: "debug_own", Class: k, Cards: slices.Repeat([]sim.CardID{"debug_hit"}, 5)}
@@ -28,7 +28,7 @@ func TestImplicitClassMatchesExplicit(t *testing.T) {
 }
 
 func TestHealthScaledStrikeUsesRealStartingPool(t *testing.T) {
-	cat, e := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), fstest.MapFS{"trial.lua": {Data: []byte(`card{id="debug_life",name="Life",cost=1,keywords={"expend"},on_use={damage(1,{value="health"})}}`)}})
+	cat, e := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), fstest.MapFS{"trial.lua": {Data: []byte(`card{id="debug_life",name="Life",cost="1-6",keywords={"expend"},on_use={damage(1,{value="health"})}}`)}})
 	check.NoError(t, e)
 	p, e := budget.Read(cat, os.DirFS(".."), budget.File)
 	check.NoError(t, e)

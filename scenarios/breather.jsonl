@@ -1,4 +1,0 @@
-{"note":"Debug Recover And End recovers 4 exertion before the archer attacks, so you can dodge more damage. Alacrity and the unplayed Debug Chain Hit each add 1 to your recovery when the turn ends."}
-{"setup":{"seed":1,"always":["debug_striker"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_recover_and_end","debug_chain_hit"],"exertion":8,"enemies":[{"id":"debug_archer","at":"r6","step":2,"in":1}]}}
-{"expect":{"loses":9,"dodges":{"damage":3,"cost":1}}}
-{"play":"debug_recover_and_end","expect":{"round":2,"health":47,"exertion":5,"said":["You recover 4 exertion","You get Alacrity","You dodge 9 damage from the Debug Skeleton Archer. This uses 3 exertion"]}}

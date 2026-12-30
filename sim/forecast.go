@@ -132,38 +132,14 @@ func (f *Fight) losses(g *Fight) map[Rank]int {
 
 // TurnPreview is everything the player can predict about ending this turn.
 type TurnPreview struct {
-	Loses  int     `json:"loses"` // health
-	Dies   bool    `json:"dies"`
-	Dodges Dodging `json:"dodges"`
-	Coming []int   `json:"coming"` // how hard they'd hit on each turn, from this one
+	Loses  int   `json:"loses"` // health
+	Dies   bool  `json:"dies"`
+	Coming []int `json:"coming"` // how hard they'd hit on each turn, from this one
 
 	Uncertain bool `json:"uncertain,omitempty"` // it depends on what you'd roll next, so more could happen than this
-
-	NextBar int  `json:"-"` // projected exertion even if the fight ends
-	next    *Bar // your exertion once it's your turn again, unless the fight's over
 }
 
-// Bar is how much of your exertion you've used, and how much of it you can't.
-type Bar struct {
-	Used   int `json:"used"`
-	Locked int `json:"locked"`
-
-	Winded bool `json:"winded,omitempty"` // you'd lose that turn
-}
-
-// Left is how much you can still use. A card that costs that much or more overexerts you.
-func (b Bar) Left() int { return max(0, BarSize-b.Locked-b.Used) }
-
-// barNow is where a copy's exertion ended up, if there's going to be another turn.
-// There's no bar if you roll dice.
-func (f *Fight) barNow() *Bar {
-	if f.Outcome != Ongoing || f.RollsDice() {
-		return nil
-	}
-	return &Bar{Used: f.Exertion, Locked: f.Locked, Winded: f.Winded}
-}
-
-// PreviewTurn uses one copy so health, dodges and the first attack clock
+// PreviewTurn uses one copy so health and the first attack clock
 // reflect the same reactions. The enemies have already chosen their moves.
 func (f *Fight) PreviewTurn() TurnPreview { return f.previewTurn(f.Health) }
 
@@ -173,19 +149,13 @@ func (f *Fight) previewTurn(health int) TurnPreview {
 	t := TurnPreview{Coming: f.laterAttacks()}
 	if f.Outcome == Ongoing {
 		g, events := f.stop(0)
-		t.Loses, t.Dies, t.Dodges = max(0, health-g.Health), g.Outcome == Lost, dodgedIn(events)
+		t.Loses, t.Dies = max(0, health-g.Health), g.Outcome == Lost
 		t.Uncertain = g.uncertain
-		t.next = g.barNow()
 		if t.Dies {
 			// Show the full amount to block, even past the lethal blow.
 			_, events = f.stop(plenty)
 		}
 		t.Coming[0] = hurtIn(events)
-	}
-	if t.next != nil {
-		t.NextBar = t.next.Used
-	} else {
-		t.NextBar = max(0, f.Exertion-f.Recovery())
 	}
 	return t
 }
@@ -207,13 +177,11 @@ func hurtIn(events []Event) int {
 
 // Aftermath is what doing something would mean for you, and not for whoever you do it to.
 type Aftermath struct {
-	Loses    int  `json:"loses"`    // health, if it ends your turn
-	Dies     bool `json:"dies"`     // you would, and not them
-	Steadies bool `json:"steadies"` // it gets your footing back
+	Loses int  `json:"loses"` // health, if it ends your turn
+	Dies  bool `json:"dies"`  // you would, and not them
 
 	Uncertain bool         `json:"uncertain,omitempty"` // the outcome depends on a hidden draw
 	Turn      *TurnPreview `json:"turn,omitempty"`      // the whole turn, including a forced end
-	Next      *Bar         `json:"next,omitempty"`      // your exertion next turn, if you ended your turn then
 }
 
 // after describes what remains for the player once the command has resolved.
@@ -223,21 +191,21 @@ func (f *Fight) after(g *Fight, events []Event, coming []int) Aftermath {
 	if g.uncertain {
 		return Aftermath{Uncertain: true}
 	}
-	after := Aftermath{Dies: g.Outcome == Lost, Steadies: f.Footing().Flat && g.Footing().Fleet}
+	after := Aftermath{Dies: g.Outcome == Lost}
 	if coming != nil {
-		after.Loses, after.Next = max(0, f.Health-g.Health), g.barNow()
+		after.Loses = max(0, f.Health-g.Health)
 		// The command already resolved the response. Do not simulate another
 		// turn or reuse the damage from passing without playing this card.
 		coming[0] = hurtIn(events)
-		after.Turn = &TurnPreview{Loses: after.Loses, Dies: after.Dies, Coming: coming, Dodges: dodgedIn(events), NextBar: g.Exertion, next: after.Next}
+		after.Turn = &TurnPreview{Loses: after.Loses, Dies: after.Dies, Coming: coming}
 	} else {
 		turn := g.previewTurn(f.Health)
-		after.Turn, after.Next = &turn, turn.next
+		after.Turn = &turn
 	}
 	return after
 }
 
-// A partial draw can affect recovery and held-card hooks. Ordinary cards
+// A partial draw can affect how many cards you leave, and held-card hooks. Ordinary cards
 // that count alike can be forecast exactly without knowing which was on top.
 func (f *Fight) previewDraw(n int) {
 	f.Draw = publicPile(f.Draw)
@@ -262,24 +230,8 @@ func (f *Fight) unknownCards(pile []Card, n int) bool {
 	})
 }
 
-// These cards each grant one breath and have no individual end-turn rule.
+// These cards each count once as your turn ends, and have no rule of their own then.
 func (f *Fight) ordinary(c Card) bool {
 	k := f.kind(c)
-	return (k.yours() || k.Item()) && !c.Bonus(f.Catalog) && !k.Has(Retain) && k.onWait == nil && k.beforeBreath == nil
-}
-
-// Dodging is what Fleet Footwork does about everyone who's about to hit you.
-type Dodging struct {
-	Damage int `json:"damage"` // how much of it you dodge
-	Cost   int `json:"cost"`   // in exertion
-}
-
-// dodgedIn adds up what you dodged after your turn had ended.
-func dodgedIn(events []Event) Dodging {
-	var all Dodging
-	for _, e := range events {
-		all.Damage += e.Incoming.Dodge.Damage
-		all.Cost += e.Incoming.Dodge.Cost
-	}
-	return all
+	return (k.yours() || k.Item()) && !c.Bonus(f.Catalog) && !k.Has(Retain) && k.onWait == nil
 }

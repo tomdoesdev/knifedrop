@@ -34,7 +34,7 @@ func (f *Fight) explain(m moment, when When, stage, format string, args ...any) 
 	}
 }
 
-// Pricing can run several times for affordability and overexertion.
+// Pricing can run several times for affordability.
 // Identical values from different contacts or equipment still count.
 func (s RuleStep) repeatedQuestion(prior []RuleStep) bool {
 	return slices.Contains([]When{beforeCost, beforeAttack, beforeScale}, s.When) && len(prior) > 0 && prior[len(prior)-1] == s
@@ -109,12 +109,6 @@ func (f *Fight) traceDamage(e Event) {
 		return
 	case PlayerAttacked:
 		m.them = You
-		if n := e.Incoming.Dodge.Damage; n > 0 {
-			f.explain(m, "", "dodge", "%d damage avoided", n)
-		}
-		if e.FullyDodged() {
-			return
-		}
 	case EnemyHurt, AuraHurt:
 	default:
 		return
@@ -138,34 +132,20 @@ var ruleFacts, factReaders = func() ([]string, map[string]factReader) {
 		{"health", func(f *Fight, m moment) int { return f.Health }},
 		{"missing", func(f *Fight, m moment) int { return f.MaxHealth() - max(0, f.Health) }},
 		{"block", func(f *Fight, m moment) int { return f.Guard() }},
-		{"exertion", func(f *Fight, m moment) int { return m.exertion(f) }},
 		{"dice_used", func(f *Fight, m moment) int { return f.DiceUsed() }},
 		{"die_shows", func(f *Fight, m moment) int { return f.DieShows() }},
-		{"room", func(f *Fight, m moment) int { return max(0, f.Limit()-f.Exertion) }},
-		{"locked", func(f *Fight, m moment) int { return f.Locked }},
-		{"strains", func(f *Fight, m moment) int { return f.Strains() }},
 		{"hand", func(f *Fight, m moment) int {
 			return len(f.Hand) - oneIf(m.candidate.ID != "" && slices.Contains(f.Hand, m.candidate))
 		}},
 		{"enemies", func(f *Fight, m moment) int { return len(f.Enemies) }},
 		{"front_loss", func(f *Fight, m moment) int { return f.history.now.targets[f.whoIsAt(0)] }},
-		{"previous_spent", func(f *Fight, m moment) int { return f.history.last.spent() }},
-		{"previous_end", func(f *Fight, m moment) int { return f.history.endBar }},
 		{"previous_lost", func(f *Fight, m moment) int { return f.history.last.Lost }},
 		{"previous_enemy_loss", func(f *Fight, m moment) int { return f.history.last.EnemyLost }},
 		{"fight_lost", func(f *Fight, m moment) int { return f.history.total.Lost }},
 		{"fight_enemy_loss", func(f *Fight, m moment) int { return f.history.total.EnemyLost }},
-		{"fight_spent", func(f *Fight, m moment) int { return f.history.total.spent() }},
 		{"fight_plays", func(f *Fight, m moment) int { return f.history.total.Plays }},
 		{"last_action_lost", func(f *Fight, m moment) int { return f.history.lastAction.lost }},
 		{"last_action_enemy_loss", func(f *Fight, m moment) int { return f.history.lastAction.enemyLost }},
-		{"spent", func(f *Fight, m moment) int { return f.history.now.spent() }},
-		{"cards_paid", func(f *Fight, m moment) int { return f.history.now.CardsPaid }},
-		{"dodge_paid", func(f *Fight, m moment) int { return f.history.now.DodgePaid }},
-		{"forced", func(f *Fight, m moment) int { return f.history.now.Forced }},
-		{"recovered", func(f *Fight, m moment) int { return f.history.now.Recovered }},
-		{"peak", func(f *Fight, m moment) int { return f.history.now.Peak }},
-		{"opening", func(f *Fight, m moment) int { return f.history.now.Opening }},
 		{"plays", func(f *Fight, m moment) int { return f.history.now.Plays }},
 		{"attacks", func(f *Fight, m moment) int { return f.history.now.Attacks }},
 		{"hits", func(f *Fight, m moment) int { return f.history.now.Hits }},
@@ -179,7 +159,6 @@ var ruleFacts, factReaders = func() ([]string, map[string]factReader) {
 		{"abilities", func(f *Fight, m moment) int { return f.history.now.Abilities }},
 		{"aura_loss", func(f *Fight, m moment) int { return f.history.now.FromAuras }},
 		{"enemy_aura_loss", func(f *Fight, m moment) int { return f.history.now.EnemyFromAuras }},
-		{"pips_locked", func(f *Fight, m moment) int { return f.history.now.Locked }},
 	}
 
 	keys := make([]string, len(facts))
@@ -205,16 +184,6 @@ var ruleFacts, factReaders = func() ([]string, map[string]factReader) {
 	readers["target_health"] = func(f *Fight, m moment) int { return f.targetHealth(m.them) }
 	return keys, readers
 }()
-
-// End-turn reactions see the bar as it stood before any of them fired.
-func (m moment) exertion(f *Fight) int {
-	if m.endBar != nil {
-		return *m.endBar
-	}
-	return f.Exertion
-}
-
-func (t TurnFacts) spent() int { return t.CardsPaid + t.DodgePaid }
 
 // Read metrics from actual fight state. A target is a subject, never a rank
 // that a different enemy could occupy by the time the effect is evaluated.
@@ -375,10 +344,6 @@ func (r Rule) apply(f *Fight, who Subject, n int) {
 		f.gainBlock(n)
 	case "heal":
 		f.heal(n)
-	case "recover":
-		f.calm(n)
-	case "tire":
-		f.tire(n)
 	case "draw":
 		f.drawSoon(n)
 	}
@@ -401,7 +366,7 @@ func (f *Fight) cancelDeliveries(h heldAura) {
 func (f *Fight) deliver() {
 	var due []delivery
 	f.history.pending = slices.DeleteFunc(f.history.pending, func(d delivery) bool {
-		if d.round > f.Round || d.rule.Delay == "playable" && f.Winded {
+		if d.round > f.Round {
 			return false
 		}
 		due = append(due, d)

@@ -195,7 +195,7 @@ func (a *combatScene) handCard(p pen, i int) {
 	c = c.Aimed(t)
 	shown := front.preview(t, a.pointed(i))
 	if t != nil {
-		shown.Cost, shown.Dice = handFace(c).Cost, c.Dice
+		shown.Dice = c.Dice
 	}
 	q := p.to(s.x, s.y).turned(s.turn).sized(s.k).to(0, -cardHigh)
 	q.faded(.4).to(0, 10).silhouette(s.face, 0, ink)
@@ -276,9 +276,9 @@ func (a *combatScene) warnings(q pen, i int, c player.Card) {
 		q.symbol(sim.SignNo, 0, 150, 130, ink)
 		q.symbol(sim.SignNo, 0, 150, 118, red)
 	}
-	if (c.Overexerts || c.RepeatSource != "") && c.Playable {
-		q.notched(-65, -16, 130, 32, 7, pick(c.Overexerts, blood, ink))
-		q.write(label, 19, 0, 0, pick(c.Overexerts, cream, q.kit.colour(sim.SignBonusCard, onDark)), middle, pick(c.Overexerts, pick(c.Item, "Overexert", "Overexert: twice"), "Happens twice"))
+	if c.RepeatSource != "" && c.Playable {
+		q.notched(-65, -16, 130, 32, 7, ink)
+		q.write(label, 19, 0, 0, q.kit.colour(sim.SignBonusCard, onDark), middle, "Happens twice")
 	}
 	if c.Deadly() {
 		q.symbol(sim.SignDying, 76, 26, 46, red)
@@ -305,11 +305,6 @@ func (a *combatScene) aboutCard(c player.Card) *tip {
 	// Explain the shimmer before listing the costs of playing the card.
 	t.line(c.Timely && c.Ready, "You have what it asks for", sim.Sign{Means: sim.SignHoldingOn})
 	t.line(c.Timely && c.Continues, "It's next in your chain", sim.Sign{Means: sim.SignChaining})
-	t.line(c.Timely && !c.Overexerts && !c.Continues && c.Steadies(), "You could dodge again", sim.Sign{Means: sim.SignDodged})
-	t.line(c.Overexerts, pick(c.Item, "This overexerts you. You equip it, get a Strain, and your turn ends", "This overexerts you. The card happens twice, you get a Strain, and your turn ends"), sim.Sign{Means: sim.SignOverexerts})
-	if next := afterCard(c); c.Overexerts && next != nil {
-		t.line(true, haveLeft(*next), sim.Sign{Means: sim.SignBreathing})
-	}
 	t.line(c.RepeatSource != "", "This attack happens twice because of "+c.RepeatSource)
 	t.line(c.Bonus > 0 && len(c.Words) == 0, "Extra damage it would do now", sim.Sign{Means: sim.SignDamaging, N: c.Bonus, Plus: true})
 	t.line(c.Then.Loses > 0, "Health you would lose, because this ends your turn", sim.Sign{Means: sim.SignHurting, N: c.Then.Loses})
@@ -321,15 +316,6 @@ func (a *combatScene) aboutCard(c player.Card) *tip {
 // choosing what to give up.
 func (a *combatScene) shimmers(i int) bool {
 	return a.view.Hand[i].Timely && !a.dull(i) && len(a.giving) == 0 && !a.redrawing()
-}
-
-// costNow is what the card you're holding or pointing at would take.
-func (a *combatScene) costNow() int {
-	c := a.considering()
-	if c == nil || c.Quick || c.Negative && !c.Playable {
-		return 0
-	}
-	return c.Aimed(a.selectedTarget()).Cost
 }
 
 func (a *combatScene) considering() *player.Card {
@@ -388,10 +374,7 @@ func (a *combatScene) waysToPlay(p pen) {
 		x += a.option(p, x, "play", "Play", true, func() { a.use(0, "", nil) }, saying(c.Name, c.Text)) + 24
 	}
 	if c.Clears {
-		x += a.option(p, x, "clear", fmt.Sprintf("Clear (%d selected)", len(a.giving)), len(a.giving) > 0, a.clearIt, saying("Clear this card", "Choose the cards to discard, then press this")) + 24
-	}
-	if c.Absorbs > 0 {
-		a.option(p, x, "absorb", fmt.Sprintf("Recover %d exertion", c.Absorbs), true, func() { a.use(0, sim.Absorb, nil) }, saying(c.Name, fmt.Sprintf("Use this on yourself to recover %d exertion", c.Absorbs)))
+		a.option(p, x, "clear", fmt.Sprintf("Clear (%d selected)", len(a.giving)), len(a.giving) > 0, a.clearIt, saying("Clear this card", "Choose the cards to discard, then press this"))
 	}
 }
 

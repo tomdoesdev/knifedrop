@@ -14,7 +14,7 @@ import (
 var testRules = Rules{Lopsided: 1.5, DudAbove: 10, WeakLink: 2}
 
 func deckOf(counts ...any) Deck {
-	d := Deck{Name: "Test", Adventurer: "debug_marta"}
+	d := Deck{Name: "Test", Adventurer: "debug_roller"}
 	for i := 0; i < len(counts); i += 2 {
 		d.Cards = append(d.Cards, slices.Repeat([]sim.CardID{sim.CardID(counts[i].(string))}, counts[i+1].(int))...)
 	}
@@ -33,8 +33,7 @@ func realPrices(t *testing.T) *Prices {
 	return p
 }
 
-// Marta gets back 1 exertion, and 1 for each of the 3 cards she'd usually leave. So a turn on budget
-// is 4 exertion, at 10 points each.
+// The adventurer rolls 4 dice, so a turn on budget is 4 dice, at 10 points each.
 func TestDeckPower(t *testing.T) {
 	p := realPrices(t)
 	for _, want := range []struct {
@@ -43,27 +42,19 @@ func TestDeckPower(t *testing.T) {
 		short        string
 		verdict      Verdict
 	}{
-		{deckOf("test_blows", 10), 3, 18, "", Weak},                 // she can pay for 3 cards of 6 points
-		{deckOf("test_strike", 10), 3, 45, "", Fine},                // she can pay for 3, and each is a bit over budget
-		{deckOf("test_loud", 10), 2, 32, "", Fine},                  // it costs 2, so she can only pay for 2
-		{deckOf("test_loud", 5, "test_free", 5), 3, 99, "", Strong}, // half cost nothing
-		{deckOf("test_loud", 10, "test_push", 3), 2, 32, "", Fine},  // there's no price for a push, so it's left out
-		{deckOf("test_free", 10), 5, 250, Draws, Strong},            // she could pay for 6, but only draws 5
+		{deckOf("test_blows", 10), 4, 24, "", Weak},                  // 4 cards of 6 points
+		{deckOf("test_wide", 10), 4, 48, "", Fine},                   // each is a bit over budget
+		{deckOf("test_loud", 10), 2, 32, "", Fine},                   // each costs 2 dice
+		{deckOf("test_loud", 5, "test_free", 5), 4, 132, "", Strong}, // half cost nothing
+		{deckOf("test_loud", 10, "test_push", 3), 2, 32, "", Fine},   // there's no price for a push, so it's left out
+		{deckOf("test_dear", 10), 4. / 3, 68. / 3, Dice, Weak},       // each costs 3, so you play 4 in 3 turns
+		{deckOf("test_free", 10), 5, 250, Draws, Strong},             // you never run out of dice, but only draw 5
 		{deckOf("test_push", 3), 0, 0, "", Unknown},
 	} {
 		s := p.ScoreDeck(want.deck, testRules)
 		if !near(s.Plays, want.plays) || !near(s.Points, want.power) || s.Budget != 40 || s.Short != want.short || s.Verdict != want.verdict {
 			t.Errorf("%v: got %+v, want %+v", want.deck.Cards, s, want)
 		}
-	}
-}
-
-// Dear cards are good for a draw, but you can't keep playing them.
-func TestDearDecksRunOutOfExertion(t *testing.T) {
-	p := realPrices(t)
-	s := p.ScoreDeck(deckOf("debug_loud_hit", 10), testRules) // it costs 4, and 6 / 5 is 1.2
-	if !near(s.Plays, 1.2) || s.Short != Exertion {
-		t.Errorf("got %+v", s)
 	}
 }
 
@@ -91,7 +82,7 @@ func TestDeckMix(t *testing.T) {
 
 func TestWeakLinks(t *testing.T) {
 	p := realPrices(t)
-	d := deckOf("test_loud", 9, "test_blows", 1, "test_push", 1)
+	d := deckOf("test_wide", 9, "test_blows", 1, "test_push", 1)
 	s := p.ScoreDeck(d, testRules)
 	if len(s.Cards) != 3 || s.Cards[0].Count != 9 || s.Cards[0].Weak || !s.Cards[1].Weak || s.Cards[2].Less != nil {
 		t.Errorf("only Blows should be holding it back: %+v", s.Cards)
@@ -115,8 +106,8 @@ func TestWhyTheScoreMoves(t *testing.T) {
 	}{
 		{deckOf("test_loud", 10), "test_blows", false, WorseDraws},
 		{deckOf("test_blows", 10), "test_loud", true, BetterDraws},
-		{deckOf("test_loud", 10), "debug_loud_hit", false, FewerPlays},
-		{deckOf("debug_loud_hit", 10), "test_all", true, MorePlays},
+		{deckOf("test_loud", 10), "test_dear", false, FewerPlays},
+		{deckOf("test_dear", 10), "test_all", true, MorePlays},
 		{deckOf("test_loud", 10), "test_loud", false, ""}, // more of the same changes nothing
 	} {
 		is := want.deck

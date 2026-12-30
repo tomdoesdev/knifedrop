@@ -17,19 +17,13 @@ var gameFields = map[string]func(*Fight) lua.LValue{
 	"health":     func(f *Fight) lua.LValue { return lua.LNumber(f.Health) },
 	"max_health": func(f *Fight) lua.LValue { return lua.LNumber(f.MaxHealth()) },
 	"block":      func(f *Fight) lua.LValue { return lua.LNumber(f.Guard()) },
-	"exertion":   func(f *Fight) lua.LValue { return lua.LNumber(f.Exertion) },
-	"strains":    func(f *Fight) lua.LValue { return lua.LNumber(f.Strains()) },
 	"you":        func(f *Fight) lua.LValue { return &lua.LUserData{Value: You, Metatable: lua.LNil} },
-	"locked":     func(f *Fight) lua.LValue { return lua.LNumber(f.Locked) },
 	"attacks":    func(f *Fight) lua.LValue { return lua.LNumber(f.attacks) },
-	"winded":     func(f *Fight) lua.LValue { return lua.LBool(f.Winded) },
 	"dice_used":  func(f *Fight) lua.LValue { return lua.LNumber(f.DiceUsed()) },
 	// What the dice on the card you're using add up to.
 	"die_shows": func(f *Fight) lua.LValue { return lua.LNumber(f.DieShows()) },
 	// Whether you borrowed a die this turn or last turn.
 	"borrowed": func(f *Fight) lua.LValue { return lua.LBool(f.HasBorrowed()) },
-	// Whether you overexerted last turn.
-	"overexerted": func(f *Fight) lua.LValue { return lua.LBool(f.history.last.Overexerted > 0) },
 }
 
 // enemyFields is what an enemy knows about itself.
@@ -124,8 +118,6 @@ var actions = withQuestions(map[string]lua.LGFunction{
 
 	"gain_block": numberAction("game", (*Fight).gainBlock),
 	"heal":       numberAction("game", (*Fight).heal),
-	"recover":    numberAction("game", (*Fight).calm),
-	"tire":       numberAction("game", (*Fight).tire),
 	"roll":       numberAction("game", (*Fight).rollMore),
 	"roll_fewer": numberAction("game", (*Fight).rollFewer),
 	"draw":       numberAction("game", (*Fight).drawSoon),

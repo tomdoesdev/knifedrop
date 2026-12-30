@@ -100,13 +100,13 @@ func TestTrying(t *testing.T) {
 	c := cardsOf(t, b)["test_block"]
 	before := read(t, b, c.File)
 	d := c.Draft
-	d.Cost, d.Does = "2", []deed{{"block", []any{4.0}}, {"damage", []any{3.0, 2.0}}}
+	d.Cost, d.Does = `"2+ and 1-6"`, []deed{{"block", []any{4.0}}, {"damage", []any{3.0, 2.0}}}
 	got, err := b.try(d, c.Lua)
 	if err != nil || got.Problem != "" {
 		t.Fatal(err, got)
 	}
 	if got.Faces[0].Points != c.Faces[0].Points+6 || got.Faces[0].Geared == nil || got.Faces[0].Budget != 2*c.Faces[0].Budget {
-		t.Errorf("6 more damage and 1 more exertion got %+v, from %+v", got.Faces, c.Faces)
+		t.Errorf("6 more damage and 1 more die got %+v, from %+v", got.Faces, c.Faces)
 	}
 	if read(t, b, c.File) != before {
 		t.Error("trying it changed the file")
@@ -118,11 +118,11 @@ func TestSaving(t *testing.T) {
 	c := cardsOf(t, b)["test_hit"]
 	before := read(t, b, c.File)
 	d := c.Draft
-	d.Cost = "1"
+	d.Cost = `"1-6"`
 	if _, err := b.save(d, c.Lua); err != nil {
 		t.Fatal(err)
 	}
-	want := strings.Replace(before, `name = "Test Hit", cost = 2`, `name = "Test Hit", cost = 1`, 1)
+	want := strings.Replace(before, `name = "Test Hit", cost = "2+"`, `name = "Test Hit", cost = "1-6"`, 1)
 	if after := read(t, b, c.File); after != want || after == before {
 		t.Errorf("it should only have changed the cost, but got\n%s", after)
 	}
@@ -143,7 +143,7 @@ func TestTickingKeywords(t *testing.T) {
 	if _, err := b.save(d, c.Lua); err != nil {
 		t.Fatal(err)
 	}
-	want := strings.Replace(before, `name = "Test Hit", cost = 2,`, `name = "Test Hit", cost = 2, keywords = { "retain", "expend" },`, 1)
+	want := strings.Replace(before, `name = "Test Hit", cost = "2+",`, `name = "Test Hit", cost = "2+", keywords = { "retain", "expend" },`, 1)
 	if after := read(t, b, c.File); after != want {
 		t.Errorf("it should only have added the keywords, but got\n%s", after)
 	}
@@ -276,7 +276,7 @@ func TestFindingBlocks(t *testing.T) {
 local function card_like() return { 1, 2 } end
 card { id = "one", -- a comment, with } in it
   name = "a } card { \" ,", suits = function(you) if you.x then return 1, 2 end return 3 end,
-  cost = 4 }
+  cost = "4+" }
 --[[ card { id = "long" } ]]
 card {
   id = "two",
@@ -286,10 +286,10 @@ card {
 		t.Fatalf("got %+v", all)
 	}
 	one := all[0]
-	if one.value("name") != `"a } card { \" ,"` || one.value("cost") != "4" || !strings.HasSuffix(one.value("suits"), "return 3 end") {
+	if one.value("name") != `"a } card { \" ,"` || one.value("cost") != `"4+"` || !strings.HasSuffix(one.value("suits"), "return 3 end") {
 		t.Errorf("got %q, %q, %q", one.value("name"), one.value("cost"), one.value("suits"))
 	}
-	if got := set(one.text, "critical", `"Hi."`, "cost", " "); !strings.HasSuffix(got, `cost = 4, critical = "Hi.", }`) {
+	if got := set(one.text, "critical", `"Hi."`, "cost", " "); !strings.HasSuffix(got, `cost = "4+", critical = "Hi.", }`) {
 		t.Errorf("a field after one with no comma came out as %s", got)
 	}
 }
@@ -307,8 +307,8 @@ func TestAnswers(t *testing.T) {
 // A successful compile cannot tell the form how to reconstruct a
 // computed value or which of two identical keys the author intended.
 func TestCardPreservesCustomFields(t *testing.T) {
-	const card = `card{id="custom",name="Custom",cost=0,on_use={block(1)},`
-	for _, source := range []string{`description=words()`, `cost=2`, `stars=upgrades`,
+	const card = `card{id="custom",name="Custom",cost="free",on_use={block(1)},`
+	for _, source := range []string{`description=words()`, `cost="2+"`, `stars=upgrades`,
 		`stars={boost()}`, `stars={{critical=word}}`, `on_use={block(2)}`} {
 		if _, err := again(card + source + "}").draft(); err == nil {
 			t.Errorf("allowed replacing %s", source)

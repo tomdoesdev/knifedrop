@@ -9,7 +9,7 @@ import (
 	"knifedrop/sim"
 )
 
-// tray is where your dice wait, instead of the lamp.
+// tray is where your dice wait.
 func (a *combatScene) tray(p pen) {
 	end := a.panelEnd() - inPanel
 	p.fitted(bold, 28, trayX, panelY+34, end-trayX-a.comingDice(p, end, panelY+34)-14, bone, left, a.view.Adventurer.Name)
@@ -21,7 +21,6 @@ func (a *combatScene) tray(p pen) {
 	}
 	a.zone(zone{id: "tray", x: trayX, y: trayY, w: trayWide, h: trayTall, tip: a.aboutDice, clear: a.panelEdges(), between: underHealth})
 	a.borrowButton(p)
-	a.gear(p)
 	if a.view.Adventurer.AbilityName != "" {
 		p.tag(a.abilityX()+gearSize-4, gearY+gearSize-4, 20, bone, fmt.Sprint(a.view.AbilityLeft))
 	}

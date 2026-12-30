@@ -17,7 +17,7 @@ func TestQuickActionEditor(t *testing.T) {
 		shelf := shelfOf(t, b, space)
 		checkQuickRoundTrip(t, shelf)
 	}
-	checkQuickEdit(t, b, "adventurer:debug_tester", "Use ability")
+	checkQuickEdit(t, b, "ability:debug_focus", "Use ability")
 	checkQuickEdit(t, b, "item:debug_jacket", "Activate jacket")
 }
 
@@ -57,7 +57,7 @@ func TestMultipleReactions(t *testing.T) {
 	r.Draft.Rule = sim.Rule{}
 	r.Draft.Groups = []reaction{
 		{"on_attack", nil, []deed{{"gain", []any{"protection", 3.0}}, {"block", []any{1.0, map[string]any{"value": "stacks:you:protection", "divide": 2.0, "round_up": true}}}}},
-		{"on_play", nil, []deed{{"recover", []any{1.0}}}},
+		{"on_play", nil, []deed{{"heal", []any{1.0}}}},
 	}
 	v := trialOf(t, b, r).Trial
 	if o := v.Options[optionIndex(t, v, "Test tap")]; o.Block != 2 || o.Protection != 3 {
@@ -206,7 +206,7 @@ func TestSampleCalculations(t *testing.T) {
 // narrow to the selected enemy when its amount or condition changes.
 func TestSweepSourceRoundTrip(t *testing.T) {
 	b := tryOut(t)
-	const source = `card{id="test_group",name="Test group",suits=2,cost=1,description="Mark.",
+	const source = `card{id="test_group",name="Test group",suits=2,cost="1-6",description="Mark.",
   on_use={sweep(1),apply("test_glow",2,{check="block",op=">",threshold=1})},
   range={1,2},in_range={apply("test_glow",1)}}
 `

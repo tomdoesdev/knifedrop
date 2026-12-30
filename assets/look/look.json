@@ -1,15 +1,15 @@
 {
   "tones": {
     "bonus": ["#c5a0ff", "#6322bf"],
-    "hurt": ["#e4513a", "#cf2f22"], "guard": ["#6cb0e2", "#1c62b3"], "heal": ["#86ae58", "#26803a"], "breath": ["#e0a236", "#b86200"],
+    "hurt": ["#e4513a", "#cf2f22"], "guard": ["#6cb0e2", "#1c62b3"], "heal": ["#86ae58", "#26803a"], "amber": ["#e0a236", "#b86200"],
     "threat": ["#c274e6", "#8a27ad"], "time": ["#8cc6c6", "#12707f"], "plain": ["#e6d9b8", "#2a2140"]
   },
   "means": {
     "bonus": ["bonus", "spirit_die"],
-    "hurt": ["damage", "shot", "sweep", "twice", "hurt", "break", "death", "danger", "loaded_die", "them", "overexert", "through", "spring", "held", "super", "wolf"],
+    "hurt": ["damage", "shot", "sweep", "twice", "hurt", "break", "death", "danger", "loaded_die", "them", "through", "spring", "held", "super", "wolf"],
     "guard": ["block", "miss", "dodge", "bear"],
     "heal": ["heal", "clear", "heart"],
-    "breath": ["breath", "exertion", "rest", "camp", "you", "memories", "star", "grow", "worn_die"],
+    "amber": ["rest", "camp", "you", "memories", "star", "grow", "worn_die"],
     "threat": ["threat", "summon", "bad_card", "no", "collar", "loud"],
     "time": ["delay", "fragment", "imbue", "hawk", "later", "each_turn", "end_turn", "reeling", "prepare"]
   }

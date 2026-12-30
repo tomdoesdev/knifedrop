@@ -60,7 +60,7 @@ func TestRecallIntoANearlyFullPack(t *testing.T) {
 
 func TestTemporarySourcesKeepOnlyDuringUse(t *testing.T) {
 	cat := withContent(t, `effect{id="debug_lends_fierce",name="Lends Fierce",text="Fierce {n} while you have it",keeps_up="fierce",how_much=function(game,me,aura) return aura.amount end}
-		card{id="debug_while_shaman_fixture",name="Fixture",cost=1,on_use={damage(1),gain("protection",1)},while_used={effects={debug_lends_fierce=3}}}`)
+		card{id="debug_while_shaman_fixture",name="Fixture",cost="1-6",on_use={damage(1),gain("protection",1)},while_used={effects={debug_lends_fierce=3}}}`)
 	f := cat.fightWith(cat.NewEnemy("debug_target", 0))
 	f.Hand = made("debug_while_shaman_fixture", "punch")
 	playNamedCard(t, f, "debug_while_shaman_fixture", 0)

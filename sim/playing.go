@@ -8,22 +8,14 @@ import (
 func (f *Fight) canPlay(c playInput) error {
 	i := cardIndex(f.Hand, c.Num)
 	switch {
-	case f.Winded:
-		return ErrWinded
 	case i < 0:
 		return ErrNoCard
-	}
-	held := f.Hand[i]
-	switch {
-	case len(c.Dice) > 0 && (c.Way == Absorb || held.kind(f.Catalog).Item()):
+	case len(c.Dice) > 0 && f.Hand[i].kind(f.Catalog).Item():
 		return ErrSpareDie
-	case c.Way == Absorb && f.Absorbs(held) == 0:
-		return ErrNotTaken
-	case c.Way == Absorb:
-		return nil
-	case held.kind(f.Catalog).Item():
+	case f.Hand[i].kind(f.Catalog).Item():
 		return errorIf(c.Way != "", ErrNoChoice) // worn from the hand, equipment needs no slot
 	}
+	held := f.Hand[i]
 	if err := f.canPlayCard(f.kind(held), c); err != nil {
 		return err
 	}
@@ -44,10 +36,6 @@ func (f *Fight) canPlayCard(card CardKind, c playInput) error {
 }
 
 func (f *Fight) play(c playInput) {
-	if c.Way == Absorb {
-		f.absorb(c)
-		return
-	}
 	card := takeOut(&f.Hand, cardIndex(f.Hand, c.Num))
 	card.Charge = 0
 	played := cardEvent(f.Catalog, CardPlayed, card)
@@ -55,11 +43,8 @@ func (f *Fight) play(c playInput) {
 	f.paying, f.picked = card.Num, c.pickedDie
 	target := f.playedTarget(card, c.Target)
 	f.beginPlay(played, c.Target, target)
-	cost := f.costOn(card, target)
-	overexerted := f.overexerts(cost)
-	f.tooFar = overexerted
 	if f.trace != nil {
-		f.explain(moment{them: target}, beforeCost, "cost", "%s · %d exertion", played.Name, cost)
+		f.explain(moment{them: target}, beforeCost, "cost", "%s · %s", played.Name, f.diceCostOn(card, target))
 	}
 	f.diceDo(onDieSpent, played.Dice)
 	if f.settle() { // a die can end the fight before the card does anything
@@ -69,19 +54,14 @@ func (f *Fight) play(c playInput) {
 	f.imbuing(card, func() { f.useUp(card, c, target) })
 	f.putAway(card) // last, so a card that draws can't shuffle itself back in
 
-	f.Exertion += cost
 	f.used += len(c.Dice)
-	f.recordPlay(card, target, cost)
+	f.recordPlay(card, target)
 	if len(f.justMoved()) > 0 {
 		f.happens(You, onMoved, moment{candidate: card})
 	}
-	if overexerted {
-		f.imbuing(card, f.pushTooFar)
-	}
 	delete(f.onCards, card.Num)
 	f.paying = 0
-	// Keep the Strain even if the card won the fight. Only an ordinary play advances chains.
-	if !f.settle() && !overexerted {
+	if !f.settle() {
 		f.follow(card)
 	}
 }
@@ -132,7 +112,7 @@ func (f *Fight) playedTarget(card Card, at Rank) Subject {
 func (f *Fight) useUp(card Card, c playInput, target Subject) {
 	f.playFromHand(card, c)
 	if f.kind(card).attack() {
-		f.attacked() // charge footwork only once, even for a repeated sweep
+		f.attacked() // only once, even if it hits several people or happens twice
 	}
 	for i := range f.grants {
 		f.grants[i].fresh = false
@@ -143,15 +123,6 @@ func (f *Fight) useUp(card Card, c playInput, target Subject) {
 	m := f.about(target, 0)
 	m.candidate, m.isAttack = card, f.kind(card).attack()
 	f.happens(You, onPlay, m)
-}
-
-// pushTooFar puts a Strain in your deck until the fight ends. Locked pips are what it costs you now, so this is for later.
-func (f *Fight) pushTooFar() {
-	f.history.record(func(t *TurnFacts) { t.Overexerted++ })
-	strain := f.newCard(Strain)
-	f.Discard = append(f.Discard, strain)
-	f.emit(cardEvent(f.Catalog, Overexerted, strain))
-	f.happens(You, onOverexert, moment{})
 }
 
 // putAway is where a card goes once you've played it.
@@ -214,13 +185,9 @@ func (f *Fight) impact(who Subject, e Event) {
 }
 
 // RepeatSource uses the same Lua answers as play, including the card's
-// temporary effects. Overexertion already doubles the card on its own.
+// temporary effects.
 func (f *Fight) RepeatSource(card Card) (why string) {
-	f.imbuing(card, func() {
-		if !f.WouldOverexert(card) {
-			why = f.repeatSource(card)
-		}
-	})
+	f.imbuing(card, func() { why = f.repeatSource(card) })
 	return why
 }
 
@@ -262,19 +229,16 @@ func (f *Fight) playFromHand(card Card, c playInput) {
 	f.scaling, f.movedBefore = f.attackScaling(card), len(f.moved)
 	f.bonus = f.usingBonus
 	f.as(source{name: string(card.ID)}, func() {
-		if f.tooFar {
-			f.playTwice(card, c.Target, "overexertion", f.performAgain)
-		} else if why := f.repeatSource(card); why != "" {
-			f.playTwice(card, c.Target, why, f.perform)
+		if why := f.repeatSource(card); why != "" {
+			f.playTwice(card, c.Target, why)
 		} else {
 			f.perform(card, c.Target)
 		}
 	})
 }
 
-// playTwice is mostly the reward for giving a card everything you have left. The second
-// time follows whoever it was aimed at, in case the first one moved them.
-func (f *Fight) playTwice(card Card, target Rank, why string, again func(Card, Rank)) {
+// playTwice follows whoever the card was aimed at, in case the first time moved them.
+func (f *Fight) playTwice(card Card, target Rank, why string) {
 	who := f.playedTarget(card, target)
 	f.perform(card, target)
 	if len(f.Enemies) == 0 {
@@ -285,7 +249,7 @@ func (f *Fight) playTwice(card Card, target Rank, why string, again func(Card, R
 	}
 	said := len(f.events)
 	f.repeated = true
-	again(card, target)
+	f.perform(card, target)
 	if len(f.events) > said { // otherwise there was nobody left to hit
 		e := cardEvent(f.Catalog, PlayedAgain, card)
 		e.Text, e.Action = why, f.action
@@ -294,9 +258,6 @@ func (f *Fight) playTwice(card Card, target Rank, why string, again func(Card, R
 }
 
 func (f *Fight) canClear(c clearInput) error {
-	if f.Winded {
-		return ErrWinded
-	}
 	i := cardIndex(f.Hand, c.Num)
 	if i < 0 {
 		return ErrNoCard
@@ -391,80 +352,12 @@ func (f *Fight) clear(c clearInput) {
 	f.cleared(card)
 }
 
-// Strains is how many are in your deck.
-func (f *Fight) Strains() int {
-	return countOf(Strain, f.Hand, f.Draw, f.Discard)
-}
-
-// WouldOverexert says whether playing a card now would fill what you can use of the bar, whoever you aim it at.
-// One that costs nothing never does, even if the bar's already full.
-func (f *Fight) WouldOverexert(card Card) bool {
-	return f.overexerts(f.Cost(card))
-}
-
-// WouldOverexertAt is the same if you aim it at a rank.
-func (f *Fight) WouldOverexertAt(card Card, at Rank) bool {
-	return f.overexerts(f.CostAt(card, at))
-}
-
-func (f *Fight) overexerts(cost int) bool {
-	return cost > 0 && f.Exertion+cost >= f.Limit()
-}
-
-// Cost is how much exertion a card adds. If that depends on who you aim it at, this is the least it could be.
-func (f *Fight) Cost(card Card) int {
-	least, _ := f.costs(card)
-	return least
-}
-
-// CostAt is how much exertion a card adds if you aim it at a rank.
-func (f *Fight) CostAt(card Card, at Rank) int { return f.costOn(card, f.playedTarget(card, at)) }
-
-// CostVaries is whether what a card costs depends on who you aim it at now.
-func (f *Fight) CostVaries(card Card) bool {
-	least, most := f.costs(card)
-	return least != most
-}
-
-// costs is the least and the most that a card could cost now.
-func (f *Fight) costs(card Card) (least, most int) {
-	priced := false
-	f.imbuing(card, func() { priced = f.answered(beforeCost) })
-	if !priced || !f.kind(card).Targeted || len(f.Enemies) == 0 {
-		cost := f.costOn(card, You)
-		return cost, cost
-	}
-	kind := f.kind(card)
-	able := slices.DeleteFunc(slices.Clone(f.Enemies), func(e Enemy) bool { return f.checkTarget(kind, e.At) != nil })
-	if len(able) == 0 {
-		able = f.Enemies // you can't play it now, so say what it would cost
-	}
-	all := project(able, func(e Enemy) int { return f.costOn(card, e.Subject()) })
-	return slices.Min(all), slices.Max(all)
-}
-
-// costOn is what a card costs if you aim it at someone, or at nobody. Equipment is always free, and
-// dice pay for everything if you have those.
-func (f *Fight) costOn(card Card, target Subject) int {
-	kind := f.kind(card)
-	if kind.Item() || f.RollsDice() {
-		return 0 // whatever anything else costs
-	}
-	return max(kind.leastCost(), kind.Cost-f.cheaper(card, target))
-}
-
-// cheaper is how much less a card costs, because of everything that changes it.
+// cheaper is how much less a card costs, because of how you drew it and everything else that changes it.
 func (f *Fight) cheaper(card Card, target Subject) (n int) {
 	m := f.about(target, 0)
 	m.isAttack, m.candidate = f.kind(card).attack(), card
 	f.imbuing(card, func() { n = f.asks(You, beforeCost, m).total() })
-	return n
-}
-
-// leastCost is what a card costs, however easy it gets. An attack that draws is never free,
-// or it could keep finding you more of them.
-func (c CardKind) leastCost() int {
-	return oneIf(c.draws && c.attack())
+	return n + card.Cheaper
 }
 
 // AttackBonus is the extra damage a card would do now, on top of its own.

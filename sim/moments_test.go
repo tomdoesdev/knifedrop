@@ -55,8 +55,8 @@ func TestOnceATurn(t *testing.T) {
 // What a card does goes in the order it's written, and follows whoever it's moved.
 func TestDeedsFollowWhoTheyMove(t *testing.T) {
 	lib := withContent(t, `aura { id = "z", name = "Z", text = "?", on_turn = { mend(1) } }
-		card { cost=1,id = "x", name = "X", on_use = { push(), damage(5), delay() } }
-		card { cost=1,id = "y", name = "Y", on_use = { damage(99), sweep(1), gain("z") } }`)
+		card { cost="1-6",id = "x", name = "X", on_use = { push(), damage(5), delay() } }
+		card { cost="1-6",id = "y", name = "Y", on_use = { damage(99), sweep(1), gain("z") } }`)
 	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0), lib.NewEnemy("debug_ogre", 1), lib.NewEnemy("debug_ogre", 2))
 	pushed := f.Enemies[0].num
 	lib.cards["x"].Play(f, 0)

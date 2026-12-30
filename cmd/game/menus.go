@@ -123,7 +123,7 @@ func (a *settingsPanel) draw(p pen) {
 	a.panel(p, gridBox{x, y, w, h}, .82, 24, 20, a.pop)
 	p.write(bold, 50, x+52, y+70, bone, left, "Settings")
 	f := &a.prefs
-	a.setting(p, 0, sim.SignOverexerts, "Screen shake", f.Shake, func() { f.Shake = !f.Shake })
+	a.setting(p, 0, sim.SignReeling, "Screen shake", f.Shake, func() { f.Shake = !f.Shake })
 	a.setting(p, 1, sim.SignRetreats, "Less movement", f.Still, func() { f.Still = !f.Still })
 	a.setting(p, 2, "door", "Full screen", f.Full, func() { f.Full = !f.Full; ebiten.SetFullscreen(f.Full) })
 	a.level(p, 3, sim.SignLater, "Fight speed", &f.Speed, "Slow", "Normal", "Fast")

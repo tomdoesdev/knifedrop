@@ -1,7 +1,6 @@
-{"note": "Discard any two cards you could play to clear a Debug Burden, and you can breathe again. Another one doesn't count."}
-{"setup": {"seed": 1, "adventurer": "debug_marta", "exertion": 8, "hand": ["debug_burden", "debug_burden", "debug_block", "debug_hit", "debug_block", "debug_block", "debug_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
+{"note":"Discard any two cards you could play to clear a Debug Burden. Another one doesn't count."}
+{"setup": {"seed": 1, "adventurer": "debug_marta", "hand": ["debug_burden", "debug_burden", "debug_block", "debug_hit", "debug_block", "debug_block", "debug_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
 {"clear": "debug_burden", "discard": ["debug_block"], "fails": "discard 2 other cards"}
 {"clear": "debug_burden", "discard": ["debug_block", "debug_burden"], "fails": "that you could play"}
-{"clear": "debug_burden", "discard": ["debug_hit", "debug_block"], "expect": {"exertion": 8, "item": true, "ability": true, "graveyard": ["debug_burden"], "discard": ["debug_hit", "debug_block"]}}
+{"clear": "debug_burden", "discard": ["debug_hit", "debug_block"], "expect": {"item": true, "graveyard": ["debug_burden"], "discard": ["debug_hit", "debug_block"]}}
 {"clear": "debug_burden", "discard": ["debug_block", "debug_block"], "expect": {"hand": ["debug_block"]}}
-{"end": true, "expect": {"exertion": 6}}

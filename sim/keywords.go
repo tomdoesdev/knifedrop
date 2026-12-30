@@ -98,7 +98,7 @@ type rewording struct {
 // keywordSigns is the closest there is to each of them, for an effect that gives you one.
 var keywordSigns = map[Keyword]Signs{
 	Movement:   means(SignStepping),
-	Unplayable: means(SignNo, SignExerting), Innate: means(SignStarting), Retain: means(SignHoldingOn),
+	Unplayable: means(SignNo, SignRolling), Innate: means(SignStarting), Retain: means(SignHoldingOn),
 	Ethereal: means(SignEnding, SignNo), Expend: means(SignNo, SignDrawing), Purge: means(SignNo, SignDrawing),
 }
 
@@ -188,13 +188,10 @@ func (in *interpreter) checkRewording(id EffectID, r rewording) error {
 	return nil
 }
 
-// kind resolves live keyword changes and discounts on a copy. Removal
+// kind resolves live keyword changes on a copy. Removal
 // wins over addition, and the first play_as grant supplies the action.
 func (f *Fight) kind(card Card) CardKind {
 	k := card.kind(f.Catalog)
-	if card.Cheaper > 0 {
-		k.Cost = max(k.leastCost(), k.Cost-card.Cheaper)
-	}
 	var given, taken []Keyword
 	for _, r := range f.rewordings() {
 		switch {
@@ -222,7 +219,8 @@ func (c CardKind) CanLendAction() bool {
 
 func (k *CardKind) borrowAction(c CardKind) {
 	k.OnlyRanks, k.canTarget = c.OnlyRanks, c.canTarget
-	k.Play, k.Targeted, k.Cost, k.Role = c.Play, c.Targeted, c.Cost, c.Role
+	k.Play, k.Targeted, k.Role = c.Play, c.Targeted, c.Role
+	k.Cost, k.Sockets, k.Charge = c.Cost, c.Sockets, c.Charge
 	k.wide, k.reach, k.swaps, k.draws, k.hits, k.guards = c.wide, c.reach, c.swaps, c.draws, c.hits, c.guards
 	k.timed, k.passes, k.step = c.timed, c.passes, c.step
 	k.Description, k.Range, k.Super, k.Critical = c.Description, c.Range, c.Super, c.Critical

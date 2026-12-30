@@ -24,7 +24,7 @@ func (cat *Catalog) Placeholders() []Placeholder {
 
 // Built-in quantities are local to one part of one card. Reserve their
 // names globally so adding an action can never change what a token means.
-var builtInWords = strings.Fields("damage hurt recover discount pull push draw find bonus block heal threat timing range only_ranks dodge_cost")
+var builtInWords = strings.Fields("damage hurt discount pull push draw find bonus block heal threat timing range only_ranks")
 
 var wordID = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
 var wordPicture = regexp.MustCompile(`^(symbols|coins|inline)/[a-zA-Z0-9_-]{1,72}$`)

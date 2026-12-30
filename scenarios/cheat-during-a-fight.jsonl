@@ -4,9 +4,9 @@
 {"stack":1}
 {"cheat":{"do":"card","id":"debug_shield"},"expect":{"hand":["debug_hit","debug_shield"]}}
 {"play":"debug_shield","expect":{"equipped":["debug_shield"]}}
-{"ability":true,"expect":{"ability":false}}
+{"ability":true}
 {"activate":"debug_shield","expect":{"item":false,"charges":[1]}}
-{"cheat":{"do":"refresh"},"expect":{"item":true,"ability":true,"charges":[2],"exertion":0}}
+{"cheat":{"do":"refresh"},"expect":{"item":true,"charges":[2]}}
 {"cheat":{"do":"health","to":7},"expect":{"health":7}}
 {"cheat":{"do":"aura","id":"debug_guard","to":1},"expect":{"auras":{"debug_marta":1,"debug_deflecting":3,"debug_guard":1}}}
 {"cheat":{"do":"stars","on":"debug_hit","to":1},"fails":"during a fight"}

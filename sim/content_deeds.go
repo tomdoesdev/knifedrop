@@ -52,7 +52,6 @@ func (in *interpreter) deedWords() map[string]lua.LValue {
 	means := map[string]lua.LValue{}
 	number := in.L.NewTable()
 	in.L.SetFuncs(number, map[string]lua.LGFunction{"__mul": multiply(number), "__div": divide(number)})
-	means["exertion"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.Exertion }}, Metatable: number}
 	means["dice_used"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.DiceUsed() }}, Metatable: number}
 	means["die_shows"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.DieShows() }}, Metatable: number}
 	means["attacks"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.attacks }}, Metatable: number}

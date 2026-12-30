@@ -15,8 +15,6 @@ const (
 	drawSize  = 5  // each turn
 	leastDraw = 2  // however many bad cards you're still holding
 	mostHeld  = 10 // drawing as a turn starts never takes you past this
-
-	BarSize = 10 // how many pips the exertion bar has, before any auras add to it. Filling the ones that aren't locked overexerts you
 )
 
 // These are for working out what a deck can do, without playing it.
@@ -57,14 +55,9 @@ type fightState struct {
 	Enemies   []Enemy // only the living ones, in the order they act
 	Outcome   Outcome
 
-	Exertion  int  // how many pips are full
-	Locked    int  // how many pips you can't use for the rest of the fight, from overexerting
-	Winded    bool // you overexerted with nothing left to lock, so you're spending this turn catching your breath
-	attacks   int  // how many you've played this turn
-	dodgeCost int  // spent across all hits, even if something restores breath
-	history   combatHistory
-	played    []CardID // this turn, in order, since anything last broke your chains
-	breath    int      // what you'll recover at the start of your next turn
+	attacks int // how many you've played this turn
+	history combatHistory
+	played  []CardID // this turn, in order, since anything last broke your chains
 
 	wasHurt      bool      // an attack has got past your block since your turn started
 	moved        []Subject // every enemy who's been moved since then
@@ -76,8 +69,8 @@ type fightState struct {
 	redrawn      bool // you've swapped cards in your hand, which you can do once
 	abilitySpent int
 	AbilityUsed  bool
-	UsedAbility  bool // this turn. An item has a turn of its own
-	UsedItem     bool
+	UsedItem     bool // this turn
+	Shifted      bool // you've moved something in the line this turn, in place of your ability
 
 	Equipped []Card // active copies with charges spent this fight
 
@@ -86,7 +79,7 @@ type fightState struct {
 	Discard   []Card
 	Graveyard []Card
 
-	tray // if you pay with dice
+	tray // your dice
 
 	Placed []Placed  // the cards you've put in the line
 	fallen []EnemyID // who's died since your last turn, but could get back up
@@ -116,7 +109,6 @@ type resolver struct {
 	discarded   bool         // the cleanup this turn has already run
 	away        bool         // enemy turn
 	stopping    bool         // the action ends your turn
-	tooFar      bool         // overexertion forces the turn to end
 	ahead       int          // distance of a future-turn query
 	bent        abilityInput // the dice you chose for your ability
 	picked      pickedDie    // the one you chose to enchant
@@ -129,7 +121,6 @@ var (
 	ErrNoTarget    = errors.New("there's no enemy there")
 	ErrTooFar      = errors.New("you can't reach that rank with this")
 	ErrWrongTarget = errors.New("you can't use this on that enemy now")
-	ErrWinded      = errors.New("you're out of breath, so you can only use an item or your ability, or end your turn")
 	ErrNotClear    = errors.New("that card doesn't need clearing")
 	ErrBadDiscard  = errors.New("you can only discard other cards from your deck that you could play")
 )
@@ -200,13 +191,12 @@ func (f *Fight) dropRefused() {
 
 // startFight shuffles in any temporary cards before drawing the first hand.
 func startFight(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras) (*Fight, []Event) {
-	return openBattle(seed, you, enemies, opening, 0, nil)
+	return openBattle(seed, you, enemies, opening, nil)
 }
 
 // Trial sets up an isolated editor fight. Existing statuses precede the
 // opening reactions. A freshly granted status can then react to being gained.
 type Trial struct {
-	Exertion    int
 	Opening     OpeningAuras
 	Grant       AuraID
 	EnemyHolder bool
@@ -214,7 +204,7 @@ type Trial struct {
 }
 
 func (t Trial) Fight(cat *Catalog, seed uint64, s Setup, enemies []Enemy) *Fight {
-	f, _ := openBattle(seed, newPerson(cat, s), enemies, t.Opening, t.Exertion, t.Trace)
+	f, _ := openBattle(seed, newPerson(cat, s), enemies, t.Opening, t.Trace)
 	if t.Grant != "" && f.Outcome == Ongoing {
 		who := Subject(You)
 		if t.EnemyHolder && len(f.Enemies) > 0 {
@@ -228,9 +218,8 @@ func (t Trial) Fight(cat *Catalog, seed uint64, s Setup, enemies []Enemy) *Fight
 	return f
 }
 
-func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras, bar int, trace *[]RuleStep) (*Fight, []Event) {
+func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras, trace *[]RuleStep) (*Fight, []Event) {
 	f := &Fight{trace: trace, fightState: fightState{
-		Exertion:   bar,
 		Person:     you,
 		allEnemies: slices.Clone(opening.AllEnemies),
 		Equipped:   you.Loadout(),
@@ -374,21 +363,15 @@ func (f *Fight) resolve(c Command, preview func()) []Event {
 	return f.events
 }
 
-// playCommand includes the cost of the action and any exhaustion it caused.
-func (f *Fight) playCommand(c Command) (rest, bool) {
+// playCommand is your half of a turn. If that ends it, it also counts the cards you didn't play.
+func (f *Fight) playCommand(c Command) (unplayed int, ends bool) {
 	fightCommands[c.Kind].do(f, c)
 	f.playResult = nil // a forced turn belongs to a different action
 	// Clears and chain rewards can be lethal even after the card settled.
 	if f.Outcome != Ongoing || f.settle() || !f.ending() {
-		return rest{}, false
+		return 0, false
 	}
-	left := f.resting() // Count unplayed cards before changing Winded.
-	if f.tooFar {
-		f.tireOut(f.defeated)
-	} else {
-		f.Winded = false
-	}
-	return left, true
+	return f.unplayed(), true
 }
 
 // Check says why a command isn't allowed, or returns nil if it is.
@@ -423,9 +406,9 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.expireDiscounts()
 	f.beginHistory()
 
-	f.attacks, f.dodgeCost = 0, 0
-	f.wasHurt, f.once, f.stopping, f.tooFar = false, nil, false, false
-	f.UsedItem, f.UsedAbility, f.moved, f.movedBefore = false, false, nil, 0
+	f.attacks = 0
+	f.wasHurt, f.once, f.stopping = false, nil, false
+	f.UsedItem, f.Shifted, f.moved, f.movedBefore = false, false, nil, 0
 	f.clearDice()
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	f.blockFades()
@@ -439,13 +422,6 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 		if f.settle() {
 			return
 		}
-	}
-	if f.Winded {
-		f.enemiesChoose()
-		return // you draw nothing
-	}
-	if f.Round > 1 {
-		f.recoverExertion(f.breath)
 	}
 	f.enemiesChoose()
 	if f.forecasting {
@@ -499,45 +475,14 @@ func (f *Fight) innateFirst() int {
 
 // ending is whether you won't get to do anything else this turn. Whatever you'd be given waits
 // for your next one.
-func (f *Fight) ending() bool { return f.away || f.stopping || f.tooFar }
-
-// Recovery is how much exertion you'd get back if your turn ended now. Every
-// card of yours that you leave unplayed is a chance to breathe.
-func (f *Fight) Recovery() int { return f.recovery(f.breaths()) }
-
-// recovery applies a penalty once to the whole turn, including base recovery.
-func (f *Fight) recovery(unplayed int) int {
-	return max(0, f.Adventurer.kind(f.Catalog).Recovery+unplayed+f.extra(You, BreathGained)-f.extra(You, BreathLost))
-}
-
-// breaths is how many cards you're about to discard that get you some breath. One that you're
-// keeping doesn't. It's none while you're winded, because you've already caught your breath.
-func (f *Fight) breaths() int {
-	return f.unplayed(func(c Card) bool { return !f.HasKeyword(c, Retain) })
-}
+func (f *Fight) ending() bool { return f.away || f.stopping }
 
 // unplayed counts cards of your own that you still have.
-func (f *Fight) unplayed(counts func(Card) bool) int {
-	if f.Winded {
-		return 0
-	}
-	n := countWhere(f.Hand, func(card Card) bool {
+func (f *Fight) unplayed() int {
+	return countWhere(f.Hand, func(card Card) bool {
 		k := card.kind(f.Catalog)
-		return (k.yours() || k.Item()) && !card.Bonus(f.Catalog) && counts(card)
+		return (k.yours() || k.Item()) && !card.Bonus(f.Catalog)
 	})
-	for _, card := range f.Hand {
-		if ask := card.kind(f.Catalog).beforeBreath; ask != nil {
-			n = min(n, ask(f, You, moment{size: n}))
-		}
-	}
-	return n
-}
-
-// rest is what you've left undone as your turn ends.
-type rest struct{ unplayed, breaths int }
-
-func (f *Fight) resting() rest {
-	return rest{f.unplayed(func(Card) bool { return true }), f.breaths()}
 }
 
 // inOrder is everyone who's about to act, from the front. It's fixed before anyone moves, so
@@ -551,16 +496,14 @@ func (f *Fight) inOrder() []Enemy {
 }
 
 // enemiesAct finishes your turn, lets the enemies act, and starts the next one.
-func (f *Fight) enemiesAct(left rest) {
+func (f *Fight) enemiesAct(unplayed int) {
 	defer f.leave(f.enter(EndingTurn))
 	f.away = true
 	if f.settle() {
 		return
 	}
-	f.breath, f.coming = f.recovery(left.breaths), f.comingDice()
-	end := f.Exertion
-	f.happens(You, onWait, moment{size: left.unplayed, endBar: &end})
-	f.history.endBar = end
+	f.coming = f.comingDice()
+	f.happens(You, onWait, moment{size: unplayed})
 	f.diceDo(onDieUnused, f.Dice)
 	f.stillHolding()
 	f.endChains()

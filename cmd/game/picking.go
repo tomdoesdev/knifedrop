@@ -122,9 +122,7 @@ func (a *combatScene) use(at sim.Rank, way sim.Way, find []int) {
 	c := sim.Command{Kind: sim.PlayCard, Num: held.Num, Target: at, Way: way, Find: find}
 	switch a.from {
 	case "hand":
-		if way != sim.Absorb {
-			c.Dice = a.paying(held.Aimed(a.targetAt(at)))
-		}
+		c.Dice = a.paying(held.Aimed(a.targetAt(at)))
 	case "ability":
 		c.Kind = sim.UseAbility
 	case "gear":

@@ -48,7 +48,6 @@ func effects() []effect {
 		{"block", -27, 1, near, func(r *rand.Rand) wave { return heave(r, .28, .1, 140, 480) }},
 		{"dodge", -21, 2, near, dodge},
 		{"rest", -21, 1, near, func(r *rand.Rand) wave { return ragged(r, 1.1) }},
-		{"breath", -27, 1, near, func(r *rand.Rand) wave { return ragged(r, .6) }},
 
 		// Hitting, and being hit. These start at once, and most of them are over quickly.
 		{"hit", -19, 3, near, func(r *rand.Rand) wave { return gore(r, 1.5) }},
@@ -82,8 +81,6 @@ func effects() []effect {
 			return stack(layer{0, 1, notes(glass, r, .1, "d4", "a4")}, layer{0, .5, inhaled(r, .3, 300, 1100)}, layer{.05, .5, choir(ooh)(r, pitch("d3"), .4, .8)})
 		}},
 		{"curse", -17, 1, vault, curse},
-		{"overexert", -12, 1, dungeon, overexert},
-		{"locked", -15, 1, dungeon, locked},
 		{"turn", -20, 2, dungeon, turn},
 		{"end", -20, 1, dungeon, end},
 
@@ -433,23 +430,6 @@ func healed(r *rand.Rand) wave {
 func curse(r *rand.Rand) wave {
 	low := sour(r, pitch("eb2"), .3, .9).plus(.16, sour(r, pitch("d2"), .5, .9), .9).sickly(.006, 3)
 	return stack(layer{0, 1, low}, layer{0, .7, whisper(r, 1)}, layer{.05, .5, tentacle(r, .7)}, layer{.1, .5, horror(r, .9, 230, 100)}, layer{0, .4, under(.9, 74, 34)})
-}
-
-// overexert is something in you going that shouldn't have.
-func overexert(r *rand.Rand) wave {
-	return stack(
-		layer{0, 1, snap(r, 2.2)}, layer{0, .9, thump(r, 2.8)}, layer{0, .7, groan(r, .22, 130, 40, 240)}, layer{.02, .5, squelch(r).slowed(1.5)},
-		layer{.05, .6, throat(r, .5, 185, 96, .9, aah)}, layer{.45, .5, heart(r)}, layer{.5, .3, ragged(r, .7)},
-	).crushed(1.6)
-}
-
-// locked is one bolt after another, and each of them is bigger.
-func locked(r *rand.Rand) wave {
-	var bolts wave
-	for n := range 3 {
-		bolts = bolts.plus(float64(n)*.14, clang(r, 128-22*float64(n), .1+.05*float64(n)), .8+.15*float64(n))
-	}
-	return stack(layer{0, 1, bolts}, layer{0, .4, links(r, 12, 420)}, layer{.28, .6, doom(r, 0, 0, .8)})
 }
 
 // turn is every knife dropping a line, and then your new cards. You hear it a lot, so it's short.

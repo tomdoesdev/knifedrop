@@ -17,7 +17,7 @@ placeholder {id="debug_caption_guard", name="Guard", value="block", times=3, div
 placeholder {id="debug_caption_impact", name="Impact", when="on_blow", value="size", fallback="?"}
 placeholder {id="debug_caption_after", name="Health after", when="on_enemy_loss", value="health_after", fallback="?"}
 placeholder {id="debug_caption_killed", name="Kill", when="on_kill", value="one", fallback="no"}
-card {id="debug_caption_read_words",name="Read", cost=1, on_use={damage(4,2)},
+card {id="debug_caption_read_words",name="Read", cost="1-6", on_use={damage(4,2)},
  description="({debug_caption_spark}) {damage}. {debug_caption_hp}/{debug_caption_counted} {debug_caption_guard}\n{debug_caption_impact}:{debug_caption_after} {debug_caption_killed}",
  range={1,2}, in_range={block(2)}, critical="{debug_caption_hp} {block}" }
 `
@@ -49,7 +49,7 @@ func TestPlaceholderStrengthAndDisclosure(t *testing.T) {
  effect {id="debug_caption_guarded",name="Guarded",text="Gain block",on_attack={block(n)}}
  placeholder {id="debug_caption_power",name="Power",when="on_attack",effect="debug_caption_guarded",value="strength",fallback="?",reveal=true}
  placeholder {id="debug_caption_result",name="Result",value="has:you:debug_latch",reveal=true,times=4,fallback="?"}
- card {id="debug_caption_check_power",name="Check",cost=0,description="{debug_caption_power} / {debug_caption_result}",on_use={damage(1)},while_used={effects={debug_caption_guarded=3}}}
+ card {id="debug_caption_check_power",name="Check",cost="free",description="{debug_caption_power} / {debug_caption_result}",on_use={damage(1)},while_used={effects={debug_caption_guarded=3}}}
  `)
 	f := cat.workshopFight()
 	f.Hand = made("debug_caption_check_power")
@@ -66,7 +66,7 @@ func TestPlaceholderHiddenEvents(t *testing.T) {
 	cat := withContent(t, markerContent+`
  placeholder {id="debug_caption_silent",name="Visible",when="on_applied",value="one",fallback="?"}
  placeholder {id="debug_caption_explicit",name="All",when="on_applied",value="one",reveal=true,fallback="?"}
- card {id="debug_caption_mark",name="Mark",cost=0,description="{debug_caption_silent}/{debug_caption_explicit}",on_use={gain("debug_latch",1)}}
+ card {id="debug_caption_mark",name="Mark",cost="free",description="{debug_caption_silent}/{debug_caption_explicit}",on_use={gain("debug_latch",1)}}
  `)
 	f := cat.workshopFight()
 	f.Hand = made("debug_caption_mark")
@@ -75,7 +75,7 @@ func TestPlaceholderHiddenEvents(t *testing.T) {
 }
 
 func TestPlaceholderLiteralBraces(t *testing.T) {
-	cat, err := loadDebug(`card {id="x", name="Read", cost=1, on_use={damage(2)},description="{{literal}} {{{damage}}}."}`)
+	cat, err := loadDebug(`card {id="x", name="Read", cost="1-6", on_use={damage(2)},description="{{literal}} {{{damage}}}."}`)
 	check.NoError(t, err)
 	got := cat.cards["x"].Description.String()
 	check.ErrorIf(t, got != "{literal} {2 damage}.", "literal braces: %s", got)

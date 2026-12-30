@@ -8,7 +8,7 @@ import { sure } from "./question.js";
 const suggestions = [
   ["Guard", "block", 2, "gain 2 block"],
   ["Insight", "draw", 1, "draw 1 card"],
-  ["Resolve", "recover", 1, "recover 1 exertion"],
+  ["Resolve", "heal", 1, "heal 1 health"],
 ];
 
 export function newClass() {

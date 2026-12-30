@@ -1,4 +1,4 @@
-{"note":"Debug Second wind: breaking an attack gives you breath back."}
+{"note":"Debug Second wind: breaking an attack gives you block."}
 {"setup":{"seed":1,"always":["debug_second_wind"],"hand":["debug_loud_hit","debug_chain_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","health":30,"step":2}]}}
-{"play":"debug_loud_hit","expect":{"exertion":4}}
-{"play":"debug_chain_hit","expect":{"exertion":2,"enemies":[{"at":"r1","plan":"off balance"}]}}
+{"play":"debug_loud_hit"}
+{"play":"debug_chain_hit","expect":{"block":4,"enemies":[{"at":"r1","plan":"off balance"}]}}

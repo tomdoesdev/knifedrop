@@ -20,7 +20,7 @@ const (
 const taught = `class { id = "b", name = "B", text = "?", deck = { "x" } } `
 
 // aClass is the least an adventurer could start with.
-const aClass = `card { id = "t", name = "T", cost = 1, on_use = { damage(1) } } class { id = "t", name = "T", text = "?", deck = { "t" } } `
+const aClass = `card { id = "t", name = "T", cost = "1-6", on_use = { damage(1) } } class { id = "t", name = "T", text = "?", deck = { "t" } } `
 
 func TestContentMistakes(t *testing.T) {
 	card := func(fields string) string { return taught + "\ncard { id = \"x\", name = \"X\", " + fields + " }" }
@@ -33,69 +33,72 @@ func TestContentMistakes(t *testing.T) {
 	enemy := func(fields string) string { return "\nenemy { id = \"x\", name = \"X\", health = 5, " + fields + " }" }
 	row := func(fields string) string { return "delve_card { id = \"x\", name = \"X\", " + fields + " }" }
 	who := func(fields string) string {
-		return aClass + `adventurer { id = "x", name = "X", class = "t", recovery = 1, passive = "?", ` + fields + ` }`
+		return aClass + `adventurer { id = "x", name = "X", class = "t", dice = 4, passive = "?", ` + fields + ` }`
+	}
+	able := func(fields string) string {
+		return aClass + `class { id = "x", name = "X", text = "?", deck = { "t" }, ` + fields + ` }`
 	}
 	for _, test := range []struct{ name, text, want string }{
 		{"shipping a test passive", `effect { id="debug_example", name="Test", text="Test", marker=true }`, "debug definitions belong in the scenario overlay"},
 		{"handing you a card nobody could keep", `effect { id = "e", name = "E", text = "?", on_kill = { add_to_hand("rock") } }`, `there's no card called "rock" that could be yours`},
-		{"hitting them half a time", card(`cost = 1, on_use = { damage(1, 0.5) }`), "damage needs how many times: a whole number"},
-		{"zero distance", card(`cost = 1, on_use = { push(0) }`), "distance from 1 to 5"},
-		{"too far", card(`cost = 1, on_use = { pull(6) }`), "distance from 1 to 5"},
-		{"fractional distance", card(`cost = 1, on_use = { pull(1.5) }`), "distance from 1 to 5"},
-		{"swap with itself", card(`cost = 1, on_use = { swap(2, 2) }`), "two different ranks"},
-		{"swap with waiting rank", card(`cost = 1, on_use = { swap(7) }`), "a rank, from 1 to 6"},
+		{"hitting them half a time", card(`cost = "1-6", on_use = { damage(1, 0.5) }`), "damage needs how many times: a whole number"},
+		{"zero distance", card(`cost = "1-6", on_use = { push(0) }`), "distance from 1 to 5"},
+		{"too far", card(`cost = "1-6", on_use = { pull(6) }`), "distance from 1 to 5"},
+		{"fractional distance", card(`cost = "1-6", on_use = { pull(1.5) }`), "distance from 1 to 5"},
+		{"swap with itself", card(`cost = "1-6", on_use = { swap(2, 2) }`), "two different ranks"},
+		{"swap with waiting rank", card(`cost = "1-6", on_use = { swap(7) }`), "a rank, from 1 to 6"},
 		{"a class with a missing card", taught, `test.lua:1: class "b": there's no card called "x" that could be yours`},
 		{"equipment that does nothing while you wear it", "\nitem { id = \"x\", name = \"X\", charges = 1, on_use = { block(5) } }", "needs auras"},
 		{"missing equipment grant", item(`on_use = { add_to_hand("missing") }`), `there's no card called "missing"`},
 		{"wearing a missing aura", worn(`auras = { "rock" }`), `item "x": there's no aura called "rock"`},
 		{"wearing something that runs out", hurts + `aura { id = "short", name = "S", text = "?", lasts = 2, on_turn = { hurt(1) } }` + worn(`auras = { "short" }`), "short ends by itself"},
 		{"charges with nothing to spend them on", hurts + worn(`charges = 1, auras = { "a" }`), "needs both charges and on_use"},
-		{"a card using itself up", card(`cost = 1, on_play = { use_up() }, on_use = { heal(1) }`), "use_up is only for an aura"},
-		{"unknown role", card(`cost = 1, role = "wild", on_use = { block(1) }`), "role must be"},
-		{"a keyword that isn't one", card(`cost = 1, keywords = { "sticky" }, on_use = { heal(1) }`), `there's no keyword called "sticky"`},
-		{"keywords that can't go together", card(`cost = 1, keywords = { "retain", "ethereal" }, on_use = { heal(1) }`), "can't have both retain and ethereal"},
+		{"a card using itself up", card(`cost = "1-6", on_play = { use_up() }, on_use = { heal(1) }`), "use_up is only for an aura"},
+		{"unknown role", card(`cost = "1-6", role = "wild", on_use = { block(1) }`), "role must be"},
+		{"a keyword that isn't one", card(`cost = "1-6", keywords = { "sticky" }, on_use = { heal(1) }`), `there's no keyword called "sticky"`},
+		{"keywords that can't go together", card(`cost = "1-6", keywords = { "retain", "ethereal" }, on_use = { heal(1) }`), "can't have both retain and ethereal"},
 		{"a card you can't play that does nothing", card(`keywords = { "unplayable" }, text = "?"`), "can't be played, so it needs on_wait"},
 		{"giving a keyword that isn't one", `effect { id = "e", name = "E", text = "?", give_keywords = { sticky = "all" } }`, `there's no keyword called "sticky"`},
 		{"giving a keyword to nothing", `effect { id = "e", name = "E", text = "?", give_keywords = { retain = "blocks" } }`, `there's no card or sort of card called "blocks"`},
 		{"a question that's only asked once", `effect { id = "e", name = "E", text = "?", once_a_turn = true, before_cost = function() return 1 end }`, "once_a_turn is for something it does at a moment, or before_blow"},
-		{"a passive that says it twice", who(`passive = "?", slots = 1, ability = { name = "A", on_use = { recover(1) } }, effects = { e = 1 }`) + ` effect { id = "e", name = "E", text = "?", on_turn = { heal(1) } }`, "written from the effects"},
+		{"a passive that says it twice", who(`passive = "?", slots = 1, effects = { e = 1 }`) + ` effect { id = "e", name = "E", text = "?", on_turn = { heal(1) } }`, "written from the effects"},
 		{"a condition for nothing", `effect { id = "e", name = "E", text = "?", adds = "damage_dealt", only_if = function() return true end }`, "only_if is for something it does at a moment"},
 		{"lighting up for nothing", `effect { id = "e", name = "E", text = "?", lights_up = function() return true end }`, "does nothing"},
 		{"a class with an item", taught + item(`on_use = { heal(1) }`), `there's no card called "x" that could be yours`},
 		{"a class whose rule does nothing", `class { id = "a", name = "A", text = "?", always = {} }`, "always does nothing"},
 		{"a class with an aura's name", hurts + helpless + `class { id = "a", name = "A", text = "?", always = { effects = { helpless = true } } }`, "already an aura with this ID"},
 		{"two of a class", taught + taught, "there are two of these"},
-		{"an adventurer with no such class", strings.Replace(who(`slots = 1, ability = { name = "A", on_use = { recover(1) } }`), `class = "t"`, `class = "oak"`, 1), `no class called "oak"`},
+		{"an adventurer with no such class", strings.Replace(who(`slots = 1`), `class = "t"`, `class = "oak"`, 1), `no class called "oak"`},
 		{"coming after a missing effect", `effect { id = "e", name = "E", text = "?", marker = true, after = { "rock" } }`, `test.lua:1: effect "e": after: there's no effect called "rock"`},
 		{"coming after itself", `effect { id = "e", name = "E", text = "?", marker = true, after = { "f" } } effect { id = "f", name = "F", text = "?", marker = true, after = { "e" } }`, "it ends up waiting for itself"},
 		{"spelling", card(`cots = 1, on_use = { damage(1) }`), `test.lua:2: card "x": cots isn't something this can have`},
 		{"broken Lua", "card {", "test.lua"},
-		{"no id", `card { name = "X", cost = 1, on_use = { damage(1) } }`, "needs id"},
-		{"no name", `card { id = "x", cost = 1, on_use = { damage(1) } }`, "needs name"},
+		{"no id", `card { name = "X", cost = "1-6", on_use = { damage(1) } }`, "needs id"},
+		{"no name", `card { id = "x", cost = "1-6", on_use = { damage(1) } }`, "needs name"},
 		{"no cost", card(`on_use = { damage(6) }`), "needs cost"},
-		{"words for a number", card(`cost = 1, on_use = { damage("6") }`), "test.lua:2: damage needs damage: a whole number, 1 or more"},
-		{"part of a number", card(`cost = 1, on_use = { damage(1.5) }`), "damage needs damage: a whole number"},
-		{"less than nothing", card(`cost = 1, on_use = { damage(-1) }`), "damage needs damage: a whole number, 1 or more"},
-		{"spelling something it does", card(`cost = 1, on_use = { damge(6) }`), `there's nothing called "damge"`},
-		{"no effect", card(`cost = 1`), "does nothing"},
-		{"doing nothing in particular", card(`cost = 1, on_use = {}`), "on_use is empty"},
-		{"doing something without a list", card(`cost = 1, on_use = damage(1)`), "on_use should be a table"},
-		{"doing something that isn't a deed", card(`cost = 1, on_use = { damage }`), "on_use should be a list of things to do"},
-		{"ranks the wrong way around", card(`cost = 1, on_use = { damage_ranks(3, 1, 2) }`), "the first rank before the last one"},
-		{"a rank that isn't there", card(`cost = 1, on_use = { apply_ranks(1, 7, "burning") }`), "the last rank, from 1 to 6"},
-		{"being given too much", card(`cost = 1, on_use = { damage(1, 2, "fire", 3) }`), "damage was given too much"},
-		{"damage nobody has heard of", card(`cost = 1, on_use = { damage(1, "sonic") }`), `there's no damage called "sonic"`},
-		{"a card with an effect's strength", card(`cost = 1, on_use = { damage(n) }`), "damage can't use n, because that's for effects"},
+		{"words for a number", card(`cost = "1-6", on_use = { damage("6") }`), "test.lua:2: damage needs damage: a whole number, 1 or more"},
+		{"part of a number", card(`cost = "1-6", on_use = { damage(1.5) }`), "damage needs damage: a whole number"},
+		{"less than nothing", card(`cost = "1-6", on_use = { damage(-1) }`), "damage needs damage: a whole number, 1 or more"},
+		{"spelling something it does", card(`cost = "1-6", on_use = { damge(6) }`), `there's nothing called "damge"`},
+		{"no effect", card(`cost = "1-6"`), "does nothing"},
+		{"doing nothing in particular", card(`cost = "1-6", on_use = {}`), "on_use is empty"},
+		{"doing something without a list", card(`cost = "1-6", on_use = damage(1)`), "on_use should be a table"},
+		{"doing something that isn't a deed", card(`cost = "1-6", on_use = { damage }`), "on_use should be a list of things to do"},
+		{"ranks the wrong way around", card(`cost = "1-6", on_use = { damage_ranks(3, 1, 2) }`), "the first rank before the last one"},
+		{"a rank that isn't there", card(`cost = "1-6", on_use = { apply_ranks(1, 7, "burning") }`), "the last rank, from 1 to 6"},
+		{"being given too much", card(`cost = "1-6", on_use = { damage(1, 2, "fire", 3) }`), "damage was given too much"},
+		{"damage nobody has heard of", card(`cost = "1-6", on_use = { damage(1, "sonic") }`), `there's no damage called "sonic"`},
+		{"a card with an effect's strength", card(`cost = "1-6", on_use = { damage(n) }`), "damage can't use n, because that's for effects"},
 		{"an aura that ends your turn", `aura { id = "b", name = "B", text = "?", on_hurt = { end_turn() } }`, "end_turn is only for something you use"},
-		{"a card that does what an aura does", card(`cost = 1, on_use = { mend(1) }`), "mend can't be used here"},
-		{"a range with nobody in it", card(`cost = 1, on_use = { block(1) }, range = { 1, 2 }, in_range = { heal(1) }`), "range needs something to aim at"},
-		{"a range that does nothing", card(`cost = 1, on_use = { damage(1) }, range = { 1, 2 }`), "needs in_range"},
-		{"something extra with no range", card(`cost = 1, on_use = { damage(1) }, in_range = { heal(1) }`), "needs range"},
-		{"a range past the last rank", card(`cost = 1, on_use = { damage(1) }, range = { 5, 7 }, in_range = { heal(1) }`), "range should be the first and last rank"},
-		{"a range that's backwards", card(`cost = 1, on_use = { damage(1) }, range = { 3, 2 }, in_range = { heal(1) }`), "range should be the first and last rank"},
+		{"a card that does what an aura does", card(`cost = "1-6", on_use = { mend(1) }`), "mend can't be used here"},
+		{"a range with nobody in it", card(`cost = "1-6", on_use = { block(1) }, range = { 1, 2 }, in_range = { heal(1) }`), "range needs something to aim at"},
+		{"a range that does nothing", card(`cost = "1-6", on_use = { damage(1) }, range = { 1, 2 }`), "needs in_range"},
+		{"something extra with no range", card(`cost = "1-6", on_use = { damage(1) }, in_range = { heal(1) }`), "needs range"},
+		{"a range past the last rank", card(`cost = "1-6", on_use = { damage(1) }, range = { 5, 7 }, in_range = { heal(1) }`), "range should be the first and last rank"},
+		{"a range that's backwards", card(`cost = "1-6", on_use = { damage(1) }, range = { 3, 2 }, in_range = { heal(1) }`), "range should be the first and last rank"},
 		{"an enemy with a missing aura", enemy(`auras = { "rock" }, plan = { { damage = 1 } }`), `there's no aura called "rock"`},
-		{"text that could be wrong", card(`cost = 1, on_use = { damage(6) }, text = "7 damage"`), "doesn't need text"},
-		{"a script without text", card(`cost = 1, on_use = function() end`), "needs text"},
+		{"text that could be wrong", card(`cost = "1-6", on_use = { damage(6) }, text = "7 damage"`), "doesn't need text"},
+		{"a script without text", card(`cost = "1-6", on_use = function() end`), "needs text"},
 		{"negative without text", card(`clear = { cards = 1 }`), "needs text"},
 		{"playing a negative card", card(`clear = { cards = 1 }, text = "bad", on_use = { damage(1) }`), "on_use isn't something"},
 		{"clearing for free", card(`clear = {}, text = "bad"`), "clear needs one of cards or attacks"},
@@ -106,9 +109,9 @@ func TestContentMistakes(t *testing.T) {
 		{"outlasting nothing", hurts + `aura { id = "b", name = "B", ends = "dawn", text = "?", on_turn = { hurt(n) } }`, "ends should be"},
 		{"outlasting a fight for a turn", `aura { id = "b", name = "B", ends = "rest", lasts = 1, text = "?", on_turn = { hurt(n) } }`, "can't also use lasts"},
 		{"reacting outside a fight", `aura { id = "b", name = "B", ends = "rest", text = "?", after_removed = { hurt(n) } }`, "can end outside a fight"},
-		{"two of a card", card(`cost = 1, on_use = { damage(1) }`) + item(`on_use = { heal(1) }`), "there are two of these"},
-		{"a card nobody teaches", `card { id = "x", name = "X", cost = 1, on_use = { damage(1) } }`, "it has no class"},
-		{"a missing variable", card(`cost = 1, on_use = { damage(lots) }`), `there's nothing called "lots"`},
+		{"two of a card", card(`cost = "1-6", on_use = { damage(1) }`) + item(`on_use = { heal(1) }`), "there are two of these"},
+		{"a card nobody teaches", `card { id = "x", name = "X", cost = "1-6", on_use = { damage(1) } }`, "it has no class"},
+		{"a missing variable", card(`cost = "1-6", on_use = { damage(lots) }`), `there's nothing called "lots"`},
 		{"a global", "lots = 1", `"lots" needs to be local`},
 		{"replacing a definition", "card = 1", `test.lua:1: "card" needs to be local`},
 		{"global in a hook", item(`text = "?", on_use = function() total = 1 end`), `"total" needs to be local`},
@@ -151,20 +154,20 @@ func TestContentMistakes(t *testing.T) {
 		{"two of an enemy", enemy(`plan = { { damage = 1 } }`) + enemy(`plan = { { damage = 1 } }`), "there are two of these"},
 		{"keeping up nothing real", "\n" + `effect { id = "e", name = "E", text = "?", keeps_up = "luck", how_much = function() return 1 end } aura { id = "w", name = "W", max_stacks = 1, effects = { e = 1 } }`, `there's no aura called "luck"`},
 		{"keeping up something without saying how much", "\n" + `effect { id = "e", name = "E", text = "?", keeps_up = "w" }`, "keeps_up and how_much go together"},
-		{"slots below none", who(`slots = -1, ability = { name = "A", on_use = { recover(1) } }`), `slots should be a whole number`},
-		{"a missing ability", who(`slots=0, ability="missing"`), `no ability called "missing"`},
-		{"an invalid unassigned ability", `ability { id="test", name="Test", charges=100, on_use={recover(1)} }`, "at most 99 charges"},
-		{"a useless ability", who(`slots = 1, ability = { name = "A" }`), `adventurer "x", ability: does nothing`},
-		{"too many charges", who(`slots = 1, ability = { name = "A", charges=100, on_use = { damage(1) } }`), "at most 99 charges"},
-		{"an ability without a name", who(`slots = 1, ability = { on_use = { recover(1) } }`), "ability: needs name"},
+		{"slots below none", who(`slots = -1`), `slots should be a whole number`},
+		{"a missing ability", able(`ability="missing"`), `no ability called "missing"`},
+		{"an invalid unassigned ability", `ability { id="test", name="Test", charges=100, on_use={block(1)} }`, "at most 99 charges"},
+		{"a useless ability", able(`ability = { name = "A" }`), `class "x", ability: does nothing`},
+		{"too many charges", able(`ability = { name = "A", charges=100, on_use = { damage(1) } }`), "at most 99 charges"},
+		{"an ability without a name", able(`ability = { on_use = { block(1) } }`), "ability: needs name"},
 		{"an aura with a missing card", `aura { id = "a", name = "A", ends = "run", text = "?", before_fight = { shuffle_in("rock") } }`, `aura "a": there's no negative card called "rock"`},
 		{"an aura with a useful card", item(`on_use = { heal(1) }`) + ` aura { id = "a", name = "A", ends = "run", text = "?", before_fight = { shuffle_in("x") } }`, `no negative card called "x"`},
 		{"an aura's card that never reaches your deck", `aura { id = "a", name = "A", lasts = 2, text = "?", before_fight = { shuffle_in("rock") } }`, "has to last for the whole fight"},
 		{"more cards for more stacks", `aura { id = "a", name = "A", before_fight = { shuffle_in("rock", n) } }`, "shuffle_in can't use n"},
 		{"an aura that does nothing", `aura { id = "a", name = "A", lasts = 2 }`, "does nothing"},
-		{"overexerting without a number", `overexertion { id = "o", name = "O", locks = 2 }`, "needs leaves"},
-		{"overexerting with nothing left to use", `overexertion { id = "o", name = "O", locks = 2, leaves = 0 }`, "leaves"},
-		{"overexerting that keeps more than there is", `overexertion { id = "o", name = "O", locks = 2, leaves = 11 }`, "the whole bar"},
+		{"an adventurer without dice", aClass + `adventurer { id = "x", name = "X", class = "t", slots = 1, passive = "?" }`, "needs dice, or every card is free"},
+		{"an adventurer with an ability of their own", who(`slots = 1, ability = { name = "A", on_use = { block(1) } }`), "ability isn't something this can have"},
+		{"a cost that's a number", card(`cost = 1, on_use = { damage(1) }`), "cost should be a string, not a number"},
 		{"two of an aura", hurts + hurts, "there are two of these"},
 		{"a delve card of no kind", `delve_card { id = "a", name = "A", kind = "hat" }`, `there's no kind called "hat"`},
 		{"a delve monster with nobody in it", `delve_card { id = "a", name = "A", kind = "monster" }`, "a monster needs teams"},
@@ -173,17 +176,17 @@ func TestContentMistakes(t *testing.T) {
 		{"a delve card with two levels", `delve_card { id = "a", name = "A", kind = "event", on_reach = { hurt { 1, 2 } } }`, "hurt needs a number for each of 3 levels"},
 		{"hurting at no level", row(`kind = "event", on_reach = { hurt { 0, 0, 0 } }`), "hurt needs health, at some level"},
 		{"a fight's deed in the board", row(`kind = "event", on_reach = { damage(1) }`), "on_reach: damage is only for fights"},
-		{"the board's deed in a fight", card(`cost = 1, on_use = { catch_breath() }`), "on_use: catch_breath is only for the board"},
+		{"the board's deed in a fight", card(`cost = "1-6", on_use = { catch_breath() }`), "on_use: catch_breath is only for the board"},
 		{"a board card giving a missing aura", row(`kind = "event", on_reach = { gain("a") }`), `there's no aura called "a"`},
 		{"becoming nothing", row(`kind = "event", becomes = "b"`), `there's no delve card called "b"`},
 		{"a prize that never pays", row(`kind = "prize"`), "on_claim is for prizes, and they need it"},
 		{"a prize that doesn't say what it is", row(`kind = "prize", on_claim = function(row, danger) row:find_items(danger) end`), "text is for prizes"},
 		{"a hook that should be a function", row(`kind = "monster", appears = true`), "appears should be a function"},
 		{"an aura that's gone before it's any use", hurts + row(`kind = "event", on_reach = { gain("a") }`), "a would be gone before the next fight"},
-		{"a negative weight", card(`cost = 1, on_use = { damage(1) }, suits = -1`), "suits should be a whole number"},
-		{"a fractional weight", card(`cost = 1, on_use = { damage(1) }, suits = 0.5`), "suits should be a whole number"},
-		{"a string weight", card(`cost = 1, on_use = { damage(1) }, suits = "2"`), "suits should be a number"},
-		{"two abilities", who(`slots=1, ability={{},{}}`), "ability needs a single record"},
+		{"a negative weight", card(`cost = "1-6", on_use = { damage(1) }, suits = -1`), "suits should be a whole number"},
+		{"a fractional weight", card(`cost = "1-6", on_use = { damage(1) }, suits = 0.5`), "suits should be a whole number"},
+		{"a string weight", card(`cost = "1-6", on_use = { damage(1) }, suits = "2"`), "suits should be a number"},
+		{"two abilities", able(`ability={{},{}}`), "ability needs a single record"},
 		{"two plans for the stacks", `delve{id="x",name="X",text="X",keeper="x",equipment={finds={"debug_sword"},choices=1,owned=0,copies=2,salvage=1},on_win=function() end,on_notice=function() end,levels={{meets={"x"}}},stacks={{},{}}}`, "stacks needs a single record"},
 		{"two sets of equipment", strings.Replace(uneven(""), `equipment = { finds = { "debug_sword" }, choices = 1, owned = 0, copies = 2, salvage = 1 }`, "equipment = { {}, {} }", 1), "equipment needs a single record"},
 		{"overwritten clear", card(`text="?",clear={{cards=1},{attacks=1}}`), "clear needs a single record"},
@@ -204,11 +207,11 @@ func TestContentMistakes(t *testing.T) {
 		{"enchanting with no offer", `delve_card { id = "a", name = "A", kind = "event", on_reach = { enchant("whole") } } enchantment { id = "whole", name = "Whole" }`, "can't be used here"},
 		{"an offer only for fights", `delve_stop { id = "a", name = "A", offers = { { name = "B", does = { damage(1) } } } }`, "only for fights"},
 		{"a stop that could be nothing", `delve_stop { id = "a", name = "A", one_of = { "b" } }`, `"b" can't be one_of these`},
-		{"a catch on a card of yours", card(`cost = 1, on_use = { block(1) }, on_caught = { hurt(1) }`), "on_caught isn't something"},
-		{"a trap from a class", card(`cost = 1, on_use = { damage(1) }, on_spring = { damage(1) }`), "on_spring isn't something"},
-		{"a strike that does nothing", card(`cost = 1, on_strike = {}`), "on_strike is empty"},
-		{"a strike that's good for you", card(`cost = 1, on_strike = { heal(1) }`), "on_strike is only for what happens to an enemy"},
-		{"an aura with the wrong cards", card(`cost = 1, on_use = { damage(1) }`) + ` aura { id = "a", name = "A", before_fight = { shuffle_in("x") } }`, `no negative card called "x"`},
+		{"a catch on a card of yours", card(`cost = "1-6", on_use = { block(1) }, on_caught = { hurt(1) }`), "on_caught isn't something"},
+		{"a trap from a class", card(`cost = "1-6", on_use = { damage(1) }, on_spring = { damage(1) }`), "on_spring isn't something"},
+		{"a strike that does nothing", card(`cost = "1-6", on_strike = {}`), "on_strike is empty"},
+		{"a strike that's good for you", card(`cost = "1-6", on_strike = { heal(1) }`), "on_strike is only for what happens to an enemy"},
+		{"an aura with the wrong cards", card(`cost = "1-6", on_use = { damage(1) }`) + ` aura { id = "a", name = "A", before_fight = { shuffle_in("x") } }`, `no negative card called "x"`},
 		{"an aura that puts cards in too late", `aura { id = "a", name = "A", text = "?", before_fight = function() end }`, "before_fight has to be a list"},
 		{"two of an effect", `effect { id = "e", name = "E", text = "?", marker = true } effect { id = "e", name = "E", text = "?", marker = true }`, "there are two of these"},
 		{"an effect that does nothing", `effect { id = "e", name = "E", text = "?" }`, "make it a marker"},
@@ -232,9 +235,9 @@ func TestContentMistakes(t *testing.T) {
 		{"giving monsters what's yours", hurts + `delve_rule { id = "r", name = "R", on_rested = { apply("a") } }`, "on_rested: apply can't be used here"},
 		{"giving you what's theirs", hurts + `delve_rule { id = "r", name = "R", on_deeper = { gain("a") } }`, "on_deeper: gain can't be used here"},
 		{"a rule about a missing aura", `delve_rule { id = "r", name = "R", on_rested = { gain("rock") } }`, `there's no aura called "rock"`},
-		{"reach without a target", `card { id = "c", name = "C", cost = 1, only_ranks = { 1, 2 }, on_use = { block(1) } }`, "only_ranks needs something to aim at"},
-		{"reach nobody's told about", `card { id = "c", name = "C", cost = 1, description = "Deal {damage}.", only_ranks = { 1, 2 }, on_use = { damage(1) } }`, "the description needs to say {only_ranks}"},
-		{"reach the wrong way round", `card { id = "c", name = "C", cost = 1, only_ranks = { 2, 1 }, on_use = { damage(1) } }`, "only_ranks should be the first and last rank"},
+		{"reach without a target", `card { id = "c", name = "C", cost = "1-6", only_ranks = { 1, 2 }, on_use = { block(1) } }`, "only_ranks needs something to aim at"},
+		{"reach nobody's told about", `card { id = "c", name = "C", cost = "1-6", description = "Deal {damage}.", only_ranks = { 1, 2 }, on_use = { damage(1) } }`, "the description needs to say {only_ranks}"},
+		{"reach the wrong way round", `card { id = "c", name = "C", cost = "1-6", only_ranks = { 2, 1 }, on_use = { damage(1) } }`, "only_ranks should be the first and last rank"},
 		{"a fight giving you what's theirs", hurts + uneven(`name = "F", gives = { gain("a") }`), "gives: gain can't be used here"},
 		{"a fight giving a missing aura", uneven(`name = "F", gives = { apply("rock") }`), `there's no aura called "rock"`},
 		{"a fight giving nothing", uneven(`name = "F", up_to = 1`), "needs gives"},
@@ -267,15 +270,15 @@ func TestContentMistakes(t *testing.T) {
 // own callback. A real sequence like an enemy plan keeps every step.
 func TestNestedRecordForms(t *testing.T) {
 	cat := withContent(t, `
-	adventurer{id="debug_bare",name="Bare",class="debug_workshop",recovery=1,slots=1,passive="None",
+	class{id="debug_bare",name="Bare",text="?",deck={"debug_tap"},
 	  ability={name="Guard",text="Gain block",role="defensive",on_use=function(game) game:gain_block(2) end}}
-	adventurer{id="debug_wrapped",name="Wrapped",class="debug_workshop",recovery=1,slots=1,passive="None",
+	class{id="debug_wrapped",name="Wrapped",text="?",deck={"debug_tap"},
 	  ability={{name="Guard",text="Gain block",role="defensive",on_use=function(game) game:gain_block(3) end}}}
 	enemy{id="debug_ordered",name="Ordered",health=1,plan={{damage=3},{damage=2}}}`)
 	f := cat.workshopFight()
-	AdventurerID("debug_bare").kind(cat).Active.Play(f, nowhere)
+	(&Person{Catalog: cat, Class: "debug_bare"}).who().Active.Play(f, nowhere)
 	check.ErrorIf(t, f.Block != 2, "bare callback gave %d", f.Block)
-	AdventurerID("debug_wrapped").kind(cat).Active.Play(f, nowhere)
+	(&Person{Catalog: cat, Class: "debug_wrapped"}).who().Active.Play(f, nowhere)
 	check.ErrorIf(t, f.Block != 5, "combined callbacks gave %d", f.Block)
 	steps := cat.enemies["debug_ordered"].plan
 	check.ErrorIf(t, len(steps) != 2 || steps[0].Damage != 3 || steps[1].Damage != 2, "plan order changed")
@@ -283,17 +286,17 @@ func TestNestedRecordForms(t *testing.T) {
 
 func TestTextComesFromTheNumbers(t *testing.T) {
 	for fields, want := range map[string]string{
-		`damage(6)`:                              "6 damage",
-		`sweep(6), push()`:                       "6 damage to it and the enemies next to it, push it back 2 ranks",
-		`block(2), heal(3), recover(4), draw(1)`: "2 block, heal 3 health, recover 4 exertion, draw 1 card",
-		`draw(2)`:                                "draw 2 cards",
-		`damage(2, 3), delay()`:                  "2 damage, 3 times, delay it by 1 turn",
-		`damage_ranks(1, 2, 6)`:                  "6 damage to ranks 1 and 2",
-		`damage_ranks(4, 4, 6), damage_all(1)`:   "6 damage to rank 4, 1 damage to every enemy",
-		`apply_ranks(2, 5, "x", 2)`:              "enemies in ranks 2 to 5 get Mark 2",
+		`damage(6)`:                            "6 damage",
+		`sweep(6), push()`:                     "6 damage to it and the enemies next to it, push it back 2 ranks",
+		`block(2), heal(3), draw(1)`:           "2 block, heal 3 health, draw 1 card",
+		`draw(2)`:                              "draw 2 cards",
+		`damage(2, 3), delay()`:                "2 damage, 3 times, delay it by 1 turn",
+		`damage_ranks(1, 2, 6)`:                "6 damage to ranks 1 and 2",
+		`damage_ranks(4, 4, 6), damage_all(1)`: "6 damage to rank 4, 1 damage to every enemy",
+		`apply_ranks(2, 5, "x", 2)`:            "enemies in ranks 2 to 5 get Mark 2",
 	} {
 		lib, err := loadDebug(`effect { id = "x", name = "Mark", text = "?", bad = true, on_turn = { hurt(1) } } aura { id = "x", name = "Mark", max_stacks = 9, effects = { x = 1 } }
-			card { cost=1,id = "x", name = "X", on_use = { ` + fields + ` } }`)
+			card { cost="1-6",id = "x", name = "X", on_use = { ` + fields + ` } }`)
 		if err != nil {
 			t.Error(err)
 		} else if got := lib.cards["x"].Text; got != want {
@@ -307,11 +310,10 @@ func TestTextComesFromTheNumbers(t *testing.T) {
 func useScript(t *testing.T, script string) (f *Fight, failed any) {
 	t.Helper()
 	cat := testCatalog()
-	lib, err := loadDebug(`local three = 3 card { cost=1,id = "x", name = "X", text = "?", on_use = function(game, target) ` + script + ` end }`)
+	lib, err := loadDebug(`local three = 3 card { cost="1-6",id = "x", name = "X", text = "?", on_use = function(game, target) ` + script + ` end }`)
 	check.NoError(t, err)
 	f = cat.fightWith(cat.NewEnemy("debug_skeleton", 0), cat.NewEnemy("debug_archer", 2))
 	f.Health = 20
-	f.Exertion = 6
 	defer func() { failed = recover() }()
 	lib.cards["x"].Play(f, 0)
 	return f, nil
@@ -326,7 +328,6 @@ var scriptActions = map[string]func(f *Fight) bool{
 	`game:apply(target, "stunned")`:      func(f *Fight) bool { return f.PlannedDamage(f.Enemies[0]) == 0 },
 	`game:gain_block(3)`:                 func(f *Fight) bool { return f.Block == 3 },
 	`game:heal(3)`:                       func(f *Fight) bool { return f.Health == 23 },
-	`game:recover(3)`:                    func(f *Fight) bool { return f.Exertion == 3 },
 	`game:apply(target, "burning", 2) game:heal(game:stacks(target, "burning"))`:                                                                                                  func(f *Fight) bool { return f.Health == 22 },
 	`game:apply(game.you, "bleeding")`:                                                                                                                                            func(f *Fight) bool { return f.Stacks(You, "bleeding") == 1 },
 	`game:apply(target, "burning") game:heal(game:spend(target, "burning", 5))`:                                                                                                   func(f *Fight) bool { return f.Health == 21 && len(f.grants) == 0 },
@@ -378,21 +379,21 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 // and a different fight must give each hook the state of its own caller.
 func TestCostPreviewIsLocalToOneFight(t *testing.T) {
 	cat := withContent(t, `aura { id = "debug_cost", name = "Cost", text = "?", before_cost = function(game)
-		local card = math.floor(game.exertion / 3)
+		local card = math.floor(game.block / 3)
 		return card
 	end }`)
 	f, g := cat.workshopFight("debug_cost"), cat.workshopFight("debug_cost")
 	f.Hand, g.Hand = made("debug_hit"), made("debug_hit")
-	f.Exertion = 3
+	f.Block = 3
 	_, err := f.Predict(Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	check.NoError(t, err)
-	check.FatalIf(t, g.Cost(g.Hand[0]) != 2 || f.Cost(f.Hand[0]) != 1, "preview changed another cost")
+	check.FatalIf(t, g.cheaper(g.Hand[0], You) != 0 || f.cheaper(f.Hand[0], You) != 1, "preview changed another cost")
 }
 
 // The limit is for one script, not for all of them together.
 func TestLongScripts(t *testing.T) {
 	cat := testCatalog()
-	lib, err := loadDebug(`card { cost=1,id = "x", name = "X", text = "?", on_use = function(game) for i = 1, 20000 do game:heal(0) end game:heal(1) end }`)
+	lib, err := loadDebug(`card { cost="1-6",id = "x", name = "X", text = "?", on_use = function(game) for i = 1, 20000 do game:heal(0) end game:heal(1) end }`)
 	check.NoError(t, err)
 	f := cat.fightWith(cat.NewEnemy("debug_ogre", 0))
 	f.Health = 20
@@ -406,7 +407,7 @@ func TestLongScripts(t *testing.T) {
 // something about it. Each needs its own interpreter.
 func TestScriptsInsideScripts(t *testing.T) {
 	lib := withContent(t, `aura { id = "z", name = "Z", text = "?", on_applied = function(game) game:heal(1) end }
-		card { cost=1,id = "x", name = "X", text = "?", on_use = function(game) game:gain_block(5) game:apply(game.you, "z") game:draw(1) end }`)
+		card { cost="1-6",id = "x", name = "X", text = "?", on_use = function(game) game:gain_block(5) game:apply(game.you, "z") game:draw(1) end }`)
 	f := lib.fightWith(lib.NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	lib.cards["x"].Play(f, 0)
@@ -435,8 +436,7 @@ func TestQuestionsCannotChangeAnything(t *testing.T) {
 func askForBonus(t *testing.T, script string) (answer int, failed any) {
 	t.Helper()
 	cat := testCatalog()
-	lib, err := loadText(aClass + `adventurer { id = "x", name = "X", class = "t", recovery = 1, slots = 1,
-		ability = { name = "A", on_use = { recover(1) } }, effects = { e = 1 } }
+	lib, err := loadText(aClass + `adventurer { id = "x", name = "X", class = "t", dice = 4, slots = 1, effects = { e = 1 } }
 		effect { id = "e", name = "E", text = "?", before_attack = function(game) ` + script + ` end }`)
 	check.NoError(t, err)
 	f := cat.fightWith(cat.NewEnemy("debug_ogre", 0))
@@ -460,8 +460,7 @@ func TestEnemiesThatThink(t *testing.T) {
 		{`return "b"`, hurt, 1},
 		{`if me.health == 5 and me.max_health == 16 and not me.in_front and me.last == nil then return "b" end return "a"`, hurt, 1},
 		{`if me.in_front and me.last == "pounce" then return "b" end return "a"`, second, 1},
-		{`if game.round == 1 and game.health == 20 and game.max_health == 50 and game.block == 1 and game.exertion == 2
-			and game.strains == 3 and game.winded then return "b" end return "a"`, hurt, 1},
+		{`if game.round == 1 and game.health == 20 and game.max_health == 50 and game.block == 1 then return "b" end return "a"`, hurt, 1},
 	} {
 		if got, failed := chooseStep(t, test.script, test.e); got != test.want || failed != nil {
 			t.Errorf("%s: got %d and %v, want %d", test.script, got, failed, test.want)
@@ -490,8 +489,7 @@ func chooseStep(t *testing.T, script string, e Enemy) (step int, failed any) {
 	check.NoError(t, err)
 	f := cat.fightWith(cat.NewEnemy("debug_ogre", 0))
 	f.Health = 20
-	f.Block, f.Exertion, f.Winded = 1, 2, true
-	f.Draw = append(f.Draw, made(Strain, Strain, Strain)...)
+	f.Block = 1
 	defer func() { failed = recover() }()
 	return lib.enemies["x"].choose(f, e), nil
 }
@@ -506,11 +504,11 @@ func TestNoNameMeansTwoThings(t *testing.T) {
 // A fixed plan can't tell us whether a script saw both sides of the fight
 // before committing to its first attack.
 func TestEnemyChoosesAfterOpeningAuras(t *testing.T) {
-	lib := withContent(t, `aura { id = "debug_weary", name = "Weary", text = "start with 3 exertion used", on_fight_start = { tire(3) } }
+	lib := withContent(t, `aura { id = "debug_weary", name = "Weary", text = "start Fierce", on_fight_start = { gain("fierce", 3) } }
 	enemy { id = "observer", name = "Observer", health = 9,
 		plan = { { name = "wait", damage = 1 }, { name = "strike", damage = 9 } },
 		choose = function(game, me)
-			if game.exertion == 3 and game:stacks(me, "slow") == 1 then return "strike" end
+			if game:stacks(game.you, "fierce") == 3 and game:stacks(me, "slow") == 1 then return "strike" end
 			return "wait"
 		end }`)
 	you := newPerson(lib, Setup{Health: 50, MaxHealth: 50})
@@ -541,9 +539,9 @@ func TestAuraText(t *testing.T) {
 		aura { id = "a", name = "Ablaze", lasts = 3, max_stacks = 5, effects = { raw = 1, hot = 4 } }
 		aura { id = "b", name = "Bold", ends = "hit", effects = { raw = 2 } }
 		aura { id = "c", name = "Cold", lasts = 1, effects = { raw = 1 }, text = "shivers", on_turn = { hurt(n) } }
-		card { cost=1,id = "x", name = "X", on_use = { damage(6), apply("a", 2) } }
-		card { cost=1,id = "y", name = "Y", on_use = { heal(1), gain("b") } }
-		card { cost=1,id = "z", name = "Z", on_use = { heal(1), gain("c") } }`)
+		card { cost="1-6",id = "x", name = "X", on_use = { damage(6), apply("a", 2) } }
+		card { cost="1-6",id = "y", name = "Y", on_use = { heal(1), gain("b") } }
+		card { cost="1-6",id = "z", name = "Z", on_use = { heal(1), gain("c") } }`)
 	check.NoError(t, err)
 	for id, want := range map[CardID]string{
 		"x": "6 damage, Ablaze 2 for 3 turns",
@@ -593,11 +591,11 @@ func TestMovesWithScripts(t *testing.T) {
 // When a fight is set up by hand, its enemies have to judge what you set up.
 func TestRethinking(t *testing.T) {
 	lib := withContent(t, `enemy { id = "x", name = "X", health = 9, plan = { { name = "calm", damage = 1 }, { name = "cruel", damage = 2 } },
-		choose = function(game) if game.strains > 0 then return "cruel" end return "calm" end }`)
+		choose = function(game) if game.block > 0 then return "cruel" end return "calm" end }`)
 	first, fixed := lib.NewEnemy("x", 0), lib.NewEnemy("x", 1)
 	check.NoError(t, fixed.SetStep(1))
 	f := lib.fightWith(first, fixed)
-	f.Draw = append(f.Draw, made(Strain)...)
+	f.Block = 1
 	if f.Rethink(); f.Enemies[0].step != 1 || f.Enemies[1].step != 0 {
 		t.Errorf("they chose steps %d and %d, want the first to think again and the other to do as it was told", f.Enemies[0].step+1, f.Enemies[1].step+1)
 	}
@@ -699,7 +697,7 @@ func TestEveryFileIsNeeded(t *testing.T) {
 // A file can use what's in a later one, however deep they are.
 func TestFilesCanBeInAnyOrder(t *testing.T) {
 	lib, err := loadLibrary(fstest.MapFS{
-		"a/card.lua":      {Data: []byte(`card { id = "x", name = "X", cost = 1, on_use = { apply("a") } }`)},
+		"a/card.lua":      {Data: []byte(`card { id = "x", name = "X", cost = "1-6", on_use = { apply("a") } }`)},
 		"b/deep/aura.lua": {Data: []byte(`aura { id = "a", name = "A", effects = { helpless = true } }`)},
 		"c.lua":           {Data: []byte(helpless + taught)},
 	})

@@ -127,8 +127,8 @@ func TestEffectAdmission(t *testing.T) {
 // Duck only after admission, including when a high-priority request
 // loses to five even more important events on the same tick.
 func TestDuckOnAcceptedStartsOnly(t *testing.T) {
-	m := testEffects("break", "blocked", "dodge", "killed", "overexert", "hurt")
-	b := soundsAtOnce("break", "blocked", "dodge", "killed", "overexert", "hurt")
+	m := testEffects("break", "blocked", "dodge", "killed", "won", "hurt")
+	b := soundsAtOnce("break", "blocked", "dodge", "killed", "won", "hurt")
 	check.ErrorIf(t, m.play(b, 1) || m.turns["break"] != 0, "a rejected break ducked the score or advanced its take")
 	check.ErrorIf(t, !m.play(soundsAtOnce("break"), 1), "an audible break did not duck the score")
 }
@@ -230,7 +230,7 @@ func TestSceneSoundBoundary(t *testing.T) {
 }
 
 func TestSkipHearsTheResult(t *testing.T) {
-	a := fighting(t, `"hand":["debug_hit"],"exertion":8,"auras":{"debug_fleet_footed":1},"enemies":[{"id":"debug_giant_rat","at":"r1","step":1}]`)
+	a := fighting(t, `"hand":["debug_hit"],"enemies":[{"id":"debug_giant_rat","at":"r1","step":1}]`)
 	m := a.testSpeaker(t)
 	a.hear("swing")
 	a.listen()

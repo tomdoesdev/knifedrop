@@ -17,7 +17,7 @@ Everything a card, item, fragment, enemy, or board card can do, to look up while
 | You want | Write | Example |
 |---|---|---|
 | Something simple | A list | `on_use = { damage(3), apply("stunned") }` |
-| An amount based on the fight | A calculated action | `on_use = { damage(1, { value = "exertion" }) }` |
+| An amount based on the fight | A calculated action | `on_use = { damage(1, { value = "attacks" }) }` |
 | A fixed unknown memory weight | A whole number | `suits = 2` |
 | A choice that needs custom logic | A script | See the [Shaman’s hexes](classes/shaman/hexes.lua) |
 
@@ -33,7 +33,7 @@ card {
 
 A list happens in order. Something has to give you the card too: [Adding an ability](../../docs/content.md#adding-an-ability) says what.
 
-For unknown memories, leave out `suits` to keep a card out of the pool. A weight of zero declares a source but gives the card no chance of appearing. Use a nonnegative whole number for a fixed weight. Use a function such as `suits = function(you) return 2 + you.strains end` when the answer depends on the person.
+For unknown memories, leave out `suits` to keep a card out of the pool. A weight of zero declares a source but gives the card no chance of appearing. Use a nonnegative whole number for a fixed weight. Use a function such as `suits = function(you) return 2 + you:count("fumble") end` when the answer depends on the person.
 
 For a scripted `on_use`, set `role` to `"offensive"`, `"defensive"`, `"both"` or `"neutral"`. This keeps the role stable when you change signs. Older scripts without a role still use the damage sign for the attack frame. Lists infer the role from their actions unless you set it yourself.
 
@@ -88,8 +88,6 @@ If either enemy is Immobilized, neither moves. Add `"allow_immobilized"` as the 
 |---|---|
 | `block(5)` | 5 block |
 | `heal(12)` | 12 health |
-| `recover(4)` | Lowers your exertion by 4 |
-| `tire(1)` | Raises your exertion by 1 |
 | `roll(1)` | Rolls 1 more die now. If your turn is over, you roll it next turn |
 | `roll_fewer(1)` | You roll 1 fewer die next turn. You always roll at least 1 |
 | `draw(1)` | Draws a card |
@@ -192,7 +190,6 @@ Put these in an `effect`, at one of [its moments](#when-things-happen).
 | `get_up()` | They get back up next turn. For `on_death` |
 | `shuffle_in("fumble")` | Adds a negative card to your deck. For `before_fight` |
 | `start_chains()`, `restart_chain()`, `break_chains()` | Starts every chain, starts one again, or breaks them all |
-| `at_everyone()` | Your attack hits the whole line. For `before_again` |
 | `others_act()` | Everything else you've put in the line acts. For `on_act` |
 | `carry_over()` | Your damage counts towards breaking their next attack. For `on_landing` |
 | `keep_line()`, `leave_standing()` | What you've put in the line is there next fight, or goes on the board. For `on_fight_end` |
@@ -343,7 +340,7 @@ Cards can ask for an enchantment, but never for a kind of die:
 | `before_attack = die_shows` | Uses what the card's dice show, added up. It counts the ones you charged it with |
 | `if game:paid_with("owl") then` | Does more if you paid with Owl |
 
-**`cost = 2` is a cost in exertion.** That's the old way, and only content for testing uses it now.
+A number, such as `cost = 2`, is refused.
 
 **A memory fragment** changes one copy of a card, for the rest of the run. It's written like an aura, but it only works while you use that card. So it can use any moment or question that comes up then:
 
@@ -436,7 +433,7 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 
 | Name | What it does | Usually lasts |
 |---|---|---|
-| `"immobilized"` | Prevents movement, dodging and actions that require movement. Reapply to extend the duration. Stability prevents it. | 1 turn |
+| `"immobilized"` | Prevents movement and actions that require movement. Reapply to extend the duration. Stability prevents it. | 1 turn |
 | `"stunned"` | It loses a turn for each stack. Only for enemies | Until it's used up |
 | `"blinded"` | The next attack misses, once for each stack. `apply("blinded", 1, 1)` is only for someone about to attack | Until it's used up |
 | `"vulnerability"` | Hits do N more damage to them | The fight |
@@ -483,7 +480,7 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 | You, around the fight | `before_fight`, `on_fight_start`, `on_fight_end` |
 | You, attacking | `on_attack`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_push`, `on_moved`, `on_collide`, `on_strike` |
 | You, being attacked | `on_hurt`, `on_unhurt`, `on_guarded`, `on_dodge`, `on_blind`, `on_blind_early`, `on_landing` |
-| You, on your turn | `on_play`, `on_chain`, `on_finisher`, `on_clear`, `on_overexert`, `on_wait`, `on_act` |
+| You, on your turn | `on_play`, `on_chain`, `on_finisher`, `on_clear`, `on_wait`, `on_act` |
 | You, for each of your dice | `on_die_rolled`, `on_die_spent` (to play a card or charge it), `on_die_turned`, `on_die_unused` (your turn ended). An enchantment only hears about its own die |
 | You, after using an ability or an item | `on_ability`, `on_item` |
 | You, after an enemy resolves a move | `on_enemy_move` |
@@ -501,15 +498,15 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 
 ### Stop something
 
-A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_guard`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_fade`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains the list requirement.
+A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_guard`, `before_reeling`, `before_waiting`, `before_fade`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains the list requirement.
 
 `before_guard` stops an enemy from guarding or taunting. It loses any guard it’s holding, but it keeps its turn. `before_act` stops its whole turn, so that ends a guard too.
 
 ### Change a number
 
-**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_lost`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `more_dice`, `fewer_dice`, `breath_gained`, `breath_lost`, `max_health_lost`, `max_health_gained`. The last two are percentages. Only an enemy can gain health this way.
+**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_lost`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `more_dice`, `fewer_dice`, `max_health_lost`, `max_health_gained`. The last two are percentages. Only an enemy can gain health this way.
 
-**Answer a question** with a nonnegative whole number or a formula. Use `n` for strength times stacks, `size` for the event amount, `attacks` for attacks already played this turn and `exertion` for the current bar. A division rounds down where you write it. Use a positive whole number for its divisor.
+**Answer a question** with a nonnegative whole number or a formula. Use `n` for strength times stacks, `size` for the event amount, `attacks` for attacks already played this turn and `dice_used` for dice. A division rounds down where you write it. Use a positive whole number for its divisor.
 
 ```lua
 before_attack = n * (dice_used / 2)  -- n for each full pair
@@ -517,14 +514,13 @@ before_hit = n * size / 100         -- prevent n percent of incoming damage
 before_repeat = 1                   -- repeat the attack once
 ```
 
-`size` is available for `before_hit`, `before_hit_behind`, `before_heal`, `before_break`, `before_unbreakable` and `before_breath`. A card’s `before_breath` has no effect strength. For unusual calculations, a Lua function can still return a whole number.
+`size` is available for `before_hit`, `before_hit_behind`, `before_heal`, `before_break` and `before_unbreakable`. For unusual calculations, a Lua function can still return a whole number.
 
 | About | Questions |
 |---|---|
 | Damage | `before_attack`, `before_scale` (a percentage), `before_blow`, `before_strike`, `before_break`, `before_unbreakable`, `before_hit_behind`, `before_hit` (on an enemy that has it) |
-| Cards | `before_cost`, `before_repeat`, `before_breath` (only on a bad card) |
-| Dodging | `before_dodge`, `before_dodge_cost`, `before_dodge_room` |
-| The rest | `before_heal`, `before_absorb`, `before_shift` |
+| Cards | `before_cost`, `before_repeat` |
+| The rest | `before_heal`, `before_shift` |
 
 `before_cost` says how much less a card costs. A number below 0 makes it cost more.
 
@@ -559,7 +555,7 @@ before_repeat = 1                   -- repeat the attack once
 | `game:mend(who, n)` | Heals anyone |
 | `game:hurt(who, n)` | Damage that isn't a hit. Only in an effect or an aura |
 | `game:gain_block(n)` | Block. It isn't called `block`, because `game.block` is how much you have |
-| `game:heal(n)`, `game:roll(n)`, `game:roll_fewer(n)`, `game:recover(n)`, `game:tire(n)`, `game:draw(n)` | The same as in a list |
+| `game:heal(n)`, `game:roll(n)`, `game:roll_fewer(n)`, `game:draw(n)` | The same as in a list |
 | `game:add_card("daze")` | Puts a bad card in your discard pile |
 | `game:summon("skeleton")` | Someone new joins. It returns `false` if there's no room. Only for an enemy's move |
 
@@ -570,11 +566,9 @@ Every script can use these.
 | Write | What it is |
 |---|---|
 | `game.health`, `game.max_health`, `game.block` | Yours |
-| `game.exertion`, `game.locked`, `game.strains` | Your exertion, the pips that are locked until the fight ends, and how many Strains you have |
 | `game.dice_used` | How many dice you've put on cards this turn. It doesn't count the card you're using now |
 | `game.die_shows` | What the dice on the card you're using add up to, with any you charged it with |
 | `game.borrowed` | Whether you borrowed a die this turn or last turn |
-| `game.overexerted`, `game.winded` | Whether you overexerted last turn, and whether you're losing this turn because of it |
 | `game.round`, `game.attacks` | Which turn it is, and how many attacks you've played this turn |
 | `game.you` | You, for anything that needs a `who` |
 | `game:stacks(who, "burning")` | How much of an aura they have |
@@ -691,7 +685,7 @@ These only work in `offers`. You can't take one if the die has no room for every
 | `row`, in a dungeon's hooks and `on_claim` | `row.level`, `row.threat`, `row.threat_level`, `row:shuffle_in("hound", 1)`, `row:gain_memories(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, `row:offer_memories(choices, picks)`, `row:offer_cards(choices, memories)` for cards from your class, or some memories if you turn them down |
 | `fight`, in `on_win` | `fight.danger` |
 | `offer`, in an offer's `price` | `offer.stars` on the card you chose, `offer.bought` this run, `offer.level` |
-| `you`, in a card's `suits` | `you.cards`, `you.attacks`, `you.strains`, `you.health`, `you.max_health`, `you:count("jab")`, `you:is("pugilist")` |
+| `you`, in a card's `suits` | `you.cards`, `you.attacks`, `you.health`, `you.max_health`, `you:count("jab")`, `you:is("pugilist")` |
 
 ## If the game won't start
 

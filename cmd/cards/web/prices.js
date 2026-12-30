@@ -31,7 +31,7 @@ const names = {
   "multiply.attack_card": "Only if you draw an attack",
   "multiply.death": "Only if you defeat an enemy",
   "multiply.everyone": "It reaches several ranks",
-  "budget.each_exertion": "Points for each exertion",
+  "budget.each_die": "Points for each die",
   "budget.free_card": "Points for a free card",
   "budget.weak_below": "Weak below this %",
   "budget.strong_above": "Strong above this %",

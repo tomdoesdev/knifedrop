@@ -3,7 +3,7 @@
 {"equip":"debug_shield","fails":"slot","expect":{"run":{"slots":0}}}
 {"stack":1,"expect":{"equipped":[],"hand":["debug_shield","debug_hook","debug_sword"]}}
 {"play":"debug_shield"}
-{"play":"debug_sword","expect":{"equipped":["debug_shield","debug_sword"],"loadout":[],"exertion":0}}
+{"play":"debug_sword","expect":{"equipped":["debug_shield","debug_sword"],"loadout":[]}}
 {"reload":true,"expect":{"equipped":["debug_shield","debug_sword"]}}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}

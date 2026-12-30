@@ -130,15 +130,14 @@ const (
 	winning     = 1000.0
 	theirHealth = .8
 	oneFewer    = 4.0 // enemies
-	usedUp      = .3  // each exertion it won't have next turn
-	locked      = 2.0 // each exertion that's locked
+	aDie        = 2.0 // each die it has next turn
 	notPriced   = 1.0 // an aura that has no price yet
 	mostTurns   = 3   // that it expects an aura to matter for
 )
 
 // worth is how good things look, once the enemies have acted.
 func (p player) worth(f *sim.Fight) float64 {
-	n := float64(f.Health) - usedUp*float64(f.Exertion) - locked*float64(f.Locked)
+	n := float64(f.Health) + aDie*float64(len(f.Dice))
 	switch f.Outcome {
 	case sim.Won:
 		return winning + n

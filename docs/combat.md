@@ -129,10 +129,6 @@ Some cards let you [roll more dice](../scenarios/dice-roll-more-now.jsonl). Some
 
 A Pugilist is safest in the middle of the fight. Each attack card they play [gives them Protection](../scenarios/attacking-gives-protection.jsonl) until their next turn. A card that hits several times still counts as one attack card. A hit always does at least 1.
 
-## Exertion
-
-**Dice have replaced this,** and nobody you can play as uses it. The rules are still in the game because many test scenarios need them. We’ll [take them out later](dice.md#whats-left).
-
 ## Negative cards
 
 A negative card gets in your way until you deal with it. To clear Fumble, you must discard an attack card. If you need that attack this turn, you can clear Fumble later, but you’ll draw 1 less card until you do.

@@ -21,7 +21,6 @@ Find the file under [assets/look](../../assets/look/). For a card, use its Lua I
 | Aura from [debug content](../tech.md#runs-as-files) | [Icons](mockups/icons.js), and its name in `DEBUG_COINS` in [page.js](bake/page.js) | [scenarios/look](../../scenarios/look/), so it doesn’t ship with the game |
 | Spirit that hovers near someone | `SPIRIT_ART` in [spirits.js](mockups/ink/spirits.js) | `assets/look/effects`, and a copy in [scenarios/look](../../scenarios/look/) for debug content |
 | Character | [People](mockups/ink/people.js) or [other enemies](mockups/ink/foes.js), and their joints in `INKED` in [puppets.js](bake/puppets.js) | `people/` |
-| Lamp that shows your exertion | `lamp/` in `SCENES` in [places.js](mockups/ink/places.js). The [game](../../cmd/game/lamp.go) draws the oil and the iron band | `lamp/` |
 | Hall you fight in | `PLACES` in [rooms.js](mockups/ink/rooms.js) | `halls/` |
 | Anywhere else, such as the cell, a door, a card in the dungeon or a stop | `SCENES` in [places.js](mockups/ink/places.js), under the file’s name | `halls/`, `cell/`, `doors/`, `board/` and `stops/` |
 

@@ -18,7 +18,7 @@ func TestReducedCardsShareOnlyTheWorkSurface(t *testing.T) {
 	k, err := newKit(os.DirFS("../../assets/look"))
 	check.NoError(t, err)
 	defer k.cards.clear()
-	one := face{Frame: string(sim.Attack), Art: "cards/debug_hit", Name: "First", Cost: "1"}
+	one := face{Frame: string(sim.Attack), Art: "cards/debug_hit", Name: "First", Priced: true}
 	two := one
 	two.Name = "Second"
 	small := k.cardImage(one, .2)
@@ -127,12 +127,10 @@ func TestCompactCardUnits(t *testing.T) {
 		card        sim.CardID
 		face, plain string
 	}{
-		{"debug_recover_and_end", "Recover 4[exertion] Gain Alacrity 1 for 2 turns. End your turn.", "Recover 4 exertion. Gain Alacrity 1 for 2 turns. End your turn."},
 		{"debug_block", "Gain 4[block]", "Gain 4 block."},
 		{"debug_chain_hit", "Deal 4[damage]", "Deal 4 damage."},
 		{"debug_draw", "Draw 2[draw]", "Draw 2 cards."},
 		{"debug_blind", "Blind an enemy that attacks this turn.", "Blind an enemy that attacks this turn."},
-		{"debug_weave", "This turn, each attack you dodge costs at most 1[exertion]", "This turn, each attack you dodge costs at most 1 exertion."},
 	} {
 		words := test.card.Kind(a.catalog).Description
 		body := k.descriptionLayout(words, 20, 185)

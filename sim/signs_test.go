@@ -41,8 +41,8 @@ func TestCardsHaveSigns(t *testing.T) {
 // Three spirits and something else would be 4 lines, so the spirits share one.
 func TestCoinsShareALineWhenTheyHaveTo(t *testing.T) {
 	const gains = `gain("debug_bear"), gain("debug_hawk"), gain("debug_wolf")`
-	cat := withContent(t, `card { id = "debug_three_coins", name = "Three", cost = 1, on_use = { `+gains+` } }
-		card { id = "debug_four_lines", name = "Four", cost = 1, on_use = { `+gains+` }, while_used = { effects = { debug_waking = true } } }`)
+	cat := withContent(t, `card { id = "debug_three_coins", name = "Three", cost = "1-6", on_use = { `+gains+` } }
+		card { id = "debug_four_lines", name = "Four", cost = "1-6", on_use = { `+gains+` }, while_used = { effects = { debug_waking = true } } }`)
 	for id, want := range map[CardID]int{"debug_three_coins": 3, "debug_four_lines": 2} {
 		check.ErrorIf(t, len(cat.cards[id].Signs) != want, "%s has %d lines, want %d: %v", id, len(cat.cards[id].Signs), want, cat.cards[id].Signs)
 	}
@@ -148,10 +148,10 @@ func (s Sign) known() bool {
 func TestReadSigns(t *testing.T) {
 	cat := testCatalog()
 	for text, want := range map[string]string{
-		"5 danger > +1 items":   "5 danger > +1 items",
-		"overexert > no lock":   "overexert > no lock",
-		"n breath":              "7 exertion back",
-		"-n exertion or damage": "-7 exertion or damage",
+		"5 danger > +1 items": "5 danger > +1 items",
+		"twice > no block":    "twice > no block",
+		"n threat":            "7 threat",
+		"-n block or damage":  "-7 block or damage",
 	} {
 		if line, err := readSigns(text, 7); err != nil || line.String(cat) != want {
 			t.Errorf("%q became %q, and not %q: %v", text, line.String(cat), want, err)

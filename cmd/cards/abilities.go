@@ -1,8 +1,10 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -11,10 +13,11 @@ import (
 	"knifedrop/sim"
 )
 
-// Slots are separate from library entries. One ability may be used by
-// several adventurers, but each adventurer always needs exactly one.
+// Slots are separate from library entries. Several classes may share one
+// ability, and a class can have at most one. People is who starts as it.
 type abilitySlot struct {
 	ID, Name, Current, Ability, Locked string
+	People                             []sim.AdventurerID
 }
 
 func (entry effectEntry) readAbility(b block) effectEntry {
@@ -67,7 +70,7 @@ func namedAbility(info sim.AbilityInfo, b block) effectEntry {
 }
 
 func (w effectWorkspace) collectAbilities(p *effectShelf) error {
-	people, err := findBlocks(w.files, "adventurer")
+	classes, err := findBlocks(w.files, "class")
 	if err != nil {
 		return err
 	}
@@ -76,17 +79,10 @@ func (w effectWorkspace) collectAbilities(p *effectShelf) error {
 		return err
 	}
 	used := map[string][]string{}
-	for _, a := range w.catalog.Adventurers() {
-		b, ok := people[string(a.ID)]
-		if !ok {
-			continue
-		}
-		slot := p.abilitySlot(w.catalog, b, a)
-		used[a.AbilityID] = append(used[a.AbilityID], a.Name)
-		p.Slots = append(p.Slots, slot)
-	}
-	for _, c := range w.catalog.Classes() {
+	for _, id := range slices.Sorted(maps.Keys(classes)) {
+		c := sim.ClassID(id).Kind(w.catalog)
 		used[c.AbilityID()] = append(used[c.AbilityID()], c.Name)
+		p.Slots = append(p.Slots, p.abilitySlot(w.catalog, classes[id], c))
 	}
 	for _, info := range w.catalog.DefinedAbilities(w.debug) {
 		entry := namedAbility(info, all[info.ID])
@@ -96,18 +92,32 @@ func (w effectWorkspace) collectAbilities(p *effectShelf) error {
 	return nil
 }
 
-func (p *effectShelf) abilitySlot(cat *sim.Catalog, b block, a sim.Adventurer) abilitySlot {
-	slot := abilitySlot{ID: string(a.ID), Name: a.Name, Ability: a.AbilityName, Current: "ability:" + a.AbilityID}
-	if a.AbilityName == "" {
-		slot.Current, slot.Locked = "", "This ability comes from their class. Edit the class in Lua."
-	} else if a.AbilityID == "" {
-		entry := quickEntry(cat, "adventurer", slot.ID, b)
+func (p *effectShelf) abilitySlot(cat *sim.Catalog, b block, c sim.Class) abilitySlot {
+	ability := cat.As("", c.ID)
+	slot := abilitySlot{ID: string(c.ID), Name: c.Name, Ability: ability.AbilityName, People: startingAs(cat, c.ID)}
+	switch {
+	case ability.AbilityName == "":
+	case ability.AbilityID == "":
+		entry := quickEntry(cat, "class", slot.ID, b)
 		p.Quick = append(p.Quick, entry)
 		slot.Current, slot.Locked = entry.ID, entry.Locked
-	} else if !directReference(b, a.AbilityID) {
-		slot.Locked = "Custom assignment in Lua"
+	default:
+		slot.Current = "ability:" + ability.AbilityID
+		if !directReference(b, ability.AbilityID) {
+			slot.Locked = "Custom assignment in Lua"
+		}
 	}
 	return slot
+}
+
+func startingAs(cat *sim.Catalog, id sim.ClassID) []sim.AdventurerID {
+	who := []sim.AdventurerID{}
+	for _, a := range cat.Adventurers() {
+		if a.Class == id {
+			who = append(who, a.ID)
+		}
+	}
+	return who
 }
 
 func directReference(b block, id string) bool {
@@ -180,16 +190,16 @@ func (w effectWorkspace) giveAbility(target attachment, id string) error {
 	if target.Kind == "" && target.ID == "" {
 		return nil
 	}
-	people, err := findBlocks(w.files, "adventurer")
+	classes, err := findBlocks(w.files, "class")
 	if err != nil {
 		return err
 	}
-	b, ok := people[target.ID]
-	if target.Kind != "adventurer" || !ok {
-		return errors.New("choose an adventurer in this workspace")
+	b, ok := classes[target.ID]
+	if target.Kind != "class" || !ok {
+		return errors.New("choose a class in this workspace")
 	}
-	old := sim.AdventurerID(target.ID).Kind(w.catalog)
-	archive, err := w.archiveAbility(b, old, id)
+	old := w.catalog.As("", sim.ClassID(target.ID))
+	archive, err := w.archiveAbility(b, target.ID, old, id)
 	if err != nil {
 		return err
 	}
@@ -197,20 +207,23 @@ func (w effectWorkspace) giveAbility(target attachment, id string) error {
 	return nil
 }
 
-// Lift a displaced inline table verbatim beside its adventurer. This keeps
+// Lift a displaced inline table verbatim beside its class. This keeps
 // comments and preserves the original ability for a later reassignment.
 // Named abilities already have independent source and need no copy.
-func (w effectWorkspace) archiveAbility(b block, old sim.Adventurer, id string) (string, error) {
+func (w effectWorkspace) archiveAbility(b block, class string, old sim.Adventurer, id string) (string, error) {
+	if old.AbilityName == "" {
+		return "", nil
+	}
 	if old.AbilityID != "" {
 		if !directReference(b, old.AbilityID) {
 			return "", errCode
 		}
 		return "", nil
 	}
-	if quickEntry(w.catalog, "adventurer", string(old.ID), b).Locked != "" {
-		return "", errors.New("this adventurer's custom Lua ability cannot be safely replaced")
+	if quickEntry(w.catalog, "class", class, b).Locked != "" {
+		return "", errors.New("this class's custom Lua ability cannot be safely replaced")
 	}
-	key := archiveID(string(old.ID), id, w.catalog.DefinedAbilities(w.debug))
+	key := archiveID(class, id, w.catalog.DefinedAbilities(w.debug))
 	return "ability { id = " + quote(key) + "," + b.value("ability")[1:] + "\n\n", nil
 }
 
@@ -223,16 +236,16 @@ func archiveID(owner, next string, all []sim.AbilityInfo) string {
 	return name
 }
 
-// An unassigned ability gets a wearer in the trial overlay only. Do not
-// change the staged diff or equip the tester in saved scenario content.
+// An unassigned ability goes to the test class in the trial overlay only.
+// Do not change the staged diff or the saved scenario content.
 func trialAbility(files fstest.MapFS, id string) error {
-	people, err := findBlocks(files, "adventurer")
+	classes, err := findBlocks(files, "class")
 	if err != nil {
 		return err
 	}
-	b, ok := people["debug_tester"]
+	b, ok := classes[workshopClass]
 	if !ok {
-		return errors.New("the ability trial needs the debug tester")
+		return errors.New("the ability trial needs the debug workshop")
 	}
 	substitute(files, b, set(b.text, "ability", quote(id), "name", " "))
 	return nil
@@ -240,43 +253,45 @@ func trialAbility(files fstest.MapFS, id string) error {
 
 // Prefer the pending recipient, then a current user. Replace the quick
 // action in the trial request alone so replay follows the ordinary path
-// for a real adventurer, including their passive and charge limits.
+// for a real class, including what it always does and charge limits.
 func (req *workshopRequest) bindAbility(cat *sim.Catalog, files fstest.MapFS) error {
 	q := req.Draft.Quick
 	if q == nil || q.Kind != "ability" {
 		return nil
 	}
-	owner := req.Attach.ID
-	if owner == "" {
-		owner = abilityUser(cat, q.Owner)
+	user, err := abilityUser(cat, files, q.Owner)
+	if err != nil {
+		return err
 	}
+	owner := cmp.Or(req.Attach.ID, user)
 	if owner == "" {
 		if err := trialAbility(files, q.Owner); err != nil {
 			return err
 		}
-		owner = "debug_tester"
+		owner = workshopClass
 	}
-	req.Draft.Quick = &quickAction{Kind: "adventurer", Owner: owner}
+	req.Draft.Quick = &quickAction{Kind: "class", Owner: owner}
 	return nil
 }
 
-func abilityUser(cat *sim.Catalog, id string) string {
-	for _, a := range cat.Adventurers() {
-		if a.AbilityID == id {
-			return string(a.ID)
+func abilityUser(cat *sim.Catalog, files fstest.MapFS, id string) (string, error) {
+	classes, err := findBlocks(files, "class")
+	for _, class := range slices.Sorted(maps.Keys(classes)) {
+		if sim.ClassID(class).Kind(cat).AbilityID() == id {
+			return class, nil
 		}
 	}
-	return ""
+	return "", err
 }
 
-// A slot is required. Unused named abilities can be removed only when
+// Unused named abilities can be removed only when
 // doing so will not also erase handwritten notes.
 func (w effectWorkspace) eraseAbility(b block, id string) error {
 	if b.text == "" {
 		return errCode
 	}
-	if abilityUser(w.catalog, id) != "" {
-		return errors.New("give each adventurer a replacement before removing this ability")
+	if user, err := abilityUser(w.catalog, w.files, id); err != nil || user != "" {
+		return cmp.Or(err, errors.New("give each class a replacement before removing this ability"))
 	}
 	if strings.Contains(b.text, "--") {
 		return errors.New("this definition has comments, remove it in Lua to preserve your notes")

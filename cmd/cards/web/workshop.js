@@ -17,7 +17,7 @@ function category(draft, marker) {
     const kind = draft.Status.Hidden ? "Hidden aura" : "Aura";
     return kind + " · " + (marker ? "Marker" : words(draft.Status.Role || "neutral"));
   }
-  if (draft?.Quick) return draft.Quick.Kind === "item" ? "Equipment action" : "Adventurer ability";
+  if (draft?.Quick) return draft.Quick.Kind === "item" ? "Equipment action" : "Class ability";
   if (draft?.Adds) return "Stat modifier";
   return words(draft?.Rule?.When || draft?.Groups?.[0]?.when || "Reaction");
 }
@@ -170,7 +170,7 @@ export function workshopLibrary({ navigation, temporary, reload, ...deps }) {
       const kind = category(draft, marker);
       const name = draft?.Quick?.Name || draft?.Name || (type === "abilities" ? "New ability" : type === "auras" ? "New aura" : "New effect");
       const look = space === "game" && item && (status ? deps.looks.changed("aura",status.ID) :
-        ability(draft) && shelves[space].Slots?.some(s => s.Current === item.ID && deps.looks.changed("ability",s.ID)));
+        ability(draft) && shelves[space].Slots?.some(s => s.Current === item.ID && s.People.some(id => deps.looks.changed("ability",id))));
       const detail = ability(draft)
         ? [(uses.join(", ") || "Unassigned"), draft.Quick.Charges ? draft.Quick.Charges + " per fight" : ""].filter(Boolean).join(" · ")
         : status

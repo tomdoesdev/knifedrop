@@ -46,8 +46,6 @@ type content struct {
 	tools         map[string]StackTool // exploration equipment shares item IDs with combat gear
 	delves        []DelvePlan
 	rules         map[string][]rowDeed // what every fight starts with, by when. delve_rules.go has them
-
-	overexertion overexertion
 }
 
 // Version identifies the shipped Lua program used for saves and recordings.
@@ -82,14 +80,8 @@ func (lib *Catalog) checked(err error) (*Catalog, error) {
 
 // checkRules looks for the few things that the rules can't do without.
 func (c content) checkRules() error {
-	if _, ok := c.cards[Strain]; !ok {
-		return fmt.Errorf("the rules need a card or an item called %q", Strain)
-	}
 	if _, ok := c.dieKinds[PlainDie]; !ok {
 		return fmt.Errorf("the rules need a die called %q", PlainDie)
-	}
-	if c.overexertion.leaves == 0 {
-		return errors.New("the rules need an overexertion, which says how much exertion locks")
 	}
 	hasRule := func(field string) bool { return c.rules[field] != nil }
 	if field, ok := lacking(slices.Concat(rulesForYou, rulesForThem), hasRule); ok {
@@ -360,9 +352,8 @@ func (in *interpreter) kinds() map[string]func(*definition) {
 			k := in.readStop(d)
 			in.stops[k.ID], in.delveCards[DelveCardID(k.ID)] = k, k.card(d.debug)
 		},
-		"delve_rule":   in.readRule,
-		"overexertion": in.readOverexertion,
-		"delve":        func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) },
+		"delve_rule": in.readRule,
+		"delve":      func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) },
 	}
 }
 

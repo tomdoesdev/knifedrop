@@ -33,7 +33,7 @@ const (
 	CheatImbueSlots CheatKind = "imbue_slots"
 
 	CheatMeet    CheatKind = "meet"    // walks you straight into a card on the board, such as a stop or an elite
-	CheatRefresh CheatKind = "refresh" // gives back your exertion, ability and charges
+	CheatRefresh CheatKind = "refresh" // gives back your ability and charges
 	CheatWin     CheatKind = "win"     // ends the fight
 )
 
@@ -172,7 +172,7 @@ func checkCheatMeet(r *Run, c Cheat) error {
 func (r *Run) cheatMeet(c Cheat) { r.delve(func(v *delver) { v.testStackRoom(DelveCardID(c.ID)) }) }
 
 // cheatCard gives you a card. A second copy of some equipment is a spare, as usual. A card that could
-// never be in your own deck, such as Strain, is only there until you deal with it.
+// never be in your own deck, such as a negative one, is only there until you deal with it.
 func (r *Run) cheatCard(c Cheat) {
 	id := CardID(c.ID)
 	if id.kind(r.Catalog).Item() && r.piece(id) >= 0 {
@@ -268,10 +268,9 @@ func (r *Run) cheatThreat(n int) {
 	})
 }
 
-// refresh is as if you hadn't done anything tiring yet.
+// refresh is as if you hadn't used anything yet.
 func (f *Fight) refresh() {
-	f.Exertion, f.Locked, f.Winded, f.tooFar = 0, 0, false, false
-	f.abilitySpent, f.AbilityUsed, f.UsedAbility, f.UsedItem = 0, false, false, false
+	f.abilitySpent, f.AbilityUsed, f.Shifted, f.UsedItem = 0, false, false, false
 	f.Equipped = slices.Clone(f.Equipped)
 	for i := range f.Equipped {
 		f.Equipped[i].Spent = 0

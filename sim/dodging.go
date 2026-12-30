@@ -5,8 +5,7 @@ import (
 	"slices"
 )
 
-// There are two ways for an attack not to touch you. Fleet Footwork is getAway, and it
-// happens by itself. The other is Blinding whoever's making it, so that they miss.
+// An attack doesn't touch you if you Blind whoever's making it, so that they miss.
 //
 // Anything can Blind someone for their next attack, whenever that is. But a card that only
 // Blinds them for this turn has to be timed, because it's no use on anyone who isn't about
@@ -72,77 +71,4 @@ func (f *Fight) miss(who Subject) bool {
 	f.happens(You, onDodge, m)
 	f.happens(who, onMiss, m)
 	return true
-}
-
-// dodgeRoom charges each attack card once, including free finishers. A multi-hit
-// card is one commitment. Recovering breath cannot undo an attack already made.
-func (f *Fight) dodgeRoom() int {
-	if f.RollsDice() {
-		return 0 // dodging takes exertion
-	}
-	room := f.Limit() - 1 - f.Exertion
-	if f.answered(beforeDodgeRoom) {
-		room = min(room, f.ask(beforeDodgeRoom)-f.dodgeCost)
-	}
-	return max(0, room)
-}
-
-// dodgeFor is how much damage you dodge for 1 exertion, or nothing if you can't.
-func (f *Fight) dodgeFor() int {
-	if f.wouldStop(You, beforeStep) {
-		return 0
-	}
-	return f.ask(beforeDodge)
-}
-
-// getAway spends only the breath available without overexerting you.
-// The strike reports both the avoided damage and its cost.
-func (f *Fight) getAway(n int) Dodging {
-	each := f.dodgeFor()
-	if each == 0 {
-		return Dodging{}
-	}
-	price := (n + each - 1) / each // rounded up, so small hits add up
-	if most := f.ask(beforeDodgeCost); most > 0 {
-		price = min(price, most)
-	}
-	cost := min(price, f.dodgeRoom())
-	if cost <= 0 {
-		return Dodging{}
-	}
-	dodged := n
-	if cost < price {
-		dodged = cost * each
-	}
-	f.dodgeCost += cost
-	f.Exertion += cost
-	f.history.record(func(t *TurnFacts) { t.DodgePaid += cost; t.Peak = max(t.Peak, f.Exertion) })
-	return Dodging{Damage: dodged, Cost: cost}
-}
-
-// Footing is how much Fleet Footwork could still do for you this turn.
-type Footing struct {
-	Fleet   bool `json:"fleet"`
-	Flat    bool `json:"flat"`    // you've lost it, and could get it back
-	Pinned  bool `json:"pinned"`  // you'd have it, if you could move
-	Damage  int  `json:"damage"`  // the most you've breath to dodge
-	Attacks int  `json:"attacks"` // or how many, if you're weaving and it doesn't matter how hard they hit
-}
-
-// Footing is all empty if you don't fight that way.
-func (f *Fight) Footing() Footing {
-	// An aura that answers zero means dodging is temporarily unavailable.
-	// A positive answer with movement blocked means the player is pinned.
-	each := f.ask(beforeDodge)
-	if each == 0 {
-		return Footing{Flat: f.answered(beforeDodge)}
-	}
-	if f.wouldStop(You, beforeStep) {
-		return Footing{Pinned: true}
-	}
-	room := f.dodgeRoom()
-	if most := f.ask(beforeDodgeCost); most > 0 {
-		return Footing{Fleet: true, Attacks: room / most}
-	}
-	return Footing{Fleet: true, Damage: room * each}
 }

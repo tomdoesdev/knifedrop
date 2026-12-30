@@ -7,9 +7,9 @@ const chance = (n) => (n > 0 && n < 1 ? "under 1%" : whole(n));
 
 const leans = { attack: "It’s attack-heavy.", defense: "It’s defense-heavy.", "": "It’s even." };
 const shorts = {
-  draws: "You’ll run out of cards while you still have exertion, so cards that cost more would make better use of each draw.",
-  exertion: "That isn’t many, so some cheaper cards would help.",
-  "": "Discarding the rest helps you recover for the next turn.",
+  draws: "You’ll run out of cards while you still have dice, so cards that take more dice would make better use of each draw.",
+  dice: "That isn’t many, so some cards that take fewer dice would help.",
+  "": "Your cards and dice run out at about the same time.",
 };
 
 // Why a deck's score moves, in one card's words, and then in the whole deck's.

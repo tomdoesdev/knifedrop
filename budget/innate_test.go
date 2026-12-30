@@ -11,7 +11,7 @@ import (
 )
 
 func TestGuaranteedAttackInOpeningHand(t *testing.T) {
-	cat, e := sim.Compile(os.DirFS("../assets/content"), fstest.MapFS{"card.lua": {Data: []byte(`card{id="debug_ready",name="Ready",cost=2,keywords={"innate"},on_use={damage(4)}}`)}})
+	cat, e := sim.Compile(os.DirFS("../assets/content"), fstest.MapFS{"card.lua": {Data: []byte(`card{id="debug_ready",name="Ready",cost="2+",keywords={"innate"},on_use={damage(4)}}`)}})
 	check.NoError(t, e)
 	d := Deck{Name: "Ready", Adventurer: "marta", Cards: append(slices.Repeat([]sim.CardID{"thick_hide"}, 9), "debug_ready")}
 	p, e := Read(cat, os.DirFS(".."), File)
@@ -32,8 +32,8 @@ func TestGuaranteedAttackInOpeningHand(t *testing.T) {
 
 func TestInnateGuardAndOpeningLimit(t *testing.T) {
 	cat, err := sim.Compile(os.DirFS("../assets/content"), fstest.MapFS{"card.lua": {Data: []byte(`
-		card{id="debug_ready_guard",name="Guard",cost=1,keywords={"innate"},on_use={block(4)}}
-		card{id="debug_ready_attack",name="Hit",cost=1,keywords={"innate"},on_use={damage(4)}}`)}})
+		card{id="debug_ready_guard",name="Guard",cost="1-6",keywords={"innate"},on_use={block(4)}}
+		card{id="debug_ready_attack",name="Hit",cost="1-6",keywords={"innate"},on_use={damage(4)}}`)}})
 	check.NoError(t, err)
 	p, err := Read(cat, os.DirFS(".."), File)
 	check.NoError(t, err)

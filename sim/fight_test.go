@@ -12,17 +12,16 @@ import (
 
 func TestRandomFights(t *testing.T) {
 	outcomes := map[Outcome]int{}
-	cleared, overexerted, pushed := 0, 0, 0
+	cleared, pushed := 0, 0
 	for seed := range uint64(500) {
 		same := newSameFight(t, seed)
 		same.play(rand.New(rand.NewPCG(seed, 1)))
 		outcomes[same.a.Outcome]++
 		cleared += len(same.a.Graveyard)
-		overexerted += same.a.Strains()
 		pushed += same.pushed
 	}
 	check.ErrorIf(t, outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0, "want every fight finished, with some won and some lost: %v", outcomes)
-	check.ErrorIf(t, cleared == 0 || overexerted == 0 || pushed == 0, "want some clearing, overexerting, and pushing: %d, %d, %d", cleared, overexerted, pushed)
+	check.ErrorIf(t, cleared == 0 || pushed == 0, "want some clearing and pushing: %d, %d", cleared, pushed)
 }
 
 // Both public forks detach player storage. A delayed preview can survive
@@ -103,7 +102,7 @@ func (s *sameFight) checkNumbers() {
 	if a.using.ID != "" || a.bonus != nil || a.source != (source{}) || a.cause != "" {
 		s.t.Fatalf("seed %d: %v is still happening: +%v, from %+v, %q", s.seed, a.using, a.bonus, a.source, a.cause)
 	}
-	if a.Exertion < 0 || a.Health > a.MaxHealth() {
+	if a.Health > a.MaxHealth() {
 		s.t.Fatalf("seed %d: impossible numbers: %+v", s.seed, a)
 	}
 }
@@ -127,7 +126,7 @@ func (s *sameFight) checkCards(events []Event) {
 		switch e.Kind {
 		case EnemyPushed:
 			s.pushed++
-		case CardAdded, CardGiven, Overexerted, CardEarned:
+		case CardAdded, CardGiven, CardEarned:
 			s.cards = append(s.cards, e.Card.afterHolding()) // which has the highest number so far
 		}
 	}
@@ -196,20 +195,6 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 	}
 }
 
-// The game shows this before you use an item.
-func TestEquipmentIsFree(t *testing.T) {
-	cat := testCatalog()
-	f, _ := cat.NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: testDeck()}, lineUp(cat, []EnemyID{"debug_skeleton", "debug_skeleton", "debug_archer"}))
-	f.Exertion = BarSize - 1
-	shield, hit := made("debug_shield")[0], made("debug_hit")[0]
-	if got := f.Cost(shield); got != 0 || f.WouldOverexert(shield) {
-		t.Errorf("a shield costs %d", got)
-	}
-	if got := f.Cost(hit); got != 2 || !f.WouldOverexert(hit) {
-		t.Errorf("a Punch costs %d, want 2, and to overexert you", got)
-	}
-}
-
 // A legal command must be predictable before it is played.
 func mustPredict(t *testing.T, f *Fight, c Command) Prediction {
 	t.Helper()
@@ -218,83 +203,6 @@ func mustPredict(t *testing.T, f *Fight, c Command) Prediction {
 		t.Fatal(err)
 	}
 	return p
-}
-
-// The bar you're shown for next turn is the one you get.
-func TestNextBar(t *testing.T) {
-	turns, cards := 0, 0
-	for seed := range uint64(300) {
-		choose, f := rand.New(rand.NewPCG(seed, 1)), anyFight(seed)
-		for n := 0; n < 200 && f.Outcome == Ongoing; n++ {
-			turn, card := checkNextBar(t, seed, f, pickOne(choose, f.Legal()))
-			turns += turn
-			cards += card
-		}
-	}
-	check.ErrorIf(t, turns < 200 || cards < 200, "only checked %d turns and %d cards", turns, cards)
-}
-
-// checkNextBar does something, and counts what that let it check: a turn, a card,
-// or neither.
-func checkNextBar(t *testing.T, seed uint64, f *Fight, c Command) (turns, cards int) {
-	t.Helper()
-	bar, want := f.PreviewTurn().NextBar, mustPredict(t, f, c).Then.Next
-	round := f.Round
-	mustApply(t, f, c)
-	switch {
-	case f.Outcome != Ongoing:
-	case c.Kind == EndTurn && f.Round == round+1:
-		check.FatalIf(t, f.Exertion != bar, "seed %d: the bar is at %d, want %d", seed, f.Exertion, bar)
-		return 1, 0
-	case c.Kind == PlayCard && f.Round == round && want != nil:
-		got := f.PreviewTurn().next
-		check.FatalIf(t, got == nil || *got != *want, "seed %d: next turn's bar is %+v after %+v, want %+v", seed, got, c, want)
-		return 0, 1
-	}
-	return 0, 0
-}
-
-// What you're told you'd dodge is what you dodge, and it never overexerts you.
-func TestIfYouDodge(t *testing.T) {
-	dodged, worn := 0, 0
-	for seed := range uint64(300) {
-		choose, f := rand.New(rand.NewPCG(seed, 3)), aStriker(seed)
-		for n := 0; n < 100 && f.Outcome == Ongoing; n++ {
-			some, out := checkIfYouDodge(t, seed, f, pickOne(choose, f.Legal()))
-			dodged += some
-			worn += out
-		}
-	}
-	check.ErrorIf(t, dodged < 200 || worn < 20, "only checked %d turns with something to dodge, and %d that took all the breath you had", dodged, worn)
-}
-
-func aStriker(seed uint64) *Fight {
-	cat := testCatalog()
-	n := int(seed)
-	f, _ := cat.NewFight(seed, Setup{Adventurer: whoTires[n%2], Health: StartingHealth, MaxHealth: StartingHealth, Lasting: []Lasting{ForTheRun("debug_striker")},
-		Deck: slices.Repeat([]CardID{"debug_hit", "debug_chain_hit", "debug_three_hits", "debug_block", "debug_blind", "debug_weave"}, 2)}, someEnemies(n))
-	return f
-}
-
-// checkIfYouDodge does something. If that ends your turn, it returns 1 if you dodged
-// anything, and 1 if that took all the breath you had.
-func checkIfYouDodge(t *testing.T, seed uint64, f *Fight, c Command) (dodged, worn int) {
-	t.Helper()
-	want, room := f.PreviewTurn().Dodges, f.Limit()-1-f.Exertion
-	events := mustApply(t, f, c)
-	if c.Kind != EndTurn {
-		return 0, 0
-	}
-	got := dodgedIn(events)
-	check.FatalIf(t, got != want || got.Cost > max(0, room), "seed %d, round %d: dodged %+v with room for %d, but was told %+v", seed, f.Round, got, room, want)
-	check.FatalIf(t, slices.ContainsFunc(events, func(e Event) bool { return e.Kind == Overexerted }), "seed %d, round %d: ending your turn overexerted you", seed, f.Round)
-	if got.Cost == 0 {
-		return 0, 0
-	}
-	if got.Cost == room {
-		return 1, 1
-	}
-	return 1, 0
 }
 
 // What you're told you'd lose by stopping is what you lose.
@@ -349,7 +257,7 @@ func checkIfYouStop(t *testing.T, seed uint64, f *Fight, c Command) (lost, kille
 func TestWhatGetsThrough(t *testing.T) {
 	hurt := 0
 	for seed := range uint64(300) {
-		choose, f := rand.New(rand.NewPCG(seed, 4)), aStriker(seed)
+		choose, f := rand.New(rand.NewPCG(seed, 4)), anyFight(seed)
 		for n := 0; n < 100 && f.Outcome == Ongoing; n++ {
 			hurt += checkGetsThrough(t, seed, f, pickOne(choose, f.Legal()))
 		}

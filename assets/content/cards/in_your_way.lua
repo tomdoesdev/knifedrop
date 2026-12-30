@@ -13,3 +13,11 @@ card {
   description = "Discard 1 card to clear this.",
   clear = { cards = 1 },
 }
+
+-- It doesn't have "clear", so nothing gets rid of it until the fight ends. But you discard it with the rest of
+-- your hand.
+card {
+  id = "strain", name = "Strain",
+  description = "This takes the place of a better card until the fight ends.",
+  text = "this takes the place of a better card. It leaves your deck when the fight ends",
+}

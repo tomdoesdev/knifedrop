@@ -23,7 +23,7 @@ const check = (label, checked, update) => el("label", {}, el("input", { type: "c
 // leaving new keys visible even before they have a category.
 const triggerGroups = {
   "Fight and turn": ["on_fight_start", "on_turn", "on_wait", "on_fight_end"],
-  "Cards and abilities": ["on_play", "on_item", "on_ability", "on_chain", "on_finisher", "on_clear", "on_overexert"],
+  "Cards and abilities": ["on_play", "on_item", "on_ability", "on_chain", "on_finisher", "on_clear"],
   "Dice": ["on_die_rolled", "on_die_spent", "on_die_turned", "on_die_unused"],
   "Cost and damage": ["before_cost", "before_attack", "before_scale", "before_blow"],
   "Attacks": ["on_attack", "on_blow", "on_hit", "on_kill", "on_break", "on_push", "on_moved", "on_collide", "on_strike", "on_act"],
@@ -36,11 +36,10 @@ const valueGroups = {
   "Cards and streaks": ["same", "same_copy", "attack_streak", "same_target", "interrupted", "is_attack", "is_defensive", "printed_cost", "repeat", "blow_number", "hand"],
   "Health and defence": ["health", "missing", "block", "target_health", "health_before", "health_after", "lost", "healed", "target_loss", "front_loss", "enemy_loss", "enemy_healed", "aura_loss", "enemy_aura_loss"],
   "Dice": ["dice_used", "die_shows"],
-  "Exertion": ["exertion", "spent", "room", "cards_paid", "dodge_paid", "forced", "recovered", "opening", "peak", "locked", "pips_locked", "strains"],
   "This round": ["round", "plays", "attacks", "hits", "items", "abilities", "enemies", "enemy_attacks", "preparations"],
   "Event details": ["from_aura", "physical", "fire", "poison", "true_damage", "preparation"],
-  "Previous action or round": ["last_action_lost", "last_action_enemy_loss", "previous_spent", "previous_end", "previous_lost", "previous_enemy_loss"],
-  "Whole fight": ["fight_plays", "fight_spent", "fight_lost", "fight_enemy_loss"],
+  "Previous action or round": ["last_action_lost", "last_action_enemy_loss", "previous_lost", "previous_enemy_loss"],
+  "Whole fight": ["fight_plays", "fight_lost", "fight_enemy_loss"],
 };
 
 // Keep related keys together without hiding a newly supported game key.
@@ -110,12 +109,12 @@ const templates = {
   again: {name:"Repeat an attack",When:"before_repeat",Do:"repeat_attack",Value:"one",Cap:1,says:"Repeat all the attack’s actions once. A repeat still costs one card."},
   streak: { name: "Consecutive damage", When: "before_attack", Do: "damage", Value: "same", Cap: 2, says: "Each consecutive play of the same card adds damage, up to 2." },
   discount: { name: "Repeat discount", When: "before_cost", Do: "discount", Value: "same", Cap: 1, says: "Playing the same card again takes a die that shows 1 less." },
-  reserve: { name: "Next-turn protection", When: "on_wait", Do: "gain", Value: "spent", Cap: 10, says: "Turn this round’s card and dodge costs into Protection next turn." },
+  reserve: { name: "Next-turn protection", When: "on_wait", Do: "gain", Value: "dice_used", Cap: 10, says: "Gain Protection next turn for each die you used." },
   guard: { name: "Protection per attack", When: "on_attack", Do: "gain", Value: "strength", Cap: 10000, says: "Gain Protection for each attack, including repeats." },
   ability: { name: "Ability based on enemy losses", When: "on_ability", Do: "block", Value: "front_loss", Cap: 10, says: "Use your ability to gain block based on health lost by the front enemy." },
   jacket: { name: "Block on activation", When: "on_item", Do: "block", Value: "strength", Cap: 10, says: "Gain block when you activate equipment." },
 };
-const fixture = () => ({ Health: 50, TargetHealth: 100, Exertion: 0, Enemy: "debug_target", Status: "", Stacks: 1,
+const fixture = () => ({ Health: 50, TargetHealth: 100, Enemy: "debug_target", Status: "", Stacks: 1,
   Hand: ["debug_tap", "debug_tap", "debug_tap", "debug_volley", "debug_pause"], Steps: [] });
 const noOwner = () => ({ Kind: "", ID: "", Strength: 1 });
 
@@ -166,7 +165,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
         for (const snapshot of [saved,saved.baseline,saved.undo]) {
           if (snapshot) snapshot.owner = noOwner();
         }
-        notice = "Project changed. Check the ability and choose the adventurer again.";
+        notice = "Project changed. Check the ability and choose the class again.";
         saved.revision = shelf.Revision;
       }
     }
@@ -210,7 +209,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
           dirty = true;
           refresh();
         }) : null,
-        ability && saved.owner.Kind ? small("Choose the adventurer again after reviewing your changes.") : null,
+        ability && saved.owner.Kind ? small("Choose the class again after reviewing your changes.") : null,
         row(!part || ability ? button("Recover a copy", () => {
           copyEffect(saved,true);
         }, true) : null, button("Discard draft", () => {
@@ -286,12 +285,8 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
     start();
   }
 
-  // Give recovery actions some spent exertion to recover during a trial.
-  // This affects only a fresh ability trial, never a parked fight.
-  const abilityFixture = () => ({...fixture(), Exertion:4});
-
   // Duplicate the editable data, never the source identity or any
-  // assignment. Saving a copy must not change the original adventurer.
+  // assignment. Saving a copy must not change the original class.
   function createAbility(source) {
     const name = source ? source.Name + " copy" : "New ability";
     const base = suggestedID(name).slice(0,86);
@@ -305,7 +300,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
     dirty = true;
     draft = { ID: "ability:" + id, Name: name, Text: "", Rule: { When: "", Conditions: [] },
       Quick: { ...quick, Kind:"ability", Owner:id, Name:name } };
-    start(abilityFixture());
+    start();
     $("ability-name").select();
   }
 
@@ -330,7 +325,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
   async function createList(key, name, attachment) {
     const group = (when, action, ...args) => ({when,does:[{name: action,args}]});
     const groups = {
-      sequence: [group("on_kill","recover",4)], ticks:[group("on_turn","hurt",1,"fire",{value:"strength"})],
+      sequence: [group("on_kill","block",4)], ticks:[group("on_turn","hurt",1,"fire",{value:"strength"})],
       through:[group("on_hurting","gain","bleeding",1,{value:"strength"})], stat:[],
     };
     const incompatible = needsCard(attachment) && ["ticks","through"].includes(key);
@@ -341,7 +336,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
     status = {}; dirty = false;
     draft = { ID: (space === "debug" ? "debug_" : "") + key + "_effect", Name:name, Once:false, Rule:{When:"",Conditions:[]},
       Adds:key === "stat" ? "damage_dealt" : "", Only:key === "through" ? "them" : "", Bad:key === "ticks",
-      Groups:groups[key], Text: { sequence:"When you defeat an enemy, recover 4 exertion.", ticks:"Take {n} fire damage each turn.",
+      Groups:groups[key], Text: { sequence:"When you defeat an enemy, gain 4 block.", ticks:"Take {n} fire damage each turn.",
         through:"When an attack gets past block, give the player Bleeding {n}.", stat:"Deal {n} more damage." }[key] };
     start({...fixture(),EnemyHolder:key === "through"});
   }
@@ -394,25 +389,25 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
   }
 
   const replacement = () => shelf.Slots?.find(s => s.ID === owner.ID);
-  const replacementText = s => s.Name + " will use " + draft.Quick.Name + " instead of " + s.Ability +
-    ". The previous ability stays in the library.";
+  const replacementText = s => s.Name + " will use " + draft.Quick.Name + (s.Ability ? " instead of " + s.Ability +
+    ". The previous ability stays in the library." : ".");
 
   function assignment() {
     const uses = original?.Uses ?? [];
-    if (draft.Quick.Kind === "adventurer") {
-      return small("Used by " + uses.join(", ") + ". Duplicate to make a reusable ability for another adventurer.");
+    if (draft.Quick.Kind === "class") {
+      return small("Used by " + uses.join(", ") + ". Duplicate to make a reusable ability for another class.");
     }
     const slots = (shelf.Slots ?? []).filter(s => s.Current !== original?.ID);
     const choices = [["", uses.length ? "Keep assignments" : "Keep unassigned", "Save without replacing an ability."],
-      ...slots.filter(s => !s.Locked).map(s => [s.ID, s.Name, "Currently using " + s.Ability])];
+      ...slots.filter(s => !s.Locked).map(s => [s.ID, s.Name, s.Ability ? "Currently using " + s.Ability : "Has no ability"])];
     const selected = replacement();
     const pick = choice("Give to", choices, owner.ID, id => editList(() => {
-      owner = id ? { Kind:"adventurer", ID:id, Strength:1 } : noOwner();
+      owner = id ? { Kind:"class", ID:id, Strength:1 } : noOwner();
       trial.Steps = [];
     }));
     return el("div", {},
       small(uses.length ? "Used by " + uses.join(", ") + (uses.length > 1 ? ". Changes apply to everyone listed." : ".") :
-        "Each adventurer has one ability. Save to the library or choose who will use it."),
+        "Each class has one ability. Save to the library or choose which class will use it."),
       choices.length > 1 ? pick : "",
       el("p", { class:"small", id:"replacement" }, selected ? replacementText(selected) : ""),
       ...slots.filter(s => s.Locked).map(s => small(s.Name + " · " + s.Locked)));
@@ -426,7 +421,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
     const text = el("textarea", { placeholder:"Leave blank to use the action wording",
       oninput:e => change(q,"Description",e.target.value,false,true) }, q.Description);
     const icons = (state.words.Entries ?? []).filter(e => e.Word.Image);
-    return formSection("Adventurer ability",
+    return formSection("Class ability",
       row(field("Ability name","Name","ability-name",false,q),
         q.Kind === "ability" ? field("Lua ID","Owner","ability-id",!!original,q) : ""),
       assignment(),
@@ -437,7 +432,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
   function drawActions(head, field, template) {
     const quick = draft.Quick;
     const statLabels = { damage_lost: "Less damage dealt per hit", damage_stopped: "Damage prevented per hit", fewer_turns: "Shorter wind-up", extra_turns: "Longer wind-up",
-      more_dice: "Extra dice each turn", fewer_dice: "Fewer dice each turn", breath_gained: "Extra recovery", breath_lost: "Reduced recovery", max_health_lost: "Max health lost (%)", max_health_gained: "Enemy max health gained (%)" };
+      more_dice: "Extra dice each turn", fewer_dice: "Fewer dice each turn", max_health_lost: "Max health lost (%)", max_health_gained: "Enemy max health gained (%)" };
     const stats = [["", "None"], ...state.options.Stats.map(id => [id, statLabels[id] ?? words(id)])];
     const parts = quick ? [
       isAbility() ? abilityFields(field) : "",
@@ -475,9 +470,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
     owner = attachment;
     status = {};
     dirty = !!attachment.Kind;
-    const initial = isAbility() ? abilityFixture() :
-      {...fixture(),EnemyHolder:draft.Only === "them" || draft.Groups?.some(g => g.when === "on_hurting")};
-    start(setup ?? initial);
+    start(setup ?? {...fixture(),EnemyHolder:draft.Only === "them" || !!draft.Groups?.some(g => g.when === "on_hurting")});
   }
 
   function start(setup = fixture(), initial = stateOfRule(), previous = null) {
@@ -649,7 +642,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
         row(fieldPicker("Trigger", shelf.Triggers.map(t => t.When), r.When, w => configure(w, r.Do), hints.triggers, triggerGroups),
           repeatable ? check("Once per turn", draft.Once, v => change(draft, "Once", v)) : null)),
       formSection("Then", outcome(r), amount(r),
-        repeatable && r.When !== "on_fight_end" ? segments("Deliver", [["", "Immediately"], ["next", "Next turn"], ["playable", "Next playable turn"]], r.Delay, v => change(r, "Delay", v)) : "", expandResult(r)),
+        repeatable && r.When !== "on_fight_end" ? segments("Deliver", [["", "Immediately"], ["next", "Next turn"]], r.Delay, v => change(r, "Delay", v)) : "", expandResult(r)),
       el("section", { class: "rule-summary" }, el("p", { id: "effect-summary" }),
         el("details", { open: $("how")?.open, id: "how" }, el("summary", {}, "How it works"), small(calculation(draft, shelf.Auras))),
         el("details", { open: $("edit-words")?.open, id: "edit-words" }, el("summary", {}, "Edit wording"),
@@ -670,9 +663,9 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
   // with an aura, while the library entry itself uses the "aura:" prefix.
   function looking() {
     if (space === "game" && isAbility()) {
-      const assigned = (shelf.Slots ?? []).filter(s => s.Current === original?.ID);
-      return assigned.length ? el("div",{}, ...assigned.map(s => looks.section("ability",s.ID,"",s.Name))) :
-        small("Save an assignment to edit the adventurer’s movement and visual effect.");
+      const assigned = (shelf.Slots ?? []).filter(s => s.Current === original?.ID).flatMap(s => s.People);
+      return assigned.length ? el("div",{}, ...assigned.map(id => looks.section("ability",id,"",state.decks.who.find(w => w.id === id)?.name ?? id))) :
+        small("Give this to a class that an adventurer starts as to edit their movement and visual effect.");
     }
     if (space !== "game" || !original?.Status || !draft.Status || draft.Status.Hidden) return "";
     return looks.section("aura", original.Status.ID);
@@ -912,8 +905,8 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
       return;
     }
     if (!active() || token !== revision) return;
-    const label = draft.Quick?.Kind === "adventurer"
-      ? ownerName({ Kind:"adventurer",ID:draft.Quick.Owner }) + " · " + draft.Quick.Name
+    const label = draft.Quick?.Kind === "class"
+      ? ownerName({ Kind:"class",ID:draft.Quick.Owner }) + " · " + draft.Quick.Name
       : draft.Quick?.Name ?? draft.Name;
     savedEffect(space, draft.ID, label);
   }
@@ -923,7 +916,8 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
   function mountTrial() {
     const set = key => value => { trial[key] = value; restart(); };
     const group = el("details", { id: "trial-setup" }, el("summary", {}, "Starting conditions"),
-      row(numeric("Health", trial, "Health", 1, 50), numeric("Exertion", trial, "Exertion", 0, 9)),
+      numeric("Health", trial, "Health", 1, 50),
+      small("You roll 5 dice each turn, and they always show 4."),
       picker("Opponent", shelf.Opponents ?? [], trial.Enemy, set("Enemy")),
       numeric("Enemy health · up to its maximum", trial, "TargetHealth", 1, 100),
       !draft.Quick ? check("Test this status on the enemy",trial.EnemyHolder,set("EnemyHolder")) : null,
@@ -956,15 +950,15 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
     const options = v.Options ?? [];
     if (v.Ability) options.sort((a,b) => b.Ability - a.Ability);
     const moves = options.map(o => {
-      const play = button(o.Label + (o.Cost ? " · " + o.Cost + " exertion" : ""), () => { trial.Steps.push(o.Key); schedule(); });
+      const play = button(o.Label + (o.Cost ? " · " + o.Cost : ""), () => { trial.Steps.push(o.Key); schedule(); });
       play.disabled = trial.Steps.length >= 50;
       // Surface the differences between moves without repeating every zero.
       const changes = [o.Damage && o.Damage + " damage", o.Block && o.Block + " block", o.Protection && o.Protection + " Protection"].filter(Boolean);
       if (v.Ability && o.ExtraCards) changes.push(count(o.ExtraCards,"extra card"));
-      const after = o.Health !== v.Health || o.Exertion !== v.Exertion;
+      const after = o.Health !== v.Health;
       return el("section", { class: "rule-move", "data-row": "move-" + o.Key }, play,
         changes.length ? el("p", { class: "small" }, changes.join(" · ")) : null,
-        after ? small("Afterwards · " + o.Health + " health · " + o.Exertion + " exertion") : null,
+        after ? small("Afterwards · " + o.Health + " health") : null,
         o.Details?.length || o.Trace?.length ? el("details", {}, el("summary", {}, "Why?"), ...(o.Details ?? []).map(small), ...trace(o.Trace)) : null);
     });
     const back = button("Back", () => { trial.Steps.pop(); schedule(); });
@@ -984,7 +978,7 @@ export function effectTab({ editLua, looks, state, ask, difference, hasDraft, sa
         el("p", {}, v.Enemy + " enemy health"),
         v.Ability ? el("p", {}, count(v.HandSize,"card") + " in hand · " + count(v.BonusCards,"bonus card")) : "",
         ...(v.Hidden ?? []).map(small),
-        el("p", {}, v.Exertion + " on bar · " + (f.CardsPaid + f.DodgePaid) + " spent"),
+        el("p", {}, (v.Dice === 1 ? "1 die" : v.Dice + " dice") + " left"),
         el("details", { id: "turn-stats", open: $("turn-stats")?.open }, el("summary", {}, "Turn statistics"),
           small(count(f.Plays, "play") + " · " + count(f.Attacks, "attack") + " · " + count(f.Hits, "hit")),
           small(f.Lost + " health lost · " + f.Healed + " healed · " + f.EnemyLost + " enemy health lost"))),

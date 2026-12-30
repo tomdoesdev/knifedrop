@@ -10,11 +10,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-
-	lua "github.com/yuin/gopher-lua"
 )
 
-// Some adventurers pay for cards with dice, and not with exertion. You roll them as your turn
+// You pay for cards with dice. You roll them as your turn
 // starts, and lose any you haven't used when it ends. docs/dice.md says why.
 
 const (
@@ -79,7 +77,7 @@ func (a Face) Same(b Face) bool { return a.Shows == b.Shows && slices.Equal(a.On
 
 func sumOfFaces(faces []Face) int { return sumOf(faces, func(a Face) int { return a.Shows }) }
 
-// tray is all of your dice. It's empty for anyone who uses exertion.
+// tray is all of your dice. It's empty if nobody's rolling any.
 type tray struct {
 	Dice     []Die // the ones you haven't used this turn
 	Kept     []Die // set aside for next turn
@@ -140,7 +138,8 @@ var (
 	ErrTooHurt   = errors.New("you don't have enough health to raise it that far")
 )
 
-// RollsDice is whether you pay with dice in this fight.
+// RollsDice is whether you pay with dice in this fight. Someone who has none can play anything for nothing. That's only
+// for trying things out, because everyone in the game has some.
 func (f *Fight) RollsDice() bool { return f.perTurn > 0 }
 
 // NextDice is how many you'd have next turn, if you ended this one now.
@@ -407,6 +406,9 @@ type DiceCost struct {
 	Held    int      `json:"held,omitempty"`   // how much of that it has already
 }
 
+// Size is roughly how many dice it takes, to compare it with other costs.
+func (p DiceCost) Size() int { return len(p.Sockets) + (p.Charge+averageDie-1)/averageDie }
+
 // Left is how much more charge it needs.
 func (p DiceCost) Left() int { return max(0, p.Charge-p.Held) }
 
@@ -500,10 +502,20 @@ func (f *Fight) diceCostOn(card Card, target Subject) DiceCost {
 	return cost
 }
 
+// CostVaries is whether what a card costs depends on who you aim it at now.
+func (f *Fight) CostVaries(card Card) bool {
+	kind := f.kind(card)
+	if !kind.Targeted || len(f.Enemies) < 2 {
+		return false
+	}
+	cost := func(e Enemy) string { return f.diceCostOn(card, e.Subject()).String() }
+	usual := cost(f.Enemies[0])
+	return slices.ContainsFunc(f.Enemies[1:], func(e Enemy) bool { return cost(e) != usual })
+}
+
 // DiceCost is what a card takes before anything changes it.
 func (c CardKind) DiceCost() DiceCost { return c.diceCost(0) }
 
-// diceCost is one die that shows the cost in exertion or higher, for a card that doesn't say.
 func (c CardKind) diceCost(cheaper int) DiceCost {
 	switch {
 	case c.Item():
@@ -512,8 +524,6 @@ func (c CardKind) diceCost(cheaper int) DiceCost {
 		return DiceCost{Charge: max(1, c.Charge-cheaper)}
 	case len(c.Sockets) > 0:
 		return DiceCost{Sockets: project(c.Sockets, func(s Socket) Socket { return s.cheaper(cheaper) })}
-	case c.Cost > 0:
-		return DiceCost{Sockets: []Socket{Socket{From: c.Cost}.cheaper(cheaper)}}
 	}
 	return DiceCost{}
 }
@@ -611,7 +621,7 @@ func (f *Fight) Suggest(c Command) Command { return f.suggestDie(f.kindFor(c), f
 
 // SuggestPayment only chooses the dice that pay for a card.
 func (f *Fight) SuggestPayment(c Command) Command {
-	if c.Kind != PlayCard || len(c.Dice) > 0 || c.Way == Absorb || !f.RollsDice() {
+	if c.Kind != PlayCard || len(c.Dice) > 0 || !f.RollsDice() {
 		return c
 	}
 	if i := cardIndex(f.Hand, c.Num); i >= 0 {
@@ -651,7 +661,7 @@ func (f *Fight) waysWithDice(c Command) []Command {
 	switch {
 	case c.Kind == UseAbility:
 		return f.waysToBend(c)
-	case c.Kind != PlayCard || c.Way == Absorb:
+	case c.Kind != PlayCard:
 		return []Command{c}
 	}
 	return project(f.Payments(CardByNumber(f.Hand, c.Num), c.Target), func(nums []int) Command {
@@ -660,11 +670,9 @@ func (f *Fight) waysWithDice(c Command) []Command {
 	})
 }
 
-// readCost reads what a card costs. Text is a cost in dice, written the way you'd say it. A number is a cost in exertion,
-// which only content for testing still uses.
+// readCost reads what a card costs, written the way you'd say it. It's free if it doesn't say.
 func (in *interpreter) readCost(d *definition, c *CardKind) {
-	if d.fields.RawGetString("cost").Type() != lua.LTString {
-		c.Cost = d.number("cost", 0)
+	if !d.has("cost") {
 		return
 	}
 	text := d.text("cost")
@@ -678,7 +686,7 @@ func (in *interpreter) readCost(d *definition, c *CardKind) {
 		}
 	}
 	c.Sockets, c.Charge = cost.Sockets, cost.Charge
-	c.Cost = len(cost.Sockets) + (cost.Charge+averageDie-1)/averageDie
+	c.Cost = cost.Size()
 }
 
 // averageDie turns a charge into a rough number of dice, to compare it with other costs.

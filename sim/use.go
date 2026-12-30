@@ -122,30 +122,6 @@ func (f *Fight) perform(card Card, target Rank) {
 	}
 }
 
-// performAgain is the second time an overexerted card happens. Something could stop that, and
-// do something else.
-func (f *Fight) performAgain(card Card, target Rank) {
-	if k := f.kind(card); !k.attack() || !k.Targeted || !f.stopped(You, beforeAgain) {
-		f.perform(card, target)
-	}
-}
-
-// performOnAll is the card you're using happening to everyone in the line. It's still you
-// attacking, whatever it came from.
-func (f *Fight) performOnAll() {
-	card := f.using
-	f.withBonus(f.usingBonus, func() {
-		f.swinging = true
-		f.as(source{name: string(card.ID)}, func() {
-			for _, who := range f.inLine() {
-				if i := f.enemyNumbered(who); i >= 0 {
-					f.perform(card, f.Enemies[i].At)
-				}
-			}
-		})
-	})
-}
-
 // cleared is what happens once a negative card is gone. Whatever the card itself does goes
 // last.
 func (f *Fight) cleared(card Card) {

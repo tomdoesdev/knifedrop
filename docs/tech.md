@@ -41,7 +41,7 @@ Press the key under Escape in the game, which is `~` or `§` on most keyboards. 
 - swap your adventurer, class or whole deck
 - try a stop, fight or elite from the table
 
-During a fight, a card you add goes into your hand. You can also win the fight, or get back your exertion, ability and charges. Your adventurer, class and stars only change between fights.
+During a fight, a card you add goes into your hand. You can also win the fight, or get back your ability and charges. Your adventurer, class and stars only change between fights.
 
 If you open the menu from the title screen, it starts a new run that’s never saved. Your real run is still there afterwards. If you open it during your real run, that run changes.
 
@@ -69,13 +69,15 @@ Use `expect` to check the result. A checked-in scenario ends with a check on or 
 - Use `enemies` for every living enemy. Include each rank once. A rank alone checks occupancy. Add an ID, health, plan or auras for the behavior you are testing.
 - Use `fails` with part of the error message. Include an `expect` on the same line to show what stayed unchanged. See [using Set Off before and after sending a Wolf](../scenarios/haunting-setting-off-a-new-hex.jsonl).
 - `said` checks the last command’s messages in order. `"quiet":true` or `"said":[]` checks silence. In the [combat log](../scenarios/log-says-where-it-came-from.jsonl), `"by_you":[]` checks that your half is empty even when the other half has entries.
-- `ability` checks whether the turn’s ability action is unused. `ability_left` checks remaining charges in the fight. [Marta](../scenarios/abilities-come-back.jsonl) spends her only charge, waits a turn, then gets it back in the next fight.
+- `ability_left` checks how many more times you can use your ability this fight. [Marta](../scenarios/abilities-come-back.jsonl) spends her only charge, waits a turn, then gets it back in the next fight.
 
-For example, this checks that a refused play leaves the card in hand and spends no exertion.
+Whoever rolls dice pays for cards with them. To give someone dice, name an adventurer such as `debug_roller`, or use `your_dice`. **In a fight without dice, every card is free,** so most scenarios can leave them out.
+
+For example, this checks that a refused play leaves the card in hand and says nothing.
 
 ```jsonl
 {"setup":{"seed":1,"hand":["debug_locked"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"play":"debug_locked","fails":"can't be played","expect":{"hand":["debug_locked"],"exertion":0,"quiet":true}}
+{"play":"debug_locked","fails":"can't be played","expect":{"hand":["debug_locked"],"quiet":true}}
 ```
 
 Before moving or combining a scenario, check its name and IDs in docs, Go tests and tools. [Unknown memory](../scenarios/unknown-memory-choosing.jsonl) stops at a choice for a Go test to continue. The full run also drives graphics and performance checks. For a manual artwork check use `mise run game -- -replay scenarios/try-crowded-fight.jsonl`. Its [opening position](../scenarios/try-crowded-fight.jsonl) uses the game’s actual cards and enemies to fill the screen.
@@ -132,9 +134,9 @@ The [builder](../cmd/cards/builder.go) stages Lua changes in a [shared transacti
 
 [Session](../session/session.go) handles recording and saving. The terminal and graphics share the same [view](../player/view.go) and [table](../player/stacks.go). [Stack tests](../player/stacks_test.go) compare frames across different concealed cards. [Combat privacy tests](../player/knowledge_test.go) check that the draw order stays hidden and scouting leaves play unchanged.
 
-[Predictions](../sim/forecast.go) resolve the same command as live combat. They use public pile contents without consulting draw order. A draw with an uncertain outcome shows a question mark in the attack forecast and leaves the next exertion marker blank. The selected forecast covers the entire turn, including any forced enemy response.
+[Predictions](../sim/forecast.go) resolve the same command as live combat. They use public pile contents without consulting draw order. If the outcome depends on a draw or a roll you can’t see, the attack forecast shows a question mark. The selected forecast covers the entire turn, including any forced enemy response.
 
-The [client](../cmd/game/events.go) schedules animation and sound from combat events. One incoming strike reports damage dodged, exertion spent, block and health loss together. A partial dodge shows both reactions after a single swing. A play records the original target, direct effects and kills per swing. Health and block events carry the totals at impact. Playing normally and skipping drain the same [timeline](../cmd/game/timeline.go).
+The [client](../cmd/game/events.go) schedules animation and sound from combat events. One incoming strike reports what you blocked and the health you lost together. A play records the original target, direct effects and kills per swing. Health and block events carry the totals at impact. Playing normally and skipping drain the same [timeline](../cmd/game/timeline.go).
 
 The graphical client uses `Session.Frame()` to defer extra target forecasts. Call `Card.Inspect()` on the hand entry before reading all its targets. It finishes the forecasts once against the public fight frozen for that frame. `Session.View()` returns the complete projection for scripts and the terminal.
 

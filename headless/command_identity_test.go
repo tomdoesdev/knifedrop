@@ -24,7 +24,7 @@ func TestLiteralNoneReward(t *testing.T) {
 // an untargeted attack would incorrectly trigger the fragment.
 func TestUnaimedReplayKeepsWeakSpotInactive(t *testing.T) {
 	cat := testCatalog(t, fstest.MapFS{"rain.lua": {Data: []byte(`
-		card{id="debug_rain",name="Rain",cost=1,on_use={damage_all(3)}}
+		card{id="debug_rain",name="Rain",cost="1-6",on_use={damage_all(3)}}
 		effect{id="debug_exposed",name="Exposed",text="Marked",marker=true,aura={max_stacks=4}}
 		fragment{id="debug_weak_spot",name="Weak Spot",class="debug_first",fits="attack",text="Mark the target",
 		  on_attack={apply("debug_exposed",4,"hit")}}

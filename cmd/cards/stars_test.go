@@ -16,10 +16,10 @@ func TestReadingStars(t *testing.T) {
 		t.Fatalf("it should have 3 stars: %+v", c)
 	}
 	second, third := c.Draft.Stars[0], c.Draft.Stars[1]
-	if second.Cost != "1" || second.Description != "Deal {damage}." || second.Does[0].Args[1] != 3.0 {
+	if second.Cost != `"1-6"` || second.Description != "Deal {damage}." || second.Does[0].Args[1] != 3.0 {
 		t.Errorf("the second star only adds an attack, but got %+v", second)
 	}
-	if third.Cost != "0" || third.Does[0].Args[1] != 3.0 || len(third.InRange) != 1 {
+	if third.Cost != `"free"` || third.Does[0].Args[1] != 3.0 || len(third.InRange) != 1 {
 		t.Errorf("the third keeps what the second did, but got %+v", third)
 	}
 }
@@ -42,7 +42,7 @@ func TestChangingStars(t *testing.T) {
 			d.Stars[1].Does = d.Stars[0].Does
 		}, "{ on_use = { damage(2, 3) } }", "{ on_use = { damage(3, 3) } }"},
 		"more damage at 3":           {func(d *draft) { d.Stars[1].Does = []deed{{"damage", []any{3.0, 3.0}}} }, "in_range = { draw_bonus(1) } },\n  },", "in_range = { draw_bonus(1) }, on_use = { damage(3, 3) } },\n  },"},
-		"no bonus at 3":              {func(d *draft) { s := &d.Stars[1]; s.Critical, s.Range, s.InRange = "", []int{}, []deed{} }, `{ cost = 0, critical = "Draw {bonus}.", range = { 1, 2 }, in_range = { draw_bonus(1) } }`, "{ cost = 0 }"},
+		"no bonus at 3":              {func(d *draft) { s := &d.Stars[1]; s.Critical, s.Range, s.InRange = "", []int{}, []deed{} }, `{ cost = "free", critical = "Draw {bonus}.", range = { 1, 2 }, in_range = { draw_bonus(1) } }`, `{ cost = "free" }`},
 		"the same as before":         {func(*draft) {}, "", ""},
 		"a page that can't see them": {func(d *draft) { d.Stars = nil }, "", ""},
 	} {
@@ -66,11 +66,11 @@ func TestAddingAndRemovingStars(t *testing.T) {
 	c := cardsOf(t, b)["test_kick"]
 	d := c.Draft
 	better := d.details
-	better.Cost = "0"
+	better.Cost = `"free"`
 	d.Stars = []star{{details: better}, {details: better}}
 	d.Stars[1].Keywords = nil
 	two, err := again(c.Lua).change(d)
-	if err != nil || !strings.Contains(two, "{ cost = 0 },\n    {},") {
+	if err != nil || !strings.Contains(two, "{ cost = \"free\" },\n    {},") {
 		t.Fatalf("got %v\n%s", err, two)
 	}
 	if tried, err := b.try(d, c.Lua); err != nil || tried.Problem != "" || len(tried.Faces) != 3 {

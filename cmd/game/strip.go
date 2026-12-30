@@ -3,13 +3,12 @@ package main
 import (
 	"fmt"
 	"image/color"
-	"slices"
 
 	"knifedrop/player"
 	"knifedrop/sim"
 )
 
-// Everything of yours is in one strip along the bottom: your exertion and what you're carrying on the left, your
+// Everything of yours is in one strip along the bottom: your dice and what you're carrying on the left, your
 // hand in the middle, and your piles and the end of your turn on the right.
 const (
 	panelX, panelY = 34.0, 790.0
@@ -21,17 +20,20 @@ const (
 	endAt          = 1725.0 // the middle of the right of it
 )
 
-// yours is a panel with your exertion or your dice, and what you're carrying.
+// underHealth is where a tip about the panel can go without covering anyone's health.
+var underHealth = [2]float64{floor + 44, tipEnd}
+
+// yours is a panel with your dice, and what you're carrying.
 func (a *combatScene) yours(p pen) {
 	p.studded(panelX, panelY, a.panelEnd()-panelX, panelTall)
 	if a.usesDice() {
 		a.tray(p)
-		return
 	}
-	a.lamp(p)
-	a.whatsLeft(p)
 	a.gear(p)
 }
+
+// panelEdges keep what explains the panel off the panel.
+func (a *combatScene) panelEdges() [2]float64 { return [2]float64{panelX, a.panelEnd()} }
 
 // panelEnd is its right edge. It grows if you're carrying a lot, and your hand makes room.
 func (a *combatScene) panelEnd() float64 { return a.abilityX() + gearSize + inPanel }
@@ -46,17 +48,6 @@ func (p pen) studded(x, y, w, h float64) {
 		p.diamond(at[0], at[1], 11, ridge)
 		p.diamond(at[0], at[1], 5, ink)
 	}
-}
-
-// said writes something from its left edge, and says how wide it was.
-func (p pen) said(h hand, size, x, y float64, c color.RGBA, s string) float64 {
-	p.write(h, size, x, y, c, left, s)
-	return p.kit.width(h, size, s)
-}
-
-func (a *combatScene) wouldOverexert() bool {
-	c := a.considering()
-	return c != nil && c.Aimed(a.selectedTarget()).Overexerts && c.Playable
 }
 
 // gearStep is how far apart your equipment is. More than five pieces have to squeeze up.
@@ -81,11 +72,6 @@ func (a *combatScene) gear(p pen) {
 		a.item(p, i)
 	}
 	a.abilityButton(p, a.abilityX())
-}
-
-// hasItems is whether you're wearing anything you could use.
-func (a *combatScene) hasItems() bool {
-	return slices.ContainsFunc(a.view.Equipped, func(c player.Card) bool { return c.Quick })
 }
 
 func (a *combatScene) item(p pen, i int) {

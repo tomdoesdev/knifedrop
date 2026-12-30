@@ -26,7 +26,7 @@ func followFight(t *testing.T, seed uint64) (alike int) {
 	choose := rand.New(rand.NewPCG(seed, 4))
 	n := int(seed)
 	enemies := lineUp(cat, append(slices.Clone(lineUps[n%len(lineUps)]), "debug_skeleton", "debug_drummer")) // so some have to wait
-	f, _ := cat.NewFight(seed, Setup{Adventurer: whoTires[n%2], Health: 50, MaxHealth: 50, Deck: someCards(n), Lasting: someAuras(n),
+	f, _ := cat.NewFight(seed, Setup{Adventurer: whoFights[n%2], Health: 50, MaxHealth: 50, Deck: someCards(n), Lasting: someAuras(n),
 		Equipped: testGear}, enemies)
 	c := newClient(f)
 	for f.Outcome == Ongoing {
@@ -104,7 +104,7 @@ func (c client) see(e Event) error {
 		return c.seeEnemy(e)
 	case EnemyDied:
 		delete(c.enemies, e.Who)
-	case CardPlayed, CardCleared, PlayedAgain, CardAdded, ItemUsed, CardPlaced, CardAbsorbed:
+	case CardPlayed, CardCleared, PlayedAgain, CardAdded, ItemUsed, CardPlaced:
 		return c.seeCard(e)
 	}
 	return nil

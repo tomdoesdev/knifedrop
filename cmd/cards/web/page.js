@@ -436,10 +436,8 @@ function numberBox(label, value, set) {
   return box(label, control);
 }
 
-// Test cards can still cost exertion, which is a number. Everything else costs dice, which is text.
 function costBox(cost) {
-  const typed = value => typeof cost === "number" && /^\d+$/.test(value) ? Number(value) : value;
-  return textBox(typeof cost === "number" ? "Cost in exertion" : "Cost in dice", String(cost ?? ""), (d, value) => { d.cost = typed(value.trim()); });
+  return textBox("Cost in dice", cost ?? "", (d, value) => { d.cost = value.trim(); });
 }
 
 function showForm() {
@@ -462,7 +460,7 @@ function showForm() {
     formSection("Card details", make("div", { class: "boxes" },
       textBox("Name", whole.name, (_, value, card) => { card.name = value; }),
       costBox(draft.cost)),
-      typeof draft.cost === "number" ? "" : make("p", { class: "quiet small" }, "A cost can be 1-6, 3+, 6, odd, even, odd and 4+, charge 12 or free."),
+      make("p", { class: "quiet small" }, "A cost can be 1-6, 3+, 6, odd, even, odd and 4+, charge 12 or free."),
       make("div", {}, ...starTabs(whole)),
       combatRole(draft.role, value => change(d => { d.role = value; })), keywords(draft)),
     formSection(whens[card.when], ...effects(draft.does, "does"), wording("Wording", draft.description, "description", draft.does)),
@@ -678,7 +676,7 @@ function sample(card, draft) {
 }
 function preview(draft, face) {
   const art = make("img", { src: `/pictures/cards/${draft.id || "new"}`, alt: "" }); // or a placeholder, if it isn't drawn yet
-  return make("div", { class: "card" }, make("h3", {class:"preview-title"}, "Card preview"), make("header", {}, make("span", {}, draft.name || "New card", state.star > 1 ? make("span", { role: "img", "aria-label": `, ${starWords(state.star)}` }, ` ${"★".repeat(state.star)}`) : ""), make("span", {}, String(draft.cost ?? ""), " ", icon(typeof draft.cost === "number" ? "exertion" : "die"))),
+  return make("div", { class: "card" }, make("h3", {class:"preview-title"}, "Card preview"), make("header", {}, make("span", {}, draft.name || "New card", state.star > 1 ? make("span", { role: "img", "aria-label": `, ${starWords(state.star)}` }, ` ${"★".repeat(state.star)}`) : ""), make("span", {}, String(draft.cost ?? ""), " ", icon("die"))),
     make("div", { class: "picture" }, art, tags(draft)), make("p", { class: "words" }, ...spans(face.words)),
     face.critical ? make("p", { class: "words bonus" }, make("span", { class: "quiet small" }, `${rankWords(draft.range)}: `), ...spans(face.critical)) : "");
 }
@@ -722,9 +720,7 @@ function improved(card, face) {
   const last = faceNow(card, state.star - 1);
   if (face.percent === null || last.percent === null) return "Can’t be compared yet";
   const by = Math.round(face.percent) - Math.round(last.percent);
-  const less = atStar(draftOf(state.open), state.star - 1).cost - atStar(draftOf(state.open)).cost;
-  if (by === 0 && Number.isNaN(less) && atStar(draftOf(state.open), state.star - 1).cost !== atStar(draftOf(state.open)).cost) return `The same as ${starWords(state.star - 1)}, for a different cost`;
-  if (by === 0 && less > 0) return `The same as ${starWords(state.star - 1)}, for ${less} less exertion`;
+  if (by === 0 && atStar(draftOf(state.open), state.star - 1).cost !== atStar(draftOf(state.open)).cost) return `The same as ${starWords(state.star - 1)}, for a different cost`;
   if (by <= 0) return `No better than ${starWords(state.star - 1)}, by its score`;
   return `${by}% more than with ${starWords(state.star - 1)}`;
 }

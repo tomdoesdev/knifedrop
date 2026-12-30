@@ -63,7 +63,7 @@ func checkClassOnDisk(t *testing.T, b *builder, d classDraft) {
 		t.Fatal(err)
 	}
 	c := sim.ClassID(d.ID).Kind(cat)
-	if c.Name != d.Name || c.Text != d.Text || !slices.Equal(c.Deck, d.Deck) || len(c.ID.Fragments(cat)) != 3 || !strings.Contains(c.Always, "ecover 2") {
+	if c.Name != d.Name || c.Text != d.Text || !slices.Equal(c.Deck, d.Deck) || len(c.ID.Fragments(cat)) != 3 || !strings.Contains(c.Always, "ain 2 block") {
 		t.Fatalf("wrong class on disk: %+v", c)
 	}
 }

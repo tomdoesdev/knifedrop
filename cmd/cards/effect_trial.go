@@ -18,41 +18,47 @@ import (
 // choice, so replaying a button index could silently play a different card.
 // Replaying from a seed makes undo and comparison independent of live saves.
 type trialSetup struct {
-	EnemyHolder, EnemyStatus       bool
-	Health, Exertion, TargetHealth int
-	Hand                           []sim.CardID
-	Enemy                          sim.EnemyID
-	Status                         sim.AuraID
-	Stacks                         int
-	Steps                          []string
+	EnemyHolder, EnemyStatus bool
+	Health, TargetHealth     int
+	Hand                     []sim.CardID
+	Enemy                    sim.EnemyID
+	Status                   sim.AuraID
+	Stacks                   int
+	Steps                    []string
 }
 
 type trialView struct {
-	AbilityKeys                                       []string
-	Ability, AbilityText                              string
-	HandSize, BonusCards                              int
-	AbilityLeft                                       int
-	Targeted                                          bool
-	Testing                                           string // actual fixture carrying the rule, independent of its save destination
-	Health, Exertion, Block, Round, Enemy, Protection int
-	Outcome                                           sim.Outcome
-	Facts                                             sim.TurnFacts
-	Trace                                             []sim.RuleStep
-	Steps, Hidden                                     []string
-	Options                                           []trialOption
+	AbilityKeys                                   []string
+	Ability, AbilityText                          string
+	HandSize, BonusCards                          int
+	AbilityLeft                                   int
+	Targeted                                      bool
+	Testing                                       string // actual fixture carrying the rule, independent of its save destination
+	Health, Block, Round, Enemy, Protection, Dice int
+	Outcome                                       sim.Outcome
+	Facts                                         sim.TurnFacts
+	Trace                                         []sim.RuleStep
+	Steps, Hidden                                 []string
+	Options                                       []trialOption
 }
 
 type trialOption struct {
-	Ability                                           bool
-	ExtraCards                                        int
-	Details                                           []string
-	Label, Key                                        string
-	Cost, Damage, Block, Protection, Health, Exertion int
-	Trace                                             []sim.RuleStep
-	command                                           sim.Command
+	Ability                           bool
+	ExtraCards                        int
+	Details                           []string
+	Label, Key                        string
+	Cost                              string
+	Damage, Block, Protection, Health int
+	Trace                             []sim.RuleStep
+	command                           sim.Command
 }
 
 const sandboxAura sim.AuraID = "debug_effect_trial"
+
+// workshopClass is who tries things out. They roll the same every time, so a trial plays the same whatever you change.
+const workshopClass = "debug_workshop"
+
+var workshopDice = slices.Repeat([]sim.OwnDie{{Kind: "debug_same_die"}}, 5)
 
 var testOpponents = []sim.EnemyID{"debug_target", "debug_skeleton", "debug_ogre"}
 var testHand = []sim.CardID{"debug_tap", "debug_volley", "debug_pause"}
@@ -125,7 +131,7 @@ func copyDebug(dir fs.FS, files fstest.MapFS) error {
 	})
 }
 
-var trialOwners = map[string]string{"class": "debug_workshop", "item": "debug_jacket", "card": "debug_tap", "adventurer": "debug_tester"}
+var trialOwners = map[string]string{"class": workshopClass, "item": "debug_jacket", "card": "debug_tap", "adventurer": "debug_tester"}
 
 // A saved effect on the fixture must not gain a second, global attachment
 // when the designer reopens it without choosing a new owner.
@@ -198,8 +204,8 @@ func trialBinding(files fstest.MapFS, req workshopRequest, status sim.AuraID) (s
 }
 
 func (s trialSetup) validate(cat *sim.Catalog) error {
-	if s.Health < 1 || s.Health > 50 || s.Exertion < 0 || s.Exertion >= sim.BarSize || s.TargetHealth < 1 || s.TargetHealth > 100 {
-		return errors.New("check starting health and exertion")
+	if s.Health < 1 || s.Health > 50 || s.TargetHealth < 1 || s.TargetHealth > 100 {
+		return errors.New("check the starting health")
 	}
 	if len(s.Steps) > 50 || len(s.Hand) < 1 || len(s.Hand) > 5 {
 		return errors.New("use one to five test cards and up to 50 steps")
@@ -230,12 +236,12 @@ func (s trialSetup) run(cat *sim.Catalog, status sim.AuraID, testing string, qui
 	enemy := cat.NewEnemy(s.Enemy, 0)
 	enemy.Health = min(s.TargetHealth, enemy.Health)
 	view := &trialView{Testing: testing}
-	if quick != nil && quick.Kind == "adventurer" {
-		a := setup.Adventurer.Kind(cat)
+	if quick != nil && quick.Kind == "class" {
+		a := cat.As(setup.Adventurer, setup.Class)
 		view.AbilityKeys, _ = cat.CaptionKeys(a.Active)
-		view.Testing, view.Ability, view.AbilityText, view.Targeted = a.Name, a.AbilityName, a.Ability, a.Active.Targeted
+		view.Testing, view.Ability, view.AbilityText, view.Targeted = setup.Class.Kind(cat).Name, a.AbilityName, a.Ability, a.Active.Targeted
 	}
-	trial := sim.Trial{Exertion: s.Exertion, Trace: &view.Trace, EnemyHolder: s.EnemyHolder}
+	trial := sim.Trial{Trace: &view.Trace, EnemyHolder: s.EnemyHolder}
 	if fresh {
 		if sandboxAura.Known(cat) {
 			status = sandboxAura
@@ -264,9 +270,9 @@ func (view *trialView) replay(f *sim.Fight, steps []string) (*trialView, error) 
 		f.TraceRules(nil)
 		view.Steps = append(view.Steps, choices[n].Label)
 	}
-	view.Health, view.Block, view.Exertion, view.Round = f.Health, f.Block, f.Exertion, f.Round
+	view.Health, view.Block, view.Round = f.Health, f.Block, f.Round
 	view.Protection, view.Enemy, view.Outcome, view.Facts = f.Stacks(sim.You, "protection"), remaining(f), f.Outcome, f.Facts()
-	view.AbilityLeft = f.AbilityLeft()
+	view.AbilityLeft, view.Dice = f.AbilityLeft(), len(f.Dice)
 	view.HandSize, view.BonusCards = len(f.Hand), bonusCards(f)
 	view.Hidden = hiddenStatuses(f)
 	view.Options = trialChoices(f)
@@ -307,7 +313,7 @@ func trialTarget(f *sim.Fight, c sim.Command) sim.Rank {
 	case sim.Activate:
 		aim = sim.CardByNumber(f.Equipped, c.Num).Kind(f.Catalog).Gear.Active.Targeted
 	case sim.UseAbility:
-		aim = f.Adventurer.Kind(f.Catalog).Active.Targeted
+		aim = f.Who().Active.Targeted
 	}
 	if aim {
 		return f.Enemies[0].At
@@ -319,6 +325,7 @@ func trialChoices(f *sim.Fight) []trialOption {
 	var options []trialOption
 	add := func(c sim.Command, name string) {
 		c.Target = trialTarget(f, c)
+		c = f.Suggest(c)
 		if f.Check(c) == nil {
 			key := fmt.Sprint(c.Kind)
 			if c.Kind == sim.PlayCard {
@@ -345,7 +352,7 @@ func trialChoices(f *sim.Fight) []trialOption {
 func (o *trialOption) preview(f *sim.Fight) {
 	g := f.Copy(0)
 	if o.command.Kind == sim.PlayCard {
-		o.Cost = g.CostAt(sim.CardByNumber(g.Hand, o.command.Num), o.command.Target)
+		o.Cost = g.DiceCostAt(sim.CardByNumber(g.Hand, o.command.Num), o.command.Target).String()
 	}
 	g.TraceRules(&o.Trace)
 	events, err := g.Apply(o.command)
@@ -358,18 +365,18 @@ func (o *trialOption) preview(f *sim.Fight) {
 	}
 	o.Details = actionDetails(f, g, events)
 	o.Damage = remaining(f) - remaining(g)
-	o.Block, o.Health, o.Exertion = g.Block, g.Health, g.Exertion
+	o.Block, o.Health = g.Block, g.Health
 	o.Protection = g.Stacks(sim.You, "protection")
 }
 
 // Use the actual item or ability under edit, not an extra trial passive.
 func (s trialSetup) setup(cat *sim.Catalog, quick *quickAction) sim.Setup {
-	setup := sim.Setup{Health: s.Health, MaxHealth: 50, Class: "debug_workshop", Adventurer: "debug_tester", Deck: s.Hand, Equipped: []sim.CardID{"debug_jacket"}}
+	setup := sim.Setup{Health: s.Health, MaxHealth: 50, Class: workshopClass, Adventurer: "debug_tester", Dice: workshopDice, Deck: s.Hand, Equipped: []sim.CardID{"debug_jacket"}}
 	if quick != nil {
 		if quick.Kind == "item" {
 			setup.Equipped = []sim.CardID{sim.CardID(quick.Owner)}
 		} else {
-			setup.Adventurer = sim.AdventurerID(quick.Owner)
+			setup.Class = sim.ClassID(quick.Owner)
 			// The opening hand otherwise empties the five-card fixture,
 			// making a draw ability appear to do nothing on turn one.
 			setup.Deck = slices.Repeat(s.Hand, 2)

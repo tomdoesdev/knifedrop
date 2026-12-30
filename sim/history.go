@@ -5,14 +5,12 @@ import (
 	"slices"
 )
 
-// TurnFacts records gross changes. Healing cannot erase damage already taken,
-// and recovery cannot change the price paid for earlier actions.
+// TurnFacts records gross changes. Healing cannot erase damage already taken.
 type TurnFacts struct {
-	Opening, Peak, CardsPaid, DodgePaid, Forced, Recovered, Locked, Overexerted int
-	Plays, Attacks, Hits, EnemyAttacks, Preparations                            int
-	Lost, Healed, EnemyLost, EnemyHealed                                        int
-	Items, Abilities, FromAuras, EnemyFromAuras                                 int
-	targets                                                                     map[Subject]int
+	Plays, Attacks, Hits, EnemyAttacks, Preparations int
+	Lost, Healed, EnemyLost, EnemyHealed             int
+	Items, Abilities, FromAuras, EnemyFromAuras      int
+	targets                                          map[Subject]int
 }
 
 func (t TurnFacts) copy() TurnFacts {
@@ -53,7 +51,6 @@ type actionFacts struct{ lost, enemyLost int }
 
 type combatHistory struct {
 	now, last, total TurnFacts
-	endBar           int
 	lastAction       actionFacts
 	interrupted      bool
 	plays            playHistory
@@ -73,10 +70,10 @@ func (f *Fight) Facts() TurnFacts { return f.history.now.copy() }
 func (f *Fight) beginHistory() {
 	h := &f.history
 	h.interrupted = false
-	h.last, h.now, h.plays = h.now, TurnFacts{Opening: f.Exertion, Peak: f.Exertion}, playHistory{}
+	h.last, h.now, h.plays = h.now, TurnFacts{}, playHistory{}
 }
 
-func (f *Fight) recordPlay(c Card, target Subject, cost int) {
+func (f *Fight) recordPlay(c Card, target Subject) {
 	h := &f.history
 	attack := f.kind(c).attack()
 	if !c.kind(f.Catalog).Item() { // which never breaks a streak
@@ -86,8 +83,6 @@ func (f *Fight) recordPlay(c Card, target Subject, cost int) {
 	h.record(func(t *TurnFacts) {
 		t.Plays++
 		t.Attacks += oneIf(attack)
-		t.CardsPaid += cost
-		t.Peak = max(t.Peak, f.Exertion)
 	})
 }
 

@@ -110,7 +110,7 @@ local function haunts(id, name, spirit, hex, also)
     end,
   }
   card {
-    id = id, name = name, cost = 1, description = "Deal {damage}. Send 1 spirit to haunt it.",
+    id = id, name = name, cost = "1-6", description = "Deal {damage}. Send 1 spirit to haunt it.",
     can_target = function(game, target) return game:stacks(game.you, spirit) > 0 and game:stacks(target, hex) == 0 end,
     on_use = { damage(1) }, while_used = { effects = { [id .. "ing"] = true } },
   }
@@ -127,7 +127,7 @@ effect {
   end,
 }
 card {
-  id = "debug_copy_hex", name = "Copy Hex", cost = 1, description = "Deal {damage}. Copy a Wolf's hex onto it.",
+  id = "debug_copy_hex", name = "Copy Hex", cost = "1-6", description = "Deal {damage}. Copy a Wolf's hex onto it.",
   on_use = { damage(1) }, while_used = { effects = { debug_copying = true } },
 }
 
@@ -144,7 +144,7 @@ effect {
   end,
 }
 card {
-  id = "debug_pull_back", name = "Pull Back", cost = 1, description = "Deal {damage}. Every spirit haunting it comes back.",
+  id = "debug_pull_back", name = "Pull Back", cost = "1-6", description = "Deal {damage}. Every spirit haunting it comes back.",
   on_use = { damage(1) }, while_used = { effects = { debug_pulling = true } },
 }
 
@@ -169,11 +169,11 @@ local function raise(game, target, hex)
   if can_rise(game, target, hex) then game:apply(target, hex, 1) end
 end
 effect {
-  id = "debug_dearer", name = "Dearer", text = "it costs more, depending on the level of the hexes on it", signs = { "held > +1 exertion or +3 exertion" },
+  id = "debug_dearer", name = "Dearer", text = "it costs more, depending on the level of the hexes on it", signs = { "held > +1 die or +3 die" },
   before_cost = function(game, me, card) return card.target and -dearer(highest(game, card.target)) or 0 end,
 }
 card {
-  id = "debug_feed", name = "Feed", cost = 1, role = "neutral", targeted = true,
+  id = "debug_feed", name = "Feed", cost = "1-6", role = "neutral", targeted = true,
   text = "every hex on it goes up a level", signs = { "held > +1 held" },
   can_target = function(game, target)
     return can_rise(game, target, "debug_haunt_wolf") or can_rise(game, target, "debug_haunt_wolf_copy")
@@ -203,7 +203,7 @@ local function use_up(game, target, hex, home)
   return whole / level * (level - last)
 end
 card {
-  id = "debug_set_off", name = "Set Off", cost = 1, role = "neutral", targeted = true,
+  id = "debug_set_off", name = "Set Off", cost = "1-6", role = "neutral", targeted = true,
   text = "every hex on it does all its turns now", signs = { "held > hurt" },
   can_target = function(game, target)
     return game:stacks(target, "debug_haunt_wolf") + game:stacks(target, "debug_haunt_wolf_copy") + game:stacks(target, "debug_haunt_bear") > 0
@@ -223,7 +223,7 @@ effect {
   before_blow = function(game, me, hit) return game:stacks(hit.target, "bleeding") end,
 }
 card {
-  id = "debug_smell_blood", name = "Smell Blood", cost = 1, description = "Deal {damage}, and 1 more for each Bleeding on it.",
+  id = "debug_smell_blood", name = "Smell Blood", cost = "1-6", description = "Deal {damage}, and 1 more for each Bleeding on it.",
   on_use = { damage(2) }, while_used = { effects = { debug_smelling_blood = true } },
 }
 
@@ -237,6 +237,6 @@ effect {
   end,
 }
 card {
-  id = "debug_rouse", name = "Rouse", cost = 1, description = "Gain {block}. Wake every resting spirit, and call 1 more of each.",
+  id = "debug_rouse", name = "Rouse", cost = "1-6", description = "Gain {block}. Wake every resting spirit, and call 1 more of each.",
   on_use = { block(1) }, while_used = { effects = { debug_rousing = true } },
 }

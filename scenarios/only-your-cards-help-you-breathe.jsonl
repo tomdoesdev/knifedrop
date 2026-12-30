@@ -1,3 +1,0 @@
-{"note":"Equipped cards and negative cards do not count as cards you left unplayed."}
-{"setup":{"seed":1,"adventurer":"debug_marta","draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}],"health":50,"exertion":9,"hand":["debug_hit","fumble","daze"],"equipped":["debug_boots","debug_shield"]}}
-{"end":true,"expect":{"exertion":7}}

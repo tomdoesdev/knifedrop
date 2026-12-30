@@ -217,9 +217,8 @@ func (f *Fight) killWith(i, left int) {
 	f.happens(You, onKill, moment{them: e.num, at: e.At, size: left})
 }
 
-// hurtPlayer takes block off first, then whatever you dodge, and returns how much got
-// through. If something stops it, or you dodge all of it, it never hit you. Protection has
-// already made it less.
+// hurtPlayer takes block off first, and returns how much got through. If something stops it, it
+// never hit you. Protection has already made it less.
 func (f *Fight) hurtPlayer(by Enemy, why Sum, less int, t DamageType) int {
 	if f.stops(You) {
 		return 0
@@ -227,8 +226,8 @@ func (f *Fight) hurtPlayer(by Enemy, why Sum, less int, t DamageType) int {
 	n := why.total()
 	blocked := f.soak(n)
 	guarded := f.about(by.num, blocked+less)
-	move := Incoming{Enemy: by.ID, Ranged: !by.move().Front, Dodge: f.getAway(n - blocked)}
-	through := n - blocked - move.Dodge.Damage
+	move := Incoming{Enemy: by.ID, Ranged: !by.move().Front}
+	through := n - blocked
 	f.takeHit(by.num, Event{Kind: PlayerAttacked, Incoming: move, Amount: through, Blocked: blocked, Type: t, Sum: why})
 	if guarded.size > 0 {
 		f.happens(You, onGuarded, guarded)
@@ -243,9 +242,6 @@ func (f *Fight) takeHit(by Subject, hit Event) {
 	f.Health -= hit.Amount
 	hit.After = f.vitals()
 	f.tell(by, hit)
-	if hit.FullyDodged() {
-		return
-	}
 	f.wasHit(You)
 	f.returnDamage(by, f.adding(You, DamageReturned))
 	if hit.Amount > 0 {
@@ -312,22 +308,6 @@ func (f *Fight) mend(who Subject, n int) {
 		f.history.record(func(t *TurnFacts) { t.EnemyHealed += n })
 		e.Health += n
 		f.tell(who, Event{Kind: EnemyHealed, After: Vitals{Health: e.Health}, Amount: n})
-	}
-}
-
-func (f *Fight) calm(n int) {
-	if f.RollsDice() {
-		return // there's no bar
-	}
-	f.emit(Event{Kind: ExertionLowered, Amount: f.recoverExertion(n)})
-}
-
-// tire raises your exertion, but never past the end of the bar.
-func (f *Fight) tire(n int) {
-	if n = min(n, f.Limit()-f.Exertion); n > 0 && !f.RollsDice() {
-		f.Exertion += n
-		f.history.record(func(t *TurnFacts) { t.Forced += n; t.Peak = max(t.Peak, f.Exertion) })
-		f.emit(Event{Kind: ExertionRaised, Amount: n})
 	}
 }
 

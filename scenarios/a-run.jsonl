@@ -4,4 +4,4 @@
 {"stack":1,"fails":"during a fight"}
 {"play":"debug_sweep","at":"r1","expect":{"run":{"outcome":"ongoing","between":true,"health":40,"threat":7}}}
 {"play":"debug_sweep","at":"r1","fails":"fight is over"}
-{"stack":1,"expect":{"health":40,"round":1,"exertion":0,"threat":7,"run":{"fight":2,"between":false}}}
+{"stack":1,"expect":{"health":40,"round":1,"threat":7,"run":{"fight":2,"between":false}}}

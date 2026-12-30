@@ -1,3 +1,0 @@
-{"note": "Any card can be the one that fills the bar, not only attacks."}
-{"setup": {"seed": 1, "exertion": 9, "hand": ["debug_big_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1", "step": 1, "in": 1}]}}
-{"play": "debug_big_block", "expect": {"health": 40, "locked":3}}

@@ -21,7 +21,7 @@ effect { id = "debug_brittle", name = "Brittle", text = "Test", %s = function(ga
 aura { id = "debug_brittle", name = "Brittle", effects = { debug_brittle = 1 }, max_stacks = 1 }`, hook)
 	cat, err := sim.Compile(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), fstest.MapFS{"draft.lua": {Data: []byte(draft)}})
 	check.NoError(t, err)
-	p, err := headless.Play(cat, "fight", strings.NewReader(`{"setup":{"seed":1,"always":["debug_brittle"],"hand":["debug_hit","debug_block"],"draw":["debug_block"],"enemies":[{"id":"debug_rat","at":"r1","health":40},{"id":"debug_rat","at":"r2","health":40}]}}`))
+	p, err := headless.Play(cat, "fight", strings.NewReader(`{"setup":{"seed":1,"adventurer":"debug_roller","always":["debug_brittle"],"hand":["debug_hit","debug_block"],"draw":["debug_block"],"enemies":[{"id":"debug_rat","at":"r1","health":40},{"id":"debug_rat","at":"r2","health":40}]}}`))
 	check.NoError(t, err)
 	p.Run.Fight.Block = 3
 	return p.Run
@@ -38,7 +38,7 @@ func panics(do func()) (yes bool) {
 func TestGuardShowsWhatItCan(t *testing.T) {
 	for hook, turn := range map[string]bool{
 		"before_attack": false, "before_cost": false, "before_repeat": false, "before_scale": false,
-		"before_dodge": false, "on_wait": true, // your block already covers what you would dodge
+		"on_wait": true,
 	} {
 		t.Run(hook, func(t *testing.T) {
 			r := brokenFight(t, hook)

@@ -26,7 +26,7 @@ func TestPlaceholderWrapping(t *testing.T) {
 		wide := a.kit.descriptionLayout(d, size, 1000)
 		check.ErrorIf(t, len(wide.lines) != 2 || wide.lines[0].words[3].gap != size*.44, "spacing or newline at %g: %+v", size, wide)
 	}
-	f := face{Frame: string(sim.Attack), Art: "cards/jab", Name: "Test", Words: d, Cost: "1"}
+	f := face{Frame: string(sim.Attack), Art: "cards/jab", Name: "Test", Words: d, Priced: true}
 	for _, scale := range []float64{.25, 1, 1.5} {
 		check.ErrorIf(t, a.kit.cardImage(f, scale) == nil, "missing card at %g", scale)
 	}

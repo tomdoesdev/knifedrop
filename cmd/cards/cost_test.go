@@ -10,19 +10,20 @@ import (
 	"knifedrop/sim"
 )
 
-// A die that shows 6 and 6 exertion look alike, so they mustn't turn into each other.
 func TestCostsStayAsTheyreWritten(t *testing.T) {
-	for lua, page := range map[string]string{`"6"`: `"6"`, `6`: `6`, `"odd and 4+"`: `"odd and 4+"`, `0`: `0`} {
+	for _, lua := range []string{`"6"`, `"odd and 4+"`, `"free"`} {
 		c, err := costIn(lua)
 		check.NoError(t, err)
 		sent, err := json.Marshal(c)
 		check.NoError(t, err)
 		var back cost
 		check.NoError(t, json.Unmarshal(sent, &back))
-		check.ErrorIf(t, string(sent) != page || string(back) != lua, "%s is %s on the page, and came back as %s", lua, sent, back)
+		check.ErrorIf(t, string(sent) != lua || string(back) != lua, "%s is %s on the page, and came back as %s", lua, sent, back)
 	}
-	_, err := costIn("1 + 1")
-	check.ErrorIf(t, err == nil, "a sum isn't something the form can change")
+	for _, lua := range []string{"2", "1 + 1"} {
+		_, err := costIn(lua)
+		check.ErrorIf(t, err == nil, "%s isn't something the form can change", lua)
+	}
 }
 
 func TestSavingDice(t *testing.T) {
@@ -39,7 +40,7 @@ func TestSavingDice(t *testing.T) {
 	check.ErrorIf(t, got.Problem == "", "no die shows 7")
 }
 
-// Someone who rolls dice has no ability of their own, so there's nothing to list or replace.
+// A shared ability lists every class that has it.
 func TestClassAbilitiesSayWhoUsesThem(t *testing.T) {
 	b := workshopCopy(t)
 	uses := map[string][]string{}

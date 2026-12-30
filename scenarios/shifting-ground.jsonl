@@ -3,7 +3,7 @@
 {"play":"debug_stand","at":"r3"}
 {"play":"debug_strike","at":"r4"}
 {"move":"debug_stand","at":"r1","fails":"empty rank"}
-{"move":"debug_stand","at":"r2","expect":{"ability":false,"item":true,"placed":{"r2":"debug_stand","r4":"debug_strike"}}}
-{"move":"debug_strike","at":"r1","fails":"your ability this turn"}
+{"move":"debug_stand","at":"r2","expect":{"item":true,"placed":{"r2":"debug_stand","r4":"debug_strike"}}}
+{"move":"debug_strike","at":"r1","fails":"in place of your ability"}
 {"activate":"debug_shield","expect":{"block":5}}
 {"end":true,"expect":{"placed":{"r2":"debug_stand"},"enemies":[{"at":"r1","health":43}]}}

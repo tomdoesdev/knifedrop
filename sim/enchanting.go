@@ -156,7 +156,7 @@ func (f *Fight) waysToPick(k CardKind, c Command) []Command {
 
 // suggestDie picks the lowest die you aren't paying with, if something needs one and you haven't chosen.
 func (f *Fight) suggestDie(k CardKind, c Command) Command {
-	if k.enchants != nil && c.Die == 0 && c.Way != Absorb && f.RollsDice() {
+	if k.enchants != nil && c.Die == 0 && f.RollsDice() {
 		if dice := f.unpaid(c.Dice); len(dice) > 0 {
 			c.Die = slices.MinFunc(dice, func(a, b Die) int { return a.Shows - b.Shows }).Num
 		}

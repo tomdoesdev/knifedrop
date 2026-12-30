@@ -86,7 +86,7 @@ const (
 )
 
 // Moments are things that look the same whatever caused them.
-var Moments = []string{"healed", "block", "blocked", "breath", "stopped"}
+var Moments = []string{"healed", "block", "blocked", "stopped"}
 
 type uses struct {
 	movements map[string]Movement

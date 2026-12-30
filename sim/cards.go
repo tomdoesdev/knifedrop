@@ -32,7 +32,7 @@ func (c Card) afterHolding() Card {
 }
 
 // Bonus says whether a card is on top of what you'd usually hold. It doesn't count towards how
-// many cards you can hold, but it can't pay for anything, or get you any breath, either.
+// many cards you can hold, but it can't pay for anything either.
 func (c Card) Bonus(cat *Catalog) bool { return c.Given || c.Extra || c.Fleeting(cat) }
 
 // Spare says whether you can discard it when you choose to.
@@ -57,12 +57,6 @@ func idsOf(cards []Card) []CardID {
 	return project(cards, func(c Card) CardID { return c.ID })
 }
 
-// The rules name these themselves. Everything else is only in assets/content/.
-const (
-	Strain CardID = "strain" // what overexerting puts in your deck until the fight ends
-
-)
-
 // CardKind is what every card with the same ID has in common. It can be one of yours,
 // an item, or a negative card.
 type CardKind struct {
@@ -73,7 +67,7 @@ type CardKind struct {
 	Text        string
 	Signs       []Signs                     // the same, without words. signs.go explains them
 	Acts        []Act                       // the same, for adding up what it's worth. acts.go explains them
-	Cost        int                         // exertion
+	Cost        int                         // roughly how many dice, to compare it with others
 	Sockets     []Socket                    // what it costs in dice instead, one for each. dice.go explains them
 	Charge      int                         // or how much the dice have to add up to
 	OnlyRanks   []Rank                      // the only ones it can be aimed at, or nil for all of them
@@ -119,11 +113,10 @@ type CardKind struct {
 	onFightEnd hook // you've won, and it's still in your deck
 
 	// Only negative cards have these.
-	beforeBreath question[int] // while you hold it, how many unplayed cards still get you some breath, or nil if they all do
-	onClear      hook          // what else clearing it does, or nil
-	clearCards   int           // how many cards you discard to clear it, or
-	clearAttacks int           // how many attacks you discard
-	stuck        bool          // nothing you do in a fight clears it
+	onClear      hook // what else clearing it does, or nil
+	clearCards   int  // how many cards you discard to clear it, or
+	clearAttacks int  // how many attacks you discard
+	stuck        bool // nothing you do in a fight clears it
 
 	// Only items have these.
 	Gear    *Equipment
@@ -145,8 +138,6 @@ type Way string
 const (
 	Find Way = "find"
 	Heal Way = "heal"
-
-	Absorb Way = "absorb" // take in a strike yourself, if you can
 )
 
 // Ways lists the choices a card gives you.
