@@ -5,6 +5,7 @@ package main
 import (
 	"flag"
 	"log"
+	"math"
 	"math/rand/v2"
 	"os"
 	"slices"
@@ -18,7 +19,7 @@ import (
 func main() {
 	seed := flag.Uint64("seed", rand.Uint64N(1000000), "reproducible first run")
 	script := flag.String("script", "", "file of mouse and keyboard input")
-	width := flag.Int("width", 1280, "window width")
+	width := flag.Int("width", 1280, "window width in display points")
 	dir := flag.String("dir", "runs/core-v4", "separate rebuild save folder")
 	audio := flag.Bool("audio", false, "also play audio with scripted controls")
 	check := flag.String("verify", "", "replay a rebuild checkpoint and compare the full state without starting a game")
@@ -50,7 +51,7 @@ func launch(content *engine.Content, seed uint64, w int, path, dir, probe string
 	if err != nil {
 		return err
 	}
-	a := &app{slot: slot, content: content, seed: seed, width: w}
+	a := &app{slot: slot, content: content, seed: seed, pixelWidth: w}
 	a.kit = k
 	// Loading an existing fight bypasses the normal table warm-up. Queue
 	// that visible scene while the player is still choosing Continue.
@@ -93,14 +94,14 @@ func (a *app) configure(path string, audio bool) error {
 // what it would do. The stage underneath can only play published steps.
 type app struct {
 	screens
-	failure       error
-	origin, width int
-	slot          journal
-	content       *engine.Content
-	seed          uint64
-	run           *engine.Run
-	script        *script
-	err           error
+	failure            error
+	origin, pixelWidth int
+	slot               journal
+	content            *engine.Content
+	seed               uint64
+	run                *engine.Run
+	script             *script
+	err                error
 }
 type screens struct {
 	stage
@@ -129,20 +130,32 @@ type input struct {
 	keys                      []ebiten.Key
 }
 
-// A fixed aspect ratio keeps the original hit zones and stage geometry on
-// window resize. Ebitengine already maps the cursor through the letterbox.
+// Layout receives window dimensions in points. Ask the current monitor
+// each time so moving between Retina and standard displays stays sharp.
 func (a *app) Layout(w, h int) (int, int) {
-	a.width = min(w, h*16/9)
-	return a.width, a.width * 9 / 16
+	return a.resolution(w, h, ebiten.Monitor().DeviceScaleFactor())
+}
+
+// Fit the 16:9 stage in physical pixels before rounding. Ebitengine centres
+// it and removes any letterbox margins from the pointer coordinates.
+func (a *app) resolution(w, h int, density float64) (int, int) {
+	scale := min(float64(w)/wide, float64(h)/high) * density
+	a.pixelWidth = max(1, int(math.Round(wide*scale)))
+	return a.pixelWidth, max(1, int(math.Round(high*scale)))
+}
+
+// Undo the scale used by Draw so hit zones stay in stage coordinates.
+func (a *app) stagePoint(x, y int) (float64, float64) {
+	scale := wide / float64(a.pixelWidth)
+	return float64(x) * scale, float64(y) * scale
 }
 
 func (a *app) read() (input, error) {
 	if a.script != nil {
 		return a.script.next(a)
 	}
-	x, y := ebiten.CursorPosition()
-	scale := wide / float64(a.width)
-	return input{x: float64(x) * scale, y: float64(y) * scale, pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft),
+	x, y := a.stagePoint(ebiten.CursorPosition())
+	return input{x: x, y: y, pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft),
 		released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft), cancel: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight),
 		keys: inpututil.AppendJustPressedKeys(nil)}, nil
 }
