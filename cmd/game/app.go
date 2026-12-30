@@ -119,6 +119,7 @@ func (a *app) enter(s *session.Session) {
 	a.retireRun()
 	a.session, a.runControls = s, a
 	a.present(s.Frame())
+	a.kit.costsDice(a.view.Adventurer.Dice > 0)
 	a.showScene(a.destination(a.view, nil))
 	a.soon(a.view)
 	a.kit.retire(true)

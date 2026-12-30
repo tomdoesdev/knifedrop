@@ -7,6 +7,7 @@ package main
 import (
 	"errors"
 	"flag"
+	"io/fs"
 	"log"
 	"math/rand/v2"
 	"os"
@@ -16,12 +17,15 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/session"
+	"knifedrop/sim"
 )
 
 func main() {
 	log.SetFlags(0)
 	seed := flag.Uint64("seed", rand.Uint64N(1_000_000), "replays the same shuffles and enemy plans")
 	dir := flag.String("dir", defaultRunDir(), "where to record and save")
+	with := flag.String("with", "", "a folder of Lua and pictures to add, to try something that isn't in the game, such as prototypes/dice")
+	as := flag.String("as", "", "go straight to your last run, or start one as this adventurer")
 	replay := flag.String("replay", "", "carry on from the end of a recording or a scenario")
 	script := flag.String("script", "", "play by itself from this file, or - to read what's piped in. cmd/game/script.go says how")
 	probe := flag.String("probe", "", "measure how fast it runs, into files that start with this. cmd/game/probe.go says how")
@@ -29,7 +33,7 @@ func main() {
 	maxWidth := flag.Int("max-width", 0, "limit rendering width in pixels, preserving aspect ratio (0 uses native resolution)")
 	mute := flag.Bool("mute", false, "never make a sound, for a computer that can't")
 	flag.Parse()
-	if err := run(options{*dir, *seed, *replay, *script, *probe, *dots, *maxWidth, *mute}); err != nil {
+	if err := run(options{*dir, *seed, *with, *as, *replay, *script, *probe, *dots, *maxWidth, *mute}); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -52,6 +56,7 @@ func defaultRunDir() string {
 type options struct {
 	dir                   string
 	seed                  uint64
+	with, as              string
 	replay, script, probe string
 	dots                  float64
 	maxWidth              int
@@ -78,11 +83,7 @@ func run(o options) error {
 
 // opened is the game with everything it draws and plays, wherever it was asked to start.
 func opened(o options) (*app, error) {
-	catalog, err := session.LoadContentFor(o.replay)
-	if err != nil {
-		return nil, err
-	}
-	files, err := session.LookFor(o.replay)
+	catalog, files, err := o.content()
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +96,39 @@ func opened(o options) (*app, error) {
 	if !o.silent() {
 		err = a.plugIn()
 	}
-	return a, errors.Join(err, a.follows(o.script), a.replay(o.replay))
+	err = errors.Join(err, a.follows(o.script), a.replay(o.replay))
+	if err == nil && o.as != "" && o.replay == "" {
+		a.playAs(sim.AdventurerID(o.as))
+	}
+	return a, err
+}
+
+// playAs carries on your last run if you didn't finish it, or starts one.
+func (a *app) playAs(who sim.AdventurerID) {
+	a.choice.Adventurer = who
+	if session.CanContinue(a.dir) {
+		a.carryOn()
+		return
+	}
+	a.begin()
+}
+
+// content is everything in the game, and whatever was added to it.
+func (o options) content() (*sim.Catalog, fs.FS, error) {
+	if o.with == "" {
+		catalog, err := session.LoadContentFor(o.replay)
+		if err != nil {
+			return nil, nil, err
+		}
+		files, err := session.LookFor(o.replay)
+		return catalog, files, err
+	}
+	catalog, err := session.LoadContentWith(o.with)
+	if err != nil {
+		return nil, nil, err
+	}
+	files, err := session.LookWith(o.with)
+	return catalog, files, err
 }
 
 // plugIn finds the sounds, and something to play them on.

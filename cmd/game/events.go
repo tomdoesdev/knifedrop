@@ -26,6 +26,11 @@ var playback = map[sim.EventKind]struct {
 	sim.Overexerted:   {sounds("overexert"), timed(330, (*app).showOverexerted)},
 	sim.AbilityUsed:   {sounds("rest"), (*planner).planAbility},
 
+	sim.DiceRolled:  {sounds("discard"), timed(rollFor+rollStays, (*app).showRolled)},
+	sim.DieTurned:   {sounds("placed"), timed(turnFor, (*app).showTurnedDie)},
+	sim.DieKept:     {sounds("placed"), timed(200, (*app).showKeptDie)},
+	sim.CardCharged: {sounds("equipped"), timed(200, (*app).showCharged)},
+
 	sim.EnemyHurt:      {func(a *app, e sim.Event) { a.hear(pick(e.Amount >= aLot, "hit_hard", "hit")) }, (*planner).planHurt},
 	sim.HitStopped:     {sounds("blocked"), timed(0, func(a *app, e sim.Event) { a.moment("stopped", e.Who) })},
 	sim.AuraHurt:       {func(a *app, e sim.Event) { a.hear("types/"+string(e.Type), pick(e.Who == sim.You, "hurt", "hit")) }, timed(210, (*app).showAuraHurt)},
@@ -160,7 +165,10 @@ func (p *planner) gesture(clip, self string) {
 
 func (p *planner) planCard(e sim.Event) {
 	a, num := p.app, e.Card.Num
-	p.then(func() { a.throwCard(num, 1180, 300, .62) })
+	p.then(func() {
+		a.spendDice(e)
+		a.throwCard(num, 1180, 300, .62)
+	})
 	if e.Card.Shape(a.catalog) == sim.Attack {
 		p.startAttack(e)
 		return

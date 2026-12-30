@@ -22,6 +22,7 @@ type kit struct {
 	images  map[*look.Puppet][]string
 	bones   map[string]look.Place
 	cards   album[string] // whole cards
+	dice    bool          // you roll dice, so that's what every card costs
 	key     []byte        // for looking one up, to use again
 	bench   *ebiten.Image // where illustrations are masked
 	sheet   *ebiten.Image // shared source for reduced card faces

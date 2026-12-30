@@ -21,9 +21,13 @@ const (
 	endAt          = 1725.0 // the middle of the right of it
 )
 
-// yours is a panel with your exertion, and what you're carrying.
+// yours is a panel with your exertion or your dice, and what you're carrying.
 func (a *combatScene) yours(p pen) {
 	p.studded(panelX, panelY, a.panelEnd()-panelX, panelTall)
+	if a.usesDice() {
+		a.tray(p)
+		return
+	}
 	a.lamp(p)
 	a.whatsLeft(p)
 	a.gear(p)
@@ -123,17 +127,24 @@ func (p pen) itemPicture(id string, x, y, size float64) {
 // abilityButton says what it does when you point at it.
 func (a *combatScene) abilityButton(p pen, x float64) {
 	who, q := a.view.Adventurer, p.faded(pick(a.view.CanAbility, 1, .35))
-	q.slot(x, gearY, gearSize, pick(a.hot("ability") || a.from == "ability", pale, lamp))
+	q.slot(x, gearY, gearSize, pick(a.hot("ability") || a.from == "ability" || a.from == "bend", pale, lamp))
 	means := sim.SignResting
 	if len(who.Signs) > 0 && len(who.Signs[0]) > 0 {
 		means = who.Signs[0][len(who.Signs[0])-1].Means
 	}
-	q.symbol(means, x+gearSize/2, gearY+gearSize/2, 46, ink)
+	if a.usesDice() {
+		q.die(x+gearSize/2, gearY+gearSize/2, 46, atRest(6), ink)
+	} else {
+		q.symbol(means, x+gearSize/2, gearY+gearSize/2, 46, ink)
+	}
 	a.zone(zone{id: "ability", x: x, y: gearY, w: gearSize, h: gearSize, do: a.ability, tip: a.aboutAbility})
 }
 
 func (a *combatScene) aboutAbility() *tip {
 	who := a.view.Adventurer
+	if a.usesDice() {
+		return says(who.AbilityName, who.Ability, fmt.Sprintf("Uses left this fight: %d. You can use it more than once in a turn", a.view.AbilityLeft), "Click it and then a die, or press A")
+	}
 	return describing(who.AbilityName, who.Ability, who.Description, a.catalog.Notes(who.Signs), fmt.Sprintf("Uses left this fight: %d. You can also use an item this turn.", a.view.AbilityLeft))
 }
 

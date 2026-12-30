@@ -46,9 +46,10 @@ func (f *Fight) play(c playInput) {
 		return
 	}
 	card := takeOut(&f.Hand, cardIndex(f.Hand, c.Num))
-	f.spendDice(c.Dice)
 	card.Charge = 0
 	played := cardEvent(f.Catalog, CardPlayed, card)
+	played.Dice, _ = f.chosenDice(c.Dice)
+	f.spendDice(c.Dice)
 	target := f.playedTarget(card, c.Target)
 	f.beginPlay(played, c.Target, target)
 	cost := f.costOn(card, target)

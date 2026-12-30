@@ -114,7 +114,12 @@ func (a *combatScene) handTags(i int) {
 }
 
 func (a *combatScene) raised(i int) bool {
-	return a.from == "hand" && a.which == i || a.from == "" && a.hot(cardZone(i))
+	return a.from == "hand" && a.which == i || (a.from == "" || a.from == "die") && a.over(i)
+}
+
+// over is whether you're pointing at a card, or at a die that's on it.
+func (a *combatScene) over(i int) bool {
+	return a.hot(cardZone(i)) || slices.ContainsFunc(a.seated[a.view.Hand[i].Num], func(num int) bool { return a.hot(dieZone(num)) })
 }
 
 func cardZone(i int) string { return fmt.Sprintf("card%d", i) }
@@ -133,7 +138,7 @@ func (a *combatScene) inRow(i int) (x, y, turn, k, gap float64) {
 func (a *combatScene) handZone(i int) {
 	x, y, _, k, gap := a.inRow(i)
 	top := y - cardHigh*k
-	a.zone(zone{id: cardZone(i), x: x - max(gap, 60)/2, y: top, w: max(gap, 60), h: high + a.spare() - top, do: func() { a.choose("hand", i) }, lift: func() { a.pickUp("hand", i) }, tip: func() *tip { return a.aboutCard(a.view.Hand[i]) }})
+	a.zone(zone{id: cardZone(i), x: x - max(gap, 60)/2, y: top, w: max(gap, 60), h: high + a.spare() - top, do: func() { a.choose("hand", i) }, lift: func() { a.pickUp("hand", i) }, drop: func() { a.droppedOn(i) }, tip: func() *tip { return a.aboutCard(a.view.Hand[i]) }})
 }
 
 // place moves a card towards where it should be.
@@ -178,13 +183,15 @@ func (a *combatScene) handCard(p pen, i int) {
 	c = c.Aimed(t)
 	shown := s.face.preview(t, a.raised(i))
 	if t != nil {
-		shown.Cost = handFace(c).Cost
+		shown.Cost, shown.Dice = handFace(c).Cost, c.Dice
 	}
 	q := p.to(s.x, s.y).turned(s.turn).sized(s.k).to(0, -cardHigh)
 	q.faded(.4).to(0, 10).silhouette(s.face, 0, ink)
 	switch {
 	case a.from == "hand" && a.which == i:
 		q.silhouette(s.face, 10, lamp)
+	case a.takesDie(c):
+		q.silhouette(s.face, pick(a.over(i), 10.0, 6), lamp)
 	case a.shimmers(i):
 		a.shimmer(q, s.face)
 	case c.BonusCard:
@@ -197,6 +204,7 @@ func (a *combatScene) handCard(p pen, i int) {
 	if a.dull(i) || a.aimingCard() && !a.raised(i) {
 		q.silhouette(s.face, 0, faint(ink, .5))
 	}
+	a.diceOn(p, i)
 	q.targetLoss(t, len(shown.Tags) > 0)
 	a.warnings(q, i, c)
 }
@@ -266,11 +274,15 @@ func (a *combatScene) dull(i int) bool {
 	if h := a.held(); h != nil && h.Clears && a.which != i {
 		return !c.Spare
 	}
-	return !c.Playable && !c.Clears
+	if a.from == "die" {
+		return !a.takesDie(c)
+	}
+	return !c.Playable && !c.Clears && !a.chargeable(c)
 }
 
 func (a *combatScene) aboutCard(c player.Card) *tip {
 	t := describing(c.Name, c.Text, c.Words, c.Notes, c.Super)
+	t.line(a.usesDice() && !c.Item && !c.Negative, costInDice(c.Dice), sim.Sign{Means: sim.SignImbuing})
 	// Explain the shimmer before listing the costs of playing the card.
 	t.line(c.Timely && c.Ready, "You have what it asks for", sim.Sign{Means: sim.SignHoldingOn})
 	t.line(c.Timely && c.Continues, "It's next in your chain", sim.Sign{Means: sim.SignChaining})
@@ -306,7 +318,7 @@ func (a *combatScene) considering() *player.Card {
 		return c
 	}
 	for i := range a.view.Hand {
-		if a.hot(cardZone(i)) {
+		if a.over(i) {
 			return a.view.Hand[i].Inspect()
 		}
 	}

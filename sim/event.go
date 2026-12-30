@@ -4,7 +4,7 @@ type EventKind int
 
 const (
 	TurnStarted     EventKind = iota // Amount is the round
-	CardPlayed                       // Card is the copy played, Target preserves the chosen rank
+	CardPlayed                       // Card is the copy played, Target preserves the chosen rank, Dice are what paid for it
 	CardCleared                      // Name is the negative card
 	Overexerted                      // Name is the card it puts in your deck
 	BlockGained                      // Amount
@@ -103,7 +103,7 @@ const (
 	DieBorrowed // from your next turn. The roll comes next
 	DieTurned   // Dice is the one, which showed Blocked, and now shows Amount
 	DieKept     // Dice is the one, which shows Amount
-	CardCharged // Name has Amount of charge now, out of Blocked
+	CardCharged // Name has Amount of charge now, out of Blocked. Dice are what you added
 )
 
 // Stage identifies the part of combat responsible for an event. These

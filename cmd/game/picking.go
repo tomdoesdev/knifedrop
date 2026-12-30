@@ -16,6 +16,7 @@ type combatScene struct {
 	sprites []*sprite
 	kept    bool // you're happy with your first hand
 	combatInput
+	diceInput
 }
 
 // redrawing is while you choose which cards from your first hand to swap. You can't do anything else until you have.
@@ -43,9 +44,10 @@ func (a *combatScene) marks(from string, i int) bool {
 }
 
 type combatInput struct {
-	from     string // "hand", "gear", or "placed", or nothing
-	which    int
-	giving   []int // cards in your hand you'd give up
+	from     string // "hand", "gear", "placed", "ability", "die" or "bend", or nothing
+	which    int    // the number of the die, if that's what it is
+	bent     []int  // the dice you've chosen for your ability
+	giving   []int  // cards in your hand you'd give up
 	way      *player.Way
 	findPage int
 	found    []int // so far, if you're finding some
@@ -108,6 +110,10 @@ func (a *combatScene) use(at sim.Rank, way sim.Way, find []int) {
 	}
 	c := sim.Command{Kind: sim.PlayCard, Num: held.Num, Target: at, Way: way, Find: find}
 	switch a.from {
+	case "hand":
+		if way != sim.Absorb {
+			c.Dice = a.paying(held.Aimed(a.targetAt(at)))
+		}
 	case "ability":
 		c.Kind = sim.UseAbility
 	case "gear":
@@ -124,7 +130,7 @@ func (a *combatScene) use(at sim.Rank, way sim.Way, find []int) {
 
 // choose is clicking a card.
 func (a *combatScene) choose(from string, i int) {
-	if a.marks(from, i) || a.gives(from, i) {
+	if a.marks(from, i) || a.gives(from, i) || a.seats(from, i) {
 		return
 	}
 	if a.from == from && a.which == i {
@@ -132,10 +138,17 @@ func (a *combatScene) choose(from string, i int) {
 		return
 	}
 	a.pickUp(from, i)
-	c := a.held()
+	a.chosen(from, a.held())
+}
+
+// chosen plays what you've picked up, unless there's something to choose first.
+func (a *combatScene) chosen(from string, c *player.Card) {
 	switch {
 	case c == nil:
 		a.letGo()
+	case from == "hand" && !a.affords(*c):
+		a.letGo()
+		a.refuse(pick(a.chargeable(*c), "Put dice on it to charge it. It keeps them until you play it.", "You don't have the dice for that card."))
 	case c.Targeted || c.Clears || len(c.Ways) > 0: // there's something else to choose first
 	case c.Negative && !c.Playable:
 		a.do(sim.Command{Kind: sim.ClearCard, Num: c.Num})
@@ -160,8 +173,20 @@ func (a *combatScene) clearIt() {
 	a.do(sim.Command{Kind: sim.ClearCard, Num: a.view.Hand[a.which].Num, Discard: a.giving})
 }
 
+// droppedOn is letting go of something over one of your cards.
+func (a *combatScene) droppedOn(i int) {
+	if a.from == "die" {
+		a.seat(a.which, i)
+		return
+	}
+	a.letGo()
+}
+
 // dropped is letting go of a card in the middle of the screen.
 func (a *combatScene) dropped() {
+	if a.from == "die" {
+		a.letGo()
+	}
 	c := a.held()
 	if c == nil || c.Targeted || len(a.giving) > 0 || len(c.Ways) > 0 || !c.Playable {
 		return
@@ -205,7 +230,7 @@ func (a *combatScene) keys() {
 		return
 	}
 	a.shortcut([]shortcut{
-		{ebiten.KeyE, a.endTurn}, {ebiten.KeyA, a.ability}, {ebiten.KeyL, a.openLog}, {ebiten.KeyEnter, a.confirm},
+		{ebiten.KeyE, a.endTurn}, {ebiten.KeyA, a.ability}, {ebiten.KeyR, a.borrow}, {ebiten.KeyTab, a.nextDie}, {ebiten.KeyL, a.openLog}, {ebiten.KeyEnter, a.confirm},
 		{ebiten.KeyArrowRight, func() { a.aimByKeys(1) }}, {ebiten.KeyArrowLeft, func() { a.aimByKeys(-1) }},
 	})
 }
@@ -223,6 +248,7 @@ func (a *combatScene) chooseKey(from string, keys []ebiten.Key, count int) bool 
 func (a *combatScene) ability() {
 	switch {
 	case !a.view.CanAbility || a.redrawing():
+	case a.startBending():
 	case len(a.view.AbilityTargets) > 0:
 		a.choose("ability", 0)
 	default:
@@ -278,6 +304,8 @@ func (a *combatScene) confirm() {
 	switch {
 	case a.redrawing():
 		a.redraw()
+	case a.from == "bend":
+		a.bendDie(a.which)
 	case c == nil:
 	case canPlayOrClear(c) && len(a.giving) == 0:
 		a.use(0, "", nil)

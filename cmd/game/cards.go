@@ -38,7 +38,8 @@ type face struct {
 	Range    []sim.Rank // where it's super effective
 	Calls    bool       // it's on everyone
 	Cost     string
-	Quick    bool // you use it instead of playing it
+	Dice     sim.DiceCost // what it costs instead, if you roll dice
+	Quick    bool         // you use it instead of playing it
 	Loud     bool
 	Bonus    bool
 	Up       int // extra damage, right now
@@ -57,6 +58,7 @@ func faceOf(id sim.CardID, name string, f player.Face) face {
 func handFace(c player.Card) face {
 	f := faceOf(c.ID, c.Name, c.Face)
 	f.Cost, f.Quick, f.Bonus, f.Up = costOf(c.Cost, c.Quick, c.Negative && !c.Playable), c.Quick, c.BonusCard, pick(len(c.Words) == 0, c.Bonus, 0)
+	f.Dice = c.Dice
 	if c.CostVaries {
 		f.Cost += "+" // it depends on who you aim it at
 	}
@@ -70,7 +72,7 @@ func handFace(c player.Card) face {
 func deckFace(c player.DeckCard) face {
 	f := faceOf(c.ID, c.Name, c.Face)
 	f.fallback(c.Text)
-	f.Cost, f.Quick = costOf(c.Cost, false, c.Negative && c.Cost == 0), false
+	f.Cost, f.Dice, f.Quick = costOf(c.Cost, false, c.Negative && c.Cost == 0), c.Dice, false
 	return f
 }
 
@@ -99,6 +101,14 @@ func (p pen) card(f face) {
 func (p pen) silhouette(f face, by float64, c color.RGBA) {
 	w, h := cardWide+2*by, cardHigh+2*by
 	p.tinted(p.kit.picture("frames/"+f.Frame+"-shadow"), -w/2, -by, w, h, c)
+}
+
+// costsDice is for a run with someone else. Every card you've seen has the wrong cost on it now.
+func (k *kit) costsDice(dice bool) {
+	if k.dice != dice {
+		k.dice = dice
+		k.cards.clear()
+	}
 }
 
 // A deck grid may show dozens of faces. Render them with the same full
@@ -168,6 +178,10 @@ func (f face) key(b []byte) []byte {
 	b = keyed(b, []string{f.Frame, f.Art, f.Name, f.Cost}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Range), len(f.Who), len(f.Tags), len(f.Words), len(f.Critical), f.Aim, f.Stars, f.MostStars}, []bool{f.Quick, f.Loud, f.Bonus, f.Calls, f.Imbued})
 	for _, at := range f.Range {
 		b = append(b, byte(at))
+	}
+	b = keyed(b, nil, []int{len(f.Dice.Sockets), f.Dice.Charge, f.Dice.Held}, nil)
+	for _, s := range f.Dice.Sockets {
+		b = keyed(b, []string{string(s.Parity)}, []int{s.From, s.To}, nil)
 	}
 	for _, id := range f.Who {
 		b = append(append(b, id...), 0)
@@ -322,7 +336,11 @@ func (p pen) ranks(f face) {
 }
 
 func (p pen) cost(f face) {
-	if f.Cost == "" && !f.Quick {
+	switch {
+	case f.Cost == "" && !f.Quick:
+		return
+	case p.kit.dice && !f.Quick:
+		p.diceCost(f.Dice)
 		return
 	}
 	p.diamond(18, 18, 34, ink)

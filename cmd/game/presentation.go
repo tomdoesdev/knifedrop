@@ -41,6 +41,7 @@ func (a *app) act(who sim.Subject, clip string) {
 
 // showDiscarded sends the rest of your hand away, apart from what you're keeping.
 func (a *app) showDiscarded(sim.Event) {
+	a.loseDice()
 	for _, s := range a.activeHand() {
 		if s.card != nil && !s.card.Stays() {
 			s.send(&a.playfield, discX, pilesY+a.spare(), .12)

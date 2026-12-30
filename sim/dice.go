@@ -213,20 +213,25 @@ func (s Socket) String() string {
 	return fmt.Sprintf("%d to %d", s.From, s.To)
 }
 
-// fill is whether every number can go in a socket of its own, in any order.
-func fill(sockets []Socket, shows []int) bool {
-	if len(sockets) != len(shows) {
-		return false
+// seats is which socket each number goes in, in any order. There can be sockets left over, but not numbers.
+func seats(sockets []Socket, shows []int, used []int) ([]int, bool) {
+	if len(used) == len(shows) {
+		return used, true
 	}
-	if len(sockets) == 0 {
-		return true
-	}
-	for i, n := range shows {
-		if sockets[0].takes(n) && fill(sockets[1:], slices.Concat(shows[:i], shows[i+1:])) {
-			return true
+	for i := range sockets {
+		if all, ok := seatIn(sockets, shows, used, i); ok {
+			return all, true
 		}
 	}
-	return false
+	return nil, false
+}
+
+// seatIn puts the next number in one socket, and then finds somewhere for the rest.
+func seatIn(sockets []Socket, shows []int, used []int, i int) ([]int, bool) {
+	if slices.Contains(used, i) || !sockets[i].takes(shows[len(used)]) {
+		return nil, false
+	}
+	return seats(sockets, shows, append(slices.Clone(used), i))
 }
 
 // DiceCost is what a card takes. It has sockets, or a charge, or neither if it's free.
@@ -252,7 +257,7 @@ func (p DiceCost) String() string {
 // check says why some dice wouldn't pay for it.
 func (p DiceCost) check(shows []int) error {
 	if p.Charge == 0 {
-		return cmp.Or(errorIf(len(shows) > len(p.Sockets), ErrSpareDie), errorIf(!fill(p.Sockets, shows), ErrWrongDice))
+		return cmp.Or(errorIf(len(shows) > len(p.Sockets), ErrSpareDie), errorIf(len(shows) < len(p.Sockets) || !p.fits(shows), ErrWrongDice))
 	}
 	total := sumOf(shows, func(n int) int { return n })
 	switch {
@@ -262,6 +267,49 @@ func (p DiceCost) check(shows []int) error {
 		return ErrSpareDie
 	}
 	return nil
+}
+
+func (p DiceCost) fits(shows []int) bool {
+	_, ok := p.Seats(shows)
+	return ok
+}
+
+// Seats is which socket each die goes in, by what it shows. It's false if any of them can't have one of its own. You
+// might not have filled every socket yet.
+func (p DiceCost) Seats(shows []int) ([]int, bool) { return seats(p.Sockets, shows, nil) }
+
+// Pays is whether these dice are exactly what it takes.
+func (p DiceCost) Pays(shows []int) bool { return p.check(shows) == nil }
+
+// Cheapest is the lowest dice that pay for it, by where they are in the list. It always uses the first few, which
+// you've already chosen.
+func (p DiceCost) Cheapest(shows []int, chosen int) (at []int, ok bool) {
+	value := func(i int) int { return shows[i] }
+	lower := func(a, b []int) int {
+		return cmp.Or(cmp.Compare(sumOf(a, value), sumOf(b, value)), cmp.Compare(len(a), len(b)))
+	}
+	for _, some := range setsWith(len(shows), chosen) {
+		if p.Pays(project(some, value)) && (!ok || lower(some, at) < 0) {
+			at, ok = some, true
+		}
+	}
+	return at, ok
+}
+
+// setsWith is every way to choose from n things, if you have to choose the first few.
+func setsWith(n, first int) [][]int {
+	all := [][]int{nil}
+	for i := range n {
+		more := slices.Clone(all)
+		for j := range more {
+			more[j] = append(slices.Clone(more[j]), i)
+		}
+		if i < first {
+			all = nil
+		}
+		all = append(all, more...)
+	}
+	return all
 }
 
 // DiceCost is what a card takes now, whoever you aim it at.
@@ -295,6 +343,11 @@ func (c CardKind) diceCost(cheaper int) DiceCost {
 		return DiceCost{Sockets: []Socket{Socket{From: c.Cost}.cheaper(cheaper)}}
 	}
 	return DiceCost{}
+}
+
+// DiceCostAt is the same for whoever's in a rank.
+func (f *Fight) DiceCostAt(card Card, at Rank) DiceCost {
+	return f.diceCostOn(card, f.playedTarget(card, at))
 }
 
 // canPay checks the dice for a card you're about to play.
@@ -340,7 +393,7 @@ func (f *Fight) charge(c chargeInput) {
 	card.Charge += sumOf(dice, func(d Die) int { return d.Shows })
 	f.spendDice(c.Dice)
 	e := cardEvent(f.Catalog, CardCharged, *card)
-	e.Amount, e.Blocked = card.Charge, f.DiceCost(*card).Charge
+	e.Amount, e.Blocked, e.Dice = card.Charge, f.DiceCost(*card).Charge, dice
 	f.emit(e)
 }
 
@@ -399,9 +452,9 @@ func (f *Fight) Suggest(c Command) Command {
 		return c
 	}
 	if i := cardIndex(f.Hand, c.Num); i >= 0 {
-		if ways := f.Payments(f.Hand[i], c.Target); len(ways) > 0 {
-			c.Dice = ways[0]
-		}
+		card := f.Hand[i]
+		at, _ := f.diceCostOn(card, f.playedTarget(card, c.Target)).Cheapest(shown(f.Dice), 0)
+		c.Dice = project(at, func(i int) int { return f.Dice[i].Num })
 	}
 	return c
 }

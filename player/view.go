@@ -300,6 +300,7 @@ type Target struct {
 	Breaks   bool             `json:"breaks"`         // what it's doing
 	Cost     int              `json:"cost"`           // of the card, because it can depend on who you aim it at
 	Pays     []int            `json:"pays,omitempty"` // what the lowest dice that would pay for it show
+	Dice     sim.DiceCost     `json:"dice,omitzero"`  // the same, if you roll dice
 	Over     bool             `json:"over"`           // that would overexert you
 	Super    bool             `json:"super"`          // it's in range, so it gets something extra
 	Sets     bool             `json:"sets"`           // there's nobody there, so it waits for someone
@@ -617,13 +618,14 @@ func (t *Target) priced(f *sim.Fight, use sim.Command) {
 		return
 	}
 	card := sim.CardByNumber(f.Hand, use.Num)
+	t.Dice = f.DiceCostAt(card, t.At)
 	t.Super, t.Cost, t.Over = f.SuperAt(card, t.At), f.CostAt(card, t.At), f.WouldOverexertAt(card, t.At)
 }
 
 // Aimed is what the card looks like once you've chosen someone, or the card as it was if you haven't.
 func (c Card) Aimed(t *Target) Card {
 	if t != nil && c.CostVaries {
-		c.Cost, c.Overexerts, c.CostVaries = t.Cost, t.Over, false
+		c.Cost, c.Dice, c.Overexerts, c.CostVaries = t.Cost, t.Dice, t.Over, false
 	}
 	return c
 }

@@ -138,10 +138,15 @@ func (a *ui) newActor(id string, x float64, n int) *actor {
 // newYou is Marta if nobody's drawn you yet, because an enemy can't do what you do.
 func (a *app) newYou() *actor {
 	you := a.newActor(a.whoYouAre(), youAt, 0)
-	if you.puppet.Like != "you" {
-		you.puppet = a.kit.puppet("marta")
-	}
+	you.puppet = a.kit.adventurer(a.whoYouAre())
 	return you
+}
+
+func (k *kit) adventurer(id string) *look.Puppet {
+	if p := k.puppet(id); p.Like == "you" {
+		return p
+	}
+	return k.puppet("marta")
 }
 
 // stand puts an enemy in their place, and gives them the pose that suits their plan.
@@ -192,6 +197,9 @@ func (a *app) hurry() {
 		a.fade = nil
 		change()
 	}
+	if fight, ok := a.scene.(*combatScene); ok {
+		fight.landDice()
+	}
 }
 
 // move is everything that moves by itself.
@@ -218,6 +226,7 @@ func (a *combatScene) tick() {
 	for i := range a.sprites {
 		a.place(i)
 	}
+	a.moveDice()
 }
 
 // hang lets a plan down to the line it's on.

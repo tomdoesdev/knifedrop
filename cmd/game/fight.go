@@ -55,12 +55,14 @@ func (a *combatScene) inFront(p pen) {
 	a.atBottom(p, a.piles)
 	a.atBottom(p, a.chains)
 	a.hand(p)
+	a.looseDice(p)
 	a.arrow(p)
 	a.atBottom(p, a.endButton)
 	a.topBar(p)
 	a.atTop(p, a.waiting)
 	a.atBottom(p, a.waysToPlay)
 	a.atBottom(p, a.firstHand)
+	a.atBottom(p, a.bendingNow)
 	a.searching(p)
 }
 
@@ -485,8 +487,11 @@ func (p pen) sheltered(x, y float64) {
 
 func (a *combatScene) aimAt(at sim.Rank) func() {
 	return func() {
-		if a.targetAt(at) != nil {
+		switch {
+		case a.targetAt(at) != nil:
 			a.use(at, "", nil)
+		case a.from == "die":
+			a.letGo()
 		}
 	}
 }

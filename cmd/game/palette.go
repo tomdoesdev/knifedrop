@@ -67,6 +67,16 @@ var (
 	lockEdge = hex("#77705f")
 )
 
+// Dice, and where they go.
+var (
+	dieFace    = hex("#f3e6c6")
+	dieEdge    = hex("#b79f74") // its round edges, between the sides
+	diePip     = hex("#1c1411")
+	dieOne     = hex("#a3261a") // the only spot on a 1
+	felt       = hex("#1d2a26")
+	socketDark = hex("#1b1512")
+)
+
 // A card, under its picture.
 var (
 	cardWords = hex("#cfc3a3")

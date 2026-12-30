@@ -1,8 +1,16 @@
 # Dice instead of exertion [Idea]
 
-A plan for a prototype. Steps 1 to 6 are built, so you can play it in the terminal. Dice on the screen and enchanted dice aren't. All numbers are [Example].
+A plan for a prototype. Steps 1 to 7 are built, so you can play it. Enchanted dice aren't. All numbers are [Example].
 
-Run `mise run dice` to play. Add `-seed 5` to get the same dungeon again. Type `help` for the commands. The cards and abilities are in [prototypes/dice](../prototypes/dice/dice.lua), and don't ship with the game.
+| To try | Run |
+|---|---|
+| A whole run, which carries on from where you left it | `mise run dice-game` |
+| One [fight](../prototypes/dice/fight.jsonl) | `mise run dice-fight` |
+| A run in the terminal. Type `help` for the commands | `mise run dice` |
+
+Drag a die onto a card, or click the die and then the card. If you play a card without choosing dice, it uses the lowest ones that work. Press **R** to borrow a die, **A** for your ability, and **Tab** to pick up a die with the keyboard.
+
+The cards and abilities are in [prototypes/dice](../prototypes/dice/content/dice.lua), and don't ship with the game.
 
 ## Why
 
@@ -154,7 +162,7 @@ This is with 4 dice. The Berserker can pay up to 3 health here. The Trapper isn'
 
 ## Keep both systems during the prototype
 
-The adventurer in [dice.lua](../prototypes/dice/dice.lua) has `dice = 4`. Without it, they use the exertion bar as they do now. This keeps Marta, Pip and every current scenario the same, and lets you compare the two on the same enemies. If dice lose, delete that folder and the code behind that setting.
+The adventurer in [dice.lua](../prototypes/dice/content/dice.lua) has `dice = 4`. Without it, they use the exertion bar as they do now. This keeps Marta, Pip and every current scenario the same, and lets you compare the two on the same enemies. If dice lose, delete that folder and the code behind that setting.
 
 ## Steps
 
@@ -209,9 +217,11 @@ The adventurer in [dice.lua](../prototypes/dice/dice.lua) has `dice = 4`. Withou
 - Leave the Berserker's and the Trapper's until those classes have cards of their own. Check they work with debug content.
 - Every class needs 3 fragments, or the content won't load.
 
-**Stop here and play 5 fights.** Go on only if choosing dice is interesting without the graphics.
+**Play 5 fights before you add more.** We put the dice on the screen first, because the terminal was too tedious to judge them in.
 
 ### 7. Put the dice on the screen
+
+This is in [dice.go](../cmd/game/dice.go), [die.go](../cmd/game/die.go), [tray.go](../cmd/game/tray.go) and [bending.go](../cmd/game/bending.go). How long a roll takes is at the top of the first one.
 
 - Replace the [lamp](../cmd/game/lamp.go) with a tray of dice for this adventurer. Roll them as the turn starts, using the same [timeline](../cmd/game/timeline.go) as other events. The rules decide the numbers first, and the animation lands on them.
 - Drag a die onto a socket, or pick the card first and then its dice. Light up the sockets a die fits.

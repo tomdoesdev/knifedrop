@@ -49,12 +49,22 @@ func LoadDebugContent() (*sim.Catalog, error) { return load(os.DirFS(debugConten
 
 const debugContent = "scenarios/content"
 
-// LoadContentWith adds a folder of Lua, to try something that doesn't ship with the game.
+// LoadContentWith adds the Lua in that folder's "content", to try something that doesn't ship with the game.
 func LoadContentWith(folder string) (*sim.Catalog, error) {
+	folder = filepath.Join(folder, "content")
 	if _, err := os.Stat(folder); err != nil {
 		return nil, err
 	}
 	return load(os.DirFS(folder))
+}
+
+// LookWith is every picture and movement, and any more in that folder's "look".
+func LookWith(folder string) (fs.FS, error) {
+	files, err := Assets("look")
+	if err != nil {
+		return nil, err
+	}
+	return withExtra{files, os.DirFS(filepath.Join(folder, "look"))}, nil
 }
 
 // LoadContentFor is for carrying on from a file, or from nothing. Only a file that needs debug

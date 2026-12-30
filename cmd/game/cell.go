@@ -48,6 +48,7 @@ func (game *app) lockUp() *cellScene {
 	a.prisoners = make([]*prisoner, len(everyone))
 	for i, one := range everyone {
 		who := a.newActor(string(one.ID), cellAt(i, len(everyone)), i)
+		who.puppet = a.kit.adventurer(string(one.ID))
 		who.usual = "dozing"
 		who.pose = who.puppet.Pose("sit")
 		who.from = who.pose
