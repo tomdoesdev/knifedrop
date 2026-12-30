@@ -1,7 +1,6 @@
 {"note":"You can fill a card in one go. Anything over is wasted, but you can't add a die that it doesn't need. Only a card with a charge can be charged."}
 {"setup":{"seed":1,"adventurer":"debug_roller","dice":[6,5,3,2],"hand":["debug_charged","debug_high"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
 {"charge":"debug_high","dice":[2],"fails":"can't charge"}
-{"charge":"debug_charged","dice":[6,5,3],"fails":"play it instead"}
-{"play":"debug_charged","dice":[6,5,3,2],"fails":"don't need","expect":{"dice":[2,3,5,6]}}
-{"play":"debug_charged","dice":[6,5,3],"expect":{"dice":[2]}}
-{"charge":"debug_high","dice":[2],"fails":"can't charge"}
+{"charge":"debug_charged","dice":[6,5,3,2],"fails":"don't need","expect":{"dice":[2,3,5,6]}}
+{"charge":"debug_charged","dice":[6,5,3],"expect":{"charged":{"debug_charged":12},"dice":[2]}}
+{"play":"debug_charged","expect":{"dice":[2]}}

@@ -66,7 +66,8 @@ var (
 	ErrSpareDie  = errors.New("you don't need all of those dice")
 	ErrNoCharge  = errors.New("you can't charge that card")
 	ErrChooseDie = errors.New("choose at least 1 die")
-	ErrFills     = errors.New("that's enough to fill the card, so play it instead")
+	ErrNotFull   = errors.New("fill that card before you play it")
+	ErrFull      = errors.New("that card is already full, so you can play it")
 	ErrBorrowed  = errors.New("you've already borrowed a die this turn")
 	ErrRepaying  = errors.New("you borrowed a die last turn, so you can't borrow one now")
 	ErrSameDice  = errors.New("those dice already match")
@@ -259,14 +260,18 @@ func (p DiceCost) check(shows []int) error {
 	if p.Charge == 0 {
 		return cmp.Or(errorIf(len(shows) > len(p.Sockets), ErrSpareDie), errorIf(len(shows) < len(p.Sockets) || !p.fits(shows), ErrWrongDice))
 	}
-	total := sumOf(shows, func(n int) int { return n })
+	return cmp.Or(errorIf(p.Left() > 0, ErrNotFull), errorIf(len(shows) > 0, ErrSpareDie))
+}
+
+// charge says why some dice couldn't go towards it. The last one can be more than it needs.
+func (p DiceCost) charge(shows []int) error {
 	switch {
-	case total < p.Left():
-		return ErrWrongDice
-	case len(shows) > 0 && total-slices.Min(shows) >= p.Left():
-		return ErrSpareDie
+	case p.Left() == 0:
+		return ErrFull
+	case len(shows) == 0:
+		return ErrChooseDie
 	}
-	return nil
+	return errorIf(sumOf(shows, func(n int) int { return n })-slices.Min(shows) >= p.Left(), ErrSpareDie)
 }
 
 func (p DiceCost) fits(shows []int) bool {
@@ -377,20 +382,17 @@ func (f *Fight) canCharge(c chargeInput) error {
 		return ErrNoCharge
 	}
 	dice, err := f.chosenDice(c.Dice)
-	switch {
-	case err != nil:
+	if err != nil {
 		return err
-	case len(dice) == 0:
-		return ErrChooseDie
 	}
-	return errorIf(sumOf(shown(dice), func(n int) int { return n }) >= p.Left(), ErrFills)
+	return p.charge(shown(dice))
 }
 
-// charge puts some dice towards a card. It's still in your hand, because it isn't full.
+// charge puts some dice towards a card. It stays in your hand, even once it's full.
 func (f *Fight) charge(c chargeInput) {
 	dice, _ := f.chosenDice(c.Dice)
 	card := &f.Hand[cardIndex(f.Hand, c.Num)]
-	card.Charge += sumOf(dice, func(d Die) int { return d.Shows })
+	card.Charge += min(f.DiceCost(*card).Left(), sumOf(dice, func(d Die) int { return d.Shows }))
 	f.spendDice(c.Dice)
 	e := cardEvent(f.Catalog, CardCharged, *card)
 	e.Amount, e.Blocked, e.Dice = card.Charge, f.DiceCost(*card).Charge, dice
@@ -401,16 +403,10 @@ func (f *Fight) charge(c chargeInput) {
 // same number are the same choice.
 func (f *Fight) Payments(card Card, at Rank) [][]int {
 	p := f.diceCostOn(card, f.playedTarget(card, at))
-	least, most := len(p.Sockets), len(p.Sockets)
-	if p.Charge > 0 {
-		least, most = 0, len(f.Dice)
-	}
 	var ways [][]int
-	for n := least; n <= most; n++ {
-		for _, nums := range f.diceSets(n) {
-			if dice, _ := f.chosenDice(nums); p.check(shown(dice)) == nil {
-				ways = append(ways, nums)
-			}
+	for _, nums := range f.diceSets(len(p.Sockets)) {
+		if dice, _ := f.chosenDice(nums); p.check(shown(dice)) == nil {
+			ways = append(ways, nums)
 		}
 	}
 	slices.SortStableFunc(ways, func(a, b []int) int { return f.total(a) - f.total(b) })

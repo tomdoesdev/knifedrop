@@ -281,7 +281,7 @@ A card says what it costs in dice as well as in exertion:
 | `sockets = { { 1, 3 } }` | A die that shows 1, 2 or 3 |
 | `sockets = { "odd" }`, `sockets = { "even" }` | An odd die, or an even one |
 | `sockets = { "odd", 4 }` | 2 dice at once, one for each. You can have up to 3 |
-| `charge = 12` | Any dice that add up to 12. The card keeps what you've added until you play it, or the fight ends |
+| `charge = 12` | Any dice that add up to 12. The card keeps what you've added until the fight ends. Once it's full, you can play it without any dice |
 
 Without either, it takes a die that shows its exertion `cost` or higher. A `cost` of 0 is free. `before_cost` makes a card take a lower die or less charge, but odd stays odd.
 

@@ -16,7 +16,7 @@ func (a *combatScene) tray(p pen) {
 	p.write(plain, 21, end, panelY+34, fog, right, next)
 	p.fitted(bold, 28, trayX, panelY+34, end-trayX-p.kit.width(plain, 21, next)-14, bone, left, a.view.Adventurer.Name)
 	p.notched(trayX-2, trayY-2, trayWide+4, trayTall+4, 12, ridge)
-	p.notched(trayX, trayY, trayWide, trayTall, 11, felt)
+	p.notched(trayX, trayY, trayWide, trayTall, 11, trayFloor)
 	if len(a.allDice()) == 0 {
 		p.write(plain, 22, trayX+trayWide/2, trayY+trayTall/2, fog, middle, "No dice left this turn")
 	}
@@ -55,7 +55,7 @@ func (a *combatScene) borrowButton(p pen) {
 func (a *combatScene) looseDice(p pen) {
 	var up *dieSprite
 	for _, s := range a.dice {
-		switch card, _, _ := a.seatOf(s.num); {
+		switch card, _ := a.seatOf(s.num); {
 		case a.draggingDie(s.num):
 			up = s // over everything
 		case card < 0 || s.rolling(a.now):
@@ -68,10 +68,18 @@ func (a *combatScene) looseDice(p pen) {
 	}
 }
 
-// diceOn is the dice on one of your cards.
-func (a *combatScene) diceOn(p pen, i int) {
+// diceOn is the dice on one of your cards. Once they're there, you only see their spots. q has the top middle of the
+// card at 0, 0.
+func (a *combatScene) diceOn(p, q pen, i int) {
+	cost := a.view.Hand[i].Dice
 	for _, s := range a.dice {
-		if card, _, _ := a.seatOf(s.num); card == i && !a.draggingDie(s.num) && !s.rolling(a.now) {
+		card, at := a.seatOf(s.num)
+		switch {
+		case card != i || a.draggingDie(s.num) || s.rolling(a.now):
+		case s.seated:
+			x, y, _ := socketAt(at)
+			q.to(-cardWide/2, 0).filled(x, y, s.shows, a.hot(dieZone(s.num)))
+		case at < len(cost.Sockets):
 			a.drawDie(p, s)
 		}
 	}
@@ -79,6 +87,9 @@ func (a *combatScene) diceOn(p pen, i int) {
 
 func (a *combatScene) drawDie(p pen, s *dieSprite) {
 	q, size, edge := p, s.size, ink
+	if s.spent > 0 && s.seated {
+		return // it went with the card
+	}
 	if s.spent > 0 {
 		gone := min(1, (a.now-s.spent)/spentFor)
 		p.glow(s.x, s.y, size*(.8+gone), size*(.8+gone), candle, .8*(1-gone))
@@ -130,7 +141,7 @@ func (a *combatScene) dieZones() {
 
 func (a *combatScene) dieZone(d player.Die, s *dieSprite) {
 	do, how := func() { a.chooseDie(d.Num) }, "Drag it onto a card, or click it and then a card"
-	if card, _, _ := a.seatOf(d.Num); card >= 0 {
+	if card, _ := a.seatOf(d.Num); card >= 0 {
 		if !slices.Contains(a.seated[a.view.Hand[card].Num], d.Num) {
 			return
 		}
@@ -148,11 +159,8 @@ const (
 	tankHigh         = 118.0
 )
 
-// socketAt is where a die goes on a card, and how big it is there.
-func socketAt(cost sim.DiceCost, at, of int) (x, y, size float64) {
-	if cost.Charge > 0 {
-		return socketX, socketY + float64(at)*min(socketStep, (tankHigh-socketWide)/float64(max(1, of-1))), socketWide - 4
-	}
+// socketAt is where a die goes on a card, and how big it is as it gets there.
+func socketAt(at int) (x, y, size float64) {
 	return socketX, socketY + float64(at)*socketStep, socketWide - 2
 }
 
@@ -166,7 +174,7 @@ func (p pen) diceCost(cost sim.DiceCost) {
 		p.write(bold, 21, socketX+3, socketY-1, amber, middle, "Free")
 	}
 	for i, s := range cost.Sockets {
-		x, y, _ := socketAt(cost, i, len(cost.Sockets))
+		x, y, _ := socketAt(i)
 		p.socket(x, y, socketWide, socketWide)
 		p.fitted(bold, 25, x, y-1, socketWide-10, cream, middle, socketSays(s))
 	}
@@ -178,9 +186,25 @@ func (p pen) socket(x, y, w, h float64) {
 	p.notched(x-w/2+3, y-h/2+3, w-6, h-6, 7, socketDark)
 }
 
+// filled is a socket with a die in it.
+func (p pen) filled(x, y float64, shows int, lit bool) {
+	p.socket(x, y, socketWide, socketWide)
+	p.notched(x-socketWide/2+3, y-socketWide/2+3, socketWide-6, socketWide-6, 7, pick(lit, boneLight, boneWarm))
+	p.pips(x, y, socketWide-6, shows, pick(shows == 1, blood, ink))
+}
+
+// tank fills up as you charge a card. Once it's full, you can play it.
 func (p pen) tank(cost sim.DiceCost) {
 	mid := socketY + (tankHigh-socketWide)/2
+	if cost.Left() == 0 {
+		p.glow(socketX, mid, socketWide*1.3, tankHigh*.95, lamp, .9)
+	}
 	p.socket(socketX, mid, socketWide, tankHigh)
+	if cost.Left() == 0 {
+		p.notched(socketX-socketWide/2+3, mid-tankHigh/2+3, socketWide-6, tankHigh-6, 7, candle)
+		p.fitted(bold, 25, socketX, mid-1, socketWide-8, ink, middle, "Full")
+		return
+	}
 	const in = tankHigh - 10
 	if full := in * min(1, float64(cost.Held)/float64(cost.Charge)); full > 0 {
 		p.box(socketX-socketWide/2+5, mid+in/2-full, socketWide-10, full, oil)
@@ -207,6 +231,8 @@ func socketSays(s sim.Socket) string {
 
 func costInDice(cost sim.DiceCost) string {
 	switch {
+	case cost.Charge > 0 && cost.Left() == 0:
+		return "It's full, so you can play it without any dice. If you save it, it's still full when you next draw it"
 	case cost.Charge > 0:
 		return fmt.Sprintf("Any dice that add up to %d. It has %d so far, and keeps them until you play it or the fight ends", cost.Charge, cost.Held)
 	case len(cost.Sockets) == 0:

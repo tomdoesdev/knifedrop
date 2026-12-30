@@ -40,6 +40,7 @@ type dieSprite struct {
 	slot, of   int // which it is of the ones that were rolled together
 	rolled     float64
 	landed     bool // you've heard it
+	seated     bool // it's got to its socket, so you only see its spots
 	from       attitude
 	turnedAt   float64
 	spent      float64 // when you used it, or 0
@@ -211,7 +212,9 @@ func (a *combatScene) moveDice() {
 			continue
 		}
 		x, y, size := a.dieHome(s.num)
-		by := min(1, a.dt/pick(a.draggingDie(s.num), 25.0, 70))
+		card, _ := a.seatOf(s.num)
+		s.seated = card >= 0 && !a.draggingDie(s.num) && (s.seated || math.Hypot(s.x-x, s.y-y) < 5)
+		by := pick(s.seated, 1, min(1, a.dt/pick(a.draggingDie(s.num), 25.0, 70)))
 		s.x, s.y, s.size = s.x+(x-s.x)*by, s.y+(y-s.y)*by, s.size+(size-s.size)*by
 	}
 }
@@ -269,9 +272,9 @@ func (a *combatScene) dieHome(num int) (x, y, size float64) {
 	if a.draggingDie(num) {
 		return a.in.x, a.in.y, trayDie * 1.15
 	}
-	if card, at, of := a.seatOf(num); card >= 0 && card < len(a.sprites) {
+	if card, at := a.seatOf(num); card >= 0 && card < len(a.sprites) {
 		s := a.sprites[card]
-		x, y, size := socketAt(a.view.Hand[card].Dice, at, of)
+		x, y, size := socketAt(at)
 		return s.x + (x-cardWide/2)*s.k, s.y + (y-cardHigh)*s.k, size * s.k
 	}
 	return a.trayPlace(num)
@@ -291,8 +294,8 @@ func (a *combatScene) trayPlace(num int) (x, y, size float64) {
 	return trayX + step*(float64(i%across)+.5), y, min(size, step-6)
 }
 
-// seatOf is which card a die's on, which of its sockets, and how many dice are on it. The card's -1 if it's in the tray.
-func (a *combatScene) seatOf(num int) (card, socket, of int) {
+// seatOf is which card a die's on, and which of its sockets. The card's -1 if it's in the tray.
+func (a *combatScene) seatOf(num int) (card, socket int) {
 	for i, c := range a.view.Hand {
 		nums := a.diceFor(i)
 		at := slices.Index(nums, num)
@@ -300,11 +303,11 @@ func (a *combatScene) seatOf(num int) (card, socket, of int) {
 			continue
 		}
 		if seats, ok := c.Dice.Seats(a.view.Dice.Show(nums)); ok {
-			return i, seats[at], len(nums)
+			return i, seats[at]
 		}
-		return i, at, len(nums)
+		return i, at
 	}
-	return -1, 0, 0
+	return -1, 0
 }
 
 // diceFor is what's on a card. While you're holding it, it's also got the rest of what it would use.
@@ -412,7 +415,7 @@ func (a *combatScene) seats(from string, i int) bool {
 	return true
 }
 
-// seat puts a die on a card. The one that fills it plays it, or lets you aim it.
+// seat puts a die on a card. The last socket plays it, or lets you aim it. A charge card waits for you.
 func (a *combatScene) seat(num, i int) {
 	c := a.view.Hand[i]
 	a.letGo()
@@ -421,7 +424,9 @@ func (a *combatScene) seat(num, i int) {
 	case d == nil:
 	case c.Item || c.Dice.Charge == 0 && len(c.Dice.Sockets) == 0:
 		a.refuse("That card doesn't need any dice.")
-	case d.Shows < c.Dice.Left():
+	case c.Dice.Charge > 0 && c.Dice.Left() == 0:
+		a.refuse("That card's full. Click it when you want to play it.")
+	case c.Dice.Charge > 0:
 		a.unseat(num)
 		a.do(sim.Command{Kind: sim.Charge, Num: c.Num, Dice: []int{num}})
 	default:
@@ -450,9 +455,6 @@ func (a *combatScene) fillSocket(c player.Card, i, num int) {
 func (a *combatScene) joined(c player.Card, num int) []int {
 	mine := slices.DeleteFunc(slices.Clone(a.seated[c.Num]), func(each int) bool { return each == num })
 	fits := func(nums []int) bool {
-		if c.Dice.Charge > 0 {
-			return c.Dice.Pays(a.view.Dice.Show(nums))
-		}
 		_, ok := c.Dice.Seats(a.view.Dice.Show(nums))
 		return ok
 	}

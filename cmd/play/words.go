@@ -47,8 +47,8 @@ Fighting
                        if you roll dice, choose which ones to use, by what they show. If you
                        don't, it uses the lowest ones that work
   charge haymaker with 5 2
-                       put dice towards a card that needs more than you want to use now. It keeps
-                       them until you play it. To use the dice that fill it, play it
+                       put dice towards a card that needs them to add up. It keeps them until the
+                       fight ends. Once it's full, you can play it without any dice
   ability with 3       change a die. Some abilities need 2, such as "ability with 3 5", or a number,
                        such as "ability with 3 to 5"
   borrow               take a die from your next turn, and roll it now

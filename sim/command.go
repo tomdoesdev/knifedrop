@@ -39,7 +39,7 @@ const (
 	// This one is for testing, so nothing ever suggests it to a player.
 	Cheating CommandKind = 22
 
-	Charge CommandKind = 23 // Dice go towards a card, but don't fill it
+	Charge CommandKind = 23 // Dice go towards a card. It waits for you to play it
 	Borrow CommandKind = 24 // a die from your next turn
 
 	CommandKinds CommandKind = 25 // how many there are

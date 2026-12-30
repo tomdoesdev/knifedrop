@@ -25,10 +25,10 @@ The cards and abilities are in [prototypes/dice](../prototypes/dice/content/dice
 | Kind of card | How you pay | With 1, 5, 3 and 2 |
 |---|---|---|
 | **Instant** | Fill each of its [sockets](#sockets) with one die. You can't add dice together. | A card that needs 6 can't be played. One that needs 3 or more takes the 3 or the 5. |
-| **Charge** | Any dice, added up. Anything over the total is wasted. | A card that needs 6 takes the 5 and the 2, and wastes 1. |
+| **Charge** | Any dice, added up. Anything over the total is wasted. | A card that needs 6 takes the 5 and the 2, and wastes 1. Then you can play it. |
 | **Free** | Nothing. | Always playable. |
 
-**A charge card keeps its charge.** It stays on that copy through the discard pile, the draw pile and your hand. Playing the card empties it. So a card that needs 12 can take a few turns to fill.
+**A charge card keeps its charge.** It stays on that copy through the discard pile, the draw pile and your hand. You can only play it [once it's full](../scenarios/dice-charge-waits-until-you-play-it.jsonl), and that empties it. So a card that needs 12 can take a few turns to fill, and then waits until you want it.
 
 ### Sockets
 
@@ -101,7 +101,7 @@ You could also change the dice themselves, as you do cards. An enchantment stays
 
 | Question | This plan's answer | Why |
 |---|---|---|
-| When does a full charge card happen? | The die that fills it plays it, so you aim it then. | You can't save up several full cards and play them all free in one turn. |
+| When does a full charge card happen? | When you play it. Filling it doesn't play it, and a full card costs no dice. | You choose the moment, and can save it for a turn when you need it. Playtesting asked for this. |
 | Does charge last after the fight? | No. | Overexertion ends with the fight too. Otherwise you'd charge everything on the last weak enemy. |
 | Can you fill one socket now and the other next turn? | No. You fill both at once. | Only charge cards remember dice. That's what makes them different. |
 | Can a double include charge? | Not at first. | Two charges on one card are the same as one bigger charge. Try charge with a socket later. |
@@ -181,7 +181,7 @@ The adventurer in [dice.lua](../prototypes/dice/content/dice.lua) has `dice = 4`
 ### 2. Charge cards
 
 - Add a total to cards in Lua, such as `charge = 12`. A card has either sockets or a charge.
-- Store the charge on the [card copy](../sim/cards.go). Add a `Charge` command for a die that doesn't fill the card. The die that fills it uses `PlayCard`.
+- Store the charge on the [card copy](../sim/cards.go). Add a `Charge` command for putting dice on it. `PlayCard` only works once it's full, and takes no dice.
 - Clear the charge when a card is played, or [kept for the next fight](../sim/fight.go).
 - Count copies with different charges separately in [piles](../sim/deck.go).
 
@@ -251,6 +251,7 @@ If dice win, move the other classes over, remove the bar, and rewrite [Combat](c
 - Do players look at the dice first, or the cards? Either is fine. Ignoring one isn't.
 - After a bad roll, do they still have something they want to do?
 - Do they charge a card on purpose, or only with leftovers?
+- Do they save up several full cards, and then play them all in one turn? If that's always best, full cards need a limit.
 - Do they borrow to finish a fight, to survive, or never?
 - Does choosing dice for each card slow the turn down?
 - Can they tell what a socket takes at a glance? Do odd and even feel different from a range?

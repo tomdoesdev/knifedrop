@@ -126,6 +126,18 @@ func TestPickUpDiceWithTheKeyboard(t *testing.T) {
 	check.ErrorIf(t, c.combat().from != "hand", "it should be ready to aim")
 }
 
+// On a card you only see its spots, and not a small die.
+func TestDiceSettleIntoSockets(t *testing.T) {
+	c := rolled(t, "debug_flipper", `"debug_odd_even"`)
+	c.drag(t, c.showing(t, 2), cardZone(0))
+	c.lands(t)
+	num := c.combat().seated[c.view.Hand[0].Num][0]
+	check.FatalIf(t, !c.combat().sprite(num).seated, "it isn't in the socket")
+	c.click(t, dieZone(num))
+	c.lands(t)
+	check.ErrorIf(t, c.combat().sprite(num).seated, "it's back in the tray, so it should look like a die")
+}
+
 func TestTakeADieBack(t *testing.T) {
 	c := rolled(t, "debug_flipper", `"debug_odd_even"`)
 	c.click(t, c.showing(t, 2))
@@ -159,6 +171,7 @@ func TestChargeACard(t *testing.T) {
 	}
 	held := c.view.Hand[0].Dice.Held
 	check.FatalIf(t, held != 10 || c.targetHealth() != before, "it has %d", held)
+	c.refuses(t, cardZone(0)) // it isn't full
 	c.click(t, "borrow")
 	c.lands(t)
 	c.key(t, ebiten.KeyE)
@@ -166,14 +179,32 @@ func TestChargeACard(t *testing.T) {
 	check.FatalIf(t, len(c.view.Dice.Now) != 3, "you borrowed one, so you have %d", len(c.view.Dice.Now))
 }
 
-func TestFillingACardAimsIt(t *testing.T) {
+// You never need the exact number. Whatever's over is wasted.
+func TestTheLastDieCanBeTooHigh(t *testing.T) {
+	c := fightControls(t, `"adventurer":"debug_roller","dice":[5,5,4,1],"hand":["debug_charged"],`+debugOgre)
+	c.lands(t)
+	for _, n := range []int{5, 5, 4} {
+		c.click(t, c.showing(t, n))
+		c.click(t, cardZone(0))
+		c.lands(t)
+	}
+	c.hasDice(t, 1)
+	check.ErrorIf(t, c.view.Hand[0].Dice.Held != 12, "it has %d", c.view.Hand[0].Dice.Held)
+}
+
+// Filling a card is never playing it. You choose when.
+func TestAFullCardWaits(t *testing.T) {
 	c := fightControls(t, `"adventurer":"debug_roller","dice":[6,6,1,1],"hand":["debug_charged"],`+debugOgre)
 	c.lands(t)
 	before := c.targetHealth()
-	c.drag(t, c.showing(t, 6), cardZone(0))
-	c.lands(t)
-	c.drag(t, c.showing(t, 6), cardZone(0))
-	check.FatalIf(t, c.combat().from != "hand", "the last die should let you aim it")
+	for range 2 {
+		c.drag(t, c.showing(t, 6), cardZone(0))
+		c.lands(t)
+	}
+	check.FatalIf(t, c.combat().from != "" || len(c.view.Hand) != 1 || c.view.Hand[0].Dice.Left() != 0, "it should be full, and still in your hand")
+	c.click(t, c.showing(t, 1))
+	c.refuses(t, cardZone(0)) // it doesn't need any more
+	c.click(t, cardZone(0))
 	c.click(t, rankID(sim.Rank(0)))
 	c.lands(t)
 	c.hasDice(t, 1, 1)

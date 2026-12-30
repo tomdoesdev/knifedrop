@@ -61,8 +61,8 @@ func TestDiceChoicesAreDistinct(t *testing.T) {
 	for _, c := range f.Legal() {
 		kinds[c.Kind]++
 	}
-	// High takes a 3 or a 6. Charged takes 6 and 6, or 3, 3 and 6. A 3 can match a 6, or the other way round.
-	want := map[CommandKind]int{PlayCard: 4, UseAbility: 2, Charge: 2, Borrow: 1, EndTurn: 1, Redraw: 2}
+	// High takes a 3 or a 6. So does Charged, but you can't play it yet. A 3 can match a 6, or the other way round.
+	want := map[CommandKind]int{PlayCard: 2, UseAbility: 2, Charge: 2, Borrow: 1, EndTurn: 1, Redraw: 2}
 	check.ErrorIf(t, !reflect.DeepEqual(kinds, want), "got %v, want %v", kinds, want)
 }
 

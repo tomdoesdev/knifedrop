@@ -590,8 +590,8 @@ func with(shows []int) string {
 
 // charging is for a card you could put dice towards.
 func (s screen) charging(name string, c player.Card) {
-	if s.v.Dice != nil && c.Dice.Left() > 1 && len(s.v.Dice.Now) > 0 {
-		s.row("charge "+name+" with ...", fmt.Sprintf("Add up some dice. It needs %d more, and keeps what you add", c.Dice.Left()))
+	if s.v.Dice != nil && c.Dice.Left() > 0 && len(s.v.Dice.Now) > 0 {
+		s.row("charge "+name+" with ...", fmt.Sprintf("Add up some dice. It needs %d more, and keeps what you add. Play it once it's full", c.Dice.Left()))
 	}
 }
 

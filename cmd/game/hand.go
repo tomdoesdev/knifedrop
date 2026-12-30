@@ -204,7 +204,7 @@ func (a *combatScene) handCard(p pen, i int) {
 	if a.dull(i) || a.aimingCard() && !a.raised(i) {
 		q.silhouette(s.face, 0, faint(ink, .5))
 	}
-	a.diceOn(p, i)
+	a.diceOn(p, q, i)
 	q.targetLoss(t, len(shown.Tags) > 0)
 	a.warnings(q, i, c)
 }

@@ -133,7 +133,7 @@ func (a *combatScene) abilityButton(p pen, x float64) {
 		means = who.Signs[0][len(who.Signs[0])-1].Means
 	}
 	if a.usesDice() {
-		q.die(x+gearSize/2, gearY+gearSize/2, 46, atRest(6), ink)
+		p.shaded(pick(a.view.CanAbility, 0, .65)).die(x+gearSize/2, gearY+gearSize/2, 46, atRest(6), ink)
 	} else {
 		q.symbol(means, x+gearSize/2, gearY+gearSize/2, 46, ink)
 	}

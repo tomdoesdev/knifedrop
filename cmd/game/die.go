@@ -9,8 +9,8 @@ import (
 	"knifedrop/look"
 )
 
-// A die is a solid cube with round edges. It's turned in 3 dimensions, and then each side you can see
-// is drawn flat, like any other shape. x goes right, y goes down, and z comes towards you.
+// A die is a lump of old bone, cut into a cube with chipped corners. It's turned in 3 dimensions, and then each side
+// you can see is drawn flat, with ink between them, like everything else here. x goes right, y goes down, and z comes towards you.
 
 type point3 [3]float64
 
@@ -111,11 +111,11 @@ func atRest(shows int) attitude {
 }
 
 const (
-	dieRound = .24 // how round its edges are, next to half of its size
-	dieFlat  = .86 // how far across the flat part of a side goes
-	dieNear  = .11 // how much bigger the near side looks
-	pipApart = .47
-	pipWide  = .17
+	dieNear  = .11  // how much bigger the near side looks
+	dieInk   = .05  // the line between its sides, next to how big it is
+	dieRim   = .085 // and the one round the outside
+	pipApart = .46
+	pipWide  = .24
 )
 
 // lampAt is where the light on dice comes from.
@@ -134,59 +134,194 @@ func (s solid) flat(p point3) (x, y, size float64) {
 	return s.x + p[0]*size, s.y + p[1]*size, size
 }
 
+// chipped is how much is cut off each corner, along each of its 3 edges. Whoever made these did it by hand, so no 2
+// are the same.
+var chipped = [8]point3{
+	{.36, .24, .42}, {.22, .46, .3}, {.5, .3, .24}, {.28, .36, .5}, {.26, .5, .32}, {.44, .22, .36}, {.34, .28, .26}, {.2, .42, .46},
+}
+
+// cracks are in some of its sides, from the edge in. They go between the spots.
+var cracks = map[int][][2]float64{
+	1: {{.3, -1}, {.42, -1}, {.3, -.66}, {.42, -.46}, {.2, -.62}},
+	2: {{-1, .2}, {-1, .34}, {-.62, .26}, {-.4, .42}, {-.6, .14}},
+	4: {{.08, 1}, {-.06, 1}, {-.02, .64}, {.1, .4}, {.1, .66}},
+	5: {{1, -.06}, {1, .1}, {.7, .06}, {.44, -.06}, {.7, -.08}},
+	6: {{-.08, -1}, {.08, -1}, {.06, -.6}, {-.06, -.34}, {-.04, -.62}},
+}
+
+// corner is one of 8, by which way it is along each axis.
+func corner(at point3) (which int) {
+	for i, v := range at {
+		if v < 0 {
+			which |= 1 << i
+		}
+	}
+	return which
+}
+
+// cut is where a corner's edge ends, along one axis.
+func cut(at point3, axis int) point3 {
+	at[axis] *= 1 - chipped[corner(at)][axis]
+	return at
+}
+
+// on is a place on a side, from its middle.
+func (s side) on(u, v float64) (at point3) {
+	for i := range at {
+		at[i] = s.out[i] + s.right[i]*u + s.down[i]*v
+	}
+	return at
+}
+
+// edge is all the way round a side.
+func (s side) edge() []point3 {
+	along := func(way point3) int { return slices.IndexFunc(way[:], func(v float64) bool { return v != 0 }) }
+	across, down := along(s.right), along(s.down)
+	a, b, c, d := s.on(-1, -1), s.on(1, -1), s.on(1, 1), s.on(-1, 1)
+	return []point3{cut(a, across), cut(b, across), cut(b, down), cut(c, down), cut(c, across), cut(d, across), cut(d, down), cut(a, down)}
+}
+
 // die draws one with its middle at x, y. edge is the colour around it.
 func (p pen) die(x, y, size float64, turned attitude, edge color.RGBA) {
-	s := solid{x, y, size * .41, turned}
-	p.shape(edge, s.silhouette(size*.06)...)
-	p.shape(dieEdge, s.silhouette(0)...)
+	s := solid{x, y, size * .4, turned}
+	outside := s.outside()
+	p.shape(edge, swollen(outside, size*dieRim)...)
+	p.shape(ink, swollen(outside, size*dieInk)...)
+	for which := range 8 {
+		sign := func(bit int) float64 { return pick(which&bit != 0, -1.0, 1) }
+		at := point3{sign(1), sign(2), sign(4)}
+		p.facet(s, at.unit(), []point3{cut(at, 0), cut(at, 1), cut(at, 2)})
+	}
 	for _, face := range dieFaces {
-		if out := turned.apply(face.out); out[2] > dieNear {
-			p.dieSide(s, face, .22+.8*max(0, out.dot(lampAt)))
+		if p.facet(s, face.out, face.edge()) {
+			p.marks(s, face, s.turned.apply(face.out).dot(lampAt) > .38)
 		}
 	}
 }
 
-func (p pen) dieSide(s solid, face side, light float64) {
-	on := func(u, v float64) (x, y float64) {
-		var at point3
-		for i := range at {
-			at[i] = face.out[i] + face.right[i]*u + face.down[i]*v
-		}
-		x, y, _ = s.flat(at)
-		return x, y
+// facet is one flat piece of it. It's false if that's facing away from you.
+func (p pen) facet(s solid, out point3, edge []point3) bool {
+	out = s.turned.apply(out)
+	if out[2] < dieNear {
+		return false
 	}
-	round := func(u, v, r float64, from, to int) []float64 {
-		var points []float64
-		for i := from; i <= to; i++ {
-			sin, cos := math.Sincos(float64(i) * math.Pi / 8)
-			px, py := on(u+r*cos, v+r*sin)
-			points = append(points, px, py)
-		}
-		return points
+	points := swollen(s.flats(edge), -s.half*dieInk)
+	light := out.dot(lampAt)
+	p.shape(boneLit(light), points...)
+	// The light stops at a hard edge, like everything else that's drawn here. It's always on the side by the lamp,
+	// whichever way the die's turned.
+	x, y := centre(points)
+	if dark := beyond(points, x+s.half*.16, y+s.half*.2, .5, .87); len(dark) > 4 {
+		p.shape(boneLit(light-.2), dark...)
 	}
-	const in = dieFlat - dieRound
-	q := p.shaded(1 - light)
-	q.shape(dieFace, slices.Concat(round(in, in, dieRound, 0, 4), round(-in, in, dieRound, 4, 8), round(-in, -in, dieRound, 8, 12), round(in, -in, dieRound, 12, 16))...)
-	for _, at := range pips[face.shows] {
-		wide := pick(face.shows == 1, pipWide*1.45, pipWide)
-		q.shape(pick(face.shows == 1, dieOne, diePip), round(at[0]*pipApart, at[1]*pipApart, wide, 0, 15)...)
+	return true
+}
+
+// marks is what's cut into a side. The far edge of each cut catches the light, if there is any.
+func (p pen) marks(s solid, face side, lit bool) {
+	at := func(all ...[2]float64) []float64 {
+		var points []point3
+		for _, uv := range all {
+			points = append(points, face.on(uv[0], uv[1]))
+		}
+		return s.flats(points)
+	}
+	if crack := cracks[face.shows]; crack != nil {
+		p.shape(faint(ink, .75), at(crack...)...)
+	}
+	for _, pip := range pips[face.shows] {
+		u, v, wide := pip[0]*pipApart, pip[1]*pipApart, pick(face.shows == 1, pipWide*1.7, pipWide)
+		diamond := func(by, over float64) []float64 {
+			return at([2]float64{u, v - by + over}, [2]float64{u + by*.86, v + over}, [2]float64{u, v + by + over}, [2]float64{u - by*.86, v + over})
+		}
+		if lit {
+			p.shape(boneShine, diamond(wide, .06)...)
+		}
+		p.shape(pick(face.shows == 1, blood, ink), diamond(wide, 0)...)
 	}
 }
 
-// silhouette is the outside of it. Each corner's a ball, so this goes round all of them.
-func (s solid) silhouette(more float64) []float64 {
-	const in = 1 - dieRound
-	points := make([]look.Point, 0, 8*16)
-	for corner := range 8 {
-		sign := func(bit int) float64 { return pick(corner&bit != 0, -in, in) }
-		x, y, size := s.flat(point3{sign(1), sign(2), sign(4)})
-		for i := range 16 {
-			sin, cos := math.Sincos(float64(i) * math.Pi / 8)
-			r := size*dieRound + more
-			points = append(points, look.Point{x + r*cos, y + r*sin})
+// pips draws a number flat, for somewhere that's too small for a die.
+func (p pen) pips(x, y, size float64, shows int, c color.RGBA) {
+	r := size * pick(shows == 1, .23, .15)
+	for _, at := range pips[max(0, min(6, shows))] {
+		px, py := x+at[0]*size*.29, y+at[1]*size*.29
+		p.shape(c, px, py-r, px+r*.9, py, px, py+r, px-r*.9, py)
+	}
+}
+
+// boneLit is the colour of old bone in this much light. There are only a few, so it looks painted.
+func boneLit(light float64) color.RGBA {
+	switch {
+	case light > .82:
+		return boneLight
+	case light > .6:
+		return boneWarm
+	case light > .38:
+		return boneDim
+	case light > .12:
+		return boneDark
+	}
+	return boneBlack
+}
+
+func (s solid) flats(all []point3) []float64 {
+	var points []float64
+	for _, at := range all {
+		x, y, _ := s.flat(at)
+		points = append(points, x, y)
+	}
+	return points
+}
+
+// outside is the edge of it, from here.
+func (s solid) outside() []float64 {
+	var points []look.Point
+	for _, face := range dieFaces {
+		for _, at := range face.edge() {
+			x, y, _ := s.flat(at)
+			points = append(points, look.Point{x, y})
 		}
 	}
 	return hull(points)
+}
+
+func centre(points []float64) (x, y float64) {
+	n := float64(len(points) / 2)
+	for i := 0; i < len(points); i += 2 {
+		x, y = x+points[i]/n, y+points[i+1]/n
+	}
+	return x, y
+}
+
+// swollen moves each corner away from the middle, or towards it.
+func swollen(points []float64, by float64) []float64 {
+	x, y := centre(points)
+	all := slices.Clone(points)
+	for i := 0; i < len(all); i += 2 {
+		dx, dy := all[i]-x, all[i+1]-y
+		k := max(.4, 1+by/max(.001, math.Hypot(dx, dy)))
+		all[i], all[i+1] = x+dx*k, y+dy*k
+	}
+	return all
+}
+
+// beyond is the part of a shape on the far side of a line. The line goes through x, y, and dx, dy points across it.
+func beyond(points []float64, x, y, dx, dy float64) []float64 {
+	var part []float64
+	n := len(points)
+	for i := 0; i < n; i += 2 {
+		ax, ay, bx, by := points[i], points[i+1], points[(i+2)%n], points[(i+3)%n]
+		a, b := (ax-x)*dx+(ay-y)*dy, (bx-x)*dx+(by-y)*dy
+		if a >= 0 {
+			part = append(part, ax, ay)
+		}
+		if a*b < 0 {
+			t := a / (a - b)
+			part = append(part, ax+(bx-ax)*t, ay+(by-ay)*t)
+		}
+	}
+	return part
 }
 
 // hull is the points on the outside, in order, as x and y after x and y.
