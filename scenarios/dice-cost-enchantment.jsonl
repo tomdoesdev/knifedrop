@@ -1,0 +1,8 @@
+{"note":"A card can cost an enchantment, or an enchantment and a number on the same die, or on 2 dice."}
+{"setup":{"seed":1,"adventurer":"debug_roller","your_dice":["plain_die:debug_wolf","plain_die:debug_wolf","plain_die:debug_wolf"],"dice":[2,5,3,6],"hand":["debug_wolf_card","debug_high_wolf","debug_wolf_and_high"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"play":"debug_wolf_card","dice":[6],"fails":"don't fit"}
+{"play":"debug_high_wolf","dice":[2],"fails":"don't fit"}
+{"play":"debug_wolf_and_high","dice":[2,3],"fails":"don't fit"}
+{"play":"debug_wolf_and_high","dice":[2,6],"expect":{"dice":[3,5]}}
+{"play":"debug_high_wolf","expect":{"dice":[3]}}
+{"play":"debug_wolf_card","expect":{"dice":[]}}

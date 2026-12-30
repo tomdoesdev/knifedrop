@@ -17,12 +17,16 @@ func roller(t *testing.T, seed uint64, class ClassID, deck ...CardID) *Fight {
 	return f
 }
 
+func facesUp(numbers ...int) []DieRef {
+	return project(numbers, func(n int) DieRef { return DieRef{Shows: n} })
+}
+
 // Nothing you can see before you borrow, or end your turn, can depend on what you'd roll.
 func TestPreviewsHideRolls(t *testing.T) {
 	a, b := roller(t, 1, "debug_keeper", "debug_high", "debug_charged"), roller(t, 1, "debug_keeper", "debug_high", "debug_charged")
 	b.luck = newTray(99, 4).luck
-	check.NoError(t, a.SetDice([]int{1, 5, 3, 2}))
-	check.NoError(t, b.SetDice([]int{1, 5, 3, 2}))
+	check.NoError(t, a.SetDice(facesUp(1, 5, 3, 2)))
+	check.NoError(t, b.SetDice(facesUp(1, 5, 3, 2)))
 	b.Dice = slices.Clone(a.Dice)
 	check.ErrorIf(t, !reflect.DeepEqual(a.PreviewTurn(), b.PreviewTurn()), "ending the turn gives away the next roll")
 	check.ErrorIf(t, !reflect.DeepEqual(a.Bends(), b.Bends()), "an ability gives away the next roll")
@@ -56,7 +60,7 @@ func TestBorrowingNeverChangesYourCards(t *testing.T) {
 // Two dice that show the same number are one choice, and every choice offered works.
 func TestDiceChoicesAreDistinct(t *testing.T) {
 	f := roller(t, 1, "debug_matcher", "debug_high", "debug_charged")
-	check.NoError(t, f.SetDice([]int{3, 3, 6, 6}))
+	check.NoError(t, f.SetDice(facesUp(3, 3, 6, 6)))
 	kinds := map[CommandKind]int{}
 	for _, c := range f.Legal() {
 		kinds[c.Kind]++
@@ -78,7 +82,7 @@ func TestBendsAreExact(t *testing.T) {
 			pile := pick(b.Keeps, f.Kept, f.Dice)
 			i := slices.IndexFunc(pile, func(d Die) bool { return d.Num == b.Dice[0] })
 			check.FatalIf(t, i < 0, "%s: lost the die", class)
-			check.ErrorIf(t, pile[i].Shows != b.After || start.Health-f.Health != b.Loses, "%s: %+v ended with %v, and %d health", class, b, pile, f.Health)
+			check.ErrorIf(t, pile[i].Shows != b.After.Shows || start.Health-f.Health != b.Loses, "%s: %+v ended with %v, and %d health", class, b, pile, f.Health)
 		}
 	}
 }
@@ -86,7 +90,7 @@ func TestBendsAreExact(t *testing.T) {
 // Charge belongs to a fight, so a card that lasts until the next one starts empty.
 func TestChargeEndsWithTheFight(t *testing.T) {
 	f := roller(t, 1, "debug_keeper", "debug_charged")
-	check.NoError(t, f.SetDice([]int{5}))
+	check.NoError(t, f.SetDice(facesUp(5)))
 	mustApply(t, f, Command{Kind: Charge, Num: f.Hand[0].Num, Dice: []int{f.Dice[0].Num}})
 	check.ErrorIf(t, f.Hand[0].Charge != 5 || f.Cards[0].Charge != 0, "charge got into your own deck")
 	f.Cards = nil // as if a fight had lent it to you

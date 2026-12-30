@@ -49,6 +49,10 @@ func (s Sign) note(cat *Catalog) (Note, bool) {
 		}
 		return Note{Sign: s, Name: a.Name, Text: a.words(a.stacksIn(s), s.On), Lasts: strings.TrimSpace(Term{Turns: s.Turns, Until: s.Until}.words())}, true
 	}
+	if s.Puts != "" {
+		k := s.Puts.kind(cat)
+		return Note{Sign: Sign{Means: s.Means}, Name: k.Name, Text: k.Words(cat)}, true
+	}
 	n, ok := explained[s.Means]
 	n.Sign = Sign{Means: s.Means}
 	return n, ok

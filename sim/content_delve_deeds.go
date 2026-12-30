@@ -41,6 +41,8 @@ func (a *rowAction) bind(g *given) rowDeed {
 			r.n = g.levels("stacks")
 		}
 		r.term = g.term()
+	case a.needs == needsDie:
+		r.die = g.diePart(a == rowDeeds["swap_die"])
 	case a.unit != "":
 		r.n = g.levels(a.unit)
 	}
@@ -59,6 +61,7 @@ func (in *interpreter) readRowDeeds(d *definition, list lua.LValue, field string
 		}
 		r := action.bind(&given{written: w, L: d.L})
 		in.checkRowDeed(d, r)
+		in.checkDiePart(d, &r)
 		all = append(all, r)
 	}
 	return all
@@ -84,14 +87,14 @@ func (in *interpreter) readRowList(d *definition, field string, wrong func(rowDe
 // readHappenings reads a list of what happens to you outside a fight. An aura has to
 // outlast one, or you'd never have it.
 func (in *interpreter) readHappenings(d *definition, field string) []rowDeed {
-	all := in.readRowList(d, field, rowDeed.notForPlayer)
+	all := in.readRowList(d, field, func(r rowDeed) bool { return r.notForPlayer() || r.needs != "" })
 	if r, found := find(all, func(r rowDeed) bool { return r.on == youHave && !r.term.or(in.auras[r.aura].usual).Outlasts() }); found {
 		d.fail("%s: %s would be gone before the next fight, because it doesn't say when it ends", field, r.aura)
 	}
 	return all
 }
 
-func (r rowDeed) notForPlayer() bool { return r.say == nil && r.on != youHave }
+func (r rowDeed) notForPlayer() bool { return r.say == nil && r.needs != needsDie && r.on != youHave }
 
 func (r rowDeed) notToACard() bool { return r.name != growing }
 

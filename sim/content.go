@@ -35,6 +35,8 @@ type content struct {
 	abilities    []ability
 	enemies      map[EnemyID]enemyKind
 	auras        map[AuraID]Aura
+	enchantments map[EnchantmentID]Enchantment
+	dieKinds     map[DieKindID]DieKind
 	effects      []Effect // in the order they happen, which putInOrder works out
 
 	// These are for the board.
@@ -68,6 +70,9 @@ func Compile(files fs.FS, debug ...fs.FS) (*Catalog, error) {
 func (c content) checkRules() error {
 	if _, ok := c.cards[Strain]; !ok {
 		return fmt.Errorf("the rules need a card or an item called %q", Strain)
+	}
+	if _, ok := c.dieKinds[PlainDie]; !ok {
+		return fmt.Errorf("the rules need a die called %q", PlainDie)
 	}
 	if c.overexertion.leaves == 0 {
 		return errors.New("the rules need an overexertion, which says how much exertion locks")
@@ -280,6 +285,7 @@ func compileFile(text []byte, path string) (*lua.FunctionProto, error) {
 func (lib *Catalog) declarations() (*interpreter, error) {
 	in := &interpreter{
 		content: content{placeholders: map[string]Placeholder{}, cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, fragments: map[FragmentID]Fragment{},
+			enchantments: map[EnchantmentID]Enchantment{}, dieKinds: map[DieKindID]DieKind{},
 			rules: map[string][]rowDeed{}, delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}},
 		lib: lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
 		scripts: map[string]*lua.LFunction{}, where: map[string]string{},
@@ -326,6 +332,8 @@ func (in *interpreter) kinds() map[string]func(*definition) {
 		"item":        func(d *definition) { in.cards[CardID(d.id)] = in.readItem(d) },
 		"class":       func(d *definition) { in.classes = append(in.classes, in.readClass(d)) },
 		"fragment":    func(d *definition) { in.fragments[FragmentID(d.id)] = in.readFragment(d) },
+		"enchantment": func(d *definition) { in.enchantments[EnchantmentID(d.id)] = in.readEnchantment(d) },
+		"die":         func(d *definition) { in.dieKinds[DieKindID(d.id)] = in.readDieKind(d) },
 		"chain":       func(d *definition) { in.chains = append(in.chains, readChain(d)) },
 		"ability":     func(d *definition) { in.abilities = append(in.abilities, in.readAbility(d, d.id)) },
 		"adventurer":  func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) },
@@ -362,7 +370,7 @@ func (in *interpreter) groupDefinitions() map[string][]*definition {
 	groups := map[string][]*definition{}
 	for _, d := range in.written {
 		group := "the rest"
-		if slices.Contains([]string{"effect", "aura", "placeholder", "ability", "class", "adventurer", "item"}, d.kind) {
+		if slices.Contains([]string{"effect", "aura", "placeholder", "ability", "class", "adventurer", "item", "enchantment", "die"}, d.kind) {
 			group = d.kind
 		}
 		groups[group] = append(groups[group], d)
@@ -375,7 +383,7 @@ func (in *interpreter) groupDefinitions() map[string][]*definition {
 }
 
 // readAll reads what the files defined. Auras are made of effects, and everything else can
-// use auras, so those go first, wherever they were written. Equipment and
+// use auras, so those go first, wherever they were written. A card can cost an enchantment, so dice come before cards. Equipment and
 // abilities can name cards when generating their wording. Resolve those
 // after cards, then fill the slot of each class and adventurer in roster order.
 func (in *interpreter) readAll() error {
@@ -394,7 +402,7 @@ func (in *interpreter) readAll() error {
 	if err := in.fillEffects(); err != nil {
 		return err
 	}
-	return in.readEach(slices.Concat(groups["placeholder"], groups["the rest"], groups["item"], groups["ability"], groups["class"], groups["adventurer"]), taken)
+	return in.readEach(slices.Concat(groups["enchantment"], groups["die"], groups["placeholder"], groups["the rest"], groups["item"], groups["ability"], groups["class"], groups["adventurer"]), taken)
 }
 
 // readEach reads some definitions, and remembers which IDs are taken. It's a call from Lua,
@@ -468,6 +476,7 @@ func (in *interpreter) check() error {
 	return checkEach([]func() error{
 		checkList(in, "effect", in.effects, func(e Effect) string { return string(e.ID) }, in.checkEffectRule),
 		in.checkClasses, checkByID(in, "fragment", in.fragments, in.checkFragment),
+		checkByID(in, "enchantment", in.enchantments, in.checkEnchantment),
 		checkList(in, "chain", in.chains, func(c Chain) string { return string(c.ID) }, in.link),
 		in.checkPromises, in.checkCards, in.checkRewordings,
 		checkByID(in, "aura", in.auras, in.checkAura),

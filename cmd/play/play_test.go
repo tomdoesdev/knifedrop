@@ -174,8 +174,13 @@ func TestReading(t *testing.T) {
 		"select 2": `{"select":2}`, "force rats#12 3": `{"force":"rats#12","in":3}`, "swap quiet_corner 3": `{"swap":"quiet_corner","in":3}`, "undo": `{"undo":true}`, "commit": `{"commit":true}`,
 		"equip debug_shield": `{"equip":"debug_shield"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "cheat grid 3": `{"cheat":{"do":"grid","to":3}}`,
 		"imbue debug burning into debug_hit#3": `{"imbue":"debug_burning","into":"debug_hit#3"}`, "move debug_stand#12 r3": `{"move":"debug_stand#12","at":"r3"}`,
-		"play debug_odd_even r1 with 1 4": `{"play":"debug_odd_even","at":"r1","dice":[1,4]}`, "charge debug_charged with 5 2": `{"charge":"debug_charged","dice":[5,2]}`, "borrow": `{"borrow":true}`,
-		"ability with 3 5": `{"ability":true,"dice":[3,5]}`, "ability with 3 to 5": `{"ability":true,"dice":[3],"to":5}`,
+		"play debug_odd_even r1 with 1 4": `{"play":"debug_odd_even","at":"r1","dice":[1,4]}`, "charge debug_charged with 5 2": `{"charge":"debug_charged","dice":[5,2]}`, "borrow": `{"borrow":true}`, "borrow 2": `{"borrow":true,"to":2}`,
+		"play debug_six with 6:debug_wolf:debug_jagged 5#12": `{"play":"debug_six","dice":["6:debug_wolf:debug_jagged","5#12"]}`,
+		"play debug_sharpen with 3 on 5:debug_jagged":        `{"play":"debug_sharpen","dice":[3],"die":"5:debug_jagged"}`,
+		"ability on 3 side 2":                                `{"ability":true,"die":3,"side":2}`,
+		"activate debug_whetstone on 3":                      `{"activate":"debug_whetstone","die":3}`,
+		"ability with 3 to 5 side 2":                         `{"ability":true,"dice":[3],"to":5,"side":2}`,
+		"ability with 3 5":                                   `{"ability":true,"dice":[3,5]}`, "ability with 3 to 5": `{"ability":true,"dice":[3],"to":5}`,
 		"play debug_well_rested with 3 choose heal": `{"play":"debug_well_rested","dice":[3],"choose":"heal"}`,
 		"play debug_strike choose absorb":           `{"play":"debug_strike","choose":"absorb"}`, "take debug open": `{"take":"debug_open"}`,
 	} {
@@ -359,4 +364,29 @@ func TestTheScreenSaysWhatSparesAreFor(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The terminal names what's working on each die, says what that does, and shows how to type it.
+func TestTheScreenShowsEnchantedDice(t *testing.T) {
+	const setup = `{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["debug_spirit_die:debug_jagged","plain_die"],"dice":[2,3],"hand":["debug_wolf_card","debug_high_wolf"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}`
+	r, err := headless.Run(testCatalog(t), "test", strings.NewReader(setup))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	screen{&out, player.Look(r), r.Catalog}.draw()
+	got := out.String()
+	shows(t, got, "2 Debug Wolf and Debug Jagged", "Debug Jagged: each hit does 2 more damage", "Costs: Debug Wolf 4 or higher", "borrow 1", "Take your Debug Spirit Die (Debug Jagged)")
+}
+
+// When something enchants a die you choose, the terminal says how to choose it.
+func TestTheScreenSaysHowToChooseADie(t *testing.T) {
+	const setup = `{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_etcher","dice":[2,3],"hand":["debug_sharpen"],"enemies":[{"id":"debug_cracker","at":"r1","step":1}]}}`
+	r, err := headless.Run(testCatalog(t), "test", strings.NewReader(setup))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	screen{&out, player.Look(r), r.Catalog}.draw()
+	shows(t, out.String(), `Add "on 2" to choose which die gets Debug Jagged`, `Add "on 2 side 1" to choose which die gets Debug Wolf, and on which side`, "puts Debug Cracked on your highest die for 2 turns")
 }

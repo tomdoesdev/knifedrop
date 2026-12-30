@@ -64,6 +64,19 @@ func (g *Guard) Look(r *sim.Run) View { return project(r, g, false) }
 // Each projection owns its cache, so changing a fight cannot stale a preview.
 func (g *Guard) Frame(r *sim.Run) View { return project(r, g, true) }
 
+// PaidWith is a card in your hand as it would be if you used these dice for it. It's false if you don't have the card.
+func (g *Guard) PaidWith(r *sim.Run, num int, dice []int) (c Card, ok bool) {
+	f := r.Fight
+	if f == nil || sim.CardByNumber(f.Hand, num).Num != num {
+		return Card{}, false
+	}
+	broke := g.Try(func() {
+		h := handView{fight: f, guard: g, enemies: fromTheFront(f)}
+		c = h.cardOf(sim.CardByNumber(f.Hand, num), sim.Command{Kind: sim.PlayCard, Num: num, Dice: dice})
+	})
+	return c, !broke
+}
+
 // Scout is deliberately outside the command stream. Only the focused fork
 // needs an assumed-victory preview, even on a large board.
 func (g *Guard) Scout(r *sim.Run, c sim.Command) (a Ahead) {

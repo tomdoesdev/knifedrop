@@ -111,6 +111,7 @@ func (p pen) sign(s sim.Sign, x, y, size float64, on ground) {
 		x += p.kit.width(bold, size*.92, n) + size*.05
 	}
 	p.symbol(s.Means, x+size/2, y, size, c)
+	p.turnsLeft(s, x+size/2, y-size*.62, size)
 	if s.Times > 1 {
 		p.write(bold, size*.66, x+size*1.03, y+size*.14, c, left, times(s.Times))
 	}
@@ -130,11 +131,17 @@ func (p pen) coin(s sim.Sign, x, y, size float64) {
 	} else {
 		p.symbol("memory", x, y, size*.7, fill) // it's from something you remember
 	}
-	for i := range min(s.Turns, 5) {
-		p.lasting(x+(float64(i)-float64(min(s.Turns, 5)-1)/2)*size*.21, y-r-size*.02, size*.11)
-	}
+	p.turnsLeft(s, x, y-r-size*.02, size)
 	if s.N > 0 {
 		p.tag(x+r*.86, y+r*.72, size*.5, rim, number(s))
+	}
+}
+
+// turnsLeft is a small diamond for each turn, up to 5.
+func (p pen) turnsLeft(s sim.Sign, x, y, size float64) {
+	n := min(s.Turns, 5)
+	for i := range n {
+		p.lasting(x+(float64(i)-float64(n-1)/2)*size*.21, y, size*.11)
 	}
 }
 

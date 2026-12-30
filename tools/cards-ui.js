@@ -205,6 +205,7 @@ async function exercise(page) {
   }
   await checkLua(page,{jump,field,savedWork});
   await checkPlaceholders(page,{jump,button,pick,field,fresh,savedWork});
+  await checkDice(page,{jump,button,pick,field,fresh,find,tab,savedWork});
   await checkNewClass(page,{jump,button,pick,field,fresh,savedWork});
   await checkAuraEffects(page,{jump,button,pick,field,fresh,checked,savedWork});
   await tab("effects");
@@ -1888,4 +1889,99 @@ async function checkLua(page, {jump,field,savedWork}) {
   await save();
   await $("#browse").waitFor();
   assert.equal(await read(file),testCard);
+}
+
+// Make an enchantment, put it on a new kind of die, and try both in a fight. Each has to survive a reload before you
+// save it, and come back the same afterwards.
+async function checkDice(page,{jump,button,pick,field,fresh,find,tab,savedWork}) {
+  const $=s=>page.locator(s);
+  const file=()=>readFile(join(dir,"assets/content/dice.lua"),"utf8");
+  const title=text=>$("#form h2").filter({hasText:text}).waitFor();
+  const shot=async name=>{ if(process.env.SHOTS) await page.screenshot({path:join(process.env.SHOTS,name)}); };
+  const story=name=>$(".die-stories > div").filter({hasText:name});
+  const stored=type=>work=>work?.dice?.some(([key])=>key.startsWith(type+":"));
+  const before=await file();
+
+  await fresh("enchantment");
+  await field("Name").fill("Test Ember");
+  assert.equal(await field("ID").inputValue(),"test_ember");
+  await pick("Symbol","block");
+  await button("Add trigger").click();
+  assert.ok(await button("Save enchantment").isDisabled());
+  await pick("Add action","Gain block");
+  await field("Block").fill("3");
+  await button("Suggest wording").click();
+  assert.match(await field("Wording").inputValue(),/^When you spend this die, gain 3 block$/);
+  await $(".die-says").getByText("When you spend this die, gain 3 block").waitFor();
+  await $(".die-whole").getByText("Test Ember").waitFor();
+  await pick("Card","Test slip");
+  await story("With this die").getByText(/3 block/).waitFor();
+  assert.equal(await story("With a plain die").getByText(/3 block/).count(),0);
+  await page.getByText("Leave it",{exact:true}).click();
+  await story("With this die").getByText(/Your turn ends/).waitFor();
+  assert.equal(await story("With this die").getByText(/3 block/).count(),0);
+  await savedWork(stored("enchantments"));
+  await page.reload();
+  assert.equal(await field("Block").inputValue(),"3");
+  await page.getByText("Either",{exact:true}).click();
+  await shot("enchantment.png");
+  await button("Save enchantment").click();
+  await title("Test Ember");
+  assert.equal(await field("ID").getAttribute("readonly"),"");
+  assert.match(await file(),/id = "test_ember",\s+name = "Test Ember", symbol = "block", goes_on = "either"/);
+  await page.getByText("Nothing in the game gives you this yet.").waitFor();
+
+  await fresh("enchantment");
+  await field("Name").fill("Test Burden");
+  await page.getByText("Yes",{exact:true}).click();
+  await page.getByText("One side",{exact:true}).click();
+  await $(".segments").filter({hasText:"That side shows"}).getByText("1",{exact:true}).click();
+  const up=side=>$(".die-net button").nth([1,2,3,6,5,4].indexOf(side));
+  await page.waitForFunction(()=>document.querySelector(".die-net .die-mark.curse"));
+  await up(5).click();
+  await page.getByRole("button",{name:"Side 5 shows 1, Test Burden",exact:true}).waitFor();
+  await focused(up(5));
+  await button("Save enchantment").click();
+  await title("Test Burden");
+
+  await fresh("die");
+  await field("Name").fill("Test Split Die");
+  await field("Side 6").fill("7");
+  await $("#result").getByText(/Give each side a number from 1 to 6/).waitFor();
+  assert.ok(await button("Save die").isDisabled());
+  for (const [i,n] of [2,2,2,5,5,5].entries()) await field("Side "+(i+1)).fill(String(n));
+  await button("Add enchantment").click();
+  await pick("Enchantment","Test Ember");
+  await $(".die-whole").getByText("Test Ember").waitFor();
+  await up(6).click();
+  await pick("Card","Test slip");
+  await story("With this die").getByText("It shows 5.").waitFor();
+  await story("With this die").getByText(/3 block/).waitFor();
+  await savedWork(stored("dice"));
+  await page.reload();
+  assert.equal(await field("Side 6").inputValue(),"5");
+  await field("How many you can add during a run").fill("1");
+  await shot("die.png");
+  await button("Save die").click();
+  await title("Test Split Die");
+  assert.ok((await file()).includes('die { id = "test_split_die", name = "Test Split Die", numbers = { 2, 2, 2, 5, 5, 5 }, enchantments = { "test_ember" }, holds = 1 }'));
+
+  // Undoing everything is the same as no draft. A die that uses an enchantment keeps it from going.
+  await field("Side 1").fill("3");
+  await button("Undo").click();
+  assert.equal(await field("Side 1").inputValue(),"2");
+  await $("#actions").getByText("Saved").waitFor();
+  await find("enchantments","Test Ember");
+  await button("Remove enchantment").click();
+  await agree(page);
+  await $("#form .problem").getByText(/test_ember/).waitFor();
+  await tab("dice");
+  await shot("dice-library.png");
+  for (const [type,name] of [["dice","Test Split Die"],["enchantments","Test Ember"],["enchantments","Test Burden"]]) {
+    await find(type,name);
+    await button(type==="dice"?"Remove die":"Remove enchantment").click();
+    await agree(page);
+    await $("#documents").getByText(name,{exact:true}).waitFor({state:"detached"});
+  }
+  assert.equal((await file()).replace(/\s+/g," ").trim(),before.replace(/\s+/g," ").trim());
 }

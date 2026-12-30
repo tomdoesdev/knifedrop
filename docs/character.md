@@ -7,10 +7,10 @@ Your adventurer sets the [class](classes.md) you start as, how many [dice](comba
 | Starting choice | Marta | Pip |
 |---|---|---|
 | Class | Pugilist | Shaman |
-| Dice each turn | 4 | 4 |
+| Dice each turn | 4 plain dice | 3 [Spirit Dice](shaman.md#spirit-dice-direction) and 1 plain die |
 | Equipment slots | None | 5 |
-| Ability, 4 times each fight | Double Up makes one die match another. | Other Side flips a die over, so a 1 becomes a 6. |
-| What to try | Save your best attack for last. Your attacks do 1 more damage for each die you used before them this turn. | Send your spirits to [haunt enemies](shaman.md), and choose when to bring them home. Collect equipment early. |
+| Ability, 4 times each fight | Double Up makes one die match another. | Other Side flips a die over, so a 1 becomes a 6, and a Wolf becomes a Bear. |
+| What to try | Save your best attack for last. Your attacks do 1 more damage for each die you used before them this turn. | See which spirits you roll, and send them to [haunt enemies](shaman.md) or put them into something else. Collect equipment early. |
 
 The ability comes from the class, and not the adventurer. The Berserker’s and the Trapper’s are ready, but nobody starts as those yet.
 

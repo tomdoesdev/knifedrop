@@ -1,0 +1,6 @@
+{"note":"An ability can enchant one side of a die. You choose the side. It works only while that side is up."}
+{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_etcher","dice":[3,5],"hand":["debug_wolf_card"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"play":"debug_wolf_card","fails":"don't fit"}
+{"ability":true,"die":3,"side":7,"fails":"side"}
+{"ability":true,"die":3,"side":3,"expect":{"dice":["3:debug_wolf",5]}}
+{"play":"debug_wolf_card","expect":{"dice":[5],"block":1}}

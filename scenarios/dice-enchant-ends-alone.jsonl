@@ -1,0 +1,5 @@
+{"note":"When one enchantment ends, the others stay, both those from the fight and those you have for the run."}
+{"setup":{"seed":1,"health":50,"adventurer":"debug_roller","your_dice":["debug_same_die:debug_lively"],"dice":[4],"hand":["debug_low_padding","debug_sharpen","debug_free_sharpen"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"play":"debug_low_padding","expect":{"dice":["4:debug_lively:debug_padded"]}}
+{"play":"debug_free_sharpen","expect":{"dice":["4:debug_lively:debug_padded:debug_jagged"]}}
+{"end":true,"expect":{"dice":["4:debug_lively"]}}

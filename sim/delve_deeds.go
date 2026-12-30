@@ -35,6 +35,7 @@ type rowDeed struct {
 	n    Levels
 	term Term
 	aura AuraID
+	die  diePart // for one of your dice
 }
 
 // passing is what a deed gets to know about what you're walking past.
@@ -44,6 +45,7 @@ type passing struct {
 	n    int        // how much, at this level
 
 	chose purchase // for an offer
+	die   diePart
 }
 
 // The rules look for these, to know which offer gives a card a star, and when a card on the board grows.
@@ -75,6 +77,8 @@ var rowDeeds = map[string]*rowAction{
 	"offer_fragments": {unit: "fragments to choose from", say: counting("choose 1 of %d memory fragments"), found: counting("1 of %d memory fragments"), sign: SignFragment, choose: (*delver).findFragments},
 	starring:          {say: wordsOnly("add a star to 1 of your cards"), sign: SignStar, needs: needsCard, allowed: canStar, choose: (*delver).addStar},
 	"forget_card":     {say: wordsOnly("forget 1 of your cards, which takes it out of your deck"), sign: SignForgetting, needs: needsCard, allowed: canForget, choose: (*delver).forgetCard},
+	"enchant":         {sign: SignImbuing, needs: needsDie, choose: (*delver).buildDie},
+	"swap_die":        {sign: SignRolling, needs: needsDie, choose: (*delver).buildDie},
 	"copy_fragment":   {say: wordsOnly("copy a memory fragment that you already have"), sign: SignFragment, needs: needsFragment, allowed: canCopy, choose: (*delver).copyFragment},
 }
 
@@ -101,6 +105,9 @@ func (r rowDeed) show(cat *Catalog, n int) Signs {
 		coin.On = r.on
 		return Signs{coin}
 	}
+	if r.needs == needsDie {
+		return r.die.signs(cat)
+	}
 	line := Signs{{Means: r.sign, N: countIf(r.unit != "", n)}}
 	return append(line, r.then...)
 }
@@ -117,7 +124,7 @@ func (r rowDeed) do(v *delver, n int, m passing) {
 	case r.apply != nil:
 		r.apply(v, n)
 	case r.choose != nil:
-		m.n = n
+		m.n, m.die = n, r.die
 		r.choose(v, m)
 	}
 }

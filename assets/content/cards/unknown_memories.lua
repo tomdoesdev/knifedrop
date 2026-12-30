@@ -99,14 +99,11 @@ card {
   suits = 2,
 }
 
+-- A plain die becomes a spirit die. One that has Spirit already gets a second, so each of its spirits counts twice.
 card {
-  id = "evoke_the_spirits", name = "Evoke The Spirits", cost = "1-6",
-  description = "Call Bear, Hawk and Wolf. Wake every dormant spirit.",
-  role = "neutral",
-  on_use = { gain("bear"), gain("hawk"), gain("wolf") }, while_used = { effects = { waking = true } },
+  id = "evoke_the_spirits", name = "Evoke The Spirits", cost = "charge 8", role = "neutral",
+  description = "Put Spirit on all your dice for the rest of the fight. Dice that have it get another.",
+  on_use = { enchant("spirit", { dice = "all" }) },
   suits = 2,
-  stars = {
-    { on_use = { gain("bear", 2), gain("hawk", 2), gain("wolf", 2) } },
-    { on_use = { gain("bear", 3), gain("hawk", 3), gain("wolf", 3) } },
-  },
+  stars = { { cost = "charge 6" }, { cost = "charge 4" } },
 }

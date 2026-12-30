@@ -116,6 +116,9 @@ func everyDeed() map[string]*deedKind {
 		"raise_die":  bends(withArgs(number("health")), raising, quoting("raise a die by as much as you like, and lose %d health for each number")),
 		"keep_die":   bends(withArgs(), keeping, saying("keep a die, with its number, for next turn")),
 
+		"enchant": {ActionSpec: ActionSpec{Args: []ActionArg{identifier("enchantment")}, Enchants: true}, do: enchanting, say: sayEnchanting, check: checkEnchanting,
+			show: showEnchanting, lands: enchantsYou, hits: func(c *content, d Deed) string { return ", " + enchantsYou(c, d) }},
+
 		// To whoever has the aura.
 		"hurt": {ActionSpec: withArgs(scaled("damage"), damageTypeArg).inHook(), whom: toHolder, show: amountOf(SignHurting),
 			do: func(f *Fight, who Subject, _ moment, d Deed, n int) { f.hurt(who, n, d.Type) }},

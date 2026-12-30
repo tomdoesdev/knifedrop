@@ -110,9 +110,9 @@ func (e layers) cardFile(b block, cards map[string]block) string {
 	return slices.Min(files) // so it's always the same one
 }
 
-// addCard puts a card after the last one in a file, or at the end if there aren't any.
-func addCard(text, lua string) string {
-	all := blocksIn("", text, "card")
+// addAfter puts something new after the last one like it in a file, or at the end if there aren't any.
+func addAfter(text, kind, lua string) string {
+	all := blocksIn("", text, kind)
 	if len(all) == 0 {
 		return strings.TrimRight(text, "\n") + "\n\n" + lua + "\n"
 	}

@@ -70,6 +70,7 @@ class {
   always = { effects = { test_spark = 1 } },
 }
 
+enchantment { id = "test_sharp", name = "Test sharp", text = "each hit does 1 more damage", signs = { "+1 damage" }, goes_on = "either", before_attack = 1 }
 effect { id = "test_spark", name = "Test spark", text = "when you defeat an enemy, recover {n} exertion", on_kill = { recover(n) } }
 effect {
   id = "test_locked", name = "Test locked", text = "your blows break more",

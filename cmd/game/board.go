@@ -96,7 +96,7 @@ func rowZone(num int) string { return fmt.Sprintf("row%d", num) }
 // cardSigns is the symbol for each stop, and anything else that has its own.
 var cardSigns = map[sim.DelveCardID]string{
 	"camp": sim.SignCamping, "vault": "vault", "merchant": "merchant", "strange_merchant": "merchant",
-	"event": "unknown", "echo": sim.SignFragment, "bandolier": "bag", "elite": "elite",
+	"event": "unknown", "echo": sim.SignFragment, "bandolier": "bag", "bone_carver": sim.SignRolling, "last_game": sim.SignRolling, "elite": "elite",
 }
 
 // rowSign keeps showing that someone's an elite once you know who they are.

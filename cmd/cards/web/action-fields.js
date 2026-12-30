@@ -18,6 +18,7 @@ const targeting = {
   all: ["Every enemy", "Use all occupied ranks."],
   ranks: ["Ranks you choose", "Include both ends of the range."],
 };
+const whichDice = { choose: "A die you choose", paid: "The dice you pay with", lowest: "Your lowest die", highest: "Your highest die", all: "All your dice" };
 const filters = { "": "All cards", attack: "Attacks", defend: "Defences", trick: "Tricks", storm: "Storms" };
 export const hasAim = (forms, when) => !when || forms.hooks[when]?.Target;
 
@@ -49,6 +50,13 @@ export function optionsFor(kinds, deed, forms, list, key, when, replace) {
         if (opt.last < opt.first) opt.first = opt.last = v;
       })));
     }
+  }
+  if (name === "enchant") {
+    const dice = forms.options.Dice.filter(id => !when || id !== "choose").map(id => [id, whichDice[id] ?? words(id)]);
+    extra.push(choice("Which dice", dice, o.dice ?? "choose", v => set(opt => { if (v === "choose") delete opt.dice; else opt.dice = v; })),
+      segments("Lasts", [[false, "The whole fight"], [true, "Some turns"]], o.turns != null, v => set(opt => { if (v) opt.turns = 1; else delete opt.turns; })),
+      o.turns != null ? number("Turns", o.turns, n => set(opt => opt.turns = n, null, false, key + "-turns")) : "",
+      segments("Goes on", [[false, "The whole die"], [true, "One side"]], !!o.side, update("side")));
   }
   if (canDiscount) extra.push(discount(o, set, key, forms.options.Filters));
   const calc = index < 0 ? "" :
@@ -108,6 +116,11 @@ export function actionWords(deed, text, arg, literal, auras) {
   if (deed.name === "delay") {
     const turns = o.turns ?? 1;
     text = "Delay " + (o.move ? "the " + o.move : "the move") + " by " + turns + (turns === 1 ? " turn." : " turns.");
+  }
+  if (deed.name === "enchant") {
+    const on = (whichDice[o.dice ?? "choose"] ?? words(o.dice)).toLowerCase();
+    text = "Put " + words(arg("enchantment") ?? "") + " on " + (o.side ? "one side of " : "") + on +
+      (o.turns ? " for " + o.turns + (o.turns === 1 ? " turn." : " turns.") : " until the fight ends.");
   }
   if (deed.name === "add_to_hand") text = "Create " + n + " × " + words(arg("card") ?? "") + ".";
   if (deed.name === "cure") text = "Cure " + words(arg("effect") ?? "") + ".";

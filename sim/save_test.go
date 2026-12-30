@@ -33,7 +33,7 @@ func stateOf(r *Run) string {
 	if !r.Between() {
 		s += fmt.Sprintf(" %d %d %d %v %#v %#v %#v", f.Round, f.Block, f.Exertion, f.Enemies, f.Hand, f.Draw, f.Equipped)
 		s += fmt.Sprintf(" %d %t %t %t %d %#v %#v %#v", f.KeptBlock, f.UsedItem, f.UsedAbility, f.AbilityUsed, f.AbilityLeft(), f.moved, f.Discard, f.Graveyard)
-		s += fmt.Sprint(" ", f.Dice, f.Kept, f.Borrowed, f.repaying)
+		s += fmt.Sprint(" ", f.Dice, f.Kept, f.Borrowed, f.repaying, f.OwnDice, f.lent, f.onCards, f.passing, f.awaiting)
 	}
 	return s
 }

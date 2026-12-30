@@ -179,6 +179,7 @@ type Aura struct {
 	harms bool     // it's bad for whoever has it, whatever its effects are
 
 	worn    bool // private to each equipped copy
+	die     bool // private to each copy that's on a die
 	Passive bool // owned by another definition, including public adventurer passives
 	private bool // a passive owned by a card, fragment or class, unavailable to other rules
 }

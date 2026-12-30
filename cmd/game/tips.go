@@ -12,6 +12,7 @@ type tip struct {
 	body  sim.Description
 	title string
 	rows  []tipRow
+	net   *sim.DieNet // a die to lay flat under the title
 }
 
 // tipRow is one thing in a tip. An aura or a keyword has a name, and an aura says how long it's
@@ -19,6 +20,7 @@ type tip struct {
 type tipRow struct {
 	signs             sim.Signs
 	name, lasts, text string
+	mark              *sim.DieMark // instead of signs
 }
 
 // line adds one optional fact and keeps its icons with the explanation.
@@ -106,6 +108,7 @@ const (
 
 	tipSigns = 128.0
 	tipSign  = 88.0 // for only one
+	tipMark  = 54.0 // for a badge
 	tipName  = 26.0
 	tipSize  = 24.0
 	tipSmall = 21.0
@@ -116,6 +119,7 @@ const (
 // laidTip is where everything in a tip goes.
 type laidTip struct {
 	title      string
+	net        *sim.DieNet
 	body       descriptionLines
 	columns    [][]laidRow
 	top        float64 // where the columns start
@@ -139,11 +143,11 @@ func (k *kit) layTip(t *tip, z zone) laidTip {
 		rows[i] = k.layRow(r)
 	}
 	for n := 1; ; n++ {
-		l := laidTip{title: t.title, columns: inColumns(rows, n)}
+		l := laidTip{title: t.title, net: t.net, columns: inColumns(rows, n)}
 		across := float64(max(1, len(l.columns)))
 		l.wide = 2*tipPad + across*tipColumn + (across-1)*tipGap
 		l.body = k.descriptionLayout(t.body, tipSize, l.wide-2*tipPad)
-		l.top = tipHead + l.body.height() + pick(len(t.body) > 0 && len(rows) > 0, 12.0, 0)
+		l.top = l.head() + l.body.height() + pick(len(t.body) > 0 && len(rows) > 0, 12.0, 0)
 		l.tall = l.top + tallest(l.columns) + 8
 		if l.fits(n, z) || n >= min(max(tipMost, z.spread), len(rows)) {
 			small := pick(n < tipMost, tipSnug, tipTight)
@@ -153,6 +157,9 @@ func (k *kit) layTip(t *tip, z zone) laidTip {
 		}
 	}
 }
+
+// head is where the words start, under the title and any die.
+func (l laidTip) head() float64 { return tipHead + pick(l.net != nil, netTall, 0) }
 
 // fits is whether this many columns are enough. Once there's no room for more at full size, it can be smaller
 // instead, and then a few more fit across the screen.
@@ -172,6 +179,9 @@ func (k *kit) layRow(r tipRow) laidRow {
 		l.indent = tipSign
 	default:
 		l.indent = tipSigns
+	}
+	if r.mark != nil {
+		l.indent = tipMark
 	}
 	room := tipColumn - l.indent
 	if r.lasts != "" && k.width(bold, tipName, r.name)+k.width(plain, tipSmall, r.lasts)+16 > room {
@@ -254,7 +264,10 @@ func (p pen) tip(l laidTip) {
 	p.notched(-2, -2, l.wide+4, l.tall+4, 12, tipEdge)
 	p.notched(1, 1, l.wide-2, l.tall-2, 11, tipFace)
 	p.fitted(bold, 31, tipPad, 38, l.wide-2*tipPad, bone, left, l.title)
-	p.description(l.body, tipPad, tipHead, left)
+	if l.net != nil {
+		p.net(*l.net, tipPad, tipHead, tipColumn)
+	}
+	p.description(l.body, tipPad, l.head(), left)
 	x := tipPad
 	for i, rows := range l.columns {
 		if i > 0 {
@@ -270,7 +283,9 @@ func (p pen) tip(l laidTip) {
 }
 
 func (p pen) tipRow(r laidRow) {
-	if r.indent > 0 {
+	if r.mark != nil {
+		p.dieMark(*r.mark, 20, 20, 32)
+	} else if r.indent > 0 {
 		p.fittedSigns(r.signs, 0, 22, 34, r.indent-12, left, onDark)
 	}
 	y := pick(r.indent > 0, max(0, 22-r.words()/2), 0)

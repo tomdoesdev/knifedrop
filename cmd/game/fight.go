@@ -64,6 +64,7 @@ func (a *combatScene) inFront(p pen) {
 	a.atBottom(p, a.waysToPlay)
 	a.atBottom(p, a.swaps)
 	a.atBottom(p, a.bendingNow)
+	a.atBottom(p, a.choosingDice)
 	a.searching(p)
 }
 

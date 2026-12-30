@@ -197,10 +197,11 @@ func (c *CardKind) attach(a Aura) {
 var usable = []When{onEnemyLoss, onHealthLoss, onAttack, onBlow, onBreak, onBlind, onBlindEarly, onKill, onHit, onPush, onCollide, onClear, onOverexert, onStrike, onAct, onPlay}
 
 // checkUsable makes sure that everything an aura does could happen in the time you have it.
-func checkUsable(d *definition, a Aura) {
+func checkUsable(d *definition, a Aura, also ...When) {
+	can := slices.Concat(usable, stoppable, also)
 	for _, p := range a.parts {
 		for when := range p.on {
-			d.reject(!slices.Contains(usable, when) && !slices.Contains(stoppable, when), "%s can't happen while you use a card", when)
+			d.reject(!slices.Contains(can, when), "%s can't happen while you use a card", when)
 		}
 	}
 }
@@ -222,18 +223,32 @@ func (f *Fight) imbuing(card Card, do func()) {
 		do()
 		return
 	}
-	auras := card.whileUsed(f.Catalog, card.ID)
-	mine := func(g grant) bool { return g.from.using == card.Num+1 }
-	if len(auras) == 0 || slices.ContainsFunc(f.grants, mine) {
+	using := card.Num + 1
+	if slices.ContainsFunc(f.grants, func(g grant) bool { return g.from.using == using }) {
 		do()
 		return
 	}
-	for _, id := range auras {
-		f.grants = append(f.grants, grant{on: You, aura: id, from: source{name: string(id), using: card.Num + 1}, stacks: 1})
+	lent := project(card.whileUsed(f.Catalog, card.ID), func(id AuraID) grant {
+		return grant{on: You, aura: id, from: source{name: string(id), using: using}, stacks: 1}
+	})
+	for _, d := range f.onCards[card.Num] {
+		lent = append(lent, d.grants(f.Catalog, using)...)
 	}
-	// A derived grant lives exactly as long as its temporary source, even
-	// when this scope is just pricing a card or simulating a hit.
+	f.lending(lent, do)
+}
+
+// lending gives you some auras for exactly as long as something takes, even if that's only pricing a card or
+// simulating a hit.
+func (f *Fight) lending(lent []grant, do func()) {
+	if len(lent) == 0 {
+		do()
+		return
+	}
+	f.grants = append(f.grants, lent...)
 	f.keepUp()
-	defer func() { f.grants = slices.DeleteFunc(f.grants, mine); f.keepUp() }()
+	defer func() {
+		f.grants = slices.DeleteFunc(f.grants, func(g grant) bool { return slices.ContainsFunc(lent, g.sameAs) })
+		f.keepUp()
+	}()
 	do()
 }

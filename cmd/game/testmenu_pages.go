@@ -69,14 +69,19 @@ func (a *testMenu) testGrid(p pen, all []player.DeckCard, do func(player.DeckCar
 type testRow struct {
 	id, name, side, text string
 	sign                 sim.Sign
-	on                   bool // you have it
+	mark                 *sim.DieMark // drawn instead of the sign
+	on                   bool         // you have it
 	do                   func()
 }
 
 func (a *testMenu) testRow(p pen, r testRow, x, y, w, h float64) {
 	p.notched(x, y, w, h, 12, pick(r.on, lamp, pick(a.hot(r.id), pale, slate)))
 	p.notched(x+4, y+4, w-8, h-8, 10, ink)
-	p.signs(sim.Signs{r.sign}, x+20, y+h/2, 42, left, onDark)
+	if r.mark != nil {
+		p.dieMark(*r.mark, x+44, y+h/2, 42)
+	} else {
+		p.signs(sim.Signs{r.sign}, x+20, y+h/2, 42, left, onDark)
+	}
 	p.fitted(bold, 26, x+84, y+24, w-250, bone, left, r.name)
 	p.fitted(label, 20, x+w-16, y+24, 140, lamp, right, r.side)
 	p.fittedParagraphLeft(20, x+84, y+42, w-104, h-50, pale, sentence(r.text))

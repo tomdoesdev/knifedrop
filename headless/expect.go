@@ -24,7 +24,7 @@ type Expect struct {
 	Strains   *int                       `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
 	Locked    *int                       `json:"locked,omitempty"`  // pips you can't use
 	Winded    *bool                      `json:"winded,omitempty"`
-	Dice      []int                      `json:"dice,omitempty"`       // what each one you have left shows, in any order
+	Dice      []sim.DieRef               `json:"dice,omitempty"`       // what each one you have left shows, in any order
 	DiceLeft  *int                       `json:"dice_left,omitempty"`  // how many that is
 	NextDice  *int                       `json:"next_dice,omitempty"`  // how many you'd have next turn
 	CanBorrow *bool                      `json:"can_borrow,omitempty"` // a die from next turn
@@ -89,7 +89,8 @@ type ExpectRun struct {
 	Merges    []sim.CardID `json:"merges,omitempty"` // the pieces you could merge now
 	Memories  *int         `json:"memories,omitempty"`
 	Threat    *int         `json:"threat,omitempty"`
-	Slots     *int         `json:"slots,omitempty"` // for equipment you start each fight with
+	Slots     *int         `json:"slots,omitempty"`     // for equipment you start each fight with
+	YourDice  []string     `json:"your_dice,omitempty"` // for the whole run, written the same way as in a setup
 
 	Auras Auras `json:"auras,omitempty"` // all of yours, in a fight or not
 
@@ -292,15 +293,20 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	return errors.Join(m...)
 }
 
+func everyDie(f *sim.Fight) []int {
+	var nums []int
+	for _, d := range f.Dice {
+		nums = append(nums, d.Num)
+	}
+	return nums
+}
+
 func (want Expect) checkDice(m *mismatches, f *sim.Fight) {
 	if want.Dice != nil {
-		got := []int{}
-		for _, d := range f.Dice {
-			got = append(got, d.Shows)
-		}
-		slices.Sort(got)
-		if !slices.Equal(got, slices.Sorted(slices.Values(want.Dice))) {
-			m.add("dice", got, want.Dice)
+		// Look for the ones that say the most first, so that 5 can't take the only 5:jagged.
+		exact := slices.SortedStableFunc(slices.Values(want.Dice), func(a, b sim.DieRef) int { return len(b.With) - len(a.With) })
+		if _, err := f.FindDice(exact); err != nil || len(exact) != len(f.Dice) {
+			m.add("dice", f.NameDice(everyDie(f)), want.Dice)
 		}
 	}
 	same(m, "how many dice", len(f.Dice), want.DiceLeft)
@@ -364,6 +370,17 @@ func (want ExpectEnemy) check(m *mismatches, f *sim.Fight) {
 	}
 }
 
+func (want ExpectRun) dice(m *mismatches, r *sim.Run) {
+	if want.YourDice == nil {
+		return
+	}
+	var got []string
+	for _, d := range r.OwnDice {
+		got = append(got, d.String())
+	}
+	sameList(m, "your dice", got, want.YourDice)
+}
+
 func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	want.ExpectGrowth.check(m, r)
 	same(m, "run outcome", r.Outcome, unlessEmpty(want.Outcome))
@@ -383,6 +400,7 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	same(m, "run threat", r.Threat, want.Threat)
 	same(m, "equipment slots", r.Slots, want.Slots)
 	m.checkAuras("your auras in the run", r.Auras(), want.Auras)
+	want.dice(m, r)
 	want.shown(m, r)
 	if want.Delve != nil {
 		want.Delve.check(m, r)

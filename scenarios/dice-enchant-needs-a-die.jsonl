@@ -1,0 +1,8 @@
+{"note":"You can't enchant a die you're paying with. If you don't choose, it's the lowest you have left. If you have none left, you can still play the card, but it enchants nothing."}
+{"setup":{"seed":1,"adventurer":"debug_roller","dice":[2,5],"hand":["debug_sharpen","debug_free_sharpen","debug_sharpen"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"play":"debug_sharpen","dice":[2],"die":2,"fails":"apart from any you're paying with"}
+{"play":"debug_sharpen","dice":[2],"die":3,"fails":"apart from any you're paying with"}
+{"play":"debug_free_sharpen","side":2,"fails":"side"}
+{"play":"debug_free_sharpen","expect":{"dice":["2:debug_jagged",5]}}
+{"play":"debug_sharpen","dice":["2:debug_jagged"],"expect":{"dice":["5:debug_jagged"]}}
+{"play":"debug_sharpen","dice":["5:debug_jagged"],"expect":{"dice":[]}}

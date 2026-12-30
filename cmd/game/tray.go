@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"image/color"
 	"slices"
 
 	"knifedrop/player"
@@ -10,11 +11,8 @@ import (
 
 // tray is where your dice wait, instead of the lamp.
 func (a *combatScene) tray(p pen) {
-	d := a.view.Dice
 	end := a.panelEnd() - inPanel
-	next := fmt.Sprintf("Next turn: %d dice", d.Next)
-	p.write(plain, 21, end, panelY+34, fog, right, next)
-	p.fitted(bold, 28, trayX, panelY+34, end-trayX-p.kit.width(plain, 21, next)-14, bone, left, a.view.Adventurer.Name)
+	p.fitted(bold, 28, trayX, panelY+34, end-trayX-a.comingDice(p, end, panelY+34)-14, bone, left, a.view.Adventurer.Name)
 	p.notched(trayX-2, trayY-2, trayWide+4, trayTall+4, 12, ridge)
 	p.notched(trayX, trayY, trayWide, trayTall, 11, trayFloor)
 	if len(a.allDice()) == 0 {
@@ -78,7 +76,7 @@ func (a *combatScene) diceOn(p, q pen, i int) {
 		case card != i || a.draggingDie(s.num) || s.rolling(a.now):
 		case s.seated:
 			x, y, _ := socketAt(at)
-			q.to(-cardWide/2, 0).filled(x, y, s.shows, a.hot(dieZone(s.num)))
+			q.to(-cardWide/2, 0).filled(x, y, s.net, s.shows, a.hot(dieZone(s.num)))
 		case at < len(cost.Sockets):
 			a.drawDie(p, s)
 		}
@@ -86,7 +84,7 @@ func (a *combatScene) diceOn(p, q pen, i int) {
 }
 
 func (a *combatScene) drawDie(p pen, s *dieSprite) {
-	q, size, edge := p, s.size, ink
+	q, size := p, s.size
 	if s.spent > 0 && s.seated {
 		return // it went with the card
 	}
@@ -95,18 +93,34 @@ func (a *combatScene) drawDie(p pen, s *dieSprite) {
 		p.glow(s.x, s.y, size*(.8+gone), size*(.8+gone), candle, .8*(1-gone))
 		q, size = p.faded(1-gone), size*(1-.5*gone)
 	}
+	if a.keeping(s.num) {
+		q = q.shaded(.5)
+	}
+	edge := a.around(p, s, size)
+	q.die(s.x, s.y, size, p.kit.bodyOf(s.net), a.attitude(s), edge)
+	if !s.rolling(a.now) {
+		q.worked(s.net, s.x, s.y, size)
+	}
+}
+
+func (a *combatScene) keeping(num int) bool {
+	return a.view.Dice != nil && slices.ContainsFunc(a.view.Dice.Kept, func(d player.Die) bool { return d.Num == num })
+}
+
+// around is the shadow or light behind a die, and the colour of its edge.
+func (a *combatScene) around(p pen, s *dieSprite, size float64) color.RGBA {
+	if t := (a.now - s.enchanted) / enchantsFor; s.enchanted > 0 && t < 1 {
+		p.glow(s.x, s.y, size*(1.1+t), size*(1.1+t), candle, .9*(1-t))
+	}
 	switch {
 	case s.rolling(a.now):
 		high := s.height(s.progress(a.now))
 		p.to(s.x, s.y+high+size*.42).stretched(1, .3).dot(0, 0, size*.55*(1-high/600), faint(ink, .55*(1-high/320)))
 	case a.lit(s.num):
 		p.glow(s.x, s.y, size*1.15, size*1.15, lamp, .85)
-		edge = lamp
+		return lamp
 	}
-	if a.view.Dice != nil && slices.ContainsFunc(a.view.Dice.Kept, func(d player.Die) bool { return d.Num == s.num }) {
-		q = q.shaded(.5)
-	}
-	q.die(s.x, s.y, size, a.attitude(s), edge)
+	return ink
 }
 
 // lit is whether a die stands out: you've picked it up, your ability could change it, or the card you're pointing at
@@ -117,7 +131,9 @@ func (a *combatScene) lit(num int) bool {
 		return a.which == num
 	case "bend":
 		return slices.Contains(a.bent, num) || a.couldBend(num)
-	case "hand":
+	case "enchant":
+		return a.couldEnchant(num) && a.putting.use.Die == 0 || a.putting != nil && a.putting.use.Die == num
+	case "hand", "borrow":
 		return false
 	}
 	if a.hot(dieZone(num)) {
@@ -141,6 +157,9 @@ func (a *combatScene) dieZones() {
 
 func (a *combatScene) dieZone(d player.Die, s *dieSprite) {
 	do, how := func() { a.chooseDie(d.Num) }, "Drag it onto a card, or click it and then a card"
+	if a.putting != nil {
+		how = "Click it to put " + a.putting.what.Name + " on it"
+	}
 	if card, _ := a.seatOf(d.Num); card >= 0 {
 		if !slices.Contains(a.seated[a.view.Hand[card].Num], d.Num) {
 			return
@@ -148,7 +167,7 @@ func (a *combatScene) dieZone(d player.Die, s *dieSprite) {
 		do, how = func() { a.unseat(d.Num); a.letGo() }, "Click to take it back"
 	}
 	half := s.size/2 + 3
-	a.zone(zone{id: dieZone(d.Num), x: s.x - half, y: s.y - half, w: 2 * half, h: 2 * half, do: do, lift: func() { a.liftDie(d.Num) }, tip: saying(fmt.Sprintf("This die shows %d", d.Shows), how), clear: a.panelEdges(), between: underHealth})
+	a.zone(zone{id: dieZone(d.Num), x: s.x - half, y: s.y - half, w: 2 * half, h: 2 * half, do: do, lift: func() { a.liftDie(d.Num) }, tip: func() *tip { return aboutDie(d.Net, dieTitle(d), how) }, clear: a.panelEdges(), between: underHealth})
 }
 
 // Where a card says what it costs in dice, from its top left.
@@ -176,8 +195,24 @@ func (p pen) diceCost(cost sim.DiceCost) {
 	for i, s := range cost.Sockets {
 		x, y, _ := socketAt(i)
 		p.socket(x, y, socketWide, socketWide)
-		p.fitted(bold, 25, x, y-1, socketWide-10, cream, middle, socketSays(s))
+		p.wants(s, x, y)
 	}
+}
+
+// wants is what a die has to have on it, what it has to show, or both.
+func (p pen) wants(s sim.Socket, x, y float64) {
+	number := socketSays(s)
+	if s.With == "" {
+		p.fitted(bold, 25, x, y-1, socketWide-10, cream, middle, number)
+		return
+	}
+	mark := sim.DieMark{ID: s.With, Name: s.Name, Symbol: s.Symbol, Bad: s.Bad}
+	if number == "" {
+		p.dieMark(mark, x, y, 32)
+		return
+	}
+	p.dieMark(mark, x, y-9, 23)
+	p.fitted(bold, 18, x, y+13, socketWide-10, cream, middle, number)
 }
 
 func (p pen) socket(x, y, w, h float64) {
@@ -187,10 +222,11 @@ func (p pen) socket(x, y, w, h float64) {
 }
 
 // filled is a socket with a die in it.
-func (p pen) filled(x, y float64, shows int, lit bool) {
+func (p pen) filled(x, y float64, n sim.DieNet, shows int, lit bool) {
 	p.socket(x, y, socketWide, socketWide)
-	p.notched(x-socketWide/2+3, y-socketWide/2+3, socketWide-6, socketWide-6, 7, pick(lit, boneLight, boneWarm))
+	p.notched(x-socketWide/2+3, y-socketWide/2+3, socketWide-6, socketWide-6, 7, p.kit.bodyOf(n).lit(pick(lit, .9, .7)))
 	p.pips(x, y, socketWide-6, shows, pick(shows == 1, blood, ink))
+	p.worked(n, x, y, socketWide)
 }
 
 // tank fills up as you charge a card. Once it's full, you can play it.
@@ -214,9 +250,11 @@ func (p pen) tank(cost sim.DiceCost) {
 	p.carved(23, socketX, mid+20, 3, cream, ink, fmt.Sprint(cost.Charge))
 }
 
-// socketSays is short enough to go in one. 3+ is 3 or higher.
+// socketSays is short enough to go in one. 3+ is 3 or higher. It's nothing if it takes any number.
 func socketSays(s sim.Socket) string {
 	switch {
+	case s.With != "" && s.AnyNumber():
+		return ""
 	case s.Parity == sim.Odd:
 		return "Odd"
 	case s.Parity == sim.Even:
@@ -237,6 +275,8 @@ func costInDice(cost sim.DiceCost) string {
 		return fmt.Sprintf("Any dice that add up to %d. It has %d so far, and keeps them until you play it or the fight ends", cost.Charge, cost.Held)
 	case len(cost.Sockets) == 0:
 		return "You don't need any dice for this"
+	case len(cost.Sockets) == 1 && cost.Sockets[0].With != "":
+		return "Takes a die with this up: " + cost.String()
 	case len(cost.Sockets) == 1:
 		return "Takes a die that shows: " + cost.String()
 	}

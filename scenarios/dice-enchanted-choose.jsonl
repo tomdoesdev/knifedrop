@@ -1,0 +1,5 @@
+{"note":"If you don't say which, you use the plainest die that shows the number."}
+{"setup":{"seed":1,"adventurer":"debug_roller","your_dice":["plain_die:debug_jagged","plain_die"],"dice":[3,3],"hand":["debug_twice","debug_twice"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"play":"debug_twice","at":"r1","expect":{"dice":["3:debug_jagged"],"enemies":[{"at":"r1","health":48}]}}
+{"play":"debug_twice","at":"r1","dice":["3:debug_padded"],"fails":"don't have a die"}
+{"play":"debug_twice","at":"r1","dice":["3:debug_jagged"],"expect":{"enemies":[{"at":"r1","health":42}]}}

@@ -57,7 +57,7 @@ delve_stop {
 
 delve_stop {
   id = "event", name = "Unknown", on_arrive = { threat(1) }, text = "anything could be here",
-  one_of = { "echo", "bandolier", "strange_merchant" },
+  one_of = { "echo", "bandolier", "strange_merchant", "bone_carver", "last_game" },
 }
 
 delve_stop {
@@ -82,4 +82,27 @@ delve_stop {
   id = "strange_merchant", name = "Strange Merchant",
   text = "sells what other merchants do, for less",
   offers = wares(4),
+}
+
+-- These change your dice for the rest of the run. dice.lua says what each enchantment does.
+
+delve_stop {
+  id = "bone_carver", name = "Bone Carver", picks = 1,
+  text = "a skeleton with a small knife holds out its hand for your dice",
+  offers = {
+    { name = "Ask for an edge", does = { enchant("jagged") } },
+    { name = "Ask for a shell", does = { enchant("guarded") } },
+    { name = "Ask for a face", does = { enchant("grim") } },
+    { name = "Let it cut deep", does = { enchant("weighted"), enchant("cracked", { opposite = true }) } },
+  },
+}
+
+delve_stop {
+  id = "last_game", name = "The Last Game", picks = 1,
+  text = "two gamblers died before they finished, and their dice are still on the table",
+  offers = {
+    { name = "Swap with the cheat", does = { swap_die("loaded_die") } },
+    { name = "Swap with the other one", does = { swap_die("worn_die") } },
+    { name = "Play it out", does = { enchant("restless") } },
+  },
 }

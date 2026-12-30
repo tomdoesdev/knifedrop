@@ -1,0 +1,5 @@
+{"note":"A flip switches the enchantment on one side off, and the one opposite on."}
+{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die:debug_jagged@1:debug_wolf@6"],"dice":["1:debug_jagged"],"hand":["debug_wolf_card","debug_twice"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"play":"debug_wolf_card","dice":[1],"fails":"don't fit"}
+{"ability":true,"dice":[1],"expect":{"dice":["6:debug_wolf"]}}
+{"play":"debug_wolf_card","dice":[6],"expect":{"dice":[]}}

@@ -51,6 +51,15 @@ func negativeOptions(cat *sim.Catalog) []pickerOption {
 	return options
 }
 
+// enchantmentOptions is what an effect can put on your dice.
+func enchantmentOptions(cat *sim.Catalog) []pickerOption {
+	options := []pickerOption{}
+	for _, e := range cat.Enchantments(false) {
+		options = append(options, pickerOption{string(e.ID), e.Name, e.Words(cat)})
+	}
+	return options
+}
+
 // auraOption also describes a hidden marker, which does nothing by itself, so
 // the game has no words for it.
 func auraOption(a sim.Aura) pickerOption {

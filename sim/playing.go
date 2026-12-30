@@ -1,6 +1,9 @@
 package sim
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+)
 
 func (f *Fight) canPlay(c playInput) error {
 	i := cardIndex(f.Hand, c.Num)
@@ -24,7 +27,7 @@ func (f *Fight) canPlay(c playInput) error {
 	if err := f.canPlayCard(f.kind(held), c); err != nil {
 		return err
 	}
-	return f.canPay(held, f.playedTarget(held, c.Target), c.Dice)
+	return cmp.Or(f.canPay(held, f.playedTarget(held, c.Target), c.Dice), f.canEnchant(f.kind(held), c.pickedDie, c.Dice))
 }
 
 func (f *Fight) canPlayCard(card CardKind, c playInput) error {
@@ -48,8 +51,8 @@ func (f *Fight) play(c playInput) {
 	card := takeOut(&f.Hand, cardIndex(f.Hand, c.Num))
 	card.Charge = 0
 	played := cardEvent(f.Catalog, CardPlayed, card)
-	played.Dice, _ = f.chosenDice(c.Dice)
-	f.spendDice(c.Dice)
+	played.Dice = f.putOn(card.Num, c.Dice)
+	f.paying, f.picked = card.Num, c.pickedDie
 	target := f.playedTarget(card, c.Target)
 	f.beginPlay(played, c.Target, target)
 	cost := f.costOn(card, target)
@@ -57,6 +60,11 @@ func (f *Fight) play(c playInput) {
 	f.tooFar = overexerted
 	if f.trace != nil {
 		f.explain(moment{them: target}, beforeCost, "cost", "%s · %d exertion", played.Name, cost)
+	}
+	f.diceDo(onDieSpent, played.Dice)
+	if f.settle() { // a die can end the fight before the card does anything
+		f.putAway(card)
+		return
 	}
 	f.imbuing(card, func() { f.useUp(card, c, target) })
 	f.putAway(card) // last, so a card that draws can't shuffle itself back in
@@ -70,6 +78,8 @@ func (f *Fight) play(c playInput) {
 	if overexerted {
 		f.imbuing(card, f.pushTooFar)
 	}
+	delete(f.onCards, card.Num)
+	f.paying = 0
 	// Keep the Strain even if the card won the fight. Only an ordinary play advances chains.
 	if !f.settle() && !overexerted {
 		f.follow(card)

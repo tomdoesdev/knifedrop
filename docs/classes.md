@@ -15,13 +15,13 @@ Your class gives you:
 | Class | How it fights | Where you’ll find it |
 |---|---|---|
 | Pugilist | Hits often, breaks slow attacks, and stays safe by attacking | [Marta](character.md) starts as one. The Champion teaches it. |
-| Shaman | Sends spirits to strike or [hex](shaman.md#hexes-direction) enemies, and they help it as they come home | [Pip](character.md) starts as one. The Stormcaller teaches it. |
+| Shaman | Rolls spirits on its dice, and sends them to [hex](shaman.md#hexes-direction) enemies. They help it as they come home | [Pip](character.md) starts as one. The Stormcaller teaches it. |
 | Berserker | Hits harder the worse things get | Only as fragments. The Red Butcher teaches it. |
 | Trapper | Decides where enemies stand, and how long they last | Only as fragments. The Poacher teaches it. |
 
 **You can mix fragments from any number of classes [Decided].** Your [imbue slots](#imbue-slots) are the only limit on how many you can use. A merchant also sells cards from every class you have a fragment from.
 
-**The Shaman’s cards are temporary [Example].** It has the cards from its test version, until we design a balanced deck. See the [Shaman design](shaman.md).
+**The Shaman’s deck isn’t balanced yet [Example].** Some of the cards you find later are gone until they suit spirit dice. See the [Shaman design](shaman.md#cards-to-redesign-open).
 
 [Open] The Berserker and the Trapper have no cards of their own yet, only fragments. What does each one need before you’d start a run as it?
 
@@ -31,7 +31,7 @@ These aren’t in the game. Each one needs a clear reason to play it before it n
 
 | Class | How it might fight | What’s different about it |
 |---|---|---|
-| Stormcaller | Reads the sky, and sets up storms that land later | The [Shaman](shaman.md) gathers spirits, and chooses what to spend them on. The Stormcaller commits to a place and a time, and makes sure enemies are there. The Shaman’s Lightning, Totem and Rain could start this class. |
+| Stormcaller | Reads the sky, and sets up storms that land later | The [Shaman](shaman.md) rolls spirits, and chooses where to send them. The Stormcaller commits to a place and a time, and makes sure enemies are there. The Shaman’s Lightning, Totem and Rain could start this class. |
 
 [Open] An elite is already [called the Stormcaller](../assets/content/monsters/elites.lua), and teaches the Shaman’s fragments. It could teach this class instead.
 

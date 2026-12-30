@@ -80,6 +80,9 @@ func (cat *Catalog) happening(r rowDeed, n int) string {
 	if r.on == youHave {
 		return "you get " + r.meaning(cat, n)
 	}
+	if r.needs == needsDie {
+		return r.die.says(cat)
+	}
 	return r.say(n)
 }
 func (cat *Catalog) levelled(r rowDeed, n int) string {

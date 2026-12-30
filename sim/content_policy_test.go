@@ -42,6 +42,8 @@ var contentFacts = map[string][]string{
 	"chain":        {"consecutive"},
 	"delve_card":   {"hidden", "elite", "from_row"}, // what you're told about it, and where it's dealt
 	"delve_stop":   {"picks", "from_row"},           // how many of its offers you can take, and where it's dealt
+	"die":          {"holds"},                       // how many enchantments you can add
+	"enchantment":  {"bad", "shows"},                // what its side shows is a fact about the die
 	"effect":       {"bad", "once_a_turn", "marker", "consumes_own_stacks"},
 	"enemy":        {"fixed_start", "health", "worth"},
 	"item":         {"cost", "charges", "targeted"},

@@ -24,6 +24,8 @@ var gameFields = map[string]func(*Fight) lua.LValue{
 	"attacks":    func(f *Fight) lua.LValue { return lua.LNumber(f.attacks) },
 	"winded":     func(f *Fight) lua.LValue { return lua.LBool(f.Winded) },
 	"dice_used":  func(f *Fight) lua.LValue { return lua.LNumber(f.DiceUsed()) },
+	// What the dice on the card you're using add up to.
+	"die_shows": func(f *Fight) lua.LValue { return lua.LNumber(f.DieShows()) },
 	// Whether you borrowed a die this turn or last turn.
 	"borrowed": func(f *Fight) lua.LValue { return lua.LBool(f.HasBorrowed()) },
 	// Whether you overexerted last turn.
@@ -161,6 +163,10 @@ var questions = map[string]lua.LGFunction{
 	"can_guard":    asksAbout(func(_ *lua.LState, f *Fight, who Subject) bool { return f.ward(who, f.guards()) != You }),
 	"is_guarding":  asksAbout(func(_ *lua.LState, f *Fight, who Subject) bool { return f.isGuarding(who) }),
 	"enemy_stacks": countOnEnemies,
+	"paid_with": func(L *lua.LState) int {
+		f := self(L)
+		return answer(L, lua.LBool(f.PaidWith(known[EnchantmentID](f.Catalog, L, 2, "enchantment"))))
+	},
 }
 
 // A dead target answers false without evaluating the question.

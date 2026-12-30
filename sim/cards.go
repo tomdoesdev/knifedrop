@@ -85,7 +85,8 @@ type CardKind struct {
 	Targeted    bool                        // needs an enemy to aim at
 	Play        func(f *Fight, target Rank) // nil if it can't be played
 
-	bends *Deed // it changes dice you choose. bending.go explains it
+	enchants *Deed // it enchants a die you choose. enchanting.go explains it
+	bends    *Deed // it changes dice you choose. bending.go explains it
 
 	dynamic bool // conditional amounts need a trial instead of a static budget
 	timed   bool // only Blinds someone for this turn. dodging.go explains it

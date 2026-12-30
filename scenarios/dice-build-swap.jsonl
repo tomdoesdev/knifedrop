@@ -1,0 +1,9 @@
+{"note":"A die can turn into another kind. It keeps what you added, so the new kind needs room for that."}
+{"run":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die:debug_jagged","plain_die:debug_jagged:debug_padded"],"memories":0,"deck":["debug_high","debug_six"],"delve":{"id":"debug_dungeon","grids":[{"ends":["debug_carver"]}],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"take":"debug_trade","own_die":2,"fails":"can't have another enchantment"}
+{"take":"debug_trade","own_die":1,"expect":{"said":["Your Plain Die is now a Debug Loaded Die"],"run":{"your_dice":["debug_loaded_die:debug_jagged","plain_die:debug_jagged:debug_padded"]}}}
+{"take":"debug_trade","own_die":1,"fails":"wouldn't change"}
+{"take":"debug_notch","own_die":1,"fails":"can't have another enchantment"}

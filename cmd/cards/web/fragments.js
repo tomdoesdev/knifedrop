@@ -102,9 +102,9 @@ export function fragmentForms({ editLua, looks, state, saved, change, button, te
     const actions = answer ? [modifierFields(state, { answer, when }, v => edit(id, d => d.answer = v))] : actionRows(kinds, forms, does, "fragment-" + id, (apply, redraw = true, name = "") =>
       change(d => {
         const fragment = d.fragments.find(f => f.id === id);
-        const generated = redraw && fragment.text === suggestion(fragment);
+        const generated = redraw && fragment.text === suggestion(state, fragment);
         apply(fragment.does);
-        if (generated) fragment.text = suggestion(fragment);
+        if (generated) fragment.text = suggestion(state, fragment);
       }, { name, redraw }), when);
     const others = saved().fragments.find((one) => one.id === id)?.others ?? [];
     const group = '[data-row="' + CSS.escape("fragment-" + id) + '"]';
@@ -124,35 +124,37 @@ export function fragmentForms({ editLua, looks, state, saved, change, button, te
         const next = free.find(m => m.id.startsWith("on_")) ?? free[0];
         if (next) (d.extra ??= []).push(switchTrigger(state, {}, next.id));
       }), {class:"add-trigger"}),
-      textBox(`fragment-text-${id}`, "Wording", text, typed("text"), 2), make("p", { class: "row" }, button("Suggest wording", () => edit(id, (d) => { d.text = suggestion(d); }))),
+      textBox(`fragment-text-${id}`, "Wording", text, typed("text"), 2), make("p", { class: "row" }, button("Suggest wording", () => edit(id, (d) => { d.text = suggestion(state, d); }))),
       others.length > 0 ? make("pre", {}, others.join("\n")) : "",
       saved().fragments.some((one) => one.id === id) ? looks.section("aura", id) : ""];
-  }
-
-  // suggestion is a first go at the wording.
-  function suggestion({ when, does, answer, extra = [] }) {
-    const trigger = words(when);
-    if (answer) {
-      const form = state.modifiers.find(m => m.Key === answer.Key);
-      const number = form.Prompt ? " " + form.Prompt.toLowerCase() + " " + answer.Number : "";
-      return [trigger + " based on " + form.Label.toLowerCase() + number, ...extra.map(suggestion)].filter(Boolean).join(". ");
-    }
-    const kinds = state.deeds;
-    const says = does.map((deed) => {
-      const text = actionText(kinds, deed, state.auras, true);
-      const amount = String(argOf(kinds, deed, "number") ?? 1);
-      const aura = state.auras.find(({ id }) => id === argOf(kinds, deed, "aura"));
-      const named = { aura: aura && `${aura.name}${aura.counts && !settingsOf(deed)?.value ? ` ${amount}` : ""}`, ...(text.includes("{discount}") ? { bonus: "a bonus card" } : {}) };
-      const unit = (key) => (amount === "1" ? units[key]?.replace(/cards$/, "card") : units[key]);
-      return text.replace(/\{(\w+)\}/g, (_, key) => named[key] ?? [amount, unit(key)].filter(Boolean).join(" "))
-        .replace(/\.$/, "").replace(/^[A-Z]/, (letter) => letter.toLowerCase());
-    });
-    const actions = says.filter(Boolean).join(" and ");
-    return [actions && (timing[when] ?? trigger) + ", " + actions, ...extra.map(suggestion)].filter(Boolean).join(". ");
   }
 
   return {
     rows, clear: key => expanded.delete(key),
     rename: fragments => fragments.forEach(f => titles.get(f.id)?.(f.name)),
   };
+}
+
+// suggestion is a first go at the wording.
+export function suggestion(state, { when, does, answer, extra = [] }) {
+  const also = extra.map(one => suggestion(state, one));
+  const trigger = words(when);
+  if (answer?.Key === "fixed" && when === "before_attack") return ["each hit does " + answer.Number + " more damage", ...also].join(". ");
+  if (answer) {
+    const form = state.modifiers.find(m => m.Key === answer.Key);
+    const number = form.Prompt ? " " + form.Prompt.toLowerCase() + " " + answer.Number : "";
+    return [trigger + " based on " + form.Label.toLowerCase() + number, ...also].filter(Boolean).join(". ");
+  }
+  const kinds = state.deeds;
+  const says = does.map((deed) => {
+    const text = actionText(kinds, deed, state.auras, true);
+    const amount = String(argOf(kinds, deed, "number") ?? 1);
+    const aura = state.auras.find(({ id }) => id === argOf(kinds, deed, "aura"));
+    const named = { aura: aura && `${aura.name}${aura.counts && !settingsOf(deed)?.value ? ` ${amount}` : ""}`, ...(text.includes("{discount}") ? { bonus: "a bonus card" } : {}) };
+    const unit = (key) => (amount === "1" ? units[key]?.replace(/cards$/, "card") : units[key]);
+    return text.replace(/\{(\w+)\}/g, (_, key) => named[key] ?? [amount, unit(key)].filter(Boolean).join(" "))
+      .replace(/\.$/, "").replace(/^[A-Z]/, (letter) => letter.toLowerCase());
+  });
+  const actions = says.filter(Boolean).join(" and ");
+  return [actions && (timing[when] ?? trigger) + ", " + actions, ...also].filter(Boolean).join(". ");
 }

@@ -5,6 +5,7 @@ import { actionRows, actionText } from "./actions.js";
 import { actionBar, formSection, previewQueue } from "./editor.js";
 import { workshopLibrary } from "./workshop.js";
 import { placeholderTabs, wordPicker, insertWord, captionParts } from "./placeholders.js";
+import { diceTabs } from "./dice.js";
 import { studio } from "./studio.js";
 import { classTab } from "./classes.js";
 import { deckTab } from "./decks.js";
@@ -98,11 +99,12 @@ const points = (n) => n.toFixed(1);
 const tones = { Weak: "weak", Strong: "strong", "On budget": "fine" };
 const toneOf = (face) => tones[face.verdict] ?? "quiet";
 
-function setCards({ words:library,cards, deeds, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, options, negatives, keywords: words, old }) {
+function setCards({ words:library,cards, deeds, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, options, negatives, enchantments, dice: kinds, keywords: words, old }) {
   $("old").hidden = !old;
   options.rankChoices = Array.from({ length: options.Ranks }, (_,i) => [i + 1, String(i + 1)]);
-  Object.assign(state, { words:library,cards, deeds, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, options, negatives, keywords: words });
+  Object.assign(state, { words:library,cards, deeds, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, options, negatives, enchantments, dice: kinds, keywords: words });
   decks.forgetFights();
+  dice.forget();
 }
 
 const openCard = id => ui.open("cards:" + id);
@@ -123,7 +125,7 @@ const editLua = lua.link;
 const workshop = workshopLibrary({ editLua, looks, state, ask, difference, termChoices, navigation: () => ui, temporary, reload });
 const forms = {
   get hooks() { return state.hooks; }, get options() { return state.options; },
-  effects: () => state.effects, negatives: () => state.negatives, auraChoices, termChoices,
+  effects: () => state.effects, negatives: () => state.negatives, enchantments: () => state.enchantments, auraChoices, termChoices,
   cards: () => state.cards.map(({ draft, faces }) => ({ id: draft.id, name: draft.name, says: faces[0].aloud })) };
 const classes = classTab({
   editLua, looks, openEffects, state, ask, percent, toneOf, sentence, plainly: error => plainly(error),
@@ -132,6 +134,7 @@ const classes = classTab({
 });
 
 const placeholders=placeholderTabs({editLua,state,ask,temporary,navigate:()=>ui,conflict,returnToCard});
+const dice=diceTabs({editLua,state,ask,temporary,navigate:()=>ui,conflict,forms,symbol:icon,toneOf:means=>toneFor(means)[0],difference,sentence});
 
 // Return from a new definition only if the original card, star and
 // selection still refer to the same text after the catalog refresh.
@@ -183,7 +186,7 @@ function catalog() {
       meta:fragments.length+" fragments",search:[draft.id,...fragments.map(f=>f.name+" "+f.id)].join(" "),
       dirty:classes.drafts.has(id) || fragments.some(f=>looks.changed("aura",f.id))};
   });
-  const docs = [...cards,...workshop.catalog(),...packs,...people,...placeholders.catalog(),
+  const docs = [...cards,...workshop.catalog(),...packs,...people,...placeholders.catalog(),...dice.catalog(),
     {type:"prices",key:"prices",name:"Prices",meta:"Card budget",dirty:prices.size()>0}];
   // Distinguish simultaneously open untitled drafts without changing their
   // actual names, suggested IDs or generated descriptions.
@@ -200,6 +203,7 @@ function catalog() {
 function create(type,space) {
   if (type==="cards") return startCard();
   if (type==="placeholders") return placeholders.start();
+  if (type==="dice" || type==="enchantments") return dice.start(type);
   if (type==="classes") {
     const key = temporary("class");
     classes.start(key);
@@ -264,6 +268,7 @@ function mount(doc,target) {
   switch (state.view) {
     case "effects": return workshop.open(doc,target);
     case "placeholders": return placeholders.show(doc);
+    case "dice": case "enchantments": return dice.show(doc);
     case "classes": {
       const saved = state.classes.find(c => c.draft.id===id);
       const edit = classes.drafts.get(id);
@@ -301,6 +306,7 @@ function leave() {
     case "decks": decks.leave(); break;
     case "classes": classes.leave(); break;
     case "prices": prices.invalidate(); break;
+    case "dice": case "enchantments": dice.leave(); break;
   }
   state.view="browse";
 }
@@ -686,9 +692,14 @@ function tags(draft) {
 const rankWords = ([from, to]) => (from === to ? `Rank ${from}` : `Ranks ${from} to ${to}`);
 const spans = words => captionParts(words,icon);
 
-function icon(name, says) {
+// toneFor is the 2 colors of something that has a meaning: one for a dark page, and one for a light one.
+function toneFor(name) {
   const [tone] = Object.entries(look.means).find(([, icons]) => icons.includes(name)) ?? ["plain"];
-  const [dark, light] = look.tones[tone];
+  return look.tones[tone];
+}
+
+function icon(name, says) {
+  const [dark, light] = toneFor(name);
   return make("span", { class: "icon", role: "img", "aria-label": says ?? name, style: `--shape:url(/pictures/symbols/${name});--dark:${dark};--light:${light}` });
 }
 
@@ -802,7 +813,7 @@ function work() {
   if (state.view==="cards") stars.set(state.open,state.star);
   return {serial,studio:ui.keep(),lua:lua.keep(),stars:[...stars],testSetups:[...testSetups],
     drafts:[...state.drafts].map(([id,draft])=>({id,draft,lua:originals.get(id)?.lua ?? "",base:originals.get(id)?.draft,source:sources.get(id)})),
-    placeholders:placeholders.keep(), rules:workshop.keep(), prices:prices.keep(), decks:decks.keep(), classes:classes.keep(), looks:looks.keep()};
+    placeholders:placeholders.keep(), dice:dice.keep(), rules:workshop.keep(), prices:prices.keep(), decks:decks.keep(), classes:classes.keep(), looks:looks.keep()};
 }
 
 // Serialize recovery writes so an older request can't win a race with a
@@ -892,6 +903,7 @@ function bringBack(before) {
   decks.bringBack(before.decks);
   classes.bringBack(before.classes);
   placeholders.restore(before.placeholders);
+  dice.restore(before.dice);
   const effect=workshop.restore(before);
   const legacy={effects:effect,cards:"cards:"+before.open,prices:"prices",decks:"decks:"+before.decks?.open,classes:"classes:"+before.classes?.open};
   ui.restore(before.studio,legacy[before.view]);

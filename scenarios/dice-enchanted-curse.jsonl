@@ -1,0 +1,4 @@
+{"note":"An enchantment can be bad for you. If it takes your last health as you spend the die, you lose before the card does anything."}
+{"setup":{"seed":1,"health":2,"adventurer":"debug_roller","your_dice":["plain_die:debug_cracked","plain_die:debug_cracked"],"dice":[3,4],"hand":["debug_high","debug_high"],"enemies":[{"id":"debug_rat","at":"r1","health":3},{"id":"debug_rat","at":"r2","health":3}]}}
+{"play":"debug_high","at":"r1","dice":[3],"expect":{"health":1,"enemies":[{"at":"r2","health":3}]}}
+{"play":"debug_high","at":"r2","dice":[4],"expect":{"health":0,"outcome":"lost","enemies":[{"at":"r2","health":3}]}}

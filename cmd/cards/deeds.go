@@ -59,6 +59,7 @@ var deedKinds = []deedKind{
 	only("delay", "Delay a move", "Delay the target’s move."),
 	only("roll", "Roll more dice", "Roll {roll}."),
 	only("roll_fewer", "Roll fewer dice next turn", "Roll fewer dice next turn."),
+	only("enchant", "Enchant your dice", "Enchant your dice."),
 	only("tire", "Add exertion", "Add exertion."),
 	only("block", "Gain block", "Gain {block}."),
 	only("heal", "Heal", "Heal {heal}."),
@@ -116,7 +117,7 @@ func takes(kind string, value any) bool {
 		return number
 	case "term":
 		return number || text
-	case "aura", "card", "effect", "negative_card", "damage_type":
+	case "aura", "card", "effect", "negative_card", "damage_type", "enchantment":
 		return text
 	}
 	return false

@@ -136,6 +136,9 @@ func (s *Save) bind(cat *Catalog) error {
 		return errors.New("this save has combat actions outside a fight")
 	}
 	s.You.Catalog = cat
+	if s.You.OwnDice == nil { // it's from before you had dice of your own
+		s.You.OwnDice = ownDice(cat, s.You.Adventurer.kind(cat).OwnDice)
+	}
 	if err := s.You.checkSaved(); err != nil {
 		return err
 	}
@@ -160,7 +163,7 @@ func (you *Person) checkSaved() error {
 		return err
 	}
 	auras := project(you.Lasting, func(l Lasting) AuraID { return l.Aura })
-	return cmp.Or(needs(cat, "an aura", auras), you.checkCopies(), you.checkSpares())
+	return cmp.Or(needs(cat, "an aura", auras), you.checkCopies(), you.checkSpares(), checkEach(you.OwnDice, func(o OwnDie) error { return o.Check(cat) }))
 }
 
 // checkGrowth makes sure that everything you've done to a card is something you could have done.

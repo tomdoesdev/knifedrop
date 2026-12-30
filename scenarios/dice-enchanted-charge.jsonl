@@ -1,0 +1,6 @@
+{"note":"A charge card remembers the dice you put in, and gets their help when you play it. Playing it forgets them."}
+{"setup":{"seed":1,"adventurer":"debug_roller","your_dice":["plain_die:debug_jagged","plain_die:debug_jagged"],"dice":[6,6],"hand":["debug_charged","debug_twice"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"charge":"debug_charged","dice":[6]}
+{"charge":"debug_charged","dice":[6]}
+{"end":true}
+{"play":"debug_charged","at":"r1","expect":{"enemies":[{"at":"r1","health":37}]}}

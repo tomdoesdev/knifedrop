@@ -123,11 +123,27 @@ func checkClip(t *testing.T, p *look.Puppet, name string, clip look.Clip) {
 
 // Nothing in the folder is left over from something that's gone.
 func TestPicturesBelongToSomething(t *testing.T) {
-	l, catalog := load(t), content(t)
+	l, known := load(t), hasPictures(content(t))
+	for _, name := range slices.Concat(
+		pictures(t, l, "coins"), pictures(t, l, "cards"),
+		pictures(t, l, "placed"), pictures(t, l, "board"),
+	) {
+		if !known[name] {
+			t.Errorf("%s isn't a picture of anything", name)
+		}
+	}
+}
+
+// hasPictures is the name of every picture that something in the game would use.
+func hasPictures(catalog *sim.Catalog) map[string]bool {
 	known := map[string]bool{}
 	// Hiding an aura must not force the author to delete its artwork.
 	for _, id := range catalog.AuthorableAuras() {
 		known["coins/"+string(id)] = true
+	}
+	// One on a die can have a coin of its own.
+	for _, e := range catalog.Enchantments(false) {
+		known["coins/"+string(e.ID)] = true
 	}
 	for _, id := range catalog.EveryCard() {
 		known["cards/"+string(id)] = true
@@ -138,14 +154,7 @@ func TestPicturesBelongToSomething(t *testing.T) {
 	for _, card := range catalog.DelveCards() {
 		known["board/"+string(card.ID)] = true
 	}
-	for _, name := range slices.Concat(
-		pictures(t, l, "coins"), pictures(t, l, "cards"),
-		pictures(t, l, "placed"), pictures(t, l, "board"),
-	) {
-		if !known[name] {
-			t.Errorf("%s isn't a picture of anything", name)
-		}
-	}
+	return known
 }
 
 func pictures(t *testing.T, l *look.Look, dir string) []string {

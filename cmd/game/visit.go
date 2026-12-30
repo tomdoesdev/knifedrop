@@ -155,9 +155,12 @@ func (a *offerPanel) draw(p pen) {
 	p.fitted(bold, 52, 78, 78, 1000, bone, left, o.Name)
 	p.fitted(plain, 27, 80, 138, 1300, pale, left, sentence(o.Text))
 	p.signs(sim.Signs{{Means: sim.SignLearning, N: a.view.Memories}}, 1840, 78, 46, right, onDark)
-	if o.Needs == "fragment" {
+	switch o.Needs {
+	case "fragment":
 		a.choosingFragment(p, o)
-	} else {
+	case "die":
+		a.choosingDie(p, o)
+	default:
 		a.choosingCard(p, o)
 	}
 	a.bigButton(p, "cancel", 240, 990, "no", "Cancel", false, a.pop)

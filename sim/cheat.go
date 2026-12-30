@@ -20,6 +20,8 @@ const (
 	CheatFragment   CheatKind = "fragment" // gives you one to carry
 	CheatAura       CheatKind = "aura"     // gives you some of an aura, or takes away all of it
 	CheatDeck       CheatKind = "deck"     // swaps your cards for the ones a class starts with, or for nothing
+	CheatDie        CheatKind = "die"      // turns one of your dice into any kind, or gives you another. Without a kind, you lose it
+	CheatEnchant    CheatKind = "enchant"  // puts an enchantment on one of your dice, or takes off all that you've added
 	CheatClass      CheatKind = "class"
 	CheatAdventurer CheatKind = "adventurer"
 
@@ -40,8 +42,8 @@ const (
 type Cheat struct {
 	Do  CheatKind `json:"do"`
 	ID  string    `json:"id,omitempty"`  // of what it gives you
-	Num int       `json:"num,omitempty"` // which of your own cards it's for
-	To  int       `json:"to,omitempty"`  // how many you'll have, or a grid on this level
+	Num int       `json:"num,omitempty"` // which of your own cards or dice it's for
+	To  int       `json:"to,omitempty"`  // how many you'll have, a grid on this level, or a side of a die
 }
 
 const mostCheated = 999 // of anything you can count
@@ -76,6 +78,8 @@ var cheats = map[CheatKind]cheating{
 	CheatFragment:   {exists[FragmentID]("memory fragment"), func(r *Run, c Cheat) { r.Fragments = append(slices.Clone(r.Fragments), FragmentID(c.ID)) }},
 	CheatAura:       {checks(exists[AuraID]("aura"), checkCount), (*Run).cheatAura},
 	CheatDeck:       {checks(notFighting, checkCheatDeck), (*Run).cheatDeck},
+	CheatDie:        {checks(notFighting, checkCheatDie), (*Run).cheatDie},
+	CheatEnchant:    {checks(notFighting, checkCheatEnchant), (*Run).cheatEnchant},
 	CheatClass:      {checks(notFighting, exists[ClassID]("class")), func(r *Run, c Cheat) { r.Class = ClassID(c.ID); r.keepHealth() }},
 	CheatAdventurer: {checks(notFighting, exists[AdventurerID]("adventurer")), (*Run).cheatAdventurer},
 

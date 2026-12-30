@@ -31,7 +31,8 @@ type testMenu struct {
 	first  int  // the first row that you can see, on a long page
 	rows   int  // how many there are
 	fits   int  // and how many fit
-	about  int  // the number of the card you're changing
+	about  int  // the number of the card or die you're changing
+	side   int  // of that die, or 0 for all of it
 	sheds  bool // clicking an effect takes it away
 	news   string
 
@@ -46,7 +47,7 @@ type testPage struct {
 
 var testPages = []testPage{
 	{"Cards", (*testMenu).testCards}, {"Equipment", (*testMenu).testGear}, {"Fragments", (*testMenu).testFragments}, {"Effects", (*testMenu).testAuras},
-	{"Your cards", (*testMenu).testOwn}, {"You", (*testMenu).testYou}, {"Grid", (*testMenu).testGrids},
+	{"Your cards", (*testMenu).testOwn}, {"Your dice", (*testMenu).testDice}, {"You", (*testMenu).testYou}, {"Grid", (*testMenu).testGrids},
 }
 
 func (a *app) toggleTests() {
@@ -74,7 +75,7 @@ func (a *app) testRun() {
 }
 
 func (a *testMenu) turnTo(page string) {
-	a.page, a.search, a.news, a.first, a.about = page, "", "", 0, 0
+	a.page, a.search, a.news, a.first, a.about, a.side = page, "", "", 0, 0, 0
 }
 
 // everything is only worked out again if you want a different number of stars.

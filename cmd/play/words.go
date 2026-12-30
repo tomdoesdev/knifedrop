@@ -30,6 +30,8 @@ const help = `The Hollow Stair
 Stops
   take sleep           take what a camp, merchant, vault or event offers you
   take dream on punch  the same, for one of your cards
+  take sharpen on die 2 side 5
+                       the same, for one of your dice. Only add a side if it asks for one
   take catch the echo copy ember
                        the same, for one of your memory fragments
   take war horn give shepherds crook shepherds crook
@@ -45,13 +47,19 @@ Fighting
   play punch r1        play a card on an enemy. If there's only one, you can leave out the rank
   play feint r1 with 1 4
                        if you roll dice, choose which ones to use, by what they show. If you
-                       don't, it uses the lowest ones that work
+                       don't, it uses the lowest ones that work. If 2 show the same, add an
+                       enchantment, such as 4:jagged
   charge haymaker with 5 2
                        put dice towards a card that needs them to add up. It keeps them until the
                        fight ends. Once it's full, you can play it without any dice
   ability with 3       change a die. Some abilities need 2, such as "ability with 3 5", or a number,
                        such as "ability with 3 to 5"
+                       If a few sides have the number, you can say which, such as "to 5 side 2"
+  play whet r1 with 3 on 5
+                       if something enchants a die, choose which one. If you don't, it's the lowest one
+                       you have left. If it goes on one side, you can say which, such as "on 5 side 2"
   borrow               take a die from your next turn, and roll it now
+  borrow 2             choose which of your own dice that is
   play lightning choose absorb
                        use Lightning on yourself, if you have an effect that lets you
   move totem r3        move something you've placed, if you have an effect that lets you.
@@ -130,6 +138,9 @@ func read(text string) (headless.Line, error) {
 		return readUse(headless.Line{Charge: headless.CardRef(rest[0])}, rest[1:])
 	case "ability":
 		return readUse(headless.Line{Ability: true}, rest)
+	case "borrow":
+		own, err := strconv.Atoi(rest[0])
+		return headless.Line{Borrow: true, To: own}, err
 	case "activate":
 		return readUse(headless.Line{Activate: headless.CardRef(rest[0])}, rest[1:])
 	}
@@ -178,22 +189,32 @@ func readHow(l *headless.Line, words []string) ([]string, error) {
 	case words[0] == "with" && len(words) > 1:
 		return readDice(l, words[1:])
 	case words[0] == "to" && len(words) > 1:
-		var err error
-		l.To, err = strconv.Atoi(words[1])
+		return readNumber(&l.To, words[1:])
+	case words[0] == "on" && len(words) > 1:
+		die, err := sim.ReadDieRef(words[1])
+		l.Die = &die
 		return words[2:], err
+	case words[0] == "side" && len(words) > 1:
+		return readNumber(&l.Side, words[1:])
 	}
 	l.At = new(sim.Rank)
 	return words[1:], l.At.UnmarshalText([]byte(words[0]))
 }
 
-// readDice takes every number, and leaves whatever comes after them.
+func readNumber(n *int, words []string) ([]string, error) {
+	var err error
+	*n, err = strconv.Atoi(words[0])
+	return words[1:], err
+}
+
+// readDice takes every die, such as 5 or 5:jagged, and leaves whatever comes after them.
 func readDice(l *headless.Line, words []string) ([]string, error) {
 	for len(words) > 0 {
-		n, err := strconv.Atoi(words[0])
+		die, err := sim.ReadDieRef(words[0])
 		if err != nil {
 			break
 		}
-		l.Dice, words = append(l.Dice, n), words[1:]
+		l.Dice, words = append(l.Dice, die), words[1:]
 	}
 	if l.Dice == nil {
 		return nil, errors.New("type what your dice show after \"with\", such as: play jab with 3")
@@ -255,6 +276,8 @@ func verb(l headless.Line) []any {
 		return []any{"charge", l.Charge}
 	case l.Ability:
 		return []any{"ability"}
+	case l.Borrow:
+		return []any{"borrow", l.To}
 	case l.Activate != "":
 		return []any{"activate", l.Activate}
 	}
@@ -288,8 +311,14 @@ func usingDice(l headless.Line) []any {
 	for _, n := range l.Dice {
 		words = append(words, n)
 	}
-	if l.To > 0 {
+	if l.To > 0 && !l.Borrow {
 		words = append(words, "to", l.To)
+	}
+	if l.Die != nil {
+		words = append(words, "on", *l.Die)
+	}
+	if l.Side > 0 {
+		words = append(words, "side", l.Side)
 	}
 	return words
 }

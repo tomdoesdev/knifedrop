@@ -23,9 +23,11 @@ type builder struct {
 
 // page is what the page needs to start.
 type page struct {
-	Words     wordLibrary    `json:"words"`
-	Negatives []pickerOption `json:"negatives"`
-	Cards     []card         `json:"cards"`
+	Words        wordLibrary    `json:"words"`
+	Negatives    []pickerOption `json:"negatives"`
+	Enchantments []pickerOption `json:"enchantments"`
+	Dice         diceLibrary    `json:"dice"`
+	Cards        []card         `json:"cards"`
 
 	Deeds     []deedKind                `json:"deeds"`
 	Auras     []aura                    `json:"auras"`
@@ -134,11 +136,13 @@ func (b *builder) page(files, costs fs.FS) (*page, error) {
 	if err != nil {
 		return nil, err
 	}
+	dice, worse := diceIn(files, prices.Catalog)
+	p.Dice, p.Dice.Coins = dice, b.coins()
 	p.Prices, err = everyPrice(costs)
 	p.Classes, wrong = classes(files, prices.Catalog)
 	p.Effects = effects(prices.Catalog)
-	p.Negatives = negativeOptions(prices.Catalog)
-	if err := errors.Join(err, wrong); err != nil {
+	p.Negatives, p.Enchantments = negativeOptions(prices.Catalog), enchantmentOptions(prices.Catalog)
+	if err := errors.Join(err, wrong, worse); err != nil {
 		return nil, err
 	}
 	for _, s := range prices.ScoreAll() {

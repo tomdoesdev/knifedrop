@@ -222,6 +222,7 @@ func (a *deckPanel) pack(p pen) {
 		a.zone(zone{id: fmt.Sprintf("pack%d", i), x: x + 24, y: at, w: w - 48, h: 94, tip: saying(c.Name, c.Text)})
 		at += 106
 	}
+	a.ownDice(p, x+24, y+h-90, w-48)
 	p.signs(a.kinds(), x+34, y+h-50, 34, left, onDark)
 }
 

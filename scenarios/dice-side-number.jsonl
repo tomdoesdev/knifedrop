@@ -1,0 +1,4 @@
+{"note":"An enchantment can change the number on its side. If 2 do, the last one wins."}
+{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["plain_die:debug_weighted@1","plain_die:debug_weighted@1:debug_shaved@1"],"dice":[5,5],"hand":["debug_six"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"ability":true,"dice":[5],"expect":{"dice":[2,5]}}
+{"ability":true,"dice":[5],"expect":{"dice":[2,2]}}

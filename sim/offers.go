@@ -81,7 +81,7 @@ func (o Offer) Signs(cat *Catalog, level int) []Signs {
 
 var stockSigns = map[string]string{"cards": SignAnyCard, "items": SignItems}
 
-// Needs is what you have to choose for it: "card", "fragment", or nothing.
+// Needs is what you have to choose for it: "card", "fragment", "die", or nothing.
 func (o Offer) Needs() string {
 	for _, r := range o.does {
 		if r.needs != "" {
@@ -196,7 +196,7 @@ func (o Offer) suits(d *Delve, p *Person, c purchase) error {
 			}
 		}
 	}
-	return nil
+	return o.suitsDie(p, c.Die)
 }
 
 // takeOffer pays for something, and then gives it to you.
@@ -234,17 +234,19 @@ func (d *Delve) visitCommands(p *Person) []Command {
 	}
 	var all []Command
 	for i := range d.Visit.Wares {
-		all = append(all, p.waysToTake(i, d.Visit.Kind(d.Catalog, i).Needs())...)
+		all = append(all, p.waysToTake(i, d.Visit.Kind(d.Catalog, i))...)
 		all = append(all, p.waysToSwap(i, d.Visit.Kind(d.Catalog, i))...)
 	}
 	return all
 }
 
 // waysToTake is an offer with everything that it could be for.
-func (p *Person) waysToTake(offer int, needs string) []Command {
+func (p *Person) waysToTake(offer int, o Offer) []Command {
 	c := Command{Kind: TakeOffer, Offer: offer}
 	var all []Command
-	switch needs {
+	switch o.Needs() {
+	case needsDie:
+		return p.waysToBuild(c, o)
 	case needsCard:
 		for _, card := range p.Cards {
 			c.Num = card.Num
@@ -367,6 +369,7 @@ func (in *interpreter) readOffers(d *definition) []Offer {
 		in.readPrice(t, &o)
 		o.does = in.readRowDeeds(t, t.get("does", lua.LTTable), "does")
 		t.refuseRow("does", o.does, rowDeed.notForPlayer)
+		t.refuseRow("does", o.does, func(r rowDeed) bool { return r.needs != "" && r.needs != o.Needs() }) // you only choose one thing
 		o.readStock(t)
 		t.finish()
 		all = append(all, o)

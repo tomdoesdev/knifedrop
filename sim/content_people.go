@@ -9,7 +9,8 @@ import (
 )
 
 func (in *interpreter) readAdventurer(d *definition) Adventurer {
-	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Class: ClassID(d.text("class")), Recovery: d.number("recovery", 1), Passive: d.text("passive"), Slots: d.number("slots", 0), Dice: d.number("dice", 1)}
+	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Class: ClassID(d.text("class")), Recovery: d.number("recovery", 1), Passive: d.text("passive"), Slots: d.number("slots", 0), OwnDice: in.diceOf(d)}
+	a.Dice = len(a.OwnDice)
 	d.need("class", "slots")
 	if a.Dice == 0 {
 		d.need("recovery", "ability")

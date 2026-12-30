@@ -30,7 +30,13 @@ type Deed struct {
 	Check    RuleCondition `json:"check,omitzero"`   // what has to be true, or nothing if it always happens
 	Instead  int           `json:"instead,omitempty"`
 	Discount discount      `json:"discount,omitzero"` // for the cards it gives you
-	Delay    delaying      `json:"delay,omitzero"`
+
+	// What it puts on your dice. enchanting.go explains these.
+	Enchantment EnchantmentID `json:"enchantment,omitempty"`
+	Dice        string        `json:"dice,omitempty"`     // which ones
+	OneSide     bool          `json:"one_side,omitempty"` // and not the whole die
+
+	Delay delaying `json:"delay,omitzero"`
 }
 
 // quantity is how much of something there is: a number, times anything that isn't always
@@ -275,6 +281,10 @@ var namedBy = map[string]func(*content, Deed) error{
 	"card": func(c *content, d Deed) error {
 		k := c.cards[d.Card]
 		return invalidIf(!k.yours() || k.Name == "", "there's no card called %q that could be yours", d.Card)
+	},
+	"enchantment": func(c *content, d Deed) error {
+		_, ok := c.enchantments[d.Enchantment]
+		return invalidIf(!ok, "there's no enchantment called %q", d.Enchantment)
 	},
 	"effect": func(c *content, d Deed) error {
 		return invalidIf(!c.hasEffect(d.Effect), "there's no effect called %q", d.Effect)

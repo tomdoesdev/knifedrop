@@ -72,7 +72,9 @@ type Command struct {
 	Find     []int       `json:"find,omitempty"`    // copy numbers in the draw pile
 	Discard  []int       `json:"discard,omitempty"` // copy numbers in hand
 	Dice     []int       `json:"dice,omitempty"`    // numbers of the dice themselves, not what they show
-	To       int         `json:"to,omitempty"`      // what to raise a die to
+	To       int         `json:"to,omitempty"`      // what to raise a die to, or which of your own dice to borrow, from 1
+	Side     int         `json:"side,omitempty"`    // which side to turn a die to, if a few of them have that number, or to enchant
+	Die      int         `json:"die,omitempty"`     // the number of the one to enchant
 	Place    int         `json:"place,omitempty"`   // stair slot, from one
 	Offer    int         `json:"offer,omitempty"`   // shop index
 	Fragment FragmentID  `json:"fragment,omitempty"`
@@ -138,6 +140,7 @@ type playInput struct {
 	Way    Way
 	Find   []int
 	Dice   []int
+	pickedDie
 }
 type chargeInput struct {
 	Num  int
@@ -147,6 +150,7 @@ type abilityInput struct {
 	Target Rank
 	Dice   []int
 	To     int
+	pickedDie
 }
 type clearInput struct {
 	Num     int
@@ -155,6 +159,10 @@ type clearInput struct {
 type aimInput struct {
 	Num    int
 	Target Rank
+}
+type itemInput struct {
+	aimInput
+	pickedDie
 }
 type gearInput struct {
 	Kind CommandKind
@@ -168,6 +176,7 @@ type purchase struct {
 	Index, Num int
 	Fragment   FragmentID
 	Give       []CardID
+	Die        chosenPart
 }
 
 // SlotPick is all the board needs to remember when projecting or undoing a path.
@@ -177,7 +186,7 @@ type SlotPick struct {
 }
 
 func (c Command) play() (playInput, error) {
-	p := playInput{Num: take(&c.Num), Target: take(&c.Target), Way: take(&c.Way), Dice: take(&c.Dice)}
+	p := playInput{Num: take(&c.Num), Target: take(&c.Target), Way: take(&c.Way), Dice: take(&c.Dice), pickedDie: c.picked()}
 	if p.Way == Find {
 		p.Find = take(&c.Find)
 	}
@@ -194,13 +203,25 @@ func (c Command) aim() (aimInput, error) {
 	return p, c.noArguments()
 }
 
+func (c Command) item() (itemInput, error) {
+	p := itemInput{aimInput{take(&c.Num), take(&c.Target)}, c.picked()}
+	return p, c.noArguments()
+}
+
+func (c *Command) picked() pickedDie { return pickedDie{take(&c.Die), take(&c.Side)} }
+
 func (c Command) ability() (abilityInput, error) {
-	p := abilityInput{take(&c.Target), take(&c.Dice), take(&c.To)}
+	p := abilityInput{take(&c.Target), take(&c.Dice), take(&c.To), c.picked()}
 	return p, c.noArguments()
 }
 
 func (c Command) charge() (chargeInput, error) {
 	p := chargeInput{take(&c.Num), take(&c.Dice)}
+	return p, c.noArguments()
+}
+
+func (c Command) borrowing() (borrowInput, error) {
+	p := borrowInput{take(&c.To)}
 	return p, c.noArguments()
 }
 
@@ -215,7 +236,7 @@ func (c Command) imbue() (imbueInput, error) {
 }
 
 func (c Command) offer() (purchase, error) {
-	p := purchase{take(&c.Offer), take(&c.Num), take(&c.Fragment), take(&c.Give)}
+	p := purchase{take(&c.Offer), take(&c.Num), take(&c.Fragment), take(&c.Give), chosenPart{take(&c.Die), take(&c.Side)}}
 	return p, c.noArguments()
 }
 
@@ -240,7 +261,7 @@ var errArguments = errors.New("unexpected command arguments")
 
 // Any argument left over after decoding belongs to a different operation.
 func (c Command) noArguments() error {
-	extra := c.Offer != 0 || c.Target != 0 || c.Way != "" || c.Num != 0 || c.Place != 0 || c.To != 0 || c.Fragment != "" ||
+	extra := c.Offer != 0 || c.Target != 0 || c.Way != "" || c.Num != 0 || c.Place != 0 || c.To != 0 || c.Side != 0 || c.Die != 0 || c.Fragment != "" ||
 		c.Cheat != nil || len(c.Discard)+len(c.Give)+len(c.Find)+len(c.Dice) != 0
 	return errorIf(extra, errArguments)
 }

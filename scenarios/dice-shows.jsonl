@@ -1,0 +1,6 @@
+{"note":"A card can use what its dice show. One you charge adds up all the dice you put in, even if some was wasted."}
+{"setup":{"seed":1,"adventurer":"debug_roller","dice":[5,6,4],"hand":["debug_shows","debug_shows_charge"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"play":"debug_shows","at":"r1","dice":[5],"expect":{"enemies":[{"at":"r1","health":44}]}}
+{"charge":"debug_shows_charge","dice":[6]}
+{"charge":"debug_shows_charge","dice":[4]}
+{"play":"debug_shows_charge","at":"r1","expect":{"enemies":[{"at":"r1","health":33}]}}
