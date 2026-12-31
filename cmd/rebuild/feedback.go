@@ -8,7 +8,7 @@ import (
 
 // Only the marker for the enemy whose clock ticked moves down one row.
 func (a *screens) timeline(e engine.Enemy) float64 {
-	rows := [...]float64{324, 264, 210, 160}
+	rows := a.countdownRows()
 	y := rows[min(e.Due-1, 3)]
 	if a.current.Kind == "countdown" && a.current.Source == e.ID {
 		y += (rows[min(e.Due, 3)] - y) * max(0, 1-(a.now-a.since)/205)
@@ -37,6 +37,9 @@ func (a *screens) dragging(id engine.ID) bool {
 
 // Draw above cards and callouts so a dragging die remains under the pointer.
 func (a *screens) dragged(p pen) {
+	if a.under().kind == "ability" {
+		return
+	}
 	for _, d := range a.view.Combat.Rolls {
 		if a.dragging(d.ID) {
 			p.pickedDie(a.in.x, a.in.y, 80, d)

@@ -14,13 +14,14 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
 	"knifedrop/engine"
+	"knifedrop/session/core"
 )
 
 func main() {
 	seed := flag.Uint64("seed", rand.Uint64N(1000000), "reproducible first run")
 	script := flag.String("script", "", "file of mouse and keyboard input")
 	width := flag.Int("width", 1280, "window width in display points")
-	dir := flag.String("dir", "runs/core-v4", "separate rebuild save folder")
+	dir := flag.String("dir", core.DefaultDir, "separate rebuild save folder")
 	audio := flag.Bool("audio", false, "also play audio with scripted controls")
 	check := flag.String("verify", "", "replay a rebuild checkpoint and compare the full state without starting a game")
 	probe := flag.String("probe", "", "record frame and memory samples for a scripted run")
@@ -104,13 +105,16 @@ type app struct {
 	err                error
 }
 type screens struct {
+	combatLayout
+	flight  trayFlight
+	arrival dieApproach
 	stage
 	controls
 	choices   []engine.Command
 	in        input
 	zones     []zone
 	held      zone
-	hoverCard engine.ID
+	fan       handFan
 	aim       selection
 	forecasts map[engine.Command]engine.Forecast
 	preview   func(engine.Command) (engine.Forecast, error)
@@ -137,12 +141,16 @@ func (a *app) Layout(w, h int) (int, int) {
 	return a.resolution(w, h, ebiten.Monitor().DeviceScaleFactor())
 }
 
-// Fit the 16:9 stage in physical pixels before rounding. Ebitengine centres
-// it and removes any letterbox margins from the pointer coordinates.
+// The battlefield can grow vertically to 4:3. Other scenes keep their
+// 16:9 framing. Both use the same physical scale and pointer transform.
 func (a *app) resolution(w, h int, density float64) (int, int) {
 	scale := min(float64(w)/wide, float64(h)/high) * density
 	a.pixelWidth = max(1, int(math.Round(wide*scale)))
-	return a.pixelWidth, max(1, int(math.Round(high*scale)))
+	height := float64(high)
+	if a.view.Decision == engine.Fight && scale > 0 {
+		height = min(1440., max(high, float64(h)*density/scale))
+	}
+	return a.pixelWidth, max(1, int(math.Round(height*scale)))
 }
 
 // Undo the scale used by Draw so hit zones stay in stage coordinates.
@@ -198,6 +206,7 @@ func (a *app) Draw(screen *ebiten.Image) {
 	if a.script != nil && !a.script.capturing() {
 		defer a.script.measureDraw()()
 	}
+	a.fitCombat(float64(screen.Bounds().Dy()) * wide / float64(screen.Bounds().Dx()))
 	a.zones = a.zones[:0]
 	p := pen{kit: a.kit, on: screen, alpha: 1}.sized(float64(screen.Bounds().Dx()) / wide)
 	a.scene(p)

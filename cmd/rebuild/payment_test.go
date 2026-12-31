@@ -18,7 +18,7 @@ func TestQuickPlayAndManualOverride(t *testing.T) {
 	assertJab(t, a, target, plain, false, 14)
 	a.pay(card, ember)
 	assertJab(t, a, target, ember, true, 7)
-	a.in = input{x: 484, y: 768}
+	a.in = input{x: 564, y: 750}
 	a.selectCard(card)
 	if a.canAim() || a.aim.holds(ember) {
 		t.Fatal("taking the die back left the attack ready")
@@ -128,7 +128,7 @@ func TestTwoSockets(t *testing.T) {
 		t.Fatal("expected cheapest legal unmarked pair", a.aim)
 	}
 	a.cancel()
-	a.in = input{x: 1073, y: 768}
+	a.in = input{x: 1016, y: 750}
 	a.pay(10, 1)
 	if a.aim.seats != [3]engine.ID{0, 1} || a.canAim() || a.panel != "" {
 		t.Fatal("first die skipped the second socket or opened a menu", a.aim)
@@ -142,7 +142,7 @@ func TestTwoSockets(t *testing.T) {
 		t.Fatal("quick fill displaced manual payment", a.aim)
 	}
 	assertPayment(t, a, a.choices[0])
-	a.in = input{x: 1073, y: 768}
+	a.in = input{x: 1016, y: 750}
 	a.pay(10, 4)
 	assertPayment(t, a, a.choices[2])
 }
@@ -203,10 +203,11 @@ func TestContextualCombatHelp(t *testing.T) {
 		x, y float64
 		want string
 	}{
-		{97, 894, ""}, {345, 894, ""}, {345, 927, "Ember"},
-		{580, 910, ""}, {484, 768, "1 to 6"}, {484, 807, ""},
-		{553, 994, ""}, {633, 994, "+5 damage"},
+		{58, 695, ""}, {306, 695, ""}, {306, 728, "Ember"},
+		{580, 910, ""}, {564, 750, "1 to 6"}, {564, 807, ""},
+		{553, 944, ""}, {608, 944, "+5 damage"},
 	} {
+		a.now += 350 // Let each hover settle before checking its text.
 		a.in = input{x: tc.x, y: tc.y}
 		a.zones = nil
 		a.paymentAreas()

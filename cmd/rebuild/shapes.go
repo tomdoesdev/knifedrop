@@ -244,6 +244,8 @@ func (p pen) shape(c color.RGBA, points ...float64) {
 // hundreds of little meshes every frame costs more than drawing the plans.
 // While the camera is moving, draw directly so the edges stay sharp.
 type guides struct {
+	// A taller window can move the rows without changing pixel density.
+	rungs        []float64
 	last, cached ebiten.GeoM
 	rows         []*ebiten.Image
 }
@@ -264,7 +266,7 @@ func (p pen) drawGuides(rungs []float64) {
 }
 
 func (g *guides) draw(p pen, rungs []float64) {
-	if p.m != g.cached || len(g.rows) == 0 {
+	if p.m != g.cached || !slices.Equal(g.rungs, rungs) {
 		g.rebuild(p, rungs)
 	}
 	for _, row := range g.rows {
@@ -286,6 +288,7 @@ func (g *guides) rebuild(p pen, rungs []float64) {
 	for _, row := range g.rows {
 		row.Deallocate()
 	}
+	g.rungs = append(g.rungs[:0], rungs...)
 	g.cached, g.rows = p.m, g.rows[:0]
 	for _, y := range rungs {
 		x, top := p.m.Apply(180, y-1.5)

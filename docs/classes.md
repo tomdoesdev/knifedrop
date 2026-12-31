@@ -2,7 +2,7 @@
 
 **In the design**, your [starting class](../DESIGN.md#starting-class-decided) sets your deck, abilities and the four dice in your initial [dice pool](../DESIGN.md#dice-pools-decided). Dice introduced during a fight belong only to the combat dice pool. Your class cards come from your starting class all run. You shape your style through choices within that class, including [upgrading individual cards](../DESIGN.md#card-upgrades-decided).
 
-Fights and exploration events can award card-upgrade currency. Spend it immediately or save it. No visit to Camp or a shop is required. [Equipment is ready](../DESIGN.md#equipment-decided) as soon as you find it. It can give you a reason to value a different card within your class. Acquiring or combining gear leaves your deck, upgrade choices and class pool unchanged.
+Fights and exploration events can award card-upgrade currency. Spend it between fights or save it. No visit to Camp or a shop is required. [Equipment is ready](../DESIGN.md#equipment-decided) as soon as you find it. It can give you a reason to value a different card within your class. Acquiring or combining gear leaves your deck, upgrade choices and class pool unchanged.
 
 **Every starting class can [manipulate dice in combat](../DESIGN.md#managing-bad-luck-decided).** A simple flip can leave the choice of die obvious. Look for ways a player could use the same ability to pursue different plans. [Adding one to a die](dice.md#adding-one-to-a-die) is one possibility. The engine can express [different costs and bonuses](dice.md#what-a-card-can-ask-for) independently of the class.
 

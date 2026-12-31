@@ -29,7 +29,6 @@ type View struct {
 	Heal                                     int
 	Active                                   Room
 	Below                                    [3]Room
-	Ability, AbilityText                     string
 	Offers                                   []Card
 	Number                                   int
 	Decision                                 Decision
@@ -57,8 +56,23 @@ type Condition struct {
 	Turns, Stacks int
 }
 
+// A die in the borrow chooser keeps its own identity and inherent faces
+// after its result is spent. Temporary marks only appear on active rolls.
+type Die struct {
+	ID    ID
+	Name  string
+	Faces [6]Roll
+}
+
+type Ability struct {
+	Name, Text, Hint, Action, Cost, Refresh string
+	Remaining, Charges                      int
+}
+
 type Combat struct {
-	Owned                      []Item
+	Ability                    Ability
+	LoanOpen                   bool
+	Owned                      []Die
 	Auras                      []Condition
 	NextDice                   int
 	Hand                       []Card
@@ -68,19 +82,19 @@ type Combat struct {
 }
 
 type Card struct {
-	EffectSigns           []string
-	Effects               []string
-	Delay                 int
-	Interrupt, Dispel     bool
-	Charged, RankBonus    int
-	Enchant               string
-	Ranks, BonusRanks     []int
-	Upgrades              []Card
-	ID                    ID
-	Name, Art, Cost, Mark string
-	Damage, Block, Bonus  int
-	ExtraDice, ThenBlock  int
-	Reveals               bool
+	EffectSigns                   []string
+	Effects                       []string
+	Delay                         int
+	Interrupt, Dispel             bool
+	Charged, RankBonus            int
+	Enchant                       string
+	Ranks, BonusRanks             []int
+	Upgrades                      []Card
+	ID                            ID
+	Name, Art, Cost, Mark, MarkID string
+	Damage, Block, Bonus          int
+	ExtraDice, ThenBlock          int
+	Reveals                       bool
 }
 
 type Enemy struct {
@@ -95,9 +109,11 @@ type Enemy struct {
 }
 
 type Roll struct {
-	ID, Die     ID
-	Face, Value int
-	Faces       [6]int
+	// Value after the class action, if this roll is eligible. Zero otherwise.
+	AbilityValue int
+	ID, Die      ID
+	Face, Value  int
+	Faces        [6]int
 	// MarkID identifies the current enchantment for artwork. Mark is
 	// its player-facing name, which can change independently.
 	MarkID, Mark string

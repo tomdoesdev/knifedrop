@@ -11,7 +11,7 @@ import (
 func TestLuaExtension(t *testing.T) {
 	p := edited(t, func(s string) string {
 		return strings.Replace(s, "return pack", `
- pack.abilities.example={name="Mirror",class="example",action="flip",text="Turn over"}
+ pack.abilities.example={name="Mirror",class="example",action="flip",cost="any",charges=1,refresh="turn",text="Turn over"}
  pack.cards.example={name="Test hit",class="example",art="jab",cost="any",damage=65}
  pack.classes.example={name="Example",title="Example",health=50,art="pip",
     deck={"example","example"}, dice={"bone","bone","bone","spirit"},ability="example"}

@@ -4,7 +4,9 @@ import (
 	"slices"
 
 	core "knifedrop/content"
+	combat "knifedrop/engine/internal/fight/state"
 	"knifedrop/engine/internal/words"
+	"knifedrop/engine/player"
 )
 
 func (r *Run) View() View { return r.live.view(r.content.p, r.start) }
@@ -28,10 +30,8 @@ func (s *state) view(p *core.Pack, start Start) View {
 	if v.Threat < v.MaxThreat {
 		v.NextDanger = consequence(p, ch.Danger[v.Threat])
 	}
-	ability := p.Abilities[h.Ability]
-	v.Ability, v.AbilityText = ability.Name, ability.Text
 	if s.Combat != nil {
-		v.Combat = combatView(s.Combat, p, s.Hero)
+		v.Combat = combatView(s.Combat, p, s.Hero, p.AbilityFor(start.Class))
 		if s.Combat.Pending != nil {
 			v.Offers = cards(s.Hero, s.Combat.Pending.Cards, p)
 		}
@@ -80,13 +80,32 @@ func face(id ID, c core.Card, p *core.Pack) Card {
 	return Card{
 		Effects: words.Effects(p, c.Effects), EffectSigns: words.Signs(c.Effects), Delay: c.Delay, Interrupt: c.Interrupt, Dispel: c.Dispel,
 		Enchant: p.Marks[c.Enchant].Name, Ranks: slices.Clone(c.Ranks), BonusRanks: slices.Clone(c.BonusRanks), RankBonus: c.RankBonus,
-		ID: id, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: p.Marks[c.Mark].Name,
+		ID: id, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: p.Marks[c.Mark].Name, MarkID: c.Mark,
 		Damage: c.Damage, Block: c.Block, Bonus: c.Bonus, ExtraDice: c.ExtraDice,
 		ThenBlock: c.ThenBlock, Reveals: len(c.Reveal) > 0,
 	}
 }
 
-func combatView(b *battle, p *core.Pack, h hero) *Combat {
+// A borrow shows permanent markings even on spent dice. Both that view
+// and the actual roll use the simulation's face and enchantment rules.
+func rollView(r combat.Result, p *core.Pack) Roll {
+	die := p.Dice[r.Die.Key]
+	mark := r.Mark(p)
+	return Roll{ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.Value(p), Faces: [6]int(die.Faces), MarkID: mark, Mark: p.Marks[mark].Name}
+}
+
+func ownedDice(pool []copyID, p *core.Pack) []player.Die {
+	dice := make([]player.Die, len(pool))
+	for i, d := range pool {
+		dice[i] = player.Die{ID: d.ID, Name: p.Dice[d.Key].Name}
+		for j := range dice[i].Faces {
+			dice[i].Faces[j] = rollView(combat.Result{Die: d, Face: j + 1}, p)
+		}
+	}
+	return dice
+}
+
+func combatView(b *battle, p *core.Pack, h hero, ability core.Ability) *Combat {
 	c := &Combat{
 		Turn: b.Turn, Block: b.Block, Hand: cards(h, b.Hand, p),
 		Rolls: make([]Roll, len(b.Rolled)), Draw: len(b.Draw), Discard: len(b.Discard),
@@ -97,14 +116,14 @@ func combatView(b *battle, p *core.Pack, h hero) *Combat {
 	for i, x := range c.Hand {
 		c.Hand[i].Charged = b.Charged(x.ID, p)
 	}
-	// Render the real side carvings even when two sides have the same value.
+	c.Ability = player.Ability{Name: ability.Name, Text: ability.Text, Hint: ability.Hint, Action: ability.Action, Cost: ability.Cost, Refresh: ability.Refresh, Charges: ability.Charges, Remaining: ability.Charges - b.AbilityUses}
 	for i, r := range b.Rolled {
-		die := p.Dice[r.Die.Key]
-		mark := r.Mark(p)
-		c.Rolls[i] = Roll{ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.Value(p), Faces: [6]int(die.Faces), MarkID: mark, Mark: p.Marks[mark].Name}
+		c.Rolls[i] = rollView(r, p)
+		c.Rolls[i].AbilityValue = b.AbilityValue(r, p, ability)
 	}
 	c.NextDice = len(b.Pool)
-	c.Owned = words.Dice(h.Dice, p)
+	c.Owned = ownedDice(h.Dice, p)
+	c.LoanOpen = b.LoanOpen() && len(c.Owned) > 0
 	if b.Borrowed != 0 {
 		c.NextDice--
 	}

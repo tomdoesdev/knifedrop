@@ -18,7 +18,7 @@ import (
 
 func main() {
 	seed := flag.Uint64("seed", 7, "first deal")
-	dir := flag.String("dir", "runs/core-v4", "Core player profile")
+	dir := flag.String("dir", core.DefaultDir, "Core player profile")
 	flag.Parse()
 	p, err := engine.Load(os.DirFS("assets/core"))
 	if err != nil {

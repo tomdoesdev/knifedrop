@@ -43,6 +43,12 @@ func TestAuthorErrors(t *testing.T) {
 	}
 	for _, tc := range []struct{ old, new, want string }{
 		{`classes = {`, `cards2={},classes = {`, "cards2"},
+		{`charges=4`, `charges=0`, "positive ability charges"},
+		{`refresh="fight"`, `refresh="day"`, "ability refresh"},
+		{`action="rotate"`, `action="unknown"`, "unsupported die ability"},
+		{`cost="any",charges=4`, `cost="any and any",charges=4`, "one die socket"},
+		{`cost="any",charges=4`, `cost="charge:6",charges=4`, "one die socket"},
+		{`cost="any",charges=4`, `cost="mark:ghost",charges=4`, "unknown reference"},
 		{`turn={class="pugilist"`, `turn={class="shaman"`, "foreign class ability"},
 		{`cards = {`, `cards = { bad={name="Bad",art="guard",cost="free",class="pugilist",reveal={"alien"}},alien={class="other",name="Alien",art="jab",cost="free"},`, "foreign class card"},
 		{`rewards = {`, `rewards = { cross={cards={pugilist="other"}},`, "unknown reference"},

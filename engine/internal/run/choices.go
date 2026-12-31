@@ -24,9 +24,11 @@ func (r *Run) Choices() []Command {
 	case Table:
 		out.table(r.live.Board, r.content.p)
 	case Fight:
-		fight.Choices(r.live.Combat, r.live.Hero, r.content.p, out.add)
+		fight.Choices(r.live.Combat, r.live.Hero, r.content.p, r.start.Class, out.add)
 	}
-	if !r.Finished() && r.live.Decision != Pick {
+	// Outside combat, spending is immediate. The deck stays read-only
+	// during both the fight and a paused card selection.
+	if !r.Finished() && r.live.Combat == nil {
 		out.upgrades(&r.live, r.content.p)
 	}
 	return out.all

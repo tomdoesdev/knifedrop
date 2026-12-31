@@ -78,7 +78,7 @@ When comparing [whole deals](content.md#checking-a-whole-level), look for chance
 
 ## At a camp
 
-[Camp](../DESIGN.md#camp-decided) lets you choose whether to heal or remove a card. Digging for a chance to find [equipment](items.md#what-a-find-changes) is only an idea. Dream belongs to the older star system. Under the new [upgrade rule](../DESIGN.md#card-upgrades-decided), you can spend upgrade currency as soon as you earn it or keep it for later.
+[Camp](../DESIGN.md#camp-decided) lets you choose whether to heal or remove a card. Digging for a chance to find [equipment](items.md#what-a-find-changes) is only an idea. Dream belongs to the older star system. Under the new [upgrade rule](../DESIGN.md#card-upgrades-decided), you can spend upgrade currency outside combat or keep it for later.
 
 At [Camp in this build](../assets/content/board/stops.lua) you can take one action or leave. Camp adds no threat.
 

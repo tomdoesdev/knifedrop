@@ -45,11 +45,12 @@ wait 290
 key Space
 wait 540
 point 910 532
+wait 300
 shot dist/new/guards.png
-drag 97 893 782 913
+drag 58 695 782 913
 wait 280
 shot dist/new/partial.png
-drag 180 893 782 913
+drag 140 695 782 913
 point 700 510
 wait 260
 shot dist/new/payments.png

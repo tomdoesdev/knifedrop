@@ -24,14 +24,15 @@ func showStakes(out io.Writer, r *engine.Run, v engine.View) {
 	if v.Decision == engine.Camp {
 		fmt.Fprintf(out, "Rest recovers %d HP.\n", v.Heal)
 	}
-	if v.Upgrades > 0 && v.Decision != engine.Pick && !r.Finished() {
+	if v.Upgrades > 0 && v.Combat == nil && !r.Finished() {
 		showBranches(out, v.Deck)
 	}
 }
 
 // Forecast the real end-turn command before the player chooses a move.
 func showIncoming(out io.Writer, r *engine.Run, v engine.View) {
-	fmt.Fprintln(out, v.Ability, v.AbilityText)
+	a := v.Combat.Ability
+	fmt.Fprintf(out, "%s (%s, %d/%d per %s) · %s %s\n", a.Name, engine.AbilitySocket(a).Label, a.Remaining, a.Charges, a.Refresh, a.Text, a.Hint)
 	f, err := r.Forecast(engine.Command{Number: v.Number, Action: "end"})
 	if err != nil || f.Uncertain {
 		fmt.Fprintln(out, "Incoming unknown.")

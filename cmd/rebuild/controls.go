@@ -26,8 +26,9 @@ func (a *app) clear() {
 	}
 	a.controls = controls{}
 	a.held = zone{}
+	a.arrival = dieApproach{}
 	a.aim = selection{}
-	a.hoverCard = 0
+	a.fan = handFan{}
 	a.zones = nil
 }
 

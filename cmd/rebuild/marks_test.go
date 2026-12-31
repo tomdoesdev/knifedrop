@@ -46,7 +46,7 @@ func checkedBadges(t *testing.T, a *app, key, icon string) []engine.Roll {
 			t.Fatal("wrong badge", d)
 		}
 		x, size := a.dieSlot(i)
-		a.in = input{x: x, y: 894 + .71*size}
+		a.in = input{x: x, y: a.diceY() + .71*size}
 		assertBadgeHit(t, a, d)
 		marked = append(marked, d)
 	}

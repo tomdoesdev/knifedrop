@@ -76,7 +76,7 @@ A separate [prize](../assets/content/board/prizes.lua) uses the danger of your l
 | 2 | Find 2 items | Take 1 of 4 cards |
 | 3 | Find 3 items | Take 2 of 4 cards |
 
-For future play, [class-card upgrades](../DESIGN.md#card-upgrades-decided) are available as soon as you earn the currency. There’s no need to hold a service open to spend it. A [blacksmith](items.md#improving-gear-at-the-blacksmith) combines two pieces of equipment. The new piece works immediately without changing your deck or draw odds. There’s no blacksmith on today’s table. How you’ll reach one is open.
+For future play, [class-card upgrades](../DESIGN.md#card-upgrades-decided) are available outside combat as soon as you earn the currency. There’s no need to hold a service open to spend it. A [blacksmith](items.md#improving-gear-at-the-blacksmith) combines two pieces of equipment. The new piece works immediately without changing your deck or draw odds. There’s no blacksmith on today’s table. How you’ll reach one is open.
 
 [How the card offers are weighted](../sim/dungeon_unknown.go) · [Shop visit and fight](../scenarios/stacks-merchant.jsonl) · [Full run](../scenarios/whole-run-three-stacks.jsonl) · [Author a stack](../assets/content/README.md#three-stacks-and-exploration-items)
 

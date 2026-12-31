@@ -164,3 +164,25 @@ func TestDamagedSlotBetweenWindows(t *testing.T) {
 		t.Fatal("wrong backup or overwritten run")
 	}
 }
+
+// V4 runs have different rules. Only durable chapter access carries over.
+func TestDefaultProfileKeepsEarlierChapters(t *testing.T) {
+	p, err := engine.Load(os.DirFS("../../assets/core"))
+	check.NoError(t, err)
+	t.Chdir(t.TempDir())
+	check.NoError(t, os.MkdirAll("runs/core-v4", 0700))
+	check.NoError(t, os.WriteFile("runs/core-v4/chapters.json", []byte(`["vault"]`), 0600))
+	check.NoError(t, os.WriteFile("runs/core-v4/current.json", []byte("old run"), 0600))
+	s, err := Open(DefaultDir, p)
+	check.NoError(t, err)
+	if s.Run != nil || s.Warning != "" || !reflect.DeepEqual(s.chapters, []string{"vault"}) {
+		t.Fatal("expected only the unlock", s)
+	}
+	check.NoError(t, s.Start(p.First(7)))
+	data, err := os.ReadFile("runs/core-v4/current.json")
+	check.NoError(t, err)
+	check.ErrorIf(t, string(data) != "old run", "touched the old checkpoint")
+	trial, err := Open("test", p)
+	check.NoError(t, err)
+	check.ErrorIf(t, len(trial.chapters) != 0, "trial inherited private progress")
+}

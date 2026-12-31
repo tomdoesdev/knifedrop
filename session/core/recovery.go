@@ -72,6 +72,11 @@ func (s *Slot) flush() error {
 
 func (s *Slot) profile() error {
 	b, err := optional(s.path("chapters.json"))
+	// Only an empty default profile inherits previous chapter access.
+	// Explicit test directories never consult the player's normal files.
+	if err == nil && b == nil && s.dir == DefaultDir {
+		b, err = optional("runs/core-v4/chapters.json")
+	}
 	if err != nil || b == nil {
 		return err
 	}

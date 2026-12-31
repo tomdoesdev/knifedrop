@@ -15,9 +15,9 @@ Use lower-case fields. Choose your own case-sensitive names in keyed tables. Use
 | Class | `name` string, `title` string, `art` string, `ability` string, `health` int, `deck` list of string, `dice` list of string |
 | Card | `aim` bool, `class` string, `delay` int, `interrupt` bool, `dispel` bool, `enchant` string, `ranks` list of int, `bonusranks` list of int, `rankbonus` int, `effects` list of Effect, `name` string, `art` string, `cost` string, `mark` string, `damage` int, `block` int, `bonus` int, `branches` list of Branch, `reveal` list of string, `thenblock` int, `extradice` int |
 | Branch | `name` string, `cost` string, `damage` int, `block` int |
-| Die | `carvings` list of string, `effects` list of Effect, `faces` list of int, `mark` string |
+| Die | `name` string, `carvings` list of string, `effects` list of Effect, `faces` list of int, `mark` string |
 | Mark | `name` string |
-| Ability | `name` string, `text` string, `action` string, `class` string |
+| Ability | `name` string, `text` string, `hint` string, `action` string, `class` string, `cost` string, `refresh` string, `charges` int |
 | Gear | `name` string, `art` string, `text` string, `effects` list of Effect |
 | Move | `heal` int, `guard` int, `protection` int, `duration` int, `preventable` bool, `removable` bool, `releases` bool, `summon` string, `name` string, `damage` int, `turns` int, `threshold` int |
 | Enemy | `effects` list of Effect, `name` string, `art` string, `hp` int, `moves` list of string |

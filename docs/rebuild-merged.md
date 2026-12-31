@@ -42,7 +42,7 @@ The design guides landed on `main` in `4b93db8`. Use their decisions to set expe
 | **Threat leaves every former top card as shown** | Revealing a team fixes it | Preserve the encounter and the terms of a held offer through swaps and saves |
 | **All three stacks are dealt together,** and the best of several deals is used | Each stack is dealt by itself | [A dealer](#11-the-dungeon) that can compare whole tables |
 | You can always reach a normal Camp before committing to the boss | Full threat can skip it | Check the opportunity across phases, including early exits and swaps |
-| **Nearly every class card has one upgrade per copy.** Fights and events can award the currency | Up to 3 stars, and fragments from elites | Save the unit or spend it immediately on one of that card’s two branches. Record the choice on that copy |
+| **Nearly every class card has one upgrade per copy.** Fights and events can award the currency | Up to 3 stars, and fragments from elites | Outside combat, save the unit or spend it immediately on one of that card’s two branches. Record the choice on that copy |
 | **Equipment works as soon as you find it** and stays outside the deck | Pieces are cards, with slots, spares and stars | Support ongoing and triggered benefits. Replace two owned pieces with one stronger piece at a blacksmith |
 | **Your starting class sets your class-card pool and abilities** | Fragments add other classes to shops | Enforce class boundaries for offers, grants and scripted effects. Keep neutral content available |
 | **Preventing a move and ending its active effect are independent** | Depends on the move | Let authors [specify both](#10-enemies) and show the consequences |
@@ -617,7 +617,7 @@ These questions concern how to express the design. Use small fixtures and leave 
 
 | Question | Needed by |
 |---|---|
-| How should an immediately available card upgrade fit alongside another pending decision? | [Stage 5](#5-cards-class-and-equipment) |
+| How do we keep upgrades available outside combat and the deck read-only during a fight? | [Stage 5](#5-cards-class-and-equipment) |
 | Do upgrades use the same currency as ordinary purchases? | Stage 5 |
 | Which combinations and inherited effects must the blacksmith support? How should duplicate benefits interact? | Stage 5 |
 | Can threat fall, and which effects remain if it changes again? | [Stage 6](#6-a-whole-run) |
@@ -749,7 +749,7 @@ Leave out chains if they’re going away. No shipped content starts one, though 
 ### 5. Cards, class and equipment
 
 - Your class sets your starting deck, abilities, exactly four starting dice (which may come with enchantments) and class-card pool for the run.
-- Fights and exploration events can award upgrade currency. Spend one unit immediately to choose one of the card’s two branches on an eligible copy, or save it. No service or location is required.
+- Fights and exploration events can award upgrade currency. Outside combat, spend one unit immediately to choose one of the card’s two branches on an eligible copy, or save it. No service or location is required.
 - Ownership makes ongoing and triggered equipment benefits available. A Blacksmith combines two pieces into one stronger piece without stars or a level prerequisite.
 
 **Done when** small Lua examples show that

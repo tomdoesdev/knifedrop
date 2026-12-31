@@ -24,6 +24,10 @@ func (a *stage) present() {
 	a.since = a.now
 	a.until = a.now + 220
 	switch step.Kind {
+	case "borrow":
+		a.until = a.now + 540
+	case "ability":
+		a.until = a.now + flightTime
 	case "summon":
 		a.actors()
 	case "turn":

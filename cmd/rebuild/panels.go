@@ -14,10 +14,11 @@ func (a *screens) overlay(p pen) {
 		a.review(p)
 		return
 	}
-	a.veil(p, faint(ink, .88))
+	p.box(0, 0, wide, high+a.extra, faint(ink, .88))
 	switch a.panel {
 	case "loan":
 		a.loan(p)
+		return
 	case "menu":
 		a.menu(p)
 	case "deck", "forgetting":

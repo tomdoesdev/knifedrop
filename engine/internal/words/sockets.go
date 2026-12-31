@@ -31,6 +31,15 @@ func Sockets(c player.Card) []Socket {
 	return out
 }
 
+// An ability has one validated socket. It selects the die to change.
+func AbilitySocket(a player.Ability) Socket {
+	cost, ok := core.ParseCost(a.Cost)
+	if !ok || len(cost.Sockets) != 1 {
+		return Socket{}
+	}
+	return describeSocket(cost.Sockets[0])
+}
+
 func describeSocket(rule core.Socket) Socket {
 	s := Socket{rule: rule}
 	switch {

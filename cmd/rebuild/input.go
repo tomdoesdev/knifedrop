@@ -26,11 +26,19 @@ func (a *screens) under() zone {
 	}
 	x, y := a.in.x, a.in.y
 	for _, z := range slices.Backward(a.zones) {
-		if x >= z.x && y >= z.y && x < z.x+z.w && y < z.y+z.h {
+		if a.hit(z, x, y) {
 			return z
 		}
 	}
 	return zone{}
+}
+
+// Only the combat hand rotates. All other controls use stage rectangles.
+func (a *screens) hit(z zone, x, y float64) bool {
+	if z.kind == "card" {
+		return a.hitsCard(z.id, x, y)
+	}
+	return x >= z.x && y >= z.y && x < z.x+z.w && y < z.y+z.h
 }
 
 func (a *app) handle() {
@@ -151,6 +159,9 @@ func (a *app) refresh() {
 
 // Commit and checkpoint the complete decision first. Playback is disposable.
 func (a *app) commit(c engine.Command) {
+	if c.Action == "ability" {
+		a.beginFlight(c.Roll)
+	}
 	a.steps, a.failure = a.slot.Decide(c)
 	if a.failure != nil && !a.slot.Dirty() {
 		return

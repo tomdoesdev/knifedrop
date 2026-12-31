@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"knifedrop/engine"
+	"math"
 	"strings"
 )
 
@@ -11,10 +12,14 @@ func (a *screens) planMarker(p pen, x, y float64, e engine.Enemy) {
 		a.intent(p, x, y, e.Damage, "damage")
 		return
 	}
+	// Fit guard rank and percentage in the same marker so the
+	// protection already in force stays visible below a new cast.
 	p.notched(x-82, y-31, 164, 62, 11, slate)
-	p.fitted(label, 25, x, y, 150, cream, middle, e.Intent)
 	if e.GuardRank > 0 {
-		p.fitted(label, 20, x, y+51, 180, aqua, middle, fmt.Sprintf("Rank %d · %d%%", e.GuardRank, e.PlannedProtection))
+		p.fitted(label, 23, x, y-12, 150, cream, middle, e.Intent)
+		p.fitted(label, 18, x, y+13, 150, aqua, middle, fmt.Sprintf("Rank %d · %d%%", e.GuardRank, e.PlannedProtection))
+	} else {
+		p.fitted(label, 25, x, y, 150, cream, middle, e.Intent)
 	}
 }
 
@@ -27,7 +32,8 @@ func (a *screens) links(p pen, foes []engine.Enemy, projected engine.Forecast) {
 			continue
 		}
 		x, to := source.x, target.x
-		y := 382. + float64(i%2)*38
+		// Offset long links to keep neighbouring captions apart.
+		y := 259 + a.clockDrop() + pick(math.Abs(x-to) > 215, 36., 0.)
 		tone, caption := aqua, fmt.Sprintf("Guard %d%% %s", e.Protection, pick(x < to, "→", "←"))
 		if projected.Released[i] == e.ID {
 			tone, caption = candle, "Guard ends"

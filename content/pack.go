@@ -38,6 +38,7 @@ type Class struct {
 }
 
 type Die struct {
+	Name     string
 	Carvings []string
 	Effects  []Effect
 	Faces    []int
@@ -45,7 +46,7 @@ type Die struct {
 }
 
 type Mark struct{ Name string }
-type Ability struct{ Name, Text, Action, Class string }
+
 type Recipe struct{ Left, Right, Result string }
 type Card struct {
 	Aim                   bool // explicit target for a script whose request depends on the play
@@ -183,7 +184,8 @@ func (p *Pack) heroes(v *checks) {
 		refs(v, id, p.Abilities, h.Ability)
 	}
 	for id, a := range p.Abilities {
-		v.want(a.Action == "flip" || a.Action == "rotate", id, "unsupported die ability")
+		a.validate(v, id, p)
+		p.Abilities[id] = a
 	}
 	for id, d := range p.Dice {
 		p.die(v, id, d)

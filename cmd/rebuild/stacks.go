@@ -51,7 +51,6 @@ func (a *screens) pile(p pen, x float64, i int, r engine.Room) {
 
 func (a *screens) hud(p pen) {
 	v := a.view
-	a.area("deck", 0, 1711, 0, 118, 62)
 	p.box(0, 0, wide, 61, faint(ink, .72))
 	p.symbol("card", 52, 31, 32, bone)
 	p.write(bold, 29, 86, 31, bone, left, fmt.Sprintf("%s   ·   %d / %d", v.Chapter, v.Phase, v.Phases))
@@ -64,15 +63,11 @@ func (a *screens) hud(p pen) {
 	}
 	p.symbol("heart", 1540, 32, 35, rose)
 	p.write(bold, 30, 1570, 31, cream, left, fmt.Sprintf("%d/%d", v.HP, v.MaxHP))
-	p.symbol("card", 1760, 32, 27, bone)
-	p.write(label, 30, 1784, 31, bone, left, fmt.Sprint(len(v.Deck)))
+	a.deckCounter(p)
 }
 
 func (a *screens) objective() string {
 	v := a.view
-	if v.Combat != nil {
-		return fmt.Sprintf("%s   ·   Turn %d", v.Active.Name, v.Combat.Turn)
-	}
 	if v.Decision != engine.Table {
 		return v.Active.Name
 	}

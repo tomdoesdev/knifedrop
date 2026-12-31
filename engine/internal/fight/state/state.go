@@ -30,16 +30,33 @@ func (s *Field) Copy(key string) copyID {
 // Battle is discarded as a unit on every exit. Pool holds the persistent
 // dice by identity plus any temporary dice. Spending a roll affects neither.
 type Battle struct {
-	Charges                        map[ID][]Result
-	Auras                          []Aura
-	UsedAbility, Repaying, Redrawn bool
-	Borrowed                       ID
-	Pending                        *Pending
-	Turn, Block                    int
-	Hand, Draw, Discard            []copyID
-	Pool                           []copyID
-	Rolled                         []Result
-	Foes                           []Foe
+	Charges             map[ID][]Result
+	Auras               []Aura
+	AbilityUses         int
+	Repaying, Redrawn   bool
+	Borrowed            ID
+	Pending             *Pending
+	Turn, Block         int
+	Hand, Draw, Discard []copyID
+	Pool                []copyID
+	Rolled              []Result
+	Foes                []Foe
+}
+
+// LoanOpen keeps the visible tray slot in step with the legal choices,
+// including during playback when the input queue is suspended.
+func (b *Battle) LoanOpen() bool {
+	return b.Borrowed == 0 && !b.Repaying
+}
+
+// AbilityValue shares targeting between the decision list and the preview.
+// Zero cannot be rolled and marks an ineligible target.
+func (b *Battle) AbilityValue(r Result, p *core.Pack, ability core.Ability) int {
+	if b.AbilityUses >= ability.Charges || !ability.Accepts(r.Value(p), r.Mark(p)) {
+		return 0
+	}
+	r.Face = ability.NextFace(r.Face)
+	return r.Value(p)
 }
 
 // A result points back to the rolled die. Only the face index changes

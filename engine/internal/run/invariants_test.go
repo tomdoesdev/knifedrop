@@ -153,13 +153,26 @@ func TestFailedReactionIsAtomic(t *testing.T) {
 	replay(t, r)
 }
 
-func TestUpgradeInHand(t *testing.T) {
+// The same copy is read-only after entering combat. Upgrade it before
+// entering instead, then resume and play its free branch without a die.
+func TestUpgradeBeforeFight(t *testing.T) {
 	r := ready(t)
 	enter(t, r, "event")
 	play(t, r, choice(t, r, "claim"))
+	before := restore(t, r)
 	enter(t, r, "fight")
 	c := attack(t, r)
-	play(t, r, Command{Number: c.Number, Action: "upgrade", Branch: 2, Source: c.Source})
+	upgrade := Command{Number: c.Number, Action: "upgrade", Branch: 2, Source: c.Source}
+	reject(t, r, upgrade)
+	win(t, r)
+	upgrade.Number = r.live.Number
+	play(t, r, upgrade)
+	replay(t, r)
+
+	r = before
+	upgrade.Number = r.live.Number
+	play(t, r, upgrade)
+	enter(t, r, "fight")
 	r = restore(t, r)
 	first := r.View().Combat.Hand[0]
 	if first.ID != c.Source || first.Cost != "free" || len(first.Upgrades) != 0 {
@@ -176,7 +189,7 @@ func TestUpgradeInHand(t *testing.T) {
 }
 
 // Use the original ability and borrowing scenarios for the retained parts
-// of each rule. The pack deliberately gives a fresh ability each turn.
+// of each rule. The starting Pugilist ability refreshes each turn.
 func TestFlipAndLoan(t *testing.T) {
 	r := startFight(t)
 	roll := r.View().Combat.Rolls[0]

@@ -8,8 +8,8 @@ import (
 	"knifedrop/engine/internal/model"
 )
 
-func (b *Battle) Validate(c *core.Pack, decision model.Decision) error {
-	if !b.validSize() {
+func (b *Battle) Validate(c *core.Pack, decision model.Decision, ability core.Ability) error {
+	if !b.validSize(ability) {
 		return errors.New("invalid fight")
 	}
 	if err := b.conditions(c); err != nil {
@@ -35,8 +35,8 @@ func (b *Battle) validatePending(c *core.Pack, decision model.Decision) error {
 	return nil
 }
 
-func (b *Battle) validSize() bool {
-	return len(b.Hand) <= 5 && b.Turn >= 1 && b.Block >= 0 && len(b.Foes) > 0 && len(b.Foes) <= 6
+func (b *Battle) validSize(ability core.Ability) bool {
+	return b.AbilityUses >= 0 && b.AbilityUses <= ability.Charges && len(b.Hand) <= 5 && b.Turn >= 1 && b.Block >= 0 && len(b.Foes) > 0 && len(b.Foes) <= 6
 }
 
 func (b *Battle) validFoe(c *core.Pack, e Foe) bool {

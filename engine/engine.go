@@ -31,6 +31,8 @@ type Item = player.Item
 type View = player.View
 type Room = player.Room
 type Combat = player.Combat
+type Die = player.Die
+type Ability = player.Ability
 type Card = player.Card
 type Socket = words.Socket
 type Enemy = player.Enemy
@@ -50,6 +52,7 @@ func Load(files fs.FS) (*Content, error) { return run.Load(files) }
 func Count(n int, noun string) string { return words.Count(n, noun) }
 func CardText(c Card) []string        { return words.Card(c) }
 func CostLabel(c Card) string         { return words.Cost(c) }
+func AbilitySocket(a Ability) Socket  { return words.AbilitySocket(a) }
 func Sockets(c Card) []Socket         { return words.Sockets(c) }
 func Terms(v View) string             { return words.Terms(v) }
 func Intent(e Enemy) string           { return words.Intent(e) }

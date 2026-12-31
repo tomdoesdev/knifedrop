@@ -54,7 +54,9 @@ func (t *Resolver) borrow(id ID) {
 
 func (t *Resolver) rollTurn() {
 	b := t.Combat
-	b.UsedAbility = false
+	if t.Pack.AbilityFor(t.Class).Refresh == "turn" {
+		b.AbilityUses = 0
+	}
 	b.Rolled = nil
 	for _, d := range b.Pool {
 		if d.ID != b.Borrowed {
@@ -69,14 +71,9 @@ func (t *Resolver) rollTurn() {
 // value. This is an intentional change to the roll, not a new die.
 func (t *Resolver) ability(id ID) {
 	b := t.Combat
-	b.UsedAbility = true
+	b.AbilityUses++
 	at := slices.IndexFunc(b.Rolled, func(r result) bool { return r.ID == id })
 	r := &b.Rolled[at]
-	switch t.Pack.Abilities[t.Pack.Classes[t.Class].Ability].Action {
-	case "flip":
-		r.Face = 7 - r.Face
-	case "rotate":
-		r.Face = r.Face%6 + 1
-	}
+	r.Face = t.Pack.AbilityFor(t.Class).NextFace(r.Face)
 	t.Emit(Event{Kind: "ability", Source: id, Amount: r.Value(t.Pack)})
 }

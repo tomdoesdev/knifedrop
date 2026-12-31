@@ -10,13 +10,10 @@ import (
 type options struct{ add func(Command) }
 
 // Choices enumerates exact payments and targets, preserving lookalike identities.
-func Choices(b *battle, h model.Hero, p *core.Pack, add func(Command)) {
+func Choices(b *battle, h model.Hero, p *core.Pack, class string, add func(Command)) {
 	o := options{add}
-	o.fight(b, h, p)
-}
-func (o *options) fight(b *battle, h model.Hero, p *core.Pack) {
 	o.add(Command{Action: "end"})
-	o.luck(b, h)
+	o.luck(b, h, p, p.AbilityFor(class))
 	for _, card := range b.Hand {
 		def := h.Card(card, p)
 		o.payments(card.ID, def, b, p)
@@ -36,11 +33,11 @@ func (o *options) targets(cmd Command, c core.Card, foes []foe) {
 	}
 }
 
-// One class action per turn, a loan against the next roll, and one redraw
-// per fight solve distinct problems. The selected roll has its own ID.
-func (o *options) luck(b *battle, h model.Hero) {
-	if !b.UsedAbility {
-		for _, r := range b.Rolled {
+// A class action selects one roll, including a matching temporary mark.
+// Keep hand redraws and borrowing independent of its charge budget.
+func (o *options) luck(b *battle, h model.Hero, p *core.Pack, ability core.Ability) {
+	for _, r := range b.Rolled {
+		if b.AbilityValue(r, p, ability) != 0 {
 			o.add(Command{Action: "ability", Roll: r.ID})
 		}
 	}
@@ -51,7 +48,7 @@ func (o *options) luck(b *battle, h model.Hero) {
 }
 
 func (o *options) loans(b *battle, h model.Hero) {
-	if b.Borrowed == 0 && !b.Repaying {
+	if b.LoanOpen() {
 		for _, d := range h.Dice {
 			o.add(Command{Action: "borrow", Source: d.ID})
 		}

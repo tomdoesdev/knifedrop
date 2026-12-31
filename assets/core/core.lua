@@ -12,13 +12,17 @@ local pack = {
             dice={"bone","bone","spirit","spirit"}, ability="rotate"}
     },
     dice = {
-        bone={faces={1,2,3,4,5,6}},
-        spirit={faces={1,2,3,4,5,6},mark="wolf"},
-        cinder={faces={1,2,3,4,5,6}, mark="ember"}
+        bone={faces={1,2,3,4,5,6},name="Bone die"},
+        spirit={faces={1,2,3,4,5,6},name="Spirit die",mark="wolf"},
+        cinder={faces={1,2,3,4,5,6}, name="Cinder die",mark="ember"}
     },
     marks = {wolf={name="Wolf"},ember={name="Ember"}},
-    abilities = {rotate={name="Turn the wheel",class="shaman",action="rotate",text="Advance a die one face. The sixth wraps to the first."},
-        turn={class="pugilist",name="Turn over", text="Flip one die to its opposite face.", action="flip"}},
+    abilities = {
+        rotate={name="Turn the Wheel",class="shaman",action="rotate",cost="any",charges=4,refresh="fight",
+            text="Advance a die one face.",hint="6 wraps to 1."},
+        turn={class="pugilist",name="Turn Over",action="flip",cost="any",charges=1,refresh="turn",
+            text="Flip a die to its opposite face.",hint="Refreshes each turn."}
+    },
     cards = {
         jab=jab,
         wolf={name="Wolf at the Door",class="shaman",cost="any",art="wolf_at_the_door",damage=14,mark="wolf",bonus=9,

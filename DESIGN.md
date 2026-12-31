@@ -135,7 +135,7 @@ Three different problems deserve three different choices.
 
 **Intent.** Let the player decide what a particular card is for in this run. A good pair of upgrades gives two players with different plans a reason to choose differently.
 
-**Target rule.** Across all starting classes, nearly every class card can be upgraded once per individual copy. Fights and exploration events can award card-upgrade currency. You can spend it immediately or save it. **Spend one unit on an eligible copy and choose exactly one of two upgrades specific to that card.** You don’t need a camp, shop or other service. That completes its upgrade. There’s no further tier and the two options can’t be combined. Another copy has its own choice.
+**Target rule.** Across all starting classes, nearly every class card can be upgraded once per individual copy. Fights and exploration events can award card-upgrade currency. Outside combat you can spend it immediately or save it. During a fight you can inspect your deck, but upgrades wait until the fight is over. **Spend one unit on an eligible copy and choose exactly one of two upgrades specific to that card.** You don’t need a camp, shop or other service. That completes its upgrade. There’s no further tier and the two options can’t be combined. Another copy has its own choice.
 
 This replaces both the three-star progression for cards and acquiring a separate imbue to apply later. The [current build](docs/classes.md) still uses those older rules. This decision leaves temporary effects on dice alone.
 

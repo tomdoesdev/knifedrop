@@ -6,7 +6,7 @@ Review [mise.toml](../mise.toml), then run `mise trust` and `mise install` from 
 
 ## Try Core separately
 
-Use `mise run rebuild -- -seed 7` for the graphical game or `mise run terminal -- -seed 7` for numbered choices. Both read [Core](../assets/core/core.lua) and share `runs/core-v4`. Pass `-dir` with a **new** folder for a disposable profile. Keep the original game and earlier Core versions in their own folders. No save conversion happens. [Save and replay details](rebuild-progress.md#saving-continuing-and-replaying) cover interrupted moves and incompatible saves.
+Use `mise run rebuild -- -seed 7` for the graphical game or `mise run terminal -- -seed 7` for numbered choices. Both read [Core](../assets/core/core.lua) and share `runs/core-v5`. Pass `-dir` with a **new** folder for a disposable profile. Keep the original game and earlier Core versions in their own folders. The new default profile inherits unlocked chapters from the previous default profile. Older runs and recordings stay in their original folder. [Save and replay details](rebuild-progress.md#saving-continuing-and-replaying) cover interrupted moves and incompatible saves.
 
 Run `mise run core-playthrough` with a display to exercise both clients and a switch back. [Verification](rebuild-progress.md#verification-record) lists the headless and performance checks. `mise run game`, `mise run play` and release builds still use the original rules.
 

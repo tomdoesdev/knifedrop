@@ -28,7 +28,8 @@ type Changes struct {
 	Auras                     *Change[[]Aura]
 	Encounter                 *Change[*Battle]
 	Borrow                    *Change[ID]
-	Ability, Repay, Redraw    *Change[bool]
+	Ability                   *Change[int]
+	Repay, Redraw             *Change[bool]
 	Pending                   *Change[*Pending]
 	Turn, Block               *Change[int]
 	Hand, Draw, Discard, Pool *Change[[]copyID]
@@ -43,7 +44,7 @@ func Between(a, b *Battle) Changes {
 	return Changes{
 		Charges: Difference(a.Charges, b.Charges),
 		Auras:   Difference(a.Auras, b.Auras),
-		Ability: Difference(a.UsedAbility, b.UsedAbility), Borrow: Difference(a.Borrowed, b.Borrowed), Repay: Difference(a.Repaying, b.Repaying), Redraw: Difference(a.Redrawn, b.Redrawn),
+		Ability: Difference(a.AbilityUses, b.AbilityUses), Borrow: Difference(a.Borrowed, b.Borrowed), Repay: Difference(a.Repaying, b.Repaying), Redraw: Difference(a.Redrawn, b.Redrawn),
 		Pending: Difference(a.Pending, b.Pending), Turn: Difference(a.Turn, b.Turn), Block: Difference(a.Block, b.Block),
 		Hand: Difference(a.Hand, b.Hand), Draw: Difference(a.Draw, b.Draw), Discard: Difference(a.Discard, b.Discard), Pool: Difference(a.Pool, b.Pool),
 		Rolls: Difference(a.Rolled, b.Rolled), Enemies: Difference(a.Foes, b.Foes),
@@ -60,7 +61,7 @@ func (c Changes) Apply(dst **Battle) {
 	b := (*dst).Clone()
 	c.Charges.Apply(&b.Charges)
 	c.Auras.Apply(&b.Auras)
-	c.Ability.Apply(&b.UsedAbility)
+	c.Ability.Apply(&b.AbilityUses)
 	c.Borrow.Apply(&b.Borrowed)
 	c.Repay.Apply(&b.Repaying)
 	c.Redraw.Apply(&b.Redrawn)

@@ -2,10 +2,11 @@ wait 420
 click 800 856
 wait 460
 shot dist/new/again.png
-drag 138 893 304 999
-wait 380
+drag 99 695 223 802
+wait 395
 shot dist/new/flip.png
-drag 138 893 880 930
+wait 560
+drag 99 695 880 930
 point 910 510
 wait 100
 click 910 510
@@ -47,12 +48,12 @@ key 3
 wait 1900
 point 31 700
 shot dist/new/boss.png
-drag 97 893 1191 909
+drag 58 695 1191 909
 point 700 510
 wait 120
 click 700 510
 wait 1600
-drag 304 893 883 907
+drag 264 695 883 907
 wait 695
 point 31 700
 shot dist/new/guard.png
@@ -61,7 +62,7 @@ wait 263
 shot dist/new/striking.png
 wait 2555
 shot dist/new/king2.png
-drag 180 893 987 919
+drag 140 695 987 919
 point 700 510
 wait 135
 shot dist/new/kingaim.png

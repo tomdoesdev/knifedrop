@@ -2,19 +2,10 @@ package main
 
 import (
 	"fmt"
+	"math"
 
 	"knifedrop/engine"
 )
-
-// Allow borrowing a spent die by its owner, independent of what's left
-// in the tray. The same ID will sit out the following turn.
-func (a *screens) loan(p pen) {
-	p.write(bold, 64, 960, 183, bone, middle, "Borrow a die")
-	p.fitted(label, 32, 960, 276, 1580, candle, middle, "Roll it again now. It sits out next turn, when you cannot borrow.")
-	for i, d := range a.view.Combat.Owned {
-		a.link(p, "borrow", d.ID, 960, 419+float64(i)*118, 1190, d.Name+"      "+d.Text)
-	}
-}
 
 // Keep each tool's selected state visible while choosing its pile.
 func (a *screens) belt(p pen) {
@@ -60,34 +51,13 @@ func (a *screens) roomControls(p pen, x float64, i int, r engine.Room) {
 	}
 }
 
-func (a *screens) trayPrompt(p pen) {
-	b := a.view.Combat
-	if a.enchanting() {
-		p.fitted(label, 24, 169, 822, 222, candle, left, "Choose a die to enchant")
-	} else {
-		p.fitted(label, 21, 169, 822, 104, fog, left, "Next turn")
-		for i := range b.NextDice {
-			p.notched(284+float64(i)*18, 815, 14, 17, 3, bone)
-		}
-	}
-}
-
 func (a *screens) combatButtons(p pen) {
 	b := a.view.Combat
-	a.trayPrompt(p)
-	if a.available("borrow") {
-		a.link(p, "loan", 0, 128, 999, 155, "+1 Borrow")
-	}
-	if a.available("ability") {
-		a.link(p, "ability", 0, 308, 999, 168, a.view.Ability)
-		if a.tool == "ability" {
-			p.notched(213, 1034, 185, 39, 4, lamp)
-			p.write(label, 22, 306, 1053, ink, middle, "Choose a die")
-		}
-	}
+
 	if a.available("redraw") {
-		a.link(p, "redraw", 0, 1634, 832, 159, "Redraw")
+		a.link(p, "redraw", 0, 1634, 832+a.buttonDrop(), 159, "Redraw")
 	}
+	p = p.to(0, a.buttonDrop())
 	p.symbol("card", 1757, 831, 23, bone)
 	p.write(label, 26, 1783, 832, bone, left, fmt.Sprint(b.Draw))
 	p.symbol("clear", 1851, 831, 23, bone)
@@ -100,13 +70,25 @@ func (a *screens) hint(p pen) {
 	if a.panel != "" || a.until != 0 || a.held.kind != "" {
 		return
 	}
-	msg := a.detail(a.under())
+	target := a.under()
+	msg := a.detail(target)
 	if msg == "" {
 		return
 	}
 	w := min(615., a.kit.width(label, 23, msg)+38)
 	x := max(14., min(wide-w-14, a.in.x-w/2))
 	y := a.in.y - 79
+	// Socket hints sit on the art. Put other hints beside their own
+	// controls so they never cover a die, readout or enemy.
+	if target.kind == "card" && a.in.y < (raisedY+a.extra)+88 {
+		y = (raisedY + a.extra) + 82
+	}
+	switch target.kind {
+	case "die", "loan":
+		x, y = 452, a.diceY()-26
+	case "ability":
+		x, y = 412, a.abilityY()-70
+	}
 	p.notched(x, y, w, 50, 9, ridge)
 	p.notched(x+2, y+2, w-4, 46, 7, ink)
 	p.fitted(label, 23, x+w/2, y+25, w-32, cream, middle, msg)
@@ -119,9 +101,12 @@ func (a *screens) detail(z zone) string {
 	case "card":
 		return a.cardHint(z.id)
 	case "ability":
-		return a.view.AbilityText
+		if math.Abs(a.in.x-abilityX) < 30 && math.Abs(a.in.y-a.abilityY()) < 28 {
+			return engine.AbilitySocket(a.view.Combat.Ability).Hint
+		}
+		return ""
 	case "loan":
-		return "Roll an extra die now. Roll one fewer next turn."
+		return "One extra roll now. One fewer next turn."
 	case "redraw":
 		return "Replace any cards once this fight."
 	}

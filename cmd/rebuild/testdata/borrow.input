@@ -3,16 +3,16 @@ click 820 856
 wait 620
 key 2
 wait 1840
-click 345 893
+click 306 695
 point 40 621
 wait 200
 shot dist/new/selected.png
 key Escape
 wait 180
-click 128 999
+click 388 695
 wait 320
 shot dist/new/borrow.png
-click 960 773
+click 1428 540
 wait 700
 shot dist/new/loan.png
 key E

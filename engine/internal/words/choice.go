@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	core "knifedrop/content"
 	"knifedrop/engine/internal/model"
 	"knifedrop/engine/player"
 )
@@ -29,8 +28,8 @@ func Index(v player.View) Names {
 	return n
 }
 func (n Names) combat(b *player.Combat) {
-	for _, d := range b.Owned {
-		n[d.ID] = d.Name + " " + d.Text
+	for i, d := range b.Owned {
+		n[d.ID] = dieLabel(i, d)
 	}
 	n.cards(b.Hand)
 	for i, d := range b.Rolls {
@@ -41,24 +40,15 @@ func (n Names) combat(b *player.Combat) {
 	}
 }
 
-// Name the physical die even when its roll has already been spent. Show
-// all six possible faces, never the hidden result of the next roll.
-func Dice(pool []model.Copy, p *core.Pack) []player.Item {
-	var list []player.Item
-	for i, d := range pool {
-		def := p.Dice[d.Key]
-		var faces []string
-		for j, value := range def.Faces {
-			mark := def.Mark
-			if len(def.Carvings) > j && def.Carvings[j] != "" {
-				mark = def.Carvings[j]
-			}
-			faces = append(faces, strings.TrimSpace(fmt.Sprintf("%s %d", p.Marks[mark].Name, value)))
-		}
-		list = append(list, player.Item{ID: d.ID, Name: fmt.Sprintf("Die %d", i+1), Text: strings.Join(faces, " · ")})
+// Use the same inherent face descriptions as the graphical chooser.
+func dieLabel(i int, d player.Die) string {
+	var faces []string
+	for _, side := range d.Faces {
+		faces = append(faces, strings.TrimSpace(fmt.Sprintf("%s %d", side.Mark, side.Value)))
 	}
-	return list
+	return fmt.Sprintf("Die %d %s %s", i+1, d.Name, strings.Join(faces, " · "))
 }
+
 func (n Names) cards(cards []player.Card) {
 	for _, c := range cards {
 		n[c.ID] = c.Name

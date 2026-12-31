@@ -69,5 +69,9 @@ var (
 
 // A card, under its picture.
 var (
-	cardFace = hex("#14110f") // the same as in docs/look/bake/page.js
+	attackBand  = hex("#ab2d20")
+	attackRim   = hex("#ed7853")
+	defenseBand = hex("#155d95")
+	defenseRim  = hex("#63b4ec")
+	cardFace    = hex("#14110f") // the same as in docs/look/bake/page.js
 )

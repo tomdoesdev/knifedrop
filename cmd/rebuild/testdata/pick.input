@@ -3,7 +3,7 @@ click 820 856
 wait 395
 key 2
 wait 1690
-drag 180 893 580 910
+drag 140 695 580 910
 point 700 510
 wait 160
 shot preview.png
