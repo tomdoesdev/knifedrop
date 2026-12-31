@@ -32,6 +32,12 @@ Keep the illustration separate from the frame, words, symbols and numbers. The g
 
 [Card layout](../cmd/game/description.go) · [Symbols](../sim/text_signs.go) · [Readability tests](../cmd/game/cards_test.go)
 
+### Possible direction for card art
+
+Try **graphic novel illustration with a screen-printed feel**. Use bold silhouettes, heavy ink outlines, a few flat colours and sharp, angular shadows. Crop close enough that players can recognise the sweep of a hawk’s beak or the shape of a wolf’s jaw at hand size.
+
+Check the illustration in the [resting hand and the expanded card](../cmd/rebuild/hand_face.go). When the cards overlap, can players tell them apart at a glance and still read the name, both dice costs and the effect on a laptop?
+
 ## Colour and shape
 
 Use dark grey rooms, with a warm light on the player’s side. Make panels, cards and tips nearly black, with pale words and a thin edge. The people and the attacks should then stand out more than your hand does. Give each enemy a silhouette players can recognize at a small size.
