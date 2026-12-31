@@ -1,3 +1,0 @@
-{"note": "Defeat a haunted enemy, and the Bear blocks for its level."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_haunt_with_wolf"], "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 1, "auras": {"debug_haunt_bear": 2}}, {"id": "debug_tough_ogre", "at": "r2"}]}}
-{"play": "debug_haunt_with_wolf", "at": "r1", "expect": {"block": 8}}

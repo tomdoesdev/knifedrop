@@ -1,3 +1,0 @@
-{"note": "Debug Stubborn: the first attack to hurt you each turn draws you a card, with the ones you'd draw anyway."}
-{"setup": {"seed": 1, "always":["debug_stubborn"], "hand": [], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_archer", "at": "r6", "step": 1}, {"id": "debug_rat", "at": "r2"}]}}
-{"end": true, "expect": {"health": 42, "hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"]}}

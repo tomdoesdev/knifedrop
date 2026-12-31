@@ -7,39 +7,24 @@ import (
 	"testing"
 
 	"knifedrop/look"
-	"knifedrop/sim"
 )
 
-// Whatever has its own look is still in the game. If something's renamed, its look needs to follow.
-func TestLooksAreForThingsThatExist(t *testing.T) {
-	l, catalog := load(t), content(t)
-	gone(t, "card", l.Acts(look.Cards), func(id string) bool { return sim.CardID(id).Known(catalog) && !sim.CardID(id).Kind(catalog).Item() })
-	gone(t, "item", l.Acts(look.Items), func(id string) bool { return sim.CardID(id).Known(catalog) && sim.CardID(id).Kind(catalog).Item() })
-	gone(t, "fragment or aura", l.Worn(), func(id string) bool { return sim.AuraID(id).Known(catalog) })
-	gone(t, "enemy", l.Foes(), func(id string) bool { return sim.EnemyID(id).Known(catalog) })
-	gone(t, "adventurer", l.Acts(look.Abilities), func(id string) bool { return sim.AdventurerID(id).Known(catalog) })
-}
-
-func gone[V any](t *testing.T, kind string, all map[string]V, known func(id string) bool) {
-	t.Helper()
-	for id := range all {
-		if !known(id) {
-			t.Errorf("there's no %s called %q", kind, id)
+// Whoever has their own way of doing something has been drawn. If a folder's
+// renamed, its look needs to follow.
+func TestLooksAreForPeopleWhoExist(t *testing.T) {
+	l := load(t)
+	drawn := people(t, l)
+	for _, id := range slices.Concat(slices.Collect(maps.Keys(l.Foes())), slices.Collect(maps.Keys(l.Acts(look.Abilities)))) {
+		if !slices.Contains(drawn, id) {
+			t.Errorf("there's nobody called %q", id)
 		}
 	}
 }
 
 // Everyone can do everything, whoever they are.
 func TestEveryoneHasEveryMovement(t *testing.T) {
-	l, catalog := load(t), content(t)
-	who := []string{}
-	for _, a := range catalog.Adventurers() {
-		who = append(who, string(a.ID))
-	}
-	for _, id := range catalog.EveryEnemy() {
-		who = append(who, string(id))
-	}
-	for _, id := range who {
+	l := load(t)
+	for _, id := range people(t, l) {
 		p, err := l.Puppet(id)
 		if err != nil {
 			t.Error(err)
@@ -58,7 +43,7 @@ func canDoEverything(t *testing.T, l *look.Look, p *look.Puppet) {
 	}
 }
 
-// Every effect says what it is, because that's all you have to go on in the card builder.
+// Every effect says what it is, because that's all you have to go on when you choose one.
 func TestEffectsAndMovementsAreDescribed(t *testing.T) {
 	l := load(t)
 	for _, e := range l.Effects() {

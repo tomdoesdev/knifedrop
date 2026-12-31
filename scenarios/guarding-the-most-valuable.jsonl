@@ -1,3 +1,0 @@
-{"note": "It guards whoever\u2019s worth the most, and not whoever\u2019s weakest or closest."}
-{"setup": {"seed": 1, "hand": [], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_guardian", "at": "r1"}, {"id": "debug_trinket", "at": "r2"}, {"id": "debug_rat", "at": "r3"}, {"id": "debug_treasure", "at": "r4"}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1"}, {"at": "r2", "less": 0}, {"at": "r3", "less": 0}, {"at": "r4", "less": 75}]}}

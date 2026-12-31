@@ -1,4 +1,0 @@
-{"note":"A fragment can react to what the card does, such as a kill. A kill with another card doesn't count."}
-{"setup":{"seed":1,"hand":["debug_hit","debug_star_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"grown":[{"card":"debug_hit","fragment":"debug_reaping"}],"enemies":[{"id":"debug_rat","at":"r1","health":2},{"id":"debug_rat","at":"r2","health":2},{"id":"debug_ogre","at":"r3"}]}}
-{"play":"debug_star_hit","at":"r1","expect":{"hand":["debug_hit"]}}
-{"play":"debug_hit","at":"r2","expect":{"hand":["debug_block","debug_block"]}}

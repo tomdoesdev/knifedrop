@@ -1,4 +1,0 @@
-{"note":"Something that only goes on one side goes on the side that's up, unless you can choose. It can change the number, and it stays there for the fight."}
-{"setup":{"seed":1,"adventurer":"debug_roller","dice":[3,5],"hand":["debug_side_up","debug_side_up"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"play":"debug_side_up","expect":{"dice":["2:debug_shaved",3]}}
-{"play":"debug_side_up","expect":{"dice":["2:debug_shaved","2:debug_shaved"]}}

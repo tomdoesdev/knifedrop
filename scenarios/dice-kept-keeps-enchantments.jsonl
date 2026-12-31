@@ -1,5 +1,0 @@
-{"note":"A die you keep still has its enchantments. A plain one takes its place in your next roll."}
-{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_keeper","your_dice":["debug_same_die:debug_lively"],"dice":[4],"hand":[],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"ability":true,"dice":[4],"expect":{"dice":[],"next_dice":2}}
-{"end":true,"expect":{"dice_left":2,"block":0,"next_dice":1}}
-{"end":true,"expect":{"dice":["4:debug_lively"],"block":1}}

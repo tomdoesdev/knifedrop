@@ -1,5 +1,0 @@
-{"note":"Only the die you spend reacts, and it reacts to a charge as well. An aura can react to any die."}
-{"setup":{"seed":1,"adventurer":"debug_roller","your_dice":["plain_die:debug_padded","plain_die:debug_padded:debug_padded"],"dice":[1,2,3],"auras":{"debug_watches_dice":1},"hand":["debug_charged"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"charge":"debug_charged","dice":[3],"expect":{"block":1}}
-{"charge":"debug_charged","dice":[1],"expect":{"block":4}}
-{"charge":"debug_charged","dice":[2],"expect":{"block":9}}

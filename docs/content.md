@@ -1,180 +1,153 @@
-# Add a card, enemy or ability
+# Add a card, enemy or chapter
 
-This guide primarily covers the original game. For the rebuild use Studio’s **Core** page, the [Core pack](../assets/core/core.lua) and its [generated Lua reference](core-reference.md). The fields below still describe adventurer dice, equipment cards, elite fragments and stars. See [starting class](../DESIGN.md#starting-class-decided), [card upgrades](../DESIGN.md#card-upgrades-decided) and [equipment](../DESIGN.md#equipment-decided) for the decisions that supersede those rules.
+All the game’s content is one Lua file, [core.lua](../assets/core/core.lua). We call it **Core**. What’s in it now is a small sample for trying out the engine, so replace it freely.
 
-Start with a [scenario](tech.md#runs-as-files) that shows what the player should see. Write the rule in [Lua](../assets/content/), and look up what you can use in the [Lua reference](../assets/content/README.md). Use [debug content](tech.md#runs-as-files) in the scenario, so that changing real cards or classes later won’t break it. Then run it and try it in the terminal.
+The [Lua reference](core-reference.md) lists every table, field, hook and operation. This guide covers how they fit together.
 
 ## Authoring with existing mechanics
 
-**[Design requirement](../DESIGN.md#go-and-lua-decided).** Authors combine existing operations in Lua. For instance, Lua describes a chapter’s phases and the constraints on each deal. Go checks those constraints and resolves the player’s choice to take a portal.
+**[Design requirement](../DESIGN.md#go-and-lua-decided).** Authors combine existing operations in Lua. If something needs a new one, add a [general operation or hook in Go](#add-a-new-operation) that other content can use too.
 
-**In the rebuild**, the [extension test](../engine/internal/run/extension_test.go) adds a class and a three-phase chapter in Lua, then plays to the boss and replays the result. The [Core guide](rebuild-progress.md#authoring-core) explains how to try a change in Studio. The [dungeon fields below](#the-board) describe the original game’s win goal.
+A class or a whole chapter needs no Go. The [extension test](../engine/internal/run/extension_test.go) adds a class and a three-phase chapter in Lua, then plays to the boss.
 
-## Where everything goes
+1. Edit the pack in [Studio](#studio) or your own editor.
+2. Load it. The loader checks names, references, costs, classes and chapters, and lists every mistake it finds.
+3. Try the fight and the deal in Studio, then play it.
+4. Run `mise run check`.
 
-Keep each enemy or item in the same file as its own cards and effects. A class has a folder, with a file for its cards and another for its fragments. Put shared effects in [conditions](../assets/content/conditions/). Files load in path order, and can refer to one another in either direction. Use `after` when the order of effects matters.
+Use lower-case field names. Every name you refer to must be in the same file. The order of definitions doesn’t matter.
 
-### Adding an ability
+### Costs
 
-| To add | Write | Where to register it |
-|---|---|---|
-| A player ability | An `ability` with `on_use` | A class’s `ability` |
-| A card for a class | A `card` with a `class`, in the class’s `cards.lua` | Nothing, or the class’s `deck` to start with it |
-| A star | An entry in the card’s `stars`, with only what’s different | Nothing |
-| A memory fragment | A `fragment` with a `class`, in the class’s `fragments.lua` | Nothing |
-| A class | A folder in `classes/`, with a `class` and at least 3 fragments for the [current loader](../sim/lua.go) | An adventurer’s `class` for starting decks. Existing elite `classes` lists supply the older fragment rewards |
-| An elite | A `delve_card` with `classes`, and an `enemy` | `led_by` in `dungeons.lua`. To see more of them, add `elite` to another pile order |
-| An ordinary encounter | A `delve_card` with `teams`, in `monsters/` | `meets` in `dungeons.lua`. For the first few fights, `meets` under `early` |
-| A stop in a pile | A `delve_stop`, in `board/stops.lua` | A pile order or pool in `dungeons.lua`, or `one_of` for an event |
-| A card for anyone to find | A `card` with `suits`, in `cards/unknown_memories.lua` | Nothing |
-| Equipment | A file in `items/` | `finds`, under `equipment` in `dungeons.lua` |
-| A die or enchantment | A `die` or `enchantment`, in `dice.lua` | An adventurer’s `dice`, or an offer in `board/stops.lua` |
-| An enemy | An `enemy`, in the file for its kind | The monster card’s `teams` |
-| A room or prize | A `delve_card`, in `monsters/` or `board/` | A pile order or pool in `dungeons.lua` |
-| A tool | An `item` with `exploration` and `charges` | `stacks.tools` in `dungeons.lua` |
-| [A tougher kind of fight](dungeon.md#who-youll-fight) | An `aura`, in `dungeons.lua` | `fights` in `dungeons.lua` |
+| Write | What pays |
+|---|---|
+| `free` | Nothing |
+| `any` | Any die |
+| `high` | 4, 5 or 6 |
+| `odd` or `even` | An odd or an even number |
+| `5` | Only that number |
+| `2-4` | A number in that range |
+| `mark:ember` | A die with that mark |
+| `any and any` | Two dice. You can join up to three costs with `and`. |
+| `charge:8` | Any dice, one at a time, until they add up to 8 |
 
-To choose how it looks, see [how everyone moves](look/building.md#how-everyone-moves).
+Set `mark` and `bonus` on a card to reward paying with a marked die without requiring it. [What a card can ask for](dice.md#what-a-card-can-ask-for).
 
-### Fields
+### Cards
 
-Run `mise run fields` to list the top-level Lua fields and types the game reads from the current content. For nested fields, check the reader.
+Set `damage`, `block` or both. A card with `class` belongs to that class. Leave it out for a neutral card. Give a card two `branches` to make it [upgradable](classes.md#upgrading-a-card).
 
-| Definition | Reader and validation | Working example |
-|---|---|---|
-| Combat cards | [Cards](../sim/lua_cards.go), [strikes and totems](../sim/lua_placed.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
-| Equipment | [Items](../sim/lua_items.go) | [Grudge Plate](../assets/content/items/grudge_plate.lua) |
-| Classes and what’s always true | [Classes](../sim/card_classes.go) | [The Pugilist](../assets/content/classes/pugilist/class.lua) |
-| Fragments | [Fragments](../sim/card_fragments.go) | [The Pugilist’s fragments](../assets/content/classes/pugilist/fragments.lua) |
-| Stars | [Stars](../sim/card_growth.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
-| Stack orders, enemies and services | [Loading](../sim/dungeon_stacks_content.go), [dealing](../sim/dungeon_stacks_deal.go), [offers](../sim/dungeon_offers.go) | [Dungeons](../assets/content/dungeons.lua), [stops](../assets/content/board/stops.lua) |
-| Chains in older scenarios | [Chains](../sim/lua_chains.go) | [A debug chain](../scenarios/content/debug.lua) |
-| Adventurers and enemy plans | [People](../sim/lua_people.go) | [Adventurers](../assets/content/adventurers.lua), [Rats](../assets/content/monsters/rats.lua) |
+| Field | What it does |
+|---|---|
+| `ranks` | The only ranks the card can reach |
+| `bonusranks`, `rankbonus` | Extra damage in some ranks |
+| `delay` | Put off the target’s move by this many turns |
+| `interrupt` | Stop the target’s move, if the move allows it |
+| `dispel` | End the target’s guard, if the guard allows it |
+| `enchant` | Put this mark on another die you’ve rolled |
+| `extradice` | Roll this many extra dice for the fight |
+| `reveal`, `thenblock` | Offer three of these cards and keep one, then gain block |
+| `effects` | Anything else, using [hooks](#effects-and-hooks) |
 
-### Card descriptions
+The game writes the card’s words from these fields, so they always match the rules.
 
-Use a placeholder for both the value and the unit. For example, `Deal {damage}.` shows the damage the attack would deal. If the card gives a bonus in certain ranks, use `critical` for the extra line or `{range}` in the main sentence. A card with `only_ranks` has to say `{only_ranks}`.
+### Effects and hooks
 
-For dice, distinguish a required [cost](../assets/content/README.md#dice) from a benefit for [paying with a certain enchantment](../scenarios/dice-paid-with.jsonl). Try [two equal rolls](dice.md#payment-and-bonuses) and switch payment or target. Check which plays are legal and whether the card and forecast show the actual outcome.
+An effect says **when** it happens and **what** it does. Cards, dice, equipment, conditions and enemies can all have them.
 
-For multiple dice, [each socket checks one die](dice.md#sockets-in-the-current-build). Two odd numbers can differ. Requiring any matching pair would need a comparison across dice, still a proposal. The [temporary costs](../DESIGN.md#starting-class-decided) on existing decks are no guide to what a card should cost.
+```lua
+effects = { { when = "turn", op = "block", amount = 2 } }
+```
 
-If a card gives out an aura, let its words read the numbers from that aura. Then you only change each number in one place.
+Each [hook](core-reference.md#hooks) allows one kind of operation. `power` changes a number, `prevent` stops a hit, and the rest make something happen afterwards. Dealing damage needs a target, so it only works on `played` and `hit`.
 
-- `{gripped.gripped_home}` is how strong the effect `gripped_home` is in the aura `gripped`, for 1 stack.
-- `{weaken.lasts}` is how many turns the aura `weaken` lasts.
+If plain data isn’t enough, name a function from `scripts` in place of `op`. It gets one number and returns an operation.
 
-This works in a card’s `description` and `critical`, and in an effect’s `text` and `signs`. The number is the one in the Lua file, so it doesn’t change during a fight. If the aura doesn’t have that effect, the game won’t load.
+```lua
+scripts = { thorns = function(damage) return { op = "damage", amount = 2 } end }
+```
 
-For your own icons and live values, make a placeholder in [Studio](#studio). A live value shows its fallback text when the forecast can’t be sure of it.
+Set `aim = true` on a card if only its script needs a target.
 
-[How the game fills in values](../sim/text_descriptions.go) · [Example hexes](../assets/content/classes/shaman/hexes.lua) · [Writing for players](writing.md)
+A **condition** is an entry in `auras` with a name, a number of `turns` and effects. Use the operation `aura` to give it and `cleanse` to remove it. For now, only the player can have one.
+
+### Enemies and their moves
+
+An enemy goes through its list of `moves` in order and then starts again. Each move does one thing: strike, heal, guard an ally or summon.
+
+| Field | What it does |
+|---|---|
+| `turns` | How many turns before it lands. 1 means the end of this turn. |
+| `threshold` | How much damage breaks it. Leave it out if damage can’t. |
+| `preventable` | An interrupt can stop it. |
+| `guard`, `protection`, `duration` | The rank it guards, the share of damage it takes away as a percentage, and for how many turns. |
+| `removable` | A card that dispels can end the guard. |
+| `releases` | Breaking this move ends a guard this enemy already has up. |
+
+`preventable` and `removable` are [separate choices](enemy-plan.md#stopping-a-taunt-or-ending-a-guard). A team in `encounters` has 1 to 6 enemies, from the front to the back.
+
+### Classes
+
+A class needs a name, health, a picture, a deck, an ability and exactly four dice. Its ability in `abilities` can `flip` or `rotate` a die. Set `cost` for the dice it works on, `charges`, and whether they `refresh` each `turn` or `fight`.
+
+### Equipment and recipes
+
+A piece in `gear` has a name, words to show and effects. A recipe names two pieces and the result. Give each pair only one recipe.
+
+### Rooms and chapters
+
+A room’s `kind` is `fight`, `chest`, `event`, `shop`, `smith`, `bargain`, `camp`, `mystery`, `portal` or `boss`. [What each one offers](dungeon.md#what-each-card-offers).
+
+- A **bargain** needs a `reward` and a `maxcost`, the maximum health it takes at [maximum threat](threat.md#at-maximum-threat).
+- A **mystery** lists its `outcomes`. It can’t turn into a Camp, a portal or a boss.
+- A reward with a card must list one for every class.
+
+A chapter has a name, a hall to fight in, a list of phases and the chapter it unlocks in `next`. Chapters form one line, with no branches or loops. `danger` lists the [steps of threat](threat.md#in-the-engine).
+
+A phase lists the `cards` to deal and the three `opening` kinds you see first. Each phase before the last has exactly one portal. The last has exactly one boss, and a Camp in its opening. Neither exit can be in the opening.
+
+Exploration items go in `tools`, with an `action` of `peek` or `swap`. List up to six in `belt`, in the order to show them.
+
+## Checking a whole level
+
+**[Agreed starting design](../DESIGN.md#designing-the-whole-table-decided).** Before showing a [phase](dungeon.md#phases-within-a-chapter), generate several complete deals for the three piles together, try different choices through each and select the best valid one.
+
+**What the engine does now.** The [dealer](../engine/internal/dungeon/compare.go) makes 12 complete deals from the seed.
+
+1. **Reject** a deal that breaks one of the phase’s `limits`, such as `shop = 1`. It counts the opening the player will see, so a mystery that becomes a shop counts as a shop.
+2. **Score** the rest. The first three choices earn points for variety. `variety` sets how much that matters.
+3. **Try some paths** to the exit, such as staying on one stack, taking turns or saving shops. `spacing` rewards meeting a team again after a different one.
+4. **Try a swap** on each stack. `swaps` sets how much variety after that matters.
+5. **Deal the best one.** The order never changes after that, unless the player changes it.
+
+If a rule can never be met, the loader says so before you play. If all 12 deals fail, you see why the first one did.
+
+**You can always reach the way out and a Camp.** That doesn’t depend on the score. You can clear or pass every card except the exit, and you can’t pass the exit. Camp is in the last opening, so no swap or shortcut gets round it.
+
+**Still open.** The number of deals, how they’re scored and whether a shop the player saved should count later. A few sampled paths can’t prove that a level will be fun. [Ask players](plan.md#which-opportunities-are-worth-saving) what made them change plans.
 
 ## Studio
 
-Run `mise run cards` to change or make cards, effects, auras, abilities, classes, dice, enchantments, decks and prices. Previews and test fights use the game’s own rules. `mise run cards-web` opens it in a browser, and `mise run cards-app` builds an app for Finder. Build the app again after you change any Go code.
+Run `mise run cards` to edit Core in a window, or `mise run cards-web` to use your browser. `mise run cards-app` builds an app for Finder. Build the app again after you change any Go code.
 
-- **Nothing is in the game until you save.** Drafts stay outside the project. A save only rewrites the lines you changed, and shows them first. Run `mise run check` afterwards, because recorded runs may no longer work.
-- **Game content or Debug only.** The first is `assets/content`. The second is `scenarios/content`, which doesn’t ship.
-- **An ID stays fixed after the first save.** You can change the name later.
-- **Forms edit literal fields and action lists.** Anything computed or commented stays as it is, and you change it in Lua. Enemies, board rules, dungeons and what events give out are only in Lua.
-- **Editing a shared effect changes everything that uses it.** Changing a strength on an aura only changes that aura.
-- **A saved definition isn’t always in the game.** Something has to [give it out](#adding-an-ability).
-- **A look has its own save button,** because it never changes the rules or a recorded run.
-- **Two windows on one project keep separate recovery copies.** Use **Recovery…** on the tab strip to switch between them.
+- **Forms** change the fields of something that already exists. They write each change at the end of the file, as a line you can read and tidy up later.
+- **Edit Lua** changes the whole file. Use it for scripts and for anything new.
+- **Validate** checks the draft with the game’s own loader.
+- **Run trial** plays a fight and compares the deals for a phase. It never touches a save. It plays simply and gives up after 64 moves, so it can show you a problem but not that a fight is fair.
+- **Save** writes the file. If the file has changed since you opened it, Studio stops and lets you copy your work first.
 
-### Edit Lua in Studio
+Trials also show a rough value for each card, from the numbers in [prices.lua](../cmd/studio/prices.lua). It leaves out how hard a card is to pay for, and says so when part of a card has no price. Treat it as a hint. You [play](plan.md) to decide whether a card is right.
 
-Choose **Edit Lua** on a saved definition, or **Lua files** in the top bar. **Validate** checks the game by itself, then with the scenario definitions. Studio edits one existing file at a time, so use your own editor for new files, or for changes to several files that only work together. It also opens from a startup error, to repair a broken file. If the project changes on disk, Studio blocks the save until you compare.
+## Add a new operation
 
-### Points and scores
+Add a row to [the list of operations or hooks](../content/effects.go). The loader, the card’s words, Studio and the [Lua reference](core-reference.md) all read that list. Then write what it does in [the fight](../engine/internal/fight/reaction.go). Give it a price if a trial should count it.
 
-`mise run budget` compares what every card does with what it costs, and Studio shows the same scores for cards and decks. They only count how many dice a card takes, not how hard its numbers are to roll, so treat a score as a hint. You [play](plan.md) to decide whether a card is right.
+Keep it general. If a rule belongs to a single item, put it in Lua.
 
-A new action or fragment still needs a [price](../internal/budget/prices.lua), or a card with it can’t be scored.
-
-### Add a new action
-
-Define it in the [list of deeds](../sim/deed_kinds.go): what it’s given, what it does, how to say it and which symbols show it. The loader reads its arguments from [the same list Studio uses](../sim/deed_registry.go), so you don’t write a reader. If it needs something no other deed has, add a field to [`Deed`](../sim/deed.go). Keep that plain data, with no functions, so that pricing and previews can read it. To offer it in Studio, add its labels to [Studio’s list](../cmd/studio/deeds.go). A test checks that every combat action has an editor or a reason to stay in Lua. Then run `mise run cards-ui`, which needs Bun and Chrome.
-
-## Deeds
-
-A deed is one action, such as dealing damage or drawing a card. List deeds in the order they should happen. The [Lua reference](../assets/content/README.md#things-that-happen-in-a-fight) has them all. For checks, see the [combat](../sim/lua_deeds.go) and [board](../sim/lua_dungeon_deeds.go) readers.
-
-For a custom `on_use` function, give the card, ability or equipment an explicit `role`. That keeps combat and deck filters independent of the artwork.
-
-## Enemies
-
-Use `plan` for a repeating sequence of moves. Use `choose` when the enemy needs to decide what to do. [Enemy tests](../sim/lua_test.go) cover the first move, memory, summoning and scripted moves.
-
-In this build [a slow move](../sim/lua_people.go) with `turns` requires `winds_up` and `breaks`. This works for [attacks, healing and summoning](../assets/content/monsters/skeletons.lua). Today’s [interrupt](../assets/content/conditions/control.lua) can both prevent and end a guard. The [design](enemy-plan.md#stopping-a-taunt-or-ending-a-guard) treats those as independent choices.
-
-## Auras
-
-Give an aura to someone who gains an ability or condition for a time. An effect says what it does. The aura groups effects and sets how they combine. Each source says how much it gives and for how long.
-
-For a single matching effect at strength 1, put `aura = { max_stacks = 99 }` inside `effect`. [Fierce, Mending and Aegis](../assets/content/conditions/boons.lua) show three uses.
-
-Set `hidden = true` to keep an aura out of player status lists, signs, tooltips and logs. Only hidden auras can omit all effects and hooks. For a one-stack marker, omit `max_stacks`, set `lasts = 1` and use `more = "starts_again"` to refresh it. Generated wording omits the hidden name, so describe the outcome players can see.
-
-Use `game:has` to check for an effect. For example, [Stunned](../assets/content/conditions/control.lua) checks for `unshaken` before it takes effect.
-
-[Fields and duration](../sim/lua_auras.go) · [How sources combine](../sim/aura_grants.go) · [Content checks](../sim/lua_policy_test.go)
-
-### Signs
-
-The game works out symbols from deeds when it can. Otherwise supply `signs`, one string per line. Put the quantity before its symbol. Use `n` for strength and `>` between a condition and its result. Type `signs` in a terminal fight to [check the result](../sim/text_signs_test.go).
-
-### Moments
-
-A hook runs when an event happens. Check the [list of moments](../sim/aura_moments.go) for the event and what its amount means. If no hook fits, add one that other content can use. Keep rules for a single item in Lua.
-
-- `on_swing` runs when an enemy’s attack is over, even if it missed or you blocked it all. `on_hurting` only runs if some of it got through.
-- `on_applied` runs when someone first gets an aura. `on_raised` runs when they already have it and get more. Its strength only counts what’s new.
-- `on_called_back` runs when a script ends an aura early with `game:call_back`. The aura has already gone by then, but its strength still counts.
-- `on_dodge` runs when a Blinded enemy misses.
-- `on_guarded` runs when your block or Protection stops damage, and its amount is how much.
-- `on_moved` runs once for each card that moves an enemy, after you’ve paid for the card.
-- `before_scale` adds a percentage to every hit, after any other bonuses. It works for enemies too.
-
-### Stopping something
-
-For a [move you can stop](../assets/content/README.md#stop-something), use a list with `stop()`. This lets the preview show the result without performing the action.
-
-## The board
-
-In the current build, [Three Stacks](board.md) gives each pile an independent order. The [Lua guide](../assets/content/README.md#three-stacks-and-exploration-items) shows a complete table. Use `stacks` for the piles, tools, threat costs, win goal and Camp. Set `meets` and, for hidden elites, `led_by` on each level. The [loader](../sim/dungeon_stacks_content.go) checks the supply of rooms, available opponents and exploration items.
-
-The threat fields here implement [today’s points](threat.md#in-the-current-build). [The proposed steps](threat.md#one-possible-model) have no Lua fields yet.
-
-The [dealer](../sim/dungeon_stacks_deal.go) chooses one order per pile using the seed and level. Each `*` draws a weighted entry from that pile’s eligible pool without replacement. The [loader](../sim/dungeon_stacks_content.go) requires at least one pile that starts with an ordinary fight in every order. The [current orders](../assets/content/dungeons.lua) guarantee that in Chapel. The [game](../sim/dungeon_stacks.go) fills out all three piles in advance, then resolves hidden teams and `one_of` events as they’re revealed, including by a peek.
-
-There’s no general Lua rule for the mix across piles. For example, [an event](../assets/content/board/stops.lua) can resolve to a second shop. Reproduce it with `mise run play -- -as marta -delve crown -seed 11`. The [wounded example](board.md#keep-the-shop-or-pass) supplies its own piles, so it differs even with the same seed.
-
-Use `on_reach` for an event’s effects. A prize uses `on_claim` with the danger fixed at first sight. Merchant stock is set on the first visit. Check a reveal, a swap, a purchase and a return in [the same recording](../scenarios/stacks-merchant.jsonl). See [board hooks](../assets/content/README.md#board-hooks) for the order of effects.
-
-[Arrival rules](../sim/dungeon_rules.go) · [Board actions in Lua](../sim/lua_scripts_dungeon.go)
-
-### Checking a whole level
-
-**[Agreed starting design](../DESIGN.md#designing-the-whole-table-decided).** Before showing a [phase](dungeon.md#phases-within-a-chapter), generate several complete deals for the three piles together. Simulate different sequences of choices through each and select the best valid deal under the designer’s rules. This comparison isn’t in the current build.
-
-One option is to place a hidden portal first, or the boss card in the final phase, and work backwards to build each candidate. The order of generation is open. Placing the boss card needn’t decide who the boss is. In [the forge proposal](dungeon.md#who-did-you-wake), passing the forge and relighting it could lead to different opponents in the same deal.
-
-1. **Check requirements.** Reject deals that break a hard rule. A limit on shops must count events that become shops. Keep a way forward to the [portal or boss](board.md#finding-the-way-forward), even at [maximum threat](../DESIGN.md#maximum-threat-decided). Check the table after a tool moves a card and leaves an elite blocking a pile. No legal move should strand the player by removing the last exit.
-2. **Compare choices.** One way to think about the choices is a graph. Each point represents a possible state of the table and each link a player action. Compare sequences like keeping a shop through several fights, passing services or swapping cards. Include relevant history, revealed events, tools, inventory, shop stock, progress and threat. Three positions in the piles alone can’t tell you what’s possible.
-3. **Prefer variety.** Do different choices lead to useful opportunities, or the same offer over and over? Sampling can help rank deals. It can’t prove that every sequence works or that the level will be fun. [Ask players](plan.md#which-details-matter) what made them change plans.
-
-**Check [access to Camp](dungeon.md#reaching-camp-before-the-boss) across phases.** Try taking an early portal or bringing the boss forward with a swap. Every legal approach must offer a normal Camp before the player commits to the boss fight. A player may pass up Camp. A deal fails if its only Camp stays out of reach in an unused pile. Finding Camp on a few sampled paths can’t establish the guarantee.
-
-Limit the search and make it repeatable with the same seed and rules. If a rule is impossible, explain the conflict, such as “Two piles always open with a shop, but only one shop is allowed.” Distinguish that from running out of attempts.
-
-No map, stored graph or full combat simulation is required. The sample count, scoring weights, search method and exact Lua syntax are open.
-
-Players still see Three Stacks and choose freely. The chosen orders stand, with no rerolls in response to player choices. A player can still move cards or leave a service in place. Changed threat can affect new encounters on reveal. [Former top cards](../DESIGN.md#three-stacks-decided) stay as shown. Replay the same choices to check the same results.
+For a new kind of cost, change [the one place that reads them](../content/cost.go). For a new class ability, change [the one that turns dice](../content/ability.go). Then run `mise run reference` to write the Lua reference again.
 
 ## Rules for scripts
 
-Use `local` for variables and helper functions. The loader rejects assignments to globals, even inside a hook. A hook can read a number or call a helper from its file, but it can’t change a captured variable or share a table between calls. Use an aura to keep an effect in play.
+A script gets one number and returns one operation. It can’t read the game, use a global, join strings or remember anything between calls. It stops after 50,000 instructions. If it fails, the whole move is undone. The [reader](../internal/luafile/table.go) enforces this.
 
-A preview may ask the same question several times. Keep [queries](../sim/lua_scripts_fight.go) free of changes to the game. The [script runner](../sim/lua_scripts.go) limits what scripts can access and how long they run. Test each branch in a scenario. An error can stay hidden until the game takes that branch.
+These limits keep a run repeatable and catch mistakes. They don’t prove that a stranger’s script is safe to run. Loading other people’s packs is only a possibility for later.

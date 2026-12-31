@@ -15,12 +15,11 @@ const (
 
 // One Ebitengine stream owns all effect playback. The audio device advances
 // positions and fades in samples, independent of animation speed or pauses
-// between updates. Only the game thread selects sounds and updates counters.
+// between updates. Only the game thread selects which sounds start.
 type effectMixer struct {
 	lib   *library
 	turns map[string]int
 	next  map[string]int64
-	stats soundStats
 
 	mu            sync.Mutex // protects the voices, sample clock and volume shared with Read
 	active        []effectVoice
@@ -33,14 +32,12 @@ func newEffectMixer(lib *library) *effectMixer {
 	return &effectMixer{
 		lib: lib, turns: make(map[string]int), next: make(map[string]int64),
 		active: make([]effectVoice, 0, maxEffects),
-		stats:  soundStats{faded: make(map[string]int), dropped: make(map[string]int)},
 	}
 }
 
 // Each voice consumes an immutable slice of the library's stereo PCM.
 // The running level lets the mixer retire quiet tails before loud attacks.
 type effectVoice struct {
-	name           string
 	group          soundGroup
 	pcm            []byte
 	gain           float64
@@ -54,15 +51,14 @@ type stereo struct{ left, right float64 }
 
 // Reusing a full slot must not cut through a nonzero waveform. Ease the
 // previous sample to zero under the new onset without retaining a 13th clip.
-func (v *effectVoice) start(r soundRequest, pcm []byte) {
+func (v *effectVoice) start(group soundGroup, pcm []byte) {
 	last := v.last
-	// At a third hover inside the release window, the repeated onset
-	// becomes a buzz. Ease that stream down without delaying a new lamp.
+	// Soften a third lantern sound if the earlier one is still fading.
 	gain := 1.0
-	if r.group == ignition && v.group == ignition && v.fade > 0 {
+	if group == ignition && v.group == ignition && v.fade > 0 {
 		gain = .5
 	}
-	*v = effectVoice{name: r.name, group: r.group, pcm: pcm, strength: 1, gain: gain}
+	*v = effectVoice{group: group, pcm: pcm, strength: 1, gain: gain}
 	if last != (stereo{}) {
 		v.last, v.residual, v.smooth = last, last, gainFrames
 	}

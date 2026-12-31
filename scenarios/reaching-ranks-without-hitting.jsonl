@@ -1,3 +1,0 @@
-{"note":"When an effect damages everyone, it isn't you hitting them. So whatever comes of hitting someone only happens for the attack."}
-{"setup":{"seed":1,"hand":["debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"auras":{"debug_shake_all":1,"debug_block_on_hit":1},"enemies":[{"id":"debug_ogre","at":"r3"},{"id":"debug_ogre","at":"r4"}]}}
-{"play":"debug_hit","at":"r3","expect":{"block":1,"enemies":[{"at":"r3","health":39},{"at":"r4","health":45}]}}

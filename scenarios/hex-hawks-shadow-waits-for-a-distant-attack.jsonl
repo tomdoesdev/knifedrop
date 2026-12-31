@@ -1,5 +1,0 @@
-{"note": "An enemy in the front two ranks isn’t bothered by it, so the hex waits."}
-{"setup": {"seed": 1, "adventurer": "debug_hexer", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "class": "debug_hexes", "hand": [], "enemies": [{"id": "debug_tough_brute", "at": "r1", "auras": {"debug_shadowed": 1}}]}}
-{"end": true}
-{"end": true}
-{"end": true, "expect": {"health": 33, "enemies": [{"id": "debug_tough_brute", "at": "r1", "auras": {"debug_shadowed": 1}}]}}

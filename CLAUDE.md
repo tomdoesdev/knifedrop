@@ -2,10 +2,10 @@
 
 Propose major design changes before editing. Only the user settles [Decided]. Label specific numbers and content [Example]. Check the principles in [DESIGN.md](DESIGN.md) when designing.
 
-For a rule, start with a [scenario](docs/tech.md#runs-as-files) assertion, then the terminal, then graphics. Use [hooks and auras](docs/content.md) for behavior. Add general hooks when needed.
+For a rule, start with an [engine test](docs/tech.md#testing-a-rule), then the terminal, then graphics. Use [hooks and auras](docs/content.md#effects-and-hooks) for behavior. Add general hooks when needed.
 
-Never rely on the game's own content in a test, such as a card, class or anything else in `assets/content/`. It changes all the time. Use [debug content](docs/tech.md#runs-as-files), which doesn't ship with the game, and add more if you need it. Only checks on the content itself, such as whether a card's text fits, should use the real thing.
+Never rely on the game's own content in a test, such as a card, class or anything else in `assets/core/`. It changes all the time. Give the test [its own Lua](docs/tech.md#testing-a-rule), which doesn't ship with the game. Only checks on the content itself, such as whether a card's text fits, should use the real thing.
 
-Ask the user to play for balance. After intentional rule changes, [replace broken whole runs](docs/tech.md#recorded-runs) with fresh recordings ending the same way.
+Ask the user to play for balance. After intentional rule changes, fix the [scripted runs](docs/tech.md#scripted-play) so that they end the same way.
 
 Run `mise run check`. Fix even pre-existing lint warnings in code. Ask before suppressing one. Use Bun for JavaScript. Use plain language (ISO 24495-1:2023) in game text and replies.

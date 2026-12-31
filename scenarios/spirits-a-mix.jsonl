@@ -1,3 +1,0 @@
-{"note": "Wild Hunt spends every spirit you have. Each kind adds its own part, and more of it adds more."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_wolf": 1, "debug_bear": 2, "debug_hawk": 1}, "hand": ["debug_wild_hunt"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
-{"play": "debug_wild_hunt", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 53}], "block": 10, "hand": ["debug_block"], "auras": {}}}

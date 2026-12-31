@@ -1,3 +1,0 @@
-{"note":"You can't heal past your maximum health."}
-{"setup":{"seed":1,"health":45,"hand":[],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","step":1}],"auras":{"mending":9}}}
-{"end":true,"expect":{"health":50}}

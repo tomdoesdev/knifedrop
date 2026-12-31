@@ -1,3 +1,0 @@
-{"note":"Thorns on you hurt whoever hits you."}
-{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":[],"auras":{"thorns":2},"enemies":[{"id":"debug_rat","at":"r1","health":10}]}}
-{"end":true,"expect":{"health":47,"enemies":[{"at":"r1","health":8}]}}

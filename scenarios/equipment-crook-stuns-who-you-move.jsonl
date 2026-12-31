@@ -1,7 +1,0 @@
-{"note":"With 3 stars, using the Debug Crook makes your next card that moves an enemy Stun everyone it moves. It waits for a card that does, and can't touch an enemy with Stability."}
-{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"health":50,"hand":["debug_hit","debug_swap","debug_swap"],"grown":[{"card":"debug_crook","upgrades":2}],"equipped":["debug_crook"],"enemies":[{"id":"debug_ogre","at":"r1","step":1},{"id":"debug_ogre","at":"r2","step":1},{"id":"debug_ogre","at":"r3","auras":{"stability":1},"step":1}]}}
-{"activate":"debug_crook","expect":{"charges":[0],"auras":{"debug_herding":2,"debug_whistle":1}}}
-{"play":"debug_hit","at":"r1","expect":{"auras":{"debug_herding":2,"debug_whistle":1}}}
-{"play":"debug_swap","at":"r3","expect":{"auras":{"debug_herding":2,"debug_whistle":1}}}
-{"play":"debug_swap","at":"r2","expect":{"auras":{"debug_herding":2},"enemies":[{"at":"r1","auras":{"stunned":1}},{"at":"r2","auras":{"stunned":1}},{"at":"r3","auras":{"stability":1}}]}}
-{"end":true,"expect":{"health":50,"enemies":[{"at":"r1","auras":{}},{"at":"r2","auras":{}},{"at":"r3"}]}}

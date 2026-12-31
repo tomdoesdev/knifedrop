@@ -1,6 +1,0 @@
-{"note": "Each Hawk makes one more attack from the back miss. After the first, one Hawk is still there."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_hexer", "class": "debug_hexes", "auras": {"debug_hawk": 2}, "hand": ["debug_hawks_shadow"], "enemies": [{"id": "debug_tough_archer", "at": "r5"}]}}
-{"play": "debug_hawks_shadow"}
-{"end": true, "expect": {"health": 50, "auras": {"debug_hexes": 1}, "coming": [0, 14, 0, 0]}}
-{"end": true}
-{"end": true, "expect": {"health": 50, "auras": {"debug_hexes": 1}, "coming": [6, 0, 0, 0]}}

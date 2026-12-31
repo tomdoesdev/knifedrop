@@ -6,26 +6,7 @@ import (
 	"testing/fstest"
 
 	"knifedrop/look"
-	"knifedrop/sim"
 )
-
-// Whoever's first in a Keeper's fight is the Keeper.
-func TestEveryKeeperGetsAnUberFinisher(t *testing.T) {
-	l, catalog := load(t), content(t)
-	for _, card := range catalog.DelveCards() {
-		if card.Kind != sim.KeeperCard {
-			continue
-		}
-		if keeper := string(card.KeeperTeam[0]); !worthy(l, keeper) {
-			t.Errorf("%s isn't in assets/look/moves/ubers.lua", keeper)
-		}
-	}
-}
-
-func worthy(l *look.Look, enemy string) bool {
-	_, ok := l.Uber(enemy)
-	return ok
-}
 
 const jab = `clip { id = "jab", steps = { { "out", 50, "hit" } } }
 `

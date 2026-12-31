@@ -1,6 +1,0 @@
-{"note":"A camp can't give equipment a star. Only copies can."}
-{"run":{"seed":1,"memories":29,"deck":["debug_star_hit","debug_shield"],"delve":{"id":"debug_short"}}}
-{"stack":1}
-{"cheat":{"do":"win"}}
-{"take":"debug_star","on":"debug_shield","fails":"needs more copies","expect":{"run":{"stars":{},"memories":30}}}
-{"take":"debug_star","on":"debug_star_hit","expect":{"run":{"stars":{"debug_star_hit":2},"memories":25}}}

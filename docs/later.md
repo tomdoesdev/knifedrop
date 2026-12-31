@@ -12,6 +12,24 @@ These sketches explored questions about replaying a run. They were never a relea
 | Could a declined reward matter? | Give the Keeper something the player passed up. | Getting stronger could feel like a punishment. |
 | Could gear change target selection? | Spread an ailment after a defeat or leave a trap in an emptied rank. | The effect might decide the rest of a fight for you. |
 
-The Keeper sketches assumed the boss would hunt you. In the design, [maximum threat](../DESIGN.md#maximum-threat-decided) lets you keep exploring at full danger. Ordinary chapter progress brings you to the boss.
+The Keeper was the boss of the first version, and hunted you through the dungeon. In the design, [maximum threat](../DESIGN.md#maximum-threat-decided) lets you keep exploring at full danger. Ordinary chapter progress brings you to the boss.
 
-Old suggestions for a third-star choice and stacking imbuements belong to [the previous upgrade system](classes.md#stars-in-this-build). [Blacksmith crafting](../DESIGN.md#equipment-decided) replaces equipment stars. Combining crafted items again is speculative. [Equipment from elites](../DESIGN.md#equipment-from-elites-idea) remains a proposal.
+## What the first version had
+
+The first version of the game was removed on 31 December 2026, when the new engine took over. Its last commit is `5b4f94f`. To read one of its files, use `git show 5b4f94f:sim/doc.go`. Its rules were in `sim`, its content in `assets/content` and its examples in `scenarios`.
+
+The new engine doesn’t have these. Bringing one back means deciding it still belongs in the [design](../DESIGN.md), then adding a general operation for it.
+
+| Mechanic | What it did |
+|---|---|
+| Moving enemies | Push or pull an enemy to another rank, so its attack or yours can’t reach. |
+| Cards you place | Leave something in a rank, such as a trap or a Totem. |
+| Conditions on enemies | Burning, Bleeding, Blind, a stun and the Shaman’s [hexes](shaman.md#hexes). |
+| Keywords | Keep a card between turns, always start with it, or lose it once it’s played. |
+| Negative cards | Cards that get in your way until you clear them. |
+| Chains | A free card for playing others in order. Whether to keep them was never settled. |
+| Hits that grow when delayed | A delayed attack landed harder. |
+| Permanent block | Block that lasted until damage used it up. |
+| Moments an effect can wait for | A move breaking, an enemy dying, being hit, a die being rolled and others. |
+
+The design has already replaced stars, memory fragments, imbue slots, equipment cards, threat points and the six-win goal.

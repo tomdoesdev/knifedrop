@@ -1,8 +1,0 @@
-{"note":"A quiet corner rests you between fights. A chest does not."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"delve":{"id":"debug_dungeon","stacks":[["debug_chest","debug_pack","debug_corner","debug_pack"]]}}}
-{"stack":1}
-{"pick":"none"}
-{"stack":1,"expect":{"auras":{}}}
-{"cheat":{"do":"win"}}
-{"stack":1}
-{"stack":1,"expect":{"auras":{"caught_breath":1}}}

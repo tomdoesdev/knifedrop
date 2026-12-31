@@ -1,3 +1,0 @@
-{"note": "An effect that takes Unplayable away lets you play the card."}
-{"setup": {"seed": 1, "auras": {"debug_unlocked": 1}, "hand": ["debug_locked"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
-{"play": "debug_locked", "expect": {"block": 9}}

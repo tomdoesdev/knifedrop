@@ -10,7 +10,7 @@ import (
 )
 
 func TestMysteryCountsAsShop(t *testing.T) {
-	p, err := core.Load(os.DirFS("../../../assets/core"))
+	p, err := core.Load(os.DirFS("../../../testdata/core"))
 	check.NoError(t, err)
 	ph := p.Chapters["vault"].Phases[1]
 	s := luck.Stream(7)
@@ -36,7 +36,7 @@ func TestMysteryCountsAsShop(t *testing.T) {
 // Only the order beyond the three-pick sample differs. A repeat separated
 // by another encounter should score differently from immediate repetition.
 func TestLaterChoices(t *testing.T) {
-	p, err := core.Load(os.DirFS("../../../assets/core"))
+	p, err := core.Load(os.DirFS("../../../testdata/core"))
 	check.NoError(t, err)
 	a := [3][]string{{"sentries", "hoard", "spark", "line", "sentries", "gate"}, {"wares"}, {"smith"}}
 	b := a

@@ -1,3 +1,0 @@
-{"note": "It doesn\u2019t yell if there\u2019s nobody it would guard."}
-{"setup": {"seed": 1, "hand": [], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_guardian", "at": "r1"}, {"id": "debug_worthless", "at": "r2"}]}}
-{"expect": {"enemies": [{"at": "r1", "plan": "hits for 5"}, {"at": "r2", "less": 0}]}}

@@ -1,6 +1,0 @@
-{"note": "One enemy can have a hex of every kind. Send everything at the Ogre, and all of it works together. None of them help you until they’re back."}
-{"setup": {"seed": 1, "adventurer": "debug_hexer", "class": "debug_hexes", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_bear": 3, "debug_wolf": 3, "debug_hawk": 3}, "hand": ["debug_bears_grip", "debug_wolf_at_the_door", "debug_hawks_shadow"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
-{"play": "debug_bears_grip"}
-{"play": "debug_wolf_at_the_door"}
-{"play": "debug_hawks_shadow", "expect": {"auras": {"debug_hexes": 1}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {"debug_gripped": 3, "debug_bitten": 3, "debug_shadowed": 3, "weaken": 2, "bleeding": 2, "vulnerability": 2}}]}}
-{"end": true, "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 50}]}}

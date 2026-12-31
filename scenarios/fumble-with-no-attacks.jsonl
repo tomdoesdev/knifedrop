@@ -1,5 +1,0 @@
-{"note": "Without an attack to discard, you're stuck with a Fumble."}
-{"setup": {"seed": 1, "hand": ["fumble", "debug_block", "debug_huge_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
-{"clear": "fumble", "fails": "discard 1 attack"}
-{"clear": "fumble", "discard": ["debug_block"], "fails": "discard 1 attack"}
-{"end": true, "expect": {"hand": ["fumble", "debug_block", "debug_block", "debug_block", "debug_block"]}}

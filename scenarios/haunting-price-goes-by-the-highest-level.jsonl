@@ -1,7 +1,0 @@
-{"note": "It has a Wolf at level 2 and a Bear at level 1. Feeding goes by the Wolf."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "your_dice":["plain_die","plain_die","plain_die","plain_die"],"dice":[6,6,6,6],"adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_haunt_with_wolf", "debug_feed", "debug_haunt_with_bear", "debug_feed"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
-{"play": "debug_haunt_with_wolf", "at": "r1"}
-{"play": "debug_feed", "at": "r1"}
-{"play":"debug_haunt_with_bear","at":"r1","expect":{"dice_left":1}}
-{"play":"debug_feed","at":"r1","dice":[1],"fails":"don't have a die"}
-{"play": "debug_feed", "at": "r1", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {"debug_haunt_wolf": 3, "debug_haunt_bear": 2, "bleeding": 3, "weaken": 6, "vulnerability": 2, "debug_haunt_bear_new": 1, "debug_haunt_wolf_new": 1}}]}}

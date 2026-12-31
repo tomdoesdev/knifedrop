@@ -1,132 +1,44 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Knifedrop Card Builder</title>
+  <title>Knifedrop Studio</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./studio.css">
-  <link rel="stylesheet" href="./lua.css">
-  <link rel="stylesheet" href="./core.css">
 </head>
 <body>
-  <header class="app-bar" inert>
-    <strong><svg viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
-      <path d="M6 20 2 6l12-4 1 3"/><rect x="9" y="6" width="16" height="20" rx="3"/>
-      <path d="m17 10 4 6-4 6-4-6z" fill="currentColor" stroke="none"/>
-    </svg>Knifedrop</strong>
-    <button id="jump" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"></button>
-    <div id="new-control" class="anchored">
-      <button id="start" class="main"></button>
-      <button class="main" aria-label="More creation options" aria-controls="create-menu" aria-haspopup="menu" aria-expanded="false"></button>
-      <div id="create-menu" role="menu" aria-label="Create" hidden></div>
-    </div>
-    <div class="spacer"></div>
-    <span id="sync" role="status"></span>
-    <button id="core-open" title="Edit the rebuilt game">Core</button>
-    <button id="open-lua" title="Browse game and scenario Lua files">Lua files</button>
-    <button id="theme"></button>
+  <header>
+    <h1>Knifedrop Studio</h1>
+    <button id="mode">Edit Lua</button>
+    <button id="reload">Reload file</button>
   </header>
-  <div id="strip" hidden>
-    <div role="tablist" aria-label="Documents">
-      <button id="browse" role="tab" aria-controls="library"></button>
-      <div id="documents" role="presentation"></div>
-    </div>
-    <select hidden id="recovery-list" aria-label="Open recovery copy" title="Open a separate recovery copy"></select>
-    <div class="anchored" id="all-tabs">
-      <button aria-label="Open tabs" aria-controls="tab-menu" aria-haspopup="menu" aria-expanded="false"></button>
-      <div id="tab-menu" role="menu" aria-label="Open tabs" hidden></div>
-    </div>
+  <p id="old" class="notice" hidden>This app is older than your code. To update it, run mise run cards-app.</p>
+  <div id="lost" class="notice" hidden>
+    <p id="lost-reason">Studio needs your Knifedrop folder to open the game’s Lua.</p>
+    <button id="choose" class="main">Choose folder</button>
   </div>
-  <p id="recovery-copy" class="problem" role="status" hidden></p>
-  <p id="old" class="problem" hidden>This app is older than your code. To update it, run mise run cards-app.</p>
-  <main id="library" role="tabpanel" aria-label="Browse" hidden>
-    <header><h1></h1><div id="types" role="group" aria-label="Browse by type"></div></header>
-    <div id="filters">
-      <label class="search"><input id="find" aria-label="Filter library" type="search" autocomplete="off"><kbd>/</kbd></label>
-      <div id="criteria"></div>
-      <div id="layout" role="group" aria-label="View"></div>
-    </div>
-    <div id="list"></div>
-  </main>
-  <main id="workspace" role="tabpanel">
-    <div id="editor">
-      <header id="toolbar" hidden>
-        <button id="crumb"></button><div class="spacer"></div>
-        <button id="preview" aria-controls="result" aria-expanded="false"></button>
-        <div id="actions" hidden></div>
-      </header>
-      <div id="form" tabindex="-1"><p>Loading the cards…</p></div>
-    </div>
-    <aside id="result" aria-label="Preview and budget"></aside>
-  </main>
-  <dialog id="switcher" aria-label="Quick search">
-    <header><h2>Quick search</h2><button aria-label="Close search"></button></header>
-    <label class="search"><input id="query" type="search" role="combobox" aria-label="Search all items" placeholder="Search by name, ID or type…" aria-controls="matches" aria-expanded="true" aria-autocomplete="list" autocomplete="off"><kbd>Esc</kbd></label>
-    <div id="scope" role="group" aria-label="Search in"></div>
-    <div id="matches" role="listbox" aria-label="Results"></div>
-    <footer><small role="status"></small><small>↑ ↓ Move &nbsp; ↵ Open</small></footer>
-  </dialog>
-  <dialog id="close-draft" aria-labelledby="close-title">
-    <h2 id="close-title">Close this tab?</h2><p></p>
-    <form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="keep" class="main">Keep draft &amp; close</button></form>
-  </dialog>
-  <dialog id="lua-dialog" aria-labelledby="lua-title">
-    <header>
-      <h2 id="lua-title">Edit Lua</h2>
-      <span id="lua-space"></span>
-      <select id="lua-file" aria-label="Gameplay Lua file"></select>
-      <span id="lua-dirty" hidden>Unsaved</span>
-      <button id="lua-close">Back to Studio</button>
-    </header>
-    <div id="lua-tools">
-      <button id="lua-undo" disabled>Undo</button>
-      <button id="lua-redo" disabled>Redo</button>
-      <button id="lua-find">Find</button>
-      <button id="lua-go">Go to line</button>
-      <div class="spacer"></div>
-      <small id="lua-position"></small>
-      <button id="lua-reset">Reset</button>
-      <button id="lua-reload">Reload file</button>
-    </div>
-    <div id="lua-notice" hidden></div>
-    <div id="lua-code"></div>
-    <details id="lua-review" hidden>
-      <summary>Review changes</summary>
-      <div id="lua-diff"></div>
-    </details>
-    <footer>
-      <div role="status" id="lua-message"></div>
-      <button id="lua-check" aria-keyshortcuts="Meta+S Control+S">Validate</button>
-      <button id="lua-save" class="main" disabled>Save Lua</button>
-    </footer>
-  </dialog>
-  <dialog id="core" aria-labelledby="core-title">
-    <header><h2 id="core-title">Core · Rebuilt game</h2><button id="core-mode">Edit Lua</button><button id="core-close">Back to Studio</button></header>
-    <div id="core-body">
-      <div id="core-edit">
-        <div class="core-row"><label>Library<select id="core-group"></select></label><label>Definition<select id="core-entry"></select></label></div>
-        <small>Form edits appear at the end of the Lua file. Use Edit Lua for scripts and new definitions.</small>
-        <div id="core-fields"></div>
+  <main id="body" hidden>
+    <section id="edit" aria-label="Definitions">
+      <div class="row"><label>Library<select id="group"></select></label><label>Definition<select id="entry"></select></label></div>
+      <small>Form edits appear at the end of the Lua file. Use Edit Lua for scripts and new definitions.</small>
+      <div id="fields"></div>
+    </section>
+    <section id="source" aria-label="Lua" hidden></section>
+    <section id="inspector" aria-label="Trial">
+      <h2>Try a deal and a fight</h2>
+      <div class="fields">
+        <label>Chapter<select id="chapter"></select></label>
+        <label>Phase<input type="number" id="phase" min="1" value="1"></label>
+        <label>Class<select id="class"></select></label>
+        <label>Encounter<select id="enemy"></select></label>
+        <label>Seed<input type="number" id="seed" min="0" value="7"></label>
       </div>
-      <div id="core-source" hidden></div>
-      <div id="core-inspector">
-        <h3>Try a deal and a fight</h3>
-        <div class="core-fields">
-          <label>Chapter<select id="core-chapter"></select></label>
-          <label>Phase<input type="number" id="core-phase" min="1" value="1"></label>
-          <label>Class<select id="core-class"></select></label>
-          <label>Encounter<select id="core-enemy"></select></label>
-          <label>Seed<input type="number" id="core-seed" min="0" value="7"></label>
-        </div>
-        <div class="core-row"><button id="core-trial">Run trial</button></div>
-        <div id="core-output"></div>
-      </div>
-    </div>
-    <footer><span id="core-status" role="status"></span><button id="core-validate">Validate</button><button class="main" id="core-save" disabled>Save Core</button></footer>
-  </dialog>
-  <script type="module" src="./core.js"></script>
-  <script type="module" src="./page.js"></script>
+      <div class="row"><button id="trial">Run trial</button></div>
+      <div id="output"></div>
+    </section>
+  </main>
+  <footer><span id="status" role="status"></span><button id="validate">Validate</button><button class="main" id="save" disabled>Save</button></footer>
+  <script type="module" src="./studio.js"></script>
 </body>
 </html>

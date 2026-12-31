@@ -1,3 +1,0 @@
-{"note":"If a Harrying monster's attack gets through, you roll 1 fewer die next turn."}
-{"setup":{"seed":1,"your_dice":["plain_die","plain_die","plain_die"],"hand":["debug_hit"],"draw":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"enemies":[{"id":"debug_rat","at":"r1","auras":{"debug_harrying":1}}]}}
-{"end":true,"expect":{"dice_left":2,"said":["Dice you lose from your next turn: 1"]}}

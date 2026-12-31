@@ -4,7 +4,7 @@ package main
 
 import "github.com/wailsapp/wails/v3/pkg/application"
 
-// onlyOne stops you opening it twice, because each would replace the other's unsaved work.
+// onlyOne stops you opening it twice, because each would have its own unsaved work.
 func onlyOne() *application.SingleInstanceOptions {
 	return &application.SingleInstanceOptions{
 		UniqueID: "dev.knifedrop.cards",

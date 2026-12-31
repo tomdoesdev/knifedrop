@@ -42,7 +42,7 @@ async function mask(path, inside) {
   await save(path, c)
 }
 
-// What each meaning in sim/text_signs.go looks like.
+// What each symbol's name looks like. The names are the ones in look.json.
 const SYMBOLS = {
   damage: 'knife', shot: 'bow', block: 'shield', death: 'skull', danger: 'skull', break: 'snap', others: 'group', through: 'crack', super: 'target',
   end_turn: 'endturn', later: 'wait', each_turn: 'loop', quick: 'tool', attack_card: 'attackcard', bad_card: 'badcard', threat: 'eye', items: 'pouch', memories: 'memory', rest: 'sun', grow: 'up', you: 'fist', them: 'fang',
@@ -64,11 +64,6 @@ const COINS = {
   desperate: 'spark', unleashed: 'eye',
   barbed: 'knuckles', weathered: 'cloak', steadfast: 'shield', dread: 'horn', terror: 'horn', weighty: 'bracers', grudging: 'cuirass', grudge: 'fist', bottling: 'cuirass', bottled: 'pouch', herding: 'crook', round_up: 'group',
 }
-
-// Auras that players never get. These go in scenarios/look, so they don't ship with the game.
-const DEBUG_COINS = { debug_wolf: 'wolf', debug_bear: 'bear', debug_hawk: 'hawk',
-  debug_gripped: 'bear', debug_bitten: 'wolf', debug_shadowed: 'hawk',
-  debug_bear_back: 'bear', debug_wolf_back: 'wolf', debug_hawk_back: 'hawk' }
 
 // Frames, from the outlines in kit.css.
 const FRAMES = { attack: 'attack', defend: 'defend', trick: 'trick', storm: 'storm', junk: 'junk', item: 'tool', monster: 'monster', keeper: 'monster', prize: 'prize', treasure: 'prize', event: 'happening', tool: 'tool' }
@@ -178,10 +173,6 @@ const JOBS = {
   },
   // The heads that hover over whoever a Shaman haunts.
   async spirits() { await each(async name => save(`effects/${name}.png`, spiritArt(name)), Object.keys(SPIRIT_ART)) },
-  async debug() {
-    for (const [aura, id] of Object.entries(DEBUG_COINS)) await mask(`debug/coins/${aura}.png`, ICONS[id])
-    await each(async name => save(`debug/effects/debug_${name}.png`, spiritArt(name)), Object.keys(SPIRIT_ART))
-  },
   async cards() {
     for (const kind of Object.keys(FRAMES)) await frame(kind)
     await each(async id => save(`cards/${id}.png`, cardArt(id, CARD_FINE, posed)), Object.keys(CARD_ART))

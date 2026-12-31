@@ -7,7 +7,6 @@ import (
 	"log"
 	"runtime"
 	"slices"
-	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -29,7 +28,6 @@ type gallery struct {
 	wanted   map[string]bool // includes the incoming scene while the old one fades
 	resident int             // bytes of uploaded source pixels, including reduced copies
 	frame    int
-	opaque   map[string]bool // which backdrops can hide a whole scene
 	smaller  map[*ebiten.Image][]*ebiten.Image
 	coming   map[string]*reading
 	order    []string      // that they were asked for
@@ -49,7 +47,7 @@ type reading struct {
 
 func newGallery(files fs.FS) gallery {
 	return gallery{
-		files: files, opaque: map[string]bool{}, ready: map[string]*texture{}, wanted: map[string]bool{}, smaller: map[*ebiten.Image][]*ebiten.Image{},
+		files: files, ready: map[string]*texture{}, wanted: map[string]bool{}, smaller: map[*ebiten.Image][]*ebiten.Image{},
 		coming: map[string]*reading{}, readers: make(chan struct{}, min(4, max(1, runtime.GOMAXPROCS(0)-1))),
 	}
 }
@@ -118,11 +116,7 @@ func (g *gallery) hangSome() {
 }
 
 func (g *gallery) hang(name string, r *reading) {
-	pic := r.read()
-	sizes := pic.Sizes
-	if pic.Backdrop {
-		g.opaque[name] = true
-	}
+	sizes := r.read().Sizes
 	if g.coming[name] != nil {
 		delete(g.coming, name)
 		g.order = slices.DeleteFunc(g.order, func(each string) bool { return each == name })
@@ -145,44 +139,6 @@ func (g *gallery) hang(name string, r *reading) {
 	for _, each := range sizes[1:] {
 		g.smaller[img] = append(g.smaller[img], ebiten.NewImageFromImage(each))
 	}
-}
-
-// Retire scene and encounter art only once the outgoing screen has
-// finished drawing. Reuse shared actors and any already requested art.
-// A cancelled decode cannot put a stale texture back in the gallery.
-func (k *kit) retire(leaveRun bool) {
-	if leaveRun {
-		k.cards.clear()
-		k.edged.clear()
-		k.plates.clear()
-	}
-	g := &k.gallery
-	for name := range g.ready {
-		if g.expired(name, leaveRun) {
-			g.drop(name)
-		}
-	}
-	g.order = slices.DeleteFunc(g.order, func(name string) bool {
-		if !g.expired(name, leaveRun) {
-			return false
-		}
-		delete(g.coming, name)
-		return true
-	})
-}
-
-func (g *gallery) expired(name string, leaveRun bool) bool {
-	if g.wanted[name] {
-		return false
-	}
-	group, _, _ := strings.Cut(name, "/")
-	switch group {
-	case "symbols":
-		return false
-	case "halls", "doors", "cell", "stops", "people", "board", "placed", "map", "stacks":
-		return true
-	}
-	return leaveRun
 }
 
 // Keep the active scene, recently drawn effects and imminent uploads.
@@ -215,7 +171,6 @@ func (g *gallery) evict(budget int) {
 func (g *gallery) drop(name string) {
 	t := g.ready[name]
 	delete(g.ready, name)
-	delete(g.opaque, name)
 	g.resident -= t.bytes
 	g.release(t.img)
 }

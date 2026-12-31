@@ -1,3 +1,0 @@
-{"note":"If an enemy takes dice from your next turn, you roll fewer once. The turn after, you're back to normal."}
-{"setup":{"seed":1,"adventurer":"debug_roller","dice":[1],"hand":[],"draw":["debug_any","debug_any","debug_any","debug_any","debug_any","debug_any","debug_any","debug_any"],"enemies":[{"id":"debug_rat","at":"r1","auras":{"debug_dice_thief":2}}]}}
-{"end":true,"expect":{"dice_left":2,"next_dice":4,"hand":["debug_any","debug_any","debug_any","debug_any","debug_any"],"said":["Dice you lose from your next turn: 2"]}}

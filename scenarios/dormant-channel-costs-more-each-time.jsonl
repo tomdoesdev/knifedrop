@@ -1,6 +1,0 @@
-{"note":"Each time you play it, the next one takes a higher die, even with another card in between. Next turn it takes any die again."}
-{"setup":{"seed":1,"your_dice":["plain_die","plain_die","plain_die","plain_die","plain_die","plain_die"],"dice":[6,6,6,6,6,6],"draw":["debug_channel","debug_channel","debug_channel","debug_channel","debug_channel","debug_block"],"adventurer":"debug_sleeper","class":"debug_dormant","hand":["debug_channel","debug_channel","debug_channel","debug_block"],"enemies":[{"id":"debug_tough_ogre","at":"r1"}]},"expect":{"costs":{"debug_channel":"1 or higher"}}}
-{"play":"debug_channel","expect":{"costs":{"debug_channel":"2 or higher"}}}
-{"play":"debug_block","expect":{"costs":{"debug_channel":"2 or higher"}}}
-{"play":"debug_channel","expect":{"costs":{"debug_channel":"3 or higher"}}}
-{"end":true,"expect":{"costs":{"debug_channel":"1 or higher"}}}

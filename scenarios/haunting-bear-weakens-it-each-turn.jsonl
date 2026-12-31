@@ -1,6 +1,0 @@
-{"note": "The Bear applies Weaken and Vulnerability as your turn starts, and they last until your next one."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_haunt_with_bear"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
-{"play": "debug_haunt_with_bear", "at": "r1"}
-{"end": true, "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {"weaken": 3, "vulnerability": 1, "debug_haunt_bear": 1}}]}}
-{"end": true, "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {"weaken": 3, "vulnerability": 1}}]}}
-{"end": true, "expect": {"auras": {"debug_dormant": 1, "debug_hawk": 1, "debug_alacrity": 1, "debug_bear": 1, "protection": 1, "debug_wolf": 1, "fierce": 1}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {}}]}}

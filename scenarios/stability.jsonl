@@ -1,4 +1,0 @@
-{"note":"Someone with Stability can't be pushed, Stunned, or Immobilized."}
-{"setup":{"seed":1,"hand":["debug_near_push_hit","debug_small_stun_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","auras":{"stability":1}},{"id":"debug_rat","at":"r2"}]}}
-{"play":"debug_near_push_hit","at":"r1","expect":{"said":["can't be moved"],"enemies":[{"at":"r1","id":"debug_ogre"},{"at":"r2","id":"debug_rat"}]}}
-{"play":"debug_small_stun_hit","at":"r1","expect":{"said":["can't get Stunned"],"enemies":[{"at":"r1","id":"debug_ogre"},{"at":"r2","id":"debug_rat"}]}}

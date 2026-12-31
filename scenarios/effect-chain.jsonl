@@ -1,3 +1,0 @@
-{"note":"Debug Chain: half of what your hits do to someone reaches the enemies on either side."}
-{"setup":{"seed":1,"always":["debug_chain"],"hand":["debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"},{"id":"debug_skeleton","at":"r2"},{"id":"debug_archer","at":"r3"}]}}
-{"play":"debug_hit","at":"r2","expect":{"enemies":[{"at":"r1","health":43},{"at":"r2","health":12},{"at":"r3","health":9}]}}

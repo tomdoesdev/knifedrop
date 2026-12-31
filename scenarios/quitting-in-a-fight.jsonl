@@ -1,5 +1,0 @@
-{"note":"Resume a fight with the same round, charges, block and used item."}
-{"run":{"class":"debug_first","seed":1,"health":40,"threat":3,"delve":{"id":"debug_dungeon","stacks":[["debug_pack[debug_skeleton]"]]},"equipped":["debug_shield"]}}
-{"stack":1}
-{"activate":"debug_shield"}
-{"reload":true,"expect":{"round":1,"block":5,"item":false,"charges":[1],"health":40,"run":{"fight":1}}}

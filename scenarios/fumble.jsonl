@@ -1,4 +1,0 @@
-{"note": "A Fumble can't be played, and you keep it when your turn ends. So it takes the place of a better card until you clear it."}
-{"setup": {"seed": 1, "hand": ["fumble", "debug_hit"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_skeleton", "at": "r1", "step": 1}]}}
-{"play": "fumble", "fails": "can't be played", "expect": {"hand": ["fumble", "debug_hit"]}}
-{"end": true, "expect": {"hand": ["fumble", "debug_block", "debug_block", "debug_block", "debug_block"], "discard": ["debug_hit"]}}

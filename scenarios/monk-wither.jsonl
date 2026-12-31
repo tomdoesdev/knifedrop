@@ -1,4 +1,0 @@
-{"note":"Debug Wither adds another stack per blow. Death by Poison cannot hit a second time."}
-{"setup":{"seed":1,"hand":["debug_three_hits"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","health":9}],"always":["debug_striker","debug_monk","debug_wither"]}}
-{"play":"debug_three_hits","expect":{"enemies":[{"at":"r1","health":6,"auras":{"poison":6}}]}}
-{"end":true,"expect":{"run":{"outcome":"won"}}}

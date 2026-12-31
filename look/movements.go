@@ -19,8 +19,8 @@ import (
 type Movement struct {
 	ID    string            `json:"id"`
 	Name  string            `json:"name"`
-	Says  string            `json:"says"`  // for the card builder
-	Group string            `json:"group"` // the heading it's under in the card builder
+	Says  string            `json:"says"`  // what it looks like, in words
+	Group string            `json:"group"` // the kind of movement it is, such as light blows
 	Stays bool              `json:"stays"` // you do it from where you are, instead of going over to them
 	Clips map[string]string `json:"clips"` // by who does it: their ID, or "you" or "foe" for everyone else like them
 

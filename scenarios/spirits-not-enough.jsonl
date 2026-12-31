@@ -1,3 +1,0 @@
-{"note": "Without the spirits it spends, a card still does its normal job. Your other spirits stay."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_bear": 3}, "hand": ["debug_rend"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
-{"play": "debug_rend", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 61}], "auras": {"debug_bear": 3}}}

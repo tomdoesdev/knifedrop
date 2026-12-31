@@ -1,6 +1,0 @@
-{"note":"Only a second Debug Chain Hit continues the chain. Debug Finisher is timely until the turn ends."}
-{"setup":{"seed":1,"hand":["debug_chain_hit","debug_chain_hit","debug_three_hits","debug_blind"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}],"always":["debug_striker"]}}
-{"expect":{"timely":[]}}
-{"play":"debug_chain_hit","expect":{"chains":{"debug_chain":1},"timely":["debug_chain_hit"]}}
-{"play":"debug_chain_hit","expect":{"chains":{},"timely":["debug_finisher"]}}
-{"play":"debug_finisher","expect":{"round":1,"timely":[]}}

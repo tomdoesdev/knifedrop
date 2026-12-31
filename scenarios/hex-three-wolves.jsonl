@@ -1,5 +1,0 @@
-{"note": "Three Wolves bite for 15 as each of your next 2 turns starts. The card also gives it Bleeding, which deals 1 each turn."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_hexer", "class": "debug_hexes", "auras": {"debug_wolf": 3}, "hand": ["debug_wolf_at_the_door"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
-{"play": "debug_wolf_at_the_door", "expect": {"auras": {"debug_hexes": 1}}}
-{"end": true, "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 50}]}}
-{"end": true, "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 34}], "auras": {"debug_hexes": 1}}}

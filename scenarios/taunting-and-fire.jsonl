@@ -1,4 +1,0 @@
-{"note":"Taunting takes the same off a hit. Being on fire isn't a hit, so that does as much as usual."}
-{"setup":{"seed":1,"hand":["debug_block","debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton_warrior","at":"r1"},{"id":"debug_archer","at":"r6","auras":{"burning":2}}]}}
-{"at":"r6","expect":{"enemies":[{"at":"r1"},{"at":"r6","health":10}]},"play":"debug_hit"}
-{"end":true,"expect":{"enemies":[{"at":"r1"},{"at":"r6","health":8}]}}

@@ -1,7 +1,0 @@
-{"note":"You roll your own dice, and what's opposite depends on their sides. A die can only show a number that's on it."}
-{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","your_dice":["debug_low_die","debug_same_die"],"dice":[2,4],"hand":["debug_high"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"expect":{"next_dice":2}}
-{"ability":true,"dice":[2],"expect":{"dice":[4,5]}}
-{"ability":true,"dice":[5],"expect":{"dice":[2,4]}}
-{"ability":true,"dice":[4],"expect":{"dice":[2,4]}}
-{"end":true,"expect":{"dice_left":2}}

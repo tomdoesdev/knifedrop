@@ -18,9 +18,9 @@
 
 The engine needs to tell the player **which payments work** and **what each would do**. A free card takes nothing. A flat cost of one die takes any one result. More specific costs can make two cards compete for the same die. The choice of costs for particular decks comes later.
 
-### Sockets in the current build
+### Sockets
 
-A socket is a place for one die. Fill all the sockets together with **distinct dice**, in any order. Each socket checks its own die. The [current rules](../sim/dice_costs.go) support up to three. These examples use the printed cost before discounts.
+A socket is a place for one die. Fill all the sockets together with **distinct dice**, in any order. Each socket checks its own die. The [engine](../content/cost.go) supports up to three.
 
 | Cost | Works | Fails |
 |---|---|---|
@@ -33,15 +33,15 @@ A socket is a place for one die. Fill all the sockets together with **distinct d
 | Two fives | 5 and 5 | 2 and 2, or a single 5 |
 | An even die and two twos | 2, 4 and 2 | 4 and 2 |
 
-[Current author syntax](../assets/content/README.md#dice) · [Cost checks](../sim/dice_test.go) · [Paying in either order](../scenarios/dice-doubles.jsonl)
+[How to write a cost](content.md#costs) · [Tests of who pays for what](../engine/internal/run/payment_test.go)
 
-**Charge works differently.** Put results towards a total on that copy, even [across turns](../scenarios/dice-charge.jsonl). A 5 and a 3 can fill a charge of 8. You can play the full card without another die. Two sockets asking for 4 each would reject that same payment.
+**Charge works differently.** Put results towards a total on that copy, even across turns. A 5 and a 3 can fill a charge of 8. Once it’s full, you can play the card without another die. Playing it empties it. So does the end of the fight. Two sockets asking for 4 each would reject that same payment.
 
 ### A matching pair [Idea]
 
 A card could ask for **any two distinct dice showing the same number**. Two ones, two twos and two fives would each work. A 2 and a 4 would fail even though both are even. Only the numbers need to match. One die can carry a spirit while the other is plain.
 
-This compares the dice to each other. Today’s sockets can require two fives or accept any two dice, but can’t express that comparison. There’s no current cost syntax for it.
+This compares the dice to each other. Sockets can require two fives or accept any two dice, but can’t express that comparison.
 
 With three 2s, one marked, which pair would you spend? Both a plain pair and a pair containing the marked die qualify. If the card rewards that mark, you must spend the marked die to earn the bonus.
 
@@ -60,7 +60,7 @@ A card can take more than one die. Use the actual payment to judge a [conditiona
 
 ### When two dice show the same number
 
-[Example] You’ve carved [Jagged](../assets/content/dice.lua) into the 3 on one die. You roll two 3s. Either can pay for the same attack, but only the carved 3 adds damage to each hit. Roll a 2 on that die next turn and the carving on the 3 is still there. Here the die itself helps the attack. A card can also offer a bonus of its own.
+[Example] The 3 on one of your dice is carved. You roll two 3s. Either can pay for the same attack, but only the carved 3 helps it. Roll a 2 on that die next turn and the carving on the 3 is still there. Here the die itself helps the attack. A card can also offer a bonus of its own.
 
 ## Adding one to a die
 
@@ -73,26 +73,16 @@ In that example four playable dice become five. The fifth belongs only to the co
 
 The gesture and effect are suggestions. Which class could use this, how often, what happens to effects tied to a face and whether the bonus die could be targeted or rolled again within this fight are open.
 
-## What happens in this build
+## Marks and carvings
 
-In the playable game [the adventurer](../assets/content/adventurers.lua) supplies the dice pool. A card’s [upgrade](../DESIGN.md#card-upgrades-decided) is independent of a die’s kind, enchantments and temporary effects. The [current Raise rule](../scenarios/dice-ability-raise.jsonl) spends health to reach a higher number on an existing die. It can’t produce the bonus die above. A die’s kind sets its six numbers and any built-in enchantments. Cards can require an enchantment, whichever kind of die carries it.
+A **mark** is what makes one die different from another with the same number. A whole die can carry a mark, or each face can have its own, which we call a carving. A die can also have [effects](combat.md#effects-that-react) of its own, such as extra damage when you pay with it.
 
-| Question | Current rule |
+A card can change the mark on one die you’ve rolled. That lasts until you spend it or roll again. The carving underneath stays.
+
+| Question | What the engine does |
 |---|---|
-| Can I fill two sockets over two turns? | No. A socket takes one die and all sockets are paid together. Only charge cards keep partial payment. |
-| When does a full charge card act? | Play it when it’s in hand. It needs no more dice. Playing it empties it. Any remaining charge expires at the end of the fight. |
-| How do discounts work? | They lower the bottom of a numeric range or the required charge. Odd, even and any-die costs don’t get easier. |
-| How much can I put on a die? | The current kinds allow 3 added enchantments, counting whole-die and single-side effects together. Built-in and temporary effects don’t use those places. |
-| Can effects repeat? | Each copy works. If two change the same side’s number, the last one added wins. |
-| What if I borrow? | [Roll one of your own dice again](../scenarios/dice-own-borrow.jsonl). It sits out next turn and comes back the turn after. |
-| What if I keep a die? | The [kept die](../scenarios/dice-kept-keeps-enchantments.jsonl) keeps its result. A plain die takes its place in the roll next turn. |
-| What if I roll more or fewer? | [Extra rolls](../scenarios/dice-extra-are-plain.jsonl) give plain dice for the turn. [Reductions](../sim/dice_own.go) skip dice with the fewest enchantments first. |
-| What changes my dice pool between fights? | [Swapping a die](../scenarios/dice-build-swap.jsonl) changes its kind and keeps enchantments you added. The [test menu](../scenarios/dice-build-in-the-test-menu.jsonl) can add an owned die. |
-| Can I match or raise to a missing number? | No. The die needs an actual side showing it. |
-| Which dice pay if I don’t choose? | The [payment calculation](../sim/dice_paying.go) favours the lowest total that fits, then fewer dice and fewer enchantments. |
-
-A [temporary enchantment](../scenarios/dice-enchant-ends-alone.jsonl) can wear off while the carving underneath stays. A [kept result](../scenarios/dice-ability-keep.jsonl) is an exception to [unused results expiring](../scenarios/dice-are-lost-each-turn.jsonl).
-
-[Pay and borrow in combat](combat.md#dice) · [Costs and enchantments in Lua](../assets/content/README.md#dice) · [Edit in Studio](content.md#studio)
-
-[Budget scores](content.md#points-and-scores) count dice without measuring how hard a cost is to meet.
+| Can I fill two sockets over two turns? | No. You pay for all the sockets at once. Only charge cards keep part of a payment. |
+| Which dice pay if I don’t choose? | The lowest total that fits, then fewer dice, then fewer marks. You can always choose by hand. |
+| What if I borrow? | You roll [one of your own dice](combat.md#when-a-turn-looks-bad) again. It sits out next turn. |
+| What if a card gives me extra dice? | You roll them now, and they’re yours until the fight ends. |
+| What changes my dice between fights? | Nothing yet. Changing or replacing a die would need a new kind of reward. |

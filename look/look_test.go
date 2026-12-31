@@ -5,24 +5,10 @@ import (
 	"io/fs"
 	"math"
 	"os"
-	"path"
-	"slices"
-	"strings"
 	"testing"
 
 	"knifedrop/look"
-	"knifedrop/sim"
 )
-
-// Only tests comparing artwork against shipped definitions need game content.
-func content(t *testing.T) *sim.Catalog {
-	t.Helper()
-	catalog, err := sim.Compile(os.DirFS("../assets/content"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return catalog
-}
 
 func load(t *testing.T) *look.Look {
 	t.Helper()
@@ -33,62 +19,33 @@ func load(t *testing.T) *look.Look {
 	return l
 }
 
+// people is everyone who's been drawn. There's a folder for each.
+func people(t *testing.T, l *look.Look) []string {
+	t.Helper()
+	folders, err := fs.ReadDir(l.Files, "people")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var who []string
+	for _, f := range folders {
+		who = append(who, f.Name())
+	}
+	return who
+}
+
 // Pictures can be missing, and the game still works. This is so we find out.
-func TestEverythingIsDrawn(t *testing.T) {
-	l, catalog := load(t), content(t)
-	var want []string
-	for _, means := range sim.Meanings() {
-		want = append(want, "symbols/"+means+".png")
-	}
-	// New visible statuses use the memory coin until illustrated.
-	want = append(want, "symbols/memory.png")
-	for _, id := range placeable(catalog) {
-		want = append(want, "placed/"+string(id)+".png")
-	}
-	for _, name := range l.EffectPictures() {
-		want = append(want, name+".png")
-	}
-	for _, name := range want {
-		if !l.Has(name) {
+func TestEffectsAreDrawn(t *testing.T) {
+	l := load(t)
+	for _, name := range append(l.EffectPictures(), look.NoPicture) {
+		if !l.Has(name + ".png") {
 			t.Errorf("there's no picture called %s", name)
 		}
 	}
 }
 
-// A card can be played before it's drawn, because it gets a picture that's obviously not its own.
-// To see which cards those are, run: go test ./look -run Undrawn -v
-func TestUndrawnCardsHaveAPlaceholder(t *testing.T) {
-	l, catalog := load(t), content(t)
-	if !l.Has(look.NoPicture + ".png") {
-		t.Errorf("there's no picture called %s.png", look.NoPicture)
-	}
-	for _, id := range catalog.EveryAura() {
-		if !l.Has("coins/" + string(id) + ".png") {
-			t.Logf("%s uses the memory coin", id)
-		}
-	}
-	for _, id := range catalog.EveryCard() {
-		if !l.Has("cards/" + string(id) + ".png") {
-			t.Logf("%s hasn't been drawn yet", id)
-		}
-	}
-}
-
-// placeable is every card you can put in the line.
-func placeable(catalog *sim.Catalog) []sim.CardID {
-	return slices.DeleteFunc(catalog.EveryCard(), func(id sim.CardID) bool { return !id.Kind(catalog).Sets() })
-}
-
 func TestEveryoneIsAPuppet(t *testing.T) {
-	l, catalog := load(t), content(t)
-	who := []string{}
-	for _, a := range catalog.Adventurers() {
-		who = append(who, string(a.ID))
-	}
-	for _, id := range catalog.EveryEnemy() {
-		who = append(who, string(id))
-	}
-	for _, id := range who {
+	l := load(t)
+	for _, id := range people(t, l) {
 		if _, err := l.Puppet(id); err != nil {
 			t.Error(err)
 		}
@@ -96,12 +53,8 @@ func TestEveryoneIsAPuppet(t *testing.T) {
 }
 
 func TestClipsUsePosesThatExist(t *testing.T) {
-	l, catalog := load(t), content(t)
-	who := []string{"skeleton"}
-	for _, a := range catalog.Adventurers() {
-		who = append(who, string(a.ID))
-	}
-	for _, id := range who {
+	l := load(t)
+	for _, id := range people(t, l) {
 		p, err := l.Puppet(id)
 		if err != nil {
 			t.Fatal(err)
@@ -119,55 +72,6 @@ func checkClip(t *testing.T, p *look.Puppet, name string, clip look.Clip) {
 			t.Errorf("%s: %s uses a pose called %q, which doesn't exist", p.ID, name, s.Pose)
 		}
 	}
-}
-
-// Nothing in the folder is left over from something that's gone.
-func TestPicturesBelongToSomething(t *testing.T) {
-	l, known := load(t), hasPictures(content(t))
-	for _, name := range slices.Concat(
-		pictures(t, l, "coins"), pictures(t, l, "cards"),
-		pictures(t, l, "placed"), pictures(t, l, "board"),
-	) {
-		if !known[name] {
-			t.Errorf("%s isn't a picture of anything", name)
-		}
-	}
-}
-
-// hasPictures is the name of every picture that something in the game would use.
-func hasPictures(catalog *sim.Catalog) map[string]bool {
-	known := map[string]bool{}
-	// Hiding an aura must not force the author to delete its artwork.
-	for _, id := range catalog.AuthorableAuras() {
-		known["coins/"+string(id)] = true
-	}
-	// One on a die can have a coin of its own.
-	for _, e := range catalog.Enchantments(false) {
-		known["coins/"+string(e.ID)] = true
-	}
-	for _, id := range catalog.EveryCard() {
-		known["cards/"+string(id)] = true
-	}
-	for _, id := range placeable(catalog) {
-		known["placed/"+string(id)] = true
-	}
-	for _, card := range catalog.DelveCards() {
-		known["board/"+string(card.ID)] = true
-	}
-	return known
-}
-
-func pictures(t *testing.T, l *look.Look, dir string) []string {
-	t.Helper()
-	files, err := fs.ReadDir(l.Files, dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var names []string
-	for _, f := range files {
-		names = append(names, path.Join(dir, strings.TrimSuffix(f.Name(), ".png")))
-	}
-	return names
 }
 
 func TestBonesCarryWhatHangsFromThem(t *testing.T) {

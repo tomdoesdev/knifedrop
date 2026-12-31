@@ -1,5 +1,5 @@
 -- How you move for each card, and what it does to whoever it reaches. Any card that isn't here moves as
--- usual for its kind, which is at the top of movements.lua. The card builder writes in this file too.
+-- usual for its kind, which is at the top of movements.lua.
 --
 -- moves is a movement for each blow. target, self and between are effects, if they aren't the
 -- movement's own. "none" is for no effect.

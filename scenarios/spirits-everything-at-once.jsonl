@@ -1,3 +1,0 @@
-{"note": "Wild Hunt with 3 of each is as strong as it gets."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_wolf": 3, "debug_bear": 3, "debug_hawk": 3}, "hand": ["debug_wild_hunt"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
-{"play": "debug_wild_hunt", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 43}], "block": 15, "hand": ["debug_block", "debug_block", "debug_block"], "auras": {}}}

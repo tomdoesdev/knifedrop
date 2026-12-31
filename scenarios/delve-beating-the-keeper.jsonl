@@ -1,9 +1,0 @@
-{"note":"Beating the Keeper wins the run."}
-{"run":{"seed":1,"deck":["debug_finish","debug_finish","debug_finish","debug_finish","debug_finish"],"delve":{"id":"debug_short","level":2,"stacks":[["debug_pack"]]}}}
-{"stack":1}
-{"play":"debug_finish","expect":{"run":{"delve":{"at":"debug_camp"}}}}
-{"leave":true,"expect":{"run":{"delve":{"phase":"keeper","keeper":true}}}}
-{"reload":true}
-{"keeper":true}
-{"play":"debug_finish","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"You defeated the Keeper with"}}}
-{"leave":true,"fails":"run is over"}

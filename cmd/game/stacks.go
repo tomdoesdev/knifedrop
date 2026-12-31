@@ -1,201 +1,237 @@
 package main
 
 import (
-	"cmp"
 	"fmt"
 	"image/color"
 	"strings"
 
-	"knifedrop/player"
-	"knifedrop/sim"
+	"knifedrop/engine"
+	"knifedrop/look"
 )
 
-// All face geometry is local to a 500 x 666 card. Review and approach
-// reuse the same layout without registering the actions of a live pile.
-const faceWidth, faceHeight = 500., 666.
+// The top and any Lantern reveal share the same centre on the table.
+func stackX(i int) float64 { return 960 + 554*float64(i-1) }
 
-func (a *stackScene) draw(p pen) {
-	a.backdrop(p, "stacks/table", 0)
-	a.everywhere("stone", a.clearSelection)
-	for i, pile := range a.view.Row.Stacks.Piles {
-		a.stack(p, i, pile)
-	}
-	a.atBottom(p, a.belt)
-	a.topBar(p)
+const (
+	headerHeight = 61.
+	roomWidth    = 500.
+	// The candle bases meet the floor here in the background.
+	tableFloor  = 918.
+	roomRim     = 4.
+	insideWidth = roomWidth - 2*roomRim
+)
+
+// Grow the piles together in the space between the bars. Stop before
+// the outer cards and their lifted previews crowd the window edges.
+func (l screenLayout) stacksPen(p pen) pen {
+	// Local bounds include the glow above the face and the Below link.
+	const top, bottom = 101., 918.
+	gap := beltTop + l.extra - headerHeight
+	scale := min(1.1, gap/(bottom-top))
+	return p.to(wide/2, headerHeight+gap/2).sized(scale).to(-wide/2, -(top+bottom)/2)
 }
 
-func (a *stackScene) stack(p pen, i int, pile player.Stack) {
-	x := wide/2 + float64(i-1)*554
-	y := 146.
-	if a.focus == i+1 && !a.prefs.Still {
-		y -= 7
+func (a *screens) table(p pen) {
+	// Keep the painted candles just above the belt, clear of the icons.
+	a.backdrop(p.stretched(1, (beltTop+a.extra)/tableFloor), "stacks/table", 0)
+	piles := a.stacksPen(p)
+	for i, r := range a.view.Stacks {
+		a.pile(piles, stackX(i), i, r)
 	}
-	a.pileLabel(p, x, i, pile)
-	if pile.Top == nil {
+	if a.motion != nil {
+		a.moveCard(p)
+	}
+	a.hud(p)
+	a.belt(p.to(0, a.extra))
+}
+
+// The Hook pulls the incoming card from behind the previous top. Draw
+// that top in place until the moving card covers it.
+func (a *screens) pile(p pen, x float64, i int, r engine.Room) {
+	if a.moving(i) && a.motion.kind == pullForward {
+		r = a.motion.previous
+	}
+	if r.ID == 0 {
 		p.write(label, 31, x, 500, fog, middle, "Empty")
 		return
 	}
-	z := zone{id: stackZone("stack", i+1), x: x - faceWidth/2, y: y, w: faceWidth, h: faceHeight}
-	q := p.to(z.x, z.y)
-	q.backs(pile.Depth)
-	if !a.prefs.Still {
-		q = q.to(0, -max(0, a.revealed[i]-a.now)*.12)
-	}
-	if a.selected() {
-		a.target(q, z, i, *pile.Top)
+	q := p.to(x-250, 146)
+	if !a.roomTarget(r.ID) {
+		q = q.shaded(.55)
 	} else {
-		a.face(q, z, i, pile)
+		a.panelArea(q, "enter", r.ID, 0, 0, 500, 666)
 	}
-	if pile.Below != nil {
-		a.reminder(p, x, i, *pile.Below)
-	}
-}
-
-// The stack heading belongs to the pile even when its cards change places.
-func (a *stackScene) pileLabel(p pen, x float64, i int, pile player.Stack) {
-	y := 105.
-	k := pick(a.focus == i+1, candle, bone)
-	name := cmp.Or(pile.Name, "Stack")
-	w := min(294., a.kit.width(bold, 32, name))
-	for _, dir := range []float64{-1, 1} {
-		p.to(x, y).stretched(dir, 1).box(w/2+62, -1, 128-w/4, 2, ridge)
-	}
-	if img := a.kit.picture("stacks/piles/" + pile.Art); img != nil {
-		p.tinted(img, x-w/2-45, y-20, 40, 40, k)
-	}
-	p.fitted(bold, 32, x, y-1, w, k, middle, name)
-	p.notched(x+w/2+13, y-17, 35, 34, 6, slate)
-	p.write(label, 22, x+w/2+30, y, k, middle, fmt.Sprint(i+1))
-}
-
-// An entire highlighted target routes to the item. Even a click at the
-// former Pass button can never give up a room during targeting.
-func (a *stackScene) target(p pen, z zone, i int, c player.StackCard) {
-	t := a.equipment()
-	cmd := t.Targets[i]
-	lit := cmd != nil
-	style := styleFor(*t)
-	k := pick(lit, style.tint, slate)
-	a.encounter(p.shaded(pick(lit, 0., .48)), c, k)
-	p.stackAction(pick(lit, style.verb, "Unavailable"), k, pick(lit, ink, bone), style.icon, lit && i+1 == a.focus)
-	z.do = a.action(i, cmd)
-	a.zone(z)
-}
-
-func (a *stackScene) face(p pen, z zone, i int, pile player.Stack) {
-	c := *pile.Top
-	tone := paintFor(c)
-	lit := i+1 == a.focus
-	a.encounter(p, c, pick(lit, cream, tone.edge))
-	p.stackAction(c.Action, tone.ribbon, cream, rowSign(c.RowCard), lit)
-	z.do = a.action(i, pile.Use)
-	z.tip = stackTip(c)
-	a.zone(z)
-	if pile.Pass == nil {
-		return
-	}
-	pass := zone{id: stackZone("pass", i+1), x: z.x + 350, y: z.y + 24, w: 126, h: 51}
-	pass.do = a.action(i, pile.Pass)
-	pass.tip = saying("Pass "+c.Name, "Give up this card for the run and uncover the next one.")
-	p.notched(350, 24, 126, 51, 9, pick(a.hot(pass.id), rose, pale))
-	p.notched(352, 26, 122, 47, 7, pick(a.hot(pass.id), fightRibbon, ink))
-	p.symbol("no", 377, 50, 23, cream)
-	p.write(label, 26, 433, 50, cream, middle, "Pass")
-	a.zone(pass)
-}
-
-// Keep opening effects available at native text size, even for a mixed
-// team with a long list of Lua auras.
-func stackTip(c player.StackCard) func() *tip {
-	return func() *tip {
-		t := says(c.Name, c.Text, c.Reward)
-		t.prose(c.Why...)
-		t.prose(c.Warning)
-		return t
+	q.backs(r.Count)
+	a.room(q, r, false)
+	if !a.moving(i) {
+		a.roomControls(q, i, r)
 	}
 }
 
-func (a *runUI) encounter(p pen, c player.StackCard, edge color.RGBA) {
-	tone := paintFor(c)
-	p.notched(-5, -5, 510, 676, 25, ink)
-	p.notched(0, 0, 500, 666, 20, edge)
-	p.notched(4, 4, 492, 658, 17, stackInk)
-	a.illustration(p.to(10, 10), c)
+// A preview, a panel or a moving card cannot accept a room action.
+func (a *screens) roomHovered(id engine.ID) bool {
+	z := a.under()
+	return a.panel == "" && z.kind == "enter" && z.id == id
+}
+
+// The ink outline is also the inner boundary of the hover light.
+func roomFrame() [16]float64 {
+	return notchPoints(-5, -5, roomWidth+10, 676, 25)
+}
+
+// Read the area and health together. Keep the inventory target next to
+// them as either label grows, leaving the centre free for actual stakes.
+func (a *screens) hud(p pen) {
+	v := a.view
+	p.box(0, 0, wide, headerHeight, faint(ink, .72))
+	const leftEdge, nameWidth, healthWidth = 41., 380., 149.
+	p.fitted(bold, 30, leftEdge, 31, nameWidth, bone, left, v.Chapter)
+	end := leftEdge + min(nameWidth, p.kit.width(bold, 30, v.Chapter))
+	p.write(bold, 30, end+26, 31, bone, middle, "·")
+	p.symbol("heart", end+68, 32, 35, rose)
+	hp := fmt.Sprintf("%d/%d", v.HP, v.MaxHP)
+	p.fitted(bold, 30, end+95, 31, healthWidth, cream, left, hp)
+	bag := end + 95 + min(healthWidth, p.kit.width(bold, 30, hp)) + 49
+	a.area("gear", 0, bag-32, 0, 64, headerHeight)
+	p.symbol("bag", bag, 31, 35, pick(a.under().kind == "gear", lamp, bone))
+	if v.MaxThreat > 0 {
+		p.fitted(label, 25, wide/2, 31, 372, candle, middle, fmt.Sprintf("Threat %d/%d   ·   %s", v.Threat, v.MaxThreat, engine.Count(v.Coins, "coin")))
+	}
+	if a.available("upgrade") {
+		a.link(p, "deck", 0, 1334, 31, 277, fmt.Sprintf("Upgrade   ·   %d", v.Upgrades))
+	}
+	a.deckCounter(p)
+}
+
+type roomStyle struct {
+	edge, ribbon, aura     color.RGBA
+	background, icon, verb string
+}
+
+var styles = map[string]roomStyle{
+	"shop":    {coinGood, shopRibbon, candle, "treasure", "vault", "Browse"},
+	"smith":   {candle, shopRibbon, candle, "treasure", "items", "Visit forge"},
+	"bargain": {rose, eventRibbon, eventGlow, "event", "threat", "See terms"},
+	"fight":   {rose, fightRibbon, red, "fight", "damage", "Fight"},
+	"boss":    {stackPurple, eliteRibbon, violet, "elite", "elite", "Face boss"},
+	"chest":   {aqua, prizeRibbon, prizeGlow, "treasure", "vault", "Open"},
+	"portal":  {stackPurple, eliteRibbon, violet, "elite", "then", "Enter portal"},
+	"camp":    {candle, shopRibbon, candle, "event", "camp", "Visit camp"},
+	"event":   {coinGood, eventRibbon, eventGlow, "event", "unknown", "Inspect"},
+}
+
+// A peek shows the same public face without offering a room action.
+func (a *screens) room(p pen, c engine.Room, preview bool) {
+	tone := styles[c.Kind]
+	path := roomFrame()
+	p.shape(ink, path[:]...)
+	p.notched(0, 0, roomWidth, 666, 20, tone.edge)
+	p.notched(roomRim, roomRim, insideWidth, 666-2*roomRim, 17, stackInk)
+	a.roomArt(p.to(10, 10).portrait(480, 360), c, tone)
+	p.trimRoomArt(tone.edge)
 	p.notched(23, 24, 174, 51, 8, faint(ink, .92))
-	p.symbol(rowSign(c.RowCard), 52, 50, 32, tone.edge)
-	p.fitted(label, 23, 80, 50, 103, tone.edge, left, strings.ToUpper(c.Label))
-	if c.Kind == sim.Monsters {
-		p.notched(324, 24, 152, 51, 8, faint(ink, .92))
-		p.fitted(label, 24, 400, 50, 137, cream, middle, fmt.Sprintf("Danger %d", c.Danger))
-	}
-	p.box(10, 370, 480, 78, tone.ribbon)
-	p.box(10, 370, 480, 2, tone.edge)
-	p.box(10, 447, 480, 2, tone.edge)
+	p.symbol(tone.icon, 52, 50, 32, tone.edge)
+	p.fitted(label, 23, 80, 50, 103, tone.edge, left, strings.ToUpper(c.Kind))
+	// Only the picture has a dark inset. The banner meets the rim on both sides.
+	p.box(roomRim, 370, insideWidth, 79, tone.ribbon)
+	p.box(roomRim, 370, insideWidth, 2, tone.edge)
+	p.box(roomRim, 447, insideWidth, 2, tone.edge)
 	p.fitted(bold, 41, 250, 408, 416, cream, middle, c.Name)
 	p.diamond(36, 410, 7, tone.edge)
 	p.diamond(464, 410, 7, tone.edge)
-	p.encounterText(c)
-}
-
-// Display the price at the moment it is paid. A shop that has already
-// received its first payment can be used freely for the rest of this level.
-func threatLine(c player.StackCard) string {
-	switch {
-	case c.Merchant && c.Threat > 0:
-		return fmt.Sprintf("+%d threat on first purchase", c.Threat)
-	case c.Merchant:
-		return "No further threat"
-	case c.Kind == sim.Monsters:
-		return fmt.Sprintf("+%d threat on victory", c.Threat)
-	case c.Threat > 0:
-		return fmt.Sprintf("+%d threat", c.Threat)
-	default:
-		return "No threat"
-	}
-}
-
-func (p pen) encounterText(c player.StackCard) {
-	if c.Kind == sim.KeeperCard {
-		p.fitted(label, 27, 250, 486, 442, bone, middle, c.Summary)
-		p.write(plain, 26, 250, 536, stackPurple, middle, "Defeat the Keeper to escape")
+	p.fittedParagraph(27, 250, 466, 442, 65, cream, c.Text)
+	p.fitted(label, 26, 250, 547, 434, candle, middle, roomDetail(c))
+	if preview {
+		p.notched(21, 582, 458, 64, 13, trayFloor)
+		p.fitted(label, 29, 250, 612, 410, candle, middle, "Click to put back")
 		return
 	}
-	if c.Reward != "" {
-		p.fitted(label, 25, 250, 477, 449, cream, middle, c.Summary)
-		p.fitted(label, 24, 250, 507, 449, candle, middle, c.Reward)
-	} else {
-		p.fittedParagraph(25, 250, 462, 440, 62, cream, c.Summary)
-	}
-	charge := threatLine(c)
-	width := min(395., p.kit.width(label, 25, charge))
-	y := pick(c.Warning != "", 537., 549.)
-	p.symbol(sim.SignThreat, 250-width/2-20, y, 28, stackPurple)
-	p.fitted(label, 25, 250+17, y, width, stackPurple, middle, charge)
-	p.fitted(label, 23, 250, 565, 452, rose, middle, c.Warning)
+	a.stackAction(p, tone, c.ID)
 }
 
-func (p pen) stackAction(name string, bg, fg color.RGBA, sign string, lit bool) {
-	line := min(348., p.kit.width(bold, 34, name))
-	if lit {
-		p.notched(18, 579, 464, 70, 15, cream)
+// Keep the illustration six units inside the coloured rim, including
+// along its diagonal cuts. Finish both corners after all the art layers
+// so moving actors, fire and the captured Lantern face share the trim.
+func (p pen) trimRoomArt(edge color.RGBA) {
+	for _, q := range [...]pen{p, p.to(roomWidth, 0).stretched(-1, 1)} {
+		// Overlap the diagonal strips. End each in its own solid colour
+		// so anti-aliasing the ends cannot leave a seam across the rim.
+		q.shape(stackInk, 6, 12, 12, 6, 28, 6, 6, 28)
+		q.shape(edge, 2, 16, 16, 2, 23, 2, 2, 23)
+		q.shape(ink, 0, 16, 16, 0, 20, 0, 0, 20)
 	}
-	p.notched(21, 582, 458, 64, 13, bg)
-	p.symbol(sign, 250-line/2-20, 614, 33, fg)
-	p.fitted(bold, 34, 250+24, 612, line, fg, middle, name)
 }
 
-// Known cards move by physical copy. A displaced top can be reviewed
-// after a blind swap even if the player still owns a Lantern charge.
-func (a *stackScene) reminder(p pen, x float64, i int, c player.StackCard) {
-	z := zone{id: stackZone("below", i+1), x: x - 215, y: 844, w: 430, h: 58}
-	if !a.selected() {
-		z.do = func() { a.review(i) }
-		z.tip = saying("Review "+c.Name, "Or press R while this stack is selected")
+func (a *screens) roomArt(p pen, c engine.Room, t roomStyle) {
+	p.picture(a.kit.picture("stacks/back/"+t.background), 0, 0, 480, 360)
+	for i, id := range c.Team {
+		who := a.kit.puppet(id)
+		x := 240 + (float64(i)-float64(len(c.Team)-1)/2)*418/float64(len(c.Team))
+		h := min(360*look.Tall/max(who.Head(), 250.), 445.)
+		p.puppet(who, a.breathing(id, i), x, 392, h)
 	}
-	k := pick(a.hot(z.id), cream, candle)
-	p.notched(z.x, z.y, z.w, z.h, 12, k)
-	p.notched(z.x+3, z.y+3, z.w-6, z.h-6, 10, ink)
-	p.symbol(rowSign(c.RowCard), x-177, 873, 30, k)
-	p.fitted(label, 26, x+20, 873, 331, k, middle, "Below · "+c.Name)
-	a.zone(z)
+	if len(c.Team) > 0 {
+		return
+	}
+	if c.Kind == "portal" {
+		p.picture(a.kit.picture("doors/"+a.view.Hall), 44, 8, 392, 514)
+		return
+	}
+	if c.Kind == "camp" {
+		a.fire(p, 240, 213, .77)
+		return
+	}
+	if c.Kind == "bargain" || c.Kind == "event" {
+		p.picture(a.kit.picture("stops/echo"), 39, 42, 402, 302)
+		return
+	}
+	a.stockArt(p, c, t)
+}
+func (a *screens) stockArt(p pen, c engine.Room, t roomStyle) {
+	if c.Kind == "smith" {
+		p.symbol(t.icon, 240, 190, 192, candle)
+		return
+	}
+	key := pick(c.Kind == "shop", "merchant", c.Kind)
+	if img := a.kit.picture("stacks/" + key); img != nil {
+		p.picture(img, 0, 0, 480, 360)
+		return
+	}
+	p.symbol(t.icon, 240, 200, 180, cream)
+}
+
+// Tilt only the backs. The upright face stays aligned with its hit zones.
+func (p pen) backs(n int) {
+	for i := min(n-1, 3); i > 0; i-- {
+		j := float64(i)
+		q := p.to(250, 333+12*j).turned(pick(i%2 == 0, -3., 2.)).to(-250, -333)
+		q.notched(-5, -5, 510, 676, 28, ink)
+		q.notched(0, 0, 500, 666, 24, ridge)
+		q.notched(3, 3, 494, 660, 21, trayFloor)
+		q.notched(10, 10, 480, 646, 17, boneBlack)
+		q.notched(13, 13, 474, 640, 14, cardFace)
+		for k := -2; k <= 2; k++ {
+			q.diamond(250+float64(k)*42, 638, 9, boneBlack)
+		}
+	}
+}
+
+// The action shares the title ribbon. Hover feedback belongs to the whole face.
+func (a *screens) stackAction(p pen, tone roomStyle, id engine.ID) {
+	p.notched(21, 582, 458, 64, 13, tone.ribbon)
+	if !a.roomTarget(id) {
+		p.write(label, 29, 250, 612, bone, middle, "Unavailable")
+		return
+	}
+	if a.tools.aiming {
+		item := a.item(a.tools.id)
+		verb := "Use " + item.Name
+		line := min(348., p.kit.width(bold, 34, verb))
+		p.itemIcon(item, 250-line/2-20, 614, 54)
+		p.fitted(bold, 34, 280, 612, line, cream, middle, verb)
+		return
+	}
+	line := min(348., p.kit.width(bold, 34, tone.verb))
+	p.symbol(tone.icon, 250-line/2-20, 614, 33, cream)
+	p.fitted(bold, 34, 274, 612, line, cream, middle, tone.verb)
 }

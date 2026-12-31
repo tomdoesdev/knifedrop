@@ -1,4 +1,0 @@
-{"note": "The first attack to get through from an Underfoot monster puts a Fumble in your deck. Each of them only does it once."}
-{"setup": {"seed": 1, "hand": [], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_rat", "at": "r1", "auras": {"grasping": 1}}]}}
-{"end": true, "expect": {"discard": ["fumble"], "enemies": [{"at": "r1", "auras": {}}]}}
-{"end": true, "expect": {"discard": ["fumble", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"]}}

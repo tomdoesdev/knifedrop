@@ -1,9 +1,0 @@
-{"note":"Only the first hit on a moved enemy gets the bonus, even across a reload."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit"],"equipped":["debug_hook"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack[debug_ogre+debug_ogre]"]]}}}
-{"stack":1}
-{"activate":"debug_hook","at":"r1","fails":"can't move"}
-{"activate":"debug_hook","at":"r2"}
-{"reload":true}
-{"play":"debug_hit","at":"r1","expect":{"log":{"by_you":["The Debug Ogre in rank 1 takes 9 damage from Debug Hit (6, +3 Debug Snagging)."]},"enemies":[{"at":"r1","health":37},{"at":"r2","health":46}]}}
-{"reload":true}
-{"play":"debug_hit","at":"r2","expect":{"enemies":[{"at":"r1","health":37},{"at":"r2","health":40}]}}

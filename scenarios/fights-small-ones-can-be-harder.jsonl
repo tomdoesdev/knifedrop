@@ -1,3 +1,0 @@
-{"note":"A dungeon can make a small fight harder. It says so before you commit. Both rats have half as much health again, and hit twice as hard."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_uneven","stacks":[["debug_pack[debug_rat+debug_rat]"]]}}}
-{"stack":1,"expect":{"enemies":[{"at":"r1","id":"debug_rat","health":9,"hits":6,"auras":{"debug_small":1}},{"at":"r2","id":"debug_rat","health":9,"hits":6,"auras":{"debug_small":1}}],"loses":12}}

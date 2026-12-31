@@ -1,4 +1,0 @@
-{"note": "Blocking all of an attack still sets off a hex that was waiting for it."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_hexer", "class": "debug_hexes", "hand": ["debug_block"], "enemies": [{"id": "debug_tough_archer", "at": "r5", "auras": {"debug_gripped": 1}}]}}
-{"play": "debug_block"}
-{"end": true, "expect": {"health": 50, "enemies": [{"id": "debug_tough_archer", "at": "r5", "health": 8, "auras": {}}]}}

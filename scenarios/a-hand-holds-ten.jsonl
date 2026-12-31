@@ -1,3 +1,0 @@
-{"note": "You stop drawing at 10 cards, however many you've kept."}
-{"setup": {"seed": 1, "hand": ["debug_retain", "debug_retain", "debug_retain", "debug_retain", "debug_retain", "debug_retain", "debug_retain", "debug_retain"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
-{"end": true, "expect": {"hand": ["debug_retain", "debug_retain", "debug_retain", "debug_retain", "debug_retain", "debug_retain", "debug_retain", "debug_retain", "debug_block", "debug_block"]}}

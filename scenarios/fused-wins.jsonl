@@ -1,4 +1,0 @@
-{"note":"The explosion can end the fight."}
-{"setup":{"seed":1,"health":90,"max_health":90,"hand":[],"enemies":[{"id":"debug_ogre","at":"r1","step":1,"health":12,"auras":{"fused":1}}],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"]}}
-{"end":true}
-{"end":true,"expect":{"outcome":"won","round":3}}

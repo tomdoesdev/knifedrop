@@ -5,11 +5,12 @@ package look
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"image/color"
 	"io/fs"
 	"strings"
+
+	"knifedrop/internal/picture"
 )
 
 // Look is everything in assets/look that isn't a picture.
@@ -116,9 +117,5 @@ const NoPicture = "no-picture"
 
 // Has says whether there's a picture. Every one of them can be missing.
 func (l *Look) Has(name string) bool {
-	_, err := fs.Stat(l.Files, name)
-	if errors.Is(err, fs.ErrNotExist) && strings.HasSuffix(name, ".png") {
-		_, err = fs.Stat(l.Files, strings.TrimSuffix(name, ".png")+".rgba")
-	}
-	return err == nil
+	return picture.Find(l.Files, strings.TrimSuffix(name, ".png")) == nil
 }

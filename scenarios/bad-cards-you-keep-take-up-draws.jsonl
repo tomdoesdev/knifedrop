@@ -1,4 +1,0 @@
-{"note": "A bad card with Retain takes the place of a card you'd have drawn. You always draw at least 2, so there's something to play."}
-{"setup": {"seed": 1, "hand": ["fumble", "fumble"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
-{"end": true, "expect": {"hand": ["fumble", "fumble", "debug_block", "debug_block", "debug_block"]}}
-{"end": true, "expect": {"hand": ["fumble", "fumble", "debug_block", "debug_block", "debug_block"]}}

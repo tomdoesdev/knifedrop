@@ -1,6 +1,0 @@
-{"note":"Each piece is offered separately, and you can turn it down."}
-{"run":{"seed":1,"deck":["debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","stacks":[["debug_robbers:3"]]}}}
-{"stack":1}
-{"cheat":{"do":"win"},"expect":{"run":{"delve":{"phase":"choose","offer":3}}}}
-{"pick":"none","expect":{"run":{"delve":{"phase":"choose","offer":3}}}}
-{"pick":"none","expect":{"run":{"cards":["debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"phase":"stacks","offer":0}}}}

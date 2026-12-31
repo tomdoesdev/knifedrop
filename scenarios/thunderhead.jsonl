@@ -1,3 +1,0 @@
-{"note":"Debug Thunderhead: strikes land as soon as you call them down."}
-{"setup":{"seed":1,"always":["debug_thunderhead"],"hand":["debug_strike"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"play":"debug_strike","expect":{"placed":{},"enemies":[{"at":"r1","health":36}]}}

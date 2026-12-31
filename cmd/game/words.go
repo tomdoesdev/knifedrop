@@ -131,38 +131,6 @@ func (line *printing) draw(dst *ebiten.Image, m ebiten.GeoM, tint ebiten.ColorSc
 
 var light, heavy = []float64{0}, []float64{0, -.028, .028}
 
-// engraving is words with a thick edge. They're slow to write, so they're kept.
-type engraving struct {
-	size, edge, grain float64
-	c, around         color.RGBA
-	s                 string
-}
-
-// carved is bold words with a thick edge, for on top of something busy. Their middle is at x, y.
-func (p pen) carved(size, x, y, edge float64, c, around color.RGBA, s string) {
-	e := engraving{size, edge, p.grain(), c, around, s}
-	img := p.kit.edged.get(e, func() *ebiten.Image { return p.kit.engrave(e) }).sizes[0]
-	at := img.Bounds().Size()
-	u, v := p.m.Apply(x, y)
-	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear, ColorScale: p.scale(white), DisableMipmaps: true}
-	op.GeoM.Translate(math.Round(u-float64(at.X)/2), math.Round(v-float64(at.Y)/2)) // on whole dots, so it's sharp
-	p.on.DrawImage(img, op)
-}
-
-func (k *kit) engrave(e engraving) *ebiten.Image {
-	room := 2*e.edge + e.size*.3
-	w, h := (k.width(bold, e.size, e.s)+room)*e.grain, (e.size+room)*e.grain
-	img := ebiten.NewImage(int(math.Ceil(w)), int(math.Ceil(h)))
-	at := img.Bounds().Size()
-	p := pen{on: img, alpha: 1, kit: k}.to(float64(at.X)/2, float64(at.Y)/2).sized(e.grain)
-	for i := range 12 {
-		sin, cos := math.Sincos(float64(i) * math.Pi / 6)
-		p.write(bold, e.size, cos*e.edge, sin*e.edge, e.around, middle, e.s)
-	}
-	p.write(bold, e.size, 0, 0, e.c, middle, e.s)
-	return img
-}
-
 type paragraphKey struct {
 	lettering
 	room float64
@@ -206,21 +174,25 @@ func (p pen) paragraph(h hand, size, x, y, room float64, c color.RGBA, a align, 
 }
 
 // fitted is one line, made smaller if there isn't room.
-func (p pen) fitted(h hand, size, x, y, room float64, c color.RGBA, a align, s string) {
-	if w := p.kit.width(h, size, s); w > room {
-		size *= room / w
-	}
+// Return the actual size used for drawing so preview warnings never
+// need a second set of button dimensions or font choices.
+func (p pen) fitted(h hand, size, x, y, room float64, c color.RGBA, a align, s string) float64 {
+	size = p.fitWidth(h, size, room, s)
 	p.write(h, size, x, y, c, a, s)
+	return size
+}
+
+// The layout inspector reports the same final type size as the painter.
+func (p pen) fitWidth(h hand, size, room float64, s string) float64 {
+	if w := p.kit.width(h, size, s); w > room {
+		return size * room / w
+	}
+	return size
 }
 
 // fittedParagraph is one that gets smaller until it's no taller than there's room for.
 func (p pen) fittedParagraph(size, x, y, room, tall float64, c color.RGBA, s string) {
 	p.paragraph(plain, p.kit.fits(size, room, tall, s), x, y, room, c, middle, s)
-}
-
-// fittedParagraphLeft is the same, but it starts at x.
-func (p pen) fittedParagraphLeft(size, x, y, room, tall float64, c color.RGBA, s string) {
-	p.paragraph(plain, p.kit.fits(size, room, tall, s), x, y, room, c, left, s)
 }
 
 // fits is how big the words of a paragraph can be, for it to be no taller than this.

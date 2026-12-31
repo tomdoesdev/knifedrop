@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -88,16 +87,6 @@ func unpack(file []byte) ([]byte, error) {
 	return io.ReadAll(s)
 }
 
-// find is the first of them that there's a sound for, or nothing.
-func (lib *library) find(c cue) string {
-	for _, name := range c {
-		if len(lib.effects[name]) > 0 {
-			return name
-		}
-	}
-	return ""
-}
-
 // loopsFrom is how far in a loop starts, in bytes. Squashing music puts a little silence at the
 // front, and this is after that. The file has a second more than it needs at the end, which is the
 // start again, so it still joins up.
@@ -143,7 +132,6 @@ type speaker struct {
 	buffer  time.Duration
 	playing map[string]*playing
 	hush    float64 // how much the music's making way for something, from 0 to 1
-	settles float64 // how many seconds dread takes to rise all the way
 }
 
 // playing is a tune that's been started. It stops when nobody can hear it, and carries on from
@@ -153,12 +141,12 @@ type playing struct {
 	level float64
 }
 
-func newSpeaker(files fs.FS, settles float64) (*speaker, error) {
+func newSpeaker(files fs.FS) (*speaker, error) {
 	lib, err := readSounds(files)
 	if err != nil {
 		return nil, fmt.Errorf("the game's sounds can't be read: %w", err)
 	}
-	s := &speaker{library: lib, out: audio.NewContext(soundRate), fx: newEffectMixer(lib), playing: map[string]*playing{}, settles: settles}
+	s := &speaker{library: lib, out: audio.NewContext(soundRate), fx: newEffectMixer(lib), playing: map[string]*playing{}}
 	s.stream, err = s.out.NewPlayerF32(s.fx)
 	if err != nil {
 		return nil, err
@@ -192,27 +180,22 @@ func (s *speaker) bufferEffects() {
 }
 
 // hushes is what's worth turning the music down for.
-var hushes = map[string]bool{"break": true, "keeper": true, "noticed": true, "strike": true, "hurt_hard": true, "remembered": true}
+var hushes = map[string]bool{"break": true, "strike": true, "remembered": true}
 
 const tick = 1.0 / ebiten.DefaultTPS
 
-// score moves the music towards one tune and whatever's over the top of it, and away from every
-// other. mix is how loud they should be.
-func (s *speaker) score(tune string, mix map[string]float64, volume float64) error {
+// Crossfade to the current scene's track. Briefly duck both tracks for a loud cue.
+func (s *speaker) score(tune string, volume float64) error {
 	s.hush *= 1 - tick/.45
-	var wrong error
-	if volume > 0 {
-		wrong = s.startAll(mix)
+	var err error
+	if volume > 0 && s.playing[tune] == nil {
+		err = s.start(tune)
 	}
 	for name, p := range s.playing {
-		in, out := comesIn, goesOut
-		if name != tune && mix[name] > 0 {
-			in, out = s.settles, s.settles // it's dread, so it creeps
-		}
-		p.toward(mix[name], volume*(1-.65*s.hush), in, out)
+		p.toward(pick(name == tune, 1., 0.), volume*(1-.65*s.hush))
 	}
 	s.forget()
-	return wrong
+	return err
 }
 
 // forget is for tunes that only play once, so next time, they start from the beginning.
@@ -225,17 +208,7 @@ func (s *speaker) forget() {
 	}
 }
 
-// startAll starts whatever isn't playing yet.
-func (s *speaker) startAll(mix map[string]float64) error {
-	var wrong error
-	for name := range mix {
-		if s.playing[name] == nil {
-			wrong = errors.Join(wrong, s.start(name))
-		}
-	}
-	return wrong
-}
-
+// Start a track once so looping tracks can resume after a scene change.
 func (s *speaker) start(tune string) error {
 	r, ok := s.tunes[tune]
 	if !ok {
@@ -255,14 +228,14 @@ func (s *speaker) start(tune string) error {
 // How long a tune takes to come in, and to go, in seconds.
 const comesIn, goesOut float64 = .7, 1.1
 
-func (p *playing) toward(goal, volume, in, out float64) {
+func (p *playing) toward(goal, volume float64) {
 	switch {
 	case volume == 0:
 		p.level = 0 // so it comes in gently when you turn it back up
 	case p.level < goal:
-		p.level = min(goal, p.level+tick/in)
+		p.level = min(goal, p.level+tick/comesIn)
 	case p.level > goal:
-		p.level = max(goal, p.level-tick/out)
+		p.level = max(goal, p.level-tick/goesOut)
 	}
 	p.SetVolume(p.level * p.level * volume)
 	switch {

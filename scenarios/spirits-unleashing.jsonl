@@ -1,4 +1,0 @@
-{"note": "A card spends every spirit of its kind. Three Wolves make Rend deal 21 more. Your other spirits stay."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_wolf": 3, "debug_bear": 2}, "hand": ["debug_rend", "debug_maul"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
-{"play": "debug_rend", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 40}], "auras": {"debug_bear": 2}}}
-{"play": "debug_maul", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 32}], "block": 12, "auras": {}}}

@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Reconstruct every accepted decision in the scenarios without content,
+// Reconstruct every accepted decision in these runs without content,
 // scripts or randomness. Include the invisible order and pending picks.
 func checkFacts(t testing.TB, before state, r *Run) {
 	t.Helper()

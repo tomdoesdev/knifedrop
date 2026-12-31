@@ -1,6 +1,0 @@
-{"note":"Discard an attack of your choice to clear a Fumble, whatever it costs. It takes no dice, and there's room in your hand again."}
-{"setup": {"seed": 1, "hand": ["fumble", "debug_hit", "debug_delay_hit", "debug_huge_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_skeleton", "at": "r1", "health": 18, "step": 1}]}}
-{"clear": "fumble", "discard": ["debug_huge_block"], "fails": "discard 1 attack"}
-{"clear": "fumble", "discard": ["debug_hit", "debug_delay_hit"], "fails": "discard 1 attack"}
-{"clear": "debug_huge_block", "discard": ["debug_hit"], "fails": "doesn't need clearing"}
-{"clear": "fumble", "discard": ["debug_delay_hit"], "expect": {"quiet": false, "hand": ["debug_hit", "debug_huge_block"], "discard": ["debug_delay_hit"], "graveyard": ["fumble"]}}

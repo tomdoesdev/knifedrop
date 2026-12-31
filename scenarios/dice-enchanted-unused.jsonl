@@ -1,4 +1,0 @@
-{"note":"A die you didn't use reacts as your turn ends, in time to protect you. One you used doesn't. It hits for 8, and you have 1 block from the card and 4 from the die."}
-{"setup":{"seed":1,"health":50,"adventurer":"debug_roller","your_dice":["plain_die:debug_patient","plain_die:debug_patient"],"dice":[1,2],"hand":["debug_any"],"enemies":[{"id":"debug_target","at":"r1"}]}}
-{"play":"debug_any","dice":[1],"expect":{"block":1}}
-{"end":true,"expect":{"health":47}}

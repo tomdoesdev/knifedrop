@@ -1,5 +1,0 @@
-{"note":"Half of what your block and Protection stop goes into the first hit of your next attack, rounded up. Then it's gone."}
-{"setup":{"seed":1,"draw":["debug_three_hits","debug_three_hits","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"health":50,"hand":["debug_block"],"auras":{"protection":2},"equipped":["debug_plate"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1}]}}
-{"play":"debug_block"}
-{"end":true,"expect":{"health":48,"auras":{"protection":2,"debug_spiteful":50,"debug_spite":3}}}
-{"play":"debug_three_hits","expect":{"enemies":[{"at":"r1","health":12}],"auras":{"protection":2,"debug_spiteful":50}}}

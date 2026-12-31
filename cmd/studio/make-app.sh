@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the card builder as a Mac app that you can open from Finder. Run it with:
+# Builds Studio as a Mac app that you can open from Finder. Run it with:
 # mise run cards-app
 set -eu
 cd "$(dirname "$0")/../.."

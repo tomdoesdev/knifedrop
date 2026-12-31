@@ -1,6 +1,0 @@
-{"note":"Putting equipment on is free, even if you have no dice left."}
-{"setup":{"seed":1,"your_dice":["plain_die"],"hand":["debug_shield","debug_sword"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"at":"r1","id":"debug_ogre"}]}}
-{"expect":{"costs":{"debug_shield":"free","debug_sword":"free"}}}
-{"play":"debug_shield"}
-{"play":"debug_sword","expect":{"equipped":["debug_shield","debug_sword"],"round":1}}
-{"activate":"debug_shield","expect":{"block":5,"charges":[1,1]}}

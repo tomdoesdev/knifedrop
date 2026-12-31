@@ -1,4 +1,0 @@
-{"note": "If you defeat a hexed enemy before the hex goes off, its spirits come back as your next turn starts. The card that did it can’t spend them."}
-{"setup": {"seed": 1, "adventurer": "debug_hexer", "class": "debug_hexes", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_wolf": 1}, "hand": ["debug_rend"], "enemies": [{"id": "debug_tough_archer", "at": "r1", "health": 3, "auras": {"debug_bitten": 2}}, {"id": "debug_tough_ogre", "at": "r2"}]}}
-{"play": "debug_rend", "at": "r1", "expect": {"auras": {"debug_hexes": 1, "debug_wolf_back": 2}}}
-{"end": true, "expect": {"auras": {"debug_hexes": 1, "debug_wolf": 2, "fierce": 2}}}

@@ -1,8 +1,0 @@
-{"note": "Send a Bear out, wake another and send that too. Both come home together."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_send_bear", "debug_wake", "debug_send_bear"], "enemies": [{"id": "debug_tough_brute", "at": "r1"}]}}
-{"play": "debug_send_bear"}
-{"play": "debug_wake"}
-{"play": "debug_send_bear", "expect": {"auras": {"debug_dormant": 1, "debug_wolf": 1, "fierce": 1, "debug_hawk": 1, "debug_alacrity": 1}, "enemies": [{"id": "debug_tough_brute", "at": "r1", "health": 20, "auras": {"debug_sent_bear": 2, "debug_bear_inside": 2}}]}}
-{"end": true}
-{"end": true}
-{"end": true, "expect": {"auras": {"debug_dormant": 1, "debug_bear": 2, "protection": 2, "debug_wolf": 1, "fierce": 1, "debug_hawk": 1, "debug_alacrity": 1}, "enemies": [{"id": "debug_tough_brute", "at": "r1", "health": 4, "auras": {}}]}}

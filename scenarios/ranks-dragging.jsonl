@@ -1,3 +1,0 @@
-{"note":"Debug Pull Hit swaps someone with whoever's at the very front."}
-{"setup":{"seed":1,"hand":["debug_hit","debug_pull_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"at":"r1","id":"debug_skeleton","step":1},{"at":"r2","id":"debug_skeleton","step":1},{"at":"r3","id":"debug_archer","step":1}]}}
-{"at":"r3","expect":{"enemies":[{"at":"r1","id":"debug_archer"},{"at":"r2","id":"debug_skeleton"},{"at":"r3","id":"debug_skeleton","damage":0}]},"play":"debug_pull_hit"}

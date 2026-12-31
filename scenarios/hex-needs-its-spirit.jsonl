@@ -1,3 +1,0 @@
-{"note": "Without a Bear, Bear’s Grip only gives the enemy Weaken."}
-{"setup": {"seed": 1, "adventurer": "debug_hexer", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "class": "debug_hexes", "hand": ["debug_bears_grip"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}, "expect": {"timely": []}}
-{"play": "debug_bears_grip", "expect": {"enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {"weaken": 2}}]}}

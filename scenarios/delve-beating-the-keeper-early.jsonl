@@ -1,8 +1,0 @@
-{"note":"You can beat the Keeper on any level, if threat brings him that soon. It isn't likely."}
-{"run":{"seed":1,"threat":99,"deck":["debug_finish","debug_finish","debug_finish","debug_finish","debug_finish"],"delve":{"id":"debug_dungeon","level":1,"stacks":[["debug_pack"]]}}}
-{"stack":1}
-{"cheat":{"do":"win"},"expect":{"run":{"threat":100,"delve":{"phase":"keeper","keeper":true}}}}
-{"stack":1,"fails":"can't do that now"}
-{"keeper":true}
-{"play":"debug_finish","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"much earlier than expected"}}}
-{"stack":1,"fails":"run is over"}

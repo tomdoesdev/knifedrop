@@ -1,3 +1,0 @@
-{"note":"Poison halves Mending, rounded up."}
-{"setup":{"seed":1,"hand":[],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"health":20,"max_health":50,"auras":{"poison":{"stacks":1,"turns":2},"mending":{"stacks":3,"turns":9}},"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"end":true,"expect":{"health":21,"said":["You take 1 damage from poison","You heal 2"]}}

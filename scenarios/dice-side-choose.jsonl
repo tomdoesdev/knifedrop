@@ -1,4 +1,0 @@
-{"note":"If a few sides show the number and they aren't the same, you can choose which one to turn to."}
-{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_raiser","your_dice":["plain_die:debug_weighted@2:debug_jagged@6"],"dice":[1],"hand":[],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"ability":true,"dice":[1],"to":6,"side":3,"fails":"doesn't have a side"}
-{"ability":true,"dice":[1],"to":6,"side":6,"expect":{"dice":["6:debug_jagged"]}}

@@ -1,5 +1,5 @@
 // Package luafile reads Lua files that only describe things, such as how you move, or what
-// a card's effects are worth. The rules have a reader of their own, in sim.
+// a card's effects are worth. The game's rules have a reader of their own, in content.
 package luafile
 
 import (

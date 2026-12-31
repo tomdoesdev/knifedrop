@@ -1,4 +1,0 @@
-{"note":"A fight's threat takes you to the next threat level."}
-{"run":{"seed":1,"threat":18,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack"]]}}}
-{"stack":1,"expect":{"threat":18,"run":{"delve":{"threat_level":0}}}}
-{"cheat":{"do":"win"},"expect":{"run":{"threat":20,"delve":{"threat_level":1}}}}

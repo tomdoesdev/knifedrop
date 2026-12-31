@@ -1,6 +1,0 @@
-{"note":"An aura can make an enemy's hits smaller for a turn, but each still does at least 1 damage. The ogre's 24 damage falls to 20, and the rat's 3 falls to 1."}
-{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_daze_and_expose","debug_daze_and_expose"],"enemies":[{"id":"debug_rat","at":"r1"},{"id":"debug_ogre","at":"r2","step":1,"in":1}]}}
-{"expect":{"loses":27}}
-{"play":"debug_daze_and_expose","at":"r1","expect":{"loses":25,"enemies":[{"at":"r1","hits":1},{"at":"r2","hits":24}]}}
-{"play":"debug_daze_and_expose","at":"r2","expect":{"loses":21,"enemies":[{"at":"r1","hits":1},{"at":"r2","hits":20}]}}
-{"end":true,"expect":{"health":29,"enemies":[{"at":"r1","hits":3,"auras":{}},{"at":"r2","auras":{"vulnerability":2}}]}}

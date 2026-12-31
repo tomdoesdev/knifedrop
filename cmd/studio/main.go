@@ -1,6 +1,6 @@
-// Command cards is the card builder. It reads cards from their Lua files, says what a change
-// would do, and saves it. It opens in its own window, or build it with "-tags server" to use it
-// in a browser. The page is in web/.
+// Command studio edits the game's Lua. It checks a change with the game's own loader, tries it in a
+// deal and a fight, and saves it. It opens in its own window, or build it with "-tags server" to use
+// it in a browser. The page is in web/.
 package main
 
 import (

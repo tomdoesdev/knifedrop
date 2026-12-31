@@ -1,4 +1,0 @@
-{"note":"Debug Who's next?: only the first kill each turn gives you block."}
-{"setup":{"seed":1,"always":["debug_whos_next"],"hand":["debug_hit","debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_rat","at":"r1"},{"id":"debug_rat","at":"r2"},{"id":"debug_ogre","at":"r3"}]}}
-{"play":"debug_hit","at":"r1","expect":{"block":4}}
-{"play":"debug_hit","at":"r2","expect":{"block":6}}

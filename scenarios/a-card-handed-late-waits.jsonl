@@ -1,4 +1,0 @@
-{"note":"If something hands you a card as your turn ends, you still have it next turn, on top of the 5 you draw. After that, it's discarded like any other."}
-{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_far_hit"],"auras":{"debug_late_gift":1},"enemies":[{"id":"debug_rat","at":"r1","health":40}]}}
-{"end":true,"expect":{"round":2,"hand":["debug_blind","debug_block","debug_block","debug_block","debug_block","debug_block"]}}
-{"end":true,"expect":{"round":3,"hand":["debug_block","debug_block","debug_block","debug_block","debug_block"]}}

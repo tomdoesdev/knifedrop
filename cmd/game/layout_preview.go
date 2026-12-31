@@ -1,0 +1,271 @@
+package main
+
+import (
+	"fmt"
+	"image/color"
+	"io/fs"
+	"slices"
+	"strings"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/cmd/game/internal/dialog"
+	"knifedrop/engine"
+	"knifedrop/engine/player"
+)
+
+// A preview holds only public example data and local navigation. It has
+// no journal, run, or command dispatcher, even when launched with -dir.
+type layoutPreview struct {
+	index           int
+	guides          bool
+	problem, notice string
+	region, panel   dialog.Rect
+	small           []dialog.Rect
+}
+
+type example struct {
+	title    string
+	panel    string
+	view     engine.View
+	controls []engine.Command
+}
+
+// Keep each identity distinct, especially when testing lookalike rewards.
+func examples() []example {
+	glove := engine.Item{ID: 1, Name: "Studded glove", Text: "After a direct hit, deal 2 more damage."}
+	short := engine.Room{ID: 1, Prize: glove.Name, Benefit: glove.Text}
+	long := engine.Room{ID: 1, Prize: "The lantern of the last watch", Benefit: "When a new fight begins, gain 2 block for each unused charge on your exploration items. An empty lantern still lights the path back to camp."}
+	claim := []engine.Command{{Action: "claim", Source: 1}}
+	cards := []engine.Card{}
+	keep := []engine.Command{}
+	for i := engine.ID(1); i <= 3; i++ {
+		cards = append(cards, engine.Card{ID: i, Name: "Jab", Art: "jab", Cost: "any", Damage: 12})
+		keep = append(keep, engine.Command{Action: "keep", Source: i})
+	}
+	bag := []engine.Item{glove, {ID: 2, Name: "Ember charm", Text: "Gain 2 block at the start of a fight."}, {ID: 3, Name: "Gilded compass", Text: "Find 1 extra coin in chests."}, {ID: 4, Name: long.Prize, Text: long.Benefit}}
+	base := []example{
+		{"Reward", "", engine.View{Decision: engine.Reward, Active: short}, claim},
+		{"Long reward", "", engine.View{Decision: engine.Reward, Active: long}, claim},
+		{"Three matching offers", "", engine.View{Decision: engine.Pick, Offers: cards}, keep},
+		{"Empty bag", "gear", engine.View{Decision: engine.Table}, nil},
+		{"Full bag", "gear", engine.View{Decision: engine.Table, Gear: bag}, nil},
+	}
+	base = append(base, visitSamples(glove, cards)...)
+	return append(base, collectionSamples(bag)...)
+}
+
+// Exercise both sides of the price boundary without needing a save.
+func visitSamples(item engine.Item, cards []engine.Card) []example {
+	rest := []engine.Command{{Action: "leave"}, {Action: "rest", Source: 4}}
+	camp := engine.View{Decision: engine.Camp, Active: engine.Room{ID: 4, Name: "Camp", Kind: "camp"}, Heal: 16, Deck: cards}
+	shop := engine.View{Decision: engine.Visit, Active: engine.Room{ID: 5, Name: "Trader", Kind: "shop", Price: 4, Prize: item.Name, Benefit: item.Text}, Coins: 1}
+	event := engine.View{Decision: engine.Visit, Active: engine.Room{ID: 6, Name: "Buried ring", Kind: "bargain", MaxCost: 10, Prize: item.Name, Benefit: item.Text}, Threat: 2, MaxThreat: 3, NextDanger: "archers gain a second shot"}
+	forget := []engine.Command{}
+	for _, c := range cards {
+		forget = append(forget, engine.Command{Action: "forget", Source: c.ID})
+	}
+	accept := []engine.Command{{Action: "leave"}, {Action: "accept", Source: 6}}
+	capped, paid := event, shop
+	capped.Threat = capped.MaxThreat
+	paid.Coins = 6
+	return []example{
+		{"Camp", "", camp, append(rest, forget...)},
+		{"Rest only", "", camp, rest},
+		{"Short on coins", "", shop, []engine.Command{{Action: "leave"}}},
+		{"Threat offer", "", event, accept},
+		{"At maximum threat", "", capped, accept},
+		{"Trader", "", paid, []engine.Command{{Action: "leave"}, {Action: "buy", Source: 5}}},
+		{"Forget a card", "forgetting", camp, forget},
+	}
+}
+
+// Repeated cards and ingredients expose paging and identity errors.
+func collectionSamples(bag []engine.Item) []example {
+	deck := engine.View{Decision: engine.Table, Upgrades: 1}
+	var upgrades []engine.Command
+	for id := engine.ID(10); id < 19; id++ {
+		card := engine.Card{ID: id, Name: "Jab", Art: "jab", Cost: "any", Damage: 12}
+		heavy, quick := card, card
+		heavy.Name, heavy.Damage = "Heavy Jab", 24
+		quick.Name, quick.Cost = "Quick Jab", "free"
+		card.Upgrades = []engine.Card{heavy, quick}
+		deck.Deck = append(deck.Deck, card)
+		for b := 1; b <= 2; b++ {
+			upgrades = append(upgrades, engine.Command{Action: "upgrade", Source: id, Branch: b})
+		}
+	}
+	forge := engine.View{Decision: engine.Visit, Active: engine.Room{ID: 5, Name: "Blacksmith", Kind: "smith"}, Gear: bag}
+	commands := []engine.Command{{Action: "leave"}}
+	for _, pair := range [][2]engine.ID{{1, 2}, {1, 3}, {2, 3}, {1, 4}} {
+		forge.Merges = append(forge.Merges, player.Merge{Left: pair[0], Right: pair[1], Name: "Forged gauntlet", Text: "After a direct hit, deal 4 more damage."})
+		commands = append(commands, engine.Command{Action: "combine", Source: pair[0], Target: pair[1]})
+	}
+	return []example{{"Deck", "deck", deck, upgrades}, {"Blacksmith", "", forge, commands}}
+}
+
+var samples = examples()
+
+// Switching examples resets hover and page state, leaving the skin intact.
+func (a *app) sample(index int) {
+	a.clear()
+	s := a.studio
+	s.index = (index + len(samples)) % len(samples)
+	item := samples[s.index]
+	a.view, a.choices, a.panel = item.view, item.controls, item.panel
+	a.view.Hall, a.view.Art = "cell", "marta"
+	a.view.Chapter, a.view.HP, a.view.MaxHP = "The Gaol", 28, 50
+	a.forecasts = map[engine.Command]engine.Forecast{}
+	for _, c := range a.choices {
+		a.forecasts[c] = sampleForecast(c.Action, a.view)
+	}
+	s.notice = ""
+}
+
+// Example outcomes are fixtures, never a second resolver. A preview
+// has neither the player's save nor an engine transaction to consult.
+func sampleForecast(action string, v engine.View) engine.Forecast {
+	switch action {
+	case "buy":
+		return engine.Forecast{Coins: 2}
+	case "rest":
+		return engine.Forecast{HP: 44}
+	case "accept":
+		if v.Threat == v.MaxThreat {
+			return engine.Forecast{Threat: 3, HP: 28, MaxHP: 40}
+		}
+		return engine.Forecast{Threat: 3, HP: 28, MaxHP: 50}
+	}
+	return engine.Forecast{Incoming: 7}
+}
+
+// Validate every sheet before swapping the map. Keep the last good layout
+// and its focus usable while an author fixes a typo on disk.
+func (a *app) reloadLayouts(files fs.FS) {
+	sheets, err := dialog.Load(files)
+	if err != nil {
+		a.studio.problem = err.Error()
+		return
+	}
+	a.kit.dialogues = sheets
+	a.moveFocus(zone{})
+	a.reflowSample()
+	a.studio.problem = ""
+	a.studio.notice = "Reloaded"
+}
+
+// Keep the inspected copy and rebind its page even when the author
+// changes the row count. The sample itself is independent of the skin.
+func (a *app) reflowSample() {
+	switch a.inspect.kind {
+	case "forge":
+		a.page = a.kit.dialogues["recipes"].PageOf(int(a.inspect.id))
+	case "improve":
+		i := slices.IndexFunc(a.view.Deck, func(card engine.Card) bool { return card.ID == a.inspect.id })
+		a.page = a.kit.dialogues["deck"].PageOf(i)
+	}
+}
+
+func (a *app) previewInput() error {
+	s := a.studio
+	if len(a.in.keys) > 0 {
+		switch k := a.in.keys[0]; k {
+		case ebiten.KeyEscape:
+			return a.leavePreview()
+		case ebiten.KeyN:
+			a.sample(s.index + 1)
+		case ebiten.KeyP:
+			a.sample(s.index - 1)
+		case ebiten.KeyR:
+			a.reloadLayouts(a.kit.files)
+		case ebiten.KeyG:
+			s.guides = !s.guides
+		default:
+			a.dialogueKey(k)
+		}
+	} else if a.in.pressed {
+		a.pointerClick(a.under())
+	}
+	return nil
+}
+
+// Back out of a comparison first, matching the live keyboard path.
+func (a *app) leavePreview() error {
+	if a.inspect.kind != "" {
+		a.backToList()
+		return nil
+	}
+	return ebiten.Termination
+}
+
+// Use the normal renderer and local navigation. Other clicks only identify
+// which action or copy the author selected.
+func (a *app) showSample(p pen) {
+	s := a.studio
+	s.small = s.small[:0]
+	if a.panel != "" {
+		a.backdrop(p.stretched(1, 1+a.extra/high), "halls/"+a.view.Hall, 8)
+		a.overlay(p)
+	} else {
+		a.screen(p)
+	}
+	if s.guides {
+		s.outlines(p, a.zones)
+	}
+	s.toolbar(p)
+}
+
+// Show which action would fire without touching a player session.
+func (s *layoutPreview) describe(z zone) {
+	if z.kind == "" || z.kind == "disabled" {
+		return
+	}
+	s.notice = fmt.Sprintf("Preview · %s", z.kind)
+	if z.id != 0 {
+		s.notice += fmt.Sprintf("   #%d", z.id)
+	}
+}
+
+func (s *layoutPreview) toolbar(p pen) {
+	p.box(0, 0, wide, headerHeight, ink)
+	title := fmt.Sprintf("%d/%d   %s", s.index+1, len(samples), samples[s.index].title)
+	p.fitted(label, 29, 30, 31, 445, cream, left, title)
+	p.fitted(label, 26, wide-30, 31, 868, bone, right, "P / N   Sample     R   Reload     G   Guides     Tab   Focus     Esc   Exit")
+	msg := s.notice
+	if len(s.small) > 0 {
+		msg = fmt.Sprintf("Small text · %d   /   G for guides", len(s.small))
+	}
+	p.fitted(label, 25, 755, 31, 500, pick(len(s.small) > 0, rose, aqua), middle, msg)
+	if s.problem != "" {
+		p.box(0, headerHeight, wide, 96, ink)
+		p.fittedParagraph(28, wide/2, headerHeight+4, wide-48, 88, rose, "Reload failed · "+strings.Join(strings.Fields(s.problem), " "))
+	}
+}
+
+// Report logical text size after both line fitting and whole-panel scaling.
+func (s *layoutPreview) checkSize(p pen, c dialog.Cell, size float64, pixels int) {
+	unit := wide / float64(pixels)
+	x, y := p.m.Apply(-c.W/2, -c.H/2)
+	end, bottom := p.m.Apply(c.W/2, c.H/2)
+	if size*(end-x)*unit/c.W < 22 {
+		s.small = append(s.small, dialog.Rect{X: x * unit, Y: y * unit, W: (end - x) * unit, H: (bottom - y) * unit})
+	}
+}
+
+func (s *layoutPreview) outlines(p pen, zones []zone) {
+	guideBox(p, s.region, aqua)
+	guideBox(p, s.panel, candle)
+	for _, z := range zones {
+		guideBox(p, dialog.Rect{X: z.x, Y: z.y, W: z.w, H: z.h}, green)
+	}
+	for _, r := range s.small {
+		guideBox(p, r, red)
+	}
+}
+
+func guideBox(p pen, r dialog.Rect, c color.RGBA) {
+	p.box(r.X, r.Y, r.W, 2, c)
+	p.box(r.X, r.Y+r.H-2, r.W, 2, c)
+	p.box(r.X, r.Y, 2, r.H, c)
+	p.box(r.X+r.W-2, r.Y, 2, r.H, c)
+}

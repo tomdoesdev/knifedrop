@@ -1,6 +1,6 @@
-# Rebuild dialogues
+# Dialogue layouts
 
-Run `mise run ui-preview` from the project root. The preview draws sample data with the game's renderer and opens no player profile. The game itself reads the layouts on startup. Relaunch `mise run rebuild` to use your edits in play. Layouts and themes live outside Core, so changing them leaves saves, replays and the terminal client alone.
+Run `mise run ui-preview` from the project root. The preview draws sample data with the game's renderer and opens no player profile. The game itself reads the layouts on startup. Relaunch `mise run game` to use your edits in play. Layouts and themes live outside Core, so changing them leaves saves, replays and the terminal client alone.
 
 ## Preview and reload
 
@@ -71,8 +71,8 @@ Each required binding and action must occur once in its scope. The loader checks
 
 ## Extend and verify
 
-Lua describes presentation. The [reader](../internal/luafile/table.go) limits evaluation, rejects unknown fields and accepts no callback in a layout. These are trusted project assets. The [layout package](../cmd/rebuild/internal/dialog/) knows about geometry and approved names. The [client](../cmd/rebuild/dialogue.go) supplies public data, existing card portraits and forecasts. It looks up the legal command for the current decision and exact object. Hidden cards, random streams, save data and arbitrary command strings stay outside Lua.
+Lua describes presentation. The [reader](../internal/luafile/table.go) limits evaluation, rejects unknown fields and accepts no callback in a layout. These are trusted project assets. The [layout package](../cmd/game/internal/dialog/) knows about geometry and approved names. The [client](../cmd/game/dialogue.go) supplies public data, existing card portraits and forecasts. It looks up the legal command for the current decision and exact object. Hidden cards, random streams, save data and arbitrary command strings stay outside Lua.
 
-To support a new window, register its required data and actions in [the contracts](../cmd/rebuild/internal/dialog/bindings.go), bind them to a public view or local controls in the client, and open it from the appropriate screen. Keyboard focus follows the active panel’s drawn buttons and page links automatically. Reuse an existing component before introducing a new kind. A new kind needs validation, sizing, drawing and a focused test. New gameplay decisions also require engine support.
+To support a new window, register its required data and actions in [the contracts](../cmd/game/internal/dialog/bindings.go), bind them to a public view or local controls in the client, and open it from the appropriate screen. Keyboard focus follows the active panel’s drawn buttons and page links automatically. Reuse an existing component before introducing a new kind. A new kind needs validation, sizing, drawing and a focused test. New gameplay decisions also require engine support.
 
-Run `go test ./cmd/rebuild/...` to check layout rules and input. With a display, `mise run core-playthrough` opens a disposable run with three lookalike offers. It saves the choice, loads [a preview with a longer prompt](../cmd/rebuild/testdata/dialogues.lua), then double-clicks the second offer. The runner checks the exact copy and payment and verifies replay. In the Vault it also backs out of the forge and upgrade comparisons, opens them again by keyboard and verifies which pieces and card changed. Compare `pick/paid.png`, `pick/restore.png` and `pick/focused.png` under the printed output directory.
+Run `go test ./cmd/game/...` to check layout rules and input. With a display, `mise run playthrough` opens a disposable run with three lookalike offers. It saves the choice, loads [a preview with a longer prompt](../cmd/game/testdata/dialogues.lua), then double-clicks the second offer. The runner checks the exact copy and payment and verifies replay. In the Vault it also backs out of the forge and upgrade comparisons, opens them again by keyboard and verifies which pieces and card changed. Compare `pick/paid.png`, `pick/restore.png` and `pick/focused.png` under the printed output directory.

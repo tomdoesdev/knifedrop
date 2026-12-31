@@ -1,5 +1,0 @@
-{"note":"A double needs both dice at once, in either order. Leave the dice out, and it takes the lowest ones that fit."}
-{"setup":{"seed":1,"adventurer":"debug_roller","dice":[2,3,1,4],"hand":["debug_odd_even","debug_evens","debug_odd_even"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"play":"debug_odd_even","dice":[2,3],"expect":{"dice":[1,4]}}
-{"play":"debug_evens","fails":"don't fit"}
-{"play":"debug_odd_even","expect":{"dice":[],"hand":["debug_evens"]}}

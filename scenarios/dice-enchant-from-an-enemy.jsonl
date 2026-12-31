@@ -1,5 +1,0 @@
-{"note":"An enemy can put a curse on your dice. You have none while it moves, so it goes on the highest one you roll next. That turn is the first of the 2."}
-{"setup":{"seed":1,"health":50,"adventurer":"debug_roller","your_dice":["debug_same_die","debug_same_die","debug_same_die"],"dice":[4,4,4],"hand":[],"draw":["debug_high","debug_high","debug_high","debug_high","debug_high"],"enemies":[{"id":"debug_cracker","at":"r1","step":1}]}}
-{"expect":{"dice":[4,4,4]}}
-{"end":true,"expect":{"health":50,"dice":[4,4,"4:debug_cracked"]}}
-{"play":"debug_high","at":"r1","dice":["4:debug_cracked"],"expect":{"health":49,"dice":[4,4]}}

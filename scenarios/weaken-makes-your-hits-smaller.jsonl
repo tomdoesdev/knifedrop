@@ -1,5 +1,0 @@
-{"note":"The same aura on you makes each of your hits smaller, and your cards say so. It can't reduce true damage."}
-{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"auras":{"debug_feeble":2},"hand":["debug_two_blows","debug_true_blow"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"expect":{"reads":{"debug_two_blows":"Deal 2×3 damage.","debug_true_blow":"Deal 5 damage (true)."}}}
-{"play":"debug_two_blows","at":"r1","expect":{"enemies":[{"at":"r1","health":40}]}}
-{"play":"debug_true_blow","at":"r1","expect":{"enemies":[{"at":"r1","health":35}]}}

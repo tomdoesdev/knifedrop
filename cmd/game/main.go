@@ -1,174 +1,265 @@
-// Command game is the game with pictures. It plays the same runs as the terminal.
-//
-// It works out no rules. It draws player.View, sends commands, and plays back the events that
-// come of them. assets/look has everything it draws with, and docs/look says how it should look.
+// Command game is the game with pictures. It draws the engine's view, sends
+// commands and plays back the steps that come of them. It works out no rules.
 package main
 
 import (
-	"errors"
 	"flag"
-	"io/fs"
 	"log"
+	"math"
 	"math/rand/v2"
 	"os"
-	"path/filepath"
-	"strings"
+	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
+	"knifedrop/engine"
 	"knifedrop/session"
-	"knifedrop/sim"
 )
 
 func main() {
-	log.SetFlags(0)
-	seed := flag.Uint64("seed", rand.Uint64N(1_000_000), "replays the same shuffles and enemy plans")
-	dir := flag.String("dir", defaultRunDir(), "where to record and save")
-	with := flag.String("with", "", "load extra Lua and pictures from this folder's content and look directories")
-	as := flag.String("as", "", "go straight to your last run, or start one as this adventurer")
-	replay := flag.String("replay", "", "carry on from the end of a recording or a scenario")
-	script := flag.String("script", "", "play by itself from this file, or - to read what's piped in. cmd/game/script.go says how")
-	probe := flag.String("probe", "", "measure how fast it runs, into files that start with this. cmd/game/probe.go says how")
-	dots := flag.Float64("dots", 2880, "how many dots wide the screen is, while it's being measured")
-	maxWidth := flag.Int("max-width", 0, "limit rendering width in pixels, preserving aspect ratio (0 uses native resolution)")
-	mute := flag.Bool("mute", false, "never make a sound, for a computer that can't")
+	seed := flag.Uint64("seed", rand.Uint64N(1000000), "reproducible first run")
+	script := flag.String("script", "", "file of mouse and keyboard input")
+	width := flag.Int("width", 1280, "window width in display points")
+	dir := flag.String("dir", session.Home(), "where to save")
+	audio := flag.Bool("audio", false, "also play audio with scripted controls")
+	check := flag.String("verify", "", "replay a checkpoint and compare the full state without starting a game")
+	probe := flag.String("probe", "", "record frame and memory samples for a scripted run")
+	preview := flag.Bool("ui-preview", false, "preview sample dialogues without opening a profile")
 	flag.Parse()
-	if err := run(options{*dir, *seed, *with, *as, *replay, *script, *probe, *dots, *maxWidth, *mute}); err != nil {
+	content, err := loadContent()
+	if err != nil {
+		log.Fatal(err)
+	}
+	if *check != "" {
+		if err := verify(content, *check); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if err := launch(content, *seed, *width, *script, *dir, *probe, *audio, *preview); err != nil {
 		log.Fatal(err)
 	}
 }
 
-// Finder can launch the app from a read-only directory. Keep its saves in
-// Application Support while development builds keep their project-local runs.
-func defaultRunDir() string {
-	exe, err := os.Executable()
-	if err != nil || !strings.HasSuffix(filepath.Dir(exe), ".app/Contents/MacOS") {
-		return "runs/game"
-	}
-	config, err := os.UserConfigDir()
-	if err != nil {
-		log.Fatal(err)
-	}
-	return filepath.Join(config, "Knifedrop")
-}
-
-// options is how it was started. The flags above say what each is.
-type options struct {
-	dir                   string
-	seed                  uint64
-	with, as              string
-	replay, script, probe string
-	dots                  float64
-	maxWidth              int
-	mute                  bool
-}
-
-// silent is when nobody's there to listen.
-func (o options) silent() bool { return o.mute || o.script != "" || o.probe != "" }
-
-func run(o options) error {
-	a, err := opened(o)
-	if err != nil {
-		return err
-	}
-	if a.speaker != nil {
-		// The effects stream belongs to this window, across run restarts.
-		a.speaker.stream.Play()
-		defer a.speaker.stream.PauseAndStopReading()
-	}
-	a.window()
-	if o.probe != "" {
-		return errors.Join(a.probed(o.probe, o.dots), a.close())
-	}
-	if err := ebiten.RunGameWithOptions(a, &ebiten.RunGameOptions{InitUnfocused: a.script != nil}); err != nil {
-		return err
-	}
-	return a.close()
-}
-
-// opened is the game with everything it draws and plays, wherever it was asked to start.
-func opened(o options) (*app, error) {
-	catalog, files, err := o.content()
+func loadContent() (*engine.Content, error) {
+	files, err := session.Assets("core")
 	if err != nil {
 		return nil, err
+	}
+	return engine.Load(files)
+}
+
+func launch(content *engine.Content, seed uint64, w int, path, dir, probe string, audio, preview bool) error {
+	files, err := session.Assets("look")
+	if err != nil {
+		return err
 	}
 	k, err := newKit(files)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	a := newApp(catalog, k, o.dir, o.seed)
-	a.maxWidth = o.maxWidth
-	if !o.silent() {
-		err = a.plugIn()
+	k.prepare("halls/title", "stops/lamp", "symbols/damage", "stacks/table", "stacks/chest",
+		"stacks/back/event", "stacks/back/treasure", "stacks/back/fight", "stacks/back/elite", "stops/echo", "stops/camp", "halls/won")
+	a := &app{content: content, seed: seed}
+	a.pixelWidth = w
+	a.kit = k
+	if err := a.loadSession(dir, preview); err != nil {
+		return err
 	}
-	err = errors.Join(err, a.follows(o.script), a.replay(o.replay))
-	if err == nil && o.as != "" && o.replay == "" {
-		a.playAs(sim.AdventurerID(o.as))
+	if err := a.configure(path, audio); err != nil {
+		return err
 	}
-	return a, err
+	ebiten.SetWindowTitle(pick(preview, "Knifedrop · Dialogue preview", "Knifedrop"))
+	ebiten.SetWindowSize(w, w*9/16)
+	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
+	ebiten.SetWindowSizeLimits(960, 540, -1, -1)
+	opts := &ebiten.RunGameOptions{InitUnfocused: a.script != nil}
+	if probe != "" {
+		return a.measure(probe, opts)
+	}
+	return ebiten.RunGameWithOptions(a, opts)
 }
 
-// playAs carries on your last run if you didn't finish it, or starts one.
-func (a *app) playAs(who sim.AdventurerID) {
-	a.choice.Adventurer = who
-	if session.CanContinue(a.dir) {
-		a.carryOn()
-		return
+// Preview mode never opens a journal, including when a player has a save.
+func (a *app) loadSession(dir string, preview bool) error {
+	if preview {
+		a.studio = &layoutPreview{}
+		a.sample(0)
+		return nil
 	}
-	a.begin()
-}
-
-// content is everything in the game, and whatever was added to it.
-func (o options) content() (*sim.Catalog, fs.FS, error) {
-	if o.with == "" {
-		catalog, err := session.LoadContentFor(o.replay)
-		if err != nil {
-			return nil, nil, err
-		}
-		files, err := session.LookFor(o.replay)
-		return catalog, files, err
-	}
-	catalog, err := session.LoadContentWith(o.with)
-	if err != nil {
-		return nil, nil, err
-	}
-	files, err := session.LookWith(o.with)
-	return catalog, files, err
-}
-
-// plugIn finds the sounds, and something to play them on.
-func (a *app) plugIn() error {
-	files, err := session.Assets("sound")
+	slot, err := openJournal(dir, a.content)
 	if err != nil {
 		return err
 	}
-	a.speaker, err = newSpeaker(files, a.kit.look.Dread().Settles)
-	return err
+	a.slot = slot
+	// Continue can skip the table warm-up, so preload the saved scene.
+	if slot.saved != nil {
+		a.kit.prepareTable(slot.saved.View())
+	}
+	return nil
 }
 
-func (a *app) window() {
-	ebiten.SetWindowTitle("Knifedrop")
-	ebiten.SetWindowSize(1280, 720)
-	ebiten.SetScreenClearedEveryFrame(false) // Draw does it, when there's something new
-	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
-	ebiten.SetFullscreen(a.prefs.Full && a.script == nil)
-	if a.script != nil { // as fast as it'll go
+// Scripts can exercise the same sound path as interactive play. Most
+// verification runs keep the mixer off and advance at display speed.
+func (a *app) configure(path string, audio bool) error {
+	if path != "" {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		a.script = newScript(string(b))
 		ebiten.SetTPS(ebiten.SyncWithFPS)
 		ebiten.SetVsyncEnabled(false)
 	}
+	if a.studio == nil && (a.script == nil || audio) {
+		a.connect()
+	}
+	return nil
 }
 
-// follows reads a script to play by itself, if there is one.
-func (a *app) follows(name string) error {
-	switch name {
-	case "":
+// Only the app has a session. A screen can propose a choice and ask
+// what it would do. The stage underneath can only play published steps.
+type app struct {
+	screens
+	failure error
+	origin  int
+	slot    journal
+	content *engine.Content
+	seed    uint64
+	run     *engine.Run
+	script  *script
+	err     error
+}
+type screens struct {
+	screenLayout
+	studio  *layoutPreview
+	flight  trayFlight
+	arrival dieApproach
+	stage
+	controls
+	choices   []engine.Command
+	in        input
+	zones     []zone
+	held      zone
+	fan       handFan
+	aim       selection
+	forecasts map[engine.Command]engine.Forecast
+	preview   func(engine.Command) (engine.Forecast, error)
+}
+type stage struct {
+	sound
+	kit                        *kit
+	view                       engine.View
+	now, since, changed, until float64
+	people                     map[engine.ID]*actor
+	steps                      []engine.Step
+	current                    engine.Event
+}
+
+type input struct {
+	x, y                      float64
+	pressed, released, cancel bool
+	keys                      []ebiten.Key
+}
+
+// Layout receives window dimensions in points. Ask the current monitor
+// each time so moving between Retina and standard displays stays sharp.
+func (a *app) Layout(w, h int) (int, int) {
+	return a.resolution(w, h, ebiten.Monitor().DeviceScaleFactor())
+}
+
+// The table, its rooms and the battlefield use the available height up
+// to 4:3. A wider window still fits the full width of the stage.
+func (a *app) resolution(w, h int, density float64) (int, int) {
+	scale := min(float64(w)/wide, float64(h)/high) * density
+	a.pixelWidth = max(1, int(math.Round(wide*scale)))
+	height := float64(high)
+	switch a.view.Decision {
+	case engine.Table, engine.Reward, engine.Visit, engine.Camp, engine.Fight, engine.Pick:
+		if scale <= 0 {
+			return a.pixelWidth, 1
+		}
+		height = min(1440., max(high, float64(h)*density/scale))
+	}
+	return a.pixelWidth, max(1, int(math.Round(height*scale)))
+}
+
+// Undo the scale used by Draw so hit zones stay in stage coordinates.
+func (a *app) stagePoint(x, y int) (float64, float64) {
+	scale := wide / float64(a.pixelWidth)
+	return float64(x) * scale, float64(y) * scale
+}
+
+func (a *app) read() (input, error) {
+	if a.script != nil {
+		return a.script.next(a)
+	}
+	x, y := a.stagePoint(ebiten.CursorPosition())
+	return input{x: x, y: y, pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft),
+		released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft), cancel: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight),
+		keys: inpututil.AppendJustPressedKeys(nil)}, nil
+}
+
+const frame = 1000. / 60
+
+func (a *app) Update() error {
+	if a.err != nil {
+		return a.err
+	}
+	if a.script.capturing() {
 		return nil
-	case "-":
-		name = "/dev/stdin"
 	}
-	b, err := os.ReadFile(name)
-	if err == nil {
-		a.script = newScript(string(b))
+	a.now += frame
+	in, err := a.read()
+	if err != nil {
+		return err
 	}
-	return err
+	a.receive(in)
+	a.kit.hangSome()
+	if a.studio != nil {
+		return a.previewInput()
+	}
+	return a.playInput()
+}
+
+// Playback gates game commands only. The layout preview has no timeline.
+func (a *app) playInput() error {
+	defer a.listen()
+	a.animate()
+	if a.until > a.now && slices.Contains(a.in.keys, ebiten.KeySpace) {
+		a.skip()
+		return nil
+	}
+	if a.until > a.now {
+		return nil
+	}
+	if a.failure != nil {
+		a.recoverInput()
+		return nil
+	}
+	a.handle()
+	return a.err
+}
+
+func (a *app) Draw(screen *ebiten.Image) {
+	if a.script != nil && !a.script.capturing() {
+		defer a.script.measureDraw()()
+	}
+	a.fitScreen(screen.Bounds().Dx(), screen.Bounds().Dy())
+	a.zones = a.zones[:0]
+	p := pen{kit: a.kit, on: screen, alpha: 1}.sized(float64(a.pixelWidth) / wide)
+	if a.studio != nil {
+		a.showSample(p)
+	} else {
+		a.scene(p)
+	}
+	if a.failure != nil {
+		a.saveNotice(p)
+	}
+	a.kit.tidy(textureBudget)
+	if a.script.capturing() {
+		a.err = savePicture(a.script.shot, screen)
+		a.script.shot = ""
+	}
 }

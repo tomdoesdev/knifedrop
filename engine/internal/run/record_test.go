@@ -13,13 +13,13 @@ import (
 // No debug action or preloaded fight is needed.
 func edited(t *testing.T, change func(string) string) *Content {
 	t.Helper()
-	b, err := os.ReadFile("../../../assets/core/core.lua")
+	b, err := os.ReadFile("../../../testdata/core/core.lua")
 	if err != nil {
 		t.Fatal(err)
 	}
 	src := change(string(b))
 	if string(b) == src {
-		t.Fatal("fixture did not modify Core")
+		t.Fatal("the change did not match the test pack")
 	}
 	c, err := Load(fstest.MapFS{"core.lua": {Data: []byte(src)}})
 	if err != nil {

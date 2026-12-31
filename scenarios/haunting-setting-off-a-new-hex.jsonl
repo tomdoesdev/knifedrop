@@ -1,5 +1,0 @@
-{"note": "Set Off needs a hex. Send a Wolf and the same card now resolves both remaining turns, leaving the Wolf resting."}
-{"setup": {"seed": 1, "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_haunt_with_wolf", "debug_set_off"], "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 60}]}}
-{"play": "debug_set_off", "at": "r1", "fails": "can't use this on that enemy", "expect": {"hand": ["debug_haunt_with_wolf", "debug_set_off"], "quiet": true}}
-{"play": "debug_haunt_with_wolf", "at": "r1", "expect": {"enemies": [{"at": "r1", "health": 54, "auras": {"debug_haunt_wolf": 1, "debug_haunt_wolf_new": 1, "bleeding": 1}}]}}
-{"play": "debug_set_off", "at": "r1", "expect": {"enemies": [{"at": "r1", "health": 46, "auras": {"bleeding": 3}}], "auras": {"debug_alacrity": 1, "debug_bear": 1, "debug_dormant": 1, "debug_hawk": 1, "debug_howl": 2, "debug_wolf_tired": 1, "protection": 1}}}

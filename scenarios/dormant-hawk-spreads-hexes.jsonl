@@ -1,6 +1,0 @@
-{"note": "The Hawk copies the Bear’s hex and the Wolf’s hex onto someone else. The copies are weaker."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "adventurer": "debug_sleeper", "class": "debug_dormant", "hand": ["debug_send_bear", "debug_send_wolf", "debug_send_hawk"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}, {"id": "debug_tough_ogre", "at": "r2"}]}}
-{"play": "debug_send_bear", "at": "r1"}
-{"play": "debug_send_wolf", "at": "r1"}
-{"play": "debug_send_hawk", "at": "r2", "expect": {"auras": {"debug_dormant": 1}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "auras": {"debug_sent_bear": 1, "debug_sent_wolf": 1, "debug_bear_inside": 1, "debug_wolf_inside": 1}}, {"id": "debug_tough_ogre", "at": "r2", "auras": {"debug_sent_hawk": 1, "debug_bear_echo": 1, "debug_wolf_echo": 1, "debug_hawk_inside": 1}}]}}
-{"end": true, "expect": {"auras": {"debug_dormant": 1}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 57}, {"id": "debug_tough_ogre", "at": "r2", "health": 62}]}}

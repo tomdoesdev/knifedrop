@@ -1,3 +1,0 @@
-{"note": "Without a hex to end, Call Back only does its normal job."}
-{"setup": {"seed": 1, "adventurer": "debug_hexer", "class": "debug_hexes", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "hand": ["debug_call_back"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}, "expect": {"timely": []}}
-{"play": "debug_call_back", "expect": {"auras": {"debug_hexes": 1}, "enemies": [{"id": "debug_tough_ogre", "at": "r1", "health": 63}]}}

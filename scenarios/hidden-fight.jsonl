@@ -1,6 +1,0 @@
-{"note":"You can't tell who's in a hidden fight until it's on top of its pile, or you look at it. Then it stays the same."}
-{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_hidden","stacks":[["debug_corner","debug_fight"],["debug_elite"],["debug_market"]]}},"expect":{"run":{"hides":["debug pack","debug crowd"],"delve":{"stacks":{"tops":["debug_corner","debug_second_elite","debug_market"],"below":["","",""]}}}}}
-{"stack":1,"expect":{"run":{"delve":{"stacks":{"tops":["debug_pack","debug_second_elite","debug_market"]}}}}}
-{"reload":true,"expect":{"run":{"delve":{"stacks":{"tops":["debug_pack","debug_second_elite","debug_market"]}}}}}
-{"stack":2}
-{"cheat":{"do":"win"},"expect":{"said":["Imbue slots: 1"],"run":{"imbue_slots":1,"delve":{"phase":"choose"}}}}

@@ -1,4 +1,4 @@
--- How auras and memory fragments look. The card builder writes in this file too.
+-- How auras and memory fragments look.
 --
 -- lasts is on whoever has one, for as long as they do. gained is on whoever just got it. hurts is for
 -- when it hurts someone, and it can come from whoever you hit.

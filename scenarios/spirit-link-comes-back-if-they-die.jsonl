@@ -1,4 +1,0 @@
-{"note": "If a hexed enemy dies first, its Bear helps you again as your next turn starts."}
-{"setup": {"seed": 1, "adventurer": "debug_hexer", "class": "debug_hexes", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "hand": ["debug_swoop"], "enemies": [{"id": "debug_tough_archer", "at": "r1", "health": 3, "auras": {"debug_gripped": 1}}, {"id": "debug_tough_ogre", "at": "r2"}]}, "expect": {"auras": {"debug_hexes": 1}}}
-{"play": "debug_swoop", "at": "r1", "expect": {"auras": {"debug_hexes": 1, "debug_bear_back": 1}}}
-{"end": true, "expect": {"auras": {"debug_hexes": 1, "debug_bear": 1, "protection": 1}}}

@@ -1,4 +1,0 @@
-{"note": "Blocking the whole hit stops the Daze. Leftover block is gone next turn."}
-{"setup": {"seed": 1, "hand": ["debug_big_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_skeleton", "at": "r1", "step": 3}]}}
-{"play": "debug_big_block", "expect": {"block": 7}}
-{"end": true, "expect": {"health": 50, "block": 0, "discard": ["debug_big_block"]}}

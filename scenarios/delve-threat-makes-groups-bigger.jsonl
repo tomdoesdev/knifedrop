@@ -1,7 +1,0 @@
-{"note":"With more threat, there are more monsters in the fights you haven't seen yet. The ones you've seen stay the same."}
-{"run":{"seed":1,"threat":39,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","stacks":[["debug_robbers"],["debug_corner","debug_robbers"]]}}}
-{"stack":2,"expect":{"run":{"threat":40,"delve":{"threat_level":2}}}}
-{"stack":1,"expect":{"enemies":[{"at":"r1","id":"debug_rat"},{"at":"r2","id":"debug_rat"}]}}
-{"cheat":{"do":"win"}}
-{"pick":"none"}
-{"stack":2,"expect":{"enemies":[{"at":"r1","id":"debug_rat"},{"at":"r2","id":"debug_giant_rat"},{"at":"r3","id":"debug_rat"}]}}

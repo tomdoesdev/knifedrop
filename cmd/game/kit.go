@@ -4,34 +4,31 @@ import (
 	"bytes"
 	"io/fs"
 	"log"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
+	"knifedrop/cmd/game/internal/dialog"
+	"knifedrop/engine"
 	"knifedrop/look"
 )
 
 // kit is everything there is to draw with.
 type kit struct {
-	look *look.Look
-	halo *ebiten.Image
-	dot  *ebiten.Image
+	dialogues     map[string]dialog.Sheet
+	look          *look.Look
+	burn, fireRim *ebiten.Shader
+	halo          *ebiten.Image
+	dot           *ebiten.Image
 
 	gallery
 	puppets map[string]*look.Puppet
-	images  map[*look.Puppet][]string
 	bones   map[string]look.Place
-	cards   album[string] // whole cards
-	key     []byte        // for looking one up, to use again
-	bench   *ebiten.Image // where illustrations are masked
-	sheet   *ebiten.Image // shared source for reduced card faces
-	mirror  *ebiten.Image // where someone's drawn, for an effect that's on their own picture
-	edged   album[engraving]
-	plates  album[splitPlate]         // both halves of a broken picture, shared across actors
-	spare   mesh                      // for whichever shape's being drawn
-	outline outline                   // reused until the next shape
-	guides  guides                    // the dotted lines behind enemy plans
-	shaders map[string]*ebiten.Shader // for the effects in assets/look/moves
+	images  map[*look.Puppet][]string
+	spare   mesh    // for whichever shape's being drawn
+	outline outline // reused until the next shape
+	guides  guides  // the dotted lines behind enemy plans
 
 	title, small, words *text.GoTextFaceSource
 	prints              recent[lettering, *printing]
@@ -43,22 +40,76 @@ func newKit(files fs.FS) (*kit, error) {
 	if err != nil {
 		return nil, err
 	}
-	k := &kit{
+	burn, err := readShader(files, "burn_card")
+	if err != nil {
+		return nil, err
+	}
+	fireRim, err := readShader(files, "room_fire")
+	if err != nil {
+		return nil, err
+	}
+	dialogues, err := dialog.Load(files)
+	if err != nil {
+		return nil, err
+	}
+	k := &kit{dialogues: dialogues,
+		burn: burn, fireRim: fireRim,
 		look: l, halo: newHalo(), dot: newDot(), gallery: newGallery(files),
 		puppets: map[string]*look.Puppet{}, images: map[*look.Puppet][]string{}, bones: map[string]look.Place{},
-		cards: newAlbum[string](mostCards), edged: newAlbum[engraving](mostCarved),
-		plates: newAlbum[splitPlate](4),
-	}
-	if k.shaders, err = readShaders(files, l.Shaders()); err != nil {
-		return nil, err
 	}
 	for name, into := range map[string]**text.GoTextFaceSource{"title": &k.title, "small": &k.small, "words": &k.words} {
 		if *into, err = readFont(files, "fonts/"+name+".ttf"); err != nil {
 			return nil, err
 		}
 	}
-	k.warmCards()
 	return k, nil
+}
+
+// Read combat art in the background while the player is choosing a pile.
+func (k *kit) prepareTable(v engine.View) {
+	// Forget earlier prefetch requests. Visible art remains protected by
+	// its last-used frame and the gallery can evict older scenes as needed.
+	clear(k.wanted)
+	k.prepare("halls/"+v.Hall, "doors/"+v.Hall, "symbols/death")
+	k.prepare(k.partNames(k.puppet(v.Art))...)
+	if v.Combat != nil {
+		for _, e := range v.Combat.Foes {
+			k.prepare(k.partNames(k.puppet(e.Art))...)
+		}
+	}
+	for _, r := range v.Stacks {
+		for _, id := range r.Team {
+			k.prepare(k.partNames(k.puppet(id))...)
+		}
+	}
+	k.prepareItems(v.Belt)
+	for _, card := range v.Deck {
+		k.prepare("cards/" + card.Art)
+	}
+}
+
+// Load authored item icons with the table. Repeated copies share an image.
+func (k *kit) prepareItems(items []engine.Tool) {
+	for _, item := range items {
+		if item.ID != 0 {
+			k.prepare("stacks/gear/" + item.Art)
+		}
+	}
+}
+
+// Release prefetch requests on leaving a run. The gallery owns the
+// source textures, including art shared by hand and deck views.
+func (k *kit) finishRun() {
+	clear(k.wanted)
+}
+
+// Compile the card effects once with the other shared graphics resources.
+func readShader(files fs.FS, name string) (*ebiten.Shader, error) {
+	source, err := fs.ReadFile(files, "shaders/"+name+".kage")
+	if err != nil {
+		return nil, err
+	}
+	return ebiten.NewShader(source)
 }
 
 func readFont(files fs.FS, name string) (*text.GoTextFaceSource, error) {
@@ -87,4 +138,20 @@ func (k *kit) puppet(id string) *look.Puppet {
 	}
 	k.puppets[id] = p
 	return p
+}
+
+func (k *kit) partNames(who *look.Puppet) []string {
+	if names, ok := k.images[who]; ok {
+		return names
+	}
+	names := make([]string, len(who.Parts))
+	for i, part := range who.Parts {
+		names[i] = partOf(who, part)
+	}
+	k.images[who] = names
+	return names
+}
+
+func partOf(who *look.Puppet, part look.Part) string {
+	return "people/" + who.ID + "/" + strings.TrimSuffix(part.File, ".png")
 }

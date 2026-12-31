@@ -1,4 +1,0 @@
-{"note": "Each Bear you keep takes 1 off every hit. You can see it coming, and it stops when you spend them."}
-{"setup": {"seed": 1, "adventurer": "debug_hexer", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "class": "debug_hexes", "auras": {"debug_bear": 2}, "hand": ["debug_maul"], "enemies": [{"id": "debug_tough_archer", "at": "r5"}]}, "expect": {"coming": [4, 0, 0, 0]}}
-{"play": "debug_maul", "expect": {"block": 12, "coming": [0, 0, 0, 0]}}
-{"end": true, "expect": {"health": 50}}

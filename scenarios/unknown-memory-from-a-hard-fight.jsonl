@@ -1,7 +1,0 @@
-{"note":"What a prize is worth depends on the last fight you'd won when you first saw it. After the hardest kind, you choose 2 of 4 cards. One you saw before that stays the same."}
-{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack:3","debug_memory"],["debug_memory"]]}}}
-{"stack":1}
-{"cheat":{"do":"win"}}
-{"stack":1,"expect":{"run":{"delve":{"offer":4,"picks":2}}}}
-{"pick":"none"}
-{"stack":2,"expect":{"run":{"delve":{"offer":3,"picks":1}}}}

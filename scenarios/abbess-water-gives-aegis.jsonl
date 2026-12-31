@@ -1,5 +1,0 @@
-{"note":"When the Drowned Abbess lets the water rise, everyone else gets Aegis, so your next hit on each of them does nothing."}
-{"setup":{"seed":1,"hand":[],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_abbess","at":"r1"},{"id":"debug_rat","at":"r2"}]}}
-{"end":true}
-{"end":true}
-{"end":true,"expect":{"said":["The Debug Rat gets Aegis"],"enemies":[{"at":"r1","auras":{}},{"at":"r2","auras":{"aegis":1}}]}}

@@ -1,2 +1,0 @@
-{"note": "Try the two-spirit prototype with Bears and Wolves against one slow enemy. Change the seed to shuffle your deck."}
-{"setup": {"seed": 2, "adventurer": "debug_pack_caller", "class": "debug_two_spirits", "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}, "expect": {"round": 1, "health": 50, "auras": {}, "coming": [0, 0, 28, 0], "ability_left": 1}}

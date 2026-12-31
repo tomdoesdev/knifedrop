@@ -1,6 +1,0 @@
-{"note":"A Well Rested you use is gone for good. One you don't use is still in your deck next time."}
-{"run":{"seed":1,"health":20,"added":["debug_well_rested","debug_well_rested"],"deck":["debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack[debug_rat+debug_rat]","debug_pack[debug_rat+debug_rat]"]]}}}
-{"stack":1,"expect":{"hand":["debug_sweep","debug_sweep","debug_sweep","debug_well_rested","debug_well_rested"]}}
-{"play":"debug_well_rested","choose":"heal"}
-{"play":"debug_sweep","at":"r1","expect":{"run":{"added":["debug_well_rested"]}}}
-{"stack":1,"expect":{"hand":["debug_sweep","debug_sweep","debug_sweep","debug_well_rested"]}}

@@ -1,3 +1,0 @@
-{"note":"If you pay with 2 dice, both help."}
-{"setup":{"seed":1,"adventurer":"debug_roller","your_dice":["plain_die:debug_jagged","plain_die:debug_jagged"],"dice":[1,2],"hand":["debug_odd_even"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"play":"debug_odd_even","at":"r1","dice":[1,2],"expect":{"enemies":[{"at":"r1","health":39}]}}

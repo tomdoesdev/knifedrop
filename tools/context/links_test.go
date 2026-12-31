@@ -9,12 +9,12 @@ import (
 	"testing"
 )
 
-// The design index points to the working tree, including untracked fixtures.
+// Read the working tree, so a link to a new file works before it's in Git.
 // Walk only documentation roots so nested worktrees never enter the results.
 func documents(t *testing.T, repo fs.FS) []string {
 	t.Helper()
 	var files []string
-	for _, pattern := range []string{"*.md", "docs/*.md", "docs/look/*.md", "assets/content/*.md"} {
+	for _, pattern := range []string{"*.md", "docs/*.md", "docs/look/*.md"} {
 		matches, err := fs.Glob(repo, pattern)
 		if err != nil {
 			t.Fatal(err)
@@ -40,7 +40,7 @@ func anchors(text string) map[string]bool {
 	return result
 }
 
-// A stale link to a rule or scenario now fails the same task as its code.
+// A stale link to a rule fails the same task as its code.
 func TestLocalLinks(t *testing.T) {
 	repo := os.DirFS("../..")
 	pages := map[string]string{}

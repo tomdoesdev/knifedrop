@@ -1,6 +1,6 @@
 # Knifedrop: design
 
-**Start here for design intent.** Decisions on this page supersede earlier plans and the rules in the [playable build](#guides-to-the-current-build). Directions describe the experience we’re aiming for. Ideas and examples illustrate choices still open.
+**Start here for design intent.** Decisions on this page supersede earlier plans and what the [game does now](#guides). Directions describe the experience we’re aiming for. Ideas and examples illustrate choices still open.
 
 ## The escape
 
@@ -8,15 +8,13 @@
 
 Knifedrop is a turn-based, 2D roguelite about one prisoner’s escape. The escape begins at the bottom of a strange dungeon. You wake in chains in a dark, lantern-lit cell. You can’t remember who you were. A hooded stranger lets you out. By the time you beat the boss, how you fought and what you chose should tell the story of who you became.
 
-In today’s game a Keeper hunts you. The choice about risk matters even if the boss has another identity or there’s no pursuit.
-
 ## Chapters and bosses [Decided]
 
 **Start a fresh run in any unlocked chapter from the title screen.** You can go straight to the chapter you want to tackle, including any you’ve already beaten. Your chosen class gives you a fresh start there. You don’t need an earlier run’s build.
 
 **Defeat a chapter’s boss to unlock the next chapter** if it exists and is still locked. Clearly announce the [new unlock](docs/dungeon.md#climbing-into-a-new-chapter). A loss costs you that character. You keep access to every chapter you’ve unlocked.
 
-**You choose the chapter. The game determines its boss.** There’s no boss picker, including doors named for individual Keepers. A late surprise could be fun. How much you learn in advance is open.
+**You choose the chapter. The game determines its boss.** There’s no boss picker, including doors named for individual bosses. A late surprise could be fun. How much you learn in advance is open.
 
 **[Ideas]** [Relighting a forge](docs/dungeon.md#who-did-you-wake) might determine which boss wakes. Separately, [optional difficulty settings](docs/dungeon.md#replaying-a-chapter-for-a-challenge) could give players another reason to revisit a chapter.
 
@@ -65,7 +63,7 @@ Update the [forecast](#combat-forecasts-decided) as the player changes the targe
 
 Choose among three exposed cards, one on each stack. Each stack advances independently. You can keep a useful service in sight while you fight elsewhere, but it blocks whatever lies beneath. Give it up to see more, or spend a scarce chance to look or swap. A fight can wait. You can’t simply pass it.
 
-The question is **what do I want to keep available, and for how long?** While you keep a shop open, you might earn enough to buy something or run out of chances to visit. [How the table works](docs/board.md) gives the current controls, costs and an example.
+The question is **what do I want to keep available, and for how long?** While you keep a shop open, you might earn enough to buy something or run out of chances to visit. [How the table works](docs/board.md) explains each choice, with examples.
 
 Keep chests as independent prizes. Let players use tools to outsmart the order of a stack, as when they [pull a chest past an elite](docs/board.md#the-chest-behind-an-elite).
 
@@ -129,7 +127,7 @@ Three different problems deserve three different choices.
 - **Right cards, wrong numbers?** Choose which die to change with your class ability. Which play would that unlock, and what else could you have done with the roll?
 - **One die short?** Borrow a die from next turn. You get one extra die now and one fewer next turn. Is stopping this hit worth having fewer options against the next?
 
-[How these work today](docs/combat.md#when-a-turn-looks-bad) · [An idea for changing a six](docs/dice.md#adding-one-to-a-die) · [What to test](docs/plan.md#three-ways-out-of-a-bad-turn)
+[How these work](docs/combat.md#when-a-turn-looks-bad) · [An idea for changing a six](docs/dice.md#adding-one-to-a-die) · [What to test](docs/plan.md#three-ways-out-of-a-bad-turn)
 
 ## Card upgrades [Decided]
 
@@ -137,7 +135,7 @@ Three different problems deserve three different choices.
 
 **Target rule.** Across all starting classes, nearly every class card can be upgraded once per individual copy. Fights and exploration events can award card-upgrade currency. Outside combat you can spend it immediately or save it. During a fight you can inspect your deck, but upgrades wait until the fight is over. **Spend one unit on an eligible copy and choose exactly one of two upgrades specific to that card.** You don’t need a camp, shop or other service. That completes its upgrade. There’s no further tier and the two options can’t be combined. Another copy has its own choice.
 
-This replaces both the three-star progression for cards and acquiring a separate imbue to apply later. The [current build](docs/classes.md) still uses those older rules. This decision leaves temporary effects on dice alone.
+This replaces both the three-star progression for cards and acquiring a separate imbue to apply later. It leaves temporary effects on dice alone.
 
 **[Example]** One upgrade for an attack might change which dice can pay for it. The other might increase the damage of a particular follow-up attack. Do I want an easier play on a poor roll, or a reason to play these attacks in order? Neither effect is settled.
 
@@ -159,7 +157,7 @@ Do you use a potion to get through this fight or save it for the boss? Single-us
 
 ## Camp [Decided]
 
-At Camp, choose between healing and forgetting a card. Forgetting costs no currency. Healing gives you room to survive a bad fight. Removing a card makes it easier to draw the ones your plan depends on. Dream, the [current build’s way to buy a star at Camp](docs/dungeon.md#at-a-camp), is retired from the design.
+At Camp, choose between healing and forgetting a card. Forgetting costs no currency. Healing gives you room to survive a bad fight. Removing a card makes it easier to draw the ones your plan depends on. Dream, an earlier way to buy a star at Camp, is retired from the design.
 
 **[Idea]** Digging for a chance to find equipment could tempt you away from either benefit. That third option is still a proposal.
 
@@ -192,18 +190,19 @@ The game’s own content ships as a required built-in Lua pack, provisionally ca
 - How does the blacksmith fit into Three Stacks? Which pieces can combine, including identical ones? What effects carry over, and are there costs or visit limits?
 - Does each chapter have a fixed boss or a pool? What clues help the player prepare? Could an event determine the boss, and when would that decision become final?
 - Who freed the prisoner, and why? Beyond access to unlocked chapters, what else, if anything, should last across runs?
-- Which saves, recordings, content packs and authoring workflows need to carry forward?
+- Which saves, recordings and content packs should carry forward when the rules or content change?
+- Should the game keep chains, an [earlier experiment](docs/later.md#what-the-first-version-had) that rewarded playing cards in order?
 
-## Guides to the current build
+## Guides
 
-These guides describe play, tools and files in this checkout. They flag differences from the design above. Names, values and formats can change. [Chain scenarios](docs/combat.md#older-rules-in-scenarios) illustrate an older experiment. Their presence doesn’t settle whether to keep chains.
+These guides explain how each part should feel and what the engine does so far. Names, values and formats can change.
 
 | To understand… | Read |
 |---|---|
-| Exploring and escaping | [Three Stacks](docs/board.md), [levels](docs/dungeon.md), [threat and the boss](docs/threat.md) |
-| Building a character | [Classes and rewards](docs/classes.md), [the Shaman](docs/shaman.md), [equipment](docs/items.md) |
+| Exploring and escaping | [Three Stacks](docs/board.md), [chapters](docs/dungeon.md), [threat and the boss](docs/threat.md) |
+| Building a character | [Classes and upgrades](docs/classes.md), [the Shaman](docs/shaman.md), [equipment](docs/items.md) |
 | Taking a turn | [Combat](docs/combat.md), [dice](docs/dice.md) |
-| What players see and hear | [Look](docs/look.md), [art and animation](docs/look/building.md), [sound](docs/sound.md), [writing](docs/writing.md) |
-| Working on this build | [Add content](docs/content.md), [Lua reference](assets/content/README.md), [run and test](docs/tech.md) |
+| What players see and hear | [Look](docs/look.md), [art and animation](docs/look/building.md), [dialogues](docs/dialogues.md), [sound](docs/sound.md), [writing](docs/writing.md) |
+| Working on the game | [Add content](docs/content.md), [Lua reference](docs/core-reference.md), [run and test](docs/tech.md) |
 
-[Playtest questions](docs/plan.md) describe what to investigate. [Earlier enemy sketches](docs/enemy-plan.md#earlier-examples) and [earlier ideas](docs/later.md) explain past choices and experiments. None is an implementation plan.
+[Playtest questions](docs/plan.md) describe what to investigate. [Enemy ideas](docs/enemy-plan.md#ideas-for-abilities) and [earlier ideas](docs/later.md) explain past choices and experiments. None is an implementation plan.

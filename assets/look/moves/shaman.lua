@@ -1,5 +1,4 @@
 -- How a Shaman's spirits look over whoever they haunt. The ones you roll are on your dice, so nothing hovers beside you.
--- assets/content/classes/shaman/hexes.lua has the rules for them.
 
 -- They're always a kind of purple. The higher the hex's level, the hotter and darker they are.
 local faint, strong, strongest = "#d9c7ff", "#a45cf2", "#d1128c"

@@ -37,44 +37,13 @@ The reward, numbers, retaliation and alternative price illustrate one event. The
 - Do changes accumulate or replace one another? On the way down, which effects go away? When crossing a step again, what returns?
 - Could the maximum lock, for example at the fifth step?
 
-## In the current build
+## In the engine
 
-Today [choosing a dungeon](dungeon.md#starting-a-run-in-the-current-build) determines which Keeper hunts you. The points below, Hounds, rising danger and early confrontation are rules of this version. They explain existing runs. Neither the hunt nor a meter that only goes up is essential to the design.
+The engine has one working version of this, for trying out the idea.
 
-### What raises threat?
+- **Each chapter lists its steps.** A step names an enemy and the move it opens with. The number of steps is the maximum.
+- **Only a bargain raises threat.** Accepting one takes you up a step. At maximum, it takes some of your maximum health instead. Nothing lowers threat yet.
+- **Each step replaces the last.** At step 2, new fights follow step 2 alone.
+- **A card keeps the threat it had when it first reached the top.** It still does after a swap or a reload. Looking under a card doesn’t fix it.
 
-The current meter runs from 0 to 100 and carries between levels. These are the [dungeon settings](../assets/content/dungeons.lua) and [vault costs](../assets/content/board/stops.lua) in the playable build.
-
-| Action | Threat |
-|---|---:|
-| Win an ordinary fight, including a Hound pack | +4 |
-| Win an elite fight | +6 total |
-| Claim a stack prize, rest in Quiet Corner or take an event offer | +2 |
-| First purchase or trade at each merchant, including the Strange Merchant | +2 once |
-| Open a vault | +10 on level 1, +14 on level 2 |
-
-Some combat actions make extra noise. Taking rewards from a fight costs no further threat. The vault pays its own listed cost in place of the usual service charge.
-
-**Take your time.** Thinking, leaving an enemy alone, passing a card, browsing, returning to a shop, changing gear, using tools and visiting Camp add nothing. The price of keeping a card on top is what you can’t reach underneath it.
-
-### What changes as threat rises?
-
-At 20, 40, 60 and 80 the Keeper adds Hounds to the possible opposition. At 40 and 80 the minimum danger of new ordinary fights rises. [Already revealed teams](../sim/dungeon_stacks_deal.go) stay fixed, including Lantern discoveries. You can trust a known fight while taking a risk elsewhere.
-
-### When the Keeper arrives
-
-**Current build only.** The [design retires this forced encounter](#at-maximum-threat). At 100, finish the action or fight in progress. If you die, the run ends. If you survive, resolve all earned rewards first. The Keeper then takes priority over further shopping, Camp and the next level. This build still lets you [choose what to wear](items.md#finding-and-wearing-a-piece) and [imbue cards](classes.md#imbue-slots). Unchosen fights stay behind. Only the Keeper’s team enters.
-
-[Example] [Open a vault at 95](../scenarios/vault-loud.jsonl). Its 10 threat fills the meter. You get both item choices before the Keeper. You can’t make another purchase on the way.
-
-If the meter never fills, you face your chosen dungeon’s Keeper after the last Camp. Defeat the Keeper to escape. If you’re ready, an early confrontation may be worth giving up what’s left on the table.
-
-### Who waits at the exit in this build
-
-| Keeper | What to prepare for |
-|---|---|
-| [The Bone King](../assets/content/keepers/bone_king.lua) | He calls up more Skeletons. Can you reach him through the crowd? |
-| [The Drowned Abbess](../assets/content/keepers/drowned_abbess.lua) | She adds Strain to your deck. Can you break her move before the water rises? |
-| [The Furnace](../assets/content/keepers/furnace.lua) | Its slow fire attack hits hard. Can you stop it or survive it? |
-
-Defeat the [Keeper’s Hound and its pack](../assets/content/monsters/hounds.lua) to earn [collars](../assets/content/board/treasure.lua). Each makes the Keeper more vulnerable to hits. A fight you could leave untouched may make the final one easier.
+You carry threat from one phase to the next. [How to write the steps](content.md#rooms-and-chapters).

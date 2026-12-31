@@ -1,8 +1,0 @@
-{"note":"Raise a die as far as you like, and lose 1 health for each number. You can't pay with your last health."}
-{"setup":{"seed":1,"health":4,"adventurer":"debug_roller","class":"debug_raiser","dice":[1,5,3,2],"hand":["debug_six"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"ability":true,"dice":[5],"fails":"higher number"}
-{"ability":true,"dice":[5],"to":7,"fails":"higher number"}
-{"ability":true,"dice":[5],"to":4,"fails":"higher number"}
-{"ability":true,"dice":[1],"to":5,"fails":"health","expect":{"health":4,"dice":[1,2,3,5],"ability_left":4}}
-{"ability":true,"dice":[5],"to":6,"expect":{"health":3,"dice":[1,2,3,6],"ability_left":3}}
-{"ability":true,"dice":[1],"to":3,"expect":{"health":1,"dice":[2,3,3,6]}}

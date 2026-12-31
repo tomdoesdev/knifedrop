@@ -1,5 +1,0 @@
-{"note":"A card can roll more dice, and you can use them this turn."}
-{"setup":{"seed":1,"adventurer":"debug_roller","dice":[1],"hand":["debug_roll"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"play":"debug_roll","dice":[1],"expect":{"dice_left":2,"next_dice":4}}
-{"borrow":true,"expect":{"dice_left":3,"next_dice":3}}
-{"end":true,"expect":{"dice_left":3}}

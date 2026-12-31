@@ -1,5 +1,0 @@
-{"note":"Debug Avalanche: each attack takes a lower die than the one before it in the same turn. Other cards cost the same as ever."}
-{"setup":{"seed":1,"always":["debug_avalanche"],"your_dice":["plain_die","plain_die","plain_die","plain_die","plain_die","plain_die"],"dice":[6,6,6,6,6,6],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_sweep","debug_sweep","debug_sweep","debug_big_block"],"enemies":[{"id":"debug_ogre","at":"r1","health":60}]},"expect":{"costs":{"debug_sweep":"4 or higher","debug_big_block":"2 or higher"}}}
-{"play":"debug_sweep","expect":{"costs":{"debug_sweep":"3 or higher","debug_big_block":"2 or higher"}}}
-{"play":"debug_big_block","expect":{"costs":{"debug_sweep":"3 or higher"}}}
-{"play":"debug_sweep","expect":{"costs":{"debug_sweep":"2 or higher"}}}

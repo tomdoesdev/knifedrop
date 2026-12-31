@@ -1,8 +1,0 @@
-{"note":"Without that, a fight ending clears the line."}
-{"run":{"seed":1,"deck":["debug_stand","debug_stand","debug_strike","debug_strike","debug_strike"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack[debug_rat+debug_rat]","debug_pack[debug_skeleton]"]]},"equipped":["debug_sword"]}}
-{"stack":1}
-{"play":"debug_stand","at":"r3"}
-{"play":"debug_strike","at":"r1"}
-{"activate":"debug_sword"}
-{"play":"debug_sword_swing"}
-{"stack":1,"expect":{"placed":{}}}

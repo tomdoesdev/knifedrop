@@ -3,42 +3,43 @@ package main
 import (
 	"fmt"
 	"image/png"
+	"log"
 	"os"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
-
-	"knifedrop/headless"
 )
 
-// script plays the game by itself, to check it and take pictures of it. It moves the mouse
-// and presses keys, so whatever it does is something you could do.
-//
-//	click 960 540     drag 700 950 915 600     point 1345 500     key e
-//	wait 400          line {"end": true}       shot fight.png     hurry
-//	play {"end": true}                         type war horn
-//	size 1920 1200    dismiss                  fast
-//
-// line and play do what a line in a scenario would, and play waits for you to have seen it.
-// fast is for a long script.
-//
-// size is how big the window is. Places are still counted from the corner of the stage, so on a tall screen the top
-// is less than 0.
-//
-// Steps are split by semicolons or new lines.
+// Script drives only pointer and key events through the same input as live play.
+// Coordinates use the 1920 by 1080 logical stage.
 type script struct {
 	steps []string
 	until float64 // it's waiting
 	x, y  float64
-	w, h  float64 // how big the window is
-	shot  string  // to save, once this has been drawn
+	shot  string // to save, once this has been drawn
 	queue []input
+	draws []time.Duration
+}
 
-	watching bool // it waits for everything to finish
+// Time CPU submission separately from PNG readback. This samples Draw,
+// including resource uploads, and makes no claim about total frame time.
+func (s *script) measureDraw() func() {
+	start := time.Now()
+	return func() { s.draws = append(s.draws, time.Since(start)) }
+}
+
+func (s *script) report() {
+	n := len(s.draws)
+	if n > 0 {
+		slices.Sort(s.draws)
+		log.Printf("Draw CPU, %d frames: median %s, p95 %s, slowest %s", n, s.draws[n/2], s.draws[n*95/100], s.draws[n-1])
+	}
 }
 
 func newScript(text string) *script {
-	s := &script{w: wide, h: high}
+	s := &script{}
 	for _, step := range strings.FieldsFunc(text, func(r rune) bool { return r == ';' || r == '\n' }) {
 		if step = strings.TrimSpace(step); step != "" {
 			s.steps = append(s.steps, step)
@@ -58,10 +59,11 @@ func (s *script) next(a *app) (input, error) {
 		s.queue = s.queue[1:]
 		return in, nil
 	}
-	if a.now < s.until || s.watching && (a.next != nil || a.fade != nil) {
+	if a.now < s.until || s.capturing() {
 		return still, nil
 	}
 	if len(s.steps) == 0 {
+		s.report()
 		return still, ebiten.Termination
 	}
 	step := s.steps[0]
@@ -83,31 +85,11 @@ func (s *script) do(a *app, step string) error {
 			return err
 		}
 		s.queue = append(s.queue, input{x: s.x, y: s.y, keys: []ebiten.Key{k}})
-	case "type":
-		s.queue = append(s.queue, input{x: s.x, y: s.y, typed: []rune(rest)})
 	case "wait":
 		var ms float64
 		_, err := fmt.Sscan(rest, &ms)
 		s.until = a.now + ms
 		return err
-	case "fast":
-		ebiten.SetTPS(20 * ebiten.DefaultTPS)
-	case "size":
-		_, err := fmt.Sscan(rest, &s.w, &s.h)
-		return err
-	case "hurry":
-		a.hurry()
-	case "dismiss":
-		// Recordings omit UI-only actions such as closing the deck
-		// after learning a fragment. Long scripted runs need them too.
-		for a.top() != nil {
-			a.pop()
-		}
-	case "line":
-		return a.line(rest, true)
-	case "play":
-		s.watching = true
-		return a.line(rest, false)
 	case "shot":
 		s.shot = rest
 	default:
@@ -135,23 +117,6 @@ func (s *script) mouse(what, rest string) error {
 		s.queue = append(s.queue, down, at, at, up)
 	}
 	s.x, s.y = x, y
-	return nil
-}
-
-// line does what a line in a scenario would.
-func (a *app) line(text string, hurry bool) error {
-	l, err := headless.Parse([]byte(text))
-	if err != nil {
-		return err
-	}
-	c, err := a.session.Resolve(l)
-	if err != nil {
-		return err
-	}
-	a.do(c)
-	if hurry {
-		a.hurry()
-	}
 	return nil
 }
 

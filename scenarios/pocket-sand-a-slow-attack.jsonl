@@ -1,5 +1,0 @@
-{"note":"Debug Blind works on a slow attack too, on the turn it lands, however hard it hits."}
-{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_blind"],"enemies":[{"id":"debug_ogre","at":"r1","step":1,"in":1}]}}
-{"expect":{"loses":24}}
-{"play":"debug_blind","expect":{"loses":0,"enemies":[{"at":"r1","hits":0,"plan":"misses you"}]}}
-{"end":true,"expect":{"health":50,"said":["attacks you and misses"]}}

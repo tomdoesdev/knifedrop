@@ -1,6 +1,0 @@
-{"note":"Debug Swap gets you to anyone, by swapping them with whoever's at the front. Whoever ends up further back can't reach you."}
-{"setup":{"seed":1,"hand":["debug_swap","debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1},{"id":"debug_rat","at":"r3"},{"id":"debug_archer","at":"r5"}]}}
-{"play":"debug_swap","at":"r1","fails":"already at the front"}
-{"play":"debug_swap","at":"r4","fails":"no enemy there"}
-{"play":"debug_swap","at":"r5","expect":{"enemies":[{"at":"r5","id":"debug_skeleton","health":18,"damage":0},{"at":"r3","id":"debug_rat"},{"at":"r1","id":"debug_archer","health":12}]}}
-{"play":"debug_hit","at":"r1","expect":{"enemies":[{"at":"r5"},{"at":"r3"},{"at":"r1","health":6}]}}

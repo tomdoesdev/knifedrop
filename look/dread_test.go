@@ -3,8 +3,6 @@ package look_test
 import (
 	"strings"
 	"testing"
-
-	"knifedrop/sim"
 )
 
 const dread = `dread { settles = 1, sinks = { from = 0, full = 100, by = .5 }, places = { dungeon = 1, fight = .5 },
@@ -36,9 +34,10 @@ func TestDreadRisesWithThreat(t *testing.T) {
 
 // This is about the real settings: every point of threat has to be worse than the last.
 func TestEveryPointOfThreatIsWorse(t *testing.T) {
+	const most = 100
 	d := load(t).Dread()
 	for place := range d.Places {
-		for threat := range sim.FullThreat {
+		for threat := range most {
 			checkWorse(t, place, threat, d.Mix(place, float64(threat)), d.Mix(place, float64(threat+1)))
 		}
 	}

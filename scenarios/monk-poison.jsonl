@@ -1,4 +1,0 @@
-{"note":"Each landed blow adds a stack. The target gets to act before the stacks deal damage and expire."}
-{"setup":{"seed":1,"hand":["debug_three_hits"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1}],"always":["debug_striker","debug_monk"]}}
-{"play":"debug_three_hits","expect":{"chains":{},"enemies":[{"at":"r1","health":15,"auras":{"poison":3}}]}}
-{"end":true,"expect":{"health":42,"enemies":[{"at":"r1","health":12,"auras":{}}]}}

@@ -1,9 +1,0 @@
-{"note":"Sleeping at a camp ends what lasts until you rest, but never Debug Worn Down. Neither does quitting. Clearing a Debug Burden only gets rid of it for this fight."}
-{"run":{"seed":1,"auras":{"debug_worn_down":2,"vulnerability":{"stacks":1,"until":"rest"}},"deck":["debug_hit","debug_hit","debug_hit"],"delve":{"id":"debug_short","stacks":[["debug_robbers[debug_rat+debug_rat]"]]},"equipped":["debug_sword"]}}
-{"stack":1,"expect":{"health":30,"hand":["debug_hit","debug_hit","debug_hit","debug_burden","debug_burden"]}}
-{"clear":"debug_burden","discard":["debug_hit","debug_hit"],"expect":{"graveyard":["debug_burden"]}}
-{"activate":"debug_sword"}
-{"expect":{"run":{"max_health":30,"auras":{"debug_worn_down":2,"vulnerability":{"stacks":1,"until":"rest"}}}},"play":"debug_sword_swing"}
-{"pick":"none"}
-{"take":"debug_sleep","expect":{"run":{"auras":{"debug_worn_down":2}}}}
-{"reload":true,"expect":{"run":{"max_health":30,"auras":{"debug_worn_down":2}}}}

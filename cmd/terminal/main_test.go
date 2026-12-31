@@ -12,7 +12,7 @@ import (
 
 // The preview and invalid selection must not spend the requested command.
 func TestTerminal(t *testing.T) {
-	pack, err := engine.Load(os.DirFS("../../assets/core"))
+	pack, err := engine.Load(os.DirFS("../../testdata/core"))
 	check.NoError(t, err)
 	r, err := pack.New(pack.First(7))
 	check.NoError(t, err)

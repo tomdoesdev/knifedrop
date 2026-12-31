@@ -1,3 +1,0 @@
-{"note":"However many dice you lose, you always roll at least 1."}
-{"setup":{"seed":1,"adventurer":"debug_roller","dice":[1],"auras":{"debug_fewer_dice":9},"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"end":true,"expect":{"dice_left":1,"next_dice":1}}

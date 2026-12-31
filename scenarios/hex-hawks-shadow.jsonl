@@ -1,4 +1,0 @@
-{"note": "The next attack from rank 3 or further back misses."}
-{"setup": {"seed": 1, "adventurer": "debug_hexer", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "class": "debug_hexes", "auras": {"debug_hawk": 1}, "hand": ["debug_hawks_shadow"], "enemies": [{"id": "debug_tough_archer", "at": "r5"}]}, "expect": {"coming": [6, 0, 0, 0]}}
-{"play": "debug_hawks_shadow", "expect": {"coming": [0, 0, 0, 0]}}
-{"end": true, "expect": {"health": 50, "enemies": [{"id": "debug_tough_archer", "at": "r5", "auras": {"vulnerability": 2}}]}}

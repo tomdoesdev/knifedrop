@@ -1,7 +1,0 @@
-{"note": "Interrupt the Guardian before it yells. It advances to its next move without guarding the Treasure. The next yell grants shelter again."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "hand": ["debug_interrupt"], "enemies": [{"id": "debug_guardian", "at": "r1"}, {"id": "debug_treasure", "at": "r3"}]}}
-{"play": "debug_interrupt", "at": "r1", "expect": {"enemies": [{"at": "r1", "plan": "yells at you"}, {"at": "r3", "less": 0}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "plan": "raises its sword", "auras": {}}, {"at": "r3", "less": 0, "auras": {}}]}}
-{"end": true}
-{"end": true, "expect": {"enemies": [{"at": "r1", "plan": "yells at you"}, {"at": "r3", "less": 0}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1"}, {"at": "r3", "less": 75}]}}

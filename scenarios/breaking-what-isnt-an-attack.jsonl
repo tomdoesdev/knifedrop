@@ -1,7 +1,0 @@
-{"note":"Anything slow can be broken, not only attacks. Break what the Abbess is calling, and you never get the Debug Strain."}
-{"setup":{"seed":1,"adventurer":"debug_pip","hand":["debug_hit","debug_loud_hit","debug_chain_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_abbess","at":"r1","step":2}]}}
-{"play":"debug_hit","expect":{"enemies":[{"at":"r1","damage":0,"hits":0,"in":2,"breaks":14,"plan":"calls to the water"}]}}
-{"play":"debug_loud_hit"}
-{"play":"debug_chain_hit","expect":{"enemies":[{"at":"r1","plan":"off balance"}]}}
-{"end":true}
-{"end":true,"expect":{"health":37}}

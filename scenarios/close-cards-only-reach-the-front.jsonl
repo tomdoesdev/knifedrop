@@ -1,7 +1,0 @@
-{"note":"Some cards only reach certain ranks. Bring an enemy closer first, and then you can use them on it."}
-{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_close_shove","debug_swap"],"enemies":[{"id":"debug_ogre","at":"r1"},{"id":"debug_rat","at":"r5"}]}}
-{"expect":{"reads":{"debug_close_shove":"Only ranks 1 and 2. Deal 3 damage. Push it back 2 ranks."}}}
-{"play":"debug_close_shove","at":"r5","fails":"can't reach that rank"}
-{"play":"debug_close_shove","at":"r2","fails":"no enemy there"}
-{"play":"debug_swap","at":"r5"}
-{"play":"debug_close_shove","at":"r1","expect":{"enemies":[{"at":"r3","id":"debug_rat","health":3},{"at":"r5","id":"debug_ogre"}]}}

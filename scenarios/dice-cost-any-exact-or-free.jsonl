@@ -1,6 +1,0 @@
-{"note":"A cost is written as the numbers it takes. 1-6 takes any die, and 3 takes only a 3. Free takes none."}
-{"setup":{"seed":1,"adventurer":"debug_roller","dice":[1,4,3],"hand":["debug_any","debug_exact","debug_free"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"play":"debug_exact","dice":[4],"fails":"those dice don't fit that card"}
-{"play":"debug_exact","dice":[3],"expect":{"dice":[1,4]}}
-{"play":"debug_any","dice":[1],"expect":{"dice":[4]}}
-{"play":"debug_free","expect":{"dice":[4],"block":3}}

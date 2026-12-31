@@ -6,9 +6,9 @@
 
 [Example] An Archer is lining up a dangerous shot. One Skeleton Warrior guards the Archer. A second Warrior guards the first. You can aim at the Archer, but most of the damage from your hits will be lost.
 
-**Who is exposed?** Stop the outer Warrior and you can hit the Archer’s defender at full strength. The Archer still has its guard. In today’s fight, breaking the defender’s swing exposes the Archer too. Can you do that in time, or should you block the shot?
+**Who is exposed?** Stop the outer Warrior and you can hit the Archer’s defender at full strength. The Archer still has its guard. If breaking the defender’s swing exposes the Archer too, can you do that in time, or should you block the shot?
 
-Now change the hand. A Shaman with Hawk’s Cry can interrupt both Warriors at once. A player who sees the taunts coming might hit the Archer before either guard takes effect. [Today’s Skeleton fight](combat.md#the-skeletons-in-play) shows how those answers work.
+Now change the hand. Someone with a card that interrupts can stop a taunt without the damage to break it. A player who sees the taunts coming might hit the Archer before either guard takes effect. [What can stop a guard, and when](combat.md#who-guards-whom).
 
 Follow the [shot above the Archer](look.md#read-a-fight) as it counts down. Aim a card at the outer Warrior. Can you see whether the Warrior will die and whether you’ll survive the shot? Leave the choice of what to do about it to the player.
 
@@ -24,7 +24,7 @@ A few spaced encounters on [Three Stacks](dungeon.md#who-youll-fight) let the pl
 
 [Try a different hand](plan.md#did-the-player-learn-the-fight) and ask which enemy the player would leave alone this time.
 
-## Earlier examples
+## Ideas for abilities
 
 | Ability | What happens | What you ask yourself |
 |---|---|---|
@@ -38,7 +38,7 @@ A few spaced encounters on [Three Stacks](dungeon.md#who-youll-fight) let the pl
 | **Mark** | It marks you now, and everyone who hits you later does more. | Do I clear the mark, or break the hits? |
 | **Last stand** | It changes its plan when it’s nearly dead. | Can I finish it this turn? If not, should I leave it alone? |
 
-These names describe possibilities. Some overlap with existing moves such as guarding, retreating and summoning. These examples don’t define a set of [threat effects](threat.md#one-possible-model) or a build order.
+These names describe possibilities. The engine can already guard, heal and summon. The rest would need new operations. These examples don’t define a set of [threat effects](threat.md#one-possible-model) or a build order.
 
 ## Questions for play
 

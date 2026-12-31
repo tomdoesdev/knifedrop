@@ -1,3 +1,0 @@
-{"note":"If you roll fewer dice, the ones with the fewest enchantments go."}
-{"setup":{"seed":1,"adventurer":"debug_roller","your_dice":["plain_die","debug_same_die:debug_jagged:debug_lively","debug_same_die:debug_jagged"],"dice":[1],"auras":{"debug_fewer_dice":2},"hand":[],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"end":true,"expect":{"dice":["4:debug_jagged:debug_lively"],"block":1}}

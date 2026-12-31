@@ -1,9 +1,0 @@
-{"note":"Sleeping at a camp heals part of your maximum health. You can only do one thing at each camp, and then you go down a level."}
-{"run":{"seed":1,"health":20,"deck":["debug_hit","debug_hit"],"delve":{"id":"debug_short","stacks":[["debug_pack"]]}}}
-{"take":"debug_sleep","fails":"nobody's offering"}
-{"stack":1}
-{"cheat":{"do":"win"},"expect":{"run":{"threat":2,"delve":{"at":"debug_camp","phase":"visit","level":1,"offers":["debug_sleep","debug_star","debug_forget"],"can":["debug_sleep","debug_forget"]}}}}
-{"reload":true,"expect":{"run":{"delve":{"at":"debug_camp","can":["debug_sleep","debug_forget"]}}}}
-{"take":"debug_sleep","expect":{"said":["You sleep","You heal 25 health"],"run":{"health":45,"threat":2,"delve":{"level":2,"phase":"stacks","offers":[]}}}}
-{"take":"debug_forget","on":"debug_hit","fails":"nobody's offering"}
-{"reload":true,"expect":{"run":{"health":45,"delve":{"level":2,"phase":"stacks","offers":[]}}}}

@@ -1,5 +1,0 @@
-{"note": "Leech heals a Ghoul for what gets through, up to 4. So blocking the Ghoul stops it healing. It can also slip you a Fumble."}
-{"setup": {"seed": 1, "hand": ["debug_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ghoul", "at": "r1", "health": 10}]}, "expect": {"enemies": [{"at": "r1", "plan": "hits for 7"}]}}
-{"play": "debug_block"}
-{"end": true, "expect": {"enemies": [{"at": "r1", "plan": "hits for 4, adds a Fumble to your deck"}]}}
-{"end": true, "expect": {"discard": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "fumble"]}}

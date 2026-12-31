@@ -1,4 +1,0 @@
-{"note":"Debug Bad habits: cards that only get in your way can be thrown at someone, even a Debug Strain. That isn't the same as clearing them, so they come back."}
-{"setup":{"seed":1,"always":["debug_bad_habits"],"hand":["fumble","debug_strain"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"play":"fumble","expect":{"discard":["fumble"],"enemies":[{"at":"r1","health":39}]}}
-{"play":"debug_strain","expect":{"discard":["fumble","debug_strain"],"enemies":[{"at":"r1","health":32}]}}

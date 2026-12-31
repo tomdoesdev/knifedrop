@@ -37,6 +37,16 @@ func Read(files fs.FS, name string) (Image, error) {
 	return img, errors.Join(err, file.Close())
 }
 
+// Find reports a missing picture without decoding it. Like Read, it takes
+// a name without an extension, so a check can't pass in only one format.
+func Find(files fs.FS, name string) error {
+	_, err := fs.Stat(files, name+".rgba")
+	if errors.Is(err, fs.ErrNotExist) {
+		_, err = fs.Stat(files, name+".png")
+	}
+	return err
+}
+
 func source(files fs.FS, name string) (Image, error) {
 	file, err := files.Open(name)
 	if err != nil {

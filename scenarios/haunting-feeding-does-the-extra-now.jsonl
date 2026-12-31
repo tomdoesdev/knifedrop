@@ -1,5 +1,0 @@
-{"note":"Raising a hex does what the new level adds straight away. It doesn’t do the whole hex again."}
-{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"adventurer":"debug_sleeper","class":"debug_dormant","hand":["debug_haunt_with_bear","debug_haunt_with_wolf","debug_feed"],"enemies":[{"id":"debug_tough_ogre","at":"r1","health":60}]}}
-{"play":"debug_haunt_with_bear","expect":{"enemies":[{"at":"r1","auras":{"debug_haunt_bear":1,"debug_haunt_bear_new":1,"weaken":3,"vulnerability":1}}]}}
-{"play":"debug_haunt_with_wolf","expect":{"enemies":[{"at":"r1","health":51,"auras":{"debug_haunt_bear":1,"debug_haunt_bear_new":1,"weaken":3,"vulnerability":1,"debug_haunt_wolf":1,"debug_haunt_wolf_new":1,"bleeding":1}}]}}
-{"play":"debug_feed","expect":{"enemies":[{"at":"r1","health":47,"auras":{"debug_haunt_bear":2,"debug_haunt_bear_new":1,"weaken":6,"vulnerability":2,"debug_haunt_wolf":2,"debug_haunt_wolf_new":1,"bleeding":2}}]}}

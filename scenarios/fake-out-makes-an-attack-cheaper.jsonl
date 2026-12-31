@@ -1,5 +1,0 @@
-{"note":"Debug Set Up draws you a bonus card. If it's an attack, its die can show 1 less this turn. Once you've played or discarded it, it costs what it always did."}
-{"setup":{"seed":1,"your_dice":["plain_die","plain_die","plain_die","plain_die","plain_die","plain_die"],"dice":[6,6,6,6,6,6],"hand":["debug_set_up"],"draw":["debug_hit","debug_hit"],"enemies":[{"id":"debug_ogre","at":"r1","health":60}]}}
-{"play":"debug_set_up","expect":{"hand":["debug_hit"],"costs":{"debug_hit":"1 or higher"}}}
-{"play":"debug_hit","at":"r1","expect":{"discard":["debug_set_up","debug_hit"]}}
-{"end":true,"expect":{"costs":{"debug_hit":"2 or higher"}}}

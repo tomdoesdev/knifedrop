@@ -1,4 +1,0 @@
-{"note":"Debug Quicken And End ends your turn as soon as it's done. The Alacrity it gives you still counts for your next roll."}
-{"setup":{"seed":1,"your_dice":["plain_die","plain_die"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_quicken_and_end","debug_chain_hit"],"enemies":[{"id":"debug_archer","at":"r6"}]}}
-{"expect":{"next_dice":2}}
-{"play":"debug_quicken_and_end","expect":{"round":2,"dice_left":3,"said":["You get Alacrity"]}}

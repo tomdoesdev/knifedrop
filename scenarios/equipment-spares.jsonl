@@ -1,6 +1,0 @@
-{"note":"Only 1 copy of each piece is ever in your deck. Any others are spares, so you never draw them and can't wear 2."}
-{"run":{"seed":1,"adventurer":"debug_pip","deck":["debug_shield","debug_shield","debug_hook"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack[debug_ogre]"]]}},"expect":{"run":{"cards":["debug_shield","debug_hook"],"spares":["debug_shield"]}}}
-{"equip":"debug_shield"}
-{"equip":"debug_shield","fails":"isn't in your deck"}
-{"reload":true,"expect":{"run":{"spares":["debug_shield"]}}}
-{"stack":1,"expect":{"equipped":["debug_shield"],"hand":["debug_hook"],"draw":[],"charges":[2]}}

@@ -1,3 +1,0 @@
-{"note":"Kill someone before their attack lands, and it never does."}
-{"setup":{"seed":1,"hand":["debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","step":1,"in":1,"health":6},{"id":"debug_archer","at":"r6","step":2}]}}
-{"play":"debug_hit","at":"r1","expect":{"loses":0,"enemies":[{"at":"r6","in":2}]}}

@@ -1,8 +1,0 @@
-{"note":"Break the move of someone who's taunting you, and they stop until they're back on balance. Hits on anyone behind them do as much as usual until then."}
-{"setup":{"seed":1,"hand":["debug_hit","debug_hit","debug_hit","debug_hit"],"draw":["debug_hit","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton_warrior","at":"r1","health":40,"step":2},{"id":"debug_ogre","at":"r2"}]}}
-{"expect":{"enemies":[{"at":"r1","less":0,"breaks":8},{"at":"r2","less":75,"health":46}]}}
-{"play":"debug_hit","at":"r2","expect":{"enemies":[{"at":"r1"},{"at":"r2","less":75,"health":44}]}}
-{"play":"debug_hit","at":"r1","expect":{"enemies":[{"at":"r1","breaks":2},{"at":"r2","less":75}]}}
-{"play":"debug_hit","at":"r1","expect":{"enemies":[{"at":"r1","plan":"off balance","auras":{"taunting":1}},{"at":"r2","less":0}]}}
-{"play":"debug_hit","at":"r2","expect":{"enemies":[{"at":"r1"},{"at":"r2","less":0,"health":38}]}}
-{"end":true,"expect":{"enemies":[{"at":"r1","auras":{"taunting":1}},{"at":"r2","less":75}]}}

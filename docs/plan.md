@@ -1,12 +1,12 @@
 # Playtest questions
 
-Test the [design intent](../DESIGN.md) by asking what players expect **before** they commit. Afterwards, ask whether the outcome changed their plan. A [recording](tech.md#recorded-runs) can show what happened. Only the player can tell you what they thought was at stake.
+Test the [design intent](../DESIGN.md) by asking what players expect **before** they commit. Afterwards, ask whether the outcome changed their plan. A [saved run](tech.md#saves-and-recordings) can show what happened. Only the player can tell you what they thought was at stake.
 
-## Play Three Stacks today
+## Play Three Stacks
 
-Use the [wounded start beside a merchant](board.md#keep-the-shop-or-pass). Offer no hints at first. Then watch a whole run.
+Start a new run with a [fixed seed](tech.md#play-a-run), so that everyone gets the same stacks. Offer no hints at first, and watch the whole run.
 
-Compare [two seeded openings](board.md#what-makes-a-good-deal). When does the second shop add a choice? Repeat while saving a shop through several fights, then while passing services as soon as possible. Do the piles keep offering different reasons to act?
+Compare [two openings](board.md#what-makes-a-good-deal). When does a second shop add a choice? Repeat while saving a shop through several fights, then while passing services as soon as possible. Do the piles keep offering different reasons to act?
 
 | Watch for | Ask the player |
 |---|---|
@@ -14,15 +14,15 @@ Compare [two seeded openings](board.md#what-makes-a-good-deal). When does the se
 | A fight they avoid | What did waiting cost? What would make you choose it now? |
 | A Lantern peek or blind Hook swap | Which card will be on top? What could change if you fight elsewhere first? |
 | A turn with a poor roll | Which attack matters most? Would you borrow, change a die, redraw or take the hit? Why? |
-| A card turned down | What was worth saving for? Would an extra card help you draw what you need? |
-| Last fight of a level | Which rewards will you keep? Can you still visit the shop or Camp? |
+| An upgrade they save | What are you waiting for? Which copy would you spend it on now? |
+| The portal, once it’s in sight | What would make you stay? What do you lose by leaving? |
 | End of a run | Which choice changed how you fought? What would you try next time? |
 
-Time decisions separately from waits and repeated moves. Compare time between meaningful decisions, opportunities to recover and when the level ends.
+Time decisions separately from waits and repeated moves. Compare time between meaningful decisions, opportunities to recover and when the phase ends.
 
 ### Did the player learn the fight?
 
-Try [two Warriors and an Archer](combat.md#the-skeletons-in-play). Before the taunts land, ask who will protect whom. Once both guards are up, ask **“If you stop just that Warrior, who will take full damage, and what will still hit you?”**
+Try [two Warriors and an Archer](enemy-plan.md#two-warriors-and-an-archer). Before the taunts land, ask who will protect whom. Once both guards are up, ask **“If you stop just that Warrior, who will take full damage, and what will still hit you?”**
 
 Come back to the team after other encounters. Keep damage output comparable and change the hand or the Archer’s timing. Can the player explain when a different first target makes sense? A quicker win alone could come from hitting harder or remembering a single order.
 
@@ -32,9 +32,9 @@ With a lethal shot due soon, ask the player to follow the [sign above the Archer
 
 Aim a card without committing. Will the guarded target die? What would still hit you? Compare a kill, a delay and a break. Play each from the same position and check the [predictions](combat.md#reading-the-forecast) against what happens.
 
-Vary only a [hidden draw](../sim/fight_forecast_test.go). If it can change survival, the warning should show uncertainty in both cases. If it can’t affect a kill, that kill should remain clear. Repeat with a random effect.
+Vary only a [hidden draw](../engine/internal/run/invariants_test.go). If it can change survival, the warning should show uncertainty in both cases. If it can’t affect a kill, that kill should remain clear. Repeat with a random effect.
 
-## Discuss the target design separately
+## Test the design’s promises
 
 ### What does stopping a move change?
 
@@ -66,7 +66,7 @@ Try [the forge idea](dungeon.md#who-did-you-wake) on the same deal. Pass the for
 
 Take each portal as soon as you uncover it. In the final phase, uncover the boss early by luck or with a swap. Repeat at maximum threat. Can the player tell that finding the boss still leaves them free to prepare? On each approach, did they get a chance to [use Camp](dungeon.md#reaching-camp-before-the-boss) before committing?
 
-Keep the ordinary heal the same. At 20 of 100 health, today’s rest brings you to 60. If that feels too generous just before the boss, try making Camp available earlier. Record **when the player could first use it** and **when they actually did**. Did they rest early, save it through a risky fight, forget a card or pass? Did the earlier offer change what they risked?
+Keep the ordinary heal the same. At 20 of 100 health, resting brings you to 60 for now. If that feels too generous just before the boss, try making Camp available earlier. Record **when the player could first use it** and **when they actually did**. Did they rest early, save it through a risky fight, forget a card or pass? Did the earlier offer change what they risked?
 
 Check that passing gives no health. Save and resume with Camp held open, then again after using it. The first save should preserve the offer and the second should keep it spent.
 
@@ -97,7 +97,7 @@ Offer [Gambler’s Flask](items.md#spending-a-spare-die) on paper. Would the pla
 
 Try a [gear combination](items.md#improving-gear-at-the-blacksmith) on paper. Show what the result does before asking whether it’s worth giving up both pieces. Can players predict which effects apply immediately afterwards? Compare the deck before acquiring either piece, after each find and after smithing. Each copy should keep its upgrade choice and draw odds.
 
-The build still uses [stars and fragments](classes.md). Its results can’t tell us how the [new upgrades](../DESIGN.md#card-upgrades-decided) feel. For discussion, give two players the same class and different hands or deck goals. Show them the two possibilities for the same card. Ask which copy they would improve, which option they’d take and whether they’d spend immediately or wait. What change to their deck would reverse that choice?
+For [card upgrades](../DESIGN.md#card-upgrades-decided), give two players the same class and different hands or deck goals. Show them the two possibilities for the same card. Ask which copy they would improve, which option they’d take and whether they’d spend immediately or wait. What change to their deck would reverse that choice?
 
 At [Camp](../DESIGN.md#camp-decided), when would a healthy player forget a card? When would an injured player still do it? If digging were offered, would the chance to find equipment ever outweigh both certain benefits?
 
@@ -127,13 +127,13 @@ Try [adding one to a die](dice.md#adding-one-to-a-die) on paper. Does the chance
 
 These are discussion prompts in suggested order. The [settled choices](../DESIGN.md) stand. The questions concern how best to serve them.
 
-| Today’s rule | What it may give the player | What to ask | What could be lost |
+| The rule now | What it may give the player | What to ask | What could be lost |
 |---|---|---|---|
-| [Small point costs](threat.md#what-raises-threat) | Control over how much danger to accept | Which [whole-step bargain](../DESIGN.md#threat-direction) would change your tactics? When would you turn down the alternative price? | A hidden condition could make a saved offer feel like a broken promise. |
-| [Elites](dungeon.md#what-each-card-offers) still offer a fragment and slot | A reason to seek a harder fight | When would you risk an elite fight for upgrade currency? Would a chance at [uncommon equipment](../DESIGN.md#equipment-from-elites-idea) change your mind? | A missed drop could make the fight feel wasted. Too much reliable value could make it compulsory. |
-| [Independent orders](content.md#the-board) can produce two opening shops | A varied set of choices throughout a level | Which repeats should a designer rule out, and which should simply be less likely? Should a shop the player kept count? | Strict limits can make every deal feel alike. A good opening can still lead to repetitive play. |
-| [Merchants](dungeon.md#merchants) offer cards, gear and services together | A reason to hold a pile open | Would [specialist shops](dungeon.md#shops-worth-saving) change which one you save? | A narrow shop might be useless for this deck. An easy removal could make the Camp choice obvious. |
-| [Lantern and Hook](board.md#look-or-swap) each get one charge per level | A choice between information and acting blind | When would a peek be worth a single-use item? What should it promise about a card that has never been on top? | Free information can make the answer obvious. Too little can make it a guess. |
-| [Gear can be drawn or put in a slot](items.md#finding-and-wearing-a-piece) | A choice about how gear supports a plan | With [every owned piece active](items.md#what-a-find-changes), what makes two effects worth combining? When do duplicate benefits change a decision? | Too many effects can be hard to follow. Keeping every benefit could make combining automatic. |
-| [Six wins end a level](board.md#when-the-table-closes) | A reason to weigh one last opportunity | With the [portal exposed](#when-do-players-move-on), what would make you stay? | If leaving is always best, the rest of the table stops mattering. |
-| [Borrowing](combat.md#dice) also blocks borrowing again next turn in this build | A visible cost for doing more now | Beyond rolling one fewer die, how much does the extra restriction matter? | Too little cost makes borrowing automatic. Too much can erase the next decision. |
+| [Only a bargain raises threat](threat.md#in-the-engine) | Control over how much danger to accept | Which [whole-step bargain](../DESIGN.md#threat-direction) would change your tactics? When would you turn down the alternative price? | A hidden condition could make a saved offer feel like a broken promise. |
+| [Elites](dungeon.md#what-each-card-offers) are only harder fights so far | A reason to seek a harder fight | When would you risk an elite fight for upgrade currency? Would a chance at [uncommon equipment](../DESIGN.md#equipment-from-elites-idea) change your mind? | A missed drop could make the fight feel wasted. Too much reliable value could make it compulsory. |
+| [The dealer](content.md#checking-a-whole-level) prefers a mixed opening | A varied set of choices throughout a level | Which repeats should a designer rule out, and which should simply be less likely? Should a shop the player kept count? | Strict limits can make every deal feel alike. A good opening can still lead to repetitive play. |
+| [A shop](dungeon.md#what-each-card-offers) sells one thing | A reason to hold a pile open | Would [specialist shops](dungeon.md#shops-worth-saving) change which one you save? | A narrow shop might be useless for this deck. An easy removal could make the Camp choice obvious. |
+| [Exploration items](board.md#look-or-swap) get their charges back each phase | A choice between information and acting blind | When would a peek be worth a single-use item? What should it promise about a card that has never been on top? | Free information can make the answer obvious. Too little can make it a guess. |
+| [Every piece you own is active](items.md#what-a-find-changes) | A choice about how gear supports a plan | What makes two effects worth combining? When do duplicate benefits change a decision? | Too many effects can be hard to follow. Keeping every benefit could make combining automatic. |
+| [You choose when to leave](board.md#when-the-table-closes) | A reason to weigh one last opportunity | With the [portal exposed](#when-do-players-move-on), what would make you stay? | If leaving is always best, the rest of the table stops mattering. |
+| [Borrowing](combat.md#when-a-turn-looks-bad) also blocks borrowing again next turn | A visible cost for doing more now | Beyond rolling one fewer die, how much does the extra restriction matter? | Too little cost makes borrowing automatic. Too much can erase the next decision. |

@@ -110,13 +110,6 @@ func facing(a, b look.Point, way float64) (x, y float64) {
 	return way * dy / long, -way * dx / long
 }
 
-// mesh fills it in.
-func (o outline) mesh(c ebiten.ColorScale) mesh {
-	m := mesh{c: c}
-	o.into(&m)
-	return m
-}
-
 // into fills it in, along with whatever's in a mesh already.
 func (o outline) into(m *mesh) {
 	way, first := o.way(), len(m.corners)/2
@@ -247,10 +240,26 @@ func (p pen) shape(c color.RGBA, points ...float64) {
 	p.fill(m)
 }
 
+// Build a narrow strip outside the shape instead of shading a full
+// card. Each vertex pair fades from the ink rim to the outer edge.
+func (p pen) lightBand(c color.RGBA, o outline, radius float64) *mesh {
+	m := p.blank(c)
+	way, reach := o.way(), radius*p.grain()
+	for i, at := range o {
+		n := o.outward(i, way)
+		dx, dy := n[0]*reach, n[1]*reach
+		m.corner(look.Point{at[0] + dx/2, at[1] + dy/2}, look.Point{dx, dy})
+		m.edge(i, (i+1)%len(o))
+	}
+	return m
+}
+
 // Cache only the thin strips of dots behind enemy plans. Uploading
 // hundreds of little meshes every frame costs more than drawing the plans.
 // While the camera is moving, draw directly so the edges stay sharp.
 type guides struct {
+	// A taller window can move the rows without changing pixel density.
+	rungs        []float64
 	last, cached ebiten.GeoM
 	rows         []*ebiten.Image
 }
@@ -271,7 +280,7 @@ func (p pen) drawGuides(rungs []float64) {
 }
 
 func (g *guides) draw(p pen, rungs []float64) {
-	if p.m != g.cached || len(g.rows) == 0 {
+	if p.m != g.cached || !slices.Equal(g.rungs, rungs) {
 		g.rebuild(p, rungs)
 	}
 	for _, row := range g.rows {
@@ -293,6 +302,7 @@ func (g *guides) rebuild(p pen, rungs []float64) {
 	for _, row := range g.rows {
 		row.Deallocate()
 	}
+	g.rungs = append(g.rungs[:0], rungs...)
 	g.cached, g.rows = p.m, g.rows[:0]
 	for _, y := range rungs {
 		x, top := p.m.Apply(180, y-1.5)

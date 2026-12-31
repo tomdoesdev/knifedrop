@@ -1,3 +1,0 @@
-{"note": "There's nowhere further back to go, so only the damage counts."}
-{"setup": {"seed": 1, "hand": ["debug_near_push_hit"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_archer", "at": "r6", "step": 2, "in": 1}]}}
-{"play": "debug_near_push_hit", "at": "r6", "expect": {"enemies": [{"at": "r6", "health": 8, "damage": 12}]}}

@@ -1,4 +1,0 @@
-{"note":"Someone who doesn't roll dice can't take an offer for one."}
-{"run":{"seed":1,"memories":0,"deck":["debug_high","debug_six"],"delve":{"id":"debug_dungeon","stacks":[["debug_carver"]]}}}
-{"stack":1}
-{"take":"debug_notch","own_die":1,"fails":"choose one of your dice"}

@@ -1,3 +1,0 @@
-{"note": "Both hexes trigger on the same attack. The Archer misses and takes 8 damage. Neither hex pays its Call Back bonus."}
-{"setup": {"seed": 1, "adventurer": "debug_hexer", "class": "debug_hexes", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "hand": [], "enemies": [{"id": "debug_tough_archer", "at": "r5", "auras": {"debug_gripped": 1, "debug_shadowed": 1}}]}}
-{"end": true, "expect": {"health": 50, "auras": {"debug_hexes": 1}, "enemies": [{"id": "debug_tough_archer", "at": "r5", "health": 8, "auras": {}}], "block": 0, "said": ["attacks you and misses", "takes 8 damage from mauled"]}}

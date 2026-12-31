@@ -1,6 +1,0 @@
-{"note": "Interrupt an enemy that’s guarding another, and the guard is lost. It doesn’t come back once the interrupt ends, and the enemy’s attack isn’t any later."}
-{"setup": {"seed": 1, "draw": ["debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt", "debug_interrupt"], "hand": ["debug_block"], "enemies": [{"id": "debug_guardian", "at": "r1"}, {"id": "debug_treasure", "at": "r3"}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1"}, {"at": "r3", "less": 75}]}}
-{"play": "debug_interrupt", "at": "r1", "expect": {"enemies": [{"at": "r1", "auras": {"debug_interrupted": 1}}, {"at": "r3", "less": 0, "auras": {}}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "auras": {}}, {"at": "r3", "less": 0, "auras": {}}]}}
-{"end": true, "expect": {"health": 38}}

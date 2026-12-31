@@ -1,5 +1,0 @@
-{"note":"A Jagged die helps every hit of the card you spend it on, and no other card. Two of them on the same die both count."}
-{"setup":{"seed":1,"adventurer":"debug_roller","your_dice":["plain_die:debug_jagged","plain_die:debug_jagged:debug_jagged"],"dice":[1,2,3,4],"hand":["debug_twice","debug_twice","debug_twice"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"play":"debug_twice","at":"r1","dice":[3],"expect":{"enemies":[{"at":"r1","health":48}]}}
-{"play":"debug_twice","at":"r1","dice":[1],"expect":{"enemies":[{"at":"r1","health":42}]}}
-{"play":"debug_twice","at":"r1","dice":[2],"expect":{"enemies":[{"at":"r1","health":32}]}}

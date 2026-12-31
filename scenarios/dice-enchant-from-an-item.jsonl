@@ -1,5 +1,0 @@
-{"note":"Equipment can enchant all your dice, even one you've already used."}
-{"setup":{"seed":1,"health":50,"adventurer":"debug_roller","equipped":["debug_whetstone"],"dice":[3,5],"hand":["debug_high","debug_high"],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"play":"debug_high","dice":[3]}
-{"activate":"debug_whetstone","expect":{"dice":["5:debug_padded"]}}
-{"play":"debug_high","expect":{"block":2}}

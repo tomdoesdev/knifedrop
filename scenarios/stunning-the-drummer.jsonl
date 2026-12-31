@@ -1,5 +1,0 @@
-{"note":"Stunning a Drummer pauses what it gives the others too, for as many turns as it loses."}
-{"setup":{"seed":1,"health":50,"hand":[],"draw":["debug_stun_hit","debug_stun_hit","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_slow_drummer","at":"r1","step":1,"in":1},{"id":"debug_rat","at":"r2","health":18,"step":1},{"id":"debug_ogre","at":"r3","step":1,"in":3}]}}
-{"end":true,"expect":{"enemies":[{"at":"r1"},{"at":"r2","damage":5,"auras":{"fierce":{"stacks":2,"until":"death"}}},{"at":"r3","auras":{"fierce":{"stacks":2,"until":"death"}}}]}}
-{"play":"debug_stun_hit","at":"r1","expect":{"enemies":[{"at":"r1","auras":{"stunned":1}},{"at":"r2","damage":3,"auras":{}},{"at":"r3","auras":{}}]}}
-{"end":true,"expect":{"health":42,"enemies":[{"at":"r1","auras":{}},{"at":"r2","auras":{"fierce":{"stacks":2,"until":"death"}}},{"at":"r3","auras":{"fierce":{"stacks":2,"until":"death"}}}]}}

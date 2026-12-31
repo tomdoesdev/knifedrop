@@ -1,3 +1,0 @@
-{"note": "Two Bears take 2 off a hit of 6."}
-{"setup": {"seed": 1, "adventurer": "debug_hexer", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "class": "debug_hexes", "auras": {"debug_bear": 2}, "hand": [], "enemies": [{"id": "debug_tough_archer", "at": "r5"}]}}
-{"end": true, "expect": {"health": 46}}

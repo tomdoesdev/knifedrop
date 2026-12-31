@@ -1,7 +1,0 @@
-{"note":"Filling a card doesn't play it. A full one costs no dice, takes no more, and stays full if you save it for another turn."}
-{"setup":{"seed":1,"adventurer":"debug_roller","dice":[6,6,3,2],"hand":["debug_charged"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"charge":"debug_charged","dice":[6,6],"expect":{"hand":["debug_charged"],"charged":{"debug_charged":12},"dice":[2,3]}}
-{"charge":"debug_charged","dice":[3],"fails":"already full"}
-{"play":"debug_charged","dice":[3],"fails":"don't need"}
-{"end":true,"expect":{"round":2,"hand":["debug_charged"],"charged":{"debug_charged":12},"dice_left":4}}
-{"play":"debug_charged","expect":{"dice_left":4,"discard":["debug_charged"]}}

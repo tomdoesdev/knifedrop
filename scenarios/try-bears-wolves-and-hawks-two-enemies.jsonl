@@ -1,2 +1,0 @@
-{"note": "Try the three-spirit prototype with Bears, Wolves and Hawks against two enemies. Change the seed to shuffle your deck."}
-{"setup": {"seed": 1, "adventurer": "debug_hawk_caller", "class": "debug_three_spirits", "enemies": [{"id": "debug_tough_brute", "at": "r1"}, {"id": "debug_tough_archer", "at": "r5"}]}, "expect": {"round": 1, "health": 50, "auras": {}, "coming": [6, 0, 17, 0], "ability_left": 1}}

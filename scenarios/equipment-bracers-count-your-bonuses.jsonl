@@ -1,5 +1,0 @@
-{"note":"The Debug Bracers add 25% to attacks that take 2 dice or more, rounded up. They count your Fierce, but not the enemy's Vulnerability. Other attacks get nothing."}
-{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"health":50,"hand":["debug_dear_hit","debug_hit"],"auras":{"fierce":4},"equipped":["debug_bracers"],"enemies":[{"id":"debug_target","at":"r1","auras":{"vulnerability":3},"step":1}]}}
-{"expect":{"reads":{"debug_dear_hit":"Deal 27 damage.","debug_hit":"Deal 10 damage."}}}
-{"play":"debug_dear_hit","expect":{"enemies":[{"at":"r1","health":70}]}}
-{"play":"debug_hit","expect":{"enemies":[{"at":"r1","health":57}]}}

@@ -1,4 +1,0 @@
-{"note": "If even 1 damage gets through, you still get the Daze."}
-{"setup": {"seed": 1, "hand": ["debug_block"], "draw": ["debug_big_block", "debug_big_block", "debug_big_block", "debug_big_block", "debug_big_block", "debug_big_block", "debug_big_block", "debug_big_block", "debug_big_block", "debug_big_block"], "enemies": [{"id": "debug_skeleton", "at": "r1", "step": 3}]}}
-{"play": "debug_block", "expect": {"block": 4}}
-{"end": true, "expect": {"health": 49, "discard": ["debug_block", "daze"]}}

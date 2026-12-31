@@ -1,6 +1,0 @@
-{"note": "An enemy yells, and guards another. Hits on that one do 75% less damage, wherever it stands. After 2 turns the guard ends."}
-{"setup": {"seed": 1, "hand": [], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_treasure", "at": "r1"}, {"id": "debug_guardian", "at": "r2"}]}}
-{"expect": {"enemies": [{"at": "r1", "less": 0}, {"at": "r2", "plan": "yells at you"}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "less": 75, "auras": {"debug_guarded": 1}}, {"at": "r2", "less": 0, "auras": {}, "plan": "raises its sword"}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "less": 75}, {"at": "r2"}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "less": 0, "auras": {}}, {"at": "r2"}]}}

@@ -1,6 +1,0 @@
-{"note":"The log says how each of your hits came to what it did. Debug Marta's passive adds 1 for each die you've used. Taunting takes 75% off a hit on whoever's behind the Skeleton Warrior."}
-{"setup":{"seed":1,"health":50,"adventurer":"debug_marta","your_dice":["plain_die","plain_die","plain_die","plain_die"],"dice":[6,6,6,6],"hand":["debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_far_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","step":0},{"id":"debug_skeleton_warrior","at":"r2","step":0},{"id":"debug_ghoul","at":"r3","step":0}]}}
-{"play":"debug_chain_hit","at":"r1"}
-{"play":"debug_chain_hit","at":"r1"}
-{"play":"debug_chain_hit","at":"r1"}
-{"play":"debug_far_hit","at":"r3","expect":{"log":{"by_you":["The Debug Ogre takes 4 damage from Debug Chain Hit.","The Debug Ogre takes 5 damage from Debug Chain Hit (4, +1 Debug Marta's passive).","The Debug Ogre takes 6 damage from Debug Chain Hit (4, +2 Debug Marta's passive).","The Debug Ghoul takes 2 damage from Debug Far Hit (5, +3 Debug Marta's passive, −6 the Debug Skeleton Warrior's Taunting)."]}}}

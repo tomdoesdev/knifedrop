@@ -1,4 +1,0 @@
-{"note":"You can't match a number that isn't on the die, but it works the other way round."}
-{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_matcher","your_dice":["debug_low_die","plain_die"],"dice":[1,6],"hand":[],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"ability":true,"dice":[1,6],"fails":"doesn't have a side"}
-{"ability":true,"dice":[6,1],"expect":{"dice":[1,1]}}

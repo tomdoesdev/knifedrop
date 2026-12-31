@@ -1,5 +1,0 @@
-{"note":"Debug Gathering storm: each strike is stronger than the last, for the rest of the fight. They land in the order you called them."}
-{"setup":{"seed":1,"always":["debug_gathering_storm"],"hand":["debug_strike","debug_strike"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"play":"debug_strike"}
-{"play":"debug_strike"}
-{"end":true,"expect":{"auras":{"debug_gathering_storm":1,"debug_charged":6},"enemies":[{"at":"r1","health":23}]}}

@@ -1,7 +1,0 @@
-{"note":"Nothing gets rid of a Debug Strain until the fight ends. You can't play it or clear it, and it takes the place of a better card. You discard it as your turn ends, and it's still in your deck."}
-{"setup": {"seed": 1, "adventurer": "debug_marta", "hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "draw": ["debug_strain", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
-{"end": true, "expect": {"round": 2, "hand": ["debug_strain", "debug_block", "debug_block", "debug_block", "debug_block"]}}
-{"play": "debug_strain", "fails": "can't be played"}
-{"clear": "debug_strain", "discard": ["debug_block", "debug_block"], "fails": "It goes when the fight ends"}
-{"clear": "debug_strain", "fails": "It goes when the fight ends"}
-{"end": true, "expect": {"round": 3, "graveyard": [], "discard": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_strain"]}}

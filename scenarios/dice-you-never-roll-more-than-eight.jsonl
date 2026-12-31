@@ -1,3 +1,0 @@
-{"note":"However many dice you gain, you never roll more than 8."}
-{"setup":{"seed":1,"adventurer":"debug_roller","dice":[1],"auras":{"debug_more_dice":9},"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"end":true,"expect":{"dice_left":8,"next_dice":8}}

@@ -1,7 +1,0 @@
-{"note":"Your fragments can come from any number of classes. Only your imbue slots limit how many you can use."}
-{"run":{"seed":1,"class":"debug_first","imbue_slots":1,"grown":[{"card":"debug_sweep","fragment":"debug_heavy"}],"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","stacks":[["debug_third_elite"]]}}}
-{"stack":1}
-{"play":"debug_sweep","at":"r1"}
-{"play":"debug_sweep","at":"r1","expect":{"run":{"imbue_slots":2,"classes":["debug_first","debug_second"],"delve":{"phase":"choose"}}}}
-{"pick":"debug_again","expect":{"said":["You were a Debug Third too"],"run":{"classes":["debug_first","debug_second","debug_third"],"fragments":["debug_again"],"delve":{"phase":"stacks"}}}}
-{"reload":true,"expect":{"run":{"classes":["debug_first","debug_second","debug_third"]}}}

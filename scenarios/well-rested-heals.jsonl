@@ -1,3 +1,0 @@
-{"note": "Or it heals you, up to your maximum."}
-{"setup": {"seed": 1, "health": 30, "hand": ["debug_well_rested", "debug_block"], "draw": ["debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
-{"play": "debug_well_rested", "choose": "heal", "expect": {"health": 38}}

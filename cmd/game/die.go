@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	"knifedrop/look"
-	"knifedrop/sim"
 )
 
 // A die is a lump of old bone, cut into a cube with chipped corners. It's turned in 3 dimensions, and then each side
@@ -52,28 +51,6 @@ func rotation(axis point3, angle float64) attitude {
 	}
 }
 
-// turning is the shortest way from one attitude to another.
-func turning(from, to attitude) (axis point3, angle float64) {
-	m := to.after(from.flipped())
-	angle = math.Acos(max(-1, min(1, (m[0][0]+m[1][1]+m[2][2]-1)/2)))
-	switch {
-	case angle < .001:
-		return point3{0, 0, 1}, 0
-	case angle < math.Pi-.001:
-		return point3{m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1]}.unit(), angle
-	}
-	// Halfway round, both ways are as short. The longest column still points along the axis.
-	longest := point3{}
-	for i := range 3 {
-		column := point3{m[0][i], m[1][i], m[2][i]}
-		column[i]++
-		if column.dot(column) > longest.dot(longest) {
-			longest = column
-		}
-	}
-	return longest.unit(), math.Pi
-}
-
 // side is one side of a die, from 1 to 6. right and down are along its edges, as you'd look at it.
 type side struct {
 	num              int
@@ -85,16 +62,6 @@ type dieBody struct {
 	numbers [6]int
 	tone    color.RGBA // mixed into the bone
 	framed  bool       // it's a special kind, so there's a line round the inside of each side
-}
-
-var plainBody = dieBody{numbers: [6]int{1, 2, 3, 4, 5, 6}}
-
-func (k *kit) bodyOf(n sim.DieNet) dieBody {
-	b := dieBody{framed: n.Kind != sim.PlainDie, tone: k.colour(string(n.Kind), onDark)}
-	for i, s := range n.Sides {
-		b.numbers[i] = s.Shows
-	}
-	return b
 }
 
 // Opposite sides add up to 7.

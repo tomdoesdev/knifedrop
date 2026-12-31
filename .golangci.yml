@@ -22,29 +22,31 @@ linters:
           files: ["$all", "!**/cmd/studio/**"]
           deny:
             - pkg: github.com/wailsapp/wails
-              desc: "only the card builder is a web page in a window"
+              desc: "only Studio is a web page in a window"
         graphics:
-          files: ["$all", "!**/cmd/game/**", "!**/cmd/rebuild/**"]
+          files: ["$all", "!**/cmd/game/**"]
           deny:
             - pkg: github.com/hajimehoshi/ebiten
-              desc: "only the two graphical clients draw the game"
+              desc: "only the graphical client draws the game"
         engine:
           files: ["**/engine/**/*.go", "**/content/*.go", "!$test"]
           deny:
-            - pkg: knifedrop/sim
-              desc: "the rebuild resolves its own rules"
             - pkg: knifedrop/session
               desc: "storage belongs outside the engine"
-            - pkg: knifedrop/player
-              desc: "project only the rebuild's public view"
-            - pkg: knifedrop/headless
-              desc: "scenario adapters depend on the engine"
+            - pkg: knifedrop/look
+              desc: "how something looks can't change a rule"
             - pkg: os
               desc: "pass a filesystem to the loader"
+            - pkg: log
+              desc: "the engine never prints"
+            - pkg: net
+              desc: "the engine is only the rules"
             - pkg: time
-              desc: "commands advance the simulation"
+              desc: "commands advance the game, so the same seed always gives the same run"
             - pkg: math/rand
-              desc: "use deterministic run streams"
+              desc: "use the run's own seeded streams"
+            - pkg: crypto/rand
+              desc: "use the run's own seeded streams"
         fight:
           files: ["**/engine/internal/fight/**/*.go", "**/engine/internal/fight/*.go"]
           deny:
@@ -55,31 +57,11 @@ linters:
           deny:
             - pkg: knifedrop/engine/internal/fight
               desc: "only the run coordinates combat and exploration"
-        sim:
-          files: ["**/sim/*.go", "!$test"]
-          deny:
-            - pkg: knifedrop
-              desc: "sim is the rules, and knows nothing about who's using it"
-            - pkg: os
-              desc: "sim never prints, reads input, or looks for files"
-            - pkg: log
-              desc: "sim never prints"
-            - pkg: net
-              desc: "sim is only the rules"
-            - pkg: time
-              desc: "the same seed and commands always give the same run"
-            - pkg: crypto/rand
-              desc: "the same seed and commands always give the same run"
-    # Resolve import aliases and distinguish global RNG calls from seeded methods.
     forbidigo:
       analyze-types: true
       forbid:
-        - pattern: ^session\.Session\.Run$
-          msg: "use Session.View, Scout or Resolve to keep hidden state out of clients"
         - pattern: ^(fmt\.(Print|Scan).*|print|println)$
-          msg: "sim never prints or reads input"
-        - pattern: ^rand\.(Int|Uint|Float|Perm|Shuffle|N$|NormFloat64|ExpFloat64).*
-          msg: "use the run's own seeded source"
+          msg: "the engine never prints or reads input"
     gocognit:
       min-complexity: 7 # the most a function can have, so 8 is too many
     errcheck:
@@ -100,11 +82,8 @@ linters:
 
   exclusions:
     rules:
-      - path-except: ^sim/
-        text: "sim never prints|use the run's own seeded source"
-        linters: [forbidigo]
-      - path: ^session/|_test\.go$
-        text: "use Session.View"
+      - path-except: ^(engine|content)/
+        text: "the engine never prints"
         linters: [forbidigo]
 
 formatters:

@@ -1,4 +1,0 @@
-{"note":"An effect can enchant a die at the start of each turn. That's before you roll, so it waits until you have."}
-{"setup":{"seed":1,"health":50,"adventurer":"debug_roller","your_dice":["debug_same_die","debug_same_die"],"dice":[4,4],"auras":{"debug_hones":1},"hand":[],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"end":true,"expect":{"dice":[4,"4:debug_jagged"]}}
-{"end":true,"expect":{"dice":[4,"4:debug_jagged"]}}

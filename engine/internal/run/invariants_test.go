@@ -188,8 +188,8 @@ func TestUpgradeBeforeFight(t *testing.T) {
 	replay(t, r)
 }
 
-// Use the original ability and borrowing scenarios for the retained parts
-// of each rule. The starting Pugilist ability refreshes each turn.
+// Flip a die, then borrow one and pay it back. The starting Pugilist
+// ability refreshes each turn.
 func TestFlipAndLoan(t *testing.T) {
 	r := startFight(t)
 	roll := r.View().Combat.Rolls[0]
@@ -227,7 +227,7 @@ func checkLoan(t *testing.T, r *Run) {
 }
 
 func BenchmarkForecast(b *testing.B) {
-	c, err := Load(os.DirFS("../../../assets/core"))
+	c, err := Load(os.DirFS("../../../testdata/core"))
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -304,6 +304,53 @@ func TestRedrawOneCopy(t *testing.T) {
 	c.Number++
 	reject(t, r, c)
 	replay(t, r)
+}
+
+// Any selection keeps the other copies in order. Every card you haven't seen
+// comes out before one that you just put back.
+func TestRedrawAnySelection(t *testing.T) {
+	for mask := 1; mask < 32; mask++ {
+		r := startFight(t)
+		before := r.View().Combat
+		c := Command{Number: r.View().Number, Action: "redraw"}
+		var kept []ID
+		for i, card := range before.Hand {
+			if mask&(1<<i) != 0 {
+				c.Redraw[i] = card.ID
+			} else {
+				kept = append(kept, card.ID)
+			}
+		}
+		play(t, r, c)
+		checkRedraw(t, before, r.View().Combat, kept)
+	}
+}
+
+func checkRedraw(t *testing.T, before, after *Combat, kept []ID) {
+	t.Helper()
+	was, now := idsOf(before.Hand), idsOf(after.Hand)
+	if len(now) != len(was) || !slices.Equal(now[:len(kept)], kept) {
+		t.Fatalf("kept %v of %v, but the hand is %v", kept, was, now)
+	}
+	if after.Draw+after.Discard != before.Draw+before.Discard {
+		t.Fatal("a card went missing")
+	}
+	unseen := 0
+	for _, id := range now {
+		if !slices.Contains(was, id) {
+			unseen++
+		}
+	}
+	if want := min(len(was)-len(kept), before.Draw); unseen != want {
+		t.Fatalf("drew %d unseen cards, not %d", unseen, want)
+	}
+}
+
+func idsOf(cards []Card) (ids []ID) {
+	for _, c := range cards {
+		ids = append(ids, c.ID)
+	}
+	return ids
 }
 
 func TestEditionBoundary(t *testing.T) {

@@ -6,14 +6,14 @@ import (
 	"fmt"
 	"io"
 	"knifedrop/engine"
-	"knifedrop/session/core"
+	"knifedrop/session"
 	"strconv"
 	"strings"
 )
 
 var errPending = errors.New("move recorded, restart to retry saving")
 
-func title(s *core.Slot, p *engine.Content, seed uint64, in io.Reader, out io.Writer) error {
+func title(s *session.Slot, p *engine.Content, seed uint64, in io.Reader, out io.Writer) error {
 	lines := bufio.NewScanner(in)
 	starts := s.Starts(seed)
 	fmt.Fprintln(out, "Knifedrop", s.Warning)
@@ -36,7 +36,7 @@ func title(s *core.Slot, p *engine.Content, seed uint64, in io.Reader, out io.Wr
 	return err
 }
 
-func recorded(s *core.Slot) decision {
+func recorded(s *session.Slot) decision {
 	return func(c engine.Command) ([]engine.Step, error) {
 		steps, err := s.Decide(c)
 		if s.Dirty() {
@@ -45,7 +45,7 @@ func recorded(s *core.Slot) decision {
 		return steps, err
 	}
 }
-func selectRun(s *core.Slot, starts []engine.Start, raw string) error {
+func selectRun(s *session.Slot, starts []engine.Start, raw string) error {
 	i, err := strconv.Atoi(strings.TrimSpace(raw))
 	if err != nil {
 		return err

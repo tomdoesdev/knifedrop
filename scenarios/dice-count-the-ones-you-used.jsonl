@@ -1,5 +1,0 @@
-{"note":"A card can count the dice you used before it this turn. It never counts its own."}
-{"setup":{"seed":1,"adventurer":"debug_roller","dice":[1,2,3],"hand":["debug_any","debug_counted","debug_counted"],"enemies":[{"id":"debug_ogre","at":"r1","health":30}]}}
-{"play":"debug_counted","at":"r1","dice":[1],"expect":{"enemies":[{"at":"r1","health":29}]}}
-{"play":"debug_any","dice":[2]}
-{"play":"debug_counted","at":"r1","dice":[3],"expect":{"enemies":[{"at":"r1","health":24}]}}

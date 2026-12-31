@@ -1,3 +1,0 @@
-{"note": "Debug Near Push Hit pushes an enemy back, and the second one follows it, pushing it back again. Only the first was in range to leave it Vulnerable, so the second does 3 more damage."}
-{"setup": {"seed": 1, "hand": ["debug_near_push_hit"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras":{"debug_untouched":1},"enemies":[{"id": "debug_archer", "at": "r1", "health": 46, "step": 1}]}}
-{"play": "debug_near_push_hit", "expect": { "enemies": [{"at": "r5", "id": "debug_archer", "health": 35}]}}

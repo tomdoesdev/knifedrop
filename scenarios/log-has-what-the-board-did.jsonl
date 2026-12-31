@@ -1,7 +1,0 @@
-{"note":"Equipment appears in the opening log. Damage still names its source after a reload."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_gauntlet"],"delve":{"id":"debug_dungeon","stacks":[["debug_pack[debug_skeleton]"]]}}}
-{"equip":"debug_gauntlet"}
-{"stack":1,"expect":{"log":{"to_you":["You start with Debug Kindled (Debug Gauntlet).","You start with Fierce (Debug Gauntlet)."]}}}
-{"play":"debug_fire","expect":{"log":{"by_you":["The Debug Skeleton gets Burning 2 from Debug Fire."]}}}
-{"reload":true}
-{"end":true,"expect":{"log":{"by_you":["The Debug Skeleton takes 2 damage from burning (Debug Fire)."]}}}

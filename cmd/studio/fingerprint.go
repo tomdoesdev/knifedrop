@@ -12,11 +12,11 @@ import (
 // It's empty when you run the code directly, which is never out of date.
 var built string
 
-// madeFrom is every folder that has code in the builder.
-var madeFrom = []string{"cmd/studio", "content", "engine", "engine/design", "engine/internal/dungeon", "engine/internal/fight", "engine/internal/fight/state", "engine/internal/luck", "engine/internal/model", "engine/internal/run", "engine/internal/words", "engine/player", "internal/budget", "internal/checkpoint", "internal/luafile", "internal/trial", "look", "sim"}
+// madeFrom is every folder that has code in Studio.
+var madeFrom = []string{"cmd/studio", "content", "engine", "engine/design", "engine/internal/dungeon", "engine/internal/fight", "engine/internal/fight/state", "engine/internal/luck", "engine/internal/model", "engine/internal/run", "engine/internal/words", "engine/player", "internal/checkpoint", "internal/luafile"}
 
 // fingerprint is different whenever the code is. The rules are built into the app, but it reads
-// today's cards, so an old app could be wrong about them.
+// today's Lua, so an old app could be wrong about them.
 func fingerprint(project fs.FS) (string, error) {
 	sum := sha256.New()
 	for _, folder := range madeFrom {

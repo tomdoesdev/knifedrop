@@ -1,6 +1,0 @@
-{"note":"The Stalker chooses as your turn starts. It pounces if you borrowed a die last turn, and then goes back to circling."}
-{"setup":{"seed":1,"adventurer":"debug_roller","hand":["debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_stalker","at":"r1","health":30}]}}
-{"expect":{"enemies":[{"at":"r1","damage":4}]}}
-{"borrow":true}
-{"end":true,"expect":{"round":2,"health":46,"enemies":[{"at":"r1","damage":14}]}}
-{"end":true,"expect":{"round":3,"enemies":[{"at":"r1","damage":4}]}}

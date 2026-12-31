@@ -1,5 +1,0 @@
-{"note": "Swoop spends every Hawk to draw cards: 1 for one, 2 for 2, and 4 for 3."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {"debug_hawk": 3}, "hand": ["debug_swoop", "debug_keen_eye", "debug_swoop"], "enemies": [{"id": "debug_tough_ogre", "at": "r1"}]}}
-{"play": "debug_swoop", "expect": {"hand": ["debug_keen_eye", "debug_swoop", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {}}}
-{"play": "debug_keen_eye"}
-{"play": "debug_swoop", "expect": {"hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "auras": {}}}

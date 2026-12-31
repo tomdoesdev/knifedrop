@@ -32,77 +32,41 @@ What happens if you pass every such event, or take more than one? When does the 
 
 ## Reaching Camp before the boss
 
-**[You can count on a normal Camp](../DESIGN.md#camp-before-the-boss-decided) somewhere on the way to the boss.** Rest to heal, forget a card for free or move on without using Camp. [Today’s rest](#at-a-camp) restores 40% of maximum health. Show the health you’d have after resting and make it clear when a choice would commit you to the boss fight.
+**[You can count on a normal Camp](../DESIGN.md#camp-before-the-boss-decided) on the way to the boss.** Rest to heal, forget a card for free or move on without using Camp. Show the health you’d have after resting and make it clear when a choice would commit you to the boss fight.
 
 [Example] Camp is on the left. You could rest now or keep it available while you fight on the right. Waiting could make the heal worth more, but you have to survive that fight and you can’t reach the card under Camp. Resuming a save preserves the offer if you kept it open. It never restores a Camp you used or passed.
 
 [Placement experiment] If resting immediately before the boss makes the approach too easy, [try offering Camp earlier](plan.md#when-do-players-use-camp), perhaps two or three layers back. The piles advance independently. This is a way to test timing, with no fixed number of fights between Camp and the boss.
 
-## Starting a run in the current build
-
-Today the graphical game offers [a choice of doors](../cmd/game/start.go) after [choosing an adventurer](../cmd/game/cell.go). Each door shows the Keeper’s name and picture. Each [dungeon](../assets/content/dungeons.lua) sets one Keeper, so choosing the door also picks the boss. This older flow has no chapter unlocks.
-
-Today’s three dungeons each have two levels with a win goal. This build has no portals. The [table](board.md) gives you three opportunities at once. **You can finish a level using just one stack.** Keeping two services open is possible, but you’ll have fewer chances to find something better.
-
-The deals, counts and rewards below come from the [current dungeons](../assets/content/dungeons.lua) and [stops](../assets/content/board/stops.lua). Equipment cards, class borrowing, stars and imbuing still appear here. The design changes how [class choice](../DESIGN.md#starting-class-decided), [card upgrades](../DESIGN.md#card-upgrades-decided), [equipment](../DESIGN.md#equipment-decided) and [risk](threat.md#the-sword-in-the-stone) work. [Specialist shops](#shops-worth-saving) are still an idea.
-
 ## What each card offers
+
+These are the kinds of card the engine can deal. [Authors](content.md#rooms-and-chapters) decide what each one holds.
 
 | Card | What to weigh |
 |---|---|
-| Fight | Can you beat the team shown without losing too much health? You earn [currency and a card choice](classes.md#cards-or-currency). |
-| Elite | Is the harder fight worth the extra danger? Today you also win an [imbue slot and a fragment choice](classes.md#memory-fragments-in-this-build). In the design, winning can earn upgrade currency. [Equipment from elites](../DESIGN.md#equipment-from-elites-idea) is still an idea. |
-| Chest or Unknown memory | Is this [prize](board.md#danger-and-rewards) worth the threat? Its value was set when you first saw it. |
-| Quiet Corner | Rest now or leave it available for later. It heals 15% of maximum health and gives an extra opening card next fight. |
-| Vault | Open it for several equipment choices at a high [threat cost](threat.md#what-raises-threat). |
-| Merchant | Buy, trade or leave the shop open while you earn more. |
-| Unknown | The card reveals an [event](#events) at first sight. You still decide whether to use it. |
+| Fight | Can you beat the team shown without losing too much health? |
+| Chest or event | Is this worth uncovering what’s below? |
+| Shop | One offer at a set price. Buy it, or leave it on top while you earn more. |
+| Blacksmith | [Combine two pieces of equipment](items.md#improving-gear-at-the-blacksmith) that fit a recipe. It stays open for more. |
+| Bargain | Is the reward worth [a step of threat](threat.md#the-sword-in-the-stone)? |
+| Camp | [Rest or forget a card](#at-a-camp). |
+| Unknown | It becomes one of several other cards when the stacks are dealt. You see which when you reach it. |
+| Portal or boss | [The way forward](board.md#finding-the-way-forward). Take it when you’re ready. |
 
-## How a level unfolds
-
-In [today’s orders](../assets/content/dungeons.lua), Gaol always opens with a merchant and Chapel with an ordinary fight. Vault starts with a fight or a draw from its pool. A draw can be an Unknown event, which can reveal the Strange Merchant. That’s how [two shops can open together](board.md#what-makes-a-good-deal). A vault lies deeper in the Vault pile, and an elite in each of the other two.
-
-Today each pile is dealt independently. Services run out. Each pile has enough fights to reach the goal, and wins count together across all three.
-
-Before committing to a fight you can change [equipment](items.md#in-the-current-build), merge spares or imbue a card in this build. After a win, finish choosing rewards. If you’ll return to the table, only the cleared pile exposes a new card.
-
-**In this build, the level ends after 6 wins.** You take your rewards and the remaining cards and shops expire. [Camp opens](../sim/dungeon_stacks_fight.go) unless the [Keeper catches you](threat.md#when-the-keeper-arrives), which can happen even earlier. Leaving the first Camp starts a new deal and refills the tools. Leaving the last one brings you to the Keeper.
+An elite isn’t a kind of its own yet. For now, it’s a fight with a harder team and a better reward.
 
 ## Who you’ll fight
 
-Until your third ordinary victory of the run, ordinary encounters draw from Rats and Skeletons. Elites advance you towards Camp without counting towards those first 3. After that, the [dealer](../sim/dungeon_stacks_deal.go) uses the pile’s or level’s eligible groups and any foes the Keeper has sent. Elite leaders rotate as you reveal them. A team you’ve seen stays fixed even if another fight ends the introductory period.
-
-When comparing [whole deals](content.md#checking-a-whole-level), look for chances to [recognize a team](enemy-plan.md#two-warriors-and-an-archer) after other encounters. Can a player try what they learned without repeating the same fight over and over? The current opening pool doesn’t guarantee that spacing.
-
-[Example] Newly revealed danger 1 fights after the introduction get **Desperate**. Their starting enemies have 40% more health and deal 50% more damage. The Keeper’s starting team gets **Unleashed** for 25% more health and 15% more damage. Those are current balance settings. [Changing how a monster fights](../DESIGN.md#threat-direction) can present a different decision from scaling its health or damage.
+Look for chances to [recognize a team](enemy-plan.md#two-warriors-and-an-archer) after other encounters. Can a player try what they learned without repeating the same fight over and over? An author can ask the dealer to [prefer deals](content.md#checking-a-whole-level) where a familiar team comes back after a different one.
 
 ## At a camp
 
-[Camp](../DESIGN.md#camp-decided) lets you choose whether to heal or remove a card. Digging for a chance to find [equipment](items.md#what-a-find-changes) is only an idea. Dream belongs to the older star system. Under the new [upgrade rule](../DESIGN.md#card-upgrades-decided), you can spend upgrade currency outside combat or keep it for later.
+[Camp](../DESIGN.md#camp-decided) lets you choose whether to heal or remove a card. You can do one, or leave and come back.
 
-At [Camp in this build](../assets/content/board/stops.lua) you can take one action or leave. Camp adds no threat.
+- **Rest** to heal 40% of your maximum health. You see how much you’d get first. That number is an [Example].
+- **Forget** to remove a card from your deck for the rest of the run. It costs nothing.
 
-- **Sleep** to heal 40% of your maximum health and end effects that last until rest.
-- **Dream** to spend currency on a [card star](classes.md#stars-in-this-build). You see the card before and after.
-- **Forget** to remove a card from your deck for the rest of the run. This costs no currency.
-
-Older scenarios check [sleeping](../scenarios/camp-sleeping.jsonl), [dreaming](../scenarios/camp-adding-a-star.jsonl) and [forgetting](../scenarios/camp-forgetting-a-card.jsonl).
-
-## Merchants
-
-Today a merchant sells cards, equipment, card stars, equipment slots and imbue slots. You can also pay to forget a card or [trade spare equipment](items.md#copies-and-stars). This trade is separate from the planned blacksmith. You can make several purchases if you can afford them and threat hasn’t filled.
-
-[Leave and return after a fight](../scenarios/stacks-merchant.jsonl). Sold items stay sold. The stock stays the same, but service prices can depend on the card you choose and past purchases.
-
-## Events
-
-- **Echoing Hall.** Copy a fragment you own or take currency.
-- **Old Bandolier.** Gain an equipment slot or take a piece of equipment.
-- **Strange Merchant.** A shop with lower prices and the same rules for returning.
-- **Bone Carver.** Choose an enchantment. One offer also curses the opposite side.
-- **The Last Game.** Swap a die for one with unusual numbers or enchant a side.
-
-The last 2 change your [dice](dice.md) for the rest of the run. You see the die before you decide.
+Digging for a chance to find [equipment](items.md#what-a-find-changes) is only an idea. You don’t need Camp to [upgrade a card](classes.md#upgrading-a-card).
 
 ## Shops worth saving
 
@@ -110,6 +74,6 @@ The last 2 change your [dice](dice.md) for the rest of the run. You see the die 
 
 - **A card shop** might sell only cards from your [starting class](../DESIGN.md#starting-class-decided). Keep it while you earn enough for a card that fits your deck.
 - **A blacksmith** [combines gear](../DESIGN.md#equipment-decided). Your first piece works while you look for a second. The stronger one works as soon as you combine them. Selling equipment too is a possibility. How you reach the blacksmith is still open.
-- **A mysterious merchant** might offer abilities. Whether this merchant exists and what those abilities would be are open. The restriction on borrowing another class’s strengths still applies. Today’s Strange Merchant is simply a cheaper shop.
+- **A mysterious merchant** might offer abilities. Whether this merchant exists and what those abilities would be are open. The restriction on borrowing another class’s strengths still applies.
 
 **Another idea for the blacksmith** is a free first card removal, with each later removal costing more. This would be a separate choice. Buying or combining equipment leaves the deck unchanged. Is the first one free per run or per shop? Would it be an offer on the first visit or wait until the first removal? Browsing or returning to check prices doesn’t count as buying or using a service. How fast prices rise and how this interacts with [free forgetting at Camp](#at-a-camp) are open.

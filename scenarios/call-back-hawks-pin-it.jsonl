@@ -1,5 +1,0 @@
-{"note": "Hawks pin the enemy as they leave, for 1 turn each. An Archer that’s been pulled to the front can’t step back to shoot."}
-{"setup": {"seed": 1, "adventurer": "debug_hexer", "class": "debug_hexes", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "hand": ["debug_call_back"], "enemies": [{"id": "debug_tough_archer", "at": "r1", "auras": {"debug_shadowed": 2}}]}}
-{"play": "debug_call_back", "expect": {"auras": {"debug_hexes": 1, "debug_hawk": 2, "debug_alacrity": 2}, "enemies": [{"id": "debug_tough_archer", "at": "r1", "health": 13, "auras": {"immobilized": 1}}]}}
-{"end": true, "expect": {"health": 50, "enemies": [{"id": "debug_tough_archer", "at": "r1", "auras": {"immobilized": 1}}]}}
-{"end": true, "expect": {"health": 50, "enemies": [{"id": "debug_tough_archer", "at": "r1", "auras": {}}]}}

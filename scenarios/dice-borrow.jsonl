@@ -1,7 +1,0 @@
-{"note":"Borrow a die, and roll 1 fewer next turn. You can't borrow again until the turn after."}
-{"setup":{"seed":1,"adventurer":"debug_roller","dice":[1,1,1,1],"hand":["debug_high"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"borrow":true,"expect":{"dice_left":5,"next_dice":3,"can_borrow":false}}
-{"borrow":true,"fails":"already borrowed"}
-{"end":true,"expect":{"round":2,"dice_left":3,"next_dice":4,"can_borrow":false}}
-{"borrow":true,"fails":"last turn"}
-{"end":true,"expect":{"round":3,"dice_left":4,"next_dice":4,"can_borrow":true}}

@@ -1,4 +1,0 @@
-{"note": "Put a Debug Gauntlet on during a fight, and the first Debug Fire is next turn. With 2 stars, you get twice as much."}
-{"setup": {"seed": 1, "hand": ["debug_gauntlet"], "draw": ["debug_block", "debug_block", "debug_block"], "grown": [{"card": "debug_gauntlet", "upgrades": 1}], "enemies": [{"at": "r1", "id": "debug_ogre"}]}}
-{"play": "debug_gauntlet", "expect": {"auras": {"fierce": 2, "debug_kindled": 2}, "equipped": ["debug_gauntlet"], "hand": []}}
-{"end": true, "expect": {"hand": ["debug_block", "debug_block", "debug_block", "debug_fire", "debug_fire"]}}

@@ -1,7 +1,0 @@
-{"note": "Discard any one card you could play to clear a Daze. Another negative card doesn't count."}
-{"setup": {"seed": 1, "hand": ["daze", "daze", "fumble", "debug_block", "debug_hit"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_skeleton", "at": "r1", "health": 18, "step": 1}]}}
-{"clear": "daze", "fails": "discard 1 other card"}
-{"clear": "daze", "discard": ["debug_block", "debug_hit"], "fails": "discard 1 other card"}
-{"clear": "daze", "discard": ["daze"], "fails": "that you could play"}
-{"clear": "daze", "discard": ["fumble"], "fails": "that you could play"}
-{"clear": "daze", "discard": ["debug_block"], "expect": {"hand": ["daze", "fumble", "debug_hit"], "discard": ["debug_block"], "graveyard": ["daze"]}}

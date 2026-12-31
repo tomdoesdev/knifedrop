@@ -1,9 +1,0 @@
-{"note":"A chest pays once, even across a save."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","stacks":[["debug_chest","debug_pack"]]},"equipped":["debug_sword"]}}
-{"stack":1}
-{"reload":true,"expect":{"run":{"delve":{"phase":"choose","offer":3}}}}
-{"pick":"none","expect":{"run":{"delve":{"phase":"stacks","offer":0,"stacks":{"tops":["debug_pack","debug_robbers","debug_robbers"]}}}}}
-{"reload":true,"expect":{"run":{"delve":{"phase":"stacks","offer":0}}}}
-{"stack":1}
-{"activate":"debug_sword"}
-{"play":"debug_sword_swing","expect":{"run":{"delve":{"phase":"stacks","offer":0}}}}

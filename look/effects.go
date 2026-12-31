@@ -17,7 +17,7 @@ import (
 type Effect struct {
 	ID      string   `json:"id"`
 	Name    string   `json:"name"`
-	Says    string   `json:"says"`    // for the card builder
+	Says    string   `json:"says"`    // what it looks like, in words
 	Shader  string   `json:"shader"`  // a file in assets/look/shaders
 	Picture string   `json:"picture"` // a file in assets/look/effects. It grows and fades, or it's behind their head if it lasts
 	Colour  string   `json:"colour"`

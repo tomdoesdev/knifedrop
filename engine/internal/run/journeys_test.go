@@ -11,7 +11,18 @@ import (
 // Explore several independent paths. Keep the test policy's random choices
 // separate from game luck so changing how often we inspect a run is harmless.
 func TestSeededJourneys(t *testing.T) {
-	p, err := Load(os.DirFS("../../../assets/core"))
+	everyJourney(t, "../../../testdata/core")
+}
+
+// Reloading, replaying and forecasting must hold for the content that ships
+// too. This never names a card or a number, so any valid pack should pass.
+func TestShippedJourneys(t *testing.T) {
+	everyJourney(t, "../../../assets/core")
+}
+
+func everyJourney(t *testing.T, pack string) {
+	t.Helper()
+	p, err := Load(os.DirFS(pack))
 	if err != nil {
 		t.Fatal(err)
 	}

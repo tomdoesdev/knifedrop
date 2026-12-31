@@ -1,7 +1,0 @@
-{"note":"Flip a die over. A 1 becomes a 6, so it can fill what it couldn't before."}
-{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_flipper","dice":[1,5,3,2],"hand":["debug_six"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"ability":true,"fails":"choose 1"}
-{"ability":true,"dice":[1],"expect":{"dice":[2,3,5,6],"ability_left":3}}
-{"play":"debug_six","dice":[6],"expect":{"dice":[2,3,5]}}
-{"ability":true,"dice":[6],"fails":"don't have a die"}
-{"ability":true,"dice":[5],"expect":{"dice":[2,2,3]}}

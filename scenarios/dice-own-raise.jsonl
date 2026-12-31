@@ -1,4 +1,0 @@
-{"note":"You can't raise or match a die to a number it doesn't have."}
-{"setup":{"seed":1,"adventurer":"debug_roller","class":"debug_raiser","your_dice":["debug_low_die"],"dice":[1],"hand":[],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
-{"ability":true,"dice":[1],"to":6,"fails":"higher number"}
-{"ability":true,"dice":[1],"to":5,"expect":{"dice":[5]}}

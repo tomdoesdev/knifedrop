@@ -1,98 +1,91 @@
 package main
 
-import "github.com/hajimehoshi/ebiten/v2"
+import (
+	"fmt"
+	"slices"
 
-// Panel instances keep their own selection, scroll position and fade.
-// Closing the top panel reveals the exact one that launched it.
-type overlay interface {
-	draw(pen)
-	sceneBound() bool
-	hidesScene() bool
-}
+	"knifedrop/engine"
+)
 
-// A room's dialogs close with it. Settings and their symbol reference
-// can stay open across a transition already underway.
-func (*ui) sceneBound() bool    { return false }
-func (*runUI) sceneBound() bool { return true }
-func (*ui) hidesScene() bool    { return false }
-
-type panel struct {
-	overlay
-	opened float64
-}
-
-const panelFade = 130
-
-func (a *ui) top() overlay {
-	if len(a.panels) == 0 {
-		return nil
-	}
-	return a.panels[len(a.panels)-1].overlay
-}
-
-func (a *ui) push(o overlay) {
-	a.ptr.retire()
-	a.panels = append(a.panels, panel{o, a.now})
-}
-
-func (a *ui) pop() {
-	a.ptr.retire()
-	a.letGo()
-	last := len(a.panels) - 1
-	a.panels[last] = panel{}
-	a.panels = a.panels[:last]
-}
-
-// Toolbar shortcuts switch directly between peers. A dialog opened
-// inside another panel uses push instead, so Back returns to its parent.
-func toggle[P overlay](a *runUI, next P) {
-	if _, same := a.top().(P); same {
-		a.pop()
+// Panels register their own hit areas last and retire the controls under them.
+func (a *screens) overlay(p pen) {
+	a.zones = nil
+	if a.panel == "below" {
+		a.review(p)
 		return
 	}
-	a.letGo()
-	a.panels = nil
-	a.push(next)
-}
-
-func (a *runUI) openDeck() { toggle(a, &deckPanel{a}) }
-func (a *runUI) openOwn()  { toggle(a, &cardPanel{runUI: a}) }
-
-func (a *ui) testing() bool {
-	_, ok := a.top().(*testMenu)
-	return ok
-}
-
-// A panel masks the shortcuts underneath it even if it handles no
-// keys of its own. Search also consumes the game's single-letter keys.
-func (a *app) handleKeys() {
-	// Find draws its own full-screen overlay. Mask the toolbar as well
-	// as combat until a selection is complete or Escape cancels it.
-	if scene, ok := a.scene.(*combatScene); ok && scene.way != nil && a.top() == nil {
-		a.shortcut([]shortcut{{ebiten.KeyArrowRight, func() { scene.turnFind(1) }}, {ebiten.KeyArrowLeft, func() { scene.turnFind(-1) }}})
+	if a.panel == "gear" {
+		a.veil(p, faint(ink, .58))
+		a.dialogue(p, "equipment", len(a.view.Gear))
 		return
 	}
-	if a.session != nil && !a.testing() && a.shortcut([]shortcut{
-		{ebiten.KeyD, a.openDeck}, {ebiten.KeyI, a.openOwn},
-	}) {
+	a.veil(p, faint(ink, .88))
+	if a.panel == "loan" {
+		a.loan(p)
 		return
 	}
-	if top := a.top(); top == nil {
-		a.scene.keys()
-	} else if panel, ok := top.(interface{ panelKeys() }); ok {
-		panel.panelKeys()
+	if a.panel == "deck" || a.panel == "forgetting" {
+		a.deck(p)
+		return
+	}
+	p = p.to(0, a.extra/2)
+	switch a.panel {
+	case "menu":
+		a.menu(p)
+	case "redraw":
+		a.redraw(p)
+	}
+	a.link(p, "close", 0, 960, 977, 350, "Back")
+}
+
+func (a *screens) available(kind string) bool {
+	return slices.ContainsFunc(a.choices, func(c engine.Command) bool { return c.Action == kind })
+}
+
+// Secondary controls report the same fitted size as primary buttons.
+func (a *screens) link(p pen, kind string, id engine.ID, x, y, w float64, text string) float64 {
+	a.panelArea(p, kind, id, x-w/2, y-32, w, 64)
+	p.notched(x-w/2, y-32, w, 64, 11, ridge)
+	hot := a.highlighted(kind, id)
+	p.notched(x-w/2+3, y-29, w-6, 58, 9, pick(hot, slate, ink))
+	return p.fitted(label, 28, x, y, w-24, pick(hot, cream, bone), middle, text)
+}
+
+func (a *screens) menu(p pen) {
+	p.write(bold, 81, 960, 211, bone, middle, "Knifedrop")
+	p.write(label, 30, 960, 321, candle, middle, "Click a card for quick play or drag dice into its sockets.")
+	p.write(plain, 28, 960, 381, bone, middle, "Right click cancels. Space skips playback. Esc closes a panel.")
+	a.link(p, "audio", 0, 960, 506, 352, pick(a.muted, "Sound off", "Sound on"))
+	if a.view.Decision != "" {
+		a.button(p, "title", 0, 960, 695, 545, "Save & title")
+		p.write(label, 26, 960, 803, bone, middle, "Saved after every decision")
 	}
 }
 
-// Full-screen panels with opaque artwork can skip all scene drawing
-// after their fade. Translucent mod artwork always reveals the scene.
-func (a *ui) covered() bool {
-	return len(a.panels) != 0 && a.now-a.panels[0].opened >= panelFade && a.panels[0].hidesScene()
+// The deck is read-only in combat. Outside it the same grid exposes
+// only legal upgrades, or the individual copies available to forget.
+func (a *screens) deck(p pen) {
+	if a.inspect.kind == "improve" {
+		a.dialogue(p, "upgrade", len(a.inspectedCard().Upgrades))
+		return
+	}
+	a.dialogue(p, a.panel, len(a.view.Deck))
 }
 
-func (a *ui) overlay(p pen) {
-	for _, screen := range a.panels {
-		a.cover()
-		screen.draw(p.faded((a.now - screen.opened) / panelFade))
+func (a *screens) redraw(p pen) {
+	p.write(bold, 60, 960, 163, bone, middle, "Choose cards to redraw")
+	p.write(label, 30, 960, 237, candle, middle, "Once this fight   ·   Select none to redraw the whole hand")
+	n := 0
+	for i, c := range a.view.Combat.Hand {
+		x := a.cardX(c.ID)
+		y := 360.
+		if a.marked[i] == c.ID {
+			n++
+			y -= 47
+		}
+		p.to(x-99, y).sized(.90).cardPortrait(c)
+		a.panelArea(p, "mark", c.ID, x-99, y, 198, 281)
 	}
+	txt := pick(n == 0, "Redraw all", fmt.Sprintf("Redraw %d", n))
+	a.button(p, "mulligan", 0, 960, 799, 515, txt)
 }

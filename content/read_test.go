@@ -7,7 +7,9 @@ import (
 	"testing/fstest"
 )
 
-func TestCore(t *testing.T) {
+// The one check here on the content that ships. Everything else changes a copy
+// of the test pack, so a designer can rename or remove anything.
+func TestShippedPack(t *testing.T) {
 	p, err := Load(os.DirFS("../assets/core"))
 	if err != nil {
 		t.Fatal(err)
@@ -37,7 +39,7 @@ func TestRestrictions(t *testing.T) {
 }
 
 func TestAuthorErrors(t *testing.T) {
-	original, err := os.ReadFile("../assets/core/core.lua")
+	original, err := os.ReadFile("../testdata/core/core.lua")
 	if err != nil {
 		t.Fatal(err)
 	}

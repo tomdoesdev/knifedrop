@@ -1,4 +1,4 @@
-// Command terminal plays a Core run with the same decisions as the window.
+// Command terminal plays a run with the same decisions as the window.
 package main
 
 import (
@@ -13,18 +13,22 @@ import (
 	"strings"
 
 	"knifedrop/engine"
-	"knifedrop/session/core"
+	"knifedrop/session"
 )
 
 func main() {
 	seed := flag.Uint64("seed", 7, "first deal")
-	dir := flag.String("dir", core.DefaultDir, "Core player profile")
+	dir := flag.String("dir", session.Home(), "where to save")
 	flag.Parse()
-	p, err := engine.Load(os.DirFS("assets/core"))
+	files, err := session.Assets("core")
 	if err != nil {
 		log.Fatal(err)
 	}
-	slot, err := core.Open(*dir, p)
+	p, err := engine.Load(files)
+	if err != nil {
+		log.Fatal(err)
+	}
+	slot, err := session.Open(*dir, p)
 	if err != nil {
 		log.Fatal(err)
 	}

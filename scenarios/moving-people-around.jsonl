@@ -1,4 +1,0 @@
-{"note":"A push moves someone away, and a pull drags them to you from anywhere."}
-{"setup":{"seed":1,"hand":["debug_near_push_hit","debug_pull_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1"},{"id":"debug_archer","at":"r4"}]}}
-{"play":"debug_near_push_hit","at":"r1","expect":{"enemies":[{"at":"r3","health":14},{"at":"r4"}]}}
-{"play":"debug_pull_hit","at":"r4","expect":{"enemies":[{"at":"r3"},{"at":"r1","id":"debug_archer","health":10}]}}
