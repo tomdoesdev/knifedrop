@@ -1,8 +1,9 @@
 package main
 
 import (
-	"knifedrop/engine"
 	"math"
+
+	"knifedrop/engine"
 )
 
 // A roll has one visual owner at a time: its socket, pointer, flight or tray.

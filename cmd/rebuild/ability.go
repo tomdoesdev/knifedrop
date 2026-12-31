@@ -2,8 +2,9 @@ package main
 
 import (
 	"fmt"
-	"knifedrop/engine"
 	"math"
+
+	"knifedrop/engine"
 )
 
 // The same panel handles every class. Offer a drop only if this exact
@@ -57,7 +58,7 @@ func (a *screens) abilityFace(p pen, lit bool, d engine.Roll) {
 	default:
 		detail.fitted(label, 23, 0, 0, 295, aqua, middle, ability.Hint)
 	}
-	q.sized(1.08).to(0, -17).socket(0, engine.AbilitySocket(ability).Label)
+	q.sized(1.08).to(0, -17).socket(engine.AbilitySocket(ability).Label)
 }
 
 // Snap the dragged die to the same socket even when dropping on the text.

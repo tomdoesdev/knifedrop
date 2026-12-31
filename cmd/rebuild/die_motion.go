@@ -2,8 +2,9 @@ package main
 
 import (
 	"image/color"
-	"knifedrop/engine"
 	"math"
+
+	"knifedrop/engine"
 )
 
 // Playback follows the roll chosen by the engine. The roll ID is

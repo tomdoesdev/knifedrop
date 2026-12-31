@@ -13,6 +13,7 @@ import (
 type Socket struct {
 	rule        core.Socket
 	Label, Hint string
+	Charge      bool // Contributions stay manual even when the next one completes the card.
 }
 
 func (s Socket) Fits(d player.Roll) bool {
@@ -22,7 +23,7 @@ func (s Socket) Fits(d player.Roll) bool {
 func Sockets(c player.Card) []Socket {
 	cost, _ := core.ParseCost(c.Cost)
 	if cost.Charge > 0 {
-		return []Socket{{rule: cost.Sockets[0], Label: fmt.Sprintf("%d/%d", c.Charged, cost.Charge), Hint: "Charge · Each die adds its value to this card."}}
+		return []Socket{{rule: cost.Sockets[0], Charge: true, Label: fmt.Sprintf("%d/%d", c.Charged, cost.Charge), Hint: "Charge · Each die adds its value to this card."}}
 	}
 	out := make([]Socket, len(cost.Sockets))
 	for i, rule := range cost.Sockets {

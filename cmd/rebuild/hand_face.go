@@ -32,18 +32,18 @@ func bandFor(c engine.Card) cardBand {
 
 // Ask for the card's actual text, omitting only the stat already drawn
 // in the band. Editing the local copy leaves forecasts and the deck alone.
-func handLines(c engine.Card) []string {
+func handLines(c engine.Card) engine.CardDescription {
 	if c.Damage > 0 {
 		c.Damage = 0
 	} else {
 		c.Block = 0
 	}
-	return engine.CardText(c)
+	return engine.DescribeCard(c)
 }
 
 // A single shape expands vertically. Changing the caption area leaves
 // the illustration, type, dice and text at their natural proportions.
-func (v cardPose) drawFace(p pen, c engine.Card, selected bool) {
+func (v cardPose) drawFace(p pen, c engine.Card, selected bool, paid [3]engine.Roll) {
 	h := 220 + 55*v.open
 	if selected {
 		p.notched(-6, -6, 232, h+12, 10, lamp)
@@ -57,12 +57,13 @@ func (v cardPose) drawFace(p pen, c engine.Card, selected bool) {
 	b := bandFor(c)
 	p.box(4, h-67, 212, 63, b.fill)
 	p.box(4, h-67, 212, 2, b.rim)
-	lines := handLines(c)
+	desc := handLines(c)
 	if v.open > .02 {
-		v.expanded(p, c, b, lines, h, artEnd)
+		v.expanded(p, c, b, desc, h, artEnd)
 	} else {
-		v.summary(p, c, b, lines)
+		v.summary(p, c, b, desc)
 	}
+	v.drawSockets(p, c, paid)
 }
 
 // Crop the existing art around its centre when the next card covers it.
@@ -86,9 +87,10 @@ func (v cardPose) illustration(p pen, name string) {
 
 // Make shortened names and secondary effects legible in the exposed
 // strip. The entire rules text is available on the lifted copy.
-func (v cardPose) summary(p pen, c engine.Card, b cardBand, lines []string) {
+func (v cardPose) summary(p pen, c engine.Card, b cardBand, desc engine.CardDescription) {
+	lines := desc.Lines
 	if v.span < 190 {
-		v.compact(p, c, b, lines)
+		v.compact(p, c, b, desc)
 		return
 	}
 	width := min(v.span, 212-v.inset)
@@ -105,7 +107,7 @@ func (v cardPose) summary(p pen, c engine.Card, b cardBand, lines []string) {
 	divider := 4 + v.inset + .41*width
 	b.stat(p, 4+v.inset+.20*width, 185, .15*width)
 	p.box(divider, 163, 1.5, 44, faint(cream, .55))
-	if c.Mark != "" && c.Bonus > 0 && len(lines) == 1 {
+	if desc.BonusLine == 0 && len(lines) == 1 {
 		art, _ := badgeArt(c.MarkID)
 		if img := p.kit.picture(art); img != nil {
 			p.fitted(label, 24, divider+width*.18, 185, width*.31, cream, middle, fmt.Sprintf("+%d", c.Bonus))
@@ -122,18 +124,15 @@ func (p pen) effectSummary(lines []string, x, width float64) {
 		return
 	}
 	if len(lines) == 1 {
-		before, after, found := strings.Cut(lines[0], " with ")
-		if !found {
-			p.fitted(label, 20, x, 185, width, cream, middle, before)
-			return
-		}
-		lines = []string{before + " with", after}
+		p.fitted(label, 20, x, 185, width, cream, middle, lines[0])
+		return
 	}
 	p.fitted(label, 18, x, 173, width, cream, middle, lines[0])
 	p.fitted(label, 18, x, 196, width, cream, middle, pick(len(lines) > 2, "…", lines[1]))
 }
 
-func (v cardPose) compact(p pen, c engine.Card, b cardBand, lines []string) {
+func (v cardPose) compact(p pen, c engine.Card, b cardBand, desc engine.CardDescription) {
+	lines := desc.Lines
 	x := 4 + v.inset + v.span/2
 	words := strings.Fields(c.Name)
 	split := (len(words) + 1) / 2
@@ -145,7 +144,13 @@ func (v cardPose) compact(p pen, c engine.Card, b cardBand, lines []string) {
 	}
 	b.stat(p, x, pick(len(lines) > 0, 176., 185.), min(32., v.span/2.64))
 	if len(lines) > 0 {
-		extra := strings.Replace(lines[0], " with ", " ", 1) + pick(len(lines) > 1, "…", "")
+		extra := lines[0]
+		if desc.BonusLine == 0 {
+			extra = fmt.Sprintf("+%d %s", c.Bonus, c.Mark)
+		}
+		if len(lines) > 1 {
+			extra += "…"
+		}
 		p.fitted(label, 18, x, 202, v.span-4, cream, middle, extra)
 	}
 }
@@ -162,14 +167,22 @@ func (b cardBand) stat(p pen, x, y, size float64) {
 
 // Fade in extra lines after they have room. Share their exact placement
 // with the keyword hit test. Leave simple cards free of filler text.
-func (v cardPose) expanded(p pen, c engine.Card, b cardBand, lines []string, h, artEnd float64) {
+func (v cardPose) expanded(p pen, c engine.Card, b cardBand, desc engine.CardDescription, h, artEnd float64) {
+	lines := desc.Lines
 	y := pick(len(lines) == 0, (h-67+artEnd)/2, artEnd+19)
 	p.fitted(label, 25, 110, y, 199, cream, middle, c.Name)
 	details := p.faded((v.open - .68) / .32)
 	for i, line := range lines {
 		size, cy := handLine(i, len(lines))
-		tint := pick(c.Mark != "" && strings.HasSuffix(line, " with "+c.Mark), violet, bone)
-		details.fitted(label, size, 110, cy, 193, tint, middle, line)
+		tint := pick(i == desc.BonusLine, violet, bone)
+		offset := 0.
+		// Authored effects come last. Leave scripts without a known outcome unmarked.
+		j := i - (len(lines) - len(c.Effects))
+		if j >= 0 && j < len(c.EffectSigns) && c.EffectSigns[j] != "" {
+			details.symbol(c.EffectSigns[j], 24, cy, size, candle)
+			offset = size / 2
+		}
+		details.fitted(label, size, 110+offset, cy, detailWidth-2*offset, tint, middle, line)
 	}
 	if b.value == 0 {
 		p.symbol(b.symbol, 64, h-35, 30, cream)
@@ -179,6 +192,8 @@ func (v cardPose) expanded(p pen, c engine.Card, b cardBand, lines []string, h, 
 	b.stat(p, 63, h-35, 36)
 	p.fitted(label, 23, 158, h-35, 101, cream, middle, b.caption)
 }
+
+const detailWidth = 193.
 
 func handLine(i, count int) (size, y float64) {
 	step := min(25., 49./float64(max(1, count)))

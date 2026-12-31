@@ -111,13 +111,29 @@ func checkMovingSockets(t *testing.T, a *screens) {
 func TestHandDetails(t *testing.T) {
 	c := engine.Card{Damage: 7, Block: 4, Bonus: 3, Mark: "Spark", Interrupt: true, Dispel: true, Effects: []string{"Special"}}
 	want := []string{"Block 4", "+3 with Spark", "Interrupt cast", "Disrupt guard", "Special"}
-	if b := bandFor(c); b.value != 7 || b.symbol != "damage" || !slices.Equal(handLines(c), want) {
-		t.Fatal(b, handLines(c))
+	desc := handLines(c)
+	if b := bandFor(c); b.value != 7 || b.symbol != "damage" || !slices.Equal(desc.Lines, want) || desc.BonusLine != 1 {
+		t.Fatal(b, desc)
 	}
 	if b := bandFor(engine.Card{Block: 8}); b.value != 8 || b.symbol != "block" {
 		t.Fatal(b)
 	}
 	if b := bandFor(engine.Card{Delay: 1}); b.symbol == "block" {
 		t.Fatal("utility shown as block")
+	}
+}
+
+// The same physical roll belongs on only one card, even for duplicate
+// copies, and stays in the socket selected by the player.
+func TestReservedRolls(t *testing.T) {
+	a := openingHand(t)
+	first := a.view.Combat.Hand[0].ID
+	die := a.view.Combat.Rolls[3]
+	a.aim = selection{card: first, seats: [3]engine.ID{0, die.ID}}
+	if seats := a.reservedRolls(first); seats[0].ID != 0 || seats[1].ID != die.ID || seats[1].MarkID != die.MarkID {
+		t.Fatalf("moved or changed the reserved die: %v", seats)
+	}
+	if other := a.reservedRolls(a.view.Combat.Hand[1].ID); other[1].ID != 0 {
+		t.Fatal("a second card borrowed the reservation")
 	}
 }

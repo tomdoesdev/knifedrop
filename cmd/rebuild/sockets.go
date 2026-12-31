@@ -3,19 +3,9 @@ package main
 import (
 	"fmt"
 	"math"
-	"strings"
 
 	"knifedrop/engine"
 )
-
-// Leave the illustration visible between a pair. A third socket goes
-// midway across. Positions stay inside the hand even on a raised card.
-func socketX(i, n int) float64 {
-	if n < 2 {
-		return 17
-	}
-	return 26 + float64(i)*168/float64(n-1)
-}
 
 // A covered socket is smaller, but has the same local coordinates
 // for drawing its label, dropping a die and inspecting the result.
@@ -91,39 +81,29 @@ func (a *screens) socketAt(id engine.ID) int {
 	return -1
 }
 
-// The reserved roll goes only on this physical copy. Draw it on the
-// same socket even while the player inspects a different card.
-func (a *screens) handSockets(p pen, c engine.Card, v cardPose) {
+// All card views use this geometry. A seated die replaces exactly one
+// label on the live copy, without changing the printed cost elsewhere.
+func (v cardPose) drawSockets(p pen, c engine.Card, paid [3]engine.Roll) {
 	slots := engine.Sockets(c)
 	if len(slots) == 0 {
 		s := v.socket(0, 0)
-		p.to(s.x, s.y).sized(s.scale).socket(0, "0")
+		p.to(s.x, s.y).sized(s.scale).socket("0")
 	}
 	for i, slot := range slots {
 		s := v.socket(i, len(slots))
 		q := p.to(s.x, s.y).sized(s.scale)
-		if id := a.aim.seats[i]; a.aim.card == c.ID && id != 0 {
-			q.seated(a.rollByID(id))
+		if paid[i].ID != 0 {
+			q.seated(paid[i])
 		} else {
-			q.socket(0, slot.Label)
+			q.socket(slot.Label)
 		}
 	}
 }
 
-// Deck, reward, upgrade and hand faces all show the actual requirements.
-func (p pen) sockets(c engine.Card) {
-	slots := engine.Sockets(c)
-	if len(slots) == 0 {
-		p.socket(17, "0")
-	}
-	for i, s := range slots {
-		p.socket(socketX(i, len(slots)), s.Label)
-	}
-}
-func (p pen) socket(x float64, caption string) {
-	p.notched(x-26, -8, 52, 50, 10, candle)
-	p.notched(x-23, -5, 46, 44, 8, trayFloor)
-	p.fitted(label, 24, x, 17, 43, bone, middle, caption)
+func (p pen) socket(caption string) {
+	p.notched(-26, -8, 52, 50, 10, candle)
+	p.notched(-23, -5, 46, 44, 8, trayFloor)
+	p.fitted(label, 24, 0, 17, 43, bone, middle, caption)
 }
 
 // A reserved roll shows both pips and the same badge as the dice tray.
@@ -163,7 +143,7 @@ func (a *screens) cardHint(id engine.ID) string {
 	slot := a.socketAt(id)
 	if slot < 0 {
 		dx, dy := a.pose(id).socket(0, 0).local(x, y)
-		if c.Cost == "free" && math.Abs(dx) <= 26 && math.Abs(dy-17) <= 25 {
+		if math.Abs(dx) <= 26 && math.Abs(dy-17) <= 25 && len(engine.Sockets(c)) == 0 {
 			return "Free · No die required."
 		}
 		return a.keywordHint(c, x, y)
@@ -194,19 +174,17 @@ func (a *screens) keywordHint(c engine.Card, x, y float64) string {
 	if c.Mark == "" || a.pose(c.ID).open < .75 {
 		return ""
 	}
-	lines := handLines(c)
-	for i, text := range lines {
-		if !strings.HasSuffix(text, " with "+c.Mark) {
-			continue
-		}
-		size, cy := handLine(i, len(lines))
-		w := a.kit.width(label, size, text)
-		scale := min(1., 193/w)
-		rightEdge := 110 + w*scale/2
-		leftEdge := rightEdge - a.kit.width(label, size, c.Mark)*scale
-		if withinWord(x, y, leftEdge, rightEdge, cy, size*scale) {
-			return fmt.Sprintf("Spend a die marked %s for +%d damage.", c.Mark, c.Bonus)
-		}
+	desc := handLines(c)
+	if desc.BonusLine < 0 {
+		return ""
+	}
+	size, cy := handLine(desc.BonusLine, len(desc.Lines))
+	w := a.kit.width(label, size, desc.Lines[desc.BonusLine])
+	scale := min(1., detailWidth/w)
+	rightEdge := 110 + w*scale/2
+	leftEdge := rightEdge - a.kit.width(label, size, c.Mark)*scale
+	if withinWord(x, y, leftEdge, rightEdge, cy, size*scale) {
+		return fmt.Sprintf("Spend a die marked %s for +%d damage.", c.Mark, c.Bonus)
 	}
 	return ""
 }
@@ -214,8 +192,4 @@ func (a *screens) keywordHint(c engine.Card, x, y float64) string {
 // A fitted word can be much smaller than the entire line.
 func withinWord(x, y, x0, x1, cy, size float64) bool {
 	return x >= x0 && x <= x1 && math.Abs(y-cy) <= size*.58
-}
-
-func cardLine(i, count int) (float64, float64) {
-	return min(23., 100./float64(count)), 204 + float64(i)*min(34, 110./float64(count))
 }

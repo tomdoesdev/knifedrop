@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
-	"strings"
 
 	"knifedrop/engine"
 )
@@ -104,11 +103,11 @@ func (a *screens) quick(id engine.ID) selection {
 	if best.Source == 0 {
 		return selection{}
 	}
-	card := a.cardInHand(id)
-	if strings.HasPrefix(card.Cost, "charge:") {
+	slots := engine.Sockets(a.cardInHand(id))
+	if len(slots) == 1 && slots[0].Charge {
 		return s
 	}
-	return a.fill(s, card, best)
+	return a.fill(s, slots, best)
 }
 
 func (a *screens) cheapest(s selection) engine.Command {
@@ -128,14 +127,14 @@ func (a *screens) cheapest(s selection) engine.Command {
 
 // The order in which a player drops dice is independent of their order
 // in a recorded command. Preserve positions that already make sense.
-func (a *screens) fill(s selection, card engine.Card, c engine.Command) selection {
+func (a *screens) fill(s selection, slots []engine.Socket, c engine.Command) selection {
 	next := s
 	for _, id := range c.Payment() {
 		if id != 0 && !next.holds(id) {
 			next.seats[slices.Index(next.seats[:], 0)] = id
 		}
 	}
-	placed, ok := a.arrange(next, card, -1)
+	placed, ok := a.arrange(next, slots, -1)
 	if !ok {
 		return s
 	}
@@ -146,8 +145,7 @@ func (a *screens) fill(s selection, card engine.Card, c engine.Command) selectio
 // A five placed first on "any and 5" can shift right to allow a two.
 var layouts = [...][3]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {2, 1, 0}, {1, 2, 0}, {2, 0, 1}}
 
-func (a *screens) arrange(s selection, card engine.Card, locked int) (selection, bool) {
-	slots := engine.Sockets(card)
+func (a *screens) arrange(s selection, slots []engine.Socket, locked int) (selection, bool) {
 	for _, order := range layouts {
 		if locked >= 0 && order[locked] != locked {
 			continue
@@ -180,12 +178,12 @@ func (a *screens) place(card, roll engine.ID, slot int) (selection, bool) {
 	if s.holds(roll) {
 		return s, false
 	}
-	def := a.cardInHand(card)
+	slots := engine.Sockets(a.cardInHand(card))
 	at := slot
 	if at < 0 {
 		at = slices.Index(s.seats[:], 0)
 	}
-	if len(engine.Sockets(def)) == 1 {
+	if len(slots) == 1 {
 		at = 0
 	}
 	if at < 0 || at >= len(s.seats) {
@@ -195,7 +193,7 @@ func (a *screens) place(card, roll engine.ID, slot int) (selection, bool) {
 	if !slices.ContainsFunc(a.choices, s.partOf) {
 		return s, false
 	}
-	return a.arrange(s, def, slot)
+	return a.arrange(s, slots, slot)
 }
 
 func (a *screens) canAim() bool {

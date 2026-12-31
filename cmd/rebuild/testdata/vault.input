@@ -47,6 +47,19 @@ wait 540
 point 910 532
 wait 300
 shot dist/new/guards.png
+drag 306 695 223 802
+wait 940
+shot dist/new/wheel.png
+click 1770 31
+wait 290
+shot dist/new/collection.png
+key Escape
+wait 210
+click 1634 909
+wait 280
+shot dist/new/redraw.png
+key Escape
+wait 230
 drag 58 695 782 913
 wait 280
 shot dist/new/partial.png

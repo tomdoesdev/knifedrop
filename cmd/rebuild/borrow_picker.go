@@ -2,8 +2,9 @@ package main
 
 import (
 	"fmt"
-	"knifedrop/engine"
 	"math"
+
+	"knifedrop/engine"
 )
 
 // A small hour hand curling back over a die means borrowing a roll

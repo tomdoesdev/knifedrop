@@ -2,9 +2,10 @@ package main
 
 import (
 	"fmt"
-	"knifedrop/engine"
 	"math"
 	"strings"
+
+	"knifedrop/engine"
 )
 
 func (a *screens) planMarker(p pen, x, y float64, e engine.Enemy) {

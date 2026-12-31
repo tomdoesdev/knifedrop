@@ -15,11 +15,10 @@ import (
 
 // kit is everything there is to draw with.
 type kit struct {
-	look          *look.Look
-	illustrations map[[2]string]*ebiten.Image
-	burn          *ebiten.Shader
-	halo          *ebiten.Image
-	dot           *ebiten.Image
+	look *look.Look
+	burn *ebiten.Shader
+	halo *ebiten.Image
+	dot  *ebiten.Image
 
 	gallery
 	puppets map[string]*look.Puppet
@@ -48,9 +47,8 @@ func newKit(files fs.FS) (*kit, error) {
 		return nil, err
 	}
 	k := &kit{
-		burn:          burn,
-		illustrations: make(map[[2]string]*ebiten.Image),
-		look:          l, halo: newHalo(), dot: newDot(), gallery: newGallery(files),
+		burn: burn,
+		look: l, halo: newHalo(), dot: newDot(), gallery: newGallery(files),
 		puppets: map[string]*look.Puppet{}, images: map[*look.Puppet][]string{}, bones: map[string]look.Place{},
 	}
 	for name, into := range map[string]**text.GoTextFaceSource{"title": &k.title, "small": &k.small, "words": &k.words} {
@@ -79,34 +77,14 @@ func (k *kit) prepareTable(v engine.View) {
 		}
 	}
 	for _, card := range v.Deck {
-		style := pick(card.Damage > 0, "attack", "defend")
-		k.prepare("cards/"+card.Art, "frames/"+style, "frames/"+style+"-window", "frames/"+style+"-shadow")
+		k.prepare("cards/" + card.Art)
 	}
 }
 
-// Card masks have their own GPU images outside the source texture cache.
-// Release them at the end of a run so new classes do not accumulate atlases.
+// Release prefetch requests on leaving a run. The gallery owns the
+// source textures, including art shared by hand and deck views.
 func (k *kit) finishRun() {
 	clear(k.wanted)
-	for _, img := range k.illustrations {
-		img.Deallocate()
-	}
-	clear(k.illustrations)
-}
-
-// Cut each illustration to the actual window in its frame once. The card
-// face and the large inspection view then use the same clean corners.
-func (k *kit) art(style, name string) *ebiten.Image {
-	key := [2]string{style, name}
-	if img := k.illustrations[key]; img != nil {
-		return img
-	}
-	img := ebiten.NewImage(440, 624)
-	p := pen{on: img, kit: k, alpha: 1}.sized(2)
-	p.picture(k.picture("cards/"+name), 7, 7, 206, 142)
-	p.pasted(k.picture("frames/"+style+"-window"), 0, 0, 220, 312, white, ebiten.BlendDestinationIn)
-	k.illustrations[key] = img
-	return img
 }
 
 func readFont(files fs.FS, name string) (*text.GoTextFaceSource, error) {

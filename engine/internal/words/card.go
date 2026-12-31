@@ -2,12 +2,21 @@ package words
 
 import (
 	"fmt"
+	"strings"
+
 	core "knifedrop/content"
 	"knifedrop/engine/player"
-	"strings"
 )
 
-func Card(c player.Card) []string {
+// A card's bonus carries one specific payment condition. Keep its line
+// explicit so clients never infer a rule from the wording of an effect.
+type Description struct {
+	Lines     []string
+	BonusLine int // -1 when no marked die grants a bonus
+}
+
+func DescribeCard(c player.Card) Description {
+	bonus := -1
 	lines := requirements(c)
 	add := func(n int, format string) {
 		if n > 0 {
@@ -17,6 +26,7 @@ func Card(c player.Card) []string {
 	add(c.Block, "Block %d")
 	add(c.Damage, "Deal %d damage")
 	if c.Mark != "" {
+		bonus = len(lines)
 		lines = append(lines, fmt.Sprintf("+%d with %s", c.Bonus, c.Mark))
 	}
 	add(c.Delay, "Delay %d")
@@ -31,7 +41,7 @@ func Card(c player.Card) []string {
 		lines = append(lines, "Keep one of three")
 	}
 	add(c.ThenBlock, "Then block %d")
-	return append(lines, c.Effects...)
+	return Description{Lines: append(lines, c.Effects...), BonusLine: bonus}
 }
 func requirements(c player.Card) []string {
 	var out []string

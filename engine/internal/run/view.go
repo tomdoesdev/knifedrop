@@ -24,16 +24,16 @@ func (s *state) view(p *core.Pack, start Start) View {
 			v.Stacks[i] = s.roomView(p, pile, start)
 		}
 	}
-	v.Deck = cards(s.Hero, s.Hero.Deck, p)
+	v.Deck = s.cards(s.Hero.Deck, p)
 	journey(&v, s, p, start)
 	v.Threat, v.MaxThreat = s.Board.Threat, len(ch.Danger)
 	if v.Threat < v.MaxThreat {
 		v.NextDanger = consequence(p, ch.Danger[v.Threat])
 	}
 	if s.Combat != nil {
-		v.Combat = combatView(s.Combat, p, s.Hero, p.AbilityFor(start.Class))
+		v.Combat = s.combatView(p, p.AbilityFor(start.Class))
 		if s.Combat.Pending != nil {
-			v.Offers = cards(s.Hero, s.Combat.Pending.Cards, p)
+			v.Offers = s.cards(s.Combat.Pending.Cards, p)
 		}
 	}
 	return v
@@ -56,19 +56,30 @@ func visibleRoom(p *core.Pack, pile []copyID, class string) Room {
 	return room
 }
 
-func cards(h hero, list []copyID, p *core.Pack) []Card {
-	out := make([]Card, 0, len(list))
-	for _, x := range list {
-		c := h.Card(x, p)
-		card := face(x.ID, c, p)
-		if h.Branches[x.ID] == 0 {
-			for i := range c.Branches {
-				card.Upgrades = append(card.Upgrades, face(x.ID, c.With(i+1), p))
-			}
-		}
-		out = append(out, card)
+// Resolve the same physical card in every panel. A paid charge follows
+// its copy through redraw and discard, even while it is out of the hand.
+func (s *state) cards(list []copyID, p *core.Pack) []Card {
+	out := make([]Card, len(list))
+	for i, x := range list {
+		out[i] = s.cardView(x, p)
 	}
 	return out
+}
+
+// Branch previews show the authored alternatives. Charge applies only
+// to the actual copy in this encounter, never to a hypothetical branch.
+func (s *state) cardView(x copyID, p *core.Pack) Card {
+	c := s.Hero.Card(x, p)
+	card := face(x.ID, c, p)
+	if s.Combat != nil {
+		card.Charged = s.Combat.Charged(x.ID, p)
+	}
+	if s.Hero.Branches[x.ID] == 0 {
+		for i := range c.Branches {
+			card.Upgrades = append(card.Upgrades, face(x.ID, c.With(i+1), p))
+		}
+	}
+	return card
 }
 
 func face(id ID, c core.Card, p *core.Pack) Card {
@@ -105,24 +116,26 @@ func ownedDice(pool []copyID, p *core.Pack) []player.Die {
 	return dice
 }
 
-func combatView(b *battle, p *core.Pack, h hero, ability core.Ability) *Combat {
+func (s *state) combatView(p *core.Pack, ability core.Ability) *Combat {
+	b := s.Combat
 	c := &Combat{
-		Turn: b.Turn, Block: b.Block, Hand: cards(h, b.Hand, p),
+		Turn: b.Turn, Block: b.Block, Hand: s.cards(b.Hand, p),
 		Rolls: make([]Roll, len(b.Rolled)), Draw: len(b.Draw), Discard: len(b.Discard),
 	}
 	for _, a := range b.Auras {
 		c.Auras = append(c.Auras, Condition{ID: a.ID, Name: p.Auras[a.Key].Name, Turns: a.Turns, Stacks: a.Stacks})
 	}
-	for i, x := range c.Hand {
-		c.Hand[i].Charged = b.Charged(x.ID, p)
+	c.Ability = player.Ability{
+		Name: ability.Name, Text: ability.Text, Hint: ability.Hint,
+		Action: ability.Action, Cost: ability.Cost, Refresh: ability.Refresh,
+		Charges: ability.Charges, Remaining: ability.Charges - b.AbilityUses,
 	}
-	c.Ability = player.Ability{Name: ability.Name, Text: ability.Text, Hint: ability.Hint, Action: ability.Action, Cost: ability.Cost, Refresh: ability.Refresh, Charges: ability.Charges, Remaining: ability.Charges - b.AbilityUses}
 	for i, r := range b.Rolled {
 		c.Rolls[i] = rollView(r, p)
 		c.Rolls[i].AbilityValue = b.AbilityValue(r, p, ability)
 	}
 	c.NextDice = len(b.Pool)
-	c.Owned = ownedDice(h.Dice, p)
+	c.Owned = ownedDice(s.Hero.Dice, p)
 	c.LoanOpen = b.LoanOpen() && len(c.Owned) > 0
 	if b.Borrowed != 0 {
 		c.NextDice--

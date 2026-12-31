@@ -48,10 +48,14 @@ assert.equal(loan.run.State.Combat.Rolled.length, 3);
 const dir = out + "/fresh";
 await mkdir(dir);
 await copyFile(out + "/win/chapters.json", dir + "/chapters.json");
-const next = await play("vault", "fresh", "fight", 13);
+const next = await play("vault", "fresh", "fight", 14);
 assert.equal(next.run.Start.Chapter, "vault");
 assert.equal(next.run.Start.Class, "shaman");
-for (const action of ["buy", "combine", "upgrade", "play"]) {
+// Turn the Wheel spends one charge. Inspecting the deck and cancelling
+// Redraw afterwards must preserve the hand for the two-die play.
+assert.equal(next.run.State.Combat.AbilityUses, 1);
+assert.equal(next.run.State.Combat.Redrawn, false);
+for (const action of ["buy", "combine", "upgrade", "ability", "play"]) {
   assert(next.run.Commands.some(c => c.Action === action), "missing " + action);
 }
 // The Vault script fills both sockets before aiming. A missed drop must

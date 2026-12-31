@@ -34,6 +34,7 @@ type Combat = player.Combat
 type Die = player.Die
 type Ability = player.Ability
 type Card = player.Card
+type CardDescription = words.Description
 type Socket = words.Socket
 type Enemy = player.Enemy
 type Roll = player.Roll
@@ -49,13 +50,14 @@ var ErrInvalid = run.ErrInvalid
 // Load validates a mandatory Core pack before creating any run.
 func Load(files fs.FS) (*Content, error) { return run.Load(files) }
 
-func Count(n int, noun string) string { return words.Count(n, noun) }
-func CardText(c Card) []string        { return words.Card(c) }
-func CostLabel(c Card) string         { return words.Cost(c) }
-func AbilitySocket(a Ability) Socket  { return words.AbilitySocket(a) }
-func Sockets(c Card) []Socket         { return words.Sockets(c) }
-func Terms(v View) string             { return words.Terms(v) }
-func Intent(e Enemy) string           { return words.Intent(e) }
+func Count(n int, noun string) string     { return words.Count(n, noun) }
+func CardText(c Card) []string            { return DescribeCard(c).Lines }
+func DescribeCard(c Card) CardDescription { return words.DescribeCard(c) }
+func CostLabel(c Card) string             { return words.Cost(c) }
+func AbilitySocket(a Ability) Socket      { return words.AbilitySocket(a) }
+func Sockets(c Card) []Socket             { return words.Sockets(c) }
+func Terms(v View) string                 { return words.Terms(v) }
+func Intent(e Enemy) string               { return words.Intent(e) }
 
 // Labels gives terminal clients and trials the same text for exact choices.
 func Labels(v View, choices []Command) []string {

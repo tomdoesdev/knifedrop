@@ -54,8 +54,21 @@ func (a *screens) drawCard(p pen, c engine.Card) {
 	if a.dimCard(c.ID) {
 		q = q.shaded(.42)
 	}
-	v.drawFace(q, c, c.ID == a.aim.card || c.ID == a.fan.top)
-	a.handSockets(q, c, v)
+	v.drawFace(q, c, c.ID == a.aim.card || c.ID == a.fan.top, a.reservedRolls(c.ID))
+}
+
+// Identify the hand copy before looking up its rolls. Two cards with
+// identical art and costs can never share a reservation.
+func (a *screens) reservedRolls(card engine.ID) (paid [3]engine.Roll) {
+	if card != a.aim.card {
+		return paid
+	}
+	for i, id := range a.aim.seats {
+		if id != 0 {
+			paid[i] = a.rollByID(id)
+		}
+	}
+	return paid
 }
 
 // Payment highlights follow legal commands, including zero-cost cards.
@@ -75,26 +88,9 @@ func (a *screens) dimCard(id engine.ID) bool {
 	return true
 }
 
-func (a *screens) face(q pen, c engine.Card) {
-	style := pick(c.Damage > 0, "attack", "defend")
-	q.picture(a.kit.picture("frames/"+style), 0, 0, 220, 312)
-	q.picture(a.kit.art(style, c.Art), 0, 0, 220, 312)
-	q.fitted(label, 19, 110, 164, 176, bone, middle, c.Name)
-	q.cardText(c)
-	q.sockets(c)
-}
-
-// Render known effects without naming the options hidden behind a reveal.
-func (q pen) cardText(c engine.Card) {
-	lines := engine.CardText(c)
-	for i, text := range lines {
-		size, y := cardLine(i, len(lines))
-		offset := 0.
-		j := i - (len(lines) - len(c.EffectSigns))
-		if j >= 0 && c.EffectSigns[j] != "" {
-			q.symbol(c.EffectSigns[j], 24, y, size, candle)
-			offset = size / 2
-		}
-		q.fitted(label, size, 110+offset, y, 187-2*offset, pick(i == 0, cream, violet), middle, text)
-	}
+// Static panels show the full hand face with room for its socket tabs.
+// Reservations belong to the live hand, even when inspecting the same copy.
+func (p pen) cardPortrait(c engine.Card) {
+	v := cardPose{open: 1, span: 212}
+	v.drawFace(p.to(0, 28), c, false, [3]engine.Roll{})
 }

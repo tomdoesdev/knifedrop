@@ -67,6 +67,19 @@ func TestChargeSurvivesTurnAndReload(t *testing.T) {
 	play(t, r, c)
 	play(t, r, choice(t, r, "end"))
 	r = restore(t, r)
+	// The collection and hand must show progress on the same physical
+	// copy after Continue, even though both of these cards look alike.
+	view := r.View()
+	for _, list := range [][]Card{view.Deck, view.Combat.Hand} {
+		check.ErrorIf(t, len(list) != 2, "missing charged copies")
+		for _, card := range list {
+			want := 0
+			if card.ID == c.Source {
+				want = 4
+			}
+			check.ErrorIf(t, card.Charged != want, "copy %d shows %d charge, want %d", card.ID, card.Charged, want)
+		}
+	}
 	next := attack(t, r)
 	check.ErrorIf(t, next.Source != c.Source, "charged the wrong copy")
 	play(t, r, next)

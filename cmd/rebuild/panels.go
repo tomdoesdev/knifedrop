@@ -96,7 +96,7 @@ func (a *screens) deckPage(p pen, forget bool) {
 
 func (a *screens) deckCard(p pen, i int, c engine.Card, forget bool) {
 	x, y := 462+332*float64(i%4), 230+350*float64(i/4)
-	a.face(p.to(x-99, y).sized(.9), c)
+	p.to(x-99, y).sized(.9).cardPortrait(c)
 	if forget {
 		a.link(p, "forget", c.ID, x, y+309, 203, "Forget")
 		return
@@ -115,7 +115,7 @@ func (a *screens) branches(p pen) {
 		}
 		for i, b := range card.Upgrades {
 			x := 700 + float64(i)*520
-			a.face(p.to(x-149, 314).sized(1.35), b)
+			p.to(x-149, 314).sized(1.35).cardPortrait(b)
 			a.button(p, "branch", engine.ID(i+1), x, 820, 444, b.Name)
 		}
 	}
@@ -132,7 +132,7 @@ func (a *screens) redraw(p pen) {
 			n++
 			y -= 47
 		}
-		a.face(p.to(x-99, y).sized(.90), c)
+		p.to(x-99, y).sized(.90).cardPortrait(c)
 		a.area("mark", c.ID, x-99, y, 198, 281)
 	}
 	txt := pick(n == 0, "Redraw all", fmt.Sprintf("Redraw %d", n))
@@ -145,7 +145,7 @@ func (a *screens) pickCard(p pen) {
 	p.write(bold, 68, 960, 186, bone, middle, "Keep one")
 	for i, c := range a.view.Offers {
 		x := 525 + 435*float64(i)
-		a.face(p.to(x-165, 300).sized(1.5), c)
+		p.to(x-165, 300).sized(1.5).cardPortrait(c)
 		a.button(p, "keep", c.ID, x, 866, 328, "Keep")
 		if cmd, ok := a.action("keep", c.ID); ok {
 			p.fitted(label, 25, x, 951, 410, candle, middle, stakes(a.forecast(cmd)))
