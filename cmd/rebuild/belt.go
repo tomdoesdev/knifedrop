@@ -7,47 +7,17 @@ import (
 	"knifedrop/engine"
 )
 
-// Keep each tool's selected state visible while choosing its pile.
-func (a *screens) belt(p pen) {
-	p.box(0, 918, wide, 162, ink)
-	p.box(0, 918, wide, 3, ridge)
-	a.link(p, "gear", 0, 140, 992, 245, fmt.Sprintf("Equipment   %d", len(a.view.Gear)))
-	msg := "Choose a stack"
-	if a.tool != "" {
-		msg = pick(a.tool == "peek", "Look beneath", "Swap the top two")
+// Pass wins the hit test before lighting the face. Draw the reminder
+// last so the light underneath cannot obscure a known card's name.
+func (a *screens) roomControls(p pen, i int, r engine.Room) {
+	if _, ok := a.action("pass", r.ID); ok && !a.tools.aiming {
+		a.link(p, "pass", r.ID, 407, 53, 134, "× Pass")
 	}
-	p.fitted(bold, 36, 672, 977, 636, candle, middle, msg)
-	p.write(label, 25, 672, 1020, bone, middle, "1–3   Choose     ·     D   Deck     ·     E   Equipment")
-	a.toolButton(p, 1095, "peek", "lantern", "Lantern", "L   Look beneath")
-	a.toolButton(p, 1496, "swap", "hook", "Hook", "H   Swap top two")
-}
-
-func (a *screens) toolButton(p pen, x float64, action, art, name, text string) {
-	q := p.to(x, 939)
-	if a.available(action) {
-		a.area(action, 0, x, 939, 388, 110)
-	} else {
-		q = q.shaded(.62)
-	}
-	edge := pick(a.tool == action || a.under().kind == action, candle, ridge)
-	q.notched(0, 0, 388, 110, 16, edge)
-	q.notched(4, 4, 380, 102, 13, ink)
-	q.picture(a.kit.picture("stacks/gear/"+art), 8, 5, 102, 102)
-	q.write(bold, 32, 120, 36, candle, left, name)
-	q.write(label, 25, 120, 78, bone, left, text)
-	remaining := a.view.Hook
-	if action == "peek" {
-		remaining = a.view.Lantern
-	}
-	q.write(label, 23, 365, 37, bone, right, pick(remaining, "1/1", "0/1"))
-}
-
-func (a *screens) roomControls(p pen, x float64, i int, r engine.Room) {
-	if _, ok := a.action("pass", r.ID); ok && a.tool == "" {
-		a.link(p, "pass", r.ID, x+157, 199, 134, "× Pass")
+	if a.roomHovered(r.ID) {
+		a.roomAura(p, r.Kind)
 	}
 	if known := a.view.Below[i]; known.ID != 0 && !a.lifting(i) {
-		a.link(p, "below", r.ID, x, 868, 439, "Below · "+known.Name)
+		a.link(p, "below", r.ID, 250, 722, 439, "Below · "+known.Name)
 	}
 }
 

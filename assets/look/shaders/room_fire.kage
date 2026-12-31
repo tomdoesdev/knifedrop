@@ -1,0 +1,42 @@
+//kage:unit pixels
+
+package main
+
+// Stable local variation lets a flame rise smoothly instead of flashing
+// a new pattern each frame. The card face is outside this mesh.
+func spark(p vec2) float {
+	q := fract(vec3(p.x,p.y,p.x) * .1031)
+	q += dot(q, q.yzx+33.33)
+	return fract((q.x+q.y)*q.z)
+}
+
+func heat(p vec2) float {
+	i, f := floor(p), fract(p)
+	f = f*f*(3-2*f)
+	low := mix(spark(i), spark(i+vec2(1,0)), f.x)
+	high := mix(spark(i+vec2(0,1)), spark(i+vec2(1,1)), f.x)
+	return mix(low, high, f.y)-.5
+}
+
+// custom.xy is position on the card, z is distance across the band
+// and w is time in seconds. Move the heat upwards on all four edges.
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, d, t := custom.xy, custom.z, custom.w
+	stream := vec2(p.x, p.y+t*76)
+	stream.x += (4+13*d)*heat(stream/vec2(35,49))
+	fuel := .75*heat(stream/vec2(21,34)) +
+		.41*heat(vec2(stream.x,p.y+t*106)/vec2(10,18)) +
+		.14*heat(stream/vec2(5,8))
+	// Shorten the tongues at the foot of the card. Leave a hot red
+	// reflection there rather than flames pointing downwards.
+	reach := 1-.68*smoothstep(639,682,p.y)
+	front := (.24+fuel)*reach - d
+	fire := smoothstep(-.05,.045,front)
+	hot := smoothstep(.06,.36,front)
+	rgb := mix(vec3(.98,.12,.025),vec3(1,.64,.12),hot)
+	rgb = mix(rgb,vec3(1,.89,.49),smoothstep(.38,.6,front))
+	// The underlying red light stays visible in gaps between flames.
+	base := color * (.83-.54*d)
+	a := fire * (1-smoothstep(.68,1,d))
+	return mix(base,vec4(rgb,1),a)
+}

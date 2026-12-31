@@ -78,14 +78,15 @@ func (a *app) motionInput() {
 
 // Draw the moving face last so it can travel over a neighbouring pile.
 // Only the Hook moves the incoming face. A spent room uncovers a new one.
-func (a *screens) moveCard(p pen) {
+func (a *screens) moveCard(screen pen) {
+	p := a.stacksPen(screen)
 	m := a.motion
 	t := min(1, max(0, (a.now-m.start)/m.duration))
 	x := stackX(m.stack)
 	switch m.kind {
 	case pullForward:
 		lift := math.Pow(math.Sin(t*math.Pi), 2)
-		a.veil(p, faint(ink, .42*lift))
+		a.veil(screen, faint(ink, .42*lift))
 		p.glow(x, 479, 370, 480, lamp, .28*lift)
 		q, angle := p.pull(m.stack, t, lift)
 		q.tiltCard(a.captureRoom(p, a.view.Stacks[m.stack], false), angle)

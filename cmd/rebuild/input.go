@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -14,10 +15,20 @@ type zone struct {
 	kind       string
 	id         engine.ID
 	x, y, w, h float64
+	focusable  bool
 }
 
 func (a *screens) area(kind string, id engine.ID, x, y, w, h float64) {
-	a.zones = append(a.zones, zone{kind, id, x, y, w, h})
+	a.zones = append(a.zones, zone{kind: kind, id: id, x: x, y: y, w: w, h: h})
+}
+
+// Map axis-aligned controls through the same pen that drew them. Remove
+// only the display scale so the hit area stays in pointer coordinates.
+func (a *screens) panelArea(p pen, kind string, id engine.ID, x, y, w, h float64) {
+	left, top := p.m.Apply(x, y)
+	right, bottom := p.m.Apply(x+w, y+h)
+	unit := wide / float64(a.pixelWidth)
+	a.area(kind, id, left*unit, top*unit, (right-left)*unit, (bottom-top)*unit)
 }
 
 func (a *screens) under() zone {
@@ -69,10 +80,28 @@ func (a *app) handle() {
 	}
 }
 
+// Only a pointer-opened comparison can inherit the second click of a
+// double-click. A deliberate move, keyboard confirmation or pause is safe.
+type pointerGuard struct{ x, y, until float64 }
+
+func (a *app) pointerClick(z zone) {
+	if a.inspect.kind != "" {
+		if a.now < a.opener.until && math.Hypot(a.in.x-a.opener.x, a.in.y-a.opener.y) <= 12 {
+			return
+		}
+		a.click(z)
+		return
+	}
+	a.click(z)
+	if a.inspect.kind != "" {
+		a.opener = pointerGuard{a.in.x, a.in.y, a.now + 450}
+	}
+}
+
 // Both drag directions and two clicks land on the same selection.
 func (a *app) release(from, to zone) {
 	if from.kind == to.kind && from.id == to.id {
-		a.click(to)
+		a.pointerClick(to)
 		return
 	}
 	switch {
@@ -92,7 +121,7 @@ func (a *app) release(from, to zone) {
 // A drag is an explicit choice. Leave the partial card intact when the
 // dropped roll cannot be part of any legal payment.
 func (a *app) pay(card, roll engine.ID) {
-	a.tool = ""
+	a.aimAbility = false
 	next, ok := a.place(card, roll, a.socketAt(card))
 	if !ok {
 		a.hear("bad_card")
@@ -172,6 +201,6 @@ func (a *app) commit(c engine.Command) {
 	a.clear()
 	a.advance()
 	if c.Action == "peek" {
-		a.showBelow(c.Source)
+		a.showBelow(c.Target)
 	}
 }

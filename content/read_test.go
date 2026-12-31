@@ -42,6 +42,11 @@ func TestAuthorErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ old, new, want string }{
+		{`belt = {"lantern", "hook"}`, `belt = {"missing"}`, "unknown reference missing"},
+		{`belt = {"lantern", "hook"}`, `belt = {"hook","hook","hook","hook","hook","hook","hook"}`, "at most six"},
+		{`action="peek", charges=1`, `action="peek", charges=0`, "positive tool charges"},
+		{`action="peek"`, `action="play"`, "unknown stack action"},
+		{`art="hook"`, `art="../hero"`, "icon under stacks/gear"},
 		{`classes = {`, `cards2={},classes = {`, "cards2"},
 		{`charges=4`, `charges=0`, "positive ability charges"},
 		{`refresh="fight"`, `refresh="day"`, "ability refresh"},

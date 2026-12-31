@@ -12,12 +12,21 @@ type Item struct {
 	Name, Text string
 }
 
-// View contains only disclosed facts, with no references into writable
-// storage. In particular neither draw order nor a seed reaches the client.
+// Tool is one visible exploration item. Its ID distinguishes copies
+// even when their icons and effects match. An empty slot has ID zero.
+type Tool struct {
+	ID                 ID
+	Name, Text, Art    string
+	Remaining, Charges int
+}
+
 type Merge struct {
 	Left, Right ID
 	Name, Text  string
 }
+
+// View contains only disclosed facts, with no references into writable
+// storage. In particular neither draw order nor a seed reaches the client.
 type View struct {
 	Threat, MaxThreat                        int
 	NextDanger                               string
@@ -25,7 +34,7 @@ type View struct {
 	Coins                                    int
 	Title, LastEnemy                         string
 	Gear                                     []Item
-	Lantern, Hook                            bool
+	Belt                                     []Tool
 	Heal                                     int
 	Active                                   Room
 	Below                                    [3]Room
@@ -135,6 +144,9 @@ type Step struct {
 // Loss is health lost by the target. Incoming is the health the player
 // would lose by ending the turn afterward. Uncertain leaves Incoming open.
 type Forecast struct {
+	// Service forecasts disclose only the outcome of the current offer.
+	// No newly exposed room or hidden order crosses this boundary.
+	Coins, HP, MaxHP, Threat       int
 	Released                       [6]ID // one slot per defending rank, zero if its link stays
 	Delay                          int
 	Interrupted, UnknownTarget     bool

@@ -8,7 +8,8 @@ Use lower-case fields. Choose your own case-sensitive names in keyed tables. Use
 
 | Table | Fields and types |
 |---|---|
-| Pack | `recipes` list of Recipe, `auras` map of Aura, `classes` map of Class, `cards` map of Card, `dice` map of Die, `marks` map of Mark, `abilities` map of Ability, `gear` map of Gear, `scripts` map of script, `moves` map of Move, `enemies` map of Enemy, `encounters` map of Encounter, `rewards` map of Reward, `rooms` map of Room, `chapters` map of Chapter |
+| Pack | `tools` map of Tool, `belt` list of string, `recipes` list of Recipe, `auras` map of Aura, `classes` map of Class, `cards` map of Card, `dice` map of Die, `marks` map of Mark, `abilities` map of Ability, `gear` map of Gear, `scripts` map of script, `moves` map of Move, `enemies` map of Enemy, `encounters` map of Encounter, `rewards` map of Reward, `rooms` map of Room, `chapters` map of Chapter |
+| Tool | `name` string, `art` string, `text` string, `action` string, `charges` int |
 | Recipe | `left` string, `right` string, `result` string |
 | Aura | `name` string, `turns` int, `effects` list of Effect |
 | Effect | `when` string, `script` string, `op` string, `condition` string, `amount` int |

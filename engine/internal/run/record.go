@@ -13,7 +13,7 @@ import (
 // Bump when the rules, stream assignment or checkpoint layout changes.
 // A recording describes exact decisions; a checkpoint also contains what
 // is waiting. Loading it never plays or pays for an earlier command.
-const format = 5
+const format = 6
 
 type Recording struct {
 	Version  int

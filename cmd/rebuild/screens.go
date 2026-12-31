@@ -32,7 +32,9 @@ func (a *app) screen(p pen) {
 	case engine.Camp, engine.Reward, engine.Visit:
 		a.visit(p)
 	case engine.Pick:
-		a.pickCard(p)
+		a.backdrop(p.stretched(1, 1+a.extra/high), "halls/"+a.view.Hall, 8)
+		a.veil(p, faint(ink, .68))
+		a.dialogue(p, "keep_one", len(a.view.Offers))
 	case engine.Victory, engine.Defeat:
 		a.ending(p)
 		if a.slot.Slot != nil && a.slot.Unlocked != "" {
@@ -48,46 +50,24 @@ func (a *screens) menuButton(p pen, x, y float64) {
 
 func (a *screens) visit(p pen) {
 	v := a.view
-	a.backdrop(p, "halls/"+v.Hall, 8)
-	a.lamplight(p, 96, 262, 1)
-	a.posed(p, v.Art, 350, 845, 420)
+	a.backdrop(p.stretched(1, 1+a.extra/high), "halls/"+v.Hall, 8)
+	a.lamplight(p, 96, 262+a.extra/2, 1)
+	a.posed(p, v.Art, 350, 845*(1+a.extra/high), 420)
 	a.veil(p, faint(ink, .32))
-	a.hud(p)
-	q := p.to(590, 155)
-	q.notched(0, 0, 1080, 736, 30, ridge)
-	q.notched(5, 5, 1070, 726, 26, ink)
-	if v.Decision == engine.Visit {
-		a.service(p, q)
+	if a.studio == nil {
+		a.hud(p)
+	}
+	if v.Decision == engine.Reward {
+		a.dialogue(p, "reward", 0)
 		return
 	}
 	if v.Decision == engine.Camp {
-		a.camp(p, q)
-		return
+		a.dialogue(p, "camp", 0)
+	} else if v.Active.Kind == "smith" {
+		a.blacksmith(p)
+	} else {
+		a.dialogue(p, v.Active.Kind, 0)
 	}
-	q.write(label, 30, 540, 76, candle, middle, "REWARD")
-	q.glow(540, 236, 380, 220, lamp, .28)
-	q.symbol("super", 540, 238, 182, candle)
-	q.fitted(bold, 69, 540, 411, 940, cream, middle, v.Active.Prize)
-	q.fittedParagraph(36, 540, 486, 945, 100, bone, v.Active.Benefit)
-	a.button(p, "claim", v.Active.ID, 1130, 791, 510, "Collect")
-}
-
-func (a *screens) camp(p, q pen) {
-	a.fire(q, 540, 209, 1)
-	q.write(bold, 66, 540, 373, cream, middle, "Camp")
-	text := fmt.Sprintf("Restore %d health.", a.view.Heal)
-	if a.view.Heal == 0 {
-		text = "You're at full health."
-	}
-	if a.available("forget") {
-		text += " You can forget a card instead."
-	}
-	q.fitted(label, 31, 540, 450, 981, bone, middle, text)
-	a.button(p, "rest", a.view.Active.ID, 870, 704, 440, "Rest")
-	if a.available("forget") {
-		a.button(p, "forgetting", 0, 1390, 704, 440, "Forget")
-	}
-	a.link(p, "leave", 0, 1130, 823, 290, "Return to stacks")
 }
 
 // Isolate the flame from the bench on the other half of the camp sheet.

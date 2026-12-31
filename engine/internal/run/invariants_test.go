@@ -279,7 +279,7 @@ func TestCampIsAChoice(t *testing.T) {
 	}
 	enter(t, r, "camp")
 	heal := r.View().Heal
-	play(t, r, choice(t, r, "rest"))
+	checkServiceForecast(t, r, "rest")
 	if heal <= 0 || r.View().HP != before.HP+heal {
 		t.Fatal("wrong recovery")
 	}

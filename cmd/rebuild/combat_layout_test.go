@@ -23,7 +23,7 @@ func TestCombatWindow(t *testing.T) {
 		if h != tc.pixels {
 			t.Fatal(tc, w, h)
 		}
-		a.fitCombat(float64(h) * wide / float64(w))
+		a.fitScreen(w, h)
 		a.zones = nil
 		a.paymentAreas()
 		x, _ := a.dieSlot(3)

@@ -58,7 +58,18 @@ func selectRun(s *core.Slot, starts []engine.Start, raw string) error {
 	}
 	return s.Start(starts[i-1])
 }
+
+// Match the individual item labels in the numbered choices.
+func showBelt(out io.Writer, v engine.View) {
+	for _, tool := range v.Belt {
+		if tool.ID != 0 {
+			fmt.Fprintf(out, "%s #%d (%d/%d) · %s\n", tool.Name, tool.ID, tool.Remaining, tool.Charges, tool.Text)
+		}
+	}
+}
+
 func showTable(out io.Writer, v engine.View) {
+	showBelt(out, v)
 	if v.MaxThreat > 0 {
 		fmt.Fprintf(out, "Threat %d/%d · %d coins · %s\n", v.Threat, v.MaxThreat, v.Coins, v.NextDanger)
 	}

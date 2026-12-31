@@ -18,64 +18,77 @@ func roomDetail(c engine.Room) string {
 	return c.Benefit
 }
 
-// Entering a service only browses it. Acceptance always uses the exact
-// numbered command, including the two input identities at a forge.
-func (a *screens) service(p, q pen) {
+// Keep the price visible while hover and keyboard focus refine its
+// consequences. Legality comes from the current list of commands.
+func (a *screens) offerPrice() string {
 	v := a.view
-	q.fitted(bold, 65, 540, 92, 935, candle, middle, v.Active.Name)
-	if v.Active.Kind == "smith" {
-		a.recipes(p, q)
-	} else {
-		q.fitted(bold, 52, 540, 209, 950, cream, middle, v.Active.Prize)
-		q.fittedParagraph(32, 540, 265, 945, 99, bone, v.Active.Benefit)
-		q.fittedParagraph(34, 540, 385, 930, 142, pale, engine.Terms(v))
-		action := pick(v.Active.Kind == "shop", "buy", "accept")
-		if a.available(action) {
-			a.button(p, action, v.Active.ID, 1130, 732, 495, pick(action == "buy", "Buy", "Accept"))
-		} else {
-			q.write(label, 30, 540, 576, fog, middle, "Cannot afford this offer")
-		}
+	terms := engine.Terms(v)
+	if v.Active.Kind == "shop" && !a.available("buy") && v.Active.Price > v.Coins {
+		return terms + " · Short by " + engine.Count(v.Active.Price-v.Coins, "coin")
 	}
-	a.link(p, "leave", 0, 1130, 824, 370, "Return to stacks")
+	return terms
 }
 
-func (a *screens) recipes(p, q pen) {
-	list := a.view.Merges
-	if len(list) == 0 {
-		q.write(label, 36, 540, 338, bone, middle, "No matching pieces yet.")
-		return
+func (a *screens) choiceHelp() string {
+	v := a.view
+	if a.highlighted("leave", 0) {
+		return "Leave this room available. Nothing is spent."
 	}
-	start := a.page * 3
-	for i, m := range list[start:min(len(list), start+3)] {
-		y := 193. + float64(i)*151
-		text := fmt.Sprintf("%s + %s → %s", a.ingredient(m.Left), a.ingredient(m.Right), m.Name)
-		a.link(p, "forge", engine.ID(start+i), 1130, y+155, 944, text)
-		q.fitted(label, 27, 540, y+65, 920, candle, middle, m.Text)
-	}
-	a.pager(p, len(list), 3, 821)
-}
-func (a *screens) ingredient(id engine.ID) string {
-	for _, g := range a.view.Gear {
-		if g.ID == id {
-			return fmt.Sprintf("%s #%d", g.Name, id)
-		}
+	switch v.Active.Kind {
+	case "camp":
+		return a.campHelp()
+	case "shop":
+		return a.serviceHelp("buy", "You need more coins to buy this.")
+	case "bargain":
+		return a.serviceHelp("accept", "You need at least 1 maximum health left.")
 	}
 	return ""
 }
-func (a *app) forge(index engine.ID) {
-	m := a.view.Merges[index]
-	for _, c := range a.choices {
-		if c.Action == "combine" && c.Source == m.Left && c.Target == m.Right {
-			a.commit(c)
-			return
-		}
+
+// Format only the disclosed result. A purchase can return coins and a
+// health cap can also lower current health, even on an otherwise simple offer.
+func (a *screens) serviceHelp(action, unavailable string) string {
+	v := a.view
+	cmd, ok := a.action(action, v.Active.ID)
+	if !ok {
+		return unavailable
 	}
+	after := a.forecast(cmd)
+	if after.Uncertain {
+		return ""
+	}
+	switch action {
+	case "buy":
+		return fmt.Sprintf("After purchase · %s left", engine.Count(after.Coins, "coin"))
+	case "rest":
+		return fmt.Sprintf("Rest here once · Health   %d → %d", v.HP, after.HP)
+	}
+	if after.Threat != v.Threat {
+		return fmt.Sprintf("Threat   %d → %d   ·   Exposed rooms stay the same.", v.Threat, after.Threat)
+	}
+	text := fmt.Sprintf("Maximum health   %d → %d", v.MaxHP, after.MaxHP)
+	if after.HP != v.HP {
+		text += fmt.Sprintf("   ·   Health   %d → %d", v.HP, after.HP)
+	}
+	return text
 }
-func (a *screens) pager(p pen, total, size int, y float64) {
-	if a.page > 0 {
-		a.link(p, "page", engine.ID(a.page-1), 525, y, 235, "Previous")
+
+func (a *screens) campHelp() string {
+	if a.highlighted("forgetting", 0) {
+		return "Choose one card to remove from your deck instead of resting."
 	}
-	if (a.page+1)*size < total {
-		a.link(p, "page", engine.ID(a.page+1), 1510, y, 235, "Next")
+	if a.highlighted("rest", a.view.Active.ID) || !a.available("forget") {
+		return a.serviceHelp("rest", "")
 	}
+	return "Rest here once or remove one card from your deck."
+}
+
+// The recipe list remains a browse action. Only the comparison can
+// submit the command for both ingredients.
+func (a *screens) blacksmith(p pen) {
+	if a.inspect.kind == "forge" && a.validPair() {
+		a.dialogue(p, "merge", 0)
+		return
+	}
+	a.dialogue(p, "recipes", len(a.view.Merges))
 }

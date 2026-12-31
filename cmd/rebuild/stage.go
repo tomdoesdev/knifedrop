@@ -16,7 +16,7 @@ var hanging = [][3]float64{{620, 250, 1.5}, {800, 170, 1.05}, {975, 330, 2.1}, {
 
 const ground850 = 856.0 // where the floor is on these screens
 
-func (a *stage) cell(p pen, dark float64) {
+func (a *screens) cell(p pen, dark float64) {
 	a.backdrop(p, "halls/title", 8)
 	a.lamplight(p, 96, 262, 1)
 	a.veil(p, faint(ink, dark))
@@ -64,7 +64,8 @@ func (a *stage) backdrop(p pen, key string, past float64) {
 	p.picture(a.kit.picture(key), -past, -past, wide+2*past, high+2*past)
 }
 
-func (a *stage) veil(p pen, c color.RGBA) { p.box(0, 0, wide, high, c) }
+// Dim the whole window, including the strip below the original stage.
+func (a *screens) veil(p pen, c color.RGBA) { p.box(0, 0, wide, high+a.extra, c) }
 
 // Clip artwork to each stack's illustrated area.
 func (p pen) portrait(w, h float64) pen {
@@ -98,9 +99,10 @@ func (a *app) title(p pen) {
 	p.write(label, 26, 960, 990, rose, middle, a.slot.warning)
 }
 
-func (a *screens) button(p pen, kind string, id engine.ID, x, y, w float64, name string) {
-	a.area(kind, id, x-w/2, y-48, w, 96)
-	p.arrowed(x-w/2, y-48, w, 96, 21, pick(a.under().kind == kind && a.under().id == id, candle, lamp))
+// The preview uses the final label size, including space for the arrow.
+func (a *screens) button(p pen, kind string, id engine.ID, x, y, w float64, name string) float64 {
+	a.panelArea(p, kind, id, x-w/2, y-48, w, 96)
+	p.arrowed(x-w/2, y-48, w, 96, 21, pick(a.highlighted(kind, id), candle, lamp))
 	p.symbol("then", x-w/2+63, y, 37, ink)
-	p.fitted(bold, 52, x+24, y, w-126, ink, middle, name)
+	return p.fitted(bold, 52, x+24, y, w-126, ink, middle, name)
 }

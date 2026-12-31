@@ -20,6 +20,11 @@ func Index(v player.View) Names {
 	for _, g := range v.Gear {
 		n[g.ID] = g.Name
 	}
+	for _, tool := range v.Belt {
+		if tool.ID != 0 {
+			n[tool.ID] = tool.Name
+		}
+	}
 	n.cards(v.Deck)
 	n.cards(v.Offers)
 	if v.Combat != nil {

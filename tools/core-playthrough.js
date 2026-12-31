@@ -51,6 +51,14 @@ await copyFile(out + "/win/chapters.json", dir + "/chapters.json");
 const next = await play("vault", "fresh", "fight", 14);
 assert.equal(next.run.Start.Chapter, "vault");
 assert.equal(next.run.Start.Class, "shaman");
+// The two rings and three identical Wolf cards are different copies.
+// Leaving each comparison and reopening it must preserve the selection.
+const hero = next.run.State.Hero;
+const merged = next.run.Commands.filter(c => c.Action === "combine");
+assert.equal(merged.length, 1);
+assert.deepEqual(hero.Gear.map(g => g.Key), ["ring", "gauntlet"]);
+assert(hero.Gear[0].ID > merged[0].Source && hero.Gear[0].ID > merged[0].Target);
+assert.deepEqual(hero.Branches, { [hero.Deck[0].ID]: 1 });
 // Turn the Wheel spends one charge. Inspecting the deck and cancelling
 // Redraw afterwards must preserve the hand for the two-die play.
 assert.equal(next.run.State.Combat.AbilityUses, 1);
@@ -75,7 +83,20 @@ assert(terminal.text().includes("The Vault · Phase"));
 async function paidPick() {
   const trial = out + "/pick";
   await mkdir(trial + "/assets/core", { recursive: true });
-  await symlink(resolve("assets/look"), trial + "/assets/look", "dir");
+  // Only the skin is mutable in this trial. Leave the shipped art and
+  // the other clients' layouts untouched while changing a saved choice.
+  const looks = trial + "/assets/look";
+  await mkdir(looks + "/ui", { recursive: true });
+  for (const entry of await readdir("assets/look", { withFileTypes: true })) {
+    if (entry.name === "ui") continue;
+    await symlink(resolve("assets/look", entry.name), looks + "/" + entry.name, entry.isDirectory() ? "dir" : "file");
+  }
+  for (const file of await readdir("assets/look/ui")) {
+    if (file !== "dialogues.lua") await copyFile("assets/look/ui/" + file, looks + "/ui/" + file);
+  }
+  const skin = await Bun.file("assets/look/ui/dialogues.lua").text();
+  const draft = looks + "/ui/dialogues.lua";
+  await Bun.write(draft, skin);
   const source = (await Bun.file("assets/core/core.lua").text())
     .replace("damage=12", 'damage=4, reveal={"guard"}, thenblock=3, extradice=1')
     .replace("faces={1,2,3,4,5,6}", "faces={2,2,2,2,2,2}");
@@ -92,6 +113,9 @@ async function paidPick() {
   assert.deepEqual(offers.map(x => x.Key), ["guard", "guard", "guard"]);
   assert.equal(new Set(offers.map(x => x.ID)).size, 3);
   assert.equal(paid.State.Combat.Pool.length, 5);
+  // Resume into a different arrangement without touching Core or
+  // rebuilding. Picking the middle vertical option must keep its identity.
+  await copyFile("cmd/rebuild/testdata/dialogues.lua", draft);
   const kept = await launch("keep");
   assert.equal(kept.Commands.length, paid.Commands.length + 1);
   assert.equal(kept.Commands.at(-1).Action, "keep");

@@ -16,8 +16,6 @@ func (t *transaction) clearRoom() {
 
 // Pile commands name the exposed copy. Choose the pile only after
 // validating that the same card is still there.
-type peek struct{ room ID }
-type swap struct{ room ID }
 type pass struct{ room ID }
 type enterRoom struct{ room ID }
 
@@ -25,20 +23,26 @@ func (t *transaction) selectPile(id ID) []copyID {
 	t.Board.Active = t.Board.Position(id)
 	return t.Board.Stacks[t.Board.Active]
 }
-func (c peek) apply(t *transaction) error {
-	pile := t.selectPile(c.room)
-	t.Board.Seen[t.Board.Active] = pile[1].ID
-	t.Board.Lantern = false
-	return nil
+
+// The exact item, operation and exposed target were offered together by
+// Choices. Spend only that copy, in the same transaction as the effect.
+type useTool struct {
+	id, room ID
+	effect   func(*board)
 }
-func (c swap) apply(t *transaction) error {
-	pile := t.selectPile(c.room)
-	t.Board.Seen[t.Board.Active] = pile[0].ID
-	pile[1], pile[0] = pile[0], pile[1]
-	t.Board.Hook = false
-	t.Board.Expose()
-	return nil
+
+func (c useTool) apply(t *transaction) error {
+	for i, item := range t.Board.Belt {
+		if item.ID == c.id {
+			t.selectPile(c.room)
+			t.Board.Belt[i].Remaining--
+			c.effect(&t.Board)
+			return nil
+		}
+	}
+	return ErrInvalid
 }
+
 func (c pass) apply(t *transaction) error { t.selectPile(c.room); t.clearRoom(); return nil }
 func (c enterRoom) apply(t *transaction) error {
 	pile := t.selectPile(c.room)

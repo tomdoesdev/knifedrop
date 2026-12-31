@@ -1,8 +1,6 @@
 package main
 
 import (
-	"slices"
-
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/engine"
@@ -11,13 +9,15 @@ import (
 // A panel is local navigation. An offer or a reward, by contrast, is a
 // saved decision. Closing a panel cannot dismiss a paid choice.
 type controls struct {
-	page        int
-	panel, tool string
-	focus       engine.ID
-	marked      [5]engine.ID
-	peek        peekPanel
-	motion      *stackMotion
-	movingFace  *ebiten.Image
+	browse
+	parent     browse // preserve underlying focus when a modal opens
+	panel      string
+	aimAbility bool
+	tools      toolSelection
+	marked     [5]engine.ID
+	peek       peekPanel
+	motion     *stackMotion
+	movingFace *ebiten.Image
 }
 
 func (a *app) clear() {
@@ -33,6 +33,15 @@ func (a *app) clear() {
 }
 
 func (a *app) cancel() {
+	if a.inspect.kind != "" {
+		a.backToList()
+		return
+	}
+	if a.panel != "" {
+		a.dismiss()
+		return
+	}
+	a.nav = zone{} // focus alone is not a pending action to cancel
 	idle := a.aim == (selection{}) && a.controls == (controls{})
 	a.clear()
 	if idle && !a.in.cancel {
@@ -40,8 +49,12 @@ func (a *app) cancel() {
 	}
 }
 
+func (a *app) runEnded() bool {
+	return a.view.Decision == engine.Victory || a.view.Decision == engine.Defeat
+}
+
 func (a *app) key(k ebiten.Key) {
-	if a.panel != "" || a.view.Decision == engine.Victory || a.view.Decision == engine.Defeat {
+	if a.dialogueKey(k) || a.panel != "" || a.runEnded() {
 		return
 	}
 	switch {
@@ -50,7 +63,7 @@ func (a *app) key(k ebiten.Key) {
 	case k >= ebiten.Key1 && k <= ebiten.Key3 && a.view.Decision == engine.Table:
 		a.useRoom(a.view.Stacks[int(k-ebiten.Key1)].ID)
 	case k == ebiten.KeyE && a.view.Decision == engine.Table:
-		a.panel = "gear"
+		a.openPanel("gear")
 	case k == ebiten.KeyE:
 		a.act("end", 0)
 	case k == ebiten.KeyL:
@@ -58,8 +71,24 @@ func (a *app) key(k ebiten.Key) {
 	case k == ebiten.KeyH:
 		a.selectTool("swap")
 	case k == ebiten.KeyD && a.run != nil:
-		a.panel = "deck"
+		a.openPanel("deck")
 	}
+}
+
+// Discard old targets immediately for both keyboard and pointer entry.
+// Multiple input updates can arrive before the panel's first drawing.
+func (a *app) openPanel(kind string) {
+	parent := a.browse
+	a.clear()
+	a.parent = parent
+	a.panel = kind
+}
+
+// Leaving a local panel never dismisses a pending game decision.
+func (a *app) dismiss() {
+	parent := a.parent
+	a.clear()
+	a.browse = parent
 }
 
 func (a *app) wake() {
@@ -70,26 +99,24 @@ func (a *app) wake() {
 	a.newRun()
 }
 
-func (a *app) selectTool(kind string) {
-	if slices.ContainsFunc(a.choices, func(c engine.Command) bool { return c.Action == kind }) {
-		a.tool = pick(a.tool == kind, "", kind)
-	}
-}
-
-func (a *app) useRoom(id engine.ID) {
-	if a.tool != "" {
-		a.act(a.tool, id)
+func (a *app) click(z zone) {
+	if a.browseClick(z) {
 		return
 	}
-	a.act("enter", id)
+	if a.studio != nil {
+		a.studio.describe(z)
+		return
+	}
+	a.gameClick(z)
 }
 
-func (a *app) click(z zone) {
+// Only a live game dispatches engine commands.
+func (a *app) gameClick(z zone) {
 	switch z.kind {
+	case "inspectOffer", "disabled":
+		return // the portrait is read-only
 	case "audio":
 		a.muted = !a.muted
-	case "forge":
-		a.forge(z.id)
 	case "origin":
 		a.origin = (a.origin + 1) % len(a.starts())
 	case "new":
@@ -99,28 +126,23 @@ func (a *app) click(z zone) {
 	case "title":
 		a.back()
 	case "close":
-		a.clear()
+		a.dismiss()
 	case "menu", "deck", "forgetting", "redraw", "gear", "loan":
-		a.clear()
-		a.panel = z.kind
-	case "peek", "swap":
-		a.selectTool(z.kind)
+		a.openPanel(z.kind)
+	case "item", "useItem":
+		a.chooseItem(z)
 	case "below":
 		a.showBelow(z.id)
 	case "enter":
 		a.useRoom(z.id)
 	case "card", "die", "foe", "ability", "mark", "mulligan":
 		a.selectCombat(z)
-	case "page":
-		a.page = int(z.id)
-	case "improve":
-		a.focus = z.id
-	case "branch":
-		a.upgrade(int(z.id))
 	case "":
-		a.clear()
+		a.dismiss()
 	default:
-		a.act(z.kind, z.id)
+		if cmd, ok := a.commandFor(z); ok {
+			a.commit(cmd)
+		}
 	}
 }
 
@@ -145,7 +167,7 @@ func (a *app) useAbility() {
 	id := a.aim.loose
 	if id == 0 {
 		a.aim = selection{}
-		a.tool = pick(a.tool == "ability", "", "ability")
+		a.aimAbility = !a.aimAbility
 		return
 	}
 	for _, c := range a.choices {
@@ -160,7 +182,7 @@ func (a *app) useAbility() {
 // for itself. A paid enchantment waits for its separate recipient.
 func (a *app) selectRoll(id engine.ID) {
 	switch {
-	case a.tool == "ability":
+	case a.aimAbility:
 		a.aim = selection{loose: id}
 		a.useAbility()
 	case a.aim.card == 0:
@@ -176,7 +198,7 @@ func (a *app) selectRoll(id engine.ID) {
 // A click on a seated die takes it back. Clicking the body instead fills
 // the remaining ordinary sockets without changing a manual payment.
 func (a *app) selectCard(id engine.ID) {
-	a.tool = ""
+	a.aimAbility = false
 	slot := a.socketAt(id)
 	switch {
 	case a.aim.card == id && slot >= 0 && a.aim.seats[slot] != 0:
@@ -213,13 +235,25 @@ func (a *app) mulligan() {
 	}
 }
 
-func (a *app) upgrade(n int) {
-	for _, c := range a.choices {
-		if c.Action == "upgrade" && c.Source == a.focus && c.Branch == n {
-			a.commit(c)
-			return
+// Navigation is shared with the profile-free preview. It cannot commit.
+func (a *app) browseClick(z zone) bool {
+	switch z.kind {
+	case "":
+		if a.inspect.kind == "" {
+			return false
 		}
+		a.backToList()
+	case "page":
+		a.page = int(z.id)
+		a.moveFocus(zone{})
+	case "improve", "forge":
+		a.compare(z)
+	case "back":
+		a.backToList()
+	default:
+		return false
 	}
+	return true
 }
 
 func (a *app) back() {

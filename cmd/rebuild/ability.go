@@ -15,7 +15,7 @@ func (a *screens) abilityPlate(p pen) {
 	live := a.available("ability") && (selected == 0 || d.AbilityValue != 0)
 	a.abilityAreas(live)
 	hot := live && a.under().kind == "ability"
-	lit := live && (a.tool == "ability" || hot || selected != 0)
+	lit := live && (a.aimAbility || hot || selected != 0)
 	a.abilityFace(p.to(abilityX, a.abilityY()), lit, d)
 	a.dropPreview(p, hot && a.held.kind == "die", d)
 	if a.flying() {

@@ -1,0 +1,371 @@
+// Package dialog loads presentation tables and lays them out without a
+// renderer or session. Names below refer only to disclosed client data.
+package dialog
+
+import (
+	"fmt"
+	"io/fs"
+	"slices"
+	"strings"
+
+	"knifedrop/internal/luafile"
+)
+
+const file = "ui/dialogues.lua"
+
+type Sheet struct {
+	Anchor     Anchor
+	Style      string
+	Width, Gap int
+	Children   []Node
+	plans      map[int]Layout
+	pageSize   int
+	requires   string
+	reduced    *Sheet
+	theme      Theme
+}
+
+type Anchor struct {
+	Region, Point string
+	X, Y          int
+}
+
+// Each repeats a template for a public collection. It never creates or
+// selects offers. Children are ordinary groups without a data binding.
+type Node struct {
+	Kind, Text, Value, Action  string
+	Secondary, HideUnavailable bool
+	binding                    Binding
+	Source, Layout, Empty      string
+	Height, Gap                int
+	Columns, Rows              int
+	Children, Each             []Node
+}
+
+// Load validates every file into a fresh set before publishing any of it.
+func Load(files fs.FS) (map[string]Sheet, error) {
+	themes, err := loadThemes(files)
+	if err != nil {
+		return nil, err
+	}
+	all := map[string]Sheet{}
+	for _, b := range bundles {
+		sheets, err := b.read(files, themes)
+		if err != nil {
+			return nil, err
+		}
+		for key, s := range sheets {
+			all[key] = s
+		}
+	}
+	return all, nil
+}
+
+type bundle struct {
+	path      string
+	contracts map[string]contract
+}
+
+var bundles = []bundle{{file, basic}, {"ui/visits.lua", visits}, {"ui/collections.lua", collections}}
+
+func (b bundle) read(files fs.FS, themes map[string]Theme) (map[string]Sheet, error) {
+	file := b.path
+	data, err := fs.ReadFile(files, file)
+	if err != nil {
+		return nil, err
+	}
+	var sheets map[string]Sheet
+	if err := luafile.Decode(file, data, &sheets); err != nil {
+		return nil, err
+	}
+	if err := b.validate(files, sheets, themes); err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+	return sheets, nil
+}
+
+func (b bundle) validate(files fs.FS, sheets map[string]Sheet, themes map[string]Theme) error {
+	for name, c := range b.contracts {
+		s, ok := sheets[name]
+		if !ok {
+			return fmt.Errorf("missing %s", name)
+		}
+		s.theme = themes[s.Style]
+		var optional string
+		v := check{contract: c, files: files, seen: map[string]int{}, capacity: &s.pageSize, optional: &optional}
+		if err := v.sheet(&s); err != nil {
+			return fmt.Errorf("%s.%w", name, err)
+		}
+		// Cache the supported page lengths once. No Lua or tree walk is
+		// needed when the player resizes or receives a new set of offers.
+		s.cache()
+		if optional != "" {
+			s.collapse(optional, Requirement(c.actions[optional].Kind))
+		}
+		sheets[name] = s
+	}
+	return b.checkNames(sheets)
+}
+
+func (b bundle) checkNames(sheets map[string]Sheet) error {
+	for key := range sheets {
+		if _, ok := b.contracts[key]; !ok {
+			return fmt.Errorf("unknown dialogue %s", key)
+		}
+	}
+	return nil
+}
+
+type check struct {
+	contract
+	files    fs.FS
+	seen     map[string]int
+	depth    int
+	capacity *int
+	optional *string
+}
+
+func (v check) sheet(s *Sheet) error {
+	if err := s.Anchor.validate(); err != nil {
+		return err
+	}
+	if s.badSize() {
+		return fmt.Errorf("width or gap out of range")
+	}
+	if s.Style == "" || s.theme.Accent == "" {
+		return fmt.Errorf("style: unknown %q", s.Style)
+	}
+	if err := v.group("children", s.Children, false); err != nil {
+		return err
+	}
+	if err := v.required(); err != nil {
+		return err
+	}
+	// The comparison has two branches. Validate the largest real set
+	// rather than reserving space for an extra reward offer.
+	if v.source == "branches" {
+		return s.fit(2)
+	}
+	return s.fit(max(3, s.pageSize+1))
+}
+
+func (s Sheet) badSize() bool {
+	return s.Width < 500 || s.Width > 1800 || s.Gap < 0 || s.Gap > 80
+}
+
+// Reject groups whose gaps would consume an entire column, or buttons
+// too narrow to show their labels. Check a full page at startup.
+func (s Sheet) fit(count int) error {
+	// Exercise the same reserved footer as a short last page.
+	layout := s.Page(count, 0)
+	if layout.Height > 1270 {
+		return fmt.Errorf("children: content too tall for a readable panel")
+	}
+	for _, c := range layout.Cells {
+		if c.W < 60 || c.Node.Kind == "button" && c.W < 220 {
+			return fmt.Errorf("children: %s too narrow, check width and gaps", c.Node.Kind)
+		}
+	}
+	return nil
+}
+
+func (v check) required() error {
+	for key := range v.actions {
+		if v.seen[key] != 1 {
+			return fmt.Errorf("children: expected exactly one %s", key)
+		}
+	}
+	for _, key := range v.fields {
+		if v.seen[key] != 1 {
+			return fmt.Errorf("children: expected exactly one %s", key)
+		}
+	}
+	return nil
+}
+
+// Bound nesting and reject inactive fields such as an action on a heading.
+func (v check) group(path string, nodes []Node, repeated bool) error {
+	if len(nodes) == 0 || len(nodes) > 12 || v.depth > 5 {
+		return fmt.Errorf("%s: empty or oversized group", path)
+	}
+	v.depth++
+	for i := range nodes {
+		if err := v.node(&nodes[i], repeated); err != nil {
+			return fmt.Errorf("%s[%d].%w", path, i+1, err)
+		}
+	}
+	return nil
+}
+
+func (v check) node(n *Node, repeated bool) error {
+	if err := n.dimensions(); err != nil {
+		return err
+	}
+	if n.badSize() {
+		return fmt.Errorf("height or gap out of range")
+	}
+	switch n.Kind {
+	case "row", "column":
+		return v.stack(*n, repeated)
+	case "choices", "list":
+		return v.repeat(*n, repeated)
+	}
+	if n.groupFields() {
+		return fmt.Errorf("unexpected group field on %s", n.Kind)
+	}
+	if n.Kind == "button" {
+		return v.button(n, repeated)
+	}
+	if n.buttonOptions() {
+		return fmt.Errorf("action, secondary and hideunavailable require a button")
+	}
+	return v.display(*n, repeated)
+}
+
+func (v check) stack(n Node, repeated bool) error {
+	if err := n.plainGroup(); err != nil {
+		return err
+	}
+	if n.Each != nil || n.Source != "" || n.Layout != "" || n.Empty != "" {
+		return fmt.Errorf("children: unexpected group field")
+	}
+	return v.group("children", n.Children, repeated)
+}
+
+func (n Node) groupFields() bool {
+	return n.Each != nil || n.Children != nil || n.Source != "" || n.Layout != "" || n.Empty != "" || n.Gap != 0
+}
+
+func (n Node) buttonOptions() bool { return n.Action != "" || n.HideUnavailable || n.Secondary }
+
+// Bound the product before constructing any repeated geometry.
+func (n Node) dimensions() error {
+	if n.Columns == 0 && n.Rows == 0 {
+		return nil
+	}
+	if n.Kind != "list" || n.Columns < 1 || n.Columns > 6 || n.Rows < 1 || n.Rows > 6 {
+		return fmt.Errorf("rows and columns: use 1 to 6 on lists")
+	}
+	if n.Columns*n.Rows > 12 {
+		return fmt.Errorf("rows and columns: at most 12 entries")
+	}
+	return nil
+}
+
+func (n Node) badSize() bool {
+	return n.Gap < 0 || n.Gap > 80 || n.Height != 0 && (n.Height < 40 || n.Height > 540)
+}
+
+func (n Node) plainGroup() error {
+	if n.Text != "" || n.Value != "" || n.buttonOptions() || n.Height != 0 {
+		return fmt.Errorf("group cannot contain text, value, height or button options")
+	}
+	return nil
+}
+
+func (v check) repeat(n Node, repeated bool) error {
+	if err := n.plainGroup(); err != nil {
+		return err
+	}
+	if repeated || n.Source != v.source || n.Source == "" || n.Children != nil {
+		return fmt.Errorf("source: unavailable %q", n.Source)
+	}
+	if err := n.sourceLayout(); err != nil {
+		return err
+	}
+	if n.Kind == "list" {
+		*v.capacity = n.capacity()
+	}
+	v.seen[n.Source]++
+	if v.seen[n.Source] > 1 {
+		return fmt.Errorf("source: duplicate %s", n.Source)
+	}
+	return v.group("each", n.Each, true)
+}
+
+func (n Node) sourceLayout() error {
+	if n.Kind == "choices" && (!n.isChoice() || !slices.Contains([]string{"row", "column"}, n.Layout) || n.Empty != "") {
+		return fmt.Errorf("layout: expected row or column of choices")
+	}
+	if n.Kind == "list" && (n.isChoice() || n.Layout != "" || strings.TrimSpace(n.Empty) == "") {
+		return fmt.Errorf("list: expected a collection with empty text")
+	}
+	return nil
+}
+
+func (n Node) isChoice() bool { return n.Source == "offers" || n.Source == "branches" }
+
+func (v check) button(n *Node, repeated bool) error {
+	binding, ok := v.actions[n.Action]
+	if !ok || repeated != binding.repeated() {
+		return fmt.Errorf("action: unavailable %q", n.Action)
+	}
+	if n.Value != "" || strings.TrimSpace(n.Text) == "" || n.Height != 0 {
+		return fmt.Errorf("button: expected text and action")
+	}
+	n.binding = binding
+	v.seen[n.Action]++
+	if n.HideUnavailable {
+		return v.hide(n)
+	}
+	return nil
+}
+
+// Only optional navigation may disappear. Prices must remain inspectable,
+// and required decisions must never lose their way out.
+func (v check) hide(n *Node) error {
+	if *v.optional != "" || Requirement(n.binding.Kind) == "" {
+		return fmt.Errorf("hideunavailable: cannot hide %q", n.Action)
+	}
+	*v.optional = n.Action
+	return nil
+}
+
+func (v check) symbol(n Node) error {
+	if n.Text != "" || !fs.ValidPath(n.Value) || strings.Contains(n.Value, "/") {
+		return fmt.Errorf("value: expected a symbol name")
+	}
+	_, err := fs.Stat(v.files, "symbols/"+n.Value+".png")
+	return err
+}
+
+func (v check) fire(n Node) error {
+	if v.seen["fire"] > 0 || !slices.Contains(v.fields, "camp.heal") || n.Text != "" || n.Value != "" {
+		return fmt.Errorf("fire: expected one undecorated campfire at camp")
+	}
+	v.seen["fire"]++
+	return nil
+}
+
+// Scoped bindings can never index a collection outside its template.
+func inEntry(key string) bool {
+	scope, _, _ := strings.Cut(key, ".")
+	switch scope {
+	case "offer", "item", "recipe", "entry", "branch":
+		return true
+	}
+	return false
+}
+
+func (v check) display(n Node, repeated bool) error {
+	switch n.Kind {
+	case "fire":
+		return v.fire(n)
+	case "icon":
+		return v.symbol(n)
+	case "card", "text", "caption", "heading":
+		if (n.Kind == "card") != strings.HasSuffix(n.Value, ".card") {
+			return fmt.Errorf("value: expected a card binding on a card")
+		}
+	default:
+		return fmt.Errorf("kind: unknown %q", n.Kind)
+	}
+	if n.Value == "" && strings.TrimSpace(n.Text) != "" {
+		return nil
+	}
+	if n.Text != "" || repeated != inEntry(n.Value) || !slices.Contains(v.fields, n.Value) {
+		return fmt.Errorf("value: unavailable %q", n.Value)
+	}
+	v.seen[n.Value]++
+	return nil
+}

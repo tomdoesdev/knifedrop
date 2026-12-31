@@ -25,6 +25,7 @@ func main() {
 	audio := flag.Bool("audio", false, "also play audio with scripted controls")
 	check := flag.String("verify", "", "replay a rebuild checkpoint and compare the full state without starting a game")
 	probe := flag.String("probe", "", "record frame and memory samples for a scripted run")
+	preview := flag.Bool("ui-preview", false, "preview sample dialogues without opening a profile")
 	flag.Parse()
 	content, err := engine.Load(os.DirFS("assets/core"))
 	if err != nil {
@@ -36,33 +37,28 @@ func main() {
 		}
 		return
 	}
-	if err := launch(content, *seed, *width, *script, *dir, *probe, *audio); err != nil {
+	if err := launch(content, *seed, *width, *script, *dir, *probe, *audio, *preview); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func launch(content *engine.Content, seed uint64, w int, path, dir, probe string, audio bool) error {
+func launch(content *engine.Content, seed uint64, w int, path, dir, probe string, audio, preview bool) error {
 	k, err := newKit(os.DirFS("assets/look"))
 	if err != nil {
 		return err
 	}
 	k.prepare("halls/title", "stops/lamp", "symbols/damage", "stacks/table", "stacks/chest",
 		"stacks/back/event", "stacks/back/treasure", "stacks/back/fight", "stacks/back/elite", "stops/echo", "stops/camp", "halls/won")
-	slot, err := openJournal(dir, content)
-	if err != nil {
-		return err
-	}
-	a := &app{slot: slot, content: content, seed: seed, pixelWidth: w}
+	a := &app{content: content, seed: seed}
+	a.pixelWidth = w
 	a.kit = k
-	// Loading an existing fight bypasses the normal table warm-up. Queue
-	// that visible scene while the player is still choosing Continue.
-	if slot.saved != nil {
-		k.prepareTable(slot.saved.View())
+	if err := a.loadSession(dir, preview); err != nil {
+		return err
 	}
 	if err := a.configure(path, audio); err != nil {
 		return err
 	}
-	ebiten.SetWindowTitle("Knifedrop · Core")
+	ebiten.SetWindowTitle(pick(preview, "Knifedrop · Dialogue preview", "Knifedrop · Core"))
 	ebiten.SetWindowSize(w, w*9/16)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowSizeLimits(960, 540, -1, -1)
@@ -71,6 +67,25 @@ func launch(content *engine.Content, seed uint64, w int, path, dir, probe string
 		return a.measure(probe, opts)
 	}
 	return ebiten.RunGameWithOptions(a, opts)
+}
+
+// Preview mode never opens a journal, including when a player has a save.
+func (a *app) loadSession(dir string, preview bool) error {
+	if preview {
+		a.studio = &layoutPreview{}
+		a.sample(0)
+		return nil
+	}
+	slot, err := openJournal(dir, a.content)
+	if err != nil {
+		return err
+	}
+	a.slot = slot
+	// Continue can skip the table warm-up, so preload the saved scene.
+	if slot.saved != nil {
+		a.kit.prepareTable(slot.saved.View())
+	}
+	return nil
 }
 
 // Scripts can exercise the same sound path as interactive play. Most
@@ -85,7 +100,7 @@ func (a *app) configure(path string, audio bool) error {
 		ebiten.SetTPS(ebiten.SyncWithFPS)
 		ebiten.SetVsyncEnabled(false)
 	}
-	if a.script == nil || audio {
+	if a.studio == nil && (a.script == nil || audio) {
 		a.connect()
 	}
 	return nil
@@ -95,17 +110,18 @@ func (a *app) configure(path string, audio bool) error {
 // what it would do. The stage underneath can only play published steps.
 type app struct {
 	screens
-	failure            error
-	origin, pixelWidth int
-	slot               journal
-	content            *engine.Content
-	seed               uint64
-	run                *engine.Run
-	script             *script
-	err                error
+	failure error
+	origin  int
+	slot    journal
+	content *engine.Content
+	seed    uint64
+	run     *engine.Run
+	script  *script
+	err     error
 }
 type screens struct {
-	combatLayout
+	screenLayout
+	studio  *layoutPreview
 	flight  trayFlight
 	arrival dieApproach
 	stage
@@ -141,13 +157,17 @@ func (a *app) Layout(w, h int) (int, int) {
 	return a.resolution(w, h, ebiten.Monitor().DeviceScaleFactor())
 }
 
-// The battlefield can grow vertically to 4:3. Other scenes keep their
-// 16:9 framing. Both use the same physical scale and pointer transform.
+// The table, its rooms and the battlefield use the available height up
+// to 4:3. A wider window still fits the full width of the original stage.
 func (a *app) resolution(w, h int, density float64) (int, int) {
 	scale := min(float64(w)/wide, float64(h)/high) * density
 	a.pixelWidth = max(1, int(math.Round(wide*scale)))
 	height := float64(high)
-	if a.view.Decision == engine.Fight && scale > 0 {
+	switch a.view.Decision {
+	case engine.Table, engine.Reward, engine.Visit, engine.Camp, engine.Fight, engine.Pick:
+		if scale <= 0 {
+			return a.pixelWidth, 1
+		}
 		height = min(1440., max(high, float64(h)*density/scale))
 	}
 	return a.pixelWidth, max(1, int(math.Round(height*scale)))
@@ -183,11 +203,19 @@ func (a *app) Update() error {
 	if err != nil {
 		return err
 	}
-	a.in = in
+	a.receive(in)
 	a.kit.hangSome()
+	if a.studio != nil {
+		return a.previewInput()
+	}
+	return a.playInput()
+}
+
+// Playback gates game commands only. The layout preview has no timeline.
+func (a *app) playInput() error {
 	defer a.listen()
 	a.animate()
-	if a.until > a.now && slices.Contains(in.keys, ebiten.KeySpace) {
+	if a.until > a.now && slices.Contains(a.in.keys, ebiten.KeySpace) {
 		a.skip()
 		return nil
 	}
@@ -206,10 +234,14 @@ func (a *app) Draw(screen *ebiten.Image) {
 	if a.script != nil && !a.script.capturing() {
 		defer a.script.measureDraw()()
 	}
-	a.fitCombat(float64(screen.Bounds().Dy()) * wide / float64(screen.Bounds().Dx()))
+	a.fitScreen(screen.Bounds().Dx(), screen.Bounds().Dy())
 	a.zones = a.zones[:0]
-	p := pen{kit: a.kit, on: screen, alpha: 1}.sized(float64(screen.Bounds().Dx()) / wide)
-	a.scene(p)
+	p := pen{kit: a.kit, on: screen, alpha: 1}.sized(float64(a.pixelWidth) / wide)
+	if a.studio != nil {
+		a.showSample(p)
+	} else {
+		a.scene(p)
+	}
 	if a.failure != nil {
 		a.saveNotice(p)
 	}

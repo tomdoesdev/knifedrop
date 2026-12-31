@@ -56,17 +56,22 @@ func (o *options) table(b board, p *core.Pack) {
 			o.add(Command{Action: "pass", Source: id})
 		}
 		if len(pile) > 1 {
-			o.tools(b, i, pile)
+			o.tools(&b, i, p)
 		}
 	}
 }
 
 func passable(kind string) bool { return kind != "fight" && !dungeon.Terminal(kind) }
-func (o *options) tools(b board, i int, pile []copyID) {
-	if b.Hook {
-		o.add(Command{Action: "swap", Source: pile[0].ID})
-	}
-	if b.Lantern && b.Seen[i] != pile[1].ID {
-		o.add(Command{Action: "peek", Source: pile[0].ID})
+
+// Generate an exact item and room pair. Neither the UI nor a replay can
+// substitute a different copy just because it has the same effect.
+func (o *options) tools(b *board, i int, p *core.Pack) {
+	pile := b.Stacks[i]
+	known := b.Seen[i] == pile[1].ID
+	for _, tool := range b.Belt {
+		def := p.Tools[tool.Key]
+		if tool.Remaining > 0 && def.Accepts(known) {
+			o.add(Command{Action: def.Action, Source: tool.ID, Target: pile[0].ID})
+		}
 	}
 }

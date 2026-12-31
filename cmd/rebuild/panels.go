@@ -14,17 +14,24 @@ func (a *screens) overlay(p pen) {
 		a.review(p)
 		return
 	}
-	p.box(0, 0, wide, high+a.extra, faint(ink, .88))
-	switch a.panel {
-	case "loan":
+	if a.panel == "gear" {
+		a.veil(p, faint(ink, .58))
+		a.dialogue(p, "equipment", len(a.view.Gear))
+		return
+	}
+	a.veil(p, faint(ink, .88))
+	if a.panel == "loan" {
 		a.loan(p)
 		return
+	}
+	if a.panel == "deck" || a.panel == "forgetting" {
+		a.deck(p)
+		return
+	}
+	p = p.to(0, a.extra/2)
+	switch a.panel {
 	case "menu":
 		a.menu(p)
-	case "deck", "forgetting":
-		a.deck(p)
-	case "gear":
-		a.gear(p)
 	case "redraw":
 		a.redraw(p)
 	}
@@ -35,12 +42,13 @@ func (a *screens) available(kind string) bool {
 	return slices.ContainsFunc(a.choices, func(c engine.Command) bool { return c.Action == kind })
 }
 
-func (a *screens) link(p pen, kind string, id engine.ID, x, y, w float64, text string) {
-	a.area(kind, id, x-w/2, y-32, w, 64)
+// Secondary controls report the same fitted size as primary buttons.
+func (a *screens) link(p pen, kind string, id engine.ID, x, y, w float64, text string) float64 {
+	a.panelArea(p, kind, id, x-w/2, y-32, w, 64)
 	p.notched(x-w/2, y-32, w, 64, 11, ridge)
-	hot := a.under().kind == kind && a.under().id == id
+	hot := a.highlighted(kind, id)
 	p.notched(x-w/2+3, y-29, w-6, 58, 9, pick(hot, slate, ink))
-	p.fitted(label, 28, x, y, w-24, pick(hot, cream, bone), middle, text)
+	return p.fitted(label, 28, x, y, w-24, pick(hot, cream, bone), middle, text)
 }
 
 func (a *screens) menu(p pen) {
@@ -54,71 +62,14 @@ func (a *screens) menu(p pen) {
 	}
 }
 
-func (a *screens) gear(p pen) {
-	p.write(bold, 67, 960, 180, bone, middle, "Equipment")
-	if len(a.view.Gear) == 0 {
-		p.write(label, 34, 960, 357, fog, middle, "No equipment found yet.")
-	}
-	for i, g := range a.view.Gear {
-		y := 343 + float64(i)*124
-		p.write(bold, 39, 960, y, candle, middle, g.Name)
-		p.write(plain, 31, 960, y+59, bone, middle, g.Text)
-	}
-}
-
+// The deck is read-only in combat. Outside it the same grid exposes
+// only legal upgrades, or the individual copies available to forget.
 func (a *screens) deck(p pen) {
-	if a.focus != 0 {
-		a.branches(p)
+	if a.inspect.kind == "improve" {
+		a.dialogue(p, "upgrade", len(a.inspectedCard().Upgrades))
 		return
 	}
-	forget := a.panel == "forgetting"
-	title := pick(forget, "Choose a card to forget", "Your deck")
-	p.write(bold, 62, 960, 105, cream, middle, title)
-	if a.available("upgrade") && !forget {
-		p.write(label, 30, 960, 192, candle, middle, "Select a card to spend one upgrade")
-	}
-	a.deckPage(p, forget)
-}
-
-func (a *screens) deckPage(p pen, forget bool) {
-	start := 8 * a.page
-	cards := a.view.Deck
-	if start > 0 {
-		a.link(p, "page", engine.ID(a.page-1), 520, 977, 240, "Previous")
-	}
-	if start+8 < len(cards) {
-		a.link(p, "page", engine.ID(a.page+1), 1400, 977, 240, "Next")
-	}
-	for i, c := range cards[start:min(len(cards), start+8)] {
-		a.deckCard(p, i, c, forget)
-	}
-}
-
-func (a *screens) deckCard(p pen, i int, c engine.Card, forget bool) {
-	x, y := 462+332*float64(i%4), 230+350*float64(i/4)
-	p.to(x-99, y).sized(.9).cardPortrait(c)
-	if forget {
-		a.link(p, "forget", c.ID, x, y+309, 203, "Forget")
-		return
-	}
-	if _, ok := a.action("upgrade", c.ID); ok {
-		a.link(p, "improve", c.ID, x, y+309, 215, "Upgrade")
-	}
-}
-
-func (a *screens) branches(p pen) {
-	p.write(bold, 61, 960, 160, bone, middle, "Choose one upgrade")
-	p.write(label, 32, 960, 244, candle, middle, "Costs one upgrade   ·   Changes this copy only")
-	for _, card := range a.view.Deck {
-		if card.ID != a.focus {
-			continue
-		}
-		for i, b := range card.Upgrades {
-			x := 700 + float64(i)*520
-			p.to(x-149, 314).sized(1.35).cardPortrait(b)
-			a.button(p, "branch", engine.ID(i+1), x, 820, 444, b.Name)
-		}
-	}
+	a.dialogue(p, a.panel, len(a.view.Deck))
 }
 
 func (a *screens) redraw(p pen) {
@@ -133,22 +84,8 @@ func (a *screens) redraw(p pen) {
 			y -= 47
 		}
 		p.to(x-99, y).sized(.90).cardPortrait(c)
-		a.area("mark", c.ID, x-99, y, 198, 281)
+		a.panelArea(p, "mark", c.ID, x-99, y, 198, 281)
 	}
 	txt := pick(n == 0, "Redraw all", fmt.Sprintf("Redraw %d", n))
 	a.button(p, "mulligan", 0, 960, 799, 515, txt)
-}
-
-func (a *screens) pickCard(p pen) {
-	a.backdrop(p, "halls/"+a.view.Hall, 8)
-	a.veil(p, faint(ink, .74))
-	p.write(bold, 68, 960, 186, bone, middle, "Keep one")
-	for i, c := range a.view.Offers {
-		x := 525 + 435*float64(i)
-		p.to(x-165, 300).sized(1.5).cardPortrait(c)
-		a.button(p, "keep", c.ID, x, 866, 328, "Keep")
-		if cmd, ok := a.action("keep", c.ID); ok {
-			p.fitted(label, 25, x, 951, 410, candle, middle, stakes(a.forecast(cmd)))
-		}
-	}
 }

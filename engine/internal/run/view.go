@@ -157,9 +157,25 @@ func protectedRank(b *battle, id ID) int {
 	}
 	return 0
 }
+
+// Keep empty and spent slots in place. Only public labels and counts leave the run.
+func (s *state) tools(p *core.Pack) []player.Tool {
+	if s.Decision != Table {
+		return nil
+	}
+	out := make([]player.Tool, len(s.Board.Belt))
+	for i, tool := range s.Board.Belt {
+		if tool.ID != 0 {
+			d := p.Tools[tool.Key]
+			out[i] = player.Tool{ID: tool.ID, Name: d.Name, Text: d.Text, Art: d.Art, Remaining: tool.Remaining, Charges: d.Charges}
+		}
+	}
+	return out
+}
+
 func journey(v *View, s *state, p *core.Pack, start Start) {
-	v.Lantern, v.Hook = s.Board.Lantern, s.Board.Hook
 	v.Heal = s.recovery().Total()
+	v.Belt = s.tools(p)
 	if s.Decision != Table {
 		v.Active = v.Stacks[s.Board.Active]
 	}
@@ -192,15 +208,20 @@ func describe(r *Room, p *core.Pack, def core.Room) {
 	}
 }
 
-// Forecast answers "play this, then stop". Use ordinary resolution until a
-// new decision or a hidden draw. Never run a second implementation of hits.
+// Resolve the real command on a redacted copy. Service previews stop at
+// the purchase or rest. Combat also forecasts the following enemy turn.
 func (r *Run) Forecast(c Command) (Forecast, error) {
-	if (r.live.Decision != Fight && r.live.Decision != Pick) || !slices.Contains(r.Choices(), c) {
+	combat := r.live.Decision == Fight || r.live.Decision == Pick
+	service := c.Action == "buy" || c.Action == "accept" || c.Action == "rest"
+	if (!combat && !service) || !slices.Contains(r.Choices(), c) {
 		return Forecast{}, ErrInvalid
 	}
 	t := r.begin(true)
 	if err := t.resolve(c); err != nil {
 		return Forecast{Uncertain: true, UnknownTarget: true}, err
+	}
+	if service {
+		return Forecast{Coins: t.Hero.Coins, HP: t.Hero.HP, MaxHP: t.Hero.MaxHP, Threat: t.Board.Threat}, nil
 	}
 	return r.consequences(t, c)
 }

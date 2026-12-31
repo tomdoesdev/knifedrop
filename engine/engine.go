@@ -28,6 +28,7 @@ const (
 )
 
 type Item = player.Item
+type Tool = player.Tool
 type View = player.View
 type Room = player.Room
 type Combat = player.Combat

@@ -15,7 +15,7 @@ import (
 
 // DefaultDir is shared by both clients. A new rules version starts with
 // an independent journal so older runs and their recordings stay intact.
-const DefaultDir = "runs/core-v5"
+const DefaultDir = "runs/core-v6"
 
 type Slot struct {
 	dir               string

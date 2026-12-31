@@ -31,6 +31,10 @@ run = "go run ./cmd/play"
 description = "Play the Core rebuild in a separate save folder"
 run = "go run ./cmd/rebuild"
 
+[tasks.ui-preview]
+description = "Inspect and reload dialogue layouts with sample data and no profile"
+run = "go run ./cmd/rebuild -ui-preview"
+
 [tasks.terminal]
 description = "Play Core in the terminal using numbered choices"
 run = "go run ./cmd/terminal"

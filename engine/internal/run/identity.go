@@ -4,6 +4,8 @@ import (
 	"errors"
 	"slices"
 
+	core "knifedrop/content"
+	"knifedrop/engine/internal/dungeon"
 	combat "knifedrop/engine/internal/fight/state"
 )
 
@@ -38,15 +40,37 @@ func (r *Run) validateIdentities() error {
 	if !ids.copies(h.Deck) || !ids.copies(h.Gear) || !ids.copies(h.Dice) {
 		return errors.New("invalid build identity")
 	}
-	for _, pile := range s.Board.Stacks {
-		if !ids.copies(pile) {
-			return errors.New("invalid room identity")
-		}
+	if err := ids.table(&s.Board, r.content.p); err != nil {
+		return err
 	}
 	if s.Combat == nil {
 		return nil
 	}
 	return ids.battle(s.Combat, h)
+}
+
+// Each phase owns a fresh set of item copies, distinct from the rooms
+// they target and from the hero's equipment.
+func (ids identities) table(b *board, p *core.Pack) error {
+	for _, pile := range b.Stacks {
+		if !ids.copies(pile) {
+			return errors.New("invalid room identity")
+		}
+	}
+	for i, tool := range b.Belt {
+		if !ids.validSlot(i, tool, p) {
+			return errors.New("invalid exploration item or charges")
+		}
+	}
+	return nil
+}
+
+// Check the slot against the authored list without replaying past uses.
+func (ids identities) validSlot(i int, tool dungeon.Tool, p *core.Pack) bool {
+	if i >= len(p.Belt) {
+		return tool == (dungeon.Tool{})
+	}
+	return ids.add(tool.ID) && tool.Key == p.Belt[i] && tool.Remaining >= 0 && tool.Remaining <= p.Tools[tool.Key].Charges
 }
 
 func (ids identities) battle(b *battle, h hero) error {

@@ -10,3 +10,14 @@ shot preview.png
 click 700 510
 wait 1570
 shot paid.png
+key D
+wait 120
+shot deck.png
+key Escape
+wait 110
+key Escape
+wait 90
+shot menu.png
+key Escape
+wait 140
+shot returned.png

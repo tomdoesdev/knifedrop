@@ -174,11 +174,20 @@ func (p pen) paragraph(h hand, size, x, y, room float64, c color.RGBA, a align, 
 }
 
 // fitted is one line, made smaller if there isn't room.
-func (p pen) fitted(h hand, size, x, y, room float64, c color.RGBA, a align, s string) {
-	if w := p.kit.width(h, size, s); w > room {
-		size *= room / w
-	}
+// Return the actual size used for drawing so preview warnings never
+// need a second set of button dimensions or font choices.
+func (p pen) fitted(h hand, size, x, y, room float64, c color.RGBA, a align, s string) float64 {
+	size = p.fitWidth(h, size, room, s)
 	p.write(h, size, x, y, c, a, s)
+	return size
+}
+
+// The layout inspector reports the same final type size as the painter.
+func (p pen) fitWidth(h hand, size, room float64, s string) float64 {
+	if w := p.kit.width(h, size, s); w > room {
+		return size * room / w
+	}
+	return size
 }
 
 // fittedParagraph is one that gets smaller until it's no taller than there's room for.

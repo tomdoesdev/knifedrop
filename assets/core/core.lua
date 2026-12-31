@@ -38,6 +38,14 @@ local pack = {
         guard={name="Guard", art="guard", cost="any", block=10,
             branches={{name="Iron guard",block=20},{name="Instinct",cost="free"}}}
     },
+    -- Ordered exploration slots. Each copy starts a phase with its own charges.
+    belt = {"lantern", "hook"},
+    tools = {
+        lantern={name="Lantern", art="lantern", action="peek", charges=1,
+            text="Look beneath the top card without moving it."},
+        hook={name="Hook", art="hook", action="swap", charges=1,
+            text="Swap the top two cards of a stack."}
+    },
     recipes={{left="glove",right="ring",result="gauntlet"}},
     gear = {
         ring={name="Iron ring",art="guard",text="Gain 2 block each turn.",effects={{when="turn",op="block",amount=2}}},

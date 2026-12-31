@@ -18,8 +18,7 @@ type peekPanel struct {
 
 const liftTime, returnTime = 560., 380.
 
-// Hide this stack's heading and reminder while the moving card has
-// its own caption, so the labels don't overlap or spoil the reveal.
+// Hide the Below reminder while the Lantern reveals the card itself.
 func (a *screens) lifting(i int) bool {
 	return a.panel == "below" && a.peek.stack == i
 }
@@ -69,6 +68,7 @@ func (a *screens) review(p pen) {
 	x := stackX(i)
 	fade := min(1, t*2)
 	a.veil(p, faint(ink, .76*fade))
+	p = a.stacksPen(p)
 	p.glow(x, 466, 495, 536, lamp, .38*t)
 	title := p.faded(fade)
 	title.notched(x-266, 68, 532, 54, 10, ink)

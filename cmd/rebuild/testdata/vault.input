@@ -10,31 +10,42 @@ shot dist/new/choices.png
 key 2
 wait 390
 shot dist/new/bargain.png
-click 1130 732
+click 1210 778
 wait 795
 key 1
 wait 400
 shot dist/new/trader.png
-click 1130 732
+click 1210 778
 wait 795
 key 3
 wait 440
 shot dist/new/full.png
-click 1130 732
+click 1210 778
 wait 795
 key 3
 wait 460
 shot dist/new/smith.png
-click 1130 348
-wait 420
-click 1130 824
+click 1486 530
+wait 260
+shot dist/new/merge.png
+key Escape
+wait 160
+key Enter
+wait 160
+click 1329 861
+wait 450
+click 1210 678
 wait 370
 click 1334 31
 wait 220
-click 462 539
+click 426 530
+wait 160
+key Escape
+wait 160
+key Enter
 wait 320
 shot dist/new/branches.png
-click 700 820
+click 960 833
 wait 400
 shot dist/new/held.png
 key 2

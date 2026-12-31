@@ -16,8 +16,8 @@ var commands = map[string]func(Command) answer{
 	"rest":    func(Command) answer { return rest{} },
 	"forget":  func(c Command) answer { return forget{c.Source} },
 	"upgrade": func(c Command) answer { return upgrade{c.Source, c.Branch} },
-	"swap":    func(c Command) answer { return swap{c.Source} },
-	"peek":    func(c Command) answer { return peek{c.Source} },
+	"swap":    func(c Command) answer { return useTool{c.Source, c.Target, (*board).Swap} },
+	"peek":    func(c Command) answer { return useTool{c.Source, c.Target, (*board).Peek} },
 	"pass":    func(c Command) answer { return pass{c.Source} },
 	"enter":   func(c Command) answer { return enterRoom{c.Source} },
 	"play": func(c Command) answer {

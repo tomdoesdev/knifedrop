@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"slices"
 
-	lua "github.com/yuin/gopher-lua"
+	"knifedrop/internal/luafile"
 )
 
 // Pack is shared read-only by runs, previews and replays. Keys are authored
 // names. Owned copies receive separate numeric identities at creation.
 type Pack struct {
+	Tools      map[string]Tool
+	Belt       []string
 	Recipes    []Recipe
 	Auras      map[string]Aura
 	Classes    map[string]Class
@@ -75,7 +77,7 @@ type Gear struct {
 	Name, Art, Text string
 	Effects         []Effect
 }
-type Script struct{ proto *lua.FunctionProto }
+type Script = luafile.Script
 type Request struct {
 	Condition string
 	Op        string
@@ -263,6 +265,7 @@ func (c Card) check(v *checks, id string) {
 }
 
 func (p *Pack) exploration(v *checks) {
+	p.tools(v)
 	p.rewards(v)
 	p.roomsAndChapters(v)
 }

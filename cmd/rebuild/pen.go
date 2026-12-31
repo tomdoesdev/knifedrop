@@ -11,7 +11,7 @@ import (
 	"knifedrop/look"
 )
 
-// The screen is always this big, however big the window is. Everything's placed in these.
+// The stage is always this wide. Taller windows add space to the base height.
 const wide, high = 1920.0, 1080.0
 
 // hexes is every colour that's been read. Reading one is slow, and they're used in every frame.
@@ -139,8 +139,14 @@ func (p pen) box(x, y, w, h float64, c color.RGBA) { p.shape(c, x, y, x+w, y, x+
 
 // notched is a box with its corners cut off, which is what most things are written on.
 func (p pen) notched(x, y, w, h, by float64, c color.RGBA) {
+	points := notchPoints(x, y, w, h, by)
+	p.shape(c, points[:]...)
+}
+
+// Keep the face and any lighting around its rim on exactly the same path.
+func notchPoints(x, y, w, h, by float64) [16]float64 {
 	r, b := x+w, y+h
-	p.shape(c, x+by, y, r-by, y, r, y+by, r, b-by, r-by, b, x+by, b, x, b-by, x, y+by)
+	return [16]float64{x + by, y, r - by, y, r, y + by, r, b - by, r - by, b, x + by, b, x, b - by, x, y + by}
 }
 
 // arrowed is a box that comes to a point on both sides.

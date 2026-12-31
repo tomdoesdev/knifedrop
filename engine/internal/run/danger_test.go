@@ -50,7 +50,7 @@ func TestHookTakesOnlyChest(t *testing.T) {
 	for seed := range 100 {
 		r, err := p.New(p.First(uint64(seed)))
 		check.NoError(t, err)
-		if !chestBehindFight(r) {
+		if !chestBehindFight(t, r) {
 			continue
 		}
 		play(t, r, findCommand(t, r, func(c Command) bool { return c.Action == "enter" && c.Source == r.live.Board.Top().ID }))
@@ -67,13 +67,14 @@ func TestHookTakesOnlyChest(t *testing.T) {
 }
 
 // Pick a legal swap from a reproducible deal and keep the other chest alone.
-func chestBehindFight(r *Run) bool {
+func chestBehindFight(t *testing.T, r *Run) bool {
+	t.Helper()
 	for i, pile := range r.live.Board.Stacks {
 		if len(pile) < 2 || r.View().Stacks[i].Kind != "fight" || pile[1].Key != "hoard" {
 			continue
 		}
-		_, err := r.Play(Command{Action: "swap", Number: 1, Source: pile[0].ID})
-		return err == nil
+		play(t, r, findCommand(t, r, func(c Command) bool { return c.Action == "swap" && c.Target == pile[0].ID }))
+		return true
 	}
 	return false
 }
@@ -83,7 +84,7 @@ func TestFrozenFormation(t *testing.T) {
 	// Try each legal first swap from the same deal. A fight exposed now
 	// must still have its original plan after the other bargain.
 	for _, room := range r.View().Stacks {
-		play(t, r, findCommand(t, r, func(c Command) bool { return c.Action == "swap" && c.Source == room.ID }))
+		play(t, r, findCommand(t, r, func(c Command) bool { return c.Action == "swap" && c.Target == room.ID }))
 		if hasRoom(r.View(), "fight") {
 			break
 		}
@@ -95,4 +96,51 @@ func TestFrozenFormation(t *testing.T) {
 	enter(t, r, "fight")
 	check.ErrorIf(t, r.View().Combat.Foes[2].Intent != "Volley", "exposed archer changed")
 	replay(t, r)
+}
+
+// A legal shop lot may include a coin rebate. Use the same transaction
+// as a live command, with no reveal or payment recorded by the forecast.
+func TestServiceForecastIncludesReward(t *testing.T) {
+	pack := edited(t, func(s string) string {
+		// Author the extra reward in the disposable pack, independently
+		// of the price, spacing or wording of the shipped Trader.
+		return "local p=(function()\n" + s + "\nend)()\n" + `
+            local shop=p.rooms.wares
+            p.rewards[shop.reward].coins=shop.price
+            return p`
+	})
+	r, err := pack.New(Start{Class: "shaman", Chapter: "vault", Seed: 7})
+	check.NoError(t, err)
+	enter(t, r, "bargain")
+	checkServiceForecast(t, r, "accept")
+	enter(t, r, "shop")
+	before := r.View().Coins
+	checkServiceForecast(t, r, "buy")
+	if before != r.View().Coins {
+		t.Fatal("expected the reward to refund the purchase")
+	}
+	enter(t, r, "bargain")
+	checkServiceForecast(t, r, "accept")
+	replay(t, r)
+}
+
+// Compare every public outcome, including health clamped by a lower cap.
+// A stale command must stop working as soon as the player commits.
+func checkServiceForecast(t *testing.T, r *Run, action string) {
+	t.Helper()
+	c := choice(t, r, action)
+	before := r.live.clone()
+	predicted, err := r.Forecast(c)
+	check.NoError(t, err)
+	if !reflect.DeepEqual(before, r.live) {
+		t.Fatal("forecast modified live state")
+	}
+	play(t, r, c)
+	v := r.View()
+	if predicted != (Forecast{Coins: v.Coins, HP: v.HP, MaxHP: v.MaxHP, Threat: v.Threat}) {
+		t.Fatal("wrong forecast", action, predicted)
+	}
+	if _, err := r.Forecast(c); err == nil {
+		t.Fatal("stale forecast accepted")
+	}
 }

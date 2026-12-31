@@ -15,10 +15,11 @@ func TestHookSettlesWithoutEntering(t *testing.T) {
 	a := sandboxGame(t)
 	a.newRun()
 	old := a.view.Stacks[1]
-	a.act("swap", old.ID)
+	a.selectTool("swap")
+	a.useRoom(old.ID)
 	assertMotion(t, a, pullForward, old)
 	landed := a.view
-	if landed.Hook || landed.Below[1].ID != old.ID || landed.Stacks[1].ID == old.ID {
+	if landed.Belt[1].Remaining != 0 || landed.Below[1].ID != old.ID || landed.Stacks[1].ID == old.ID {
 		t.Fatal("Hook did not put the old face under the new one")
 	}
 	saved, err := openJournal(a.slot.dir, a.content)
@@ -103,8 +104,12 @@ func TestVictoryBurnAfterContinue(t *testing.T) {
 	a.resume()
 	a.act("claim", old.ID)
 	assertMotion(t, a, burnAway, old)
-	if a.objective() != "Find the portal" {
-		t.Fatal("the heading spoiled the card beneath the fight")
+	// The portal must not light up or accept a click through the burning card.
+	under := a.view.Stacks[1]
+	a.area("enter", under.ID, 0, 0, wide, high)
+	a.in = input{x: 960, y: 500}
+	if a.under().kind != "" {
+		t.Fatal("portal became active before the defeated card cleared")
 	}
 	a.in = input{keys: []ebiten.Key{ebiten.KeySpace}}
 	a.handle()

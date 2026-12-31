@@ -13,7 +13,7 @@ type copyID = model.Copy
 type Board struct {
 	Threat        int
 	Exposed       map[ID]int
-	Lantern, Hook bool
+	Belt          [core.BeltSize]Tool
 	Seen          [3]ID
 	Phase, Active int
 	Stacks        [3][]copyID
@@ -26,7 +26,10 @@ func Deal(p *core.Pack, chapter string, phase, threat int, rng luck.Source, allo
 	if err != nil {
 		return Board{}, err
 	}
-	table := Board{Phase: phase, Threat: threat, Exposed: map[ID]int{}, Lantern: true, Hook: true}
+	table := Board{Phase: phase, Threat: threat, Exposed: map[ID]int{}}
+	for i, key := range p.Belt {
+		table.Belt[i] = Tool{Copy: allocate(key), Remaining: p.Tools[key].Charges}
+	}
 	for i, pile := range winner {
 		table.Stacks[i] = nil
 		for _, key := range pile {

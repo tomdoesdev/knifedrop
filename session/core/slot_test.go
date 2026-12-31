@@ -165,7 +165,21 @@ func TestDamagedSlotBetweenWindows(t *testing.T) {
 	}
 }
 
-// V4 runs have different rules. Only durable chapter access carries over.
+// The latest chapter profile takes precedence over earlier unlocks.
+func TestNewestChapterAccess(t *testing.T) {
+	p, err := engine.Load(os.DirFS("../../assets/core"))
+	check.NoError(t, err)
+	t.Chdir(t.TempDir())
+	for dir, profile := range map[string]string{"runs/core-v4": "[]", "runs/core-v5": `["vault"]`} {
+		check.NoError(t, os.MkdirAll(dir, 0700))
+		check.NoError(t, os.WriteFile(dir+"/chapters.json", []byte(profile), 0600))
+	}
+	s, err := Open(DefaultDir, p)
+	check.NoError(t, err)
+	check.ErrorIf(t, !reflect.DeepEqual(s.chapters, []string{"vault"}), "lost latest unlock")
+}
+
+// Older runs have different rules. Only durable chapter access carries over.
 func TestDefaultProfileKeepsEarlierChapters(t *testing.T) {
 	p, err := engine.Load(os.DirFS("../../assets/core"))
 	check.NoError(t, err)

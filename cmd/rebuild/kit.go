@@ -9,16 +9,18 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
+	"knifedrop/cmd/rebuild/internal/dialog"
 	"knifedrop/engine"
 	"knifedrop/look"
 )
 
 // kit is everything there is to draw with.
 type kit struct {
-	look *look.Look
-	burn *ebiten.Shader
-	halo *ebiten.Image
-	dot  *ebiten.Image
+	dialogues     map[string]dialog.Sheet
+	look          *look.Look
+	burn, fireRim *ebiten.Shader
+	halo          *ebiten.Image
+	dot           *ebiten.Image
 
 	gallery
 	puppets map[string]*look.Puppet
@@ -38,16 +40,20 @@ func newKit(files fs.FS) (*kit, error) {
 	if err != nil {
 		return nil, err
 	}
-	paper, err := fs.ReadFile(files, "shaders/burn_card.kage")
+	burn, err := readShader(files, "burn_card")
 	if err != nil {
 		return nil, err
 	}
-	burn, err := ebiten.NewShader(paper)
+	fireRim, err := readShader(files, "room_fire")
 	if err != nil {
 		return nil, err
 	}
-	k := &kit{
-		burn: burn,
+	dialogues, err := dialog.Load(files)
+	if err != nil {
+		return nil, err
+	}
+	k := &kit{dialogues: dialogues,
+		burn: burn, fireRim: fireRim,
 		look: l, halo: newHalo(), dot: newDot(), gallery: newGallery(files),
 		puppets: map[string]*look.Puppet{}, images: map[*look.Puppet][]string{}, bones: map[string]look.Place{},
 	}
@@ -76,8 +82,18 @@ func (k *kit) prepareTable(v engine.View) {
 			k.prepare(k.partNames(k.puppet(id))...)
 		}
 	}
+	k.prepareItems(v.Belt)
 	for _, card := range v.Deck {
 		k.prepare("cards/" + card.Art)
+	}
+}
+
+// Load authored item icons with the table. Repeated copies share an image.
+func (k *kit) prepareItems(items []engine.Tool) {
+	for _, item := range items {
+		if item.ID != 0 {
+			k.prepare("stacks/gear/" + item.Art)
+		}
 	}
 }
 
@@ -85,6 +101,15 @@ func (k *kit) prepareTable(v engine.View) {
 // source textures, including art shared by hand and deck views.
 func (k *kit) finishRun() {
 	clear(k.wanted)
+}
+
+// Compile the card effects once with the other shared graphics resources.
+func readShader(files fs.FS, name string) (*ebiten.Shader, error) {
+	source, err := fs.ReadFile(files, "shaders/"+name+".kage")
+	if err != nil {
+		return nil, err
+	}
+	return ebiten.NewShader(source)
 }
 
 func readFont(files fs.FS, name string) (*text.GoTextFaceSource, error) {

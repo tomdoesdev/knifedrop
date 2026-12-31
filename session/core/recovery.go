@@ -75,7 +75,7 @@ func (s *Slot) profile() error {
 	// Only an empty default profile inherits previous chapter access.
 	// Explicit test directories never consult the player's normal files.
 	if err == nil && b == nil && s.dir == DefaultDir {
-		b, err = optional("runs/core-v4/chapters.json")
+		b, err = priorChapters()
 	}
 	if err != nil || b == nil {
 		return err
@@ -88,6 +88,19 @@ func (s *Slot) profile() error {
 	}
 	return nil
 }
+
+// A player may have carried v4 unlocks through v5 without ever writing a
+// v5 profile. Take the newest available profile and leave old runs alone.
+func priorChapters() ([]byte, error) {
+	for _, dir := range []string{"runs/core-v5", "runs/core-v4"} {
+		b, err := optional(dir + "/chapters.json")
+		if b != nil || err != nil {
+			return b, err
+		}
+	}
+	return nil, nil
+}
+
 func (s *Slot) finish() error {
 	if !s.Run.Finished() {
 		return nil

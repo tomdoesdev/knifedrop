@@ -16,7 +16,7 @@ func TestLanternWaitsForClick(t *testing.T) {
 	a.selectTool("peek")
 	a.useRoom(top)
 	seen := a.view
-	if a.panel != "below" || seen.Lantern || seen.Below[0].ID == 0 || seen.Stacks[0].ID != top {
+	if a.panel != "below" || seen.Belt[0].Remaining != 0 || seen.Below[0].ID == 0 || seen.Stacks[0].ID != top {
 		t.Fatal("Lantern did not lift the second card in place")
 	}
 	a.now += 60000
@@ -65,7 +65,8 @@ func TestLanternReminderAfterContinue(t *testing.T) {
 	a := sandboxGame(t)
 	a.newRun()
 	top := a.view.Stacks[0].ID
-	a.act("peek", top)
+	a.selectTool("peek")
+	a.useRoom(top)
 	below := a.view.Below[0].ID
 	j, err := openJournal(a.slot.dir, a.content)
 	if err != nil {
@@ -79,7 +80,8 @@ func TestLanternReminderAfterContinue(t *testing.T) {
 	}
 	a.click(zone{kind: "below", id: top})
 	closePreview(t, a)
-	a.act("swap", top)
+	a.selectTool("swap")
+	a.useRoom(top)
 	if a.panel != "" || a.view.Stacks[0].ID != below || a.view.Below[0].ID != top {
 		t.Fatal("Hook should exchange the pair without opening a preview")
 	}

@@ -240,6 +240,20 @@ func (p pen) shape(c color.RGBA, points ...float64) {
 	p.fill(m)
 }
 
+// Build a narrow strip outside the shape instead of shading a full
+// card. Each vertex pair fades from the ink rim to the outer edge.
+func (p pen) lightBand(c color.RGBA, o outline, radius float64) *mesh {
+	m := p.blank(c)
+	way, reach := o.way(), radius*p.grain()
+	for i, at := range o {
+		n := o.outward(i, way)
+		dx, dy := n[0]*reach, n[1]*reach
+		m.corner(look.Point{at[0] + dx/2, at[1] + dy/2}, look.Point{dx, dy})
+		m.edge(i, (i+1)%len(o))
+	}
+	return m
+}
+
 // Cache only the thin strips of dots behind enemy plans. Uploading
 // hundreds of little meshes every frame costs more than drawing the plans.
 // While the camera is moving, draw directly so the edges stay sharp.

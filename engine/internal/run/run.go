@@ -170,8 +170,8 @@ func (r *Run) begin(preview bool) *transaction {
 		t.accepted = r.live
 		return t
 	}
-	// Only combat decisions can be previewed. Remove private inputs at the
-	// boundary, even from helpers that never ask to reveal a draw.
+	// Preview combat and visible services without private inputs. Resolving
+	// an offer cannot inspect what the room would uncover.
 	t.start.Seed = 0
 	t.Layout, t.Draws, t.Rolls, t.Offers = 0, 0, 0, 0
 	for i, pile := range t.Board.Stacks {

@@ -25,7 +25,7 @@ shot dist/new/final.png
 key 1
 wait 460
 shot dist/new/camp.png
-click 870 704
+click 966 793
 wait 365
 shot dist/new/leave-camp.png
 wait 420
