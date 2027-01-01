@@ -4,8 +4,6 @@ import (
 	"math"
 	"slices"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"knifedrop/engine"
 )
 
@@ -60,13 +58,13 @@ func (a *app) handle() {
 	case a.panel == "below":
 		a.peekInput()
 		return
-	case a.in.cancel || slices.Contains(a.in.keys, ebiten.KeyEscape):
-		a.cancel()
-		return
 	}
 	// Simultaneous shortcuts must never choose twice across a transition.
-	if len(a.in.keys) > 0 {
-		a.key(a.in.keys[0])
+	if act := a.wanted(a.where()); act != "" {
+		a.do(act)
+		return
+	}
+	if a.bagPointer() {
 		return
 	}
 	if a.in.pressed {
@@ -183,6 +181,7 @@ func (a *app) refresh() {
 	a.preview = a.run.Forecast
 	a.forecasts = make(map[engine.Command]engine.Forecast)
 	a.choices = a.run.Choices()
+	a.movesOf = a.run.Moves
 	a.zones = nil
 }
 

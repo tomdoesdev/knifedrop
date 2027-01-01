@@ -7,6 +7,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/cmd/game/internal/dialog"
 	"knifedrop/engine"
 	"knifedrop/engine/player"
@@ -16,14 +17,15 @@ import (
 // if several identical cards or recipes exist on the previous page.
 func TestReturnToCollection(t *testing.T) {
 	var a app
+	a.binds = testKeys(t)
 	a.panel = "deck"
 	a.view.Deck = []engine.Card{{ID: 11, Name: "Same"}, {ID: 23, Name: "Same", Upgrades: []engine.Card{{Name: "Left"}, {Name: "Right"}}}}
 	a.choices = []engine.Command{{Action: "upgrade", Source: 11, Branch: 2}, {Action: "upgrade", Source: 23, Branch: 2}}
 	a.click(zone{kind: "page", id: 1})
 	a.area("improve", 23, 100, 100, 200, 50)
 	a.focusControls(0)
-	a.key(ebiten.KeyTab)
-	a.key(ebiten.KeyEnter)
+	a.do(binding.Next)
+	a.do(binding.Confirm)
 	cmd, ok := a.branchCommand(2)
 	if !ok || cmd.Source != 23 || a.inspectedCard().Upgrades[1].Name != "Right" {
 		t.Fatal("wrong branch")
@@ -31,7 +33,7 @@ func TestReturnToCollection(t *testing.T) {
 	if len(a.zones) != 0 {
 		t.Fatal("stale targets")
 	}
-	a.key(ebiten.KeyEnter)
+	a.do(binding.Confirm)
 	a.receive(input{keys: []ebiten.Key{ebiten.KeyEscape}})
 	a.handle()
 	if a.page != 1 || a.panel != "deck" || !a.highlighted("improve", 23) {
@@ -51,8 +53,9 @@ func TestCompareMatchingIngredients(t *testing.T) {
 		t.Fatal("wrong ingredients")
 	}
 	a.openPanel("deck")
+	a.choices[1].Number++ // moving an item in the inventory is a decision
 	a.dismiss()
-	if !a.validPair() {
+	if cmd, ok := a.commandFor(zone{kind: "combine"}); !ok || cmd != a.choices[1] {
 		t.Fatal("modal lost pair")
 	}
 	a.view.Merges[1] = a.view.Merges[0]
@@ -189,8 +192,8 @@ func TestComparisonAcceptsDeliberateInput(t *testing.T) {
 	a.pointerClick(zone{kind: "improve", id: 7})
 	a.area("branch", 1, 50, 0, 100, 100)
 	a.focusControls(0)
-	a.key(ebiten.KeyTab)
-	a.key(ebiten.KeyEnter)
+	a.do(binding.Next)
+	a.do(binding.Confirm)
 	if a.studio.notice == "" {
 		t.Fatal("keyboard confirmation blocked")
 	}

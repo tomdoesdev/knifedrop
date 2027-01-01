@@ -21,7 +21,7 @@ type Board struct {
 
 // deal materialises the entire winning order once. Only player commands can
 // change it afterwards. The validated final opening guarantees access to Camp.
-func Deal(p *core.Pack, chapter string, phase, threat int, rng luck.Source, allocate func(string) model.Copy) (Board, error) {
+func Deal(p *core.Pack, chapter string, phase, threat int, rng *luck.Stream, allocate func(string) model.Copy) (Board, error) {
 	winner, _, err := Compare(p, p.Chapters[chapter].Phases[phase], rng)
 	if err != nil {
 		return Board{}, err
@@ -56,7 +56,7 @@ func (b *Board) Expose() {
 
 // candidate places the required opening kinds in random order, then deals
 // the remaining cards. Taking a card moves that pile alone.
-func candidate(p *core.Pack, ph core.Phase, rng luck.Source, attempt int) [3][]string {
+func candidate(p *core.Pack, ph core.Phase, rng *luck.Stream, attempt int) [3][]string {
 	deck := slices.Clone(ph.Cards)
 	luck.Shuffle(rng, deck)
 	first := slices.Clone(ph.Opening)
@@ -72,7 +72,7 @@ func candidate(p *core.Pack, ph core.Phase, rng luck.Source, attempt int) [3][]s
 	}
 	return resolveMysteries(p, piles, rng, attempt)
 }
-func resolveMysteries(p *core.Pack, piles [3][]string, rng luck.Source, attempt int) [3][]string {
+func resolveMysteries(p *core.Pack, piles [3][]string, rng *luck.Stream, attempt int) [3][]string {
 	for _, pile := range piles {
 		for i, key := range pile {
 			if options := p.Rooms[key].Outcomes; len(options) > 0 {
@@ -84,7 +84,7 @@ func resolveMysteries(p *core.Pack, piles [3][]string, rng luck.Source, attempt 
 }
 
 // Alternate a random sample with a bounded sweep of the outcomes.
-func outcome(rng luck.Source, n, attempt int) int {
+func outcome(rng *luck.Stream, n, attempt int) int {
 	if attempt%2 == 1 {
 		return (attempt / 2) % n
 	}
@@ -105,7 +105,7 @@ func variety(p *core.Pack, piles [3][]string, last string, left int) int {
 		}
 		kind := p.Rooms[pile[0]].Kind
 		score += changeOfKind(kind, last)
-		if Terminal(kind) {
+		if core.KindOf(kind).Exit {
 			continue
 		}
 		next := piles
@@ -130,7 +130,5 @@ func changeOfKind(kind, last string) int {
 	}
 	return 1
 }
-
-func Terminal(kind string) bool { return kind == "portal" || kind == "boss" }
 
 func (b *Board) Top() model.Copy { return b.Stacks[b.Active][0] }

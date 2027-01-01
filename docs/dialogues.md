@@ -6,12 +6,12 @@ Run `mise run ui-preview` from the project root. The preview draws sample data w
 
 | Key | In the preview |
 |---|---|
-| **N** or **P** | Move between 14 examples, including a long reward, three matching offers, an empty bag, missing and disabled actions, both threat prices and collections with a short last page. |
-| **R** | Validate all layouts and themes, then refresh the current example. An open comparison keeps its selected copy. A broken edit leaves the previous layout on screen with the error above it. Fix the file and press **R** again. |
+| **N** or **P** | Move between 19 examples, including each inventory window, a long reward, three matching offers, an empty bag, missing and disabled actions, both threat prices and collections with a short last page. |
+| **R** | Validate all layouts and themes, then refresh the current example. While you hold an item, **R** turns it instead. This also reloads [the keys](tech.md#change-the-keys). An open comparison keeps its selected copy. A broken edit leaves the previous layout on screen with the error above it. Fix the file and press **R** again. |
 | **G** | Toggle guides. Teal marks the anchor region, gold the panel, green the pointer areas and red any small dialogue text or button labels below 22 logical units after fitting. |
-| **Tab** or **arrows** | Move focus in layout order. Diamonds mark the focused button. Move the mouse to point instead. |
+| **Tab** or **arrows** | Move focus in layout order. In an inventory window, arrows go to whatever is in that direction. Diamonds mark the focused button. While the mouse holds an item, the arrows turn it. Move the mouse to point instead. |
 | **Enter** or **click** | Follow page links or open comparisons. Gameplay actions report what was selected without changing a run. |
-| **Escape** | Return from a comparison, otherwise exit the preview. |
+| **Escape** | Put back a held item or return from a comparison. Otherwise exit the preview. |
 
 Try **Equipment** first. The [base layouts](../assets/look/ui/dialogues.lua) include Equipment, Collect and Keep one. In `equipment`, replace the entire anchor line with the line below, removing the previous horizontal offset. Press **R** in the bag example.
 
@@ -36,17 +36,34 @@ A row puts the card, forecast and action in a column for each offer. A column pl
 - **Placement**. Anchor the whole panel to `play_area` under the HUD, or `beside_hero` to leave space for the character. Points are `center`, `top`, `bottom`, `left`, `right` and corners such as `top_left`. Optional `x` and `y` offsets go right and down. Negative values go left and up. The panel stays inside its region.
 - **Size**. Use logical units on the game's 1920-wide stage. Set `width` from 500 to 1800 and `gap` from 0 to 80. Height follows the contents. The client checks space for a full set of choices and scales the whole panel to fit. Buttons and pointer targets move together.
 - **Appearance**. Choose a named style from [themes.lua](../assets/look/ui/themes.lua). Each theme combines a palette accent (`gold`, `teal`, `ember` or `violet`) with initial `heading` (28–80), `caption` and `text` (22–42) sizes. A panel stacks `children` vertically. Nest a `row` of equal-width children or a `column` with its own gap. A `heading`, `caption` or `text` uses literal `text` or a named `value`. Words wrap, then shrink if needed. A short label still reads best. An `icon` uses the name of a [symbol](../assets/look/symbols) without its extension. Text, cards and icons can specify `height` from 40 to 540.
-- **Interaction**. A `button` needs a label in `text` and an allowed `action`. Set `secondary = true` for a quieter link such as Back. Tab and arrows follow the order of buttons in the table. Enter activates the focused button. Escape can close Equipment or open the menu while a paid decision remains pending.
+- **Interaction**. A `button` needs a label in `text` and an allowed `action`. Set `secondary = true` for a quieter link such as Back. Tab and arrows follow the order of buttons in the table, except that arrows go by direction in an inventory window. Enter activates the focused button. Escape can close Equipment or open the menu while a paid decision remains pending.
 
 | Panel | Data to show once | Action |
 |---|---|---|
 | `reward` | `reward.name` and `reward.benefit` | `reward.claim` |
+| `take_one` | `reward.name` and `reward.benefit`. In `choices` with `source = "offers"`, repeat `each` with a `card` bound to `offer.card` | `offer.take` inside `each` and `reward.none` outside |
 | `keep_one` | In `choices` with `source = "offers"`, repeat `each` with a `card` bound to `offer.card` and text bound to `offer.forecast` | `offer.keep` inside `each` |
 | `equipment` | In a `list` with `source = "gear"`, supply `empty` text and repeat `each` with `item.name` and `item.text` | `close` outside the list |
+
+## Inventory windows
+
+A class with [places for its equipment](content.md#places-for-equipment) uses a window from [inventory.lua](../assets/look/ui/inventory.lua) in place of `equipment`. The file has three: `slots`, `grid` and `mixed`, which has both. The class names one in `inventory`.
+
+| Kind | What it shows | Set |
+|---|---|---|
+| `slot` | One slot, with its name above | `value` is the container’s key. `height` from 72 to 540. |
+| `grid` | One grid, with its name above | `value`, plus the most `columns` and `rows` it needs, up to 8 each. `cell` is the size of a cell, from 72 to 160. |
+| `backpack` | Items without a place | `columns`, `rows` and `cell`. More items go on another page. |
+
+Show each container once, `backpack` once, and `detail.name` and `detail.text` for the item under the pointer. Include the actions `item.turn` and `close`. The window sets the room for a grid, and the class sets its real shape, so several classes can share a window. A grid smaller than its room is centred.
+
+The game compares windows with classes when it starts. It stops if a class has a container that its window leaves out, or a grid that’s too big for it. The engine decides where an item can go. The window only asks.
 
 ## Choices and costs
 
 [Visits](../assets/look/ui/visits.lua) share one offer template between Trader and bargains. Bind `room.name`, `reward.name`, `reward.benefit`, `price` and `choice.help`. The primary action is `buy` or `accept`. Include `leave` to return to the stacks. An unavailable purchase still shows the button and the shortfall. Focusing it never spends anything. The price stays visible while hover or keyboard focus changes the help text.
+
+A shop or bargain that sells a card uses `shop_card` or `bargain_card` instead. Replace the two `reward` lines with `choices` from `offers`, each showing its `offer.card`, so the player can read the card before paying.
 
 Camp uses `room.name`, `camp.heal` and `choice.help`, with `rest`, `forgetting` and `leave`. The `fire` element places the animated campfire. If the engine offers no cards to forget, the row closes up around Rest. Full health still allows Rest.
 

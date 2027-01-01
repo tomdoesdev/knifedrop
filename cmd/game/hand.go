@@ -6,17 +6,24 @@ import (
 	"knifedrop/engine"
 )
 
-// The Redraw panel uses fixed slots independently of the moving hand.
+// The hand moves around these points.
 func (a *screens) cardX(id engine.ID) float64 {
 	cards := a.view.Combat.Hand
 	i := handIndex(cards, id)
-	return 987 + (float64(i)-float64(len(cards)-1)/2)*min(204., 1020/float64(len(cards)))
+	return slotX(987, i, len(cards), 1020)
+}
+
+// Slots keep their distance until there are too many for the room.
+func slotX(center float64, i, n int, room float64) float64 {
+	return center + (float64(i)-float64(n-1)/2)*min(204., room/float64(n))
 }
 
 // Register both sides of a payment before the forecast is drawn. This
-// keeps the timeline and the end-turn meter in sync during a drag.
+// keeps the timeline and the end-turn meter in sync during a drag. Used dice
+// go here too, because their panel is drawn before the tray.
 func (a *screens) paymentAreas() {
 	b := a.view.Combat
+	a.usedAreas() // a raised card wins where they meet
 	a.handAreas()
 	for i, d := range b.Rolls {
 		if a.aim.holds(d.ID) {
@@ -45,7 +52,7 @@ func (a *screens) hand(p pen) {
 
 func (a *screens) drawCard(p pen, c engine.Card) {
 	v := a.fan.at[c.ID]
-	if a.current.Kind == "turn" || a.current.Kind == "redraw" {
+	if a.dealt(c.ID) {
 		// Deal the cards in sequence while the dice are tumbling.
 		delay := (v.x - 450) * .2
 		v.y += 360 * math.Pow(1-min(1, max(0, (a.now-a.since-delay)/285)), 2)
@@ -55,6 +62,20 @@ func (a *screens) drawCard(p pen, c engine.Card) {
 		q = q.shaded(.42)
 	}
 	v.drawFace(q, c, c.ID == a.aim.card || c.ID == a.fan.top, a.reservedRolls(c.ID))
+}
+
+// Dealt says if a card is on its way into your hand. New cards join at the end.
+func (a *screens) dealt(id engine.ID) bool {
+	switch a.current.Kind {
+	case "redraw":
+		return true
+	case "turn":
+		return !a.stayed[id]
+	case "draw":
+		cards := a.view.Combat.Hand
+		return handIndex(cards, id) >= len(cards)-a.current.Amount
+	}
+	return false
 }
 
 // Identify the hand copy before looking up its rolls. Two cards with

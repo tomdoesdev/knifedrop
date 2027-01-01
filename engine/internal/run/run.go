@@ -66,7 +66,6 @@ type Run struct {
 	start   Start
 	live    state
 	history []Command
-	last    []fact // only the most recent decision, never sent to the client
 }
 
 // Finished distinguishes summary checkpoints from resumable runs.
@@ -83,8 +82,8 @@ type state struct {
 
 // Phase transitions replace the table only. Issuing IDs through the run
 // keeps room and combat copies unique across the entire chapter.
-func (s *state) deal(p *core.Pack, chapter string, trace *luck.Tape) error {
-	b, err := dungeon.Deal(p, chapter, s.Board.Phase, s.Board.Threat, luck.Source{Stream: &s.Layout, Purpose: "deal", Tape: trace}, s.Copy)
+func (s *state) deal(p *core.Pack, chapter string) error {
+	b, err := dungeon.Deal(p, chapter, s.Board.Phase, s.Board.Threat, &s.Layout, s.Copy)
 	if err != nil {
 		return fmt.Errorf("%s phase %d: %w", chapter, s.Board.Phase+1, err)
 	}
@@ -96,6 +95,7 @@ func (s *state) deal(p *core.Pack, chapter string, trace *luck.Tape) error {
 func (s state) clone() state {
 	s.Board.Exposed = maps.Clone(s.Board.Exposed)
 	s.Hero.Branches = maps.Clone(s.Hero.Branches)
+	s.Hero.Places = maps.Clone(s.Hero.Places)
 	s.Hero.Deck = slices.Clone(s.Hero.Deck)
 	s.Hero.Dice = slices.Clone(s.Hero.Dice)
 	s.Hero.Gear = slices.Clone(s.Hero.Gear)
@@ -135,13 +135,17 @@ func (c *Content) New(start Start) (*Run, error) {
 	s := state{Number: 1, Decision: Table, Layout: luck.Stream(seed.Next()), Field: combat.Field{Draws: luck.Stream(seed.Next()), Rolls: luck.Stream(seed.Next()), Offers: luck.Stream(seed.Next())}}
 	s.Hero.HP, s.Hero.MaxHP = class.Health, class.Health
 	s.Hero.Branches = make(map[ID]int)
+	s.Hero.Places = make(map[ID]model.Place)
 	for _, id := range class.Deck {
 		s.Hero.Deck = append(s.Hero.Deck, s.Copy(id))
 	}
 	for _, id := range class.Dice {
 		s.Hero.Dice = append(s.Hero.Dice, s.Copy(id))
 	}
-	if err := s.deal(c.p, start.Chapter, nil); err != nil {
+	for _, id := range class.Gear {
+		s.gain(c.p, start.Class, id)
+	}
+	if err := s.deal(c.p, start.Chapter); err != nil {
 		return nil, err
 	}
 	return &Run{content: c, start: start, live: s}, nil
@@ -151,15 +155,12 @@ func (c *Content) New(start Start) (*Run, error) {
 // frames as they land, so playback never rewinds or edits the final view.
 type transaction struct {
 	*state
-	accepted     state
-	command      Command
-	facts        []fact
-	random       luck.Tape
 	pack         *core.Pack
 	start        Start
 	steps        []Step
 	preview      bool
 	impact       Forecast
+	ended        *battle         // the last look at a fight that a forecast finished
 	fighterState *fight.Resolver // lazily bound to this copy
 }
 
@@ -167,7 +168,6 @@ func (r *Run) begin(preview bool) *transaction {
 	draft := r.live.clone()
 	t := &transaction{state: &draft, pack: r.content.p, start: r.start, preview: preview}
 	if !preview {
-		t.accepted = r.live
 		return t
 	}
 	// Preview combat and visible services without private inputs. Resolving
@@ -180,12 +180,29 @@ func (r *Run) begin(preview bool) *transaction {
 		}
 	}
 	if t.Combat != nil {
-		t.Combat.Draw = nil
+		t.Combat.Draw = make([]copyID, len(t.Combat.Draw)) // the player knows how many, and nothing else
 	}
 	return t
 }
 
 var ErrInvalid = errors.New("stale or illegal command")
+
+// A Fault is a mistake in the content that only shows during play. Its
+// detail can name a hidden aura, so a client that prints the error gives
+// nothing away. Unwrap it to help an author.
+type Fault struct{ detail error }
+
+func (f *Fault) Error() string {
+	return "This didn’t work because of a mistake in the game. Nothing has changed."
+}
+func (f *Fault) Unwrap() error { return f.detail }
+
+func fault(err error) error {
+	if err == nil || errors.Is(err, ErrInvalid) {
+		return err
+	}
+	return &Fault{err}
+}
 
 // Play validates against the same exact choices the client was given. A
 // rejected move, including a late script failure, cannot advance live luck.
@@ -197,37 +214,45 @@ func (r *Run) Play(c Command) ([]Step, error) {
 // The recorder can refuse publication without exposing cues or advancing
 // live luck. A client with no durable progress (a trial) can omit it.
 func (r *Run) PlayRecorded(c Command, record func([]byte) error) ([]Step, error) {
-	if !slices.Contains(r.Choices(), c) {
+	if !r.legal(c) {
 		return nil, ErrInvalid
 	}
 	t := r.begin(false)
-	t.command = c
 	if err := t.resolve(c); err != nil {
+		return nil, fault(err)
+	}
+	t.Number++
+	next := Run{content: r.content, start: r.start, live: *t.state, history: append(slices.Clone(r.history), c)}
+	if err := next.stage(record); err != nil {
 		return nil, err
 	}
-	if err := t.seal(); err != nil {
-		return nil, err
-	}
-	if err := r.stage(t, record); err != nil {
-		return nil, err
-	}
-	r.live, r.last = t.accepted, t.facts
-	r.history = append(r.history, c)
+	*r = next
 	return t.steps, nil
 }
 
-func (r *Run) stage(t *transaction, record func([]byte) error) error {
+// Stage offers a run to the recorder before anyone else can see it.
+func (r *Run) stage(record func([]byte) error) error {
 	if record == nil {
 		return nil
 	}
-	next := *r
-	next.live = t.accepted
-	next.history = append(slices.Clone(r.history), t.command)
-	data, err := next.Save()
+	data, err := r.Save()
 	if err != nil {
 		return err
 	}
 	return record(data)
+}
+
+// Emit shows the player what just happened, and how everything looks now.
+// A forecast only notes what it would do. The result is the number of the
+// step, so that a reaction can name its cause.
+func (t *transaction) emit(e Event) int {
+	if t.preview {
+		t.noteImpact(e)
+		return 0
+	}
+	e.Parts = slices.Clone(e.Parts)
+	t.steps = append(t.steps, Step{Event: e, Then: t.view(t.pack, t.start)})
+	return len(t.steps)
 }
 
 // Hidden work runs only while committing. Public consequences on either
@@ -238,10 +263,18 @@ func (t *transaction) disclose(work func()) {
 	}
 }
 
+// Rules are all that a fight knows about the run, for playing it and for
+// working out a warning.
+func (s *state) rules(p *core.Pack, start Start) fight.Resolver {
+	return fight.Resolver{Field: &s.Field, Pack: p, Class: start.Class, Threat: s.Board.Threat, Step: s.danger(p, start, s.Board.Top().ID)}
+}
+
 // A fight gets no handle on the board. Its only exits return control to the run.
 func (t *transaction) fighter() *fight.Resolver {
 	if t.fighterState == nil {
-		t.fighterState = &fight.Resolver{Field: &t.Field, Pack: t.pack, Class: t.start.Class, Disclose: t.disclose, Emit: t.emit, Private: t.private, Random: &t.random, Finish: t.finish, Wait: t.wait}
+		f := t.rules(t.pack, t.start)
+		f.Disclose, f.Emit, f.Finish, f.Wait, f.Open = t.disclose, t.emit, t.finish, t.wait, t.open
+		t.fighterState = &f
 	}
 	return t.fighterState
 }
@@ -251,14 +284,12 @@ func (t *transaction) wait(picking bool) {
 		t.Decision = Pick
 	}
 }
+func (t *transaction) open() { t.impact.Open = true }
 func (t *transaction) finish(won bool) {
-	t.Combat = nil
+	t.ended, t.Combat = t.Combat, nil
 	t.Decision = Defeat
 	if won {
 		t.Wins++
-		t.Decision = Reward
-		if t.pack.Rooms[t.Board.Top().Key].Kind == "boss" {
-			t.Decision = Victory
-		}
+		t.Decision = Decision(core.KindOf(t.pack.Rooms[t.Board.Top().Key].Kind).Opens)
 	}
 }

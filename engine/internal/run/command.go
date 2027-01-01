@@ -8,7 +8,7 @@ import "knifedrop/engine/internal/fight"
 type answer interface{ apply(*transaction) error }
 
 var commands = map[string]func(Command) answer{
-	"claim":   func(Command) answer { return claim{} },
+	"claim":   func(c Command) answer { return claim{c.Branch} },
 	"leave":   func(Command) answer { return leave{} },
 	"accept":  func(Command) answer { return accept{} },
 	"buy":     func(Command) answer { return buy{} },
@@ -23,6 +23,8 @@ var commands = map[string]func(Command) answer{
 	"play": func(c Command) answer {
 		return combatAnswer{fight.PlayCard{Source: c.Source, Target: c.Target, Modify: c.Modify, Dice: c.Payment()}}
 	},
+	"stow":    func(c Command) answer { return stow{c.Source, c.Place} },
+	"unequip": func(c Command) answer { return unequip{c.Source} },
 	"end":     func(Command) answer { return combatAnswer{fight.EndTurn{}} },
 	"charge":  func(c Command) answer { return combatAnswer{fight.Charge{Source: c.Source, Roll: c.Roll}} },
 	"redraw":  func(c Command) answer { return combatAnswer{fight.Redraw(c.Redraw)} },

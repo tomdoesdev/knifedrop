@@ -2,10 +2,10 @@ package main
 
 import (
 	"math"
-	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/engine"
 	"knifedrop/look"
 )
@@ -71,7 +71,7 @@ func (a *screens) moving(i int) bool { return a.motion != nil && a.motion.stack 
 // room. Clear the old hit areas before the settled board accepts input.
 func (a *app) motionInput() {
 	done := a.now >= a.motion.start+a.motion.duration
-	if done || a.in.released || a.in.cancel || slices.Contains(a.in.keys, ebiten.KeySpace) {
+	if done || a.in.released || a.asked(binding.Playback, binding.Skip, binding.Cancel) {
 		a.clear()
 	}
 }

@@ -108,7 +108,7 @@ func (v cardPose) summary(p pen, c engine.Card, b cardBand, desc engine.CardDesc
 	b.stat(p, 4+v.inset+.20*width, 185, .15*width)
 	p.box(divider, 163, 1.5, 44, faint(cream, .55))
 	if desc.BonusLine == 0 && len(lines) == 1 {
-		art, _ := badgeArt(c.MarkID)
+		art, _ := p.kit.badge(c.MarkID)
 		if img := p.kit.picture(art); img != nil {
 			p.fitted(label, 24, divider+width*.18, 185, width*.31, cream, middle, fmt.Sprintf("+%d", c.Bonus))
 			p.tinted(img, divider+width*.42-18, 167, 36, 36, cream)
@@ -120,15 +120,28 @@ func (v cardPose) summary(p pen, c engine.Card, b cardBand, desc engine.CardDesc
 
 // Keep the resting hand compact even for authored cards with many lines.
 func (p pen) effectSummary(lines []string, x, width float64) {
-	if len(lines) == 0 {
+	rows := p.kit.brief(lines, width, 2)
+	if len(rows) == 1 {
+		p.fitted(label, 20, x, 185, width, cream, middle, rows[0])
 		return
 	}
-	if len(lines) == 1 {
-		p.fitted(label, 20, x, 185, width, cream, middle, lines[0])
-		return
+	for i, row := range rows {
+		p.fitted(label, 18, x, 173+23*float64(i), width, cream, middle, row)
 	}
-	p.fitted(label, 18, x, 173, width, cream, middle, lines[0])
-	p.fitted(label, 18, x, 196, width, cream, middle, pick(len(lines) > 2, "…", lines[1]))
+}
+
+// Brief is the start of what a card says, in words that are still big enough
+// to read. Dots show that the lifted card says more.
+func (k *kit) brief(lines []string, width float64, most int) (rows []string) {
+	const readable = 15
+	for _, line := range lines {
+		rows = append(rows, k.wrap(label, readable, width, line)...)
+	}
+	if len(rows) > most {
+		rows = rows[:most]
+		rows[most-1] += "…"
+	}
+	return rows
 }
 
 func (v cardPose) compact(p pen, c engine.Card, b cardBand, desc engine.CardDescription) {
@@ -148,10 +161,8 @@ func (v cardPose) compact(p pen, c engine.Card, b cardBand, desc engine.CardDesc
 		if desc.BonusLine == 0 {
 			extra = fmt.Sprintf("+%d %s", c.Bonus, c.Mark)
 		}
-		if len(lines) > 1 {
-			extra += "…"
-		}
-		p.fitted(label, 18, x, 202, v.span-4, cream, middle, extra)
+		rows := p.kit.brief(append([]string{extra}, lines[1:]...), v.span-16, 1)
+		p.fitted(label, 18, x, 202, v.span-16, cream, middle, rows[0])
 	}
 }
 
@@ -172,17 +183,15 @@ func (v cardPose) expanded(p pen, c engine.Card, b cardBand, desc engine.CardDes
 	y := pick(len(lines) == 0, (h-67+artEnd)/2, artEnd+19)
 	p.fitted(label, 25, 110, y, 199, cream, middle, c.Name)
 	details := p.faded((v.open - .68) / .32)
-	for i, line := range lines {
-		size, cy := handLine(i, len(lines))
+	size, placed := p.kit.handText(c, desc)
+	for i, line := range placed {
 		tint := pick(i == desc.BonusLine, violet, bone)
-		offset := 0.
-		// Authored effects come last. Leave scripts without a known outcome unmarked.
-		j := i - (len(lines) - len(c.Effects))
-		if j >= 0 && j < len(c.EffectSigns) && c.EffectSigns[j] != "" {
-			details.symbol(c.EffectSigns[j], 24, cy, size, candle)
-			offset = size / 2
+		if line.sign != "" {
+			details.symbol(line.sign, 110-detailWidth/2+size/2, line.y+size*rowStep*float64(len(line.rows)-1)/2, size, candle)
 		}
-		details.fitted(label, size, 110+offset, cy, detailWidth-2*offset, tint, middle, line)
+		for j, row := range line.rows {
+			details.fitted(label, size, line.x, line.y+size*rowStep*float64(j), line.room, tint, middle, row)
+		}
 	}
 	if b.value == 0 {
 		p.symbol(b.symbol, 64, h-35, 30, cream)
@@ -193,9 +202,51 @@ func (v cardPose) expanded(p pen, c engine.Card, b cardBand, desc engine.CardDes
 	p.fitted(label, 23, 158, h-35, 101, cream, middle, b.caption)
 }
 
-const detailWidth = 193.
+const (
+	detailWidth = 193. // room for the words across a lifted card
+	detailTall  = 49.  // and down it
+	rowStep     = 1.14 // from one row to the next, for words of size 1
+)
 
-func handLine(i, count int) (size, y float64) {
-	step := min(25., 49./float64(max(1, count)))
-	return min(21., step*.88), 178 + (float64(i)-float64(count-1)/2)*step
+// A handLine is one thing that a card says, on as many rows as it needs.
+type handLine struct {
+	rows       []string
+	sign       string
+	x, y, room float64 // the middle of the first row, and its width
+}
+
+// HandText places everything a lifted card says, in the biggest words that
+// fit. The drawing and the keyword hints both use it.
+func (k *kit) handText(c engine.Card, desc engine.CardDescription) (size float64, out []handLine) {
+	rows := 0
+	for size = 21; ; size-- {
+		if out, rows = k.handRows(c, desc, size); size <= 8 || float64(rows)*size*rowStep <= detailTall {
+			break
+		}
+	}
+	// So much text that even the smallest words don't fit gets smaller still.
+	size = min(size, detailTall/rowStep/float64(max(1, rows)))
+	y := 178 - size*rowStep*float64(rows-1)/2
+	for i := range out {
+		out[i].y = y
+		y += size * rowStep * float64(len(out[i].rows))
+	}
+	return size, out
+}
+
+// HandRows breaks each line where it gets too long. Authored effects come
+// last. Scripts without a known outcome have no sign. A bonus stays on one
+// row, so that its mark is always the last word of it.
+func (k *kit) handRows(c engine.Card, desc engine.CardDescription, size float64) (out []handLine, rows int) {
+	for i, text := range desc.Lines {
+		line := handLine{rows: []string{text}, x: 110, room: detailWidth}
+		if j := i - (len(desc.Lines) - len(c.Effects)); j >= 0 && j < len(c.EffectSigns) && c.EffectSigns[j] != "" {
+			line.sign, line.x, line.room = c.EffectSigns[j], 110+size/2, detailWidth-size
+		}
+		if i != desc.BonusLine {
+			line.rows = k.wrap(label, size, line.room, text)
+		}
+		out, rows = append(out, line), rows+len(line.rows)
+	}
+	return out, rows
 }

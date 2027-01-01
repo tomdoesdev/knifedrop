@@ -5,6 +5,7 @@ package dialog
 import (
 	"fmt"
 	"io/fs"
+	"maps"
 	"slices"
 	"strings"
 
@@ -39,7 +40,7 @@ type Node struct {
 	binding                    Binding
 	Source, Layout, Empty      string
 	Height, Gap                int
-	Columns, Rows              int
+	Columns, Rows, Cell        int
 	Children, Each             []Node
 }
 
@@ -56,7 +57,7 @@ func Load(files fs.FS) (map[string]Sheet, error) {
 			return nil, err
 		}
 		for key, s := range sheets {
-			all[key] = s
+			all[b.prefix+key] = s
 		}
 	}
 	return all, nil
@@ -65,9 +66,27 @@ func Load(files fs.FS) (map[string]Sheet, error) {
 type bundle struct {
 	path      string
 	contracts map[string]contract
+	prefix    string // authors name these windows, and they all share one contract
 }
 
-var bundles = []bundle{{file, basic}, {"ui/visits.lua", visits}, {"ui/collections.lua", collections}}
+// Inventories is where each inventory window is, before its own name.
+const Inventories = "inventory/"
+
+var bundles = []bundle{
+	{path: file, contracts: basic}, {path: "ui/visits.lua", contracts: visits},
+	{path: "ui/collections.lua", contracts: collections}, {path: "ui/inventory.lua", prefix: Inventories},
+}
+
+func (b bundle) expected(sheets map[string]Sheet) map[string]contract {
+	if b.prefix == "" {
+		return b.contracts
+	}
+	named := map[string]contract{}
+	for name := range sheets {
+		named[name] = inventory
+	}
+	return named
+}
 
 func (b bundle) read(files fs.FS, themes map[string]Theme) (map[string]Sheet, error) {
 	file := b.path
@@ -86,7 +105,8 @@ func (b bundle) read(files fs.FS, themes map[string]Theme) (map[string]Sheet, er
 }
 
 func (b bundle) validate(files fs.FS, sheets map[string]Sheet, themes map[string]Theme) error {
-	for name, c := range b.contracts {
+	contracts := b.expected(sheets)
+	for name, c := range contracts {
 		s, ok := sheets[name]
 		if !ok {
 			return fmt.Errorf("missing %s", name)
@@ -105,12 +125,12 @@ func (b bundle) validate(files fs.FS, sheets map[string]Sheet, themes map[string
 		}
 		sheets[name] = s
 	}
-	return b.checkNames(sheets)
+	return checkNames(sheets, contracts)
 }
 
-func (b bundle) checkNames(sheets map[string]Sheet) error {
+func checkNames(sheets map[string]Sheet, contracts map[string]contract) error {
 	for key := range sheets {
-		if _, ok := b.contracts[key]; !ok {
+		if _, ok := contracts[key]; !ok {
 			return fmt.Errorf("unknown dialogue %s", key)
 		}
 	}
@@ -163,7 +183,7 @@ func (s Sheet) fit(count int) error {
 		return fmt.Errorf("children: content too tall for a readable panel")
 	}
 	for _, c := range layout.Cells {
-		if c.W < 60 || c.Node.Kind == "button" && c.W < 220 {
+		if c.W < max(60, float64(c.Node.Columns*c.Node.Cell)) || c.Node.Kind == "button" && c.W < 220 {
 			return fmt.Errorf("children: %s too narrow, check width and gaps", c.Node.Kind)
 		}
 	}
@@ -171,12 +191,10 @@ func (s Sheet) fit(count int) error {
 }
 
 func (v check) required() error {
-	for key := range v.actions {
-		if v.seen[key] != 1 {
-			return fmt.Errorf("children: expected exactly one %s", key)
-		}
+	if v.hasTray() && v.seen["container"] == 0 {
+		return fmt.Errorf("children: expected a slot or a grid")
 	}
-	for _, key := range v.fields {
+	for _, key := range append(slices.Sorted(maps.Keys(v.actions)), v.fields...) {
 		if v.seen[key] != 1 {
 			return fmt.Errorf("children: expected exactly one %s", key)
 		}
@@ -199,6 +217,9 @@ func (v check) group(path string, nodes []Node, repeated bool) error {
 }
 
 func (v check) node(n *Node, repeated bool) error {
+	if n.Holds() {
+		return v.container(*n, repeated)
+	}
 	if err := n.dimensions(); err != nil {
 		return err
 	}
@@ -241,6 +262,9 @@ func (n Node) buttonOptions() bool { return n.Action != "" || n.HideUnavailable 
 
 // Bound the product before constructing any repeated geometry.
 func (n Node) dimensions() error {
+	if n.Cell != 0 {
+		return fmt.Errorf("cell: use it on grids and the backpack")
+	}
 	if n.Columns == 0 && n.Rows == 0 {
 		return nil
 	}

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"maps"
 	"net/http"
 	"os"
@@ -28,6 +29,8 @@ type document struct {
 	Pack                      *content.Pack
 	Hooks                     []content.Hook
 	Actions                   []content.Action
+	Reaches                   []content.Reach
+	Choices                   map[string][]content.Choice
 	Deals                     []design.Candidate
 	Result                    *design.Result
 	Scores                    []cardEstimate
@@ -37,6 +40,25 @@ type document struct {
 type project struct{ home string }
 
 func (p project) pack() string { return filepath.Join(p.home, filepath.FromSlash(packFile)) }
+
+// read gives the whole pack, and refuses one that's in several files. It looks for the other files
+// too, because a mistake in core.lua can hide its list of them.
+func (p project) read() ([]byte, error) {
+	data, err := os.ReadFile(p.pack())
+	if err != nil {
+		return nil, err
+	}
+	if _, err := content.Decode(data); errors.Is(err, content.ErrSplit) {
+		return nil, errManyFiles
+	}
+	folder := filepath.Dir(p.pack())
+	return data, fs.WalkDir(os.DirFS(folder), ".", func(name string, _ fs.DirEntry, err error) error {
+		if err == nil && filepath.Ext(name) == ".lua" && name != filepath.Base(packFile) {
+			return errManyFiles
+		}
+		return err
+	})
+}
 
 // Requests have a fixed target. Editors cannot supply a filename, and
 // the expected revision belongs to the exact bytes read when opening.
@@ -62,12 +84,12 @@ func (s *server) pack(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p project) answer(req edit) (document, error) {
-	doc := document{Source: req.Source, Revision: req.Revision, Fields: content.Schema(), Hooks: content.Hooks(), Actions: content.Actions()}
+	doc := document{Source: req.Source, Revision: req.Revision, Fields: content.Schema(), Hooks: content.Hooks(), Actions: content.Actions(), Reaches: content.Reaches(), Choices: content.Choices()}
 	if req.Action == "save" && req.Revision == "" {
 		return doc, errors.New("open the pack before saving")
 	}
 	if req.Action == "open" {
-		data, err := os.ReadFile(p.pack())
+		data, err := p.read()
 		if err != nil {
 			return doc, err
 		}
@@ -84,16 +106,19 @@ func (p project) answer(req edit) (document, error) {
 	case "trial":
 		return p.study(doc, req.Trial)
 	case "save":
-		err = doc.publish(p.pack())
+		err = doc.publish(p)
 		return doc, err
 	default:
 		return doc, errors.New("unknown action")
 	}
 }
 
-func (d *document) publish(path string) error {
+func (d *document) publish(p project) error {
+	if _, err := p.read(); errors.Is(err, errManyFiles) {
+		return err // someone split it while it was open here
+	}
 	data := []byte(d.Source)
-	err := checkpoint.Update(path, &d.Revision, data)
+	err := checkpoint.Update(p.pack(), &d.Revision, data)
 	if errors.Is(err, checkpoint.ErrChanged) {
 		return errMoved
 	}
@@ -117,7 +142,7 @@ func (p project) study(doc document, q design.Query) (document, error) {
 	doc.Result = &report
 	prices, _ := readPrices(os.DirFS(p.home)) // without them, every estimate says it's partial
 	for _, id := range slices.Sorted(maps.Keys(doc.Pack.Cards)) {
-		doc.Scores = append(doc.Scores, estimate(doc.Pack.Cards[id], prices))
+		doc.Scores = append(doc.Scores, estimate(doc.Pack, doc.Pack.Cards[id], prices))
 	}
 	return doc, err
 }

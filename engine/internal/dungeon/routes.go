@@ -37,7 +37,7 @@ func walk(p *core.Pack, piles [3][]string, policy string, first int, rotate, hol
 		key := piles[index][0]
 		r.Picks = append(r.Picks, fmt.Sprintf("%d %s", index+1, key))
 		room := p.Rooms[key]
-		if Terminal(room.Kind) {
+		if core.KindOf(room.Kind).Exit {
 			return r
 		}
 		previous = r.note(room, previous, seen)

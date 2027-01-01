@@ -62,16 +62,40 @@ func (a *screens) loan(p pen) {
 	q.write(bold, 49, 0, -248, cream, middle, "Borrow a die")
 	q.write(label, 26, 0, -196, bone, middle, "Choose a die for an extra roll. It sits out next turn.")
 	for i, d := range b.Owned {
-		x := wide/2 + (float64(i)-float64(count-1)/2)*pitch
-		scale := pitch / 312.
+		x, scale := a.loanSlot(i)
 		if _, ok := a.action("borrow", d.ID); !ok {
 			continue
 		}
 		a.area("borrow", d.ID, x-145*scale, cy-145*scale, 290*scale, 338*scale)
-		hot := a.under().kind == "borrow" && a.under().id == d.ID
+		hot := a.highlighted("borrow", d.ID)
 		a.loanDie(p.to(x, cy).sized(scale), i, hot, (a.in.x-x)/scale, (a.in.y-cy)/scale)
 	}
 	a.link(p, "close", 0, wide/2, cy+249, 242, "Cancel")
+	a.loanDetails(p, cy-145)
+}
+
+// What a die does goes beside it, on the side with more room. However long it
+// is, it never covers the die that it's about.
+func (a *screens) loanDetails(p pen, top float64) {
+	for i, d := range a.view.Combat.Owned {
+		if a.highlighted("borrow", d.ID) && len(d.Effects) > 0 {
+			x, scale := a.loanSlot(i)
+			lines := p.kit.wrapDetails(dieDetails(d))
+			h := detailsTall(92, lines)
+			y := max(0, min(top, a.bottom()-h))
+			p.to(loanPanelX(x, scale), y).detailPanel(d.Name, 92, h, lines)
+		}
+	}
+}
+
+func loanPanelX(x, scale float64) float64 {
+	return pick(x < wide/2, x+157*scale, x-157*scale-544)
+}
+
+func (a *screens) loanSlot(i int) (x, scale float64) {
+	count := float64(max(1, len(a.view.Combat.Owned)))
+	pitch := min(312., 1710/count)
+	return wide/2 + (float64(i)-(count-1)/2)*pitch, pitch / 312
 }
 
 // The die stays identifiable after its current roll is used. Show its
@@ -88,7 +112,7 @@ func (a *screens) loanDie(p pen, i int, hot bool, mx, my float64) {
 	model := d.Faces[face]
 	tone := bone
 	if model.MarkID != "" {
-		_, tone = badgeArt(model.MarkID)
+		_, tone = p.kit.badge(model.MarkID)
 	}
 	edge := pick(hot, candle, blend(ridge, tone, .22))
 	p.notched(-145, -145, 290, 338, 13, edge)
@@ -151,7 +175,7 @@ func (p pen) faceStrip(d engine.Die, peek int, mixed bool) {
 		q := p.to(x, y)
 		color := bone
 		if s.MarkID != "" {
-			_, color = badgeArt(s.MarkID)
+			_, color = p.kit.badge(s.MarkID)
 		}
 		q.notched(-18, -18, 36, 36, 6, pick(j == peek, candle, blend(ridge, color, .45)))
 		q.notched(-16, -16, 32, 32, 5, pick(j == peek, slate, ink))

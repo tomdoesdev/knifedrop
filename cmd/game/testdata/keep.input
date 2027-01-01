@@ -5,8 +5,8 @@ shot restore.png
 point 665 633
 wait 50
 shot inspect-choice.png
-key Tab
-key ArrowDown
+do next
+do down
 wait 90
 shot focused.png
 click 1570 628

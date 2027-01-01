@@ -1,31 +1,80 @@
 package run
 
 import (
+	"cmp"
 	"fmt"
 	core "knifedrop/content"
 	"knifedrop/engine/internal/words"
 	"slices"
+	"strings"
 )
 
-// The frozen step selects an extra opening move for the named enemy.
+// The frozen step decides what changes for each kind of enemy.
 // Never look up today's meter to resolve a previously exposed encounter.
-func (s *state) danger(p *core.Pack, start Start, id ID) core.Danger {
-	n := s.Board.Exposed[id]
+// A room that's still covered has no step yet, so show what it would get now.
+func (s *state) danger(p *core.Pack, start Start, id ID) []core.Change {
+	n, frozen := s.Board.Exposed[id]
+	if !frozen {
+		n = s.Board.Threat
+	}
 	if n == 0 {
-		return core.Danger{}
+		return nil
 	}
 	return p.Chapters[start.Chapter].Danger[n-1]
 }
-func consequence(p *core.Pack, d core.Danger) string {
-	m := p.Moves[d.Move]
-	return fmt.Sprintf("%s opens with %s (%s) in %s", p.Enemies[d.Enemy].Name, m.Name, p.MoveEffect(m), words.Count(m.Turns, "turn"))
+
+// Consequence says what a step changes, in the words the player decides by.
+func consequence(p *core.Pack, step []core.Change) string {
+	var all []string
+	for _, c := range step {
+		var parts []string
+		if c.Move != "" {
+			m := p.Moves[c.Move]
+			parts = append(parts, fmt.Sprintf("opens with %s (%s) in %s", m.Name, words.Plain(p, m), words.Count(m.Turns, "turn")))
+		}
+		if c.Aura != "" {
+			parts = append(parts, cmp.Or(c.Text, "starts with "+words.Stacks(p.Auras[c.Aura].Name, p.Auras[c.Aura].Fit(c.Stacks))))
+		}
+		all = append(all, p.Enemies[c.Enemy].Name+" "+strings.Join(parts, " and "))
+	}
+	return words.List(all)
 }
+
+// Affects keeps the changes to enemies that a fight can have, with everyone
+// they could summon.
+func affects(p *core.Pack, team []string, step []core.Change) []core.Change {
+	var all []string
+	for left := slices.Clone(team); len(left) > 0; left = left[1:] {
+		if !slices.Contains(all, left[0]) {
+			all = append(all, left[0])
+			left = append(left, summons(p, left[0], step)...)
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(step), func(c core.Change) bool { return !slices.Contains(all, c.Enemy) })
+}
+
+// Summons are the enemies that one could call, also with a first move that
+// threat gives it.
+func summons(p *core.Pack, key string, step []core.Change) (who []string) {
+	moves := slices.Clone(p.Enemies[key].Moves)
+	for _, c := range step {
+		if c.Enemy == key {
+			moves = append(moves, c.Move)
+		}
+	}
+	for _, move := range moves {
+		who = append(who, p.Moves[move].Calls()...)
+	}
+	return who
+}
+
 func (s *state) roomView(p *core.Pack, pile []copyID, start Start) Room {
 	r := visibleRoom(p, pile, start.Class)
-	d := s.danger(p, start, r.ID)
-	if slices.Contains(p.Encounters[p.Rooms[pile[0].Key].Encounter].Team, d.Enemy) {
-		r.Danger = consequence(p, d)
+	r.Danger = consequence(p, affects(p, p.Encounters[p.Rooms[pile[0].Key].Encounter].Team, s.danger(p, start, r.ID)))
+	if _, frozen := s.Board.Exposed[r.ID]; !frozen && r.Danger != "" {
+		r.Danger = fmt.Sprintf("At threat %d, %s", s.Board.Threat, r.Danger)
 	}
+	r.NoRoom = s.bag(p, start.Class).noRoom(reward(p, p.Rooms[pile[0].Key]).Gear)
 	return r
 }
 
@@ -38,5 +87,5 @@ func (t *transaction) bargain() {
 		t.Hero.MaxHP -= t.pack.Rooms[t.Board.Top().Key].MaxCost
 		t.Hero.HP = min(t.Hero.HP, t.Hero.MaxHP)
 	}
-	t.claim()
+	t.sold()
 }

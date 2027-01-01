@@ -8,7 +8,7 @@ import (
 	"knifedrop/internal/check"
 )
 
-// Use a real fight so charge spending, queued facts, save, and replay all
+// Use a real fight so charge spending, steps, save, and replay all
 // agree when a character uses the same physical roll more than once.
 func TestAbilityCharges(t *testing.T) {
 	p := ready(t).content

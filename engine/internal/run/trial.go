@@ -7,7 +7,7 @@ import (
 
 // Trial starts a disposable copy at the requested encounter. It has no
 // session and can never unlock a chapter. All subsequent decisions take
-// the normal play, forecast and fact paths.
+// the normal play and forecast paths.
 func Trial(p *core.Pack, start Start, encounter string) (*Run, error) {
 	e, ok := p.Encounters[encounter]
 	if !ok {

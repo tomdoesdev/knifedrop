@@ -2,17 +2,17 @@ package run
 
 import (
 	core "knifedrop/content"
-	"knifedrop/engine/internal/dungeon"
 	"knifedrop/engine/internal/fight"
 )
 
-// Choices is the sole source of legal actions for both validation and input.
+// Choices is the source of legal actions for both validation and input.
+// Moving equipment is the one exception: Moves lists that, an item at a time.
 // No client needs to solve a payment or guess whether a target is still alive.
 func (r *Run) Choices() []Command {
 	out := options{number: r.live.Number}
 	switch r.live.Decision {
 	case Reward:
-		out.add(Command{Action: "claim", Source: r.live.Board.Top().ID})
+		out.claims(r.live.Board.Top().ID, len(r.live.offers(r.content.p, r.start.Class)))
 	case Visit:
 		out.service(&r.live, r.content.p, r.start)
 	case Camp:
@@ -51,8 +51,7 @@ func (o *options) table(b board, p *core.Pack) {
 		}
 		id := pile[0].ID
 		o.add(Command{Action: "enter", Source: id})
-		kind := p.Rooms[pile[0].Key].Kind
-		if passable(kind) {
+		if passable(core.KindOf(p.Rooms[pile[0].Key].Kind)) {
 			o.add(Command{Action: "pass", Source: id})
 		}
 		if len(pile) > 1 {
@@ -61,7 +60,7 @@ func (o *options) table(b board, p *core.Pack) {
 	}
 }
 
-func passable(kind string) bool { return kind != "fight" && !dungeon.Terminal(kind) }
+func passable(kind core.RoomKind) bool { return !kind.Fights && !kind.Exit }
 
 // Generate an exact item and room pair. Neither the UI nor a replay can
 // substitute a different copy just because it has the same effect.

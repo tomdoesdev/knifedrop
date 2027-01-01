@@ -27,15 +27,16 @@ type cardEstimate struct {
 
 // Sum base values in a stable order. Played effects can use the same
 // price as the corresponding direct field. Never guess a condition,
-// a scripted request or a price the designer has not supplied.
-func estimate(c content.Card, prices priceList) cardEstimate {
+// a check, a scripted request, how many enemies an effect reaches or a price the designer has not supplied.
+func estimate(p *content.Pack, c content.Card, prices priceList) cardEstimate {
 	result := cardEstimate{Name: c.Name, Partial: unpriced(c)}
 	result.add(prices, content.ActionOf("damage").Price, c.Damage)
 	result.add(prices, content.ActionOf("block").Price, c.Block)
 	result.add(prices, "delay", c.Delay)
 	for _, e := range c.Effects {
+		e = p.Meaning(e)
 		price := content.ActionOf(e.Op).Price
-		if e.When != "played" || price == "" {
+		if e.When != "played" || e.To != "" || !e.Only.Empty() || price == "" {
 			result.Partial = true
 			continue
 		}

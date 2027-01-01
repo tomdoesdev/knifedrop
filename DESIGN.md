@@ -10,7 +10,7 @@ Knifedrop is a turn-based, 2D roguelite about one prisoner’s escape. The escap
 
 ## Chapters and bosses [Decided]
 
-**Start a fresh run in any unlocked chapter from the title screen.** You can go straight to the chapter you want to tackle, including any you’ve already beaten. Your chosen class gives you a fresh start there. You don’t need an earlier run’s build.
+**Start a fresh run in any unlocked chapter from the title screen.** You can go straight to the chapter you want to tackle, including any you’ve already beaten. Your chosen class gives you a fresh start there. You don’t need an earlier run’s build. We plan one exception: you’ll be able to leave an item for a later run. How that works is open.
 
 **Defeat a chapter’s boss to unlock the next chapter** if it exists and is still locked. Clearly announce the [new unlock](docs/dungeon.md#climbing-into-a-new-chapter). A loss costs you that character. You keep access to every chapter you’ve unlocked.
 
@@ -39,7 +39,7 @@ Let players meet a familiar problem a few times, especially early, with other en
 
 ### Breaking a move [Decided]
 
-Designers choose which individual moves can be broken, including attacks, healing and summoning. **A break cancels the move being prepared. A delay puts it off.** An interrupt can target a particular effect without breaking the move through damage.
+Designers choose which individual moves can be broken, including attacks, healing and summoning. **A break cancels the move being prepared. A delay puts it off.** An interrupt stops a whole move without the damage, if that move allows it. Each move also decides whether it can be delayed.
 
 For each move that leaves an effect behind, decide separately whether players can prevent it and whether they can end it once active. Show both consequences before the player acts. [A taunt and the guard it creates](docs/enemy-plan.md#stopping-a-taunt-or-ending-a-guard) illustrate why timing matters.
 
@@ -67,7 +67,7 @@ The question is **what do I want to keep available, and for how long?** While yo
 
 Keep chests as independent prizes. Let players use tools to outsmart the order of a stack, as when they [pull a chest past an elite](docs/board.md#the-chest-behind-an-elite).
 
-**Once a card has been face up on top, later threat changes can’t alter it.** What you saw stays true, even if you cover the card, reveal it again or resume a save. An enemy keeps its moves, stats, encounter details and rewards. Only newly revealed encounters can gain the effects of changed threat. Your own actions still count. A purchase uses up stock.
+**Once a card has been face up on top, later threat changes can’t alter it.** What you saw stays true, even if you cover the card, reveal it again or resume a save. An enemy keeps its moves, stats, encounter details and rewards. Only newly revealed encounters can gain the effects of changed threat. A bargain is the one exception. Its warning always shows what accepting it would do **now**, even if threat has risen since you first saw it. Your own actions still count. A purchase uses up stock.
 
 ### Moving through a chapter [Decided]
 
@@ -85,7 +85,9 @@ Authors define the deal rules in [Lua](#go-and-lua-decided). [How to compare dea
 
 ### Ideas for exploration
 
-- A wider range of [single-use exploration items](docs/board.md#other-ways-to-explore) could let you learn about a stack or change which card you can reach. Is this the moment to spend one or would it help more later?
+The [engine will support](docs/engine-plan.md) all three. What they hold is for later.
+
+- [Single-use exploration items](docs/board.md#other-ways-to-explore) could let you learn about a stack or change which card you can reach. Is this the moment to spend one or would it help more later?
 - **One distinct exploration action per starting class** could make two classes approach the same table differently. It could affect the stacks alone or help prepare for a fight. It would be separate from the class’s combat dice ability.
 - [Specialist shops](docs/dungeon.md#shops-worth-saving) could give you different reasons to hold a stack open. You might save a card shop until you have money or a blacksmith until you have a pair worth combining.
 
@@ -93,7 +95,7 @@ Authors define the deal rules in [Lua](#go-and-lua-decided). [How to compare dea
 
 Make risk a deliberate bargain at important events. When the price is a **whole step of threat**, show the reward and **exactly how dungeon monsters will change** before the player accepts. A player who knows the price might take the deal with one deck and walk away with another.
 
-Give enemies new ways to challenge a plan. More enemies or bigger numbers alone miss that goal. Move away from charging a little threat for routine actions.
+Give enemies new ways to challenge a plan. More enemies or bigger numbers alone miss that goal. A step can give enemies any kind of effect, such as hitting back, and not only a different first move. Move away from charging a little threat for routine actions.
 
 [The sword in the stone](docs/threat.md#the-sword-in-the-stone) illustrates that choice. [Five steps, possible reductions and different effects each run](docs/threat.md#one-possible-model) are ideas.
 
@@ -105,7 +107,7 @@ Give enemies new ways to challenge a plan. More enemies or bigger numbers alone 
 
 ## Starting class [Decided]
 
-Your class sets your initial play style, starting deck, abilities (including how you manipulate dice) and **exactly four starting dice**. Some classes start with themed dice, such as [spirit enchantments](docs/shaman.md#spirit-dice) on some of them. Card costs are choices for the author. The widespread any-die cost was a temporary shortcut when moving cards to dice. It says nothing about class identity.
+Your class sets your initial play style, starting deck, abilities (including how you manipulate dice) and **exactly four starting dice**. Some classes start with themed dice, such as [spirit enchantments](docs/shaman.md#spirit-dice) on some of them. Card costs are choices for the author. The widespread any-die cost was a temporary shortcut when moving cards to dice. It says nothing about class identity. A class can have several abilities, and you might gain another during a run.
 
 Your class also sets your **class-card pool for the entire run**. Every class card you gain must belong to that class. No enemy, reward or merchant can grant another class’s strengths or abilities.
 
@@ -115,9 +117,9 @@ Variety comes from choices **within** that class. Two players who start alike ca
 
 - **Dice pool** means all the dice you own for the run. Each has its own faces, carvings and lasting enchantments.
 - **Combat dice pool** means the dice available for this encounter. It draws on your dice pool and includes any dice introduced during the fight.
-- **This turn’s roll** gives you results to spend on cards. Draw a new hand and reroll the dice available to roll. Spending a result, keeping it or borrowing from next turn leaves your dice pool unchanged.
+- **This turn’s roll** gives you results to spend on cards. Draw a new hand and reroll the dice available to roll. Spending a result, keeping it or borrowing from next turn leaves your dice pool unchanged. An unspent result is lost at the end of the turn unless an effect lets you keep it.
 
-**Every die introduced in combat belongs only to that combat.** It can expire sooner. When the encounter ends, however it ends, remove all such dice. None can enter your dice pool, even as a copy. You keep your own dice and their lasting markings. [An example across two fights](docs/dice.md#your-dice-and-this-turns-roll).
+**Every die introduced in combat belongs only to that combat.** It can expire sooner. When the encounter ends, however it ends, remove all such dice. None can enter your dice pool, even as a copy. You keep your own dice and their lasting markings. Between fights, a reward can change or replace a die you own. [An example across two fights](docs/dice.md#your-dice-and-this-turns-roll).
 
 ## Managing bad luck [Decided]
 
@@ -125,7 +127,7 @@ Three different problems deserve three different choices.
 
 - **Wrong cards?** You have one mulligan per combat. Redraw your whole hand or just the cards you choose. Keep the part of a plan that still works.
 - **Right cards, wrong numbers?** Choose which die to change with your class ability. Which play would that unlock, and what else could you have done with the roll?
-- **One die short?** Borrow a die from next turn. You get one extra die now and one fewer next turn. Is stopping this hit worth having fewer options against the next?
+- **One die short?** Borrow a die from next turn. You get one extra die now and one fewer next turn. You can’t borrow again on the turn you pay it back. Is stopping this hit worth having fewer options against the next?
 
 [How these work](docs/combat.md#when-a-turn-looks-bad) · [An idea for changing a six](docs/dice.md#adding-one-to-a-die) · [What to test](docs/plan.md#three-ways-out-of-a-bad-turn)
 
@@ -135,31 +137,33 @@ Three different problems deserve three different choices.
 
 **Target rule.** Across all starting classes, nearly every class card can be upgraded once per individual copy. Fights and exploration events can award card-upgrade currency. Outside combat you can spend it immediately or save it. During a fight you can inspect your deck, but upgrades wait until the fight is over. **Spend one unit on an eligible copy and choose exactly one of two upgrades specific to that card.** You don’t need a camp, shop or other service. That completes its upgrade. There’s no further tier and the two options can’t be combined. Another copy has its own choice.
 
-This replaces both the three-star progression for cards and acquiring a separate imbue to apply later. It leaves temporary effects on dice alone.
+**An upgrade is final for now.** We’re keeping room for a way to choose again, such as an event. Coins and upgrades stay separate.
 
-**[Example]** One upgrade for an attack might change which dice can pay for it. The other might increase the damage of a particular follow-up attack. Do I want an easier play on a poor roll, or a reason to play these attacks in order? Neither effect is settled.
-
-**[Idea]** A future modifier like an imbue remains an option. It’s separate from the upgrade choice and couldn’t grant another class’s strengths.
+**[Example]** One upgrade for an attack might change which dice can pay for it. The other might make it stronger when it’s your third attack in a turn. Do I want an easier play on a poor roll, or a reason to attack more often? Neither effect is settled.
 
 ## Equipment [Decided]
 
-**Find a piece and it’s ready.** Its ongoing benefit applies immediately, or its effect is ready to trigger while you own it. No slot, equip action or activation cost stands between you and that benefit. Equipment is the working name for one category that also covers what we called relics.
+**An item works once it has a place, and takes a free one by itself.** Its ongoing benefit then applies, or its effect is ready to trigger. Most items need no activating or paying for. Some can ask you to [spend a die](docs/items.md#spending-a-spare-die) in a fight. You can rearrange your items any time outside a fight.
 
-**Equipment stays outside the deck.** You never draw or play a piece. Acquiring or combining gear leaves your cards, their upgrades and your draw odds unchanged. A find can make your favourite card more useful without making it harder to draw.
+**Anything that doesn’t fit goes in your backpack.** You can always take a reward, because the backpack has no limit. Items there do nothing until you give them a place. You see whether an item would fit before you choose its card or start its fight. Later, we may make you lose what’s in the backpack when you die. Equipment is the working name for one category that also covers what we called relics.
 
-At a blacksmith, combine **two pieces of equipment into one more powerful item**. Its benefit starts immediately too. Is it worth giving up what you could do with the two pieces separately? There are no equipment stars or level prerequisites. Smithing is separate from [upgrading a class card](#card-upgrades-decided).
+**Each class has its own places.** A place can be a slot for one kind of item or a grid where shapes must fit together. A class can have either, both or neither. With neither, everything you own works. Which layouts suit which classes is open. Two of the same item both work. Where you put an item in a grid can change what it or its neighbours do.
 
-**[Ideas]** A crafted item might become an ingredient in another combination. Separately, some equipment could let you [spend spare dice for a special effect](docs/items.md#spending-a-spare-die).
+**You never draw or play an item itself.** Most finds leave your deck alone, so they can make your favourite card more useful without making it harder to draw. Some items can add cards to each fight while they have a place. Show which cards before the player accepts.
+
+At a blacksmith, combine **two pieces of equipment into one more powerful item**. The result follows the same rule about places. Is it worth giving up what you could do with the two pieces separately? There are no equipment stars or level prerequisites. Smithing is separate from [upgrading a class card](#card-upgrades-decided).
+
+A crafted item can be an ingredient in another combination.
 
 ## Consumables [Idea]
 
-Do you use a potion to get through this fight or save it for the boss? Single-use items might have their own slots. [How they might relate to exploration items](docs/items.md#single-use-items) is open.
+Do you use a potion to get through this fight or save it for the boss? Potions for fights and tools for the stacks will share [one system](docs/items.md#single-use-items). You find them and use them up.
 
 ## Camp [Decided]
 
-At Camp, choose between healing and forgetting a card. Forgetting costs no currency. Healing gives you room to survive a bad fight. Removing a card makes it easier to draw the ones your plan depends on. Dream, an earlier way to buy a star at Camp, is retired from the design.
+At Camp, choose between healing and forgetting a card. Forgetting costs no currency. Healing gives you room to survive a bad fight. Removing a card makes it easier to draw the ones your plan depends on.
 
-**[Idea]** Digging for a chance to find equipment could tempt you away from either benefit. That third option is still a proposal.
+**[Idea]** Digging for a chance to find equipment could tempt you away from either benefit. That third option is still a proposal. The engine will let authors write Camp’s choices, so it can be tried.
 
 ### Camp before the boss [Decided]
 
@@ -169,7 +173,17 @@ At Camp, choose between healing and forgetting a card. Forgetting costs no curre
 
 ## Equipment from elites [Idea]
 
-An elite should tempt you to risk a harder fight. Beating one can earn you [card-upgrade currency](#card-upgrades-decided). A chance to find uncommon equipment is another possibility. Whether the two rewards could appear together is open.
+An elite should tempt you to risk a harder fight. Beating one can earn you [card-upgrade currency](#card-upgrades-decided). A chance to find uncommon equipment is another possibility. Whether the two rewards could appear together is open. Elites will be their own kind of card, and a reward will be able to depend on chance.
+
+## Auras and effects [Decided]
+
+**An effect says what happens. Whatever has the effect says when it happens.** A bleed is one effect, such as losing some health. One aura can set it off every turn and another every few turns, and both use the same bleed. An author never copies an effect to change its timing.
+
+**You and enemies can both have auras.** An aura also decides how long it lasts, what getting it again does and whether it can be removed. Cards, items, enemies and scripts can check who has one.
+
+**An aura can be hidden.** An author can use one to remember something for another rule. Players never see the aura itself. If it changes what happens, the card, item or move says so in its own words, and the [forecast](#combat-forecasts-decided) includes it. A hidden aura must never feel like a trick.
+
+[How to write one](docs/content.md#auras)
 
 ## Go and Lua [Decided]
 
@@ -183,15 +197,13 @@ The game’s own content ships as a required built-in Lua pack, provisionally ca
 
 ## Open questions for the owner
 
-- [How should threat change](docs/threat.md#one-possible-model) during a run? Does scouting a lower card fix every threat effect before it reaches the top?
-- Do card upgrades use the same currency as [ordinary purchases](docs/classes.md#cards-or-currency)?
-- Which class cards are exceptions? Can a player ever revise an upgrade choice?
-- [Which equipment benefits](docs/items.md#what-a-find-changes) make players rethink a turn? How do duplicates work? Are there any limits on what you can own?
+- [How should threat change](docs/threat.md#one-possible-model) during a run?
+- Which class cards can’t be upgraded?
+- [Which equipment benefits](docs/items.md#what-a-find-changes) make players rethink a turn? Should the backpack have a limit, and do you lose what’s in it when you die?
 - How does the blacksmith fit into Three Stacks? Which pieces can combine, including identical ones? What effects carry over, and are there costs or visit limits?
 - Does each chapter have a fixed boss or a pool? What clues help the player prepare? Could an event determine the boss, and when would that decision become final?
-- Who freed the prisoner, and why? Beyond access to unlocked chapters, what else, if anything, should last across runs?
+- Who freed the prisoner, and why? How do you leave an item for a later run? Should anything else last, beyond that and unlocked chapters?
 - Which saves, recordings and content packs should carry forward when the rules or content change?
-- Should the game keep chains, an [earlier experiment](docs/later.md#what-the-first-version-had) that rewarded playing cards in order?
 
 ## Guides
 
@@ -200,9 +212,9 @@ These guides explain how each part should feel and what the engine does so far. 
 | To understand… | Read |
 |---|---|
 | Exploring and escaping | [Three Stacks](docs/board.md), [chapters](docs/dungeon.md), [threat and the boss](docs/threat.md) |
-| Building a character | [Classes and upgrades](docs/classes.md), [the Shaman](docs/shaman.md), [equipment](docs/items.md) |
+| Building a character | [Classes and upgrades](docs/classes.md), [the Shaman](docs/shaman.md) (not now), [equipment](docs/items.md) |
 | Taking a turn | [Combat](docs/combat.md), [dice](docs/dice.md) |
 | What players see and hear | [Look](docs/look.md), [art and animation](docs/look/building.md), [dialogues](docs/dialogues.md), [sound](docs/sound.md), [writing](docs/writing.md) |
 | Working on the game | [Add content](docs/content.md), [Lua reference](docs/core-reference.md), [run and test](docs/tech.md) |
 
-[Playtest questions](docs/plan.md) describe what to investigate. [Enemy ideas](docs/enemy-plan.md#ideas-for-abilities) and [earlier ideas](docs/later.md) explain past choices and experiments. None is an implementation plan.
+**We’re finishing the engine first.** Pages marked “Not now” are about content for later. [Playtest questions](docs/plan.md) describe what to investigate then. [Enemy ideas](docs/enemy-plan.md#ideas-for-abilities) and [ideas for later](docs/later.md) can wait too. The [engine plan](docs/engine-plan.md) says what we’re building.

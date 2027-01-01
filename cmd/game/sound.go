@@ -71,10 +71,11 @@ func (a *stage) track() string {
 var commands = map[string]string{
 	"claim": "earned", "peek": "lantern", "swap": "slide", "upgrade": "remembered",
 	"rest": "rested", "enter": "open", "forget": "discard",
+	"stow": "card", "unequip": "slide",
 }
 
 var cues = map[string]string{
 	"turn": "card", "paid": "swing", "hit": "punch", "hurt": "hurt", "strike": "strike",
-	"block": "block", "break": "break", "roll": "move", "borrow": "move", "redraw": "discard",
-	"ability": "cast", "reveal": "found", "kept": "card",
+	"block": "block", "lasting": "block", "lose": "hurt", "break": "break", "roll": "move", "borrow": "move", "redraw": "discard",
+	"aura": "cast", "cleanse": "discard", "ability": "cast", "draw": "card", "later": "cast", "reveal": "found", "kept": "card",
 }

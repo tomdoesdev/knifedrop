@@ -13,7 +13,7 @@ import (
 var built string
 
 // madeFrom is every folder that has code in Studio.
-var madeFrom = []string{"cmd/studio", "content", "engine", "engine/design", "engine/internal/dungeon", "engine/internal/fight", "engine/internal/fight/state", "engine/internal/luck", "engine/internal/model", "engine/internal/run", "engine/internal/words", "engine/player", "internal/checkpoint", "internal/luafile"}
+var madeFrom = []string{"cmd/studio", "content", "engine", "engine/design", "engine/internal/dungeon", "engine/internal/fight", "engine/internal/fight/state", "engine/internal/luck", "engine/internal/model", "engine/internal/run", "engine/internal/words", "engine/player", "internal/checkpoint", "internal/fit", "internal/luafile"}
 
 // fingerprint is different whenever the code is. The rules are built into the app, but it reads
 // today's Lua, so an old app could be wrong about them.

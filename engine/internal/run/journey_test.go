@@ -126,6 +126,9 @@ func TestDefeat(t *testing.T) {
 	if r.live.Decision != Defeat || len(r.Choices()) > 0 || r.live.Combat != nil {
 		t.Fatal("loss did not settle")
 	}
+	if next := r.content.p.Chapters[r.start.Chapter].Next; next == "" || r.Unlock() != "" {
+		t.Fatal("a lost run unlocked a chapter")
+	}
 	replay(t, r)
 }
 

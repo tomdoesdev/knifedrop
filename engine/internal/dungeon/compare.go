@@ -1,7 +1,6 @@
 package dungeon
 
 import (
-	"errors"
 	"fmt"
 	core "knifedrop/content"
 	"knifedrop/engine/internal/luck"
@@ -20,28 +19,35 @@ type Assessment struct {
 }
 
 // Compare always evaluates a bounded set. Ties keep the first valid deal.
+// A small set may have none, so look further before giving up. Otherwise the
+// player could never leave the phase before.
 // Failure is distinct from the impossible recipes rejected during validation.
-func Compare(p *core.Pack, ph core.Phase, rng luck.Source) ([3][]string, []Assessment, error) {
+func Compare(p *core.Pack, ph core.Phase, rng *luck.Stream) ([3][]string, []Assessment, error) {
 	var best [3][]string
 	winner := -1
-	rows := make([]Assessment, 12)
-	for i := range rows {
+	var rows []Assessment
+	for i := 0; i < p.Rules.Deals || winner < 0 && i < core.MaxDeals; i++ {
 		piles := candidate(p, ph, rng, i)
 		row := assess(p, ph, piles)
-		rows[i] = row
-		if row.Rejection != "" {
-			continue
-		}
-		if winner < 0 || row.Score > rows[winner].Score {
+		rows = append(rows, row)
+		if row.beats(rows, winner) {
 			winner, best = i, piles
 		}
 	}
 	if winner < 0 {
-		return best, rows, errors.New("no valid deal in 12 attempts: " + rows[0].Rejection)
+		return best, rows, fmt.Errorf("no valid deal in %d attempts: %s", len(rows), rows[0].Rejection)
 	}
 	rows[winner].Selected = true
 	return best, rows, nil
 }
+
+func (a Assessment) beats(rows []Assessment, winner int) bool {
+	if a.Rejection != "" {
+		return false
+	}
+	return winner < 0 || a.Score > rows[winner].Score
+}
+
 func assess(p *core.Pack, ph core.Phase, piles [3][]string) Assessment {
 	row := Assessment{}
 	counts := map[string]int{}

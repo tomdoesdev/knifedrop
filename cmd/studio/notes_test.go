@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"knifedrop/internal/check"
+	"knifedrop/internal/checkpoint"
 )
 
 func folder(t *testing.T) string {
@@ -42,6 +44,53 @@ func TestFindingTheProject(t *testing.T) {
 	if again.project.home != first {
 		t.Errorf("it should remember %s, but got %q", first, again.project.home)
 	}
+}
+
+// Studio edits one file. It says so, and doesn't claim that this is the wrong folder. It also
+// doesn't open an older copy that it remembers, because you could save to that by mistake.
+func TestCoreInManyFiles(t *testing.T) {
+	home, older, notes := folder(t), folder(t), t.TempDir()
+	check.NoError(t, (&server{notes: notes}).useProject(older))
+	check.NoError(t, os.WriteFile(project{home}.pack(), []byte(`return {files={"cards.lua"}}`), 0o644))
+	t.Chdir(home)
+	s := &server{notes: notes}
+	s.findProject()
+	now := ask(t, s, "GET")
+	check.ErrorIf(t, !now.Lost || !strings.Contains(now.Problem, "several files"), "got %+v", now)
+}
+
+// It can't tell from core.lua alone if the list there has a mistake in it.
+func TestManyFilesWithABrokenIndex(t *testing.T) {
+	home := folder(t)
+	check.NoError(t, os.WriteFile(project{home}.pack(), []byte(`return {files={"cards.lua"`), 0o644))
+	addCards(t, home)
+	err := (&server{notes: t.TempDir()}).useProject(home)
+	check.ErrorIf(t, !errors.Is(err, errManyFiles), "got %v", err)
+}
+
+// Someone can split Core while Studio has it open. Saving would lose the list of files.
+func TestSplittingAnOpenPack(t *testing.T) {
+	home := folder(t)
+	p := project{home}
+	check.NoError(t, (&server{notes: t.TempDir()}).useProject(home))
+	index := []byte(`return {files={"cards.lua"}}`)
+	check.NoError(t, os.WriteFile(p.pack(), index, 0o644))
+	addCards(t, home)
+	_, err := p.answer(edit{Action: "open"})
+	check.ErrorIf(t, !errors.Is(err, errManyFiles), "open: got %v", err)
+	whole, err := os.ReadFile("../../testdata/core/core.lua")
+	check.NoError(t, err)
+	_, err = p.answer(edit{Action: "save", Source: string(whole), Revision: checkpoint.Revision(index)})
+	check.ErrorIf(t, !errors.Is(err, errManyFiles), "save: got %v", err)
+	now, err := os.ReadFile(p.pack())
+	check.NoError(t, err)
+	check.ErrorIf(t, string(now) != string(index), "it saved over the list of files")
+}
+
+func addCards(t *testing.T, home string) {
+	t.Helper()
+	name := filepath.Join(filepath.Dir(project{home}.pack()), "cards.lua")
+	check.NoError(t, os.WriteFile(name, []byte("return {}"), 0o644))
 }
 
 func TestChangingYourMind(t *testing.T) {

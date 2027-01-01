@@ -3,8 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/cmd/game/internal/dialog"
 	"knifedrop/engine"
 )
@@ -30,13 +29,13 @@ func TestDialogueFocus(t *testing.T) {
 	a.area("keep", 20, 270, 400, 200, 80)
 	a.focusControls(0)
 	a.area("menu", 0, 1800, 0, 60, 60)
-	a.key(ebiten.KeyTab)
-	a.key(ebiten.KeyArrowRight)
+	a.do(binding.Next)
+	a.do(binding.Right)
 	if !a.highlighted("keep", 20) {
 		t.Fatal("focused another copy")
 	}
 	a.zones[2].y += 80
-	a.key(ebiten.KeyArrowLeft)
+	a.do(binding.Left)
 	if !a.highlighted("keep", 10) {
 		t.Fatal("lost focus after resize")
 	}
@@ -45,7 +44,7 @@ func TestDialogueFocus(t *testing.T) {
 		t.Fatal("pointer did not reclaim focus")
 	}
 	a.click(zone{kind: "menu"})
-	if a.dialogueKey(ebiten.KeyEnter) || a.view.Decision != engine.Pick {
+	if a.dialogueDo(binding.Confirm) || a.view.Decision != engine.Pick {
 		t.Fatal("menu consumed a paid choice")
 	}
 }
@@ -57,7 +56,7 @@ func TestDialogueBlocksHeldClick(t *testing.T) {
 	a.view.Decision = engine.Table
 	a.area("enter", 1, 0, 0, 400, 400)
 	a.held = a.under()
-	a.key(ebiten.KeyE)
+	a.do(binding.Inventory)
 	if a.panel != "gear" || a.under().kind != "" || a.held.kind != "" {
 		t.Fatal("retained a live target beneath Equipment")
 	}
@@ -127,16 +126,16 @@ func TestDialogFocusUsesOnlyDrawnControls(t *testing.T) {
 	a.area("newControl", 3, 0, 80, 50, 50)
 	a.area("page", 2, 0, 180, 50, 50)
 	a.focusControls(1)
-	a.key(ebiten.KeyTab)
+	a.do(binding.Next)
 	if !a.highlighted("newControl", 3) {
 		t.Fatal("dialog action needed a keyboard whitelist")
 	}
-	a.key(ebiten.KeyArrowLeft)
+	a.do(binding.Left)
 	if !a.highlighted("page", 2) {
 		t.Fatal("focus escaped to HUD")
 	}
 	a.openPanel("menu")
-	if a.dialogueKey(ebiten.KeyEnter) {
+	if a.dialogueDo(binding.Confirm) {
 		t.Fatal("underlying dialog remained active")
 	}
 }

@@ -1,35 +1,50 @@
-# Earlier ideas
+# Ideas for later
 
-These sketches explored questions about replaying a run. They were never a release plan. [Design decisions](../DESIGN.md) and [current playtest questions](plan.md) are separate.
+These ideas are still good, but they can wait until the engine is finished. The [engine plan](engine-plan.md) lists what we’re building first.
 
-[Any unlocked chapter can start a fresh run](../DESIGN.md#chapters-and-bosses-decided). [Optional difficulty and completion records](dungeon.md#replaying-a-chapter-for-a-challenge) are under discussion. The earlier ideas below don’t set conditions for chapter access.
+## Rules and systems
 
-| Question | Earlier suggestion | What made it uncertain |
-|---|---|---|
-| What could make a fresh run different? | Unlock more starting choices or offer a harder rule. | Would a new player still have a fair chance? Would the rule change anyone’s decisions? |
-| Could a loss leave a trace? | Encounter the previous adventurer. | A powerful earlier run could make the next one unwinnable. |
-| Could pressure be adjustable? | A relaxed mode could delay the Keeper until the exit. | Without an early confrontation, what keeps an extra reward risky? |
-| Could a declined reward matter? | Give the Keeper something the player passed up. | Getting stronger could feel like a punishment. |
-| Could gear change target selection? | Spread an ailment after a defeat or leave a trap in an emptied rank. | The effect might decide the rest of a fight for you. |
+| Idea | What it could do |
+|---|---|
+| Summons to a marked place | An enemy marks where help will arrive, and you might take that place first. |
+| Auras that last after a fight | One could last until Camp, the next phase or the end of the run. The first version had these. |
+| Auras that keep another one going | You could have as much of one aura as your enemies have of another, such as more strength the more they bleed. The first version had these, and the rest of the auras below. |
+| Auras that hold someone back | An enemy could lose its next turn, or be unable to guard. |
+| Auras that keep others away | While you have one, nothing could give you certain others. |
+| Auras that change other numbers | Healing could do half as much, or a card could cost less. |
+| Cards that need an aura | You could only play one on an enemy that has an aura, or that doesn’t. |
+| Setting off an aura early | A card could make a bleed do its next turn now. |
+| Auras on one die | One die could do more for a few turns. |
+| Cards that get in your way | An enemy puts bad cards in your deck. |
+| Cards you can’t upgrade | The engine already lets each card decide. Choose which ones when you design the cards. |
+| A limit on the backpack | It holds any number of items now, and you can’t throw one away. |
+| Blacksmith prices, limits and passed-on effects | Combining is free now, and the result has only its own effects. |
+| Where the last Camp is | It’s always face up when the last phase starts. It [could be deeper](dungeon.md#reaching-camp-before-the-boss). |
+| Threat that falls, adds up or varies | [Each step replaces the last](threat.md#one-possible-model) now, and threat never goes down. |
+| More than one possible boss | A chapter could have several, or [an event could decide](dungeon.md#who-did-you-wake). You might get clues first. |
 
-The Keeper was the boss of the first version, and hunted you through the dungeon. In the design, [maximum threat](../DESIGN.md#maximum-threat-decided) lets you keep exploring at full danger. Ordinary chapter progress brings you to the boss.
+## Between runs
+
+| Idea | What it could do |
+|---|---|
+| Difficulty and a record of wins | [Choose a harder setting](dungeon.md#replaying-a-chapter-for-a-challenge) and see which classes have won. |
+| Things that last between runs | Winning could unlock more than the next chapter. |
+| Saves that survive changes | Any change to the content file ends the run in progress. This matters once other people play. |
+| Content made by other people | Scripts [aren’t proven safe](content.md#rules-for-scripts) for this yet. |
+
+## Screens, sound and tools
+
+- A screen where players [change their own keys](tech.md#change-the-keys).
+- An explanation for any symbol you point at.
+- New content made with Studio’s forms. For now, you write it in Lua.
+- The [movements and effects](look/building.md) that are ready but never play.
+- [Sounds for rising threat](sound.md), and music that carries on through rewards.
+- Endings that show what killed you and what to try next.
+
+## Game content
+
+Classes, [the Shaman](shaman.md), [enemy teams and abilities](enemy-plan.md), the prisoner’s story, balance, the art and sound style, and [playtests](plan.md). What’s in [Core](../assets/core) now is a sample to try the engine with.
 
 ## What the first version had
 
 The first version of the game was removed on 31 December 2026, when the new engine took over. Its last commit is `5b4f94f`. To read one of its files, use `git show 5b4f94f:sim/doc.go`. Its rules were in `sim`, its content in `assets/content` and its examples in `scenarios`.
-
-The new engine doesn’t have these. Bringing one back means deciding it still belongs in the [design](../DESIGN.md), then adding a general operation for it.
-
-| Mechanic | What it did |
-|---|---|
-| Moving enemies | Push or pull an enemy to another rank, so its attack or yours can’t reach. |
-| Cards you place | Leave something in a rank, such as a trap or a Totem. |
-| Conditions on enemies | Burning, Bleeding, Blind, a stun and the Shaman’s [hexes](shaman.md#hexes). |
-| Keywords | Keep a card between turns, always start with it, or lose it once it’s played. |
-| Negative cards | Cards that get in your way until you clear them. |
-| Chains | A free card for playing others in order. Whether to keep them was never settled. |
-| Hits that grow when delayed | A delayed attack landed harder. |
-| Permanent block | Block that lasted until damage used it up. |
-| Moments an effect can wait for | A move breaking, an enemy dying, being hit, a die being rolled and others. |
-
-The design has already replaced stars, memory fragments, imbue slots, equipment cards, threat points and the six-win goal.

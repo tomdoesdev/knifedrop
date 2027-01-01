@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"image/color"
 	"io/fs"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/cmd/game/internal/dialog"
 	"knifedrop/engine"
 	"knifedrop/engine/player"
@@ -20,6 +22,7 @@ type layoutPreview struct {
 	index           int
 	guides          bool
 	problem, notice string
+	title           string
 	region, panel   dialog.Rect
 	small           []dialog.Rect
 }
@@ -43,10 +46,16 @@ func examples() []example {
 		cards = append(cards, engine.Card{ID: i, Name: "Jab", Art: "jab", Cost: "any", Damage: 12})
 		keep = append(keep, engine.Command{Action: "keep", Source: i})
 	}
+	offered, takes := slices.Clone(cards), slices.Clone(claim)
+	for i := range offered {
+		offered[i].ID = engine.ID(-i - 1)
+		takes = append(takes, engine.Command{Action: "claim", Source: 1, Branch: i + 1})
+	}
 	bag := []engine.Item{glove, {ID: 2, Name: "Ember charm", Text: "Gain 2 block at the start of a fight."}, {ID: 3, Name: "Gilded compass", Text: "Find 1 extra coin in chests."}, {ID: 4, Name: long.Prize, Text: long.Benefit}}
 	base := []example{
 		{"Reward", "", engine.View{Decision: engine.Reward, Active: short}, claim},
 		{"Long reward", "", engine.View{Decision: engine.Reward, Active: long}, claim},
+		{"Card reward", "", engine.View{Decision: engine.Reward, Active: short, Offers: offered}, takes},
 		{"Three matching offers", "", engine.View{Decision: engine.Pick, Offers: cards}, keep},
 		{"Empty bag", "gear", engine.View{Decision: engine.Table}, nil},
 		{"Full bag", "gear", engine.View{Decision: engine.Table, Gear: bag}, nil},
@@ -69,9 +78,13 @@ func visitSamples(item engine.Item, cards []engine.Card) []example {
 	capped, paid := event, shop
 	capped.Threat = capped.MaxThreat
 	paid.Coins = 6
+	lesson := paid
+	lesson.Offers = slices.Clone(cards[:1])
+	lesson.Offers[0].ID = -1
 	return []example{
 		{"Camp", "", camp, append(rest, forget...)},
 		{"Rest only", "", camp, rest},
+		{"Shop with a card", "", lesson, []engine.Command{{Action: "leave"}, {Action: "buy", Source: 5}}},
 		{"Short on coins", "", shop, []engine.Command{{Action: "leave"}}},
 		{"Threat offer", "", event, accept},
 		{"At maximum threat", "", capped, accept},
@@ -106,12 +119,20 @@ func collectionSamples(bag []engine.Item) []example {
 
 var samples = examples()
 
+// The preview has every inventory window, whichever ones the classes use.
+func (a *app) examples() []example {
+	return append(slices.Clone(samples), inventorySamples(a.kit.dialogues)...)
+}
+
 // Switching examples resets hover and page state, leaving the skin intact.
 func (a *app) sample(index int) {
 	a.clear()
 	s := a.studio
-	s.index = (index + len(samples)) % len(samples)
-	item := samples[s.index]
+	all := a.examples()
+	s.index = (index + len(all)) % len(all)
+	item := all[s.index]
+	s.title = fmt.Sprintf("%d/%d   %s", s.index+1, len(all), item.title)
+	a.movesOf = a.sampleMoves
 	a.view, a.choices, a.panel = item.view, item.controls, item.panel
 	a.view.Hall, a.view.Art = "cell", "marta"
 	a.view.Chapter, a.view.HP, a.view.MaxHP = "The Gaol", 28, 50
@@ -143,11 +164,15 @@ func sampleForecast(action string, v engine.View) engine.Forecast {
 // and its focus usable while an author fixes a typo on disk.
 func (a *app) reloadLayouts(files fs.FS) {
 	sheets, err := dialog.Load(files)
-	if err != nil {
+	if err == nil {
+		err = checkInventories(a.content.Inventories(), sheets)
+	}
+	binds, wrong := binding.Load(files)
+	if err = errors.Join(err, wrong); err != nil {
 		a.studio.problem = err.Error()
 		return
 	}
-	a.kit.dialogues = sheets
+	a.kit.dialogues, a.binds = sheets, binds
 	a.moveFocus(zone{})
 	a.reflowSample()
 	a.studio.problem = ""
@@ -167,30 +192,45 @@ func (a *app) reflowSample() {
 }
 
 func (a *app) previewInput() error {
-	s := a.studio
-	if len(a.in.keys) > 0 {
-		switch k := a.in.keys[0]; k {
-		case ebiten.KeyEscape:
-			return a.leavePreview()
-		case ebiten.KeyN:
-			a.sample(s.index + 1)
-		case ebiten.KeyP:
-			a.sample(s.index - 1)
-		case ebiten.KeyR:
-			a.reloadLayouts(a.kit.files)
-		case ebiten.KeyG:
-			s.guides = !s.guides
-		default:
-			a.dialogueKey(k)
-		}
-	} else if a.in.pressed {
+	place := pick(a.carry.id == 0, binding.Preview, a.where())
+	switch act := a.wanted(place); {
+	case act != "":
+		return a.previewDo(act)
+	case !a.bagPointer() && a.in.pressed:
 		a.pointerClick(a.under())
+	}
+	return nil
+}
+
+func (a *app) previewDo(act binding.Action) error {
+	s := a.studio
+	switch act {
+	case binding.Back:
+		return a.leavePreview()
+	case binding.Cancel:
+		a.carry = bagHand{}
+	case binding.NextSample:
+		a.sample(s.index + 1)
+	case binding.PreviousSample:
+		a.sample(s.index - 1)
+	case binding.Guides:
+		s.guides = !s.guides
+	case binding.Reload:
+		a.reloadLayouts(a.kit.files)
+	default:
+		if !a.bagDo(act) {
+			a.dialogueDo(act)
+		}
 	}
 	return nil
 }
 
 // Back out of a comparison first, matching the live keyboard path.
 func (a *app) leavePreview() error {
+	if a.carry.id != 0 {
+		a.cancel()
+		return nil
+	}
 	if a.inspect.kind != "" {
 		a.backToList()
 		return nil
@@ -212,7 +252,7 @@ func (a *app) showSample(p pen) {
 	if s.guides {
 		s.outlines(p, a.zones)
 	}
-	s.toolbar(p)
+	s.toolbar(p, a.previewKeys(), a.binds.Label(binding.Preview, binding.Guides))
 }
 
 // Show which action would fire without touching a player session.
@@ -226,14 +266,19 @@ func (s *layoutPreview) describe(z zone) {
 	}
 }
 
-func (s *layoutPreview) toolbar(p pen) {
+func (a *screens) previewKeys() string {
+	key := func(act binding.Action) string { return a.binds.Label(binding.Preview, act) }
+	return fmt.Sprintf("%s / %s   Sample     %s   Reload     %s   Guides     %s   Focus     %s   Exit", key(binding.PreviousSample),
+		key(binding.NextSample), key(binding.Reload), key(binding.Guides), key(binding.Next), key(binding.Back))
+}
+
+func (s *layoutPreview) toolbar(p pen, keys, guides string) {
 	p.box(0, 0, wide, headerHeight, ink)
-	title := fmt.Sprintf("%d/%d   %s", s.index+1, len(samples), samples[s.index].title)
-	p.fitted(label, 29, 30, 31, 445, cream, left, title)
-	p.fitted(label, 26, wide-30, 31, 868, bone, right, "P / N   Sample     R   Reload     G   Guides     Tab   Focus     Esc   Exit")
+	p.fitted(label, 29, 30, 31, 445, cream, left, s.title)
+	p.fitted(label, 26, wide-30, 31, 868, bone, right, keys)
 	msg := s.notice
 	if len(s.small) > 0 {
-		msg = fmt.Sprintf("Small text · %d   /   G for guides", len(s.small))
+		msg = fmt.Sprintf("Small text · %d   /   %s for guides", len(s.small), guides)
 	}
 	p.fitted(label, 25, 755, 31, 500, pick(len(s.small) > 0, rose, aqua), middle, msg)
 	if s.problem != "" {

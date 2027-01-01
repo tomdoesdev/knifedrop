@@ -13,10 +13,10 @@ import (
 func TestOperationPrice(t *testing.T) {
 	prices := priceList{"block": 0.5}
 	c := content.Card{Block: 4, Effects: []content.Effect{{When: "played", Op: "block", Amount: 2}}}
-	got := estimate(c, prices)
+	got := estimate(&content.Pack{}, c, prices)
 	check.ErrorIf(t, got.Points != 3 || got.Partial, "played effect missing: %+v", got)
 	c.Effects[0].When = "hit"
-	got = estimate(c, prices)
+	got = estimate(&content.Pack{}, c, prices)
 	check.ErrorIf(t, got.Points != 2 || !got.Partial, "conditional effect counted: %+v", got)
 }
 

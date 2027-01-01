@@ -47,6 +47,7 @@ try {
   await page.goto(url);
   try {
     await edit(page);
+    await draw(page);
     await recover(page);
     await conflict(page);
   } catch (error) {
@@ -111,6 +112,36 @@ async function edit(page) {
   const added = after.split("\n").filter((line) => line.endsWith(" -- Studio"));
   assert.equal(added.length, 1);
   assert.equal(after.replace(added[0] + "\n", ""), before, "the form changed hand-written Lua");
+}
+
+// An effect has an aura to give and another to check for. The check has a
+// heading of its own, so that nobody fills in the wrong one.
+async function check(page) {
+  const effects = page.locator("#fields > .fields > details.group").filter({ hasText: /^Effects/ });
+  await effects.evaluate((list) => { list.open = true; });
+  await effects.locator(":scope > .row > button").last().click();
+  await effects.locator("details.group > summary").getByText("Only", { exact: true }).last().waitFor();
+}
+
+// An item's shape is drawn as rows of text, and the loader checks it.
+async function draw(page) {
+  await page.locator("#group").selectOption("Gear");
+  const shape = page.locator("#fields textarea.drawing");
+  await check(page);
+  await click(page, "reload");
+  await agree(page);
+  await status(page, "Opened assets/core/core.lua.");
+  await page.locator("#group").selectOption("Gear");
+  await shape.fill("##\n.#");
+  await click(page, "validate");
+  await status(page, "The Lua is valid.");
+  await shape.fill("#.\n.#");
+  await click(page, "validate");
+  await page.getByText("draw a joined shape").first().waitFor();
+  await click(page, "reload");
+  await agree(page);
+  await status(page, "Opened assets/core/core.lua.");
+  await page.locator("#group").selectOption("Cards");
 }
 
 // Reloading the page keeps an unsaved draft of the same file.

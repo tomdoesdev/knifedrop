@@ -4,11 +4,12 @@ See [what players need to see](../look.md) and [design intent](../../DESIGN.md) 
 
 Edit [assets/look](../../assets/look/) to change how the game looks. Edit [Core](../content.md) to change the rules. New art or animation never affects a saved run.
 
-**Much of the art is waiting to be used.** It was made for more content than the game has now. The game draws the people, halls, cards, symbols, stacks and dialogues, and uses some of the movements. It doesn’t use these yet.
+**Much of the art is waiting to be used.** It was made for more content than the game has now. The game draws the people, halls, cards, items, symbols, stacks and dialogues, and uses some of the movements. It doesn’t use these yet.
 
 - [Visual effects](#add-a-visual-effect), including the ones for auras. It uses only the shaders for burning a card and for the campfire.
 - [Finishing blows](#time-a-finishing-blow), and how the music follows threat.
-- Pictures in `items`, `placed`, `board`, `cell`, `frames` and `effects`.
+- The `sound` of a clip. The [client](../../cmd/game/sound.go) chooses each sound.
+- Pictures in `placed`, `board`, `cell`, `frames` and `effects`.
 
 The [loader](../../look/moves.go) still reads and checks all of the movement files, so they stay in working order.
 
@@ -55,7 +56,7 @@ If you supply your own PNG, remove the drawing that generates the same file. Oth
 
 The engine says what an effect means, such as “block”. The [game](../../cmd/game/pen.go) draws the symbol with that name. The terminal shows the same thing in words. To add a symbol for a new operation, name it in the [list of operations](../content.md#add-a-new-operation).
 
-A [mark on a die](../dice.md#marks-and-carvings) uses the picture with the same name in `coins`.
+A [mark on a die](../dice.md#marks-and-carvings) has its picture and colour in [marks.lua](../../assets/look/marks.lua). A mark that isn’t there uses the picture with its own name in `coins`.
 
 ## How everyone moves
 

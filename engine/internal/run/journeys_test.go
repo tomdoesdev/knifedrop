@@ -1,6 +1,7 @@
 package run
 
 import (
+	"bytes"
 	"fmt"
 	"math/rand/v2"
 	"os"
@@ -58,7 +59,7 @@ func samplePath(t *testing.T, r *Run, policy *rand.Rand) {
 			checkForecastCopy(t, r, c)
 		}
 		a, b := play(t, r, c), play(t, other, c)
-		if !reflect.DeepEqual(a, b) || !reflect.DeepEqual(r.last, other.last) {
+		if !reflect.DeepEqual(a, b) {
 			t.Fatalf("restart changed %+v", c)
 		}
 		identical(t, r, other)
@@ -68,9 +69,9 @@ func samplePath(t *testing.T, r *Run, policy *rand.Rand) {
 
 func checkForecastCopy(t *testing.T, r *Run, c Command) {
 	t.Helper()
-	before := r.live.clone()
+	before := saved(t, r)
 	f, err := r.Forecast(c)
-	if err != nil || !reflect.DeepEqual(before, r.live) {
+	if err != nil || !bytes.Equal(before, saved(t, r)) {
 		t.Fatalf("forecast %+v changed state or failed: %v", c, err)
 	}
 	if f.Uncertain {

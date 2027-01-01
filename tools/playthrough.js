@@ -38,12 +38,18 @@ async function play(name, folder, decision, count, archived = false) {
   return { path, run };
 }
 
+// These don't share a profile with the long run, so play them next to it.
+async function borrowed() {
+  const loan = await play("borrow", "loan", "fight", 3);
+  const { Resting, Pool, Rolled } = loan.run.State.Combat;
+  assert.ok(Pool.some((die) => die.ID === Resting));
+  assert.ok(Rolled.length === 3 && Rolled.every((roll) => roll.Die.ID !== Resting));
+}
+const others = Promise.all([play("defeat", "loss", "defeat", 5, true).then(borrowed), paidPick()]);
+others.catch(() => {}); // it's reported below, once the long run has stopped
+
 await play("start", "win", "fight", 2);
 const won = await play("escape", "win", "victory", 15, true);
-await play("defeat", "loss", "defeat", 5, true);
-const loan = await play("borrow", "loan", "fight", 3);
-assert.equal(loan.run.State.Combat.Repaying, true);
-assert.equal(loan.run.State.Combat.Rolled.length, 3);
 
 // Only copy the earned profile. Exercise a new start and the shared
 // Continue from the other client without replaying a player's save.
@@ -126,7 +132,7 @@ async function paidPick() {
   assert.equal(kept.State.Combat.Block, 3);
   assert.deepEqual(kept.State.Combat.Rolled, paid.State.Combat.Rolled);
 }
-await paidPick();
+await others;
 
 // Nothing after a save may change it, and a finished run still replays.
 assert.equal(await Bun.file(next.path).text(), before);

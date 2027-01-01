@@ -57,8 +57,8 @@ func loop(r *engine.Run, lines *bufio.Scanner, out io.Writer, decide decision) e
 		if stopped(lines) {
 			return lines.Err()
 		}
-		raw := strings.TrimSpace(lines.Text())
-		err := choose(r, choices, raw, out, decide)
+		b := bag{r, lines, out, decide}
+		err := b.answer(v, choices, strings.TrimSpace(lines.Text()))
 		if errors.Is(err, errPending) {
 			return err
 		}
@@ -81,6 +81,9 @@ func menu(out io.Writer, v engine.View, choices []engine.Command) {
 	for i, label := range engine.Labels(v, choices) {
 		fmt.Fprintf(out, "%d. %s\n", i+1, label)
 	}
+	if len(v.Containers) > 0 && v.Combat == nil {
+		fmt.Fprintln(out, "i. Inventory")
+	}
 	fmt.Fprintln(out, "Choose a number, ?number to preview or q to stop.")
 }
 
@@ -96,12 +99,19 @@ func choose(r *engine.Run, choices []engine.Command, raw string, out io.Writer, 
 	}
 	steps, err := decide(c)
 	for _, step := range steps {
-		fmt.Fprintf(out, "%s #%d → #%d (%d)\n", step.Kind, step.Source, step.Target, step.Amount)
-		for _, p := range step.Parts {
-			fmt.Fprintf(out, "  %+d %s #%d\n", p.Amount, p.Reason, p.Source)
-		}
+		report(out, step.Event)
 	}
 	return err
+}
+
+func report(out io.Writer, e engine.Event) {
+	fmt.Fprintf(out, "%s #%d → #%d (%d)\n", e.Kind, e.Source, e.Target, e.Amount)
+	if text := engine.Happened(e); text != "" {
+		fmt.Fprintln(out, "  "+text)
+	}
+	for _, p := range e.Parts {
+		fmt.Fprintf(out, "  %+d %s #%d\n", p.Amount, p.Reason, p.Source)
+	}
 }
 
 func forecast(out io.Writer, r *engine.Run, c engine.Command) error {
@@ -109,30 +119,29 @@ func forecast(out io.Writer, r *engine.Run, c engine.Command) error {
 	if err != nil && !f.Uncertain {
 		return err
 	}
-	if !f.UnknownTarget {
-		showImpact(out, f)
-	} else {
+	if r.View().Combat == nil {
+		fmt.Fprintf(out, "%d coins · %d/%d HP · %d threat\n", f.Coins, f.HP, f.MaxHP, f.Threat)
+		return err
+	}
+	if f.UnknownTarget {
 		fmt.Fprintln(out, "Target outcome unknown.")
-	}
-	if f.Uncertain {
-		fmt.Fprintln(out, "Incoming unknown.")
 	} else {
-		fmt.Fprintf(out, "Incoming %d. Lethal %t.\n", f.Incoming, f.Lethal)
+		showImpact(out, r.View().Combat, f)
 	}
+	fmt.Fprintln(out, engine.Incoming(f))
 	return err
 }
 
-func showImpact(out io.Writer, f engine.Forecast) {
-	fmt.Fprintf(out, "Target loses %d. Kill %t. Break %t. ", f.Loss, f.Kill, f.Break)
-	if f.Interrupted {
-		fmt.Fprint(out, "Interrupted. ")
-	}
-	if f.Delay > 0 {
-		fmt.Fprintf(out, "Delay %d. ", f.Delay)
+// Name every enemy that the play reaches, and not only the one it's aimed at.
+func showImpact(out io.Writer, b *engine.Combat, f engine.Forecast) {
+	for _, e := range b.Foes {
+		if text := engine.DescribeOutcome(f.Foe(e.ID)); text != "" {
+			fmt.Fprintf(out, "%s #%d · %s\n", e.Name, e.ID, text)
+		}
 	}
 	for i, id := range f.Released {
 		if id != 0 {
-			fmt.Fprintf(out, "Rank %d guard ends. ", i+1)
+			fmt.Fprintf(out, "Rank %d guard ends.\n", i+1)
 		}
 	}
 }
@@ -144,25 +153,113 @@ func show(out io.Writer, v engine.View) {
 	}
 	for i, room := range v.Below {
 		if room.ID != 0 {
-			fmt.Fprintf(out, "Under %d: %s\n", i+1, room.Name)
+			fmt.Fprintf(out, "Under %d: %s\n", i+1, strings.TrimSpace(room.Name+" "+room.Danger))
+			warn(out, room)
 		}
 	}
 	showTable(out, v)
 	if v.Active.ID != 0 {
-		fmt.Fprintln(out, v.Active.Text, v.Active.Prize, v.Active.Benefit, engine.Terms(v))
+		fmt.Fprintln(out, v.Active.Text, v.Active.Prize, v.Active.Benefit, v.Active.Details, engine.Terms(v))
+	}
+	warn(out, v.Active)
+}
+
+// Say it wherever the room shows, because that's where the player decides.
+func warn(out io.Writer, room engine.Room) {
+	if room.NoRoom {
+		fmt.Fprintln(out, room.Name+": "+engine.NoRoom)
 	}
 }
 
 func showFight(out io.Writer, b *engine.Combat) {
-	fmt.Fprintf(out, "Turn %d · %d block\n", b.Turn, b.Block)
+	fmt.Fprintln(out, strings.TrimSuffix(fmt.Sprintf("Turn %d · %s", b.Turn, engine.Shield(b.Block, b.Lasting)), " · "))
+	showConditions(out, b.Auras)
 	for _, e := range b.Foes {
-		fmt.Fprintf(out, "%s #%d · %d HP · %s (%d) in %d · %d to break\n", e.Name, e.ID, e.HP, engine.Intent(e), e.Damage, e.Due, e.Break)
+		showFoe(out, e)
 	}
 	for _, c := range b.Hand {
 		describe(out, c)
 	}
+	fmt.Fprintf(out, "Draw pile %d · Discard pile %d%s · %d dice next turn\n", b.Draw, b.Discard, gone(b), b.NextDice)
 	for _, d := range b.Rolls {
 		fmt.Fprintf(out, "%d %s (#%d) ", d.Value, d.Mark, d.ID)
 	}
 	fmt.Fprintln(out)
+	for _, d := range b.Pool {
+		showDie(out, d, b.Rolls)
+	}
+}
+
+// Most dice only have numbers. Name the rolls of one that does more, because
+// two dice with the same name each keep their own count.
+func showDie(out io.Writer, d engine.Die, rolls []engine.Roll) {
+	if len(d.Effects) == 0 {
+		return
+	}
+	name := d.Name
+	for _, r := range rolls {
+		if r.Die == d.ID {
+			name += fmt.Sprintf(" (#%d)", r.ID)
+		}
+	}
+	if why := engine.DieOut(d); why != "" {
+		name += " · " + why
+	}
+	fmt.Fprintln(out, name)
+	for _, line := range d.Effects {
+		fmt.Fprintln(out, "  "+line)
+	}
+	showConditions(out, d.Explains)
+}
+
+// Most fights have no card that goes away.
+func gone(b *engine.Combat) string {
+	if b.Gone == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" · Gone %d", b.Gone)
+}
+
+// Plan is the move that an enemy prepares, and how close it is. Damage can't
+// break every move.
+func plan(e engine.Enemy) string {
+	text := fmt.Sprintf("%s (%d) in %d", engine.Intent(e), e.Damage, e.Due)
+	if e.Due == 0 {
+		text = engine.Intent(e) + " now"
+	}
+	if stop := engine.Breaks(e); stop != "" {
+		text += " · " + stop
+	}
+	return text
+}
+
+// An enemy's effects are never a surprise, so list them before you choose.
+func showFoe(out io.Writer, e engine.Enemy) {
+	fmt.Fprintf(out, "%s #%d · %d HP · %s\n", e.Name, e.ID, e.HP, plan(e))
+	if e.HP == 0 {
+		return
+	}
+	for _, line := range engine.Parts(e) {
+		fmt.Fprintln(out, "  "+line)
+	}
+	if text := engine.Shield(e.Block, e.Lasting); text != "" {
+		fmt.Fprintln(out, "  "+text)
+	}
+	for _, line := range append(engine.Openings(e), e.Effects...) {
+		fmt.Fprintln(out, "  "+line)
+	}
+	showConditions(out, e.Auras)
+	if len(e.Explains) > 0 {
+		fmt.Fprintln(out, "  This move gives:")
+		showConditions(out, e.Explains)
+	}
+}
+
+func showConditions(out io.Writer, list []engine.Condition) {
+	for _, c := range list {
+		fmt.Fprintln(out, "  "+engine.DescribeCondition(c))
+		for _, line := range c.Effects {
+			fmt.Fprintln(out, "    "+line)
+		}
+	}
 }

@@ -29,7 +29,7 @@ func Deals(p *core.Pack, q Query) ([]Candidate, error) {
 	rng := luck.Stream(stream.Next())
 	var rows []Candidate
 	for i, ph := range ch.Phases[:q.Phase] {
-		_, attempts, err := dungeon.Compare(p, ph, luck.Source{Stream: &rng})
+		_, attempts, err := dungeon.Compare(p, ph, &rng)
 		if err != nil {
 			return attempts, fmt.Errorf("phase %d: %w", i+1, err)
 		}
@@ -48,6 +48,14 @@ type Result struct {
 // The trial player sees legal choices and their forecasts. A bounded
 // inconclusive trial is useful evidence too. It is never labelled a win.
 func Trial(p *core.Pack, q Query) (Result, error) {
+	report, err := trial(p, q)
+	if fault, ok := errors.AsType[*run.Fault](err); ok {
+		err = fault.Unwrap() // a player never sees this, and an author has to
+	}
+	return report, err
+}
+
+func trial(p *core.Pack, q Query) (Result, error) {
 	r, err := run.Trial(p, engine.Start{Seed: q.Seed, Class: q.Class, Chapter: q.Chapter}, q.Encounter)
 	if err != nil {
 		return Result{}, err

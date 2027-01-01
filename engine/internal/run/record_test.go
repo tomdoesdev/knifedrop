@@ -1,31 +1,42 @@
 package run
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
 	"os"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"knifedrop/internal/check"
 )
 
 // Edited packs exercise exactly the production loader and hook environment.
 // No debug action or preloaded fight is needed.
 func edited(t *testing.T, change func(string) string) *Content {
 	t.Helper()
-	b, err := os.ReadFile("../../../testdata/core/core.lua")
-	if err != nil {
-		t.Fatal(err)
-	}
-	src := change(string(b))
-	if string(b) == src {
-		t.Fatal("the change did not match the test pack")
-	}
-	c, err := Load(fstest.MapFS{"core.lua": {Data: []byte(src)}})
+	c, err := loaded(change)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return c
+}
+
+// Loaded edits a copy of the test pack, and keeps what the loader says.
+func loaded(change func(string) string) (*Content, error) {
+	b, err := os.ReadFile("../../../testdata/core/core.lua")
+	if err != nil {
+		return nil, err
+	}
+	src := change(string(b))
+	if string(b) == src {
+		return nil, errors.New("the change did not match the test pack")
+	}
+	return Load(fstest.MapFS{"core.lua": {Data: []byte(src)}})
 }
 
 func restore(t *testing.T, r *Run) *Run {
@@ -130,14 +141,22 @@ func pickSecond(t *testing.T, r *Run) {
 
 func reject(t *testing.T, r *Run, c Command) {
 	t.Helper()
-	before := r.live.clone()
-	rec := r.Recording()
+	before := saved(t, r)
 	if _, err := r.Play(c); err == nil {
 		t.Fatal("accepted", c)
 	}
-	if !reflect.DeepEqual(before, r.live) || !reflect.DeepEqual(rec, r.Recording()) {
+	if !bytes.Equal(before, saved(t, r)) {
 		t.Fatal("rejected command mutated the run")
 	}
+}
+
+// Saved is everything a run holds. Compare this to see if something changed
+// it. A copy made by the run itself could share the very thing that changed.
+func saved(t *testing.T, r *Run) []byte {
+	t.Helper()
+	data, err := r.Save()
+	check.NoError(t, err)
+	return data
 }
 
 func TestRestoreAndReplay(t *testing.T) {
@@ -159,4 +178,48 @@ func TestRestoreAndReplay(t *testing.T) {
 	if _, err = r.content.Restore(data); err == nil {
 		t.Fatal("damaged save loaded")
 	}
+}
+
+// Only one thing is wrong each time, so each check has to do its own job.
+func TestRefusedSaves(t *testing.T) {
+	for name, breakIt := range map[string]func(*checkpoint){
+		"another version": func(c *checkpoint) { c.Version-- },
+		"another pack":    func(c *checkpoint) { c.Core = "other" },
+		"too healthy":     func(c *checkpoint) { c.State.Hero.HP = c.State.Hero.MaxHP + 1 },
+		"in debt":         func(c *checkpoint) { c.State.Hero.Coins = -1 },
+		"foreign card":    func(c *checkpoint) { c.State.Hero.Deck[0].Key = "wolf" },
+		"wrong room":      func(c *checkpoint) { c.State.Decision = Camp },
+	} {
+		r := ready(t)
+		enter(t, r, "event")
+		save := checkpoint{r.Recording(), r.live.clone()}
+		check.NoError(t, reload(t, r, save, true))
+		breakIt(&save)
+		check.ErrorIf(t, reload(t, r, save, true) == nil, "%s: the save loaded", name)
+	}
+	r := ready(t)
+	check.ErrorIf(t, reload(t, r, checkpoint{r.Recording(), r.live}, false) == nil, "a save with the wrong checksum loaded")
+}
+
+// A later version may store the same things in another way. That isn't damage.
+func TestOtherVersionIsNotDamage(t *testing.T) {
+	payload := []byte(`{"Version":99,"Core":"other","Commands":"none","State":7}`)
+	data, err := json.Marshal(envelope{payload, sha256.Sum256(payload)})
+	check.NoError(t, err)
+	_, err = ready(t).content.Restore(data)
+	check.ErrorIf(t, !errors.Is(err, ErrOther), "got %v", err)
+}
+
+func reload(t *testing.T, r *Run, save checkpoint, sealed bool) error {
+	t.Helper()
+	payload, err := json.Marshal(save)
+	check.NoError(t, err)
+	file := envelope{Data: payload}
+	if sealed {
+		file.Sum = sha256.Sum256(payload)
+	}
+	data, err := json.Marshal(file)
+	check.NoError(t, err)
+	_, err = r.content.Restore(data)
+	return err
 }

@@ -4,8 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/engine"
 )
 
@@ -21,10 +20,10 @@ func TestUnaffordablePurchase(t *testing.T) {
 	a.area("disabled", 3, 0, 0, 10, 10)
 	a.area("leave", 0, 20, 0, 10, 10)
 	a.focusControls(0)
-	a.key(ebiten.KeyTab)
-	a.key(ebiten.KeyEnter)
+	a.do(binding.Next)
+	a.do(binding.Confirm)
 	a.click(a.under())
-	a.key(ebiten.KeyArrowRight)
+	a.do(binding.Right)
 	if !a.highlighted("leave", 0) || !strings.Contains(a.choiceHelp(), "Nothing is spent") {
 		t.Fatal("lost exit")
 	}

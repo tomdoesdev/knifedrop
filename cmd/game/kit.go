@@ -23,6 +23,7 @@ type kit struct {
 	dot           *ebiten.Image
 
 	gallery
+	badges  map[string]badge // by mark
 	puppets map[string]*look.Puppet
 	bones   map[string]look.Place
 	images  map[*look.Puppet][]string
@@ -48,21 +49,31 @@ func newKit(files fs.FS) (*kit, error) {
 	if err != nil {
 		return nil, err
 	}
-	dialogues, err := dialog.Load(files)
-	if err != nil {
-		return nil, err
-	}
-	k := &kit{dialogues: dialogues,
-		burn: burn, fireRim: fireRim,
+	k := &kit{burn: burn, fireRim: fireRim,
 		look: l, halo: newHalo(), dot: newDot(), gallery: newGallery(files),
 		puppets: map[string]*look.Puppet{}, images: map[*look.Puppet][]string{}, bones: map[string]look.Place{},
 	}
+	if err := k.readLua(files); err != nil {
+		return nil, err
+	}
+	return k, k.readFonts(files)
+}
+
+func (k *kit) readLua(files fs.FS) (err error) {
+	if k.dialogues, err = dialog.Load(files); err != nil {
+		return err
+	}
+	k.badges, err = loadBadges(files)
+	return err
+}
+
+func (k *kit) readFonts(files fs.FS) (err error) {
 	for name, into := range map[string]**text.GoTextFaceSource{"title": &k.title, "small": &k.small, "words": &k.words} {
 		if *into, err = readFont(files, "fonts/"+name+".ttf"); err != nil {
-			return nil, err
+			return err
 		}
 	}
-	return k, nil
+	return nil
 }
 
 // Read combat art in the background while the player is choosing a pile.
@@ -82,14 +93,17 @@ func (k *kit) prepareTable(v engine.View) {
 			k.prepare(k.partNames(k.puppet(id))...)
 		}
 	}
-	k.prepareItems(v.Belt)
+	k.prepareItems(v.Belt, v.Gear)
 	for _, card := range v.Deck {
 		k.prepare("cards/" + card.Art)
 	}
 }
 
 // Load authored item icons with the table. Repeated copies share an image.
-func (k *kit) prepareItems(items []engine.Tool) {
+func (k *kit) prepareItems(items []engine.Tool, gear []engine.Item) {
+	for _, item := range gear {
+		k.prepare("items/" + item.Art)
+	}
 	for _, item := range items {
 		if item.ID != 0 {
 			k.prepare("stacks/gear/" + item.Art)

@@ -7,7 +7,7 @@ import (
 )
 
 // The same list drives legal commands and the outcome shown before merging.
-func merges(s *state, p *core.Pack) []player.Merge {
+func merges(s *state, p *core.Pack, class string) []player.Merge {
 	var out []player.Merge
 	for i, a := range s.Hero.Gear {
 		for _, b := range s.Hero.Gear[i+1:] {
@@ -16,7 +16,8 @@ func merges(s *state, p *core.Pack) []player.Merge {
 				continue
 			}
 			gear := p.Gear[key]
-			out = append(out, player.Merge{Left: a.ID, Right: b.ID, Name: gear.Name, Text: gear.Text})
+			out = append(out, player.Merge{Left: a.ID, Right: b.ID, Name: gear.Name, Text: itemText(p, gear),
+				NoRoom: s.bag(p, class).noRoom(key, a.ID, b.ID)})
 		}
 	}
 	return out
@@ -31,11 +32,11 @@ func (o *options) service(s *state, p *core.Pack, start Start) {
 			o.add(Command{Action: "accept", Source: s.Board.Top().ID})
 		}
 	case "shop":
-		if price(s.Board.Top(), p).Total() <= s.Hero.Coins {
+		if price(s.Board.Top(), p) <= s.Hero.Coins {
 			o.add(Command{Action: "buy", Source: s.Board.Top().ID})
 		}
 	case "smith":
-		for _, m := range merges(s, p) {
+		for _, m := range merges(s, p, start.Class) {
 			o.add(Command{Action: "combine", Source: m.Left, Target: m.Right})
 		}
 	}
@@ -51,14 +52,11 @@ type buy struct{}
 type accept struct{}
 type combine struct{ left, right ID }
 
-func price(room copyID, p *core.Pack) player.Sum {
-	return player.Base(room.ID, "shop", p.Rooms[room.Key].Price)
-}
+func price(room copyID, p *core.Pack) int { return p.Rooms[room.Key].Price }
+
 func (buy) apply(t *transaction) error {
-	bill := price(t.Board.Top(), t.pack)
-	t.Hero.Coins -= bill.Total()
-	t.private(Event{Kind: "price", Source: t.Board.Top().ID, Amount: bill.Total(), Parts: bill})
-	t.claim()
+	t.Hero.Coins -= price(t.Board.Top(), t.pack)
+	t.sold()
 	return nil
 }
 func (accept) apply(t *transaction) error { t.bargain(); return nil }
@@ -75,6 +73,8 @@ func (c combine) apply(t *transaction) error {
 		}
 		return true
 	})
-	t.Hero.Gear = append(t.Hero.Gear, t.Copy(t.pack.Combination(a, b)))
+	delete(t.Hero.Places, c.left)
+	delete(t.Hero.Places, c.right)
+	t.state.gain(t.pack, t.start.Class, t.pack.Combination(a, b))
 	return nil
 }

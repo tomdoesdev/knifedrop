@@ -7,30 +7,30 @@ shot dist/new/chapter.png
 click 820 856
 wait 580
 shot dist/new/choices.png
-key 2
+do room_2
 wait 390
 shot dist/new/bargain.png
 click 1210 778
 wait 795
-key 1
+do room_1
 wait 400
 shot dist/new/trader.png
 click 1210 778
 wait 795
-key 3
+do room_3
 wait 440
 shot dist/new/full.png
 click 1210 778
 wait 795
-key 3
+do room_3
 wait 460
 shot dist/new/smith.png
 click 1486 530
 wait 260
 shot dist/new/merge.png
-key Escape
+do back
 wait 160
-key Enter
+do confirm
 wait 160
 click 1329 861
 wait 450
@@ -40,20 +40,20 @@ click 1334 31
 wait 220
 click 426 530
 wait 160
-key Escape
+do back
 wait 160
-key Enter
+do confirm
 wait 320
 shot dist/new/branches.png
 click 960 833
 wait 400
 shot dist/new/held.png
-key 2
+do room_2
 wait 1910
 shot dist/new/formation.png
-key E
+do end_turn
 wait 290
-key Space
+do skip
 wait 540
 point 910 532
 wait 300
@@ -64,12 +64,12 @@ shot dist/new/wheel.png
 click 1770 31
 wait 290
 shot dist/new/collection.png
-key Escape
+do back
 wait 210
 click 1634 909
 wait 280
 shot dist/new/redraw.png
-key Escape
+do back
 wait 230
 drag 58 695 782 913
 wait 280
@@ -80,6 +80,6 @@ wait 260
 shot dist/new/payments.png
 click 700 510
 wait 300
-key Space
+do skip
 wait 510
 shot dist/new/after.png

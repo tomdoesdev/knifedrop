@@ -218,3 +218,81 @@ func TestContextualCombatHelp(t *testing.T) {
 		}
 	}
 }
+
+// A pair fills itself, and the die that breaks it moves to the open socket.
+func TestPair(t *testing.T) {
+	a := &app{}
+	a.view.Combat = &engine.Combat{
+		Hand:  []engine.Card{{ID: 10, Cost: "match:2 and any"}},
+		Rolls: []engine.Roll{{ID: 1, Value: 4}, {ID: 2, Value: 2}, {ID: 3, Value: 4}},
+	}
+	a.choices = []engine.Command{{Action: "play", Source: 10, Roll: 1, Extra: [2]engine.ID{2, 3}, Target: 9}}
+	for _, order := range [][3]engine.ID{{1, 2, 3}, {2, 1, 3}, {3, 1, 2}} {
+		a.aim = selection{}
+		for _, id := range order {
+			a.pay(10, id)
+		}
+		paired(t, a)
+	}
+	a.aim = a.quick(10)
+	paired(t, a)
+	slots := engine.Sockets(a.view.Combat.Hand[0])
+	if a.fits(slots, [3]engine.ID{1, 2, 0}) || !a.fits(slots, [3]engine.ID{1, 0, 2}) {
+		t.Fatal("a four and a two are not a pair")
+	}
+}
+
+// A new number starts a new pair, unless the die could be for another socket.
+func TestChangePair(t *testing.T) {
+	a := &app{}
+	a.view.Combat = &engine.Combat{
+		Hand:  []engine.Card{{ID: 10, Cost: "match:2"}, {ID: 11, Cost: "any and any"}, {ID: 12, Cost: "match:2 and any"}},
+		Rolls: []engine.Roll{{ID: 1, Value: 4}, {ID: 2, Value: 4}, {ID: 3, Value: 5}, {ID: 4, Value: 5}, {ID: 5, Value: 6}},
+	}
+	for _, pair := range [][2]engine.ID{{1, 2}, {3, 4}} {
+		a.choices = append(a.choices, engine.Command{Action: "play", Source: 10, Roll: pair[0], Extra: [2]engine.ID{pair[1]}, Target: 9},
+			engine.Command{Action: "play", Source: 12, Roll: pair[0], Extra: [2]engine.ID{pair[1], 5}, Target: 9})
+	}
+	a.choices = append(a.choices, engine.Command{Action: "play", Source: 11, Roll: 1, Extra: [2]engine.ID{2}, Target: 9}, engine.Command{Action: "play", Source: 11, Roll: 3, Extra: [2]engine.ID{4}, Target: 9})
+	for _, tc := range []struct {
+		card, roll engine.ID
+		slot       int
+		seats      [3]engine.ID
+		ok         bool
+	}{
+		{10, 3, -1, [3]engine.ID{3}, true}, {10, 3, 1, [3]engine.ID{0, 3}, true}, {10, 5, -1, [3]engine.ID{1, 2}, false},
+		{11, 3, -1, [3]engine.ID{1, 2}, false},
+		{12, 3, 0, [3]engine.ID{3}, true}, {12, 3, -1, [3]engine.ID{1, 2}, false},
+	} {
+		a.aim = selection{card: tc.card, seats: [3]engine.ID{1, 2}}
+		got, ok := a.place(tc.card, tc.roll, tc.slot)
+		if ok != tc.ok || got.seats != tc.seats {
+			t.Errorf("%+v: got %v %t", tc, got.seats, ok)
+		}
+	}
+}
+
+func paired(t *testing.T, a *app) {
+	t.Helper()
+	if a.aim.seats[2] != 2 || !a.canAim() {
+		t.Fatal("the pair is apart", a.aim)
+	}
+}
+
+// Only a hit that was blocked sounds blocked.
+func TestBlockedHits(t *testing.T) {
+	for _, tc := range []struct {
+		event engine.Event
+		want  bool
+	}{
+		{engine.Event{Kind: "hurt", Parts: []engine.Part{{Reason: "strike", Amount: 7}, {Reason: "block", Amount: -7}}}, true},
+		{engine.Event{Kind: "hit", Parts: []engine.Part{{Reason: "attack", Amount: 7}, {Reason: "lasting block", Amount: -7}}}, true},
+		{engine.Event{Kind: "hurt", Amount: 2, Parts: []engine.Part{{Reason: "strike", Amount: 7}, {Reason: "block", Amount: -5}}}, false},
+		{engine.Event{Kind: "hit"}, false},
+		{engine.Event{Kind: "block"}, false},
+	} {
+		if blocked(tc.event) != tc.want {
+			t.Errorf("%+v", tc.event)
+		}
+	}
+}

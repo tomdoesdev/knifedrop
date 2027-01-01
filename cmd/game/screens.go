@@ -24,7 +24,7 @@ func (a *app) scene(p pen) {
 func (a *app) screen(p pen) {
 	switch a.view.Decision {
 	case "":
-		a.title(p)
+		a.focusing(p, func() { a.title(p) })
 	case engine.Table:
 		a.table(p)
 	case engine.Fight:
@@ -36,16 +36,14 @@ func (a *app) screen(p pen) {
 		a.veil(p, faint(ink, .68))
 		a.dialogue(p, "keep_one", len(a.view.Offers))
 	case engine.Victory, engine.Defeat:
-		a.ending(p)
-		if a.slot.Slot != nil && a.slot.Unlocked != "" {
-			p.fitted(bold, 45, 960, 135, 1320, candle, middle, "Chapter unlocked · "+a.slot.Unlocked)
-		}
+		a.focusing(p, func() { a.ending(p) })
+		a.unlocked(p, 135)
 	}
 }
 
 func (a *screens) menuButton(p pen, x, y float64) {
 	a.area("menu", 0, x-39, y-31, 78, 62)
-	p.symbol("menu", x, y, 35, pick(a.under().kind == "menu", lamp, bone))
+	p.symbol("menu", x, y, 35, pick(a.highlighted("menu", 0), lamp, bone))
 }
 
 func (a *screens) visit(p pen) {
@@ -57,6 +55,10 @@ func (a *screens) visit(p pen) {
 	if a.studio == nil {
 		a.hud(p)
 	}
+	if v.Decision == engine.Reward && len(v.Offers) > 0 {
+		a.dialogue(p, "take_one", len(v.Offers))
+		return
+	}
 	if v.Decision == engine.Reward {
 		a.dialogue(p, "reward", 0)
 		return
@@ -66,7 +68,7 @@ func (a *screens) visit(p pen) {
 	} else if v.Active.Kind == "smith" {
 		a.blacksmith(p)
 	} else {
-		a.dialogue(p, v.Active.Kind, 0)
+		a.dialogue(p, v.Active.Kind+pick(len(v.Offers) > 0, "_card", ""), len(v.Offers))
 	}
 }
 

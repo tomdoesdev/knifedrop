@@ -10,6 +10,10 @@ import (
 
 const themeFile = "ui/themes.lua"
 
+// Accents are the colours that a theme can ask for. The game decides how each
+// one looks.
+var Accents = []string{"gold", "teal", "ember", "violet"}
+
 // Themes are resolved once per load. They can vary the type scale and
 // palette accent without changing semantics or shipping arbitrary colors.
 type Theme struct {
@@ -37,7 +41,7 @@ func loadThemes(files fs.FS) (map[string]Theme, error) {
 }
 
 func (t Theme) validate() error {
-	if !slices.Contains([]string{"gold", "teal", "ember", "violet"}, t.Accent) {
+	if !slices.Contains(Accents, t.Accent) {
 		return fmt.Errorf("accent: unknown %q", t.Accent)
 	}
 	if t.Heading < 28 || t.Heading > 80 {

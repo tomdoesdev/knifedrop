@@ -1,10 +1,7 @@
 package main
 
 import (
-	"slices"
-
-	"github.com/hajimehoshi/ebiten/v2"
-
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/engine"
 )
 
@@ -46,11 +43,11 @@ func (a *app) peekInput() {
 		}
 		return
 	}
-	if slices.Contains(a.in.keys, ebiten.KeySpace) {
+	if a.asked(binding.Playback, binding.Skip) {
 		a.peek.start = a.now - liftTime
 		return
 	}
-	if a.in.released || a.in.cancel || containsEnter(a.in.keys) || slices.Contains(a.in.keys, ebiten.KeyEscape) {
+	if a.in.released || a.asked(binding.Playback, binding.Confirm, binding.Back, binding.Cancel) {
 		a.peek.returning = true
 		a.peek.start = a.now - returnTime*(1-min(1, elapsed/liftTime))
 		a.hear("slide")

@@ -9,7 +9,7 @@ import (
 // Only the marker for the enemy whose clock ticked moves down one row.
 func (a *screens) timeline(e engine.Enemy) float64 {
 	rows := a.countdownRows()
-	y := rows[min(e.Due-1, 3)]
+	y := rows[min(max(e.Due, 1)-1, 3)] // a move that lands stays on the line until it's over
 	if a.current.Kind == "countdown" && a.current.Source == e.ID {
 		y += (rows[min(e.Due, 3)] - y) * max(0, 1-(a.now-a.since)/205)
 	}

@@ -17,6 +17,7 @@ func title(s *session.Slot, p *engine.Content, seed uint64, in io.Reader, out io
 	lines := bufio.NewScanner(in)
 	starts := s.Starts(seed)
 	fmt.Fprintln(out, "Knifedrop", s.Warning)
+	showUnlock(s, out) // a win that was saved late
 	for i, start := range starts {
 		fmt.Fprintf(out, "%d. New · %s\n", i+1, p.Title(start))
 	}
@@ -30,10 +31,14 @@ func title(s *session.Slot, p *engine.Content, seed uint64, in io.Reader, out io
 		return err
 	}
 	err := loop(s.Run, lines, out, recorded(s))
+	showUnlock(s, out)
+	return err
+}
+
+func showUnlock(s *session.Slot, out io.Writer) {
 	if s.Unlocked != "" {
 		fmt.Fprintln(out, "Chapter unlocked ·", s.Unlocked)
 	}
-	return err
 }
 
 func recorded(s *session.Slot) decision {
@@ -73,12 +78,23 @@ func showTable(out io.Writer, v engine.View) {
 	if v.MaxThreat > 0 {
 		fmt.Fprintf(out, "Threat %d/%d · %d coins · %s\n", v.Threat, v.MaxThreat, v.Coins, v.NextDanger)
 	}
-	for _, m := range v.Merges {
-		fmt.Fprintf(out, "#%d + #%d → %s · %s\n", m.Left, m.Right, m.Name, m.Text)
-	}
+	showMerges(out, v.Merges)
 	for _, room := range v.Stacks {
 		if room.Danger != "" {
 			fmt.Fprintln(out, room.Name, room.Danger)
 		}
+		if v.Active.ID != room.ID { // that one comes last, with the rest about it
+			warn(out, room)
+		}
+	}
+}
+
+func showMerges(out io.Writer, list []engine.Merge) {
+	for _, m := range list {
+		note := ""
+		if m.NoRoom {
+			note = " · " + engine.NoRoom
+		}
+		fmt.Fprintf(out, "#%d + #%d → %s · %s%s\n", m.Left, m.Right, m.Name, m.Text, note)
 	}
 }

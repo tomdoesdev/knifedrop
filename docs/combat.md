@@ -2,7 +2,7 @@
 
 [Design intent](../DESIGN.md#what-makes-a-choice-matter) · [Starting classes](../DESIGN.md#starting-class-decided) · [Dice](dice.md)
 
-This is how the engine plays a fight. The cards, enemies and numbers in [Core](../assets/core/core.lua) are a sample for trying it out.
+This is how the engine plays a fight. The cards, enemies and numbers in [Core](../assets/core) are examples to tune.
 
 ## Reading the forecast
 
@@ -18,11 +18,11 @@ The forecast looks as far as the start of your next turn. If something heals you
 
 ## How a turn works
 
-1. **Start.** Unused block expires. Draw 5 cards and roll your [dice](dice.md#your-dice-and-this-turns-roll). Then effects that happen at the start of a turn take place.
+1. **Start.** Unused block expires. Draw 5 cards and roll your [dice](dice.md#your-dice-and-this-turns-roll). Effects that happen at the start of a turn take place too, [conditions first](#conditions).
 2. **Act.** Play cards, change a die with your class ability, borrow a die or redraw. Check the forecast again after each one.
-3. **End your turn.** Enemies act from front to back. Moves that need more time count down. Conditions count down too, then the next turn starts.
+3. **End your turn.** Enemies act from front to back. Moves that need more time count down, then the next turn starts.
 
-Cards you don’t play and dice you don’t spend are gone at the end of the turn. When you run out of cards to draw, you shuffle the discards.
+At the end of the turn, you lose the dice you didn’t spend and discard the cards you didn’t play. Some cards stay in your hand instead. You still draw the usual number, until your hand is full. When you run out of cards to draw, you shuffle the discards. Some cards go away once you play them, and come back in the next fight.
 
 The fight ends as soon as the last enemy falls or you do. Everything that belongs only to the fight goes with it, including [extra dice](../DESIGN.md#dice-pools-decided), conditions and cards you were given.
 
@@ -41,10 +41,18 @@ The fight ends as soon as the last enemy falls or you do. Everything that belong
 | If you can… | Try… | Watch for… |
 |---|---|---|
 | Take the hit safely | Gain block. | Unused block expires when your next turn starts. |
-| Deal enough damage in time | **Break** the move. Hits from earlier turns count towards it. | Only some moves can be broken. The enemy starts its next move, which takes one turn longer than usual. |
-| Win with more time | **Delay** the move. | It still lands, as hard as before. You keep your progress towards breaking it. |
+| Deal enough damage in time | **Break** the move. Hits from earlier turns count towards it. | Only some moves can be broken. The enemy starts its next move, which takes longer than usual. [One more turn](content.md#numbers-for-the-whole-game), for now. |
+| Win with more time | **Delay** the move. | It still lands, as hard as before. You keep your progress towards breaking it. Some moves can’t be delayed. |
 | Stop a move without the damage | **Interrupt** it. | Only some moves can be interrupted. It works like a break. |
 | Win now | Defeat the enemy. | Check the forecast. Someone could be guarding it. |
+
+**One move can do several things,** such as hit three times, guard an ally and make the others stronger. The marker shows the total damage, with a small symbol for each other part. Point at the enemy to read every part in order. Stopping the move stops all of it.
+
+**The number already counts what happens first.** If an enemy in front will make the Archer stronger this turn, the Archer’s number includes it. It doesn’t count your block.
+
+**A move that has begun always finishes,** unless the enemy dies. If something you have answers one hit, that answer can’t stop the rest, or the move the enemy will make next. It can’t interrupt either, and the damage it does doesn’t count towards breaking them. It can still hurt the enemy, or delay its next move.
+
+**The hits of one attack break at most one move of each enemy.** If you hit three times and the first hit breaks the move, the other two still hurt. They don’t count towards breaking the next one.
 
 Each move says for itself whether damage can break it and whether you can interrupt it. That’s the [design’s rule for breaking a move](../DESIGN.md#breaking-a-move-decided).
 
@@ -76,11 +84,17 @@ Each move decides which of those work. A guard can also end when you break the d
 
 ## Effects that react
 
-Cards, dice, equipment, conditions and enemies can all have effects that wait for something to happen, such as a direct hit or the start of your turn. They happen in a fixed order: the card, the dice you paid with, your equipment in the order you got it, conditions, then enemies.
+Cards, dice, equipment, conditions and enemies can all have effects that wait for something to happen, such as a direct hit or the start of your turn. They happen in a fixed order: the card, the dice you paid with, your equipment in the order you got it, your conditions, then each enemy and its conditions from front to back.
 
 A reaction isn’t a direct hit, so it can’t set off another “after a direct hit” effect. [Every moment an effect can wait for](core-reference.md#hooks).
 
-A **condition** lasts for a number of turns. If you get one you already have, its strength adds up and its time starts again.
+Some effects only happen every few times, or once a card, a turn or a fight. Each copy counts for itself. Its description shows how far along it is, such as “2 of 3” or “used this turn”.
+
+### Conditions
+
+You and enemies can both have **conditions**, such as bleeding. Each one shows its strength, its turns left and what it does. Some act every turn, and some only every few turns.
+
+At the start of your turn, conditions act before anything else. One that hurts three times does so whoever gave it. Most add up if you get them again, and getting one again never makes it shorter. [How authors write them](content.md#auras).
 
 ## Cards that ask you to choose
 
@@ -88,4 +102,4 @@ A card can show you three cards and let you keep one for this fight. You pay fir
 
 ## Equipment
 
-[Equipment](items.md) works from the moment you find it. You never draw it, play it or pay to use it.
+[Equipment](items.md) works once it [has a place](items.md#making-it-fit). You never draw it or play it. Most items cost nothing to use. Items you [spend a die on](items.md#spending-a-spare-die) are planned. You can’t move items during a fight.

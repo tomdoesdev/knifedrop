@@ -192,6 +192,9 @@ func (l *Layout) leaf(n *Node, r Rect, index int) float64 {
 	if r.H == 0 {
 		r.H = float64(heights[n.Kind])
 	}
+	if n.Holds() {
+		r.H = float64(CaptionHeight + n.Height + n.Rows*n.Cell)
+	}
 	if n.Secondary {
 		r.H = 64
 	}

@@ -47,14 +47,17 @@ type contract struct {
 
 var basic = map[string]contract{
 	"reward":    {buttons{"reward.claim": {"claim", Room}}, "", []string{"reward.name", "reward.benefit"}},
+	"take_one":  {buttons{"offer.take": {"take", Offer}, "reward.none": {"none", Local}}, "offers", []string{"reward.name", "reward.benefit", "offer.card"}},
 	"keep_one":  {buttons{"offer.keep": {"keep", Offer}}, "offers", []string{"offer.card", "offer.forecast"}},
 	"equipment": {buttons{"close": {"close", Local}}, "gear", []string{"item.name", "item.text"}},
 }
 
 var visits = map[string]contract{
-	"camp":    {buttons{"rest": {"rest", Room}, "forgetting": {"forgetting", Local}, "leave": {"leave", Local}}, "", []string{"room.name", "camp.heal", "choice.help"}},
-	"shop":    {buttons{"buy": {"buy", Room}, "leave": {"leave", Local}}, "", []string{"room.name", "reward.name", "reward.benefit", "price", "choice.help"}},
-	"bargain": {buttons{"accept": {"accept", Room}, "leave": {"leave", Local}}, "", []string{"room.name", "reward.name", "reward.benefit", "price", "choice.help"}},
+	"camp":         {buttons{"rest": {"rest", Room}, "forgetting": {"forgetting", Local}, "leave": {"leave", Local}}, "", []string{"room.name", "camp.heal", "choice.help"}},
+	"shop":         {buttons{"buy": {"buy", Room}, "leave": {"leave", Local}}, "", []string{"room.name", "reward.name", "reward.benefit", "price", "choice.help"}},
+	"shop_card":    {buttons{"buy": {"buy", Room}, "leave": {"leave", Local}}, "offers", []string{"room.name", "offer.card", "price", "choice.help"}},
+	"bargain_card": {buttons{"accept": {"accept", Room}, "leave": {"leave", Local}}, "offers", []string{"room.name", "offer.card", "price", "choice.help"}},
+	"bargain":      {buttons{"accept": {"accept", Room}, "leave": {"leave", Local}}, "", []string{"room.name", "reward.name", "reward.benefit", "price", "choice.help"}},
 }
 
 var collections = map[string]contract{
@@ -63,4 +66,11 @@ var collections = map[string]contract{
 	"recipes":    {buttons{"recipe.review": {"forge", Recipe}, "leave": {"leave", Local}}, "recipes", []string{"room.name", "recipe.pair", "recipe.result"}},
 	"upgrade":    {buttons{"branch.choose": {"branch", Branch}, "back": {"back", Local}}, "branches", []string{"current.card", "branch.card"}},
 	"merge":      {buttons{"combine": {"combine", Local}, "back": {"back", Local}}, "", []string{"left.name", "left.effect", "right.name", "right.effect", "result.name", "result.effect"}},
+}
+
+// Any number of inventory windows can share one contract. The backpack
+// shows whatever no container holds, so no item can go missing.
+var inventory = contract{
+	actions: buttons{"item.turn": {"turn", Local}, "close": {"close", Local}},
+	fields:  []string{"backpack", "detail.name", "detail.text"},
 }

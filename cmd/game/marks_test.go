@@ -1,10 +1,54 @@
 package main
 
 import (
+	"io/fs"
+	"strings"
 	"testing"
+	"testing/fstest"
 
+	"knifedrop/cmd/game/internal/dialog"
+	"knifedrop/content"
 	"knifedrop/engine"
+	"knifedrop/internal/check"
 )
+
+// A look for a mark is checked when the game starts. A mark without one still
+// has something to show.
+func TestMarkLooks(t *testing.T) {
+	files := func(text string) fs.FS {
+		return fstest.MapFS{"marks.lua": {Data: []byte(text)}, "coins/moon.png": {}, "coins/star.rgba": {}}
+	}
+	_, err := loadBadges(files(`return { night = { picture = "star", colour = "gold" } }`))
+	check.NoError(t, err) // the packaged game has no PNGs
+	all, err := loadBadges(files(`return { night = { picture = "moon", colour = "violet" } }`))
+	check.NoError(t, err)
+	k := &kit{badges: all}
+	for key, want := range map[string]string{"night": "coins/moon", "moon": "coins/moon", "": "", "../moon": ""} {
+		art, tone := k.badge(key)
+		check.ErrorIf(t, art != want || (tone == accents["violet"]) != (key == "night"), "%q looks like %q in %v", key, art, tone)
+	}
+	for text, want := range map[string]string{
+		`return { night = { picture = "moon", colour = "mauve" } }`: "unknown colour",
+		`return { night = { picture = "sun", colour = "gold" } }`:   "coins/sun.png",
+		`return { night = { shape = "moon" } }`:                     "unknown field",
+	} {
+		_, err := loadBadges(files(text))
+		check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), want), "%s: got %v", text, err)
+	}
+}
+
+// The rules and the layouts name these, and the game decides how they look. A
+// new one has to have a look here.
+func TestEveryKindHasALook(t *testing.T) {
+	for _, accent := range dialog.Accents {
+		_, ok := accents[accent]
+		check.ErrorIf(t, !ok || len(accents) != len(dialog.Accents), "no colour for %s", accent)
+	}
+	for _, kind := range content.RoomKinds() {
+		_, ok := styles[kind.Name]
+		check.ErrorIf(t, ok == (kind.Name == "mystery"), "a %s has the wrong look", kind.Name)
+	}
+}
 
 // A badge is part of the die's hit area. Check the key supplied by the
 // engine before and after selecting the roll and using the class ability.
@@ -41,7 +85,7 @@ func checkedBadges(t *testing.T, a *app, key, icon string) []engine.Roll {
 		if d.MarkID == "" {
 			continue
 		}
-		got, _ := badgeArt(d.MarkID)
+		got, _ := a.kit.badge(d.MarkID)
 		if d.MarkID != key || got != icon {
 			t.Fatal("wrong badge", d)
 		}

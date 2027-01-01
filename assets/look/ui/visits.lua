@@ -17,9 +17,27 @@ local function offer(style, text, action)
   }
 end
 
+-- A room that sells a card shows the card itself, so its rules are clear.
+local function sale(style, text, action)
+  return {
+    anchor = anchor, style = style, width = 1060, gap = 18,
+    children = {
+      { kind = "caption", value = "room.name" },
+      { kind = "choices", source = "offers", layout = "row", gap = 32,
+        each = { { kind = "card", value = "offer.card" } } },
+      { kind = "caption", value = "price", height = 72 },
+      { kind = "text", value = "choice.help", height = 72 },
+      { kind = "button", text = text, action = action },
+      leave,
+    },
+  }
+end
+
 return {
   shop = offer("gold", "Buy", "buy"),
+  shop_card = sale("gold", "Buy", "buy"),
   bargain = offer("violet", "Accept", "accept"),
+  bargain_card = sale("violet", "Accept", "accept"),
   camp = {
     anchor = anchor, style = "ember", width = 1060, gap = 14,
     children = {

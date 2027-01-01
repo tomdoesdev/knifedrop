@@ -3,9 +3,11 @@ package main
 import (
 	"math"
 	"slices"
+	"strings"
 	"testing"
 
 	"knifedrop/engine"
+	"knifedrop/internal/check"
 )
 
 // Convert a printed point back into stage coordinates independently of
@@ -110,7 +112,7 @@ func checkMovingSockets(t *testing.T, a *screens) {
 // Only the main stat moves into the coloured band, even on a mixed card.
 func TestHandDetails(t *testing.T) {
 	c := engine.Card{Damage: 7, Block: 4, Bonus: 3, Mark: "Spark", Interrupt: true, Dispel: true, Effects: []string{"Special"}}
-	want := []string{"Block 4", "+3 with Spark", "Interrupt cast", "Disrupt guard", "Special"}
+	want := []string{"Block 4", "+3 with Spark", "Interrupt cast", "Dispel guard", "Special"}
 	desc := handLines(c)
 	if b := bandFor(c); b.value != 7 || b.symbol != "damage" || !slices.Equal(desc.Lines, want) || desc.BonusLine != 1 {
 		t.Fatal(b, desc)
@@ -136,4 +138,35 @@ func TestReservedRolls(t *testing.T) {
 	if other := a.reservedRolls(a.view.Combat.Hand[1].ID); other[1].ID != 0 {
 		t.Fatal("a second card borrowed the reservation")
 	}
+}
+
+const longRule = "Every 2nd time, once a fight · Roll 1 extra die for this fight if you paid with Ember"
+
+// Long rules go onto more rows, and never off the card.
+func TestLongCardText(t *testing.T) {
+	a := openingHand(t)
+	for name, c := range map[string]engine.Card{
+		"none":  {},
+		"short": {Effects: []string{"Draw 1 card"}, EffectSigns: []string{"draw"}},
+		"long":  {Effects: []string{longRule}, EffectSigns: []string{"die"}},
+		"all":   {Damage: 5, Bonus: 3, Mark: "Ember", Interrupt: true, Effects: []string{longRule, "Draw 1 card", longRule}},
+	} {
+		desc := handLines(c)
+		size, lines := a.kit.handText(c, desc)
+		check.ErrorIf(t, len(lines) != len(desc.Lines), "%s: %d of %d lines", name, len(lines), len(desc.Lines))
+		check.ErrorIf(t, name == "long" && size < 12, "long text is only %g", size)
+		for i, line := range lines {
+			top, end := line.y-size/2, line.y+size*rowStep*float64(len(line.rows)-1)+size/2
+			check.ErrorIf(t, math.Abs(top-178) > detailTall/2+1 || math.Abs(end-178) > detailTall/2+1, "%s: line %d is off the card, from %g to %g", name, i, top, end)
+		}
+	}
+}
+
+// A resting card shows when it has more to say.
+func TestRestingCardText(t *testing.T) {
+	k := openingHand(t).kit
+	got := k.brief([]string{longRule}, 114, 2)
+	check.ErrorIf(t, len(got) != 2 || !strings.HasSuffix(got[1], "…"), "%q", got)
+	got = k.brief([]string{"Draw 1 card"}, 114, 2)
+	check.ErrorIf(t, !slices.Equal(got, []string{"Draw 1 card"}), "%q", got)
 }

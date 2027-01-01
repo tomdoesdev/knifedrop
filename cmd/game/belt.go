@@ -32,6 +32,10 @@ func (a *screens) combatButtons(p pen) {
 	p.write(label, 26, 1783, 832, bone, left, fmt.Sprint(b.Draw))
 	p.symbol("clear", 1851, 831, 23, bone)
 	p.write(label, 26, 1878, 832, bone, left, fmt.Sprint(b.Discard))
+	if b.Gone > 0 {
+		p.symbol("forget", 1851, 788, 23, bone)
+		p.write(label, 26, 1878, 789, bone, left, fmt.Sprint(b.Gone))
+	}
 }
 
 // Keep help close to the detail being inspected. A drag or a panel
@@ -54,8 +58,8 @@ func (a *screens) hint(p pen) {
 		y = (raisedY + a.extra) + 82
 	}
 	switch target.kind {
-	case "die", "loan":
-		x, y = 452, a.diceY()-26
+	case "die", "loan", "used":
+		x, y = a.trayHintX(), a.diceY()-26
 	case "ability":
 		x, y = 412, a.abilityY()-70
 	}
@@ -68,6 +72,8 @@ func (a *screens) detail(z zone) string {
 	switch z.kind {
 	case "die":
 		return a.dieHint(z.id)
+	case "used":
+		return a.usedHint(z.id)
 	case "card":
 		return a.cardHint(z.id)
 	case "ability":

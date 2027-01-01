@@ -1,8 +1,11 @@
 package run
 
 import (
+	"bytes"
+	"knifedrop/engine/internal/words"
 	"knifedrop/internal/check"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -129,10 +132,10 @@ func TestServiceForecastIncludesReward(t *testing.T) {
 func checkServiceForecast(t *testing.T, r *Run, action string) {
 	t.Helper()
 	c := choice(t, r, action)
-	before := r.live.clone()
+	before := saved(t, r)
 	predicted, err := r.Forecast(c)
 	check.NoError(t, err)
-	if !reflect.DeepEqual(before, r.live) {
+	if !bytes.Equal(before, saved(t, r)) {
 		t.Fatal("forecast modified live state")
 	}
 	play(t, r, c)
@@ -142,5 +145,47 @@ func checkServiceForecast(t *testing.T, r *Run, action string) {
 	}
 	if _, err := r.Forecast(c); err == nil {
 		t.Fatal("stale forecast accepted")
+	}
+}
+
+// A covered fight shows what threat would do to it now. That's also what the
+// bargain promised, and what the fight gets when its turn comes.
+func TestHiddenThreat(t *testing.T) {
+	for seed := range uint64(50) {
+		r := vault(t, seed)
+		i := slices.IndexFunc(r.live.Board.Stacks[:], func(pile []copyID) bool { return pile[0].Key == "wares" && pile[1].Key == "line" })
+		if i < 0 {
+			continue
+		}
+		play(t, r, findCommand(t, r, func(c Command) bool { return c.Action == "peek" && c.Target == r.live.Board.Stacks[i][0].ID }))
+		check.ErrorIf(t, r.View().Below[i].Name == "" || r.View().Below[i].Danger != "", "before: %+v", r.View().Below[i])
+		enter(t, r, "bargain")
+		next := r.View().NextDanger
+		check.ErrorIf(t, next == "" || !strings.Contains(words.Terms(r.View()), next), "%q", words.Terms(r.View()))
+		play(t, r, choice(t, r, "accept"))
+		r = restore(t, r)
+		check.ErrorIf(t, r.View().Below[i].Danger != "At threat 1, "+next, "after: %q", r.View().Below[i].Danger)
+		enter(t, r, "shop")
+		play(t, r, choice(t, r, "buy"))
+		check.ErrorIf(t, r.View().Stacks[i].Danger != next, "exposed: %q", r.View().Stacks[i].Danger)
+		enter(t, r, "fight")
+		check.ErrorIf(t, r.View().Combat.Foes[2].Intent != "Rush", "not what it said")
+		replay(t, r)
+		return
+	}
+	t.Fatal("no fight under the shop")
+}
+
+// At the most threat, a bargain costs maximum health. It can't take the last.
+func TestBargainLeavesSomeHealth(t *testing.T) {
+	r := vault(t, 7)
+	enter(t, r, "bargain")
+	offered := func() bool {
+		return slices.ContainsFunc(r.Choices(), func(c Command) bool { return c.Action == "accept" })
+	}
+	r.live.Board.Threat = r.View().MaxThreat
+	for health, want := range map[int]bool{11: true, 10: false} {
+		r.live.Hero.MaxHP, r.live.Hero.HP = health, 1
+		check.ErrorIf(t, offered() != want, "with %d maximum health, offered is %v", health, offered())
 	}
 }

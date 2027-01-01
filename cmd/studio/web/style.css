@@ -31,6 +31,7 @@ details[open] > summary { margin-bottom: 14px; }
 pre { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.65 var(--mono); }
 
 input, select, button { font: inherit; color: inherit; background: var(--subtle); border: 1px solid var(--edge); border-radius: 6px; padding: 6px 9px; min-width: 0; }
+textarea.drawing { font: 16px/1.2 var(--mono); letter-spacing: .3em; color: inherit; background: var(--subtle); border: 1px solid var(--edge); border-radius: 6px; padding: 8px 9px; resize: vertical; }
 input[type=number] { max-width: 100%; }
 input[type=checkbox] { justify-self: start; }
 button { cursor: pointer; background: var(--panel); white-space: nowrap; }

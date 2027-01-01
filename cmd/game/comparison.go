@@ -60,8 +60,15 @@ func (a *screens) combineCommand(index engine.ID) (engine.Command, bool) {
 }
 
 func (a *screens) validPair() bool {
+	_, ok := a.currentPair()
+	return ok
+}
+
+// Making room in the inventory is a decision too, so the command that was
+// captured can be out of date while the pieces are still the same.
+func (a *screens) currentPair() (engine.Command, bool) {
 	c, ok := a.combineCommand(a.inspect.id)
-	return ok && a.inspect.kind == "forge" && c == a.pair
+	return c, ok && a.inspect.kind == "forge" && c.Source == a.pair.Source && c.Target == a.pair.Target
 }
 
 // Names can repeat. A displayed copy number distinguishes two otherwise
@@ -92,7 +99,7 @@ func (a *screens) mergeText(field string) string {
 	case "result.name":
 		return m.Name
 	}
-	return m.Text
+	return m.Text + noRoomNote(m.NoRoom)
 }
 
 // A branch is meaningful only for its original copy. The engine supplies

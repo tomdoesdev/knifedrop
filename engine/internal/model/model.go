@@ -9,6 +9,9 @@ type Start struct {
 	Class, Chapter string
 }
 
+// MaxFoes is how many enemies can stand in a line.
+const MaxFoes = core.MaxFoes
+
 type ID int
 type Decision string
 
@@ -28,8 +31,9 @@ const (
 type Command struct {
 	Extra                [2]ID
 	Modify               ID
-	Redraw               [5]ID
+	Redraw               [core.MaxHand]ID
 	Number               int
+	Place                Place `json:",omitzero"`
 	Action               string
 	Source, Roll, Target ID
 	Branch               int
@@ -48,6 +52,12 @@ func (c *Command) SetPayment(at int, id ID) {
 	c.Extra[at-1] = id
 }
 
+// Place is where one owned item sits. Turn counts quarter turns.
+type Place struct {
+	Container  string
+	X, Y, Turn int
+}
+
 type Copy struct {
 	ID  ID
 	Key string
@@ -59,9 +69,18 @@ type Hero struct {
 	HP               int
 	Deck, Dice, Gear []Copy
 	Upgrades         int
+	Places           map[ID]Place // gear without one is in the backpack
 }
 
 // References in the hand and draw piles stay valid through an upgrade.
 func (h Hero) Card(x Copy, p *core.Pack) core.Card {
-	return p.Cards[x.Key].With(h.Branches[x.ID])
+	return p.With(p.Cards[x.Key], h.Branches[x.ID])
+}
+
+// Face is the key of the card that a copy is now, which an upgrade changes.
+func (h Hero) Face(x Copy, p *core.Pack) string {
+	if branch := h.Branches[x.ID]; branch > 0 {
+		return p.Cards[x.Key].Branches[branch-1]
+	}
+	return x.Key
 }

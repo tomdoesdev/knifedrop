@@ -18,14 +18,34 @@ On the title screen, click **New run** to change your class and chapter, then **
 
 ### Controls
 
+These are the keys the game ships with. You can [change them](#change-the-keys).
+
 | Where | What to do |
 |---|---|
 | Stacks | Click a card or press **1** to **3**. **L** looks under a card and **H** swaps. **E** shows your equipment and **D** your deck. |
+| Equipment | Drag an item, or click it and then click a place. While you hold it, the arrows turn it left or right. With the keyboard, **Enter** picks up or puts down, the arrows move it, and **Q** and **R** turn it. **Esc** or right-click puts it back. |
 | Playing a card | Click it to pay with the lowest dice that fit, then click a target if it needs one. |
 | Paying by hand | Drag a die onto a card, or click the die first. Click a die in a socket to take it back. Right-click cancels. |
 | Dice | Drag one onto your class ability to change it. **Borrow** and **Redraw** open a choice. |
 | Anywhere in a fight | Point at something to see what it does. **E** ends your turn. **Space** skips the animation. |
 | Menus | **Esc** cancels, closes a panel or opens the menu. Use **Tab** or the arrows to move and **Enter** to choose. |
+
+### Change the keys
+
+Each action has a name and a list of keys in [controls.lua](../assets/look/ui/controls.lua). To change one, edit its list and start the game again.
+
+```lua
+turn_right = { "ArrowRight", "ArrowDown", "R" },
+```
+
+- **Names.** Use a letter or number, or a name such as `Space`, `Escape`, `ArrowLeft`, `F1`, `MouseRight` or `MouseMiddle`. A key means its place on a US keyboard. The left mouse button always points, clicks and drags.
+- **Words on the screen.** They name the first key in the list that works where the player is.
+- **Sharing a key.** Two actions can share a key if they’re never used in the same place. **E** opens the inventory between fights and ends your turn in a fight. Keys for moving around a window come first. If a shortcut shares one of those, it needs another key too.
+- **Mistakes.** The game won’t start if an action has no key, or if two shortcuts use the same key in one place. The message says which action to fix.
+
+The arrows both move and turn an item. The mouse already moves the item it’s holding, so there the arrows turn it. When the keyboard is holding it, the arrows move it, so turning needs another key too.
+
+In the code, ask for an action and never for a key. [The binding package](../cmd/game/internal/binding/binding.go) lists the actions, and the places each one works. To add one, add its name there and its keys to the file. Players can’t change keys in the game yet. When they can, their choices should go through the same check.
 
 ## Check a change
 
@@ -49,27 +69,28 @@ Write the test before the rule. Start a run from Lua, make choices through `Choi
 - [Payments](../engine/internal/run/payment_test.go) follow one marked die through a forecast, a play and a reload.
 - [Enemy teams](../engine/internal/run/formation_test.go) stop, delay and break moves, then compare the danger with the forecast.
 - [Hooks](../engine/internal/run/hook_test.go) check the order that effects happen in.
+- [Auras](../engine/internal/run/aura_test.go) check who has one, when it acts and when it ends, through forecasts and saves.
 - [Invariants](../engine/internal/run/invariants_test.go) hold whatever the content is, such as every redraw keeping the right cards.
 - [Seeded journeys](../engine/internal/run/journeys_test.go) play every class in every chapter. They reload before each move and check that nothing differs.
 
 **Never test with the game’s own content.** Tests play a [pack of their own](../testdata/core/core.lua) that never ships, so you can change anything in `assets/core` without breaking them. Many tests rely on its names, numbers and order. To try something else, [change a copy in the test](../engine/internal/run/record_test.go) instead of editing the file.
 
-Two tests do read the game’s own content, and neither names anything in it. [One](../content/read_test.go) checks that it loads. [The other](../engine/internal/run/journeys_test.go) plays random choices in every chapter with every class, and checks that saving, replaying and forecasts still work. If one fails after you edit Core, it has found a real problem.
+Three tests do read the game’s own content, and none names anything in it. [One](../content/read_test.go) checks that it loads. [The second](../engine/internal/run/journeys_test.go) plays random choices in every chapter with every class, and checks that saving, replaying and forecasts still work. [The third](../cmd/game/bag_test.go) checks that starting equipment has its pictures and a window that fits. If one fails after you edit Core, it has found a real problem.
 
 The graphics have [tests without a display](../cmd/game/render_test.go) for layout, clicks and timing.
 
 ### Scripted play
 
-Give the game a [script](../cmd/game/script.go) of clicks, keys and screenshots. The ones in [testdata](../cmd/game/testdata/) drive the playthrough, which uses the tests’ pack. Your own scripts play the real content.
+Give the game a [script](../cmd/game/script.go) of clicks, keys and screenshots. Use `do end_turn` for an action or `key E` for an exact key. The ones in [testdata](../cmd/game/testdata/) drive the playthrough, which uses the tests’ pack. Your own scripts play the real content.
 
 ```sh
-echo 'wait 800; key Enter; wait 2800; shot table.png' > dist/table.input
+echo 'wait 800; do confirm; wait 2800; shot table.png' > dist/table.input
 mise run game -- -seed 7 -dir dist/table -script dist/table.input
 ```
 
 ## Saves and recordings
 
-A run saves after every choice, in `runs/core-v6`. The packaged Mac app saves in `~/Library/Application Support/Knifedrop/core-v6`. Use `-dir` for somewhere else.
+A run saves after every choice, in `runs/core-v12`. The packaged Mac app saves in `~/Library/Application Support/Knifedrop/core-v12`. Use `-dir` for somewhere else.
 
 | File | What’s in it |
 |---|---|
@@ -77,16 +98,20 @@ A run saves after every choice, in `runs/core-v6`. The packaged Mac app saves in
 | `pending.json` | A move that’s been recorded but not saved yet. It’s only there if something went wrong. |
 | `chapters.json` | The [chapters you’ve unlocked](../DESIGN.md#chapters-and-bosses-decided). Losing a run never changes it. |
 | `last-run.json` | Every choice in the last run you finished |
-| `previous-*.json` | Runs you left behind by starting a new one |
+| `previous-*.json` | Runs you left behind by starting a new one, and damaged files |
 
 The [session](../session/slot.go) records a move before you see its result. If that fails, the move doesn’t happen. If only the save fails, the move is kept and you can try again. Two windows on the same save can’t overwrite each other.
 
-**A save needs the same rules and the same Core file.** Any edit to `core.lua` changes its fingerprint, even to a comment. The game then offers a new run and keeps the old save as a backup. Work on content in a separate `-dir` to keep a run you care about.
+If the recorded move is damaged, the game goes on from your last good save and tells you. If the save is damaged but the recorded move is fine, the game goes on from that move. If the move is from older rules, it’s put away with that run when you start a new one. Each time, there’s a copy next to your save.
+
+When the rules change what a save holds, the folder gets a new number. That number is `Format` in the [recording](../engine/internal/run/record.go). The first time you play after that, the game copies your unlocked chapters from the newest older folder. It never changes the old one.
+
+**A save needs the same rules and the same Core files.** Any edit to Core changes its fingerprint, even to a comment or to the order of its files. The game then offers a new run and keeps the old save as a backup. Work on content in a separate `-dir` to keep a run you care about.
 
 To check a save, replay it from the start and compare every detail. This doesn’t change anything.
 
 ```sh
-go run ./cmd/game -verify runs/core-v6/current.json
+go run ./cmd/game -verify runs/core-v12/current.json
 ```
 
 A save holds hidden information, such as the order of your draw pile.
@@ -110,13 +135,13 @@ Inside the engine, [run](../engine/internal/run/run.go) handles a whole run, [fi
 
 ### Follow one decision
 
-1. The client asks for the [legal choices](../engine/internal/run/choices.go). Each names an exact card, die and target. Two dice showing 3 are different choices.
-2. [Run](../engine/internal/run/run.go) checks the choice is still one of those, then works out what happens on a copy.
-3. It lists what changed as [facts](../engine/internal/run/facts.go), applies those to the real run and checks that both agree. If anything fails, the copy is thrown away and nothing has happened.
-4. The [session](../session/slot.go) saves it. Only then does the client get the steps to show.
+1. The client asks for the [legal choices](../engine/internal/run/choices.go). Each names an exact card, die and target. Two dice showing 3 are different choices. Moves for equipment come [one item at a time](../engine/internal/run/bag.go), because a grid has so many.
+2. [Run](../engine/internal/run/run.go) checks the choice is still one of those, then works out what happens on a copy. In a fight, it notes a step each time something happens, with what the player can see at that point. Other choices, such as resting, have no steps.
+3. If anything fails, the copy is thrown away and nothing has happened.
+4. The [session](../session/slot.go) saves the copy, and it becomes the real run. Only then does the client get the steps to show.
 5. The [game](../cmd/game/playback.go) plays the steps in order, with what each one looked like at the time.
 
-A [forecast](../engine/internal/run/view.go) does the same on a copy it never keeps, with hidden cards and rolls taken out.
+A [forecast](../engine/internal/run/forecast.go) does the same on a copy it never keeps, with hidden cards and rolls taken out.
 
 ## Who owns the rules
 

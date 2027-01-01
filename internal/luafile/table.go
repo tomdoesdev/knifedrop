@@ -1,7 +1,6 @@
 package luafile
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -62,33 +61,90 @@ func restrict(p *lua.FunctionProto) error {
 // Decode reads a returned table into a typed destination. UI definitions
 // and Core share validation and limits, but only Core declares Script fields.
 func Decode(name string, data []byte, to any) error {
-	l := sandbox()
-	defer l.Close()
-	fn, err := l.Load(bytes.NewReader(data), name)
+	v, err := evaluate(name, data)
 	if err != nil {
 		return err
 	}
-	if err = restrict(fn.Proto); err != nil {
-		return err
+	return read(name, v, to)
+}
+
+// Evaluate runs a file and gives back what it returns.
+func evaluate(name string, data []byte) (lua.LValue, error) {
+	l := sandbox()
+	defer l.Close()
+	proto, err := compile(name, data)
+	if err != nil {
+		return nil, err
 	}
-	if err = l.CallByParam(lua.P{Fn: fn, NRet: 1, Protect: true}); err != nil {
-		return err
+	if err = restrict(proto); err != nil {
+		return nil, err
 	}
-	return read(name, l.Get(-1), to)
+	if err = l.CallByParam(lua.P{Fn: l.NewFunctionFromProto(proto), NRet: 1, Protect: true}); err != nil {
+		return nil, plain(err)
+	}
+	return l.Get(-1), nil
 }
 
 // Script keeps validated bytecode independent of the short-lived loader.
 type Script struct{ proto *lua.FunctionProto }
 
-// Call evaluates a hook in a fresh sandbox, returning only typed data.
-func (s Script) Call(amount int, to any) error {
+// Call evaluates a hook in a fresh sandbox, returning only typed data. It gets
+// copies, so nothing that it changes can reach the game.
+func (s Script) Call(to any, args ...any) error {
 	l := sandbox()
 	defer l.Close()
 	f := l.NewFunctionFromProto(s.proto)
-	if err := l.CallByParam(lua.P{Fn: f, NRet: 1, Protect: true}, lua.LNumber(amount)); err != nil {
-		return err
+	values := make([]lua.LValue, len(args))
+	for i, arg := range args {
+		values[i] = give(l, arg)
+	}
+	if err := l.CallByParam(lua.P{Fn: f, NRet: 1, Protect: true}, values...); err != nil {
+		return plain(err)
 	}
 	return read("request", l.Get(-1), to)
+}
+
+// Lazy is a table that works out each entry when a script first asks for it.
+type Lazy map[string]func() any
+
+func (z Lazy) table(l *lua.LState) *lua.LTable {
+	t, meta := l.NewTable(), l.NewTable()
+	meta.RawSetString("__index", l.NewFunction(func(l *lua.LState) int {
+		value := lua.LValue(lua.LNil)
+		if find, ok := z[lua.LVAsString(l.Get(2))]; ok {
+			value = give(l, find())
+			l.CheckTable(1).RawSet(l.Get(2), value)
+		}
+		l.Push(value)
+		return 1
+	}))
+	t.Metatable = meta
+	return t
+}
+
+// Give turns words, whole numbers, lists and named tables into Lua's own.
+func give(l *lua.LState, v any) lua.LValue {
+	switch v := v.(type) {
+	case string:
+		return lua.LString(v)
+	case int:
+		return lua.LNumber(v)
+	case Lazy:
+		return v.table(l)
+	case []any:
+		t := l.NewTable()
+		for _, item := range v {
+			t.Append(give(l, item))
+		}
+		return t
+	case map[string]any:
+		t := l.NewTable()
+		for key, item := range v {
+			t.RawSetString(key, give(l, item))
+		}
+		return t
+	}
+	return lua.LNil
 }
 
 // One strict reader for pack definitions and hook results. Destination types
@@ -199,9 +255,9 @@ func (d *decoder) field(path string, key, v lua.LValue, to reflect.Value) error 
 	}
 	k, ok := key.(lua.LString)
 	if !ok || k == "" {
-		return fmt.Errorf("%s: expected a name", path)
+		return errors.New(strings.TrimPrefix(path+": expected a name", ": "))
 	}
-	path += "." + string(k)
+	path = strings.TrimPrefix(path+"."+string(k), ".") // a joined file has no path of its own
 	if to.Kind() == reflect.Map {
 		a := reflect.New(to.Type().Elem()).Elem()
 		if err := d.value(path, v, a); err != nil {
@@ -210,11 +266,16 @@ func (d *decoder) field(path string, key, v lua.LValue, to reflect.Value) error 
 		to.SetMapIndex(reflect.ValueOf(string(k)), a)
 		return nil
 	}
-	f := to.FieldByNameFunc(func(s string) bool { return strings.ToLower(s) == string(k) })
+	f := member(to, string(k))
 	if !f.CanSet() {
 		return fmt.Errorf("%s: unknown field", path)
 	}
 	return d.value(path, v, f)
+}
+
+// Member is the field that a name in Lua is about.
+func member(to reflect.Value, key string) reflect.Value {
+	return to.FieldByNameFunc(func(s string) bool { return strings.ToLower(s) == key })
 }
 
 func (d *decoder) index(path string, key, v lua.LValue, to reflect.Value) error {

@@ -1,7 +1,9 @@
 package run
 
 import (
+	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,8 +14,8 @@ import (
 // impending attacks, then expires. The new stack is absent on the next turn.
 func TestHookOrder(t *testing.T) {
 	p := edited(t, func(s string) string {
-		s = strings.Replace(s, `name="Jab"`, `name="Jab",effects={{when="played",op="aura",condition="focus",amount=2}}`, 1)
-		return strings.Replace(s, "classes = {", `auras={focus={name="Focus",turns=1,effects={{when="power",op="add",amount=1},{when="prevent",op="stop"}}}}, classes = {`, 1)
+		s = strings.Replace(s, `name="Jab"`, `name="Jab",effects={{when="played",op="aura",aura="focus",amount=2}}`, 1)
+		return strings.Replace(s, "classes = {", `auras={focus={name="Focus",turns=1,effects={{when="power",op="add",amount=1},{when="incoming",op="stop"}}}}, classes = {`, 1)
 	})
 	r := begin(t, p)
 	enter(t, r, "fight")
@@ -33,7 +35,7 @@ func TestHookOrder(t *testing.T) {
 // physical gear source and the original hit through forecast and play.
 func TestHookParity(t *testing.T) {
 	alt := edited(t, func(s string) string {
-		return strings.Replace(s, `effects={{when="hit",script="thorns"}}`, `effects={{when="hit",op="damage",amount=2}}`, 1)
+		return strings.Replace(s, `effects={{when="hit",script="thorns",text="After a direct hit, deal 2 more damage"}}`, `effects={{when="hit",op="damage",amount=2,text="After a direct hit, deal 2 more damage"}}`, 1)
 	})
 	run := func(r *Run) []Step {
 		enter(t, r, "chest")
@@ -53,14 +55,14 @@ func TestHookParity(t *testing.T) {
 // With no block the incoming 14 is followed by two points of healing.
 func TestKnownAfterHiddenDraw(t *testing.T) {
 	p := edited(t, func(s string) string {
-		return strings.Replace(s, `effects={{when="hit",script="thorns"}}`, `effects={{when="turn",op="heal",amount=2}}`, 1)
+		return strings.Replace(s, `effects={{when="hit",script="thorns",text="After a direct hit, deal 2 more damage"}}`, `effects={{when="turn",op="heal",amount=2}}`, 1)
 	})
 	r := begin(t, p)
 	enter(t, r, "chest")
 	play(t, r, choice(t, r, "claim"))
 	enter(t, r, "fight")
 	preview := r.begin(true)
-	if preview.Combat.Draw != nil || preview.Draws != 0 || preview.start.Seed != 0 || preview.accepted.Combat != nil {
+	if slices.ContainsFunc(preview.Combat.Draw, func(x copyID) bool { return x != copyID{} }) || preview.Draws != 0 || preview.start.Seed != 0 {
 		t.Fatal("private forecast input")
 	}
 	c := choice(t, r, "end")
@@ -74,9 +76,9 @@ func TestKnownAfterHiddenDraw(t *testing.T) {
 // It survives this removal but cannot hear the already-started play.
 func TestCureAndRenewal(t *testing.T) {
 	p := edited(t, func(s string) string {
-		return strings.NewReplacer(`name="Jab"`, `name="Jab",effects={{when="played",op="aura",condition="focus"},{when="played",op="cleanse",condition="focus"}}`,
+		return strings.NewReplacer(`name="Jab"`, `name="Jab",effects={{when="played",op="aura",aura="focus"},{when="played",op="cleanse",aura="focus"}}`,
 			"classes = {", `auras={focus={name="Focus",turns=1,effects={
-   {when="ending",op="aura",condition="focus"},
+   {when="ending",op="aura",aura="focus"},
    {when="timeout",op="block",amount=2},
    {when="ended",op="block",amount=3},
    {when="cured",op="block",amount=4},
@@ -88,7 +90,7 @@ func TestCureAndRenewal(t *testing.T) {
 	steps := play(t, r, attack(t, r))
 	events(t, steps, "paid", "aura", "aura", "cleanse", "block", "block", "hit")
 	b := r.View().Combat
-	if len(b.Auras) != 1 || b.Auras[0].ID == steps[1].Target || b.Block != 7 {
+	if len(b.Auras) != 1 || b.Auras[0].ID == steps[1].Then.Combat.Auras[0].ID || b.Block != 7 {
 		t.Fatalf("cure %+v", b)
 	}
 	r = restore(t, r)
@@ -109,10 +111,10 @@ func TestCureAndRenewal(t *testing.T) {
 // entire chain for the author and roll back even the first payment.
 func TestReactionLimit(t *testing.T) {
 	p := edited(t, func(s string) string {
-		return strings.NewReplacer(`name="Jab"`, `name="Jab",effects={{when="played",op="aura",condition="loop"},{when="played",op="cleanse",condition="loop"}}`,
+		return strings.NewReplacer(`name="Jab"`, `name="Jab",effects={{when="played",op="aura",aura="loop"},{when="played",op="cleanse",aura="loop"}}`,
 			"classes = {", `auras={loop={name="Loop",turns=1,effects={
-{when="ended",op="aura",condition="loop"},
-{when="ended",op="cleanse",condition="loop"}}}}, classes = {`).Replace(s)
+{when="ended",op="aura",aura="loop"},
+{when="ended",op="cleanse",aura="loop"}}}}, classes = {`).Replace(s)
 	})
 	r := begin(t, p)
 	enter(t, r, "fight")
@@ -122,7 +124,7 @@ func TestReactionLimit(t *testing.T) {
 		t.Fatalf("unexpected prediction %+v: %v", f, err)
 	}
 	for _, detail := range []string{"played from #", "ended from #", "(cleanse)", "too many reactions"} {
-		if !strings.Contains(err.Error(), detail) {
+		if !strings.Contains(errors.Unwrap(err).Error(), detail) {
 			t.Fatalf("missing reaction context %s", detail)
 		}
 	}

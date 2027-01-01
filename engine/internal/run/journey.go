@@ -4,7 +4,6 @@ import (
 	"slices"
 
 	core "knifedrop/content"
-	"knifedrop/engine/player"
 )
 
 func (t *transaction) clearRoom() {
@@ -50,40 +49,32 @@ func (c enterRoom) apply(t *transaction) error {
 }
 
 func (t *transaction) visit(room core.Room) error {
-	switch room.Kind {
-	case "portal":
+	kind := core.KindOf(room.Kind)
+	switch {
+	case kind.Fights:
+		return t.fighter().Engage(t.pack.Encounters[room.Encounter])
+	case kind.Exit:
 		t.Board.Phase++
-		return t.deal(t.pack, t.start.Chapter, &t.random)
-	case "smith", "shop", "bargain":
-		t.Decision = Visit
-	case "camp":
-		t.Decision = Camp
-	case "fight", "boss":
-		return t.fighter().Engage(t.pack.Encounters[room.Encounter], t.danger(t.pack, t.start, t.Board.Top().ID))
-	default:
-		t.Decision = Reward
+		return t.deal(t.pack, t.start.Chapter)
 	}
+	t.Decision = Decision(kind.Opens)
 	return nil
 }
 
-func (s *state) recovery() player.Sum {
+func (s *state) recovery() int {
 	hp := s.Hero.MaxHP
-	gain := player.Base(0, "camp", max(1, hp*40/100))
-	gain.Limit(hp-s.Hero.HP, "missing health")
-	return gain
+	return min(max(1, hp*40/100), hp-s.Hero.HP)
 }
 
 // Browsing leaves a service available. Rest and removal each consume it.
 type leave struct{}
 type rest struct{}
 type forget struct{ card ID }
-type claim struct{}
+type claim struct{ card int } // one-based, or zero to leave the cards
 
 func (leave) apply(t *transaction) error { t.Decision = Table; return nil }
 func (rest) apply(t *transaction) error {
-	gain := t.recovery()
-	t.Hero.HP += gain.Total()
-	t.private(Event{Kind: "rest", Source: t.Board.Top().ID, Amount: gain.Total(), Parts: gain})
+	t.Hero.HP += t.recovery()
 	t.clearRoom()
 	return nil
 }
@@ -93,7 +84,7 @@ func (c forget) apply(t *transaction) error {
 	t.clearRoom()
 	return nil
 }
-func (claim) apply(t *transaction) error { t.claim(); return nil }
+func (c claim) apply(t *transaction) error { t.claim(c.card); return nil }
 
 func reward(p *core.Pack, room core.Room) core.Reward {
 	if room.Encounter != "" {
@@ -102,15 +93,23 @@ func reward(p *core.Pack, room core.Room) core.Reward {
 	return p.Rewards[room.Reward]
 }
 
-func (t *transaction) claim() {
+// The cards on offer in the active room, for this class.
+func (s *state) offers(p *core.Pack, class string) []string {
+	return reward(p, p.Rooms[s.Board.Top().Key]).Cards[class]
+}
+
+// A shop or a bargain has at most one card. Paying takes it.
+func (t *transaction) sold() { t.claim(len(t.offers(t.pack, t.start.Class))) }
+
+func (t *transaction) claim(card int) {
 	prize := reward(t.pack, t.pack.Rooms[t.Board.Top().Key])
 	t.Hero.Upgrades += prize.Upgrades
 	t.Hero.Coins += prize.Coins
-	if id := prize.Cards[t.start.Class]; id != "" {
-		t.Hero.Deck = append(t.Hero.Deck, t.Copy(id))
+	if card > 0 {
+		t.Hero.Deck = append(t.Hero.Deck, t.Copy(prize.Cards[t.start.Class][card-1]))
 	}
 	if prize.Gear != "" {
-		t.Hero.Gear = append(t.Hero.Gear, t.Copy(prize.Gear))
+		t.state.gain(t.pack, t.start.Class, prize.Gear)
 	}
 	t.clearRoom()
 }
@@ -125,6 +124,13 @@ func (c upgrade) apply(t *transaction) error {
 	t.Hero.Upgrades--
 	t.Hero.Branches[c.card] = c.branch
 	return nil
+}
+
+func (o *options) claims(room ID, cards int) {
+	for i := range cards {
+		o.add(Command{Action: "claim", Source: room, Branch: i + 1})
+	}
+	o.add(Command{Action: "claim", Source: room})
 }
 
 func (o *options) camp(s *state) {

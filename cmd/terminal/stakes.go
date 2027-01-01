@@ -11,7 +11,12 @@ import (
 // The hand, the choice of a branch and a paid reveal all use the exact
 // public definition. No hidden offers are considered until the pick exists.
 func describe(out io.Writer, c engine.Card) {
-	fmt.Fprintf(out, "%s #%d · %s · %s\n", c.Name, c.ID, engine.CostLabel(c), strings.Join(engine.CardText(c), " · "))
+	name := c.Name
+	if c.ID > 0 { // a card on offer isn't a copy yet
+		name = fmt.Sprintf("%s #%d", c.Name, c.ID)
+	}
+	fmt.Fprintf(out, "%s · %s · %s\n", name, engine.CostLabel(c), strings.Join(engine.CardText(c), " · "))
+	showConditions(out, c.Explains)
 }
 
 func showStakes(out io.Writer, r *engine.Run, v engine.View) {
@@ -34,11 +39,13 @@ func showIncoming(out io.Writer, r *engine.Run, v engine.View) {
 	a := v.Combat.Ability
 	fmt.Fprintf(out, "%s (%s, %d/%d per %s) · %s %s\n", a.Name, engine.AbilitySocket(a).Label, a.Remaining, a.Charges, a.Refresh, a.Text, a.Hint)
 	f, err := r.Forecast(engine.Command{Number: v.Number, Action: "end"})
-	if err != nil || f.Uncertain {
-		fmt.Fprintln(out, "Incoming unknown.")
-		return
+	if err != nil {
+		f.Uncertain = true
 	}
-	fmt.Fprintf(out, "End now · Incoming %d · Lethal %t\n", f.Incoming, f.Lethal)
+	fmt.Fprintln(out, "End now · "+engine.Incoming(f))
+	if !f.Uncertain {
+		showImpact(out, v.Combat, f)
+	}
 }
 
 func showBranches(out io.Writer, cards []engine.Card) {

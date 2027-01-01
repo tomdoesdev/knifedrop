@@ -21,30 +21,66 @@ func (t *Resolver) protect(target ID, parts *player.Sum) {
 }
 
 // A stun cancels a cast, a delay keeps its damage progress, and dispelling
-// an active link does neither. A move can also release its own link on break.
+// an active link does neither. A steady move can be stopped, but not put
+// off. A move can also release its own link on break.
 func (t *Resolver) disrupt(at trigger, c core.Card) {
-	e := at.target
-	if c.Dispel && e.Guard.Removable {
-		t.release(e, at.parent)
+	e := t.Combat.Foe(at.foe)
+	if c.Dispel {
+		t.dispel(e, at.parent)
 	}
-	if c.Interrupt && e.Plan(t.Pack).Preventable {
-		t.cancel(e, at.card.ID, at.parent, "interrupt")
+	if c.Interrupt && t.interrupt(e, at.card.ID, at.parent) {
 		return
 	}
-	if c.Delay > 0 {
-		e.Due += c.Delay
-		t.Emit(Event{Kind: "delay", Source: at.card.ID, Target: e.ID, Amount: c.Delay, Parent: at.parent})
+	t.delay(e, at.card.ID, c.Delay, at.parent)
+}
+
+// Each of these does nothing to an enemy that doesn't allow it. An effect
+// can also reach you, and you have no move to get in the way of.
+func (t *Resolver) allows(e *foe, op string) bool {
+	switch op {
+	case "dispel":
+		return e.Guard.Removable
+	case "interrupt":
+		return e.Plan(t.Pack).Preventable && !e.Landing()
+	}
+	return !e.Ahead(t.Pack).Steady
+}
+
+func (t *Resolver) dispel(e *foe, parent int) {
+	if e != nil && t.allows(e, "dispel") {
+		t.release(e, parent)
 	}
 }
 
-func (t *Resolver) cancel(e *foe, id ID, parent int, kind string) {
+func (t *Resolver) interrupt(e *foe, source ID, parent int) bool {
+	if e == nil || !t.allows(e, "interrupt") {
+		return false
+	}
+	t.cancel(e, source, parent, "interrupt")
+	return true
+}
+
+func (t *Resolver) delay(e *foe, source ID, n, parent int) {
+	if e == nil || n <= 0 || !t.allows(e, "delay") {
+		return
+	}
+	if e.Landing() {
+		e.Late += n
+	} else {
+		e.Due += n
+	}
+	t.Emit(Event{Kind: "delay", Source: source, Target: e.ID, Amount: n, Parent: parent})
+}
+
+func (t *Resolver) cancel(e *foe, id ID, parent int, kind string) int {
 	release := e.Plan(t.Pack).Releases
 	e.Advance(t.Pack)
-	e.Due++
+	e.Due += t.Pack.Rules.Broken
 	cause := t.Emit(Event{Kind: kind, Parent: parent, Source: id, Target: e.ID})
 	if release {
 		t.release(e, cause)
 	}
+	return cause
 }
 
 func (t *Resolver) release(e *foe, parent int) {
@@ -74,37 +110,20 @@ func (t *Resolver) ageGuards() {
 	}
 }
 
-func (t *Resolver) support(e *foe, m core.Move) {
-	switch {
-	case m.Heal > 0:
-		parts := player.Base(e.ID, "heal", m.Heal)
-		parts.Limit(t.Pack.Enemies[e.Key].HP-e.HP, "missing health")
-		e.HP += parts.Total()
-		t.Emit(Event{Kind: "heal", Source: e.ID, Target: e.ID, Amount: parts.Total(), Parts: parts})
-	case m.Summon != "":
-		t.summon(e.ID, m.Summon)
-	case m.Guard <= len(t.Combat.Foes):
-		other := t.Combat.Foes[m.Guard-1]
-		if other.HP == 0 || other.ID == e.ID {
-			return
-		}
-		e.Guard = state.Link{Target: other.ID, Percent: m.Protection, Turns: m.Duration, Removable: m.Removable}
-		t.Emit(Event{Kind: "guard", Source: e.ID, Target: other.ID, Amount: m.Protection})
-	}
-}
-
-func (t *Resolver) summon(source ID, key string) {
+func (t *Resolver) summon(source ID, key string, parent int) {
 	b := t.Combat
 	i := slices.IndexFunc(b.Foes, func(e foe) bool { return e.HP == 0 })
-	if i < 0 && len(b.Foes) >= 6 {
+	if i < 0 && len(b.Foes) >= core.MaxFoes {
 		return
 	}
-	d := t.Pack.Enemies[key]
-	e := foe{Copy: t.Copy(key), HP: d.HP, Due: t.Pack.Moves[d.Moves[0]].Turns}
+	e := t.newcomer(key)
+	for i := range e.Auras {
+		e.Auras[i].Fresh = true // this turn is nearly over, and isn't one of its own
+	}
 	if i < 0 {
 		b.Foes = append(b.Foes, e)
 	} else {
 		b.Foes[i] = e
 	}
-	t.Emit(Event{Kind: "summon", Source: source, Target: e.ID})
+	t.Emit(Event{Kind: "summon", Source: source, Target: e.ID, Parent: parent})
 }

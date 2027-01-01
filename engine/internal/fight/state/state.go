@@ -1,6 +1,7 @@
 package state
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 
@@ -31,14 +32,20 @@ func (s *Field) Copy(key string) copyID {
 // dice by identity plus any temporary dice. Spending a roll affects neither.
 type Battle struct {
 	Charges             map[ID][]Result
+	Tallies             map[ID][]Tally // by what has the effects, whatever that is
 	Auras               []Aura
 	AbilityUses         int
-	Repaying, Redrawn   bool
-	Borrowed            ID
+	Redrawn             bool
+	Borrowed, Resting   ID // the die that you rolled again, and the one that sits out for it
 	Pending             *Pending
 	Turn, Block         int
+	Lasting             int // block that stays until damage uses it up
 	Hand, Draw, Discard []copyID
+	Gone                []copyID // played, and not coming back in this fight
 	Pool                []copyID
+	Lent                map[ID]int // turns left for dice that leave before the end
+	Waiting             []ID       // dice that joined since you ended your turn
+	Ended               bool       // you ended your turn, and the next one hasn’t begun
 	Rolled              []Result
 	Foes                []Foe
 }
@@ -46,7 +53,7 @@ type Battle struct {
 // LoanOpen keeps the visible tray slot in step with the legal choices,
 // including during playback when the input queue is suspended.
 func (b *Battle) LoanOpen() bool {
-	return b.Borrowed == 0 && !b.Repaying
+	return b.Borrowed == 0 && b.Resting == 0
 }
 
 // AbilityValue shares targeting between the decision list and the preview.
@@ -57,6 +64,57 @@ func (b *Battle) AbilityValue(r Result, p *core.Pack, ability core.Ability) int 
 	}
 	r.Face = ability.NextFace(r.Face)
 	return r.Value(p)
+}
+
+// Lend adds a die to the fight, for a number of turns if it has one.
+func (b *Battle) Lend(d copyID, turns int) {
+	b.Pool = append(b.Pool, d)
+	if b.Ended {
+		b.Waiting = append(b.Waiting, d.ID)
+	}
+	if turns == 0 {
+		return
+	}
+	if b.Lent == nil {
+		b.Lent = map[ID]int{}
+	}
+	b.Lent[d.ID] = turns
+}
+
+// Expire ends the turn for dice on loan, and takes back those with none left.
+func (b *Battle) Expire() {
+	b.Ended = true
+	for id, turns := range b.Lent {
+		b.Lent[id] = turns - 1
+		if turns > 1 {
+			continue
+		}
+		delete(b.Lent, id)
+		b.Pool = slices.DeleteFunc(b.Pool, func(d copyID) bool { return d.ID == id })
+	}
+}
+
+// Spent says if you've used every result of this die. One that sits out, or
+// hasn't been rolled yet, never had any.
+func (b *Battle) Spent(d copyID) bool {
+	if d.ID == b.Resting || slices.Contains(b.Waiting, d.ID) {
+		return false
+	}
+	return !slices.ContainsFunc(b.Rolled, func(r Result) bool { return r.Die == d })
+}
+
+// Next is how many dice you'll roll at the start of your next turn.
+func (b *Battle) Next() int {
+	n := len(b.Pool)
+	if b.Borrowed != 0 {
+		n--
+	}
+	for _, turns := range b.Lent {
+		if turns == 1 && !b.Ended {
+			n--
+		}
+	}
+	return n
 }
 
 // A result points back to the rolled die. Only the face index changes
@@ -92,9 +150,14 @@ func (b *Battle) Charged(id ID, p *core.Pack) int {
 	return n
 }
 
+// An aura counts down at the start of your turn if it's From you, and after
+// the enemies act if it isn't. Fresh is one given since that last happened,
+// which skips the first time.
 type Aura struct {
 	model.Copy
-	Stacks, Turns int
+	Stacks, Turns int // no turns means no limit
+	From          ID
+	Fresh         bool
 }
 
 // Links point to a physical foe. Reusing a vacant rank never inherits protection.
@@ -108,27 +171,50 @@ type Foe struct {
 	Opening string
 	Guard   Link
 	model.Copy
-	HP, Move, Due, Taken int
+	HP, Move, Taken int
+	Due             int // turns until its move lands, and 0 while it does
+	Late            int // turns that answers to this move add to the next
+	Block, Lasting  int
+	Auras           []Aura
+	Told            []int // the size of each hit that you were told about, until the move is over
 }
 
 func (b Battle) Clone() *Battle {
-	b.Charges = maps.Clone(b.Charges)
-	for id, list := range b.Charges {
-		b.Charges[id] = slices.Clone(list)
-	}
+	b.Charges = cloneLists(b.Charges)
 	b.Auras = slices.Clone(b.Auras)
+	b.Tallies = cloneLists(b.Tallies)
 	b.Hand = slices.Clone(b.Hand)
 	b.Draw = slices.Clone(b.Draw)
 	b.Discard = slices.Clone(b.Discard)
+	b.Gone = slices.Clone(b.Gone)
+	b.Lent = maps.Clone(b.Lent)
 	b.Pool = slices.Clone(b.Pool)
+	b.Waiting = slices.Clone(b.Waiting)
 	b.Rolled = slices.Clone(b.Rolled)
 	b.Foes = slices.Clone(b.Foes)
+	for i := range b.Foes {
+		b.Foes[i].Auras = slices.Clone(b.Foes[i].Auras)
+		b.Foes[i].Told = slices.Clone(b.Foes[i].Told)
+	}
 	if b.Pending != nil {
 		p := *b.Pending
 		p.Cards = slices.Clone(p.Cards)
 		b.Pending = &p
 	}
 	return &b
+}
+
+// New is an aura that nobody has yet.
+func New(def core.Aura, stacks, turns int, from ID) Aura {
+	return Aura{Stacks: def.Fit(stacks), Turns: turns, From: from}
+}
+
+func cloneLists[T any](all map[ID][]T) map[ID][]T {
+	all = maps.Clone(all)
+	for id, list := range all {
+		all[id] = slices.Clone(list)
+	}
+	return all
 }
 
 // Pending is the continuation for a keep-one effect. The remaining grant
@@ -145,24 +231,67 @@ func (e Foe) Plan(p *core.Pack) core.Move {
 	}
 	return p.Moves[p.Enemies[e.Key].Moves[e.Move]]
 }
+
+// Moving is the key of the move in Plan.
+func (e Foe) Moving(p *core.Pack) string {
+	return cmp.Or(e.Opening, p.Enemies[e.Key].Moves[e.Move])
+}
+
+// Broken says that the damage so far is enough to stop the move.
+func (e Foe) Broken(p *core.Pack) bool {
+	n := e.Plan(p).Threshold
+	return n > 0 && e.Taken >= n
+}
+
+// Landing says that the enemy is in the middle of its move. That one can't be
+// stopped any more, and an answer to it can't stop the move after it.
+func (e Foe) Landing() bool { return e.Due == 0 }
+
+// Ahead is the move that getting in the way would be about.
+func (e Foe) Ahead(p *core.Pack) core.Move {
+	if e.Landing() {
+		e.Advance(p)
+	}
+	return e.Plan(p)
+}
+
 func (e *Foe) Advance(p *core.Pack) {
 	if e.Opening != "" {
 		e.Opening = ""
 	} else {
 		e.Move = (e.Move + 1) % len(p.Enemies[e.Key].Moves)
 	}
-	e.Due = e.Plan(p).Turns
-	e.Taken = 0
+	e.Due = e.Plan(p).Turns + e.Late
+	e.Taken, e.Late, e.Told = 0, 0, nil
 }
 
 func (b *Battle) Health(id ID) int {
-	if b == nil {
-		return 0
-	}
-	for _, e := range b.Foes {
-		if e.ID == id {
-			return e.HP
-		}
+	if e := b.Foe(id); e != nil {
+		return e.HP
 	}
 	return 0
+}
+
+// Foe finds an enemy by identity. Keep the ID while effects run, because a
+// summon can move the whole line or put someone else in the same place.
+func (b *Battle) Foe(id ID) *Foe {
+	if b == nil {
+		return nil
+	}
+	for i := range b.Foes {
+		if b.Foes[i].ID == id {
+			return &b.Foes[i]
+		}
+	}
+	return nil
+}
+
+// Absorb spends ordinary block first, because the other kind stays. It gives
+// what each one stopped.
+func Absorb(damage int, block, lasting *int) (byBlock, byLasting int) {
+	byBlock = min(damage, *block)
+	byLasting = min(damage-byBlock, *lasting)
+	*block -= byBlock
+	*lasting -= byLasting
+	return byBlock, byLasting
 }

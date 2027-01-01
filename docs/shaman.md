@@ -1,6 +1,8 @@
 # The Shaman
 
-The Shaman’s dice carry spirits. What you roll decides which spirits can help this turn. This page keeps what we learned from the first version. Core has [a small sample Shaman](../assets/core/core.lua) for trying out marked dice. Everything here is an [Example] or an [Idea] for the real one.
+> **Not now.** We’re finishing the engine first. The Shaman may not be in the game at all, so don’t build or balance it.
+
+The Shaman’s dice carry spirits. What you roll decides which spirits can help this turn. This page keeps what we learned from the first version. The Shaman isn’t in the game now. The [tests’ pack](../testdata/core/core.lua) keeps a small one for trying out marked dice. Everything here is an [Example] or an [Idea] for the real one.
 
 ## Spirit dice
 
@@ -29,7 +31,7 @@ These were the rules in the first version.
 - **Its damage isn’t a hit,** so it won’t [break a move](combat.md#how-to-stop-a-hit). You still need your own attacks for that.
 - **The level it has when it comes home decides how much it helps,** so calling one back early gives you more.
 
-The engine can’t do this yet. Conditions only affect you, so an enemy can’t have one. A spirit also has nowhere to be while it’s away.
+The engine can now put [conditions on enemies](combat.md#conditions) that fade each turn. A spirit still has nowhere to be while it’s away.
 
 ## What we tried, and why it went
 

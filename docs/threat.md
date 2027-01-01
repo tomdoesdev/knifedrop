@@ -18,7 +18,7 @@
 
 **Wait until 5.** Leave the sword in place and reach maximum threat elsewhere. The same offer still stands. Now show the effect on your maximum health before you commit. For example, your maximum would fall from 50 to 40. The price lowers your health limit. It deals no damage. You can walk away.
 
-The reward, numbers, retaliation and alternative price illustrate one event. The [promise about exposed cards](../DESIGN.md#three-stacks-decided) holds even if you cover the sword or resume a save. The terms stay fixed. Your threat when you accept determines which price applies.
+The reward, numbers, retaliation and alternative price illustrate one event. The [promise about exposed cards](../DESIGN.md#three-stacks-decided) holds even if you cover the sword or resume a save. The price and the reward stay fixed. Your threat when you accept decides which price applies, and which change to monsters you’re warned about.
 
 ## At maximum threat
 
@@ -33,7 +33,7 @@ The reward, numbers, retaliation and alternative price illustrate one event. The
 **Still open**
 
 - How many steps are there, and where do you start? Can you lower threat? Could some steps become a floor you can’t go below again?
-- When are changes chosen and first shown? If you’ve only scouted a card below the top, does that fix all its threat effects too?
+- When are changes chosen and first shown?
 - Do changes accumulate or replace one another? On the way down, which effects go away? When crossing a step again, what returns?
 - Could the maximum lock, for example at the fifth step?
 
@@ -41,9 +41,10 @@ The reward, numbers, retaliation and alternative price illustrate one event. The
 
 The engine has one working version of this, for trying out the idea.
 
-- **Each chapter lists its steps.** A step names an enemy and the move it opens with. The number of steps is the maximum.
+- **Each chapter lists its steps.** A step can change several enemies. Each one gets a new first move, a [condition](combat.md#conditions) to start with or both. The number of steps is the maximum.
 - **Only a bargain raises threat.** Accepting one takes you up a step. At maximum, it takes some of your maximum health instead. Nothing lowers threat yet.
 - **Each step replaces the last.** At step 2, new fights follow step 2 alone.
 - **A card keeps the threat it had when it first reached the top.** It still does after a swap or a reload. Looking under a card doesn’t fix it.
+- **You see what changed.** A condition shows on the enemy. If a change can’t be seen, the author has to describe it.
 
 You carry threat from one phase to the next. [How to write the steps](content.md#rooms-and-chapters).

@@ -32,7 +32,7 @@ description = "Play in the terminal using numbered choices"
 run = "go run ./cmd/terminal"
 
 [tasks.cards]
-description = "Open Studio, to edit the game's Lua and try a change in a deal and a fight"
+description = "Open Studio, to edit a pack in one Lua file and try it. It can't open the game's own content for now"
 run = "go run ./cmd/studio"
 
 [tasks.cards-web]

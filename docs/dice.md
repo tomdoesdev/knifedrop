@@ -1,6 +1,6 @@
 # Dice and card costs
 
-[Your class determines your four starting dice](../DESIGN.md#starting-class-decided). How many dice you can use this turn can change. A die you can change or save gives you a way to act on a poor roll.
+[Your class determines your four starting dice](../DESIGN.md#starting-class-decided). How many dice you can use this turn can change. A die you can change gives you a way to act on a poor roll.
 
 ## Your dice and this turn’s roll
 
@@ -8,7 +8,7 @@
 |---|---|
 | **Dice pool** | All dice you own for the run. Each keeps its own faces, carvings and lasting enchantments. Between fights, a find might change a die or replace it. |
 | **Combat dice pool** | The dice available in this encounter, drawn from your dice pool plus temporary additions. Every die introduced during combat belongs only here. |
-| **Results you can spend now** | At turn start, reroll the dice available to roll. Pay with a result once. A kept result can wait. Borrowing gives you one more roll now and one fewer next turn. |
+| **Results you can spend now** | At turn start, reroll the dice available to roll. Pay with a result once. An unspent result is lost at the end of the turn. Effects that let you keep one are [planned](engine-plan.md). Borrowing gives you one more roll now and one fewer next turn. |
 
 **[Every combat ends with the same rule](../DESIGN.md#dice-pools-decided).** Remove every die introduced in that fight, even on an immediate win or a loss. None is added or copied to your dice pool. A temporary die can expire earlier. Its effect determines whether you can use it again within the fight.
 
@@ -37,11 +37,9 @@ A socket is a place for one die. Fill all the sockets together with **distinct d
 
 **Charge works differently.** Put results towards a total on that copy, even across turns. A 5 and a 3 can fill a charge of 8. Once it’s full, you can play the card without another die. Playing it empties it. So does the end of the fight. Two sockets asking for 4 each would reject that same payment.
 
-### A matching pair [Idea]
+### A matching pair
 
-A card could ask for **any two distinct dice showing the same number**. Two ones, two twos and two fives would each work. A 2 and a 4 would fail even though both are even. Only the numbers need to match. One die can carry a spirit while the other is plain.
-
-This compares the dice to each other. Sockets can require two fives or accept any two dice, but can’t express that comparison.
+A card can ask for [two or three dice](content.md#costs) **showing the same number**. Two ones, two twos and two fives each work. A 2 and a 4 fail even though both are even. Only the numbers need to match. One die can carry a spirit while the other is plain.
 
 With three 2s, one marked, which pair would you spend? Both a plain pair and a pair containing the marked die qualify. If the card rewards that mark, you must spend the marked die to earn the bonus.
 
@@ -75,7 +73,9 @@ The gesture and effect are suggestions. Which class could use this, how often, w
 
 ## Marks and carvings
 
-A **mark** is what makes one die different from another with the same number. A whole die can carry a mark, or each face can have its own, which we call a carving. A die can also have [effects](combat.md#effects-that-react) of its own, such as extra damage when you pay with it.
+A **mark** is what makes one die different from another with the same number. A whole die can carry a mark, or each face can have its own, which we call a carving. A die can also have [effects](combat.md#effects-that-react) of its own, such as extra damage when you pay with it. Point at the die to see what they do and how far along they are. You can also see this when you choose a die to borrow.
+
+Once you’ve spent a die, it stays beside the tray without a number until your next turn. So does a die that sits out because you borrowed it. You can’t use either, but you can still point at it.
 
 A card can change the mark on one die you’ve rolled. That lasts until you spend it or roll again. The carving underneath stays.
 
@@ -84,5 +84,5 @@ A card can change the mark on one die you’ve rolled. That lasts until you spen
 | Can I fill two sockets over two turns? | No. You pay for all the sockets at once. Only charge cards keep part of a payment. |
 | Which dice pay if I don’t choose? | The lowest total that fits, then fewer dice, then fewer marks. You can always choose by hand. |
 | What if I borrow? | You roll [one of your own dice](combat.md#when-a-turn-looks-bad) again. It sits out next turn. |
-| What if a card gives me extra dice? | You roll them now, and they’re yours until the fight ends. |
-| What changes my dice between fights? | Nothing yet. Changing or replacing a die would need a new kind of reward. |
+| What if a card gives me extra dice? | You roll them now. They stay for the fight, or for as many turns as the card says. One you get after ending your turn rolls at the start of the next. |
+| What changes my dice between fights? | Nothing yet. Rewards that change or replace a die are [planned](engine-plan.md). |

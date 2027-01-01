@@ -3,7 +3,7 @@ package main
 import "image/color"
 
 // Every colour the game draws with. The colour of each meaning is in assets/look/look.json, and effects
-// have their own in assets/look/moves. Nothing else says a colour by its number.
+// have their own in assets/look/moves. A few shades that only one drawing needs are beside it.
 
 // The dark, from the darkest up.
 var (
@@ -57,6 +57,10 @@ var (
 	stackInk    = hex("#141018")
 	stackPurple = hex("#dba4ff")
 )
+
+// The colours that a panel's theme or a mark can ask for by name, so the Lua
+// files never need a number.
+var accents = map[string]color.RGBA{"gold": candle, "teal": aqua, "ember": ember, "violet": stackPurple}
 
 // Dice, and where they go.
 var (

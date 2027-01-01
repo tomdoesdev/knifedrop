@@ -28,9 +28,8 @@ func (d Tool) Accepts(known bool) bool {
 func (p *Pack) tools(v *checks) {
 	v.want(len(p.Belt) <= BeltSize, "belt", "at most six exploration items")
 	refs(v, "belt", p.Tools, p.Belt...)
-	for id, d := range p.Tools {
-		where := "tools." + id
-		v.want(id != "" && d.Name != "" && d.Text != "", where, "need a name and description")
+	for where, d := range named("tools", p.Tools) {
+		v.want(d.Name != "" && d.Text != "", where, "need a name and description")
 		v.want(fs.ValidPath(d.Art) && d.Art != ".", where, "need an icon under stacks/gear")
 		v.want(d.Charges > 0, where, "need positive tool charges")
 		v.want(d.Accepts(false), where, "unknown stack action "+d.Action)

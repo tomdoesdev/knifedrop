@@ -97,6 +97,13 @@ func (a *app) title(p pen) {
 	p.arrowed(x+230, 808, 130, 96, 21, ink)
 	a.menuButton(p, x+295, 856)
 	p.write(label, 26, 960, 990, rose, middle, a.slot.warning)
+	a.unlocked(p, 1035) // a win that was saved late
+}
+
+func (a *app) unlocked(p pen, y float64) {
+	if a.slot.Slot != nil && a.slot.Unlocked != "" {
+		p.fitted(bold, 45, 960, y, 1320, candle, middle, "Chapter unlocked · "+a.slot.Unlocked)
+	}
 }
 
 // The preview uses the final label size, including space for the arrow.

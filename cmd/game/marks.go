@@ -1,20 +1,46 @@
 package main
 
 import (
+	"fmt"
 	"image/color"
+	"io/fs"
 	"strings"
 
 	"knifedrop/engine"
+	"knifedrop/internal/luafile"
+	"knifedrop/internal/picture"
 )
+
+const marksFile = "marks.lua"
+
+// A badge is how a mark looks. Its colour is one of the accents.
+type badge struct{ Picture, Colour string }
+
+func loadBadges(files fs.FS) (map[string]badge, error) {
+	data, err := fs.ReadFile(files, marksFile)
+	if err != nil {
+		return nil, err
+	}
+	var all map[string]badge
+	if err := luafile.Decode(marksFile, data, &all); err != nil {
+		return nil, err
+	}
+	for name, b := range all {
+		if _, ok := accents[b.Colour]; !ok {
+			return nil, fmt.Errorf("%s: %s has an unknown colour %q", marksFile, name, b.Colour)
+		}
+		if err := picture.Find(files, "coins/"+b.Picture); err != nil {
+			return nil, fmt.Errorf("%s: %s: %w", marksFile, name, err)
+		}
+	}
+	return all, nil
+}
 
 // The current mark already accounts for the die, its upturned face and
 // any temporary enchantment. Use its stable key even when the name changes.
-func badgeArt(key string) (string, color.RGBA) {
-	switch key {
-	case "ember":
-		return "coins/burning", ember
-	case "wolf":
-		return "coins/wolf", aqua
+func (k *kit) badge(key string) (string, color.RGBA) {
+	if b, ok := k.badges[key]; ok {
+		return "coins/" + b.Picture, accents[b.Colour]
 	}
 	// A mark key can name a coin in the gallery, never a path.
 	if key == "" || strings.ContainsAny(key, "/\\") {
@@ -25,7 +51,7 @@ func badgeArt(key string) (string, color.RGBA) {
 
 // Paint the badge on top of the rim in all tray and drag poses.
 func (p pen) roll(x, y, size float64, d engine.Roll, rot attitude, edge color.RGBA) {
-	p.die(x, y, size, material(d), rot, edge)
+	p.die(x, y, size, p.kit.material(d), rot, edge)
 	p.dieBadge(d, x, y+.515*size, .47*size)
 }
 
@@ -35,7 +61,7 @@ func (p pen) dieBadge(d engine.Roll, x, y, size float64) {
 	if d.MarkID == "" {
 		return
 	}
-	art, tone := badgeArt(d.MarkID)
+	art, tone := p.kit.badge(d.MarkID)
 	q := p.to(x, y).sized(size / 32)
 	q.notched(-18, -18, 36, 36, 9, ink)
 	q.notched(-16, -16, 32, 32, 7, tone)

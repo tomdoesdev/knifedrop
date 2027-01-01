@@ -1,13 +1,13 @@
 wait 450
 click 820 856
 wait 620
-key 2
+do room_2
 wait 1840
 click 306 695
 point 40 621
 wait 200
 shot dist/new/selected.png
-key Escape
+do back
 wait 180
 click 388 695
 wait 320
@@ -15,8 +15,8 @@ shot dist/new/borrow.png
 click 1428 540
 wait 700
 shot dist/new/loan.png
-key E
+do end_turn
 wait 240
-key Space
+do skip
 wait 460
 shot dist/new/repay.png

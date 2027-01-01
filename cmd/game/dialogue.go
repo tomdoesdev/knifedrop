@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"image/color"
+	"strings"
 
 	"knifedrop/cmd/game/internal/dialog"
 	"knifedrop/engine"
@@ -42,17 +43,16 @@ func (a *screens) dialogue(p pen, name string, count int) {
 		a.studio.region = region
 		a.studio.panel = dialog.Rect{X: x, Y: y, W: k * page.Width, H: k * page.Height}
 	}
-	q.dialogueFrame(page.Width, page.Height, panelAccent(theme.Accent))
-	first := len(a.zones)
-	a.elements(q, page, theme)
-	if name == "keep_one" && a.panel == "" {
-		a.inspectCompact(p, page.Layout, x, y, k)
-	}
-	if page.Pages > 1 {
-		a.pageLinks(q, page)
-	}
-	a.focusControls(first)
-	a.focusMarker(p)
+	q.dialogueFrame(page.Width, page.Height, accents[theme.Accent])
+	a.focusing(p, func() {
+		a.elements(q, page, theme)
+		if name == "keep_one" && a.panel == "" {
+			a.inspectCompact(p, page.Layout, x, y, k)
+		}
+		if page.Pages > 1 {
+			a.pageLinks(q, page)
+		}
+	})
 }
 
 // Draw contextual help last so pointer focus can see the entire row.
@@ -71,20 +71,6 @@ func (a *screens) elements(q pen, page dialog.Page, theme dialog.Theme) {
 	}
 	if help.Node != nil {
 		a.element(q, help, theme)
-	}
-}
-
-// Themes name existing palette roles, keeping colors out of the templates.
-func panelAccent(style string) color.RGBA {
-	switch style {
-	case "teal":
-		return aqua
-	case "ember":
-		return ember
-	case "violet":
-		return stackPurple
-	default:
-		return candle
 	}
 }
 
@@ -137,7 +123,9 @@ func (a *screens) dialogueText(c dialog.Cell) string {
 	case "reward.name":
 		return a.view.Active.Prize
 	case "reward.benefit":
-		return a.view.Active.Benefit
+		return strings.TrimSpace(a.view.Active.Benefit+"\n"+a.view.Active.Details) + noRoomNote(a.view.Active.NoRoom)
+	case "detail.name", "detail.text":
+		return a.pieceDetail(c.Node.Value)
 	case "item.name":
 		return a.view.Gear[c.Index].Name
 	case "item.text":
@@ -151,7 +139,7 @@ func (a *screens) dialogueText(c dialog.Cell) string {
 		return a.mergeText(c.Node.Value)
 	case "offer.forecast":
 		if cmd, ok := a.action("keep", a.view.Offers[c.Index].ID); ok {
-			return stakes(a.forecast(cmd))
+			return engine.Incoming(a.forecast(cmd))
 		}
 		return ""
 	}
@@ -165,11 +153,13 @@ func (a *screens) element(p pen, c dialog.Cell, theme dialog.Theme) {
 		a.fire(q, 0, 0, min(c.W/370, c.H/370))
 	case "icon":
 		size := min(c.W, c.H)
-		q.emblem(c.Node.Value, size, panelAccent(theme.Accent))
+		q.emblem(c.Node.Value, size, accents[theme.Accent])
 	case "card":
 		a.portraitCell(q, c)
 	case "button":
 		a.dialogueButton(q, c)
+	case "slot", "grid", "backpack":
+		a.container(q, c)
 	default:
 		size := q.dialogueWords(c, a.dialogueText(c), theme)
 		if a.studio != nil {
@@ -202,7 +192,7 @@ func (p pen) dialogueWords(c dialog.Cell, s string, theme dialog.Theme) float64 
 	case "heading":
 		font, size, tint = bold, float64(theme.Heading), cream
 	case "caption":
-		font, size, tint = label, float64(theme.Caption), panelAccent(theme.Accent)
+		font, size, tint = label, float64(theme.Caption), accents[theme.Accent]
 	}
 	w := c.W - 12
 	lines := p.kit.wrap(font, size, w, s)
@@ -246,7 +236,7 @@ func (a *screens) inspectCompact(p pen, plan dialog.Layout, x, y, k float64) {
 
 // Pointer inspection and keyboard focus refer to the same offer.
 func (a *screens) inspecting(id engine.ID) bool {
-	return a.highlighted("inspectOffer", id) || a.highlighted("keep", id)
+	return a.highlighted("inspectOffer", id) || a.highlighted("keep", id) || a.highlighted("take", id)
 }
 
 // Hovering the artwork is an inspection. Only its explicit Keep button
@@ -285,30 +275,38 @@ func (a *screens) buttonTarget(c dialog.Cell) zone {
 
 func (a *screens) dialogueButton(p pen, c dialog.Cell) {
 	z := a.buttonTarget(c)
-	w := min(c.W-12, 460.)
 	enabled := a.enabled(z)
 	if c.Node.HideUnavailable && !enabled {
 		return
 	}
-	var size float64
-	if !enabled {
-		a.panelArea(p, "disabled", z.id, -w/2, -c.H/2, w, c.H)
-		p.notched(-w/2, -c.H/2, w, c.H, 12, pick(a.highlighted("disabled", z.id), boneDark, slate))
-		size = p.fitted(bold, 42, 0, 0, w-32, bone, middle, c.Node.Text)
-	} else if c.Node.Secondary {
-		size = a.link(p, z.kind, z.id, 0, 0, min(c.W, 370.), c.Node.Text)
-	} else {
-		size = a.button(p, z.kind, z.id, 0, 0, w, c.Node.Text)
-	}
+	size := a.paintButton(p, c, z, enabled)
 	if a.studio != nil {
 		a.studio.checkSize(p, c, size, a.pixelWidth)
 	}
+}
+
+// Paint returns the fitted text size, which the preview checks.
+func (a *screens) paintButton(p pen, c dialog.Cell, z zone, enabled bool) float64 {
+	w, narrow := min(c.W-12, 460.), min(c.W, 370.)
+	switch {
+	case c.Node.Secondary && enabled:
+		return a.link(p, z.kind, z.id, 0, 0, narrow, a.buttonText(z.kind, c.Node.Text))
+	case c.Node.Secondary:
+		return a.unavailable(p, z.id, narrow, c.Node.Text)
+	case enabled:
+		return a.button(p, z.kind, z.id, 0, 0, w, a.buttonText(z.kind, c.Node.Text))
+	}
+	a.panelArea(p, "disabled", z.id, -w/2, -c.H/2, w, c.H)
+	p.notched(-w/2, -c.H/2, w, c.H, 12, pick(a.highlighted("disabled", z.id), boneDark, slate))
+	return p.fitted(bold, 42, 0, 0, w-32, bone, middle, c.Node.Text)
 }
 
 func (a *screens) enabled(z zone) bool {
 	switch z.kind {
 	case "close", "back":
 		return true
+	case "turn":
+		return len(a.view.Item(a.carry.id).Turns) > 1
 	case "forge":
 		_, ok := a.combineCommand(z.id)
 		return ok
@@ -324,6 +322,16 @@ func (a *screens) enabled(z zone) bool {
 	return ok
 }
 
+// Zero takes the rest of the reward and leaves the cards.
+func (a *screens) claimCommand(place int) (engine.Command, bool) {
+	for _, c := range a.choices {
+		if c.Action == "claim" && c.Branch == place {
+			return c, true
+		}
+	}
+	return engine.Command{}, false
+}
+
 // Recheck the same command at activation as at paint time. A confirmation
 // cannot silently substitute a different ingredient pair or deck copy.
 func (a *screens) commandFor(z zone) (engine.Command, bool) {
@@ -331,7 +339,9 @@ func (a *screens) commandFor(z zone) (engine.Command, bool) {
 	case "branch":
 		return a.branchCommand(int(z.id))
 	case "combine":
-		return a.pair, a.validPair()
+		return a.currentPair()
+	case "take", "none":
+		return a.claimCommand(int(-z.id))
 	}
 	return a.action(z.kind, z.id)
 }

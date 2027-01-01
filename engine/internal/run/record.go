@@ -12,8 +12,9 @@ import (
 
 // Bump when the rules, stream assignment or checkpoint layout changes.
 // A recording describes exact decisions; a checkpoint also contains what
-// is waiting. Loading it never plays or pays for an earlier command.
-const format = 6
+// is waiting. Loading it never plays or pays for an earlier command. Saves
+// live in a folder with this number, so a new one starts a new folder.
+const Format = 12
 
 type Recording struct {
 	Version  int
@@ -23,12 +24,16 @@ type Recording struct {
 }
 
 func (r *Run) Recording() Recording {
-	return Recording{format, r.content.p.Revision(), r.start, slices.Clone(r.history)}
+	return Recording{Format, r.content.p.Revision(), r.start, slices.Clone(r.history)}
 }
 
+// ErrOther means that nothing is wrong with a run, but it isn't from this
+// game. Any other error from Restore means that the save is damaged.
+var ErrOther = errors.New("this run needs a different engine or Core pack")
+
 func (c *Content) compatible(rec Recording) error {
-	if rec.Version != format || rec.Core != c.p.Revision() {
-		return errors.New("this run needs a different engine or Core pack")
+	if rec.Version != Format || rec.Core != c.p.Revision() {
+		return ErrOther
 	}
 	return nil
 }
@@ -79,11 +84,19 @@ func (c *Content) Restore(data []byte) (*Run, error) {
 	if sha256.Sum256(file.Data) != file.Sum {
 		return nil, errors.New("damaged checkpoint")
 	}
-	var saved checkpoint
-	if err := json.Unmarshal(file.Data, &saved); err != nil {
+	// Another version can have another layout, so look at the version first.
+	var from struct {
+		Version int
+		Core    string
+	}
+	if err := json.Unmarshal(file.Data, &from); err != nil {
 		return nil, err
 	}
-	if err := c.compatible(saved.Recording); err != nil {
+	if err := c.compatible(Recording{Version: from.Version, Core: from.Core}); err != nil {
+		return nil, err
+	}
+	var saved checkpoint
+	if err := json.Unmarshal(file.Data, &saved); err != nil {
 		return nil, err
 	}
 	r := &Run{content: c, start: saved.Start, live: saved.State, history: saved.Commands}
@@ -94,7 +107,7 @@ func (c *Content) Restore(data []byte) (*Run, error) {
 }
 
 // Validate references without executing hooks or rerunning the reveal. A
-// pending choice must still refer to the paid card and three distinct offers.
+// pending choice must still refer to the paid card and distinct offers.
 func (r *Run) validate() error {
 	p, s := r.content.p, r.live
 	if s.Number != len(r.history)+1 || s.Board.Phase < 0 || s.Board.Phase >= len(p.Chapters[r.start.Chapter].Phases) {
@@ -153,7 +166,7 @@ func (s *state) validateDecision() error {
 }
 
 func valid(h hero, p *core.Pack) bool {
-	return h.Branches != nil && len(h.Dice) > 0 && len(h.Deck) > 0 && known(h.Dice, p.Dice) && known(h.Gear, p.Gear)
+	return h.Branches != nil && h.Places != nil && len(h.Dice) > 0 && len(h.Deck) > 0 && known(h.Dice, p.Dice) && known(h.Gear, p.Gear)
 }
 
 // Reject dangling references before a restored view can index a face,

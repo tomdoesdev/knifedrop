@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"knifedrop/engine/player"
 )
 
 // Compare two legal ways to pay with a one. Only the mark actually
@@ -38,6 +40,7 @@ func TestBreakPrediction(t *testing.T) {
 func checkPrediction(t *testing.T, r *Run, c Command, want Forecast) {
 	t.Helper()
 	got, err := r.Forecast(c)
+	got.Foes = [6]player.Outcome{} // TestForecastEveryEnemy has these
 	if err != nil || got != want {
 		t.Fatal(got, want, err)
 	}

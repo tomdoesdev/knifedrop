@@ -3,7 +3,9 @@ package content
 import (
 	"errors"
 	"fmt"
+	"iter"
 	"slices"
+	"strings"
 
 	"knifedrop/internal/luafile"
 )
@@ -11,9 +13,12 @@ import (
 // Pack is shared read-only by runs, previews and replays. Keys are authored
 // names. Owned copies receive separate numeric identities at creation.
 type Pack struct {
+	Files      []string // the other files that the pack is in
+	Rules      Rules
 	Tools      map[string]Tool
 	Belt       []string
 	Recipes    []Recipe
+	Effects    map[string]Shared
 	Auras      map[string]Aura
 	Classes    map[string]Class
 	Cards      map[string]Card
@@ -21,6 +26,7 @@ type Pack struct {
 	Marks      map[string]Mark
 	Abilities  map[string]Ability
 	Gear       map[string]Gear
+	Containers map[string]Container
 	Scripts    map[string]Script
 	Moves      map[string]Move
 	Enemies    map[string]Enemy
@@ -29,6 +35,7 @@ type Pack struct {
 	Rooms      map[string]Room
 	Chapters   map[string]Chapter
 	revision   string
+	from       map[string]string // the file that each part is in, such as cards.jab
 }
 
 func (p *Pack) Revision() string { return p.revision }
@@ -37,6 +44,9 @@ type Class struct {
 	Name, Title, Art, Ability string
 	Health                    int
 	Deck, Dice                []string
+	Gear                      []string // starting equipment
+	Containers                []string // where gear goes, best first. Without any, all gear works
+	Inventory                 string   // the window that shows the containers
 }
 
 type Die struct {
@@ -61,35 +71,35 @@ type Card struct {
 	Effects               []Effect
 	Name, Art, Cost, Mark string
 	Damage, Block, Bonus  int
-	Branches              []Branch
+	Hits                  int      // one unless it says more
+	To                    string   // enemies, for an attack on everyone it can reach
+	Branches              []string // the two cards this one can become
 	// Reveal samples card definitions with replacement. Resolve ThenBlock
 	// only after the chosen copy has joined this combat's hand.
 	Reveal               []string
 	ThenBlock, ExtraDice int
-}
-
-type Branch struct {
-	Name, Cost    string
-	Damage, Block int
+	Stays                bool // in your hand when the turn ends
+	Starts               bool // in your first hand of a fight
+	Once                 bool // gone for the fight after you play it
 }
 
 type Gear struct {
-	Name, Art, Text string
-	Effects         []Effect
+	Name, Art string
+	Kind      string
+	Shape     []string // one cell when empty
+	Effects   []Effect
+	Cards     []string // join each fight while the item has a place
 }
 type Script = luafile.Script
 type Request struct {
-	Condition string
-	Op        string
-	Amount    int
+	Aura, Die, Op string
+	Amount, Turns int
 }
 
-type Move struct {
-	Heal, Guard, Protection, Duration int
-	Preventable, Removable, Releases  bool
-	Summon                            string
-	Name                              string
-	Damage, Turns, Threshold          int
+// Empty says that nothing would happen. An aura without a number is one
+// stack, and removing one without a number removes it all.
+func (r Request) Empty() bool {
+	return r.Amount == 0 && !ActionOf(r.Op).Bare
 }
 
 type Enemy struct {
@@ -105,7 +115,7 @@ type Encounter struct {
 }
 
 type Reward struct {
-	Cards      map[string]string
+	Cards      map[string][]string // up to three for each class, to keep one or none
 	Coins      int
 	Name, Gear string
 	Upgrades   int
@@ -117,9 +127,16 @@ type Room struct {
 	Name, Kind, Text, Encounter, Reward string
 	Price                               int
 }
-type Danger struct{ Enemy, Move string }
+
+// A Change is what one step of threat does to every enemy of one kind. It can
+// open with another move, start with an aura, or both.
+type Change struct {
+	Enemy, Move, Aura string
+	Stacks            int
+	Text              string // the words for it, which a hidden aura needs
+}
 type Chapter struct {
-	Danger           []Danger
+	Danger           [][]Change // one list for each step
 	Name, Hall, Next string
 	Phases           []Phase
 }
@@ -130,33 +147,49 @@ type Phase struct {
 	Variety, Swaps, Spacing int
 }
 
-// With selects a branch on one physical card without editing the definition.
-func (c Card) With(branch int) Card {
+// With turns one physical copy into the card its upgrade names. That card
+// replaces every field, so an upgrade can also take something away.
+func (p *Pack) With(c Card, branch int) Card {
 	if branch == 0 {
 		return c
 	}
-	b := c.Branches[branch-1]
-	c.Name = b.Name
-	if b.Cost != "" {
-		c.Cost = b.Cost
-	}
-	if b.Block != 0 {
-		c.Block = b.Block
-	}
-	if b.Damage != 0 {
-		c.Damage = b.Damage
-	}
-	return c
+	return p.Cards[c.Branches[branch-1]]
 }
 
 // Validate references here so resolution never has to guess what an
 // unknown name means. Collect independent failures for one editing pass.
-type checks struct{ err []error }
+type checks struct {
+	wrong []string
+	from  map[string]string
+}
 
 func (c *checks) want(ok bool, where, detail string) {
-	if !ok {
-		c.err = append(c.err, fmt.Errorf("%s: %s", where, detail))
+	if ok {
+		return
 	}
+	if file := c.file(where); file != "" {
+		where = file + ": " + where
+	}
+	c.wrong = append(c.wrong, where+": "+detail)
+}
+
+// File leaves words off the end, such as "effect 1", until it finds a name.
+func (c *checks) file(where string) string {
+	for end := len(where); end > 0; end = strings.LastIndex(where[:end], " ") {
+		if file := c.from[where[:end]]; file != "" {
+			return file
+		}
+	}
+	return ""
+}
+
+// Err keeps the same order each time.
+func (c *checks) err() error {
+	if len(c.wrong) == 0 {
+		return nil
+	}
+	slices.Sort(c.wrong)
+	return errors.New(strings.Join(slices.Compact(c.wrong), "\n"))
 }
 
 func refs[T any](c *checks, where string, defs map[string]T, ids ...string) {
@@ -166,35 +199,50 @@ func refs[T any](c *checks, where string, defs map[string]T, ids ...string) {
 	}
 }
 
+// Named goes through a table, with where to find each definition. Two tables
+// can use the same name.
+func named[T any](table string, defs map[string]T) iter.Seq2[string, T] {
+	return func(yield func(string, T) bool) {
+		for name, def := range defs {
+			if !yield(table+"."+name, def) {
+				return
+			}
+		}
+	}
+}
+
 func (p *Pack) validate() error {
-	v := new(checks)
+	v := &checks{from: p.from}
 	v.want(len(p.Classes) > 0 && len(p.Chapters) > 0, "Core", "need a class and chapter")
+	p.Rules.validate(v)
 	p.listeners(v)
 	p.heroes(v)
 	p.ownership(v)
 	p.combat(v)
 	p.exploration(v)
-	return errors.Join(v.err...)
+	p.containers(v)
+	return v.err()
 }
 
 func (p *Pack) heroes(v *checks) {
-	for id, h := range p.Classes {
-		v.want(h.Name != "" && h.Health > 0 && h.Art != "", id, "missing name, health or art")
+	for id, h := range named("classes", p.Classes) {
+		v.want(h.Name != "" && h.Title != "" && h.Health > 0 && h.Art != "", id, "need a name, title, health and art")
 		v.want(len(h.Dice) == 4 && len(h.Deck) > 0, id, "need four dice and a deck")
 		refs(v, id, p.Dice, h.Dice...)
 		refs(v, id, p.Cards, h.Deck...)
 		refs(v, id, p.Abilities, h.Ability)
 	}
 	for id, a := range p.Abilities {
-		a.validate(v, id, p)
+		a.validate(v, "abilities."+id, p)
 		p.Abilities[id] = a
 	}
-	for id, d := range p.Dice {
+	for id, d := range named("dice", p.Dice) {
 		p.die(v, id, d)
 	}
 }
 
 func (p *Pack) die(v *checks, id string, d Die) {
+	v.want(d.Name != "", id, "need a name, so that players can tell it from other dice")
 	v.want(len(d.Faces) == 6, id, "need six faces")
 	for _, f := range d.Faces {
 		v.want(f >= 1 && f <= 6, id, "face must show 1 to 6")
@@ -211,58 +259,94 @@ func (p *Pack) die(v *checks, id string, d Die) {
 }
 
 func (p *Pack) combat(v *checks) {
-	for id, c := range p.Cards {
+	for id, m := range named("marks", p.Marks) {
+		v.want(m.Name != "", id, "need a name, because players read it")
+	}
+	for id, c := range named("cards", p.Cards) {
 		p.card(v, id, c)
 	}
-	for id, m := range p.Moves {
+	for id, m := range named("moves", p.Moves) {
 		p.move(v, id, m)
 	}
-	for id, e := range p.Enemies {
-		v.want(e.HP > 0 && len(e.Moves) > 0 && e.Art != "", id, "need health, moves and art")
+	for id, e := range named("enemies", p.Enemies) {
+		v.want(e.Name != "" && e.HP > 0 && len(e.Moves) > 0 && e.Art != "", id, "need a name, health, moves and art")
 		refs(v, id, p.Moves, e.Moves...)
-	}
-}
-
-// Preparation and the lifetime of a resolved effect have independent rules.
-func (p *Pack) move(v *checks, id string, m Move) {
-	v.want(m.Name != "" && m.Turns > 0 && m.Threshold >= 0, id, "invalid move")
-	n := 0
-	for _, active := range []bool{m.Damage > 0, m.Heal > 0, m.Guard > 0, m.Summon != ""} {
-		if active {
-			n++
-		}
-	}
-	v.want(n == 1, id, "choose a strike, heal, guard or summon")
-	v.want(min(m.Damage, m.Heal, m.Guard) >= 0, id, "negative move amount")
-	if m.Summon != "" {
-		refs(v, id, p.Enemies, m.Summon)
-	}
-	if m.Guard > 0 {
-		v.want(m.Guard <= 6 && m.Protection > 0 && m.Protection < 100 && m.Duration > 0, id, "invalid guard target, protection or duration")
 	}
 }
 
 func (p *Pack) card(v *checks, id string, c Card) {
 	v.want(c.Delay >= 0, id, "negative delay")
 	v.want(c.Name != "" && c.Art != "", id, "missing name or art")
-	v.want(len(c.Branches) == 0 || len(c.Branches) == 2, id, "expected two upgrade branches")
+	v.want(len(c.Branches) == 0 || len(c.Branches) == 2 && c.Branches[0] != c.Branches[1], id, "expected two different upgrades")
 	refs(v, id, p.Cards, c.Reveal...)
 	if c.Mark != "" {
 		refs(v, id, p.Marks, c.Mark)
 	}
-	for n := 0; n <= len(c.Branches); n++ {
-		p.checkCost(v, id, c.With(n))
-		c.With(n).check(v, id)
+	for _, upgrade := range c.Branches {
+		p.upgrade(v, id, c.Class, upgrade)
 	}
+	p.checkCost(v, id, c)
+	c.check(v, id)
+	c.extras(v, id)
+	p.sweep(v, id, c)
+	v.want(len(c.Ranks) == 0 || p.Targeted(c) || c.Sweeps(), id, "a card that needs no enemy can’t use ranks")
+}
+
+// An upgrade is final, and never moves a copy to another class. It is a card
+// like any other, so its own fields are checked under its own name.
+func (p *Pack) upgrade(v *checks, id, class, key string) {
+	refs(v, id, p.Cards, key)
+	c, ok := p.Cards[key]
+	if !ok {
+		return
+	}
+	v.want(c.Class == class, id, "an upgrade must be in the same class")
+	v.want(len(c.Branches) == 0, id, key+" can't be upgraded again")
 }
 
 func (c Card) check(v *checks, id string) {
 	for _, rank := range append(slices.Clone(c.Ranks), c.BonusRanks...) {
-		v.want(rank >= 1 && rank <= 6, id, "rank must be from 1 to 6")
+		v.want(rank >= 1 && rank <= MaxFoes, id, fmt.Sprintf("rank must be from 1 to %d", MaxFoes))
 	}
-	v.want(c.Damage >= 0 && c.Block >= 0 && c.Bonus >= 0, id, "negative card amount")
+	v.want(min(c.Damage, c.Block, c.Bonus, c.RankBonus) >= 0, id, "negative card amount")
 	v.want(c.ExtraDice >= 0 && c.ExtraDice <= 4 && c.ThenBlock >= 0, id, "invalid extra dice or block")
 }
+
+// Extras finds a bonus that nobody could ever get, and one that would make the
+// card promise something it can't do.
+func (c Card) extras(v *checks, id string) {
+	v.want((c.Mark == "") == (c.Bonus == 0), id, "mark and bonus need each other")
+	v.want(c.Bonus == 0 || c.Attacks(), id, "a bonus adds to damage, and this card has none")
+	v.want(c.Mark == "" || c.accepts(c.Mark), id, "no die that pays for this card can show "+c.Mark)
+	v.want((c.RankBonus == 0) == (len(c.BonusRanks) == 0), id, "rankbonus and bonusranks need each other")
+	for _, rank := range c.BonusRanks {
+		v.want(len(c.Ranks) == 0 || slices.Contains(c.Ranks, rank), id, fmt.Sprintf("this card never reaches rank %d for its bonus", rank))
+	}
+	v.want(c.ThenBlock == 0 || len(c.Reveal) > 0, id, "thenblock comes after reveal, so it needs one")
+}
+
+// Sweep checks an attack on everyone. Nobody is chosen, so nothing on the card
+// can be about the one that was.
+func (p *Pack) sweep(v *checks, id string, c Card) {
+	v.want(c.Hits == 0 || c.Attacks() && c.Hits > 1 && c.Hits <= MaxHits, id, fmt.Sprintf("hits needs damage, and a number from 2 to %d", MaxHits))
+	v.want(c.To == "" || c.To == "enemies" && c.Attacks(), id, "to is only for an attack on all of the enemies")
+	if !c.Sweeps() {
+		return
+	}
+	v.want(c.Delay == 0 && !c.Interrupt && !c.Dispel && !c.Aim, id, "this card attacks everyone, so use effects with to for delay, interrupt and dispel, and leave out aim")
+	for i, e := range c.Effects {
+		v.want(!p.aims(e), fmt.Sprintf("%s effect %d", id, i+1), "this card attacks everyone, so say who this reaches with to, or use hit")
+	}
+}
+
+// Sweeps says if the card attacks everyone that it can reach.
+func (c Card) Sweeps() bool { return c.To == "enemies" }
+
+// Strikes is how many hits it has, and none if it isn't an attack.
+func (c Card) Strikes() int { return strikes(c.Attacks(), c.Hits) }
+
+// Attacks says if the card ever hits anything.
+func (c Card) Attacks() bool { return c.Damage+c.RankBonus > 0 }
 
 func (p *Pack) exploration(v *checks) {
 	p.tools(v)
@@ -271,47 +355,29 @@ func (p *Pack) exploration(v *checks) {
 }
 
 func (p *Pack) rewards(v *checks) {
-	for id, r := range p.Rewards {
+	for id, r := range named("rewards", p.Rewards) {
+		v.want(r.Name != "", id, "need a name, because players read it")
 		if r.Gear != "" {
 			refs(v, id, p.Gear, r.Gear)
 		}
 		v.want(r.Upgrades >= 0, id, "negative upgrade reward")
 	}
-	for id, e := range p.Encounters {
+	for id, e := range named("encounters", p.Encounters) {
+		v.want(e.Name != "", id, "need a name, because players read it")
 		if e.Reward != "" {
 			refs(v, id, p.Rewards, e.Reward)
 		}
-		v.want(len(e.Team) > 0 && len(e.Team) <= 6, id, "need one to six enemies")
+		v.want(len(e.Team) > 0 && len(e.Team) <= MaxFoes, id, fmt.Sprintf("need 1 to %d enemies", MaxFoes))
 		refs(v, id, p.Enemies, e.Team...)
 	}
 }
 
 func (p *Pack) roomsAndChapters(v *checks) {
-	for id, r := range p.Rooms {
+	for id, r := range named("rooms", p.Rooms) {
 		p.room(v, id, r)
 	}
-	for id, h := range p.Chapters {
+	for id, h := range named("chapters", p.Chapters) {
 		p.chapter(v, id, h)
-	}
-}
-
-func (p *Pack) room(v *checks, id string, r Room) {
-	switch r.Kind {
-	case "boss", "fight":
-		refs(v, id, p.Encounters, r.Encounter)
-	case "mystery":
-		p.mystery(v, id, r)
-	case "bargain":
-		refs(v, id, p.Rewards, r.Reward)
-		v.want(r.MaxCost > 0, id, "need an alternative max health cost")
-	case "event", "chest":
-		refs(v, id, p.Rewards, r.Reward)
-	case "camp", "portal", "smith":
-	case "shop":
-		refs(v, id, p.Rewards, r.Reward)
-		v.want(r.Price >= 0, id, "negative price")
-	default:
-		v.want(false, id, "unknown room kind "+r.Kind)
 	}
 }
 
@@ -319,16 +385,45 @@ func (p *Pack) chapter(v *checks, id string, h Chapter) {
 	if h.Next != "" {
 		refs(v, id, p.Chapters, h.Next)
 	}
+	v.want(h.Name != "", id, "need a name, because players read it")
 	v.want(len(h.Phases) > 0, id, "no phases")
-	for _, d := range h.Danger {
-		refs(v, id, p.Enemies, d.Enemy)
-		refs(v, id, p.Moves, d.Move)
+	for i, step := range h.Danger {
+		p.threat(v, fmt.Sprintf("%s danger %d", id, i+1), step)
 	}
 	for i, ph := range h.Phases {
 		refs(v, id, p.Rooms, ph.Cards...)
 		p.rules(v, id, ph, h)
 		p.phase(v, fmt.Sprintf("%s phase %d", id, i+1), ph, i == len(h.Phases)-1)
 	}
+}
+
+func (p *Pack) threat(v *checks, at string, step []Change) {
+	v.want(len(step) > 0, at, "need something that changes")
+	for i, c := range step {
+		p.change(v, at, c)
+		twice := slices.ContainsFunc(step[:i], func(x Change) bool {
+			return x.Enemy == c.Enemy && (x.Move != "" && c.Move != "" || x.Aura != "" && x.Aura == c.Aura)
+		})
+		v.want(!twice, at, c.Enemy+" can only have one first move, and each aura once")
+	}
+}
+
+func (p *Pack) change(v *checks, at string, c Change) {
+	if c.Enemy == "" {
+		v.want(false, at, "name an enemy")
+		return
+	}
+	refs(v, at, p.Enemies, c.Enemy)
+	v.want(c.Move != "" || c.Aura != "", at, "need a move or an aura")
+	if c.Move != "" {
+		refs(v, at, p.Moves, c.Move)
+	}
+	if c.Aura != "" {
+		refs(v, at, p.Auras, c.Aura)
+	}
+	v.want(!p.Auras[c.Aura].Hidden || c.Text != "", at, "a hidden aura needs text here")
+	v.want(c.Aura != "" || c.Stacks == 0 && c.Text == "", at, "stacks and text need an aura")
+	v.want(c.Stacks >= 0, at, "negative stacks")
 }
 
 // A guaranteed Camp is constructed by opening the last phase with it.
@@ -346,7 +441,7 @@ func (p *Pack) phase(v *checks, id string, ph Phase, last bool) {
 		v.want(counts["portal"] == 1 && counts["boss"] == 0, id, "need a single portal")
 	}
 	for _, kind := range ph.Opening {
-		v.want(kind != "portal" && kind != "boss", id, "exit must start hidden")
+		v.want(!KindOf(kind).Exit, id, "exit must start hidden")
 		counts[kind]--
 		v.want(counts[kind] >= 0, id, "impossible opening with "+kind)
 	}

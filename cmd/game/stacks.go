@@ -140,13 +140,23 @@ func (a *screens) room(p pen, c engine.Room, preview bool) {
 	p.diamond(36, 410, 7, tone.edge)
 	p.diamond(464, 410, 7, tone.edge)
 	p.fittedParagraph(27, 250, 466, 442, 65, cream, c.Text)
-	p.fitted(label, 26, 250, 547, 434, candle, middle, roomDetail(c))
+	p.fittedParagraph(25, 250, 526, 448, 50, candle, roomDetail(c))
+	if c.NoRoom {
+		p.noRoom()
+	}
 	if preview {
 		p.notched(21, 582, 458, 64, 13, trayFloor)
 		p.fitted(label, 29, 250, 612, 410, candle, middle, "Click to put back")
 		return
 	}
 	a.stackAction(p, tone, c.ID)
+}
+
+// The warning is under the kind of room, clear of the controls on the right.
+func (p pen) noRoom() {
+	p.notched(23, 82, 174, 51, 8, faint(ink, .92))
+	p.symbol("bag", 52, 108, 30, candle)
+	p.fitted(label, 23, 80, 108, 107, candle, left, "Won’t fit")
 }
 
 // Keep the illustration six units inside the coloured rim, including

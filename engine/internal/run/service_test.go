@@ -10,9 +10,9 @@ import (
 func TestForgeConsumesExactlyTwoPieces(t *testing.T) {
 	p := edited(t, func(s string) string {
 		return strings.NewReplacer(
-			"gear = {", `recipes={{left="glove",right="glove",result="fist"}},
-            gear = {fist={name="Fist",effects={{when="turn",op="block",amount=6}}},`,
-			"rooms = {", `rooms = {forge={kind="smith"},`,
+			`right="ring",result="gauntlet"`, `right="glove",result="fist"`,
+			"gear = {", `gear = {fist={name="Fist",effects={{when="turn",op="block",amount=6}}},`,
+			"rooms = {", `rooms = {forge={kind="smith",name="Forge",text="Combine two pieces."},`,
 			`cards={"sentries","hoard","spark"`, `cards={"forge","hoard","spark"`,
 			`opening={"fight","chest","event"}`, `opening={"smith","chest","event"}`,
 			`name="Lost spark", reward="spark"`, `name="Lost spark", reward="gloves"`,

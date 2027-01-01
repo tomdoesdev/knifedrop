@@ -1,5 +1,6 @@
-// Package luafile reads Lua files that only describe things, such as how you move, or what
-// a card's effects are worth. The game's rules have a reader of their own, in content.
+// Package luafile reads Lua files that only describe things. Decode is for a file that returns one
+// table, such as a window. Join is for a table in several files, such as Core. Run is for a list of
+// words, such as how everyone moves.
 package luafile
 
 import (
@@ -10,7 +11,6 @@ import (
 	"io/fs"
 	"maps"
 	"slices"
-	"strings"
 
 	lua "github.com/yuin/gopher-lua"
 )
@@ -25,7 +25,11 @@ func Run(files fs.FS, name string, words Words) error {
 	if err != nil {
 		return err
 	}
-	L := lua.NewState(lua.Options{SkipOpenLibs: true})
+	proto, err := compile(name, text)
+	if err != nil {
+		return err
+	}
+	L := sandbox()
 	defer L.Close()
 	for word, means := range words {
 		L.SetGlobal(word, L.NewFunction(func(L *lua.LState) int {
@@ -35,11 +39,7 @@ func Run(files fs.FS, name string, words Words) error {
 			return 0
 		}))
 	}
-	f, err := L.Load(strings.NewReader(string(text)), name)
-	if err != nil {
-		return err
-	}
-	L.Push(f)
+	L.Push(L.NewFunctionFromProto(proto))
 	if err := L.PCall(0, 0, nil); err != nil {
 		return plain(err)
 	}
@@ -85,7 +85,7 @@ func plainly(v lua.LValue) (any, error) {
 	case lua.LBool:
 		return bool(v), nil
 	}
-	return nil, nil
+	return nil, fmt.Errorf("a %s can’t describe anything", v.Type())
 }
 
 // fromTable gives nothing for an empty one, because Lua can't say if it's a list.

@@ -1,5 +1,7 @@
 # Playtest questions
 
+> **Not now.** We’re finishing the engine first. Most of these questions need real classes, cards and enemies. Come back to them when we design the game.
+
 Test the [design intent](../DESIGN.md) by asking what players expect **before** they commit. Afterwards, ask whether the outcome changed their plan. A [saved run](tech.md#saves-and-recordings) can show what happened. Only the player can tell you what they thought was at stake.
 
 ## Play Three Stacks
@@ -22,7 +24,7 @@ Time decisions separately from waits and repeated moves. Compare time between me
 
 ### Did the player learn the fight?
 
-Try [two Warriors and an Archer](enemy-plan.md#two-warriors-and-an-archer). Before the taunts land, ask who will protect whom. Once both guards are up, ask **“If you stop just that Warrior, who will take full damage, and what will still hit you?”**
+Try [two Warriors and an Archer](enemy-plan.md#two-warriors-and-an-archer) on paper. The game has one Warrior and an Archer for now, so there you can only ask about one guard. Before the taunts land, ask who will protect whom. Once both guards are up, ask **“If you stop just that Warrior, who will take full damage, and what will still hit you?”**
 
 Come back to the team after other encounters. Keep damage output comparable and change the hand or the Archer’s timing. Can the player explain when a different first target makes sense? A quicker win alone could come from hitting harder or remembering a single order.
 
@@ -64,7 +66,7 @@ Try [the forge idea](dungeon.md#who-did-you-wake) on the same deal. Pass the for
 
 ### When do players use Camp?
 
-Take each portal as soon as you uncover it. In the final phase, uncover the boss early by luck or with a swap. Repeat at maximum threat. Can the player tell that finding the boss still leaves them free to prepare? On each approach, did they get a chance to [use Camp](dungeon.md#reaching-camp-before-the-boss) before committing?
+Take each portal as soon as you uncover it. In the final phase, uncover the boss early by luck or with a swap. Repeat at maximum threat, on paper until a chapter uses threat. Can the player tell that finding the boss still leaves them free to prepare? On each approach, did they get a chance to [use Camp](dungeon.md#reaching-camp-before-the-boss) before committing?
 
 Keep the ordinary heal the same. At 20 of 100 health, resting brings you to 60 for now. If that feels too generous just before the boss, try making Camp available earlier. Record **when the player could first use it** and **when they actually did**. Did they rest early, save it through a risky fight, forget a card or pass? Did the earlier offer change what they risked?
 
@@ -89,9 +91,11 @@ If discussing [reductions](threat.md#one-possible-model), ask which monster abil
 
 Try [single-use exploration items and class actions](board.md#other-ways-to-explore) separately. At the same three cards, would a player spend a single-use item or keep it? With no such item, would two classes choose differently because of their exploration action? Ask what the player expects to change on the table or in the next fight.
 
-Show a [card shop and a blacksmith](dungeon.md#shops-worth-saving). Which would the player keep, and what find would reverse that choice? Have them browse, leave and return. If a first removal were free, when would they expect to pay? Would they still use Camp to forget a card?
+Show a [card shop and a blacksmith](dungeon.md#shops-worth-saving). Which would the player keep, and what find would reverse that choice? Have them browse, leave and return.
 
-After the player takes [the sword](items.md#what-a-find-changes), ask what happens on the first attack. Can they tell it works without equipping or drawing it? If discussing a [single-use potion](items.md#single-use-items), ask which benefit happens automatically and which the player could save.
+After the player takes [the sword](items.md#what-a-find-changes), ask what happens on the first attack. Can they tell it works without drawing it? If it had no free place, did they expect it to do nothing? If discussing a [single-use potion](items.md#single-use-items), ask which benefit happens automatically and which the player could save.
+
+Give the player [a small grid](items.md#making-it-fit) and one item too many. Do they rearrange, give something up or ignore it? Does the choice change with their deck? If they pack once and never look again, the grid may be too big. If they keep opening it, is that interest or a chore? Repeat with only slots and compare.
 
 Offer [Gambler’s Flask](items.md#spending-a-spare-die) on paper. Would the player give it a die that could also pay for a card? If they always put in the last die without thinking, have we brought back the extra click?
 
@@ -105,7 +109,7 @@ At [Camp](../DESIGN.md#camp-decided), when would a healthy player forget a card?
 
 Show [two dice with the same number](dice.md#what-a-card-can-ask-for). Only one bears a spirit. Can the player tell when the spirit is required and when either die works but spending the spirit earns a bonus? Try a target only the stronger hit would kill. Switch dice, then targets. Check the damage, kill and remaining attacks against the play. Would the player save the spirit if the plain die did enough?
 
-If discussing [matching pairs](dice.md#a-matching-pair-idea), try 2 and 4, then 2 and 2. Can the player explain why two evens would accept both payments and a matching pair would accept only the second? With three 2s, does it matter which die they leave out?
+If discussing [matching pairs](dice.md#a-matching-pair), try 2 and 4, then 2 and 2. Can the player explain why two evens would accept both payments and a matching pair would accept only the second? With three 2s, does it matter which die they leave out?
 
 ### What carries into the next fight?
 
@@ -131,9 +135,9 @@ These are discussion prompts in suggested order. The [settled choices](../DESIGN
 |---|---|---|---|
 | [Only a bargain raises threat](threat.md#in-the-engine) | Control over how much danger to accept | Which [whole-step bargain](../DESIGN.md#threat-direction) would change your tactics? When would you turn down the alternative price? | A hidden condition could make a saved offer feel like a broken promise. |
 | [Elites](dungeon.md#what-each-card-offers) are only harder fights so far | A reason to seek a harder fight | When would you risk an elite fight for upgrade currency? Would a chance at [uncommon equipment](../DESIGN.md#equipment-from-elites-idea) change your mind? | A missed drop could make the fight feel wasted. Too much reliable value could make it compulsory. |
-| [The dealer](content.md#checking-a-whole-level) prefers a mixed opening | A varied set of choices throughout a level | Which repeats should a designer rule out, and which should simply be less likely? Should a shop the player kept count? | Strict limits can make every deal feel alike. A good opening can still lead to repetitive play. |
-| [A shop](dungeon.md#what-each-card-offers) sells one thing | A reason to hold a pile open | Would [specialist shops](dungeon.md#shops-worth-saving) change which one you save? | A narrow shop might be useless for this deck. An easy removal could make the Camp choice obvious. |
-| [Exploration items](board.md#look-or-swap) get their charges back each phase | A choice between information and acting blind | When would a peek be worth a single-use item? What should it promise about a card that has never been on top? | Free information can make the answer obvious. Too little can make it a guess. |
-| [Every piece you own is active](items.md#what-a-find-changes) | A choice about how gear supports a plan | What makes two effects worth combining? When do duplicate benefits change a decision? | Too many effects can be hard to follow. Keeping every benefit could make combining automatic. |
+| [The dealer](content.md#checking-a-whole-level) prefers a mixed opening | A varied set of choices throughout a level | Which repeats should a designer rule out, and which should simply be less likely? | Strict limits can make every deal feel alike. A good opening can still lead to repetitive play. |
+| [A shop](dungeon.md#what-each-card-offers) sells one thing | A reason to hold a pile open | Would [specialist shops](dungeon.md#shops-worth-saving) change which one you save? | A narrow shop might be useless for this deck. |
+| [Exploration items](board.md#look-or-swap) get their charges back each phase | A choice between information and acting blind | When would a peek be worth a single-use item? Do players know that a peek doesn’t protect a card from later threat? | Free information can make the answer obvious. Too little can make it a guess. |
+| [An item needs a place to work](items.md#making-it-fit) | A choice about which gear supports a plan | What makes two effects worth combining? When do duplicate benefits change a decision? | A find that does nothing yet can feel like a trick. Packing can become a chore between fights. |
 | [You choose when to leave](board.md#when-the-table-closes) | A reason to weigh one last opportunity | With the [portal exposed](#when-do-players-move-on), what would make you stay? | If leaving is always best, the rest of the table stops mattering. |
 | [Borrowing](combat.md#when-a-turn-looks-bad) also blocks borrowing again next turn | A visible cost for doing more now | Beyond rolling one fewer die, how much does the extra restriction matter? | Too little cost makes borrowing automatic. Too much can erase the next decision. |

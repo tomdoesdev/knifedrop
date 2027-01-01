@@ -87,26 +87,6 @@ func (a *screens) projection() (engine.Forecast, engine.Forecast) {
 	return base, base
 }
 
-func targetOutcome(f engine.Forecast, intent string) string {
-	if f.UnknownTarget {
-		return "Target outcome unknown"
-	}
-	text := fmt.Sprintf("Target loses %d health", f.Loss)
-	if f.Interrupted {
-		text += " · Interrupted"
-	}
-	if f.Delay > 0 {
-		text += fmt.Sprintf(" · Delay %d", f.Delay)
-	}
-	if f.Kill {
-		return text + "    ·    Lethal"
-	}
-	if f.Break {
-		return text + "    ·    Break " + intent
-	}
-	return text
-}
-
 // Forecast through the same selection path as a click or a drag, without
 // committing a partial payment or silently replacing the player's roll.
 func (a *screens) considered() (engine.Command, bool) {
@@ -165,7 +145,11 @@ func (a *screens) field(p pen) {
 	}
 	base, then := a.projection()
 	p.actor(a.people[0], 488+a.fieldDrop(), 207+a.artHeight()*.95, a.now)
-	a.heroHealth(p, then, b.Block)
+	a.heroHealth(p, then, b)
+	if len(b.Auras) > 0 {
+		a.area("hero", 0, 210, 260+a.clockDrop(), 250, 340+a.fieldDrop()-a.clockDrop())
+		p.conditions(330, 546+a.fieldDrop(), b.Auras)
+	}
 	a.incoming(p, base, then)
 	for _, e := range b.Foes {
 		a.enemy(p, e, then)
@@ -174,6 +158,8 @@ func (a *screens) field(p pen) {
 	a.feedback(p.to(0, -161+a.fieldDrop()-a.artHeight()*.5))
 	if a.until == 0 && a.panel == "" {
 		a.inspectEnemy(p, b.Foes, then)
+		a.inspectHero(p, b.Auras)
+		a.explainCard(p)
 	}
 }
 
@@ -186,11 +172,25 @@ func (a *screens) incoming(p pen, base, then engine.Forecast) {
 		return
 	}
 	// Keep a fatal warning on the number it qualifies, including while aiming.
-	a.intent(p, 330, a.countdownRows()[0], then.Incoming, pick(then.Lethal, "death", "damage"))
+	p.outlook(330, a.countdownRows()[0], then)
 	if base.Incoming != then.Incoming {
 		p.write(bold, 32, 233, a.countdownRows()[0]+1, fog, middle, fmt.Sprint(base.Incoming))
 		p.box(206, a.countdownRows()[0]-2, 54, 4, fog)
 	}
+	// The number is right so far. Dice that nobody has seen could still change it.
+	if then.Open {
+		p.symbol("die", 417, a.countdownRows()[0], 34, candle)
+		p.write(bold, 30, 445, a.countdownRows()[0], candle, middle, "?")
+	}
+}
+
+// Outlook is your health after the next turn. It can go up as well as down.
+func (p pen) outlook(x, y float64, f engine.Forecast) {
+	if f.Incoming < 0 {
+		p.intent(x, y, slate, fmt.Sprintf("+%d", -f.Incoming), "heal")
+		return
+	}
+	p.intent(x, y, pick(f.Incoming > 0, blood, slate), fmt.Sprint(f.Incoming), pick(f.Lethal, "death", "damage"))
 }
 
 func (a *screens) enemy(p pen, e engine.Enemy, f engine.Forecast) {
@@ -208,48 +208,87 @@ func (a *screens) enemy(p pen, e engine.Enemy, f engine.Forecast) {
 		return
 	}
 	y := a.timeline(e)
-	a.planMarker(p, x, y, e)
-	p.to(0, a.fieldDrop()).foeHealth(x, e, aimed, f)
+	p.planMarker(x, y, e)
+	p.to(0, a.fieldDrop()).foeHealth(x, e, f)
 	p.dot(x, 536+a.fieldDrop(), pick(a.canAim(), 14., 8.), pick(a.canAim(), violet, fog))
 	p.dot(x, 536+a.fieldDrop(), 5, rankFloor)
+	p.conditions(x, 571+a.fieldDrop(), e.Auras)
 }
 
-func (a *screens) intent(p pen, x, y float64, n int, symbol string) {
+func (p pen) intent(x, y float64, tint color.RGBA, text, symbol string) {
 	q := p.to(x, y)
 	q.shape(ink, -60, -36, 60, -36, 60, 25, 0, 48, -60, 25)
-	q.shape(pick(n > 0, blood, slate), -54, -30, 54, -30, 54, 20, 0, 41, -54, 20)
-	q.write(bold, 45, -18, 1, cream, middle, fmt.Sprint(n))
+	q.shape(tint, -54, -30, 54, -30, 54, 20, 0, 41, -54, 20)
+	q.write(bold, 45, -18, 1, cream, middle, text)
 	q.symbol(symbol, 27, 1, 44, cream)
 }
 
 // The overhead marker already gives the exact incoming total. Leave
 // the end of the health bar free for the shield, even when damage gets through.
-func (a *screens) heroHealth(p pen, f engine.Forecast, block int) {
+func (a *screens) heroHealth(p pen, f engine.Forecast, b *engine.Combat) {
 	q := p.to(207, 495+a.fieldDrop())
 	q.health(246, a.view.HP, a.view.MaxHP, pick(f.Uncertain, 0, f.Incoming), green)
 	q.number(123, 11, middle, cream, fmt.Sprint(a.view.HP))
-	if block > 0 {
-		q.symbol("block", 274, 11, 38, blue)
-		q.number(296, 11, left, blue, fmt.Sprint(block))
+	y := 11.
+	if b.Block > 0 {
+		q.symbol("block", 274, y, 38, blue)
+		q.number(296, y, left, blue, fmt.Sprint(b.Block))
+		y -= 41
+	}
+	if b.Lasting > 0 {
+		q.symbol("shield", 274, y, 38, candle)
+		q.number(296, y, left, candle, fmt.Sprint(b.Lasting))
 	}
 }
 
 // A hidden draw can obscure future incoming damage without obscuring the
-// hit itself. Only the forecast for this particular target can mark a kill.
-func (p pen) foeHealth(x float64, e engine.Enemy, aimed bool, f engine.Forecast) {
+// hit itself. Every enemy that the play reaches shows its own loss. What
+// comes after its move is fainter, because it's too late to stop that move.
+func (p pen) foeHealth(x float64, e engine.Enemy, f engine.Forecast) {
 	q := p.to(x-68, 495)
-	known := aimed && !f.UnknownTarget
-	loss := pick(known, f.Loss, 0)
-	q.health(136, e.HP, e.MaxHP, loss, healthFoe)
-	if known && f.Kill {
+	o := f.Foe(e.ID)
+	q.health(136, e.HP, e.MaxHP, o.Loss, healthFoe)
+	q.foeShield(e)
+	if o.Kill {
 		q.box(-3, -3, 142, 28, faint(ink, .72))
 		q.dot(68, 11, 21, ink)
 		q.symbol("death", 68, 11, 32, cream)
 		return
 	}
 	q.number(68, 11, middle, cream, fmt.Sprint(e.HP))
-	if loss > 0 {
-		q.number(144, 11, left, losing, fmt.Sprintf("−%d", loss))
+	if o.Loss > 0 {
+		q.number(144, 11, left, losing, fmt.Sprintf("−%d", o.Loss))
+	}
+	q.later(e, o)
+}
+
+func (p pen) later(e engine.Enemy, o engine.Outcome) {
+	if o.Later <= 0 {
+		return
+	}
+	hp := e.HP - o.Loss // what comes later starts from the health after the play
+	w := 136 / float64(e.MaxHP)
+	p.box(w*float64(hp-o.Later), 17, w*float64(o.Later), 5, candle)
+	p.symbol("end_turn", 101, 39, 20, candle)
+	if o.Falls {
+		p.symbol("death", 126, 39, 25, candle)
+		return
+	}
+	p.write(bold, 21, 116, 39, candle, left, fmt.Sprintf("−%d", o.Later))
+}
+
+// Both kinds sit above the bar. Beside it, they'd cover the loss of the
+// enemy next door.
+func (p pen) foeShield(e engine.Enemy) {
+	x := 14.
+	if e.Block > 0 {
+		p.symbol("block", x, -23, 36, blue)
+		p.number(x, -23, middle, cream, fmt.Sprint(e.Block))
+		x += 40
+	}
+	if e.Lasting > 0 {
+		p.symbol("shield", x, -23, 36, candle)
+		p.number(x, -23, middle, cream, fmt.Sprint(e.Lasting))
 	}
 }
 
@@ -283,7 +322,15 @@ func (a *screens) feedback(p pen) {
 	if e.Kind == "break" {
 		p.write(bold, 50, a.people[e.Target].x, 417, candle, middle, "Break!")
 	}
-	if e.Kind != "hit" && e.Kind != "hurt" {
+	switch e.Kind {
+	case "act":
+		p.fitted(bold, 36, a.people[e.Source].x, 417, 330, candle, middle, engine.Happened(e)) // the last rank is near the edge
+	case "aura", "cleanse":
+		p.write(bold, 36, a.people[e.Target].x, 417, candle, middle, engine.Happened(e))
+	case "later":
+		p.write(bold, 36, a.people[0].x, 417, candle, middle, engine.Happened(e)) // the target is a die
+	}
+	if !painful[e.Kind] {
 		return
 	}
 	x := a.people[e.Target].x
@@ -292,31 +339,6 @@ func (a *screens) feedback(p pen) {
 	q.arrowed(-75, -36, 150, 72, 20, ink)
 	q.write(bold, 56, -16, 0, red, middle, fmt.Sprint(e.Amount))
 	q.symbol("damage", 45, 0, 47, red)
-}
-
-func hasTargetOutcome(f engine.Forecast) bool {
-	return f.Loss > 0 || f.Break || f.Interrupted || f.Delay > 0 || f.UnknownTarget
-}
-
-// Put the move explanation on the opposite side from its owner.
-func (a *screens) inspectEnemy(p pen, foes []engine.Enemy, f engine.Forecast) {
-	for _, e := range foes {
-		if a.under().id != e.ID {
-			continue
-		}
-		x := a.people[e.ID].x
-		q := p.to(pick(x < 1300, 1344., x-680), 299+a.clockDrop())
-		q.notched(0, 0, 544, 213, 16, ridge)
-		q.notched(4, 4, 536, 205, 12, faint(ink, .96))
-		q.fitted(bold, 32, 28, 43, 490, bone, left, e.Name)
-		q.fitted(label, 27, 28, 92, 490, cream, left, planLabel(e))
-		q.fitted(label, 22, 28, 179, 490, aqua, left, permissions(e))
-		if hasTargetOutcome(f) {
-			q.fitted(label, 25, 28, 134, 490, candle, left, targetOutcome(f, e.Intent))
-		} else if e.Break > 0 {
-			q.write(label, 24, 28, 134, candle, left, fmt.Sprintf("Break with %d more damage", e.Break))
-		}
-	}
 }
 
 func (a *screens) aimLine(p pen) {

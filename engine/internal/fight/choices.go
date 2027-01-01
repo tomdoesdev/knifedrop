@@ -7,11 +7,14 @@ import (
 	"knifedrop/engine/internal/model"
 )
 
-type options struct{ add func(Command) }
+type options struct {
+	add  func(Command)
+	pack *core.Pack
+}
 
 // Choices enumerates exact payments and targets, preserving lookalike identities.
 func Choices(b *battle, h model.Hero, p *core.Pack, class string, add func(Command)) {
-	o := options{add}
+	o := options{add, p}
 	o.add(Command{Action: "end"})
 	o.luck(b, h, p, p.AbilityFor(class))
 	for _, card := range b.Hand {
@@ -21,7 +24,7 @@ func Choices(b *battle, h model.Hero, p *core.Pack, class string, add func(Comma
 }
 
 func (o *options) targets(cmd Command, c core.Card, foes []foe) {
-	if !c.Targeted() {
+	if !o.pack.Targeted(c) {
 		o.add(cmd)
 		return
 	}
@@ -55,7 +58,7 @@ func (o *options) loans(b *battle, h model.Hero) {
 	}
 }
 
-// With a five-card hand all subsets fit comfortably. Store IDs in hand
+// The largest hand keeps this list to a few hundred. Store IDs in hand
 // order so selecting the same copies in another order is still one move.
 func (o *options) redraws(hand []copyID) {
 	for mask := 1; mask < 1<<len(hand); mask++ {

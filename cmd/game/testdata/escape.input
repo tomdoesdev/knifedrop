@@ -19,18 +19,18 @@ wait 350
 shot dist/new/burning.png
 wait 700
 shot dist/new/portal.png
-key 2
+do room_2
 wait 360
 shot dist/new/final.png
-key 1
+do room_1
 wait 460
 shot dist/new/camp.png
 click 966 793
 wait 365
 shot dist/new/leave-camp.png
 wait 420
-key L
-key 3
+do peek
+do room_3
 wait 200
 shot dist/new/lift.png
 wait 530
@@ -38,13 +38,13 @@ shot dist/new/peek.png
 click 1514 502
 wait 495
 shot dist/new/reminder.png
-key H
-key 3
+do swap
+do room_3
 wait 325
 shot dist/new/pull.png
 wait 420
 shot dist/new/swap.png
-key 3
+do room_3
 wait 1900
 point 31 700
 shot dist/new/boss.png
@@ -57,7 +57,7 @@ drag 264 695 883 907
 wait 695
 point 31 700
 shot dist/new/guard.png
-key E
+do end_turn
 wait 263
 shot dist/new/striking.png
 wait 2555

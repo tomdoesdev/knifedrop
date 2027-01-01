@@ -1,4 +1,5 @@
-// Package words labels decisions from public values alone.
+// Package words writes what players read. The lines about effects come from the
+// pack, and the labels for a choice come from public values alone.
 package words
 
 import (
@@ -80,7 +81,14 @@ func (n Names) Describe(c model.Command) string {
 		parts = append(parts, "→", n.label(c.Target))
 	}
 	if c.Branch != 0 {
-		parts = append(parts, fmt.Sprintf("branch %d", c.Branch))
+		parts = append(parts, n.option(c))
 	}
 	return strings.Join(parts, " ")
+}
+
+func (n Names) option(c model.Command) string {
+	if c.Action == "claim" {
+		return "and take " + n[model.ID(-c.Branch)]
+	}
+	return fmt.Sprintf("branch %d", c.Branch)
 }

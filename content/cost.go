@@ -1,6 +1,8 @@
 package content
 
 import (
+	"cmp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -14,6 +16,13 @@ type Cost struct {
 type Socket struct {
 	Low, High    int
 	Parity, Mark string
+	Same         bool // shows the same number as the cost's other matching dice
+}
+
+// Shown is what a die shows. A zero value is an empty socket.
+type Shown struct {
+	Value int
+	Mark  string
 }
 
 // ParseCost is shared by the loader, editor and decision enumerator.
@@ -28,13 +37,27 @@ func ParseCost(s string) (Cost, bool) {
 	}
 	var c Cost
 	for _, item := range strings.Split(s, " and ") {
-		slot, ok := socket(item)
+		slots, ok := sockets(item)
 		if !ok {
 			return Cost{}, false
 		}
-		c.Sockets = append(c.Sockets, slot)
+		c.Sockets = append(c.Sockets, slots...)
 	}
 	return c, len(c.Sockets) <= 3
+}
+
+// Dice that match need two sockets or more, so there's never room for two
+// sets of them in one cost.
+func sockets(item string) ([]Socket, bool) {
+	if n, ok := strings.CutPrefix(item, "match:"); ok {
+		count, err := strconv.Atoi(n)
+		if err != nil || count < 2 || count > 3 {
+			return nil, false
+		}
+		return slices.Repeat([]Socket{{Low: 1, High: 6, Same: true}}, count), true
+	}
+	slot, ok := socket(item)
+	return []Socket{slot}, ok
 }
 
 func socket(item string) (Socket, bool) {
@@ -80,6 +103,38 @@ func (s Socket) Fits(value int, mark string) bool {
 	}
 }
 
+// Seated says if each die suits its own socket, and if the matching ones
+// agree. Empty sockets don't count against it.
+func Seated(sockets []Socket, dice [3]Shown) bool {
+	same := 0
+	for i, d := range dice {
+		if d.Value != 0 && (i >= len(sockets) || !sockets[i].takes(d, &same)) {
+			return false
+		}
+	}
+	return true
+}
+
+// Takes remembers the number of the first matching die for the others.
+func (s Socket) takes(d Shown, same *int) bool {
+	if s.Same {
+		*same = cmp.Or(*same, d.Value)
+	}
+	return s.Fits(d.Value, d.Mark) && (!s.Same || *same == d.Value)
+}
+
+// The orders are the ways to put up to three dice in their sockets. The one that
+// changes nothing comes first.
+var orders = [...][3]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {2, 1, 0}, {1, 2, 0}, {2, 0, 1}}
+
+// Pays tries every order, so a socket that takes anything can't steal the die
+// that another one needs.
+func (c Cost) Pays(dice [3]Shown) bool {
+	return slices.ContainsFunc(orders[:], func(o [3]int) bool {
+		return Seated(c.Sockets, [3]Shown{dice[o[0]], dice[o[1]], dice[o[2]]})
+	})
+}
+
 func (p *Pack) checkCost(v *checks, id string, card Card) {
 	c, ok := ParseCost(card.Cost)
 	v.want(ok, id, "unknown cost "+card.Cost)
@@ -91,19 +146,6 @@ func (p *Pack) checkCost(v *checks, id string, card Card) {
 	if card.Enchant != "" {
 		refs(v, id, p.Marks, card.Enchant)
 	}
-}
-
-// Targeting legality is independent of a rank bonus.
-func (c Card) Targeted() bool {
-	if c.Aim || c.Damage > 0 || c.Delay > 0 || c.Interrupt || c.Dispel {
-		return true
-	}
-	for _, e := range c.Effects {
-		if e.When == "played" && ActionOf(e.Op).Targeted {
-			return true
-		}
-	}
-	return false
 }
 
 // DamageAt keeps the extra reward independent of the legal target list.

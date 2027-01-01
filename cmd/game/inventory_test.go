@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/internal/check"
 )
 
@@ -22,7 +23,7 @@ func TestInspectAndUseItem(t *testing.T) {
 	a.click(zone{kind: "item", id: second})
 	check.ErrorIf(t, a.tools.id != second || a.tools.aiming, "new selection retained previous target mode")
 	a.click(zone{kind: "useItem", id: second})
-	a.key(ebiten.Key1) // swap with the second tool, never the first
+	a.do(binding.Room1) // swap with the second tool, never the first
 	after := a.run.View()
 	check.ErrorIf(t, before.Stacks[0].ID != after.Below[0].ID || after.Number != before.Number+1, "wrong target")
 	check.ErrorIf(t, after.Belt[0].Remaining != 1 || after.Belt[1].Remaining != 0, "charged the wrong slot")

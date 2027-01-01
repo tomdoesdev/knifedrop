@@ -4,7 +4,7 @@
 
 **You can count on every card that’s been face up on top.** If you accept [a bargain that raises threat](threat.md#the-sword-in-the-stone), all three exposed choices are protected from that increase. The event itself still resolves. Any other top card you covered earlier keeps its identity too. A newly revealed encounter can be harder.
 
-**A held offer keeps its terms.** [The sword in the stone](threat.md#the-sword-in-the-stone) shows a threat cost and an alternative for when you’re already at maximum. If you reach the maximum elsewhere, that same alternative now applies. Pay it or leave the sword.
+**A held offer keeps its price and its reward.** [The sword in the stone](threat.md#the-sword-in-the-stone) shows a threat cost and an alternative for when you’re already at maximum. If you reach the maximum elsewhere, that same alternative now applies. Pay it or leave the sword. The warning about monsters always shows what accepting would change now.
 
 ## Finding the way forward
 
@@ -34,7 +34,7 @@ Only the pile you use advances. The other two cards stay where they are. You can
 
 Before a fight, check the team, what [threat](threat.md) has added and the reward. The risk to your health depends on how you fight. Once you’ve taken the reward, you return to the stacks.
 
-A reward can hold coins, [card upgrades](classes.md#upgrading-a-card), a piece of [equipment](items.md) and a card from your class. You see what it holds before you commit.
+A reward can hold coins, [card upgrades](classes.md#upgrading-a-card), a piece of [equipment](items.md) and up to three cards from your class. You keep one card or none. You see what it holds before you commit.
 
 ## Look or swap
 
@@ -43,9 +43,11 @@ You carry up to six exploration items, separate from your equipment. Each has a 
 - **Look** at the second card without moving it. You can review a card you’ve seen for free.
 - **Swap** the top two, even if one is an enemy. Neither card is used. The old top waits underneath, and you can still see it.
 
-In the [sample content](../assets/core/core.lua), the Lantern looks and the Hook swaps. Use the Hook blind to save the Lantern, or look first to avoid a bad swap.
+If you look at a fight that’s still covered, you see how threat would change it now. That can still go up until the fight is on top.
 
-Looking under a card doesn’t protect it from later threat. Only [being face up on top](../DESIGN.md#three-stacks-decided) does that. Whether it should work that way is [open](../DESIGN.md#open-questions-for-the-owner).
+In [Core](../assets/core), the Lantern looks and the Hook swaps. Use the Hook blind to save the Lantern, or look first to avoid a bad swap.
+
+Looking under a card doesn’t protect it from later threat. Only [being face up on top](../DESIGN.md#three-stacks-decided) does that.
 
 ## When the table closes
 
@@ -66,15 +68,15 @@ No particular mix or blanket ban on repeats is settled. Would a card shop and a 
 
 **Compare complete deals.** Before showing the stacks for a phase, generate several complete deals and try different sequences of choices through each. Pick the best valid deal under the designer’s rules. Once play starts, the order stays put unless you change it. The game doesn’t pick your path for you.
 
-**Later choices are different.** You may have kept that first shop open for several fights or pulled another one forward yourself. Should a new reveal avoid offering more of what you kept? A rule about the opening alone says nothing about that. A later preference can’t change a card you’ve already had on top.
+**Later cards never react to what you keep.** If you hold a shop open, the next cards stay as they were dealt. An author’s limits only cover the three opening cards for now. Limits for a whole phase are [planned](engine-plan.md).
 
 [How the engine compares deals](content.md#checking-a-whole-level)
 
 ## Other ways to explore
 
-These [exploration ideas](../DESIGN.md#ideas-for-exploration) could change the choice between holding a useful card and reaching the one below.
+These [exploration ideas](../DESIGN.md#ideas-for-exploration) could change the choice between holding a useful card and reaching the one below. The engine [will support them](engine-plan.md). It can’t yet.
 
-**Spend an item.** A wider pool of single-use items could let you learn something or manipulate the stacks outside combat. The Lantern’s peek and the Hook’s pull are examples. What else would be worth spending an item on? How you get them, how many you can carry and whether they replace or accompany the [items you carry now](#look-or-swap) are open. Whether these items overlap with [possible consumables](items.md#single-use-items) is open.
+**Spend an item.** A wider pool of single-use items could let you learn something or manipulate the stacks outside combat. The Lantern’s peek and the Hook’s pull are examples. What else would be worth spending an item on? They’ll share one system with [potions](items.md#single-use-items). How you get them, how many you can carry and whether they replace the [items you carry now](#look-or-swap) are open.
 
 **Use your class.** Each starting class could have one distinct action outside combat. It might affect only the table or prepare you for an upcoming fight. With the same three cards showing, would a change of class lead you to do something different? Its effect and how often you could use it are open. This is separate from [changing a roll in combat](classes.md#changing-dice).
 

@@ -15,7 +15,12 @@ import (
 
 // DefaultDir is shared by both clients. A new rules version starts with
 // an independent journal so older runs and their recordings stay intact.
-const DefaultDir = "runs/core-v6"
+var DefaultDir = filepath.Join("runs", folder(engine.Format))
+
+// The first version with chapters to unlock.
+const oldest = 4
+
+func folder(version int) string { return fmt.Sprintf("core-v%d", version) }
 
 type Slot struct {
 	dir               string
@@ -62,8 +67,9 @@ func (s *Slot) read() error {
 	s.Run, err = s.content.Restore(s.previous)
 	if err != nil {
 		s.Warning = "Different or damaged save. Starting fresh will keep a backup."
+		return nil
 	}
-	return nil
+	return s.finish() // a win may have waited for the Core that it belongs to
 }
 
 // Missing bytes and an empty file are distinct revisions.
@@ -109,11 +115,15 @@ func (s *Slot) archive() error {
 	if s.previous == nil {
 		return nil
 	}
+	return s.backup(s.previous)
+}
+
+func (s *Slot) backup(data []byte) error {
 	f, err := os.CreateTemp(s.dir, "previous-*.json")
 	if err != nil {
 		return err
 	}
-	_, err = f.Write(s.previous)
+	_, err = f.Write(data)
 	return errors.Join(err, f.Sync(), f.Close())
 }
 

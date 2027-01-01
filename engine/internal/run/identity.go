@@ -77,7 +77,7 @@ func (ids identities) battle(b *battle, h hero) error {
 	if !ids.validPool(b, h) {
 		return errors.New("inconsistent combat dice pool")
 	}
-	for _, list := range [][]copyID{b.Hand, b.Draw, b.Discard} {
+	for _, list := range [][]copyID{b.Hand, b.Draw, b.Discard, b.Gone} {
 		if !ids.pile(list, h.Deck) {
 			return errors.New("card identity changed")
 		}
@@ -92,11 +92,21 @@ func (ids identities) battle(b *battle, h hero) error {
 }
 
 func (ids identities) validPool(b *battle, h hero) bool {
-	return len(b.Pool) >= len(h.Dice) && slices.Equal(b.Pool[:len(h.Dice)], h.Dice) && ids.copies(b.Pool[len(h.Dice):])
+	yours := slices.ContainsFunc(h.Dice, func(d copyID) bool { return b.Lent[d.ID] != 0 })
+	return !yours && len(b.Pool) >= len(h.Dice) && slices.Equal(b.Pool[:len(h.Dice)], h.Dice) && ids.copies(b.Pool[len(h.Dice):])
 }
+
+// Only your own dice can be borrowed. One that sits out has no result.
 func validLoan(b *battle, h hero) bool {
-	return b.Borrowed == 0 || !b.Repaying && slices.ContainsFunc(h.Dice, func(d copyID) bool { return d.ID == b.Borrowed })
+	if b.LoanOpen() {
+		return true
+	}
+	if b.Borrowed != 0 && b.Resting != 0 || slices.ContainsFunc(b.Rolled, func(r combat.Result) bool { return r.Die.ID == b.Resting }) {
+		return false
+	}
+	return slices.ContainsFunc(h.Dice, func(d copyID) bool { return d.ID == b.Borrowed+b.Resting })
 }
+
 func (ids identities) pile(xs, deck []copyID) bool {
 	for _, x := range xs {
 		if !slices.Contains(deck, x) && !ids.add(x.ID) {
@@ -112,12 +122,23 @@ func (ids identities) combatants(b *battle) error {
 			return errors.New("invalid enemy identity")
 		}
 	}
-	for _, a := range b.Auras {
-		if !ids.add(a.ID) {
-			return errors.New("invalid aura identity")
-		}
+	if !ids.auras(b) {
+		return errors.New("invalid aura identity")
 	}
 	return ids.payments(b)
+}
+
+func (ids identities) auras(b *battle) bool {
+	all := slices.Clone(b.Auras)
+	for _, e := range b.Foes {
+		all = append(all, e.Auras...)
+	}
+	for _, a := range all {
+		if !ids.add(a.ID) {
+			return false
+		}
+	}
+	return true
 }
 
 func (ids identities) payments(b *battle) error {

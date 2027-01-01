@@ -10,8 +10,8 @@ mise run game
 
 - [Design intent and decisions](DESIGN.md). Start here to see what a run should feel like, what’s settled and what remains open.
 - [Run and test the game](docs/tech.md), in a window or in the terminal.
-- [Add a card, enemy or chapter](docs/content.md) in Lua, or use `mise run cards` to edit in Studio.
+- [Add a card, enemy or chapter](docs/content.md) in Lua.
 - [Change the art](docs/look/building.md) or the [sound](docs/sound.md).
-- [Plan a playtest](docs/plan.md).
+- [Plan a playtest](docs/plan.md), once there’s a real game to test.
 
-What’s in the game now is a small sample for trying out the engine. The real content is still to come.
+We’re finishing the engine first. The game has one chapter and one class for now. They’re samples to try the engine with, and may be replaced.

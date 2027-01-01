@@ -1,8 +1,9 @@
 package main
 
 import (
-	"github.com/hajimehoshi/ebiten/v2"
+	"slices"
 
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/engine"
 )
 
@@ -10,6 +11,7 @@ import (
 func (a *screens) receive(in input) {
 	if in.x != a.in.x || in.y != a.in.y || in.pressed {
 		a.nav = zone{}
+		a.carry.keys = false
 	}
 	a.in = in
 }
@@ -29,54 +31,72 @@ func (a *screens) focusMarker(p pen) {
 	if a.nav.kind == "" {
 		return
 	}
-	for _, z := range a.zones {
-		if z.kind == a.nav.kind && z.id == a.nav.id {
-			p.diamond(z.x-10, z.y+z.h/2, 7, candle)
-			p.diamond(z.x+z.w+10, z.y+z.h/2, 7, candle)
-			return
-		}
+	if all, i := a.targets(); i >= 0 && a.carry.id == 0 {
+		z := all[i]
+		p.diamond(z.x-10, z.y+z.h/2, 7, candle)
+		p.diamond(z.x+z.w+10, z.y+z.h/2, 7, candle)
 	}
 }
 
-// Only controls registered by the drawn dialogue take keyboard focus.
-// The overlay clears underlying targets, and portraits stay pointer-only.
+// Focusing lets the keyboard reach every control that a screen draws here, and
+// marks the one it's on. The pen has to be the one for the whole stage.
+func (a *screens) focusing(p pen, draw func()) {
+	first := len(a.zones)
+	draw()
+	a.focusControls(first)
+	a.focusMarker(p)
+}
+
+// Only the controls of the screen in front take keyboard focus. The overlay
+// clears underlying targets, and portraits stay pointer-only.
 func (a *screens) focusControls(start int) {
 	for i := start; i < len(a.zones); i++ {
 		a.zones[i].focusable = a.zones[i].kind != "inspectOffer"
 	}
 }
 
+func (z zone) same(b zone) bool { return z.kind == b.kind && z.id == b.id }
+
+// Around grows a target to cover each cell of one item.
+func (z zone) around(b zone) zone {
+	x, y := min(z.x, b.x), min(z.y, b.y)
+	z.w, z.h = max(z.x+z.w, b.x+b.w)-x, max(z.y+z.h, b.y+b.h)-y
+	z.x, z.y = x, y
+	return z
+}
+
 // Use the drawn buttons in reading order. Enter requires deliberate
 // focus, and cannot activate a stale button after a screen transition.
 func (a *screens) targets() ([]zone, int) {
 	var targets []zone
-	current := -1
 	for _, z := range a.zones {
 		if !z.focusable {
 			continue
 		}
-		if a.nav.kind == z.kind && a.nav.id == z.id {
-			current = len(targets)
+		if last := len(targets) - 1; last >= 0 && targets[last].same(z) {
+			targets[last] = targets[last].around(z)
+		} else {
+			targets = append(targets, z)
 		}
-		targets = append(targets, z)
 	}
-	return targets, current
+	return targets, slices.IndexFunc(targets, a.nav.same)
 }
 
-func (a *app) dialogueKey(k ebiten.Key) bool {
+func (a *app) dialogueDo(act binding.Action) bool {
 	targets, current := a.targets()
 	if len(targets) == 0 {
 		return false
 	}
-	switch k {
-	case ebiten.KeyTab, ebiten.KeyArrowRight, ebiten.KeyArrowDown:
+	switch act {
+	case binding.Next, binding.Right, binding.Down:
 		a.nav = targets[(current+1)%len(targets)]
-	case ebiten.KeyArrowLeft, ebiten.KeyArrowUp:
+	case binding.Left, binding.Up:
 		a.nav = targets[(max(0, current)-1+len(targets))%len(targets)]
-	case ebiten.KeyEnter:
-		if current >= 0 {
-			a.click(targets[current])
+	case binding.Confirm:
+		if current < 0 {
+			return false // nothing is chosen, so the key can mean something else
 		}
+		a.click(targets[current])
 	default:
 		return false
 	}

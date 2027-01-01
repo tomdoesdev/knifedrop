@@ -5,56 +5,102 @@ import (
 	"knifedrop/engine/player"
 )
 
-// A reaction is bound to a single listener. The content registry can choose
-// its operation, but only this resolver can read the target or change state.
+// A reaction is one effect on one character. The content registry can choose
+// its operation, but only this resolver can read or change state.
 type reaction struct {
-	t  *Resolver
-	at *trigger
-	id ID
+	t    *Resolver
+	at   trigger
+	from listener
+	to   ID
 }
 
-// Numeric hooks adjust the running value. The caller records the actual
-// change, including the portion that a previous listener already prevented.
-func (r reaction) Increase(req core.Request) error {
-	r.at.amount += req.Amount
-	return nil
-}
-
-func (r reaction) Prevent(core.Request) error {
-	r.at.amount = 0
-	return nil
-}
-
-// A reactive hit shares protection and damage accounting with a direct
-// hit, without starting another round of on-hit reactions.
+// A reactive hit shares protection and damage accounting with an attack,
+// without starting another round of reactions to an attack.
 func (r reaction) Hit(req core.Request) error {
-	if r.at.target.HP > 0 {
-		r.t.hit(r.at.target, r.id, player.Base(r.id, "reaction", req.Amount), r.at.parent)
+	parts := player.Base(r.from.source, "reaction", req.Amount)
+	_, err := r.t.hit(r.at, wound{by: r.from.by, source: r.from.source, to: r.to, parts: parts})
+	return err
+}
+
+// Losing health isn't a hit. Nothing protects from it, and it never counts
+// towards breaking a move.
+func (r reaction) Lose(req core.Request) error {
+	parts := player.Base(r.from.source, "lose", req.Amount)
+	_, err := r.t.wound(r.at, wound{kind: "lose", by: r.from.by, source: r.from.source, to: r.to, parts: parts})
+	return err
+}
+
+// Drain is a loss that somebody gains from: whoever is behind the effect, so
+// the one that gave it if it's an aura. The loss can end the fight or kill them
+// first. They only get what was really lost.
+func (r reaction) Drain(req core.Request) error {
+	hp, _ := r.t.health(r.to)
+	req.Amount = min(req.Amount, *hp)
+	if err := r.Lose(req); err != nil || !r.t.alive(r.from.by) || r.t.over() {
+		return err
 	}
-	return nil
+	r.to = r.from.by
+	return r.Heal(req)
 }
 
 func (r reaction) Block(req core.Request) error {
-	r.t.block(r.id, req.Amount, r.at.parent)
+	r.t.block(r.from.source, r.to, req.Amount, r.at.parent)
 	return nil
 }
 
-// Report only the recovery the hero actually receives.
+func (r reaction) Last(req core.Request) error {
+	*r.t.lasting(r.to) += req.Amount
+	parts := player.Base(r.from.source, "lasting", req.Amount)
+	r.t.Emit(Event{Kind: "lasting", Source: r.from.source, Target: r.to, Amount: req.Amount, Parts: parts, Parent: r.at.parent})
+	return nil
+}
+
+// Report only the recovery that actually happens.
 func (r reaction) Heal(req core.Request) error {
-	sum := player.Base(r.id, "heal", req.Amount)
-	sum.Limit(r.t.Hero.MaxHP-r.t.Hero.HP, "missing health")
-	r.t.Hero.HP += sum.Total()
-	r.t.Emit(Event{Kind: "heal", Source: r.id, Parts: sum, Amount: sum.Total(), Parent: r.at.parent})
+	sum := player.Base(r.from.source, "heal", req.Amount)
+	hp, full := r.t.health(r.to)
+	sum.Limit(full-*hp, "missing health")
+	*hp += sum.Total()
+	r.t.Emit(Event{Kind: "heal", Source: r.from.source, Target: r.to, Parts: sum, Amount: sum.Total(), Parent: r.at.parent})
 	return nil
 }
 
 func (r reaction) Grant(req core.Request) error {
-	r.t.grant(r.id, req, r.at.parent)
-	return nil
+	return r.t.grant(gift{Request: req, to: r.to, giver: r.from.by, source: r.from.source, parent: r.at.parent})
 }
 
 // Removal can itself run authored effects. Their errors must reach the
 // outer transaction so it can discard the entire attempted play.
 func (r reaction) Cleanse(req core.Request) error {
-	return r.t.cure(req.Condition, r.id, r.at.parent)
+	return r.t.cure(r.to, req, r.from.source, r.at.parent)
+}
+
+// Only the player draws and rolls, whoever a script names.
+func (r reaction) Draw(req core.Request) error {
+	if r.to == you {
+		r.t.drawCards(r.from.source, req.Amount, r.at.parent)
+	}
+	return nil
+}
+
+func (r reaction) Roll(req core.Request) error {
+	if r.to != you {
+		return nil
+	}
+	return r.t.addDice(extra{source: r.from.source, n: req.Amount, turns: req.Turns, kind: req.Die, parent: r.at.parent})
+}
+
+func (r reaction) Delay(req core.Request) error {
+	r.t.delay(r.t.Combat.Foe(r.to), r.from.source, req.Amount, r.at.parent)
+	return nil
+}
+
+func (r reaction) Interrupt(core.Request) error {
+	r.t.interrupt(r.t.Combat.Foe(r.to), r.from.source, r.at.parent)
+	return nil
+}
+
+func (r reaction) Dispel(core.Request) error {
+	r.t.dispel(r.t.Combat.Foe(r.to), r.at.parent)
+	return nil
 }

@@ -1,11 +1,11 @@
 package main
 
-import "github.com/hajimehoshi/ebiten/v2"
+import "knifedrop/cmd/game/internal/binding"
 
 // A failed recording leaves the old controls intact. Once a move is
 // recorded, only a retry of the checkpoint can dismiss this notice.
 func (a *app) recoverInput() {
-	if !a.in.released && !containsEnter(a.in.keys) {
+	if !a.in.released && !a.asked(binding.Menu, binding.Confirm) {
 		return
 	}
 	if a.slot.Slot != nil && a.slot.Dirty() {
@@ -14,14 +14,7 @@ func (a *app) recoverInput() {
 	}
 	a.failure = nil
 }
-func containsEnter(keys []ebiten.Key) bool {
-	for _, k := range keys {
-		if k == ebiten.KeyEnter {
-			return true
-		}
-	}
-	return false
-}
+
 func (a *app) saveNotice(p pen) {
 	a.veil(p, faint(ink, .88))
 	p = p.to(0, a.extra/2)

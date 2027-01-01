@@ -15,7 +15,7 @@ func formation(t *testing.T) *Run {
 			"moves = {", `moves = {
                 outer={name="Shield",guard=2,protection=50,duration=3,turns=1,preventable=true},
                 inner={name="Brace",guard=3,protection=50,duration=3,turns=1,removable=true},
-                mend={name="Heal",heal=4,threshold=10,turns=1},`,
+                mend={name="Heal",parts={{op="heal",amount=4}},threshold=10,turns=1},`,
 			"enemies = {", `enemies = {
                 one={name="One",hp=20,art="skeleton_warrior",moves={"outer","mend"}},
                 two={name="Two",hp=20,art="skeleton_warrior",moves={"inner","cut"}},`,
@@ -23,7 +23,7 @@ func formation(t *testing.T) *Run {
 			`deck={"jab","guard","haymaker","jab","guard","jab","haymaker","guard"}`, `deck={"jab","guard","haymaker"}`,
 			`cost="high", damage=42`, `cost="free",delay=1`,
 			`cost="any", block=10`, `cost="free",interrupt=true,dispel=true`,
-			`cost="any", damage=12`, `cost="free",damage=16`,
+			`cost="any", damage=12, bonus=5, mark="ember"`, `cost="free",damage=16`,
 		).Replace(s)
 	})
 	r := begin(t, p)
@@ -80,12 +80,12 @@ func TestDelayAndBreakHeal(t *testing.T) {
 	play(t, r, delay)
 	play(t, r, choice(t, r, "end"))
 	e := r.View().Combat.Foes[0]
-	check.ErrorIf(t, e.Heal != 4 || e.Due != 1, "delay cancelled heal")
+	check.ErrorIf(t, e.Parts[0].Text != "It recovers 4 health" || e.Due != 1, "delay cancelled heal")
 	c := aimRank(t, r, 1, 1)
 	f, err := r.Forecast(c)
 	check.NoError(t, err)
 	play(t, r, c)
 	e = r.View().Combat.Foes[0]
-	check.ErrorIf(t, !f.Break || e.Heal != 0 || e.Guarding == 0, "break must cancel only the cast")
+	check.ErrorIf(t, !f.Break || e.Parts[0].Sign == "heal" || e.Guarding == 0, "break must cancel only the cast")
 	replay(t, r)
 }

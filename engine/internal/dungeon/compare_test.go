@@ -14,7 +14,7 @@ func TestMysteryCountsAsShop(t *testing.T) {
 	check.NoError(t, err)
 	ph := p.Chapters["vault"].Phases[1]
 	s := luck.Stream(7)
-	_, rows, err := Compare(p, ph, luck.Source{Stream: &s})
+	_, rows, err := Compare(p, ph, &s)
 	check.NoError(t, err)
 	rejected, selected, best := 0, -1, -1
 	for _, r := range rows {
@@ -29,7 +29,7 @@ func TestMysteryCountsAsShop(t *testing.T) {
 	}
 	check.ErrorIf(t, selected != best || selected < 0 || rejected == 0, "wrong deal %+v", rows)
 	p.Rooms["unknown"] = core.Room{Kind: "mystery", Outcomes: []string{"wares"}}
-	_, _, err = Compare(p, ph, luck.Source{Stream: &s})
+	_, _, err = Compare(p, ph, &s)
 	check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), "2 shop"), "missing diagnostic %v", err)
 }
 
@@ -51,4 +51,26 @@ func TestLaterChoices(t *testing.T) {
 			t.Fatal("missed portal", route)
 		}
 	}
+}
+
+// The setting says how many deals to compare. Too few never leaves the player
+// without a table, because the search goes on until one is valid.
+func TestHowManyDeals(t *testing.T) {
+	p, err := core.Load(os.DirFS("../../../testdata/core"))
+	check.NoError(t, err)
+	p.Rules.Deals = 3
+	s := luck.Stream(7)
+	_, rows, err := Compare(p, p.Chapters["vault"].Phases[0], &s)
+	check.NoError(t, err)
+	check.ErrorIf(t, len(rows) != 3, "compared %d", len(rows))
+	p.Rules.Deals = 1
+	further := 0
+	for seed := range uint64(60) {
+		s := luck.Stream(seed)
+		_, rows, err := Compare(p, p.Chapters["vault"].Phases[1], &s)
+		check.NoError(t, err)
+		check.ErrorIf(t, !rows[len(rows)-1].Selected, "kept looking after a valid deal")
+		further += len(rows) - 1
+	}
+	check.ErrorIf(t, further == 0, "no seed needed another deal")
 }

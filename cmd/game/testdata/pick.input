@@ -1,7 +1,7 @@
 wait 410
 click 820 856
 wait 395
-key 2
+do room_2
 wait 1690
 drag 140 695 580 910
 point 700 510
@@ -10,14 +10,14 @@ shot preview.png
 click 700 510
 wait 1570
 shot paid.png
-key D
+do deck
 wait 120
 shot deck.png
-key Escape
+do back
 wait 110
-key Escape
+do back
 wait 90
 shot menu.png
-key Escape
+do back
 wait 140
 shot returned.png

@@ -15,6 +15,7 @@ var webFiles embed.FS
 type server struct {
 	busy    sync.Mutex // a save must finish before another request reads the project
 	project project    // no home until it knows where that is
+	problem string     // why it can't use the folder it started in
 
 	notes  string                 // the folder for what it remembers
 	choose func() (string, error) // asks you for a folder, or nothing if it can't

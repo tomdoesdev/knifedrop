@@ -15,7 +15,12 @@ func (a *screens) inTray(id engine.ID) bool {
 }
 
 func (a *screens) arriving(id engine.ID) bool {
-	return a.current.Kind == "turn" || a.current.Kind == "borrow" && a.current.Target == id
+	return a.current.Kind == "turn" || a.landing(id)
+}
+
+// Landing is for one die that rolls by itself, in its own place in the tray.
+func (a *screens) landing(id engine.ID) bool {
+	return (a.current.Kind == "borrow" || a.current.Kind == "roll") && a.current.Target == id
 }
 
 // Only settled dice cast contact shadows. Keep them behind every roll.
@@ -29,6 +34,7 @@ func (a *screens) rowPlate(p pen) {
 		p.glow(x, a.diceY()+.49*s, .92*s, .35*s, hex("#020102"), .92)
 	}
 	a.loanControl(p)
+	a.usedRow(p)
 }
 
 func (a *screens) tray(p pen) {
@@ -64,7 +70,7 @@ func (a *screens) die(p pen, i int, d engine.Roll) {
 	x, size := a.dieSlot(i)
 	y := a.diceY()
 	rot := atRest(d.Face)
-	if a.current.Kind == "borrow" && a.current.Target == d.ID {
+	if a.landing(d.ID) {
 		x, y, size, rot = a.borrowRoll(x, y, size, rot)
 	}
 	if a.current.Kind == "turn" {
@@ -98,22 +104,24 @@ func (p pen) pickedDie(x, y, size float64, d engine.Roll) {
 	p.roll(x, y, size, d, atRest(d.Face), lamp)
 }
 
-func material(d engine.Roll) dieBody {
+func (k *kit) material(d engine.Roll) dieBody {
 	body := dieBody{numbers: d.Faces}
 	if d.MarkID != "" {
 		body.framed = true
-		_, body.tone = badgeArt(d.MarkID)
+		_, body.tone = k.badge(d.MarkID)
 	}
 	return body
 }
 
 // Follow a fixed arc and settle on the face the engine already rolled.
 func (a *screens) tumble(i int, x, y, size float64, rot attitude) (float64, float64, float64, attitude) {
-	t := max(0, a.now-a.since-55*float64(i))
+	// Share the time and the room, so that the last die lands with the turn.
+	others := float64(max(1, len(a.view.Combat.Rolls)-1))
+	t := max(0, a.now-a.since-min(55, 165/others)*float64(i))
 	by := min(1, t/820)
 	rot = rotation(point3{1, 2, 1}.unit(), (1-by)*math.Pi*4.2).after(rot)
 	away := min(1, max(0, (1170-t)/160))
-	x += (700 + float64(i)*155 - x) * away
+	x += (700 + float64(i)*min(155, 1085/others) - x) * away
 	y -= (284 + math.Sin(by*math.Pi)*116) * away
 	return x, y, size + 40*away, rot
 }

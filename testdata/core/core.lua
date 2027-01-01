@@ -2,7 +2,7 @@
 -- without touching it. Tests and scripted runs rely on these names, numbers and
 -- their order, so change a copy in the test instead of editing this file.
 local jab = { name="Jab", class="pugilist", art="jab", cost="any", damage=12, bonus=5, mark="ember",
-    branches={{ name="Heavy Jab", damage=24 }, { name="Quick Jab", cost="free" }} }
+    branches={"heavy_jab","quick_jab"} }
 local pack = {
     classes = {
         pugilist = {name="Marta", title="Pugilist", art="marta", health=50,
@@ -27,17 +27,32 @@ local pack = {
     cards = {
         jab=jab,
         wolf={name="Wolf at the Door",class="shaman",cost="any",art="wolf_at_the_door",damage=14,mark="wolf",bonus=9,
-            branches={{name="Dire Wolf",damage=26},{name="Ambush",cost="free"}}},
+            branches={"dire_wolf","ambush"}},
         hide={name="Thick Hide",class="shaman",cost="any",art="thick_hide",block=12,
-            branches={{name="Pelt",block=20},{name="Shelter",cost="free"}}},
+            branches={"pelt","shelter"}},
         cry={name="Hawk's Cry",class="shaman",cost="any",art="hawks_cry",interrupt=true,dispel=true,damage=6,
-            branches={{name="Shriek",damage=18},{name="Swoop",cost="free"}}},
+            branches={"shriek","swoop"}},
         hunt={name="Wild Hunt",class="shaman",cost="any and any",damage=42,art="wild_hunt",
-            branches={{name="Pursuit",cost="any"},{name="Stampede",damage=65}}},
+            branches={"pursuit","stampede"}},
         haymaker={class="pugilist",name="Haymaker", art="haymaker", cost="high", damage=42,
-            branches={{name="Knockout", damage=70},{name="Wild swing", cost="any"}}},
+            branches={"knockout","wild_swing"}},
         guard={name="Guard", art="guard", cost="any", block=10,
-            branches={{name="Iron guard",block=20},{name="Instinct",cost="free"}}}
+            branches={"iron_guard","instinct"}},
+        -- Each upgrade is a card of its own.
+        heavy_jab={name="Heavy Jab",class="pugilist",art="jab",cost="any",damage=24,bonus=5,mark="ember"},
+        quick_jab={name="Quick Jab",class="pugilist",art="jab",cost="free",damage=12},
+        dire_wolf={name="Dire Wolf",class="shaman",cost="any",art="wolf_at_the_door",damage=26,mark="wolf",bonus=9},
+        ambush={name="Ambush",class="shaman",cost="free",art="wolf_at_the_door",damage=14},
+        pelt={name="Pelt",class="shaman",cost="any",art="thick_hide",block=20},
+        shelter={name="Shelter",class="shaman",cost="free",art="thick_hide",block=12},
+        shriek={name="Shriek",class="shaman",cost="any",art="hawks_cry",interrupt=true,dispel=true,damage=18},
+        swoop={name="Swoop",class="shaman",cost="free",art="hawks_cry",interrupt=true,dispel=true,damage=6},
+        pursuit={name="Pursuit",class="shaman",cost="any",damage=42,art="wild_hunt"},
+        stampede={name="Stampede",class="shaman",cost="any and any",damage=65,art="wild_hunt"},
+        knockout={name="Knockout",class="pugilist",art="haymaker",cost="high",damage=70},
+        wild_swing={name="Wild swing",class="pugilist",art="haymaker",cost="any",damage=42},
+        iron_guard={name="Iron guard",art="guard",cost="any",block=20},
+        instinct={name="Instinct",art="guard",cost="free",block=10}
     },
     -- Ordered exploration slots. Each copy starts a phase with its own charges.
     belt = {"lantern", "hook"},
@@ -49,12 +64,12 @@ local pack = {
     },
     recipes={{left="glove",right="ring",result="gauntlet"}},
     gear = {
-        ring={name="Iron ring",art="guard",text="Gain 2 block each turn.",effects={{when="turn",op="block",amount=2}}},
-        gauntlet={name="Iron gauntlet",art="guard",text="Gain 5 block each turn. Hits deal 4 extra damage.",
+        ring={name="Iron ring",art="guard",effects={{when="turn",op="block",amount=2}}},
+        gauntlet={name="Iron gauntlet",art="guard",
             effects={{when="turn",op="block",amount=5},{when="power",op="add",amount=4}}},
-        glove={name="Studded glove", art="jab", text="After a direct hit, deal 2 more damage.", effects={{when="hit",script="thorns"}}}
+        glove={name="Studded glove", art="jab", effects={{when="hit",script="thorns",text="After a direct hit, deal 2 more damage"}}}
     },
-    -- Hooks receive only the stated argument. They request an operation in Go.
+    -- A script gets a number and what the player can see. It returns one operation.
     scripts = {thorns=function(damage) return {op="damage", amount=2} end},
     moves = {
         cut={name="Cut", damage=7, turns=1},
@@ -102,7 +117,7 @@ local pack = {
             {cards={"fire","sentries","spark","hoard","throne","sentries"},
              opening={"camp","fight","event"}}
         }},
-        vault={name="The Vault",hall="crown",danger={{enemy="bow",move="rush"}},phases={
+        vault={name="The Vault",hall="crown",danger={{{enemy="bow",move="rush"}}},phases={
             {cards={"stone","stone","wares","smith","line","gate"},
              opening={"bargain","bargain","shop"},swaps=1},
             {cards={"fire","unknown","wares","throne","smith","line"},

@@ -7,122 +7,320 @@ import (
 
 	core "knifedrop/content"
 	"knifedrop/engine/internal/fight/state"
-	"knifedrop/engine/player"
 )
 
-// Trigger values travel down a call chain. A response never becomes a
-// second direct hit simply because its effect also deals damage.
+// You is the player's side. Enemies use their own ID.
+const you ID = 0
+
+// A trigger is one moment. Values travel down a call chain, so a response
+// never becomes a second attack simply because its effect deals damage.
+// Hold an enemy by ID here, because any effect can summon or end the fight.
 type trigger struct {
 	when           string
-	parts          *player.Sum
+	self           ID // whose moment it is, when it isn't everyone's
+	foe            ID // the enemy it's about, if there is one
 	rank           int
 	amount, parent int
-	target         *foe
 	card           copyID
 	dice           []result
+	landed         bool // the dice only landed, and haven't paid for anything
 }
 
+// A listener is one effect, what it belongs to, and whose side that is on.
+// Players see the source, which for a hidden aura is whoever has it.
 type listener struct {
-	id        ID
-	effect    core.Effect
-	stacks    int
-	temporary bool
+	id, owner, source ID
+	by                ID // the side behind it, which for an aura is who gave it
+	effect            core.Effect
+	index, stacks     int
+	temporary         bool
+	roll              ID // for a die, the one result it's about
 }
+
+// Some moments belong to one side. Everyone hears the others.
+func (at trigger) heard(side ID) bool { return core.HookOf(at.when).Everyone || at.self == side }
 
 // Freeze the audience before applying the first effect. Card and payment
-// order come first, then owned gear, active conditions and the enemy team.
+// order come first, then owned gear and your auras. Then each enemy, with its
+// own effects before its auras. An aura can be waiting for the next attack.
 func (t *Resolver) listeners(at trigger) []listener {
 	list := audience{when: at.when}
-	collect := list.collect
-	collect(at.card.ID, t.Pack.Cards[at.card.Key].Effects, 1, false)
-	for _, r := range at.dice {
-		collect(r.Die.ID, t.Pack.Dice[r.Die.Key].Effects, 1, false)
-	}
-	for _, g := range t.Hero.Gear {
-		collect(g.ID, t.Pack.Gear[g.Key].Effects, 1, false)
-	}
-	for _, a := range t.Combat.Auras {
-		collect(a.ID, t.Pack.Auras[a.Key].Effects, a.Stacks, true)
+	if at.heard(you) {
+		t.yours(&list, at)
 	}
 	for _, e := range t.Combat.Foes {
-		if e.HP > 0 {
-			collect(e.ID, t.Pack.Enemies[e.Key].Effects, 1, false)
+		if at.heard(e.ID) && (e.HP > 0 || at.when == "died") {
+			list.owner = e.ID
+			list.collect(e.ID, t.Pack.Enemies[e.Key].Effects)
+			list.auras(t.Pack, e.Auras)
 		}
 	}
-	return list.listeners
+	return slices.DeleteFunc(list.listeners, func(l listener) bool { return t.waiting[l.id] })
+}
+
+func (t *Resolver) yours(list *audience, at trigger) {
+	list.collect(at.card.ID, t.Hero.Card(at.card, t.Pack).Effects)
+	for _, r := range at.dice {
+		first := len(list.listeners)
+		list.collect(r.Die.ID, t.Pack.Dice[r.Die.Key].Effects)
+		for i := range list.listeners[first:] {
+			list.listeners[first+i].roll = r.ID // a die you borrowed can pay twice
+		}
+	}
+	for _, g := range t.Hero.Working(t.Pack.Classes[t.Class]) {
+		list.collect(g.ID, t.Pack.Gear[g.Key].Effects)
+	}
+	list.auras(t.Pack, t.Combat.Auras)
 }
 
 type audience struct {
 	when      string
+	owner     ID
 	listeners []listener
 }
 
-func (a *audience) collect(id ID, defs []core.Effect, count int, temporary bool) {
-	for _, e := range defs {
+func (a *audience) collect(id ID, defs []core.Effect) {
+	for i, e := range defs {
 		if e.When == a.when {
-			a.listeners = append(a.listeners, listener{id, e, count, temporary})
+			a.listeners = append(a.listeners, listener{id: id, owner: a.owner, by: a.owner, source: id, effect: e, index: i, stacks: 1})
 		}
 	}
 }
 
-// Each listener receives the running total. Refresh and removal may change
-// the next audience, but never insert a response into this one.
-func (t *Resolver) react(at trigger) (int, error) {
+// Auras have their own start of the turn, before anything else.
+func (a *audience) auras(p *core.Pack, list []state.Aura) {
+	if a.when == "turn" {
+		return
+	}
+	for _, x := range list {
+		a.aura(p, x)
+	}
+}
+
+func (a *audience) aura(p *core.Pack, x state.Aura) {
+	def, first := p.Auras[x.Key], len(a.listeners)
+	a.collect(x.ID, def.Effects)
+	for i := range a.listeners[first:] {
+		l := &a.listeners[first+i]
+		l.stacks, l.temporary, l.by = x.Stacks, true, x.From
+		if def.Hidden {
+			l.source = a.owner
+		}
+	}
+}
+
+// Refresh and removal may change the next audience, but never insert a
+// response into this one. Everything stops as soon as the fight is over.
+func (t *Resolver) react(at trigger) error {
+	if t.over() {
+		return nil
+	}
 	return t.dispatch(at, t.listeners(at))
 }
-func (t *Resolver) dispatch(at trigger, list []listener) (int, error) {
+
+func (t *Resolver) dispatch(at trigger, list []listener) error {
+	if t.depth == 0 {
+		t.reactions, t.provoked = 0, false
+	}
+	t.depth++
+	defer func() { t.depth-- }()
 	for _, l := range list {
-		if l.temporary && !t.active(l.id) {
+		if !t.ready(at, l) || !t.countMoment(l) || t.limitReached(l) {
 			continue
 		}
-		if err := t.respondTo(&at, l); err != nil {
+		if err := t.respondTo(at, l); err != nil {
 			// Preserve each nested trigger in a failing reaction chain.
-			name := cmp.Or(l.effect.Op, l.effect.Script)
-			return 0, fmt.Errorf("%s from #%d (%s): %w", at.when, l.id, name, err)
+			e := t.Pack.Meaning(l.effect)
+			return fmt.Errorf("%s from #%d (%s): %w", at.when, l.source, cmp.Or(e.Op, e.Script), err)
 		}
-	}
-	return at.amount, nil
-}
-
-// Cap the whole causal chain, including recursive removal hooks. A malformed
-// pack aborts the transaction instead of locking up the client.
-func (t *Resolver) respondTo(at *trigger, l listener) error {
-	t.reactions++
-	if t.reactions > 256 {
-		return fmt.Errorf("too many reactions")
-	}
-	req, err := t.Pack.Operation(l.effect, at.amount)
-	if err != nil {
-		return err
-	}
-	if core.ActionOf(req.Op).Targeted && at.target == nil {
-		return fmt.Errorf("needs a target")
-	}
-	req.Amount *= l.stacks
-	before := at.amount
-	if err := req.Apply(reaction{t, at, l.id}); err != nil {
-		return err
-	}
-	if at.parts != nil {
-		at.parts.Add(l.id, l.effect.When, at.amount-before)
 	}
 	return nil
 }
-func (t *Resolver) active(id ID) bool {
-	return slices.ContainsFunc(t.Combat.Auras, func(a state.Aura) bool { return a.ID == id })
+
+// An earlier response can end the fight, remove an aura, change a check or
+// kill the enemy that was about to answer.
+func (t *Resolver) ready(at trigger, l listener) bool {
+	if t.over() || l.temporary && !t.active(l.id) || l.effect.Often() == 1 && t.limitReached(l) {
+		return false
+	}
+	return (l.owner == you || at.when == "died" || t.alive(l.owner)) && t.allowed(at, l)
 }
 
-// A renewal extends the clock and stacks the existing grant. A new grant
-// after a cure receives a new ID, so the old listener cannot be revived.
-func (t *Resolver) grant(source ID, r core.Request, parent int) {
-	b := t.Combat
-	i := slices.IndexFunc(b.Auras, func(a state.Aura) bool { return a.Key == r.Condition && !t.ending[a.ID] })
-	if i < 0 {
-		i = len(b.Auras)
-		b.Auras = append(b.Auras, state.Aura{Copy: t.Copy(r.Condition)})
+func (t *Resolver) over() bool { return t.Combat == nil }
+func (t *Resolver) alive(id ID) bool {
+	return id == you && !t.over() || t.Combat.Health(id) > 0
+}
+
+// Everyone's first answer and all that follows from it share one limit. A
+// card that never ends is refused, and the player can choose another. That's
+// no help if an enemy is part of it, or at the end of a turn. There, the rest
+// is left out instead.
+func (t *Resolver) respondTo(at trigger, l listener) error {
+	t.reactions++
+	t.provoked = t.provoked || l.by != you
+	if t.reactions > 256 {
+		return t.endless(l)
 	}
-	a := &b.Auras[i]
-	a.Stacks += max(1, r.Amount)
-	a.Turns = t.Pack.Auras[r.Condition].Turns
-	t.Emit(Event{Kind: "aura", Source: source, Target: a.ID, Amount: a.Stacks, Parent: parent})
+	if _, now := t.find(l.id); now != nil {
+		l.stacks = now.Stacks
+	}
+	req, err := t.request(at, l, at.amount)
+	if err != nil || req.Empty() {
+		return err
+	}
+	who := t.reached(at, l, req)
+	if !slices.ContainsFunc(who, func(id ID) bool { return t.works(l, req, id) }) {
+		return nil // it didn't happen, so it doesn't count against a limit
+	}
+	t.markUsed(l)
+	if err := t.carry(at, l, req, who); err != nil {
+		return err
+	}
+	return t.fadeAfterUse(l, req.Amount, at.parent)
+}
+
+// Each stack does the amount again. A script has seen the stacks, so its
+// answer is already the final amount. One that fails is left out if the
+// player has no other choice. A fight must never get stuck on it.
+func (t *Resolver) request(at trigger, l listener, amount int) (core.Request, error) {
+	req, err := t.Pack.Operation(l.effect, amount, t.sight(at, l))
+	if err != nil && (t.forced || l.by != you) {
+		t.leaveOut(l)
+		return core.Request{}, nil
+	}
+	if req.Op == "aura" {
+		req.Amount = max(1, req.Amount)
+	}
+	if near := l.effect.Near; near.Add > 0 {
+		req.Amount = l.effect.With(req.Amount, t.Pack.Near(l.effect, t.Hero.Beside(l.id, t.Pack)))
+	}
+	if !l.effect.Flat && t.Pack.Meaning(l.effect).Script == "" {
+		req.Amount *= l.stacks
+	}
+	return req, err
+}
+
+// Reached leaves out the dead, and any enemy whose move or guard doesn't allow
+// what this does.
+func (t *Resolver) reached(at trigger, l listener, req core.Request) []ID {
+	return slices.DeleteFunc(t.reach(at, l, req), func(id ID) bool {
+		e := t.Combat.Foe(id)
+		return !t.alive(id) || req.Op == "drain" && id == l.by || core.ActionOf(req.Op).Side == "enemy" && (e == nil || !t.allows(e, req.Op))
+	})
+}
+
+// Works says if an operation would change anything for someone.
+func (t *Resolver) works(l listener, req core.Request, id ID) bool {
+	switch req.Op {
+	case "heal":
+		hp, full := t.health(id)
+		return *hp < full
+	case "cleanse":
+		return len(t.curable(id, req.Aura)) > 0
+	case "aura":
+		return t.welcome(id, l.by, req.Aura)
+	case "draw":
+		return id == you && t.canDraw(l)
+	case "roll":
+		return id == you && len(t.Combat.Pool) < t.Pack.Rules.MaxDice
+	}
+	return true
+}
+
+// A forecast doesn't know how many cards a hidden draw has left you. That
+// only matters for something that can be used up.
+func (t *Resolver) canDraw(l listener) bool {
+	b := t.Combat
+	if t.dark && (l.effect.Limit != "" || l.temporary) {
+		t.Open()
+	}
+	return b.Ended || t.dark || len(b.Hand) < t.Pack.Rules.MaxHand && len(b.Draw)+len(b.Discard) > 0
+}
+
+func (t *Resolver) carry(at trigger, l listener, req core.Request, who []ID) error {
+	for _, to := range who {
+		if !t.alive(to) {
+			continue
+		}
+		if err := req.Apply(reaction{t, at, l, to}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t *Resolver) endless(l listener) error {
+	if !t.forced && !t.provoked {
+		return fmt.Errorf("too many reactions")
+	}
+	t.leaveOut(l)
+	return nil
+}
+
+// LeaveOut tells the author once that something was left out.
+func (t *Resolver) leaveOut(l listener) {
+	if !t.limited {
+		t.limited = true
+		t.Emit(Event{Kind: "limit", Source: l.source})
+	}
+}
+
+// Reach turns the owner's choice into identities, the player first and then
+// the enemies from front to back.
+func (t *Resolver) reach(at trigger, l listener, req core.Request) []ID {
+	e := l.effect
+	e.Op = req.Op // a script only now says what it does
+	switch e.Reaches() {
+	case "rank":
+		return t.at(e.Rank)
+	case "self":
+		return []ID{l.owner}
+	case "player":
+		return []ID{you}
+	case "target":
+		return t.opposite(at, l)
+	case "others":
+		except := []ID{l.owner, t.aimed(at, l)}
+		return slices.DeleteFunc(t.line(), func(id ID) bool { return slices.Contains(except, id) })
+	case "all":
+		return append([]ID{you}, t.line()...)
+	}
+	return t.line()
+}
+
+// At is whoever stands at a rank, if anyone does.
+func (t *Resolver) at(rank int) []ID {
+	if line := t.line(); rank <= len(line) {
+		return line[rank-1 : rank]
+	}
+	return nil
+}
+
+func (t *Resolver) line() []ID {
+	ids := make([]ID, len(t.Combat.Foes))
+	for i, e := range t.Combat.Foes {
+		ids[i] = e.ID
+	}
+	return ids
+}
+
+// Everything an enemy has is aimed at the player.
+func (t *Resolver) aimed(at trigger, l listener) ID {
+	if l.owner != you {
+		return you
+	}
+	return at.foe
+}
+
+// A card without a target still sets off equipment that wants one.
+func (t *Resolver) opposite(at trigger, l listener) []ID {
+	if l.owner == you && at.foe == 0 {
+		return nil
+	}
+	return []ID{t.aimed(at, l)}
+}
+
+func (t *Resolver) active(id ID) bool {
+	_, now := t.find(id)
+	return now != nil
 }

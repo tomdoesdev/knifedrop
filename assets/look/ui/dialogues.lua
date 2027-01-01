@@ -13,6 +13,23 @@ return {
     },
   },
 
+  take_one = {
+    anchor = { region = "play_area", point = "center" },
+    style = "gold", width = 1440, gap = 24,
+    children = {
+      { kind = "heading", value = "reward.name" },
+      { kind = "text", value = "reward.benefit", height = 104 },
+      {
+        kind = "choices", source = "offers", layout = "row", gap = 32,
+        each = {
+          { kind = "card", value = "offer.card" },
+          { kind = "button", text = "Take", action = "offer.take" },
+        },
+      },
+      { kind = "button", text = "Take no card", action = "reward.none", secondary = true },
+    },
+  },
+
   keep_one = {
     anchor = { region = "play_area", point = "center" },
     style = "gold", width = 1440, gap = 32,

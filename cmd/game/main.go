@@ -8,11 +8,11 @@ import (
 	"math"
 	"math/rand/v2"
 	"os"
-	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/engine"
 	"knifedrop/session"
 )
@@ -61,7 +61,15 @@ func launch(content *engine.Content, seed uint64, w int, path, dir, probe string
 	}
 	k.prepare("halls/title", "stops/lamp", "symbols/damage", "stacks/table", "stacks/chest",
 		"stacks/back/event", "stacks/back/treasure", "stacks/back/fight", "stacks/back/elite", "stops/echo", "stops/camp", "halls/won")
+	if err := checkInventories(content.Inventories(), k.dialogues); err != nil {
+		return err
+	}
+	binds, err := binding.Load(files)
+	if err != nil {
+		return err
+	}
 	a := &app{content: content, seed: seed}
+	a.binds = binds
 	a.pixelWidth = w
 	a.kit = k
 	if err := a.loadSession(dir, preview); err != nil {
@@ -138,9 +146,13 @@ type screens struct {
 	arrival dieApproach
 	stage
 	controls
+	binds     binding.Set
 	choices   []engine.Command
 	in        input
 	zones     []zone
+	boxes     []bagBox
+	moves     []engine.Command // for the item in hand
+	movesOf   func(engine.ID) []engine.Command
 	held      zone
 	fan       handFan
 	aim       selection
@@ -148,6 +160,8 @@ type screens struct {
 	preview   func(engine.Command) (engine.Forecast, error)
 }
 type stage struct {
+	blow   blow
+	stayed map[engine.ID]bool // cards still in your hand from the last turn
 	sound
 	kit                        *kit
 	view                       engine.View
@@ -158,9 +172,9 @@ type stage struct {
 }
 
 type input struct {
-	x, y                      float64
-	pressed, released, cancel bool
-	keys                      []ebiten.Key
+	x, y              float64
+	pressed, released bool
+	keys              []ebiten.Key // and the other mouse buttons
 }
 
 // Layout receives window dimensions in points. Ask the current monitor
@@ -197,8 +211,7 @@ func (a *app) read() (input, error) {
 	}
 	x, y := a.stagePoint(ebiten.CursorPosition())
 	return input{x: x, y: y, pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft),
-		released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft), cancel: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight),
-		keys: inpututil.AppendJustPressedKeys(nil)}, nil
+		released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft), keys: binding.Pressed()}, nil
 }
 
 const frame = 1000. / 60
@@ -227,7 +240,7 @@ func (a *app) Update() error {
 func (a *app) playInput() error {
 	defer a.listen()
 	a.animate()
-	if a.until > a.now && slices.Contains(a.in.keys, ebiten.KeySpace) {
+	if a.until > a.now && a.asked(binding.Playback, binding.Skip) {
 		a.skip()
 		return nil
 	}

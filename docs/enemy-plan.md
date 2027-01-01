@@ -1,5 +1,7 @@
 # What makes a team worth fighting again?
 
+> **Not now.** We’re finishing the engine first. Use these teams and abilities to see what the engine needs. Don’t build or balance them.
+
 [Give the player a problem they can learn to read](../DESIGN.md#learning-to-read-a-fight). What does one enemy let another get away with? What changes if the player interrupts it? The player should be able to predict the difference before spending a card.
 
 ## Two Warriors and an Archer
@@ -38,7 +40,7 @@ A few spaced encounters on [Three Stacks](dungeon.md#who-youll-fight) let the pl
 | **Mark** | It marks you now, and everyone who hits you later does more. | Do I clear the mark, or break the hits? |
 | **Last stand** | It changes its plan when it’s nearly dead. | Can I finish it this turn? If not, should I leave it alone? |
 
-These names describe possibilities. The engine can already guard, heal and summon. The rest would need new operations. These examples don’t define a set of [threat effects](threat.md#one-possible-model) or a build order.
+These names describe possibilities. The engine can already guard, heal, summon, give auras and drain. Enemies that move, change their plan or leave things behind are [planned](engine-plan.md#7-enemies-that-move-and-change). These examples don’t define a set of [threat effects](threat.md#one-possible-model) or a build order.
 
 ## Questions for play
 

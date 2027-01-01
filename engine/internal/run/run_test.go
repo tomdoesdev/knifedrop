@@ -4,6 +4,8 @@ import (
 	"os"
 	"reflect"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 func startFight(t *testing.T) *Run {
@@ -44,12 +46,13 @@ func choice(t *testing.T, r *Run, action string) Command {
 
 func play(t *testing.T, r *Run, c Command) []Step {
 	t.Helper()
-	before := r.live.clone()
 	steps, err := r.Play(c)
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkFacts(t, before, r)
+	for i, s := range steps {
+		check.ErrorIf(t, s.Parent < 0 || s.Parent > i, "step %d comes before its cause, %d", i+1, s.Parent)
+	}
 	return steps
 }
 

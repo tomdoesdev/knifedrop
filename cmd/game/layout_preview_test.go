@@ -7,8 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/engine"
 )
 
@@ -38,8 +37,8 @@ func TestPreviewReload(t *testing.T) {
 	a.reloadLayouts(files)
 	a.area("claim", 1, 1, 1, 150, 80)
 	a.focusControls(0)
-	a.dialogueKey(ebiten.KeyTab)
-	a.dialogueKey(ebiten.KeyEnter)
+	a.dialogueDo(binding.Next)
+	a.dialogueDo(binding.Confirm)
 	if a.run != nil || a.view.Decision != engine.Reward || a.studio.notice == "" {
 		t.Fatal("preview reached the game")
 	}
@@ -100,7 +99,7 @@ func TestPreviewReflowsInspectedCard(t *testing.T) {
 func previewFiles(t *testing.T) fstest.MapFS {
 	t.Helper()
 	files := fstest.MapFS{"symbols/bag.png": {}, "symbols/keepsake.png": {}}
-	for _, name := range []string{"dialogues.lua", "visits.lua", "collections.lua", "themes.lua"} {
+	for _, name := range []string{"dialogues.lua", "visits.lua", "collections.lua", "inventory.lua", "themes.lua", "controls.lua"} {
 		data, err := os.ReadFile("testdata/" + name)
 		if err != nil {
 			t.Fatal(err)

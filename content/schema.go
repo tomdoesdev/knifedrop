@@ -33,6 +33,10 @@ func children(t reflect.Type) []Field {
 	var fields []Field
 	for i := range t.NumField() {
 		child := t.Field(i)
+		if child.Anonymous { // Lua sees its fields as if they were here
+			fields = append(fields, children(child.Type)...)
+			continue
+		}
 		if child.IsExported() {
 			fields = append(fields, describe(child.Name, child.Type))
 		}

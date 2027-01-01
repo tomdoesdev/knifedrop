@@ -6,12 +6,12 @@ import (
 	core "knifedrop/content"
 )
 
-// Enumerate each physical set once in tray order. Socket matching is a
-// separate search so a broad first socket cannot steal a required five.
+// Enumerate each physical set once in tray order. Which die goes in which
+// socket is a separate question, and the cost answers it.
 func (o *options) payments(id ID, def core.Card, b *battle, p *core.Pack) {
 	cost, _ := core.ParseCost(def.Cost)
 	choose(b.Rolled, len(cost.Sockets), nil, func(paid []result) {
-		if !matches(cost.Sockets, paid, p, 0) {
+		if !cost.Pays(shown(paid, p)) {
 			return
 		}
 		c := Command{Action: "play", Source: id}
@@ -37,24 +37,11 @@ func choose(all []result, n int, paid []result, offer func([]result)) {
 	}
 }
 
-// used marks slots in the payment, not face values.
-func matches(sockets []core.Socket, paid []result, p *core.Pack, used int) bool {
-	if len(sockets) == 0 {
-		return true
-	}
+func shown(paid []result, p *core.Pack) (all [3]core.Shown) {
 	for i, d := range paid {
-		if unavailable(used, i, d, sockets[0], p) {
-			continue
-		}
-		if matches(sockets[1:], paid, p, used|(1<<i)) {
-			return true
-		}
+		all[i] = core.Shown{Value: d.Value(p), Mark: d.Mark(p)}
 	}
-	return false
-}
-
-func unavailable(used, i int, d result, s core.Socket, p *core.Pack) bool {
-	return used&(1<<i) != 0 || !s.Fits(d.Value(p), d.Mark(p))
+	return all
 }
 
 // A targeted enchantment must select an unspent roll distinct from every

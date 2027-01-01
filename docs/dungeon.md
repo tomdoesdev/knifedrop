@@ -53,7 +53,7 @@ These are the kinds of card the engine can deal. [Authors](content.md#rooms-and-
 | Unknown | It becomes one of several other cards when the stacks are dealt. You see which when you reach it. |
 | Portal or boss | [The way forward](board.md#finding-the-way-forward). Take it when you’re ready. |
 
-An elite isn’t a kind of its own yet. For now, it’s a fight with a harder team and a better reward.
+An elite isn’t a kind of its own yet. For now, it’s a fight with a harder team and a better reward. Its own kind is [planned](engine-plan.md), and so are events that offer a choice and shops that sell several things.
 
 ## Who you’ll fight
 
@@ -66,7 +66,7 @@ Look for chances to [recognize a team](enemy-plan.md#two-warriors-and-an-archer)
 - **Rest** to heal 40% of your maximum health. You see how much you’d get first. That number is an [Example].
 - **Forget** to remove a card from your deck for the rest of the run. It costs nothing.
 
-Digging for a chance to find [equipment](items.md#what-a-find-changes) is only an idea. You don’t need Camp to [upgrade a card](classes.md#upgrading-a-card).
+Digging for a chance to find [equipment](items.md#what-a-find-changes) is only an idea. Letting authors write Camp’s choices is [planned](engine-plan.md). You don’t need Camp to [upgrade a card](classes.md#upgrading-a-card).
 
 ## Shops worth saving
 
@@ -75,5 +75,3 @@ Digging for a chance to find [equipment](items.md#what-a-find-changes) is only a
 - **A card shop** might sell only cards from your [starting class](../DESIGN.md#starting-class-decided). Keep it while you earn enough for a card that fits your deck.
 - **A blacksmith** [combines gear](../DESIGN.md#equipment-decided). Your first piece works while you look for a second. The stronger one works as soon as you combine them. Selling equipment too is a possibility. How you reach the blacksmith is still open.
 - **A mysterious merchant** might offer abilities. Whether this merchant exists and what those abilities would be are open. The restriction on borrowing another class’s strengths still applies.
-
-**Another idea for the blacksmith** is a free first card removal, with each later removal costing more. This would be a separate choice. Buying or combining equipment leaves the deck unchanged. Is the first one free per run or per shop? Would it be an offer on the first visit or wait until the first removal? Browsing or returning to check prices doesn’t count as buying or using a service. How fast prices rise and how this interacts with [free forgetting at Camp](#at-a-camp) are open.

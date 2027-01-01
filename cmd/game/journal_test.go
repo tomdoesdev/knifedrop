@@ -6,9 +6,22 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	"testing/fstest"
 
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/engine"
+	"knifedrop/internal/check"
 )
+
+// Tests have keys of their own, so the shipped ones can change freely.
+func testKeys(t *testing.T) binding.Set {
+	t.Helper()
+	data, err := os.ReadFile("testdata/controls.lua")
+	check.NoError(t, err)
+	binds, err := binding.Load(fstest.MapFS{"ui/controls.lua": {Data: data}})
+	check.NoError(t, err)
+	return binds
+}
 
 func sandboxGame(t *testing.T) *app {
 	t.Helper()
@@ -22,6 +35,7 @@ func sandboxGame(t *testing.T) *app {
 	}
 	a := &app{slot: journal{dir: t.TempDir()}, content: content, seed: 7}
 	a.kit = kit
+	a.binds = testKeys(t)
 	return a
 }
 

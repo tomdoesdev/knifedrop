@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/cmd/game/internal/binding"
 )
 
 // Script drives only pointer and key events through the same input as live play.
@@ -79,12 +81,8 @@ func (s *script) do(a *app, step string) error {
 	switch what {
 	case "point", "click", "drag":
 		return s.mouse(what, rest)
-	case "key":
-		var k ebiten.Key
-		if err := k.UnmarshalText([]byte(rest)); err != nil {
-			return err
-		}
-		s.queue = append(s.queue, input{x: s.x, y: s.y, keys: []ebiten.Key{k}})
+	case "key", "do":
+		return s.key(a, what, rest)
 	case "wait":
 		var ms float64
 		_, err := fmt.Sscan(rest, &ms)
@@ -96,6 +94,26 @@ func (s *script) do(a *app, step string) error {
 		return fmt.Errorf("there's no step called %q", what)
 	}
 	return nil
+}
+
+func (s *script) key(a *app, what, name string) error {
+	k, err := binding.Key(name)
+	if what == "do" {
+		k, err = a.keyFor(binding.Action(name))
+	}
+	s.queue = append(s.queue, input{x: s.x, y: s.y, keys: []ebiten.Key{k}})
+	return err
+}
+
+// KeyFor finds whichever key does this where the player is, so a script
+// still works after somebody changes the keys.
+func (a *app) keyFor(act binding.Action) (ebiten.Key, error) {
+	for _, p := range []binding.Place{a.where(), binding.Playback, binding.Preview} {
+		if keys := a.binds.Keys(p, act); len(keys) > 0 {
+			return keys[0], nil
+		}
+	}
+	return 0, fmt.Errorf("%s does nothing in %s", act, a.where())
 }
 
 func (s *script) mouse(what, rest string) error {

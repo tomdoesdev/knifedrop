@@ -3,6 +3,8 @@ package run
 import (
 	"errors"
 	"slices"
+
+	core "knifedrop/content"
 )
 
 // Validate the decision directly. Re-executing history would rerun scripts
@@ -12,17 +14,20 @@ func (r *Run) integrity() error {
 	if s.Hero.MaxHP <= 0 || s.Hero.HP < 0 || s.Hero.HP > s.Hero.MaxHP || s.Hero.Coins < 0 || s.Hero.Upgrades < 0 {
 		return errors.New("invalid resources")
 	}
-	if err := r.checkRoom(); err != nil {
-		return err
-	}
-	if err := r.validateIdentities(); err != nil {
-		return err
-	}
-	if err := r.checkCards(); err != nil {
-		return err
+	for _, check := range []func() error{r.checkRoom, r.validateIdentities, r.checkCards, r.checkPlaces} {
+		if err := check(); err != nil {
+			return err
+		}
 	}
 	if !r.Finished() && len(r.Choices()) == 0 {
 		return errors.New("no legal choice")
+	}
+	return nil
+}
+
+func (r *Run) checkPlaces() error {
+	if !r.bag().valid() {
+		return errors.New("invalid item place")
 	}
 	return nil
 }
@@ -40,26 +45,20 @@ func (r *Run) checkRoom() error {
 	if s.Decision == Table {
 		return nil
 	}
-	kind := r.content.p.Rooms[s.Board.Top().Key].Kind
+	kind := core.KindOf(r.content.p.Rooms[s.Board.Top().Key].Kind)
 	if !allows(s.Decision, kind) {
 		return errors.New("wrong active room")
 	}
 	return nil
 }
 
-func allows(d Decision, kind string) bool {
+// Anything else is part of a fight.
+func allows(d Decision, kind core.RoomKind) bool {
 	switch d {
-	case Visit:
-		return kind == "smith" || kind == "shop" || kind == "bargain"
-	case Camp:
-		return kind == "camp"
-	case Reward:
-		return kind == "event" || kind == "chest" || kind == "fight"
-	case Victory:
-		return kind == "boss"
-	default:
-		return kind == "boss" || kind == "fight"
+	case Visit, Camp, Reward, Victory:
+		return kind.Opens == string(d)
 	}
+	return kind.Fights
 }
 
 func (r *Run) checkCards() error {
@@ -72,7 +71,7 @@ func (r *Run) checkCards() error {
 		return nil
 	}
 	seen = map[ID]bool{}
-	for _, list := range [][]copyID{b.Draw, b.Discard, b.Hand} {
+	for _, list := range [][]copyID{b.Draw, b.Discard, b.Hand, b.Gone} {
 		if !r.allowed(list, seen) {
 			return errors.New("invalid pile or ownership")
 		}
@@ -99,8 +98,8 @@ func (r *Run) allowed(list []copyID, seen map[ID]bool) bool {
 func (r *Run) checkPick(seen map[ID]bool) error {
 	b := r.live.Combat
 	pick := b.Pending
-	source := slices.IndexFunc(b.Discard, func(x copyID) bool { return x.ID == pick.Source })
-	card := r.content.p.Cards[b.Discard[source].Key]
+	source, _ := b.Played(pick.Source)
+	card := r.live.Hero.Card(source, r.content.p)
 	if pick.Block != card.ThenBlock || !r.allowed(pick.Cards, seen) {
 		return errors.New("invalid continuation")
 	}

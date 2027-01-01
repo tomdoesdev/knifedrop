@@ -46,7 +46,7 @@ async function capture() {
       .replace(/^shot .*$/gm, "");
     let folder = dir;
     if (key === "start") {
-      inputs = inputs.replace("wait 1840", "wait 1840; key D; wait 1100; key Escape; wait 500");
+      inputs = inputs.replace("wait 1840", "wait 1840; do deck; wait 1100; do back; wait 500");
     } else if (key === "vault") {
       folder = out + "/second";
       await mkdir(folder);

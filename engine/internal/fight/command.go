@@ -8,6 +8,6 @@ type Ability struct{ Roll ID }
 type Keep struct{ Offer ID }
 
 func (EndTurn) Apply(r *Resolver) error   { return r.EndTurn() }
-func (c Borrow) Apply(r *Resolver) error  { r.borrow(c.Die); return nil }
+func (c Borrow) Apply(r *Resolver) error  { return r.borrow(c.Die) }
 func (c Ability) Apply(r *Resolver) error { r.ability(c.Roll); return nil }
 func (c Keep) Apply(r *Resolver) error    { r.Keep(c.Offer); return nil }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/engine"
 )
 
@@ -16,16 +17,21 @@ func (a *screens) overlay(p pen) {
 	}
 	if a.panel == "gear" {
 		a.veil(p, faint(ink, .58))
-		a.dialogue(p, "equipment", len(a.view.Gear))
+		a.equipment(p)
 		return
 	}
 	a.veil(p, faint(ink, .88))
-	if a.panel == "loan" {
-		a.loan(p)
-		return
-	}
 	if a.panel == "deck" || a.panel == "forgetting" {
 		a.deck(p)
+		return
+	}
+	a.focusing(p, func() { a.simplePanel(p) })
+}
+
+// These have no layout in Lua.
+func (a *screens) simplePanel(p pen) {
+	if a.panel == "loan" {
+		a.loan(p)
 		return
 	}
 	p = p.to(0, a.extra/2)
@@ -51,10 +57,24 @@ func (a *screens) link(p pen, kind string, id engine.ID, x, y, w float64, text s
 	return p.fitted(label, 28, x, y, w-24, pick(hot, cream, bone), middle, text)
 }
 
+// Unavailable keeps a secondary control in place, without looking ready.
+func (a *screens) unavailable(p pen, id engine.ID, w float64, text string) float64 {
+	a.panelArea(p, "disabled", id, -w/2, -32, w, 64)
+	p.notched(-w/2, -32, w, 64, 11, boneBlack)
+	p.notched(-w/2+3, -29, w-6, 58, 9, ink)
+	return p.fitted(label, 28, 0, 0, w-24, fog, middle, text)
+}
+
+// Name whichever keys are bound now, so this can't go out of date.
+func (a *screens) menuKeys() string {
+	return fmt.Sprintf("%s cancels. %s skips playback. %s closes a panel.", a.binds.Label(binding.Menu, binding.Cancel),
+		a.binds.Label(binding.Playback, binding.Skip), a.binds.Label(binding.Menu, binding.Back))
+}
+
 func (a *screens) menu(p pen) {
 	p.write(bold, 81, 960, 211, bone, middle, "Knifedrop")
 	p.write(label, 30, 960, 321, candle, middle, "Click a card for quick play or drag dice into its sockets.")
-	p.write(plain, 28, 960, 381, bone, middle, "Right click cancels. Space skips playback. Esc closes a panel.")
+	p.write(plain, 28, 960, 381, bone, middle, a.menuKeys())
 	a.link(p, "audio", 0, 960, 506, 352, pick(a.muted, "Sound off", "Sound on"))
 	if a.view.Decision != "" {
 		a.button(p, "title", 0, 960, 695, 545, "Save & title")
@@ -76,8 +96,9 @@ func (a *screens) redraw(p pen) {
 	p.write(bold, 60, 960, 163, bone, middle, "Choose cards to redraw")
 	p.write(label, 30, 960, 237, candle, middle, "Once this fight   ·   Select none to redraw the whole hand")
 	n := 0
-	for i, c := range a.view.Combat.Hand {
-		x := a.cardX(c.ID)
+	hand := a.view.Combat.Hand
+	for i, c := range hand {
+		x := slotX(960, i, len(hand), 1740)
 		y := 360.
 		if a.marked[i] == c.ID {
 			n++

@@ -2,7 +2,6 @@ package main
 
 import (
 	"cmp"
-	"fmt"
 	"slices"
 
 	"knifedrop/engine"
@@ -160,12 +159,13 @@ func (a *screens) arrange(s selection, slots []engine.Socket, locked int) (selec
 }
 
 func (a *screens) fits(slots []engine.Socket, ids [3]engine.ID) bool {
+	var dice [3]engine.Roll
 	for i, id := range ids {
-		if id != 0 && (i >= len(slots) || !slots[i].Fits(a.rollByID(id))) {
-			return false
+		if id != 0 {
+			dice[i] = a.rollByID(id)
 		}
 	}
-	return true
+	return engine.Seated(slots, dice)
 }
 
 // Dropping onto a filled socket replaces only that roll. A drop on
@@ -179,6 +179,23 @@ func (a *screens) place(card, roll engine.ID, slot int) (selection, bool) {
 		return s, false
 	}
 	slots := engine.Sockets(a.cardInHand(card))
+	if next, ok := a.seat(s, slots, roll, slot); ok {
+		return next, true
+	}
+	if next, ok := a.seat(selection{card: card}, slots, roll, slot); ok && repairs(slots, slot) {
+		return next, true
+	}
+	return s, false
+}
+
+// One die can't change the number of a pair, so it starts a new one. It has
+// to be clear that the die is for the pair, and not for another socket.
+func repairs(slots []engine.Socket, slot int) bool {
+	other := func(x engine.Socket) bool { return !x.Same }
+	return slot >= 0 && slot < len(slots) && slots[slot].Same || !slices.ContainsFunc(slots, other)
+}
+
+func (a *screens) seat(s selection, slots []engine.Socket, roll engine.ID, slot int) (selection, bool) {
 	at := slot
 	if at < 0 {
 		at = slices.Index(s.seats[:], 0)
@@ -213,18 +230,17 @@ func (a *screens) enchanting() bool {
 func (a *screens) proposed(target engine.ID) (engine.Command, bool) {
 	return a.payment(a.aim, target)
 }
+
+// Payment finds the command for these dice and this enemy. A card that attacks
+// everyone asks for nobody, but you can still drop it on any of them.
 func (a *screens) payment(s selection, target engine.ID) (engine.Command, bool) {
+	if a.cardInHand(s.card).Everyone {
+		target = 0
+	}
 	for _, c := range a.choices {
 		if c.Target == target && c.Modify == s.modify && s.paid(c) {
 			return c, true
 		}
 	}
 	return engine.Command{}, false
-}
-
-func stakes(f engine.Forecast) string {
-	if f.Uncertain {
-		return "Incoming unknown"
-	}
-	return fmt.Sprintf("%d incoming%s", f.Incoming, pick(f.Lethal, " · Lethal", ""))
 }

@@ -1,8 +1,11 @@
 package main
 
 import (
+	"slices"
+
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/engine"
 )
 
@@ -14,10 +17,11 @@ type controls struct {
 	panel      string
 	aimAbility bool
 	tools      toolSelection
-	marked     [5]engine.ID
+	marked     [engine.MaxHand]engine.ID
 	peek       peekPanel
 	motion     *stackMotion
 	movingFace *ebiten.Image
+	carry      bagHand
 }
 
 func (a *app) clear() {
@@ -32,46 +36,104 @@ func (a *app) clear() {
 	a.zones = nil
 }
 
-func (a *app) cancel() {
-	if a.inspect.kind != "" {
+// Cancel steps back once. It reports whether there was nothing to step back
+// from, since only then can a key open the menu.
+func (a *app) cancel() bool {
+	switch {
+	case a.carry.id != 0:
+		a.carry = bagHand{}
+		return false
+	case a.inspect.kind != "":
 		a.backToList()
-		return
-	}
-	if a.panel != "" {
+		return false
+	case a.panel != "":
 		a.dismiss()
-		return
+		return false
 	}
 	a.nav = zone{} // focus alone is not a pending action to cancel
 	idle := a.aim == (selection{}) && a.controls == (controls{})
 	a.clear()
-	if idle && !a.in.cancel {
-		a.panel = "menu"
-	}
+	return idle
 }
 
-func (a *app) runEnded() bool {
+func (a *screens) runEnded() bool {
 	return a.view.Decision == engine.Victory || a.view.Decision == engine.Defeat
 }
 
-func (a *app) key(k ebiten.Key) {
-	if a.dialogueKey(k) || a.panel != "" || a.runEnded() {
-		return
-	}
+// Where decides what the keys mean now.
+func (a *screens) where() binding.Place {
 	switch {
-	case k == ebiten.KeyEnter && a.run == nil:
-		a.wake()
-	case k >= ebiten.Key1 && k <= ebiten.Key3 && a.view.Decision == engine.Table:
-		a.useRoom(a.view.Stacks[int(k-ebiten.Key1)].ID)
-	case k == ebiten.KeyE && a.view.Decision == engine.Table:
+	case a.panel == "gear" && a.carry.id != 0:
+		return pick(a.carry.keys, binding.Moving, binding.Dragging)
+	case a.panel != "" || a.view.Decision == "" || a.runEnded():
+		return binding.Menu
+	case a.view.Combat != nil:
+		return binding.Fight
+	}
+	return binding.Table
+}
+
+// Wanted is the first thing asked for in this frame. Backing out wins, so
+// two keys at once can never choose something the player meant to leave.
+func (a *screens) wanted(p binding.Place) binding.Action {
+	for _, act := range []binding.Action{binding.Back, binding.Cancel} {
+		if a.asked(p, act) {
+			return act
+		}
+	}
+	for _, k := range a.in.keys {
+		if act := a.binds.At(p, k); act != "" {
+			return act
+		}
+	}
+	return ""
+}
+
+// Asked looks for any of these actions among the keys in this frame.
+func (a *screens) asked(p binding.Place, any ...binding.Action) bool {
+	return slices.ContainsFunc(a.in.keys, func(k ebiten.Key) bool { return slices.Contains(any, a.binds.At(p, k)) })
+}
+
+func (a *app) do(act binding.Action) {
+	switch {
+	case act == binding.Back:
+		if a.cancel() {
+			a.panel = "menu"
+		}
+	case act == binding.Cancel:
+		a.cancel()
+	case !a.bagDo(act) && !a.dialogueDo(act):
+		a.shortcut(act)
+	}
+}
+
+// A shortcut does the same as a click somewhere on the screen.
+func (a *app) shortcut(act binding.Action) {
+	switch act {
+	case binding.Confirm:
+		if a.run == nil && a.panel == "" {
+			a.wake()
+		}
+	case binding.Room1, binding.Room2, binding.Room3:
+		a.enterStack(slices.Index(rooms, act))
+	case binding.Inventory:
 		a.openPanel("gear")
-	case k == ebiten.KeyE:
+	case binding.Deck:
+		if a.run != nil {
+			a.openPanel("deck")
+		}
+	case binding.EndTurn:
 		a.act("end", 0)
-	case k == ebiten.KeyL:
-		a.selectTool("peek")
-	case k == ebiten.KeyH:
-		a.selectTool("swap")
-	case k == ebiten.KeyD && a.run != nil:
-		a.openPanel("deck")
+	case binding.Peek, binding.Swap:
+		a.selectTool(string(act))
+	}
+}
+
+var rooms = []binding.Action{binding.Room1, binding.Room2, binding.Room3}
+
+func (a *app) enterStack(i int) {
+	if a.view.Decision == engine.Table {
+		a.useRoom(a.view.Stacks[i].ID)
 	}
 }
 
@@ -125,6 +187,8 @@ func (a *app) gameClick(z zone) {
 		a.resume()
 	case "title":
 		a.back()
+	case "turn":
+		a.turnHeld(1)
 	case "close":
 		a.dismiss()
 	case "menu", "deck", "forgetting", "redraw", "gear", "loan":
@@ -137,7 +201,7 @@ func (a *app) gameClick(z zone) {
 		a.useRoom(z.id)
 	case "card", "die", "foe", "ability", "mark", "mulligan":
 		a.selectCombat(z)
-	case "":
+	case "", "hero", "used":
 		a.dismiss()
 	default:
 		if cmd, ok := a.commandFor(z); ok {
@@ -222,7 +286,7 @@ func (a *app) mark(id engine.ID) {
 
 func (a *app) mulligan() {
 	chosen := a.marked
-	if chosen == [5]engine.ID{} {
+	if chosen == [engine.MaxHand]engine.ID{} {
 		for i, c := range a.view.Combat.Hand {
 			chosen[i] = c.ID
 		}

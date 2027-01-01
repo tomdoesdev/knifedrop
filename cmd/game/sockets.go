@@ -95,7 +95,7 @@ func (v cardPose) drawSockets(p pen, c engine.Card, paid [3]engine.Roll) {
 		if paid[i].ID != 0 {
 			q.seated(paid[i])
 		} else {
-			q.socket(slot.Label)
+			q.socket(pick(slot.Same, "=", slot.Label)) // the word is too small to read on a narrow card
 		}
 	}
 }
@@ -178,13 +178,14 @@ func (a *screens) keywordHint(c engine.Card, x, y float64) string {
 	if desc.BonusLine < 0 {
 		return ""
 	}
-	size, cy := handLine(desc.BonusLine, len(desc.Lines))
+	size, lines := a.kit.handText(c, desc)
+	cy := lines[desc.BonusLine].y
 	w := a.kit.width(label, size, desc.Lines[desc.BonusLine])
 	scale := min(1., detailWidth/w)
 	rightEdge := 110 + w*scale/2
 	leftEdge := rightEdge - a.kit.width(label, size, c.Mark)*scale
 	if withinWord(x, y, leftEdge, rightEdge, cy, size*scale) {
-		return fmt.Sprintf("Spend a die marked %s for +%d damage.", c.Mark, c.Bonus)
+		return fmt.Sprintf(pick(c.Hits > 1, "Spend a die marked %s for +%d damage on each hit.", "Spend a die marked %s for +%d damage."), c.Mark, c.Bonus)
 	}
 	return ""
 }

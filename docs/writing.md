@@ -21,7 +21,7 @@ The same word should help a player recognize the same choice. For example, **Lea
 
 | Term | Meaning |
 |---|---|
-| Hit | One instance of direct damage. An attack can hit several times. |
+| Hit | One instance of direct damage. An attack can hit more than once, or hit every enemy. Each hit counts as a hit. |
 | Break a move | Stop a breakable move by dealing enough damage while the enemy prepares it. |
 | Delay a move | Make it land later. |
 | Interrupt | Stop a move before it lands, without the damage to break it. |
@@ -34,6 +34,6 @@ For the [dice design](../DESIGN.md#dice-pools-decided), use **dice pool** for wh
 
 ## Check the wording in play
 
-The game [writes a card’s words](../engine/internal/words/card.go) from its fields, so they can’t disagree with the rules. You write the names and the text for equipment, rooms, tools and class abilities. Check that those match what they do. Check the card again while aiming it. Make sure the terminal gives the same information without relying on symbols or colour.
+The game writes the words for [cards](../engine/internal/words/card.go) and [equipment](../engine/internal/words/effect.go) from what they do, so they can’t disagree with the rules. You write their names, the text for rooms, tools and class abilities, and [the words for a few effects](content.md#hidden-auras). Check that those match what they do. Check the card again while aiming it. Make sure the terminal gives the same information without relying on symbols or colour.
 
 No test checks for long sentences or words to avoid yet. To check understanding, ask a player what they expect the card to do before they use it. This is how we apply ISO 24495-1:2023 to game text.
