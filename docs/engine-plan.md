@@ -2,7 +2,9 @@
 
 **Agreed on 1 January 2027. Stages 1 to 6 are built. Nothing else has started.** This plan puts the 40 ideas we kept into 12 stages. Everything else [can wait](later.md).
 
-Each stage ends with something you can try. Inside a stage, every idea starts with an [engine test](tech.md#testing-a-rule), then the terminal, then the game. The tests use their own Lua, so no stage needs new classes, cards or balance.
+Each stage ends with something you can try. Inside a stage, every idea starts with an [engine test](tech.md#testing-a-rule), then the game. The tests use their own Lua, so no stage needs new classes, cards or balance.
+
+The terminal version is gone. There’s a plan for a better way to [play without a window](kdh-plan.md). That would make the remaining stages easier to try, so the suggestion is to build it before stage 7.
 
 ## 1. Clear words and settings
 
@@ -101,7 +103,7 @@ Large. It uses conditions, effects and counting from the stages before.
 
 ## 7. Enemies that move and change
 
-Large. It changes who stands where and who acts, so finished moves come first.
+Large. It changes who stands where and who acts, so finished moves come first. The [detailed plan](stage-7.md) has the rules and steps.
 
 | What | What changes |
 |---|---|
@@ -179,7 +181,7 @@ Large. Both save something outside the run. Less motion comes last, so it covers
 | Before stage | Question | Suggestion |
 |---|---|---|
 | 4 | When a card stays in your hand, how many new cards do you draw? | Built as the usual number, up to a limit set in Lua. Keeping a card is then a real gain. Still yours to change. |
-| 7 | Who can put traps and totems on the battlefield? | You and enemies. It’s one effect that either side can use. |
+| 7 | Who can put traps and totems on the battlefield? | You and enemies. It’s one effect that either side can use. Two more questions are in the [detailed plan](stage-7.md#still-open). |
 | 12 | When can you leave an item for a later run? | During a run, as a choice in a room. You give it up now to help later. |
 
 ## Simple rules we’ll start with
