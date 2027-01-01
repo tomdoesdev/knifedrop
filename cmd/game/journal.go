@@ -10,8 +10,8 @@ import (
 	"knifedrop/session"
 )
 
-// The window holds presentation state only. Both clients share the same
-// locking, recovery, chapter profile and publication path.
+// The window holds presentation state only. The session does the locking,
+// recovery, chapter profile and saving.
 type journal struct {
 	dir string
 	*session.Slot

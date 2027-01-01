@@ -10,7 +10,7 @@ import (
 	"knifedrop/engine/player"
 )
 
-// Both clients show the applicable price and the condition for the other.
+// Terms is the price that applies now, and the condition for the other.
 func Terms(v player.View) string {
 	switch v.Active.Kind {
 	case "shop":

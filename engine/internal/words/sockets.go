@@ -88,7 +88,7 @@ func Price(p *core.Pack, c player.Card) string {
 	return text
 }
 
-// The terminal reads the same labels that appear on the graphical card.
+// Cost puts the labels from a card's sockets in one line.
 func Cost(c player.Card) string {
 	parts := []string{}
 	for _, s := range Sockets(c) {

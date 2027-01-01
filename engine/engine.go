@@ -49,7 +49,6 @@ type Event = player.Event
 type Step = player.Step
 type Part = player.Part
 type Plan = player.Plan
-type Merge = player.Merge
 type Forecast = player.Forecast
 type Outcome = player.Outcome
 type Condition = player.Condition
@@ -64,9 +63,7 @@ var ErrOther = run.ErrOther
 func Load(files fs.FS) (*Content, error) { return run.Load(files) }
 
 func Count(n int, noun string) string     { return words.Count(n, noun) }
-func CardText(c Card) []string            { return DescribeCard(c).Lines }
 func DescribeCard(c Card) CardDescription { return words.DescribeCard(c) }
-func CostLabel(c Card) string             { return words.Cost(c) }
 func AbilitySocket(a Ability) Socket      { return words.AbilitySocket(a) }
 func Sockets(c Card) []Socket             { return words.Sockets(c) }
 func Terms(v View) string                 { return words.Terms(v) }
@@ -104,7 +101,7 @@ func Openings(e Enemy) []string { return words.Openings(e) }
 // Seated says if dice suit the sockets they're on.
 func Seated(slots []Socket, dice [3]Roll) bool { return words.Seated(slots, dice) }
 
-// Labels gives terminal clients and trials the same text for exact choices.
+// Labels names exact choices in words, for trials and deal comparisons.
 func Labels(v View, choices []Command) []string {
 	n := words.Index(v)
 	out := make([]string, len(choices))

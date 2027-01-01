@@ -47,7 +47,7 @@ When each layer starts and how loud it gets are in [dread.lua](../assets/look/mo
 
 ## Playing it
 
-Turn the sound on or off in the menu. There’s no separate volume for music and effects yet. The terminal is silent, and so is a [scripted run](tech.md#scripted-play) unless you add `-audio`.
+Turn the sound on or off in the menu. There’s no separate volume for music and effects yet. A [scripted run](tech.md#scripted-play) is silent unless you add `-audio`.
 
 The [effects mixer](../cmd/game/effect_mixer.go) limits how many effects play at once and favours impacts and important results. The [playback rules](../cmd/game/effects.go) merge duplicates and rank what’s left. Music has its own players, for crossfades. The game plays only [some of the sounds](../cmd/game/sound.go) so far. The rest are there to use, including a voice for each enemy.
 

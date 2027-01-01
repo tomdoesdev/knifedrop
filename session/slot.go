@@ -13,8 +13,8 @@ import (
 	"knifedrop/internal/checkpoint"
 )
 
-// DefaultDir is shared by both clients. A new rules version starts with
-// an independent journal so older runs and their recordings stay intact.
+// DefaultDir is where runs are saved. A new rules version starts with an
+// independent journal so older runs and their recordings stay intact.
 var DefaultDir = filepath.Join("runs", folder(engine.Format))
 
 // The first version with chapters to unlock.

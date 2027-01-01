@@ -10,9 +10,6 @@ Review [mise.toml](../mise.toml), then run `mise trust` and `mise install` from 
 | Play a specific seed | `mise run game -- -seed 7` |
 | Use a separate save | `mise run game -- -dir runs/test` |
 | Start with a smaller window | `mise run game -- -width 960` |
-| Play in the terminal | `mise run terminal` |
-
-The terminal numbers every choice. Type **?** and a number to see what it would do, or **q** to stop. Both programs share one save, so use one at a time or give each its own `-dir`.
 
 On the title screen, click **New run** to change your class and chapter, then **Wake up** to start. **Continue** takes you back to the exact decision you left.
 
@@ -55,10 +52,10 @@ Run `mise run check` for vet, lint and tests. Run `mise run fix` for formatting.
 |---|---|
 | The rules | `go test ./content ./engine/...` |
 | Saving, and what happens when it fails | `go test ./session` |
-| Real clicks and keys, in both programs | `mise run playthrough` |
+| Real clicks and keys | `mise run playthrough` |
 | Studio | `mise run cards-ui` |
 | Dialogue layouts, by eye | `mise run ui-preview` |
-| Races between threads | `go test -race ./content ./engine/... ./session ./cmd/game ./cmd/terminal` |
+| Races between threads | `go test -race ./content ./engine/... ./session ./cmd/game` |
 
 The playthrough and the Studio check need Bun. The playthrough also needs a display, and Studio’s needs Chrome. Both use new folders and never open your save.
 
@@ -125,13 +122,13 @@ A save holds hidden information, such as the order of your draw pile.
 | [engine/player](../engine/player/view.go) | What you’re allowed to see |
 | [engine/design](../engine/design/study.go) | Trials and deal comparisons for authors |
 | [session](../session/slot.go) | Saving, continuing and unlocking chapters |
-| [cmd](../cmd) | The programs you use: `game`, `terminal` and `studio` |
+| [cmd](../cmd) | The programs you use: `game` and `studio` |
 | [look](../look/look.go) | Reading the art, and how everyone moves |
 | [testdata](../testdata/core/core.lua) | The content that tests play |
 | [tools](../tools) | Programs that build or check something, such as sounds and the playthrough |
 | [internal](../internal) | Small pieces that several programs share |
 
-Inside the engine, [run](../engine/internal/run/run.go) handles a whole run, [fight](../engine/internal/fight/combat.go) one fight, [dungeon](../engine/internal/dungeon/table.go) the stacks and [luck](../engine/internal/luck/stream.go) the randomness. [words](../engine/internal/words/card.go) writes the text that both programs show.
+Inside the engine, [run](../engine/internal/run/run.go) handles a whole run, [fight](../engine/internal/fight/combat.go) one fight, [dungeon](../engine/internal/dungeon/table.go) the stacks and [luck](../engine/internal/luck/stream.go) the randomness. [words](../engine/internal/words/card.go) writes the text that the game shows.
 
 ### Follow one decision
 
@@ -153,11 +150,11 @@ Dealing, drawing, rolling and card offers each have their own source of luck. Ro
 
 ## What the player knows
 
-The game and the terminal get the same [view](../engine/player/view.go). It has the number of cards in your draw pile but not their order, and nothing about a covered card you haven’t seen. [Tests](../engine/internal/run/invariants_test.go) check that hidden information doesn’t change it.
+The game only gets a [view](../engine/player/view.go) of the run. It has the number of cards in your draw pile but not their order, and nothing about a covered card you haven’t seen. [Tests](../engine/internal/run/invariants_test.go) check that hidden information doesn’t change it.
 
 A [forecast](combat.md#reading-the-forecast) stops at anything you can’t know and says that it’s uncertain. Making one never uses up luck or changes the run.
 
-Neither program works out a rule for itself. If one needs to show something new, add it to the view.
+The game’s window never works out a rule for itself. If it needs to show something new, add it to the view.
 
 ## Measure the graphics
 

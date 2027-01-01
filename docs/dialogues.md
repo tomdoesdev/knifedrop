@@ -1,6 +1,6 @@
 # Dialogue layouts
 
-Run `mise run ui-preview` from the project root. The preview draws sample data with the game's renderer and opens no player profile. The game itself reads the layouts on startup. Relaunch `mise run game` to use your edits in play. Layouts and themes live outside Core, so changing them leaves saves, replays and the terminal client alone.
+Run `mise run ui-preview` from the project root. The preview draws sample data with the game's renderer and opens no player profile. The game itself reads the layouts on startup. Relaunch `mise run game` to use your edits in play. Layouts and themes live outside Core, so changing them leaves saves and replays alone.
 
 ## Preview and reload
 

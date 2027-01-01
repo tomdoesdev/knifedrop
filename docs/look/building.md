@@ -54,7 +54,7 @@ If you supply your own PNG, remove the drawing that generates the same file. Oth
 
 ### Change a symbol
 
-The engine says what an effect means, such as “block”. The [game](../../cmd/game/pen.go) draws the symbol with that name. The terminal shows the same thing in words. To add a symbol for a new operation, name it in the [list of operations](../content.md#add-a-new-operation).
+The engine says what an effect means, such as “block”. The [game](../../cmd/game/pen.go) draws the symbol with that name. To add a symbol for a new operation, name it in the [list of operations](../content.md#add-a-new-operation).
 
 A [mark on a die](../dice.md#marks-and-carvings) has its picture and colour in [marks.lua](../../assets/look/marks.lua). A mark that isn’t there uses the picture with its own name in `coins`.
 

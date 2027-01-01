@@ -24,7 +24,7 @@ Show [who protects whom](combat.md#who-guards-whom). Can the player distinguish 
 
 Keep the illustration separate from the frame, words, symbols and numbers. The game draws these layers from the [card definition](content.md#cards) and the current fight. A change to damage should never require a new picture.
 
-- State the action, target and condition in words. Put the symbol after its number. In the terminal, spell out the unit.
+- State the action, target and condition in words. Put the symbol after its number.
 - Distinguish requirements from [bonuses](combat.md#conditional-bonuses). Mark the ranks or payment that earn a bonus and highlight the extra effect when it applies.
 - Show the result for the chosen dice and target. Switching between two dice with the same number can change the result.
 - Give the same symbol the same meaning everywhere. Let the player inspect it for a [plain explanation](writing.md).

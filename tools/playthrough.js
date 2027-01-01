@@ -1,5 +1,5 @@
 // Run from the project root with a display. Each invocation owns a new
-// directory. No client may open its normal player folder during this check.
+// directory. The game may not open its normal player folder during this check.
 import { $ } from "bun";
 import { cp, mkdir, mkdtemp, readdir, copyFile, symlink } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -10,9 +10,8 @@ const out = await mkdtemp("dist/run-");
 console.log("Screens and disposable profiles", out);
 const game = out + "/game";
 await $`go build -o ${game} ./cmd/game`;
-await $`go build -o ${out}/terminal ./cmd/terminal`;
-// Both programs look beside themselves first, so they play the test pack
-// with the game's own art. New content can't break these scripts.
+// The game looks beside itself first, so it plays the test pack with the
+// usual art. New content can't break these scripts.
 await cp("testdata/core", out + "/assets/core", { recursive: true });
 
 // Scripts go through the same buttons as a person. Check the recorded
@@ -51,8 +50,7 @@ others.catch(() => {}); // it's reported below, once the long run has stopped
 await play("start", "win", "fight", 2);
 const won = await play("escape", "win", "victory", 15, true);
 
-// Only copy the earned profile. Exercise a new start and the shared
-// Continue from the other client without replaying a player's save.
+// Only copy the earned profile, and start a new run in the chapter it unlocked.
 const dir = out + "/fresh";
 await mkdir(dir);
 await copyFile(out + "/win/chapters.json", dir + "/chapters.json");
@@ -81,18 +79,14 @@ assert.equal(pair.Action, "play");
 assert(pair.Roll && pair.Extra[0] && pair.Roll !== pair.Extra[0]);
 assert.equal(pair.Extra[1], 0);
 const before = await Bun.file(next.path).text();
-const keys = out + "/continue.input";
-await Bun.write(keys, "0\nq\n");
-const terminal = await $`${out}/terminal -dir ${dir} < ${keys}`.quiet();
-assert(terminal.text().includes("The Vault · Phase"));
 
 // Load an isolated Lua variation with a copy of this executable. The
 // paid pick and roll references must survive closing the window entirely.
 async function paidPick() {
   const trial = out + "/pick";
   await mkdir(trial + "/assets/core", { recursive: true });
-  // Only the skin is mutable in this trial. Leave the shipped art and
-  // the other clients' layouts untouched while changing a saved choice.
+  // Only the skin is mutable in this trial. Leave the shipped art
+  // and layouts untouched while changing a saved choice.
   const looks = trial + "/assets/look";
   await mkdir(looks + "/ui", { recursive: true });
   for (const entry of await readdir("assets/look", { withFileTypes: true })) {
@@ -134,8 +128,8 @@ async function paidPick() {
 }
 await others;
 
-// Nothing after a save may change it, and a finished run still replays.
-assert.equal(await Bun.file(next.path).text(), before);
+// Checking a save may not change it, and a finished run still replays.
 await $`${game} -verify ${next.path}`;
+assert.equal(await Bun.file(next.path).text(), before);
 await $`${game} -verify ${won.path}`;
 console.log("Playthrough and Continue passed.");

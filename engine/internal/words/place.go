@@ -8,7 +8,7 @@ import (
 	"knifedrop/engine/player"
 )
 
-// NoRoom is a promise the rules keep, so both clients use the same words.
+// NoRoom is a promise the rules keep, so its words live with them.
 const NoRoom = "No free place. It would go in your backpack, and do nothing there."
 
 var turned = []string{"", "turned once", "turned twice", "turned three times"}

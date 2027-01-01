@@ -1,6 +1,6 @@
 # Write for the player
 
-[Show the stakes](../DESIGN.md#what-makes-a-choice-matter) before players choose. Say who is affected, what it costs and which results are still uncertain. Use the same words on cards, in the terminal and in the combat log.
+[Show the stakes](../DESIGN.md#what-makes-a-choice-matter) before players choose. Say who is affected, what it costs and which results are still uncertain. Use the same words on cards and in the combat log.
 
 ## Write the action first
 
@@ -34,6 +34,6 @@ For the [dice design](../DESIGN.md#dice-pools-decided), use **dice pool** for wh
 
 ## Check the wording in play
 
-The game writes the words for [cards](../engine/internal/words/card.go) and [equipment](../engine/internal/words/effect.go) from what they do, so they can’t disagree with the rules. You write their names, the text for rooms, tools and class abilities, and [the words for a few effects](content.md#hidden-auras). Check that those match what they do. Check the card again while aiming it. Make sure the terminal gives the same information without relying on symbols or colour.
+The game writes the words for [cards](../engine/internal/words/card.go) and [equipment](../engine/internal/words/effect.go) from what they do, so they can’t disagree with the rules. You write their names, the text for rooms, tools and class abilities, and [the words for a few effects](content.md#hidden-auras). Check that those match what they do. Check the card again while aiming it. Make sure the words give the same information without relying on symbols or colour.
 
 No test checks for long sentences or words to avoid yet. To check understanding, ask a player what they expect the card to do before they use it. This is how we apply ISO 24495-1:2023 to game text.
