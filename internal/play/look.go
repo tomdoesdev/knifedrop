@@ -11,21 +11,32 @@ import (
 
 const perPage = 20
 
+// A listing knows its length before the rows are printed. Most lists
+// already have lines, but a large set of legal moves needs only one page.
+type listing struct {
+	count int
+	row   func(int) string
+}
+
+func (p page) lines() listing {
+	return listing{len(p), func(i int) string { return p[i] }}
+}
+
 // Looks are what a player can ask to see in full, with the # of each thing.
-var looks = map[string]func(*Table, engine.View) page{
-	"hand": func(_ *Table, v engine.View) page {
+var looks = map[string]func(*Table, engine.View) listing{
+	"hand": func(_ *Table, v engine.View) listing {
 		if v.Combat == nil {
-			return nil
+			return listing{}
 		}
-		return copies(v.Combat.Hand)
+		return copies(v.Combat.Hand).lines()
 	},
-	"deck":    func(_ *Table, v engine.View) page { return copies(v.Deck) },
-	"offers":  func(_ *Table, v engine.View) page { return copies(v.Offers) },
-	"dice":    func(_ *Table, v engine.View) page { return pool(v) },
-	"foes":    func(_ *Table, v engine.View) page { return lineup(v.Combat) },
-	"gear":    func(_ *Table, v engine.View) page { return kit(v) },
-	"stacks":  func(_ *Table, v engine.View) page { return rooms(v) },
-	"choices": func(t *Table, v engine.View) page { return choices(t, v) },
+	"deck":    func(_ *Table, v engine.View) listing { return copies(v.Deck).lines() },
+	"offers":  func(_ *Table, v engine.View) listing { return copies(v.Offers).lines() },
+	"dice":    func(_ *Table, v engine.View) listing { return pool(v).lines() },
+	"foes":    func(_ *Table, v engine.View) listing { return lineup(v.Combat).lines() },
+	"gear":    func(_ *Table, v engine.View) listing { return kit(v).lines() },
+	"stacks":  func(_ *Table, v engine.View) listing { return rooms(v).lines() },
+	"choices": choices,
 }
 
 func (t *Table) look(l line) (string, error) {
@@ -40,22 +51,25 @@ func (t *Table) look(l line) (string, error) {
 			return "", fmt.Errorf("a page is a number from 1")
 		}
 	}
-	return leaf(what, show(t, t.run.View()), n)
+	return show(t, t.run.View()).leaf(what, n)
 }
 
 // Leaf is one page of a long list, with how to ask for the next.
-func leaf(what string, all page, n int) (string, error) {
-	if len(all) == 0 {
+func (all listing) leaf(what string, n int) (string, error) {
+	if all.count == 0 {
 		return "Nothing in " + what + " now", nil
 	}
-	if n-1 > (len(all)-1)/perPage {
+	if n-1 > (all.count-1)/perPage {
 		return "", fmt.Errorf("there’s no page %d of %s", n, what)
 	}
 	from := (n - 1) * perPage
-	to := min(from+perPage, len(all))
-	out := slices.Clone(all[from:to])
-	if to < len(all) {
-		out.say(fmt.Sprintf("%d more. Next: {\"look\":%q,\"page\":%d}", len(all)-to, what, n+1))
+	to := min(from+perPage, all.count)
+	out := make(page, 0, to-from+1)
+	for i := from; i < to; i++ {
+		out = append(out, all.row(i))
+	}
+	if to < all.count {
+		out.say(fmt.Sprintf("%d more. Next: {\"look\":%q,\"page\":%d}", all.count-to, what, n+1))
 	}
 	return out.String(), nil
 }
@@ -203,9 +217,9 @@ func rooms(v engine.View) (p page) {
 }
 
 // Choices are all the legal moves, each with its own line to copy.
-func choices(t *Table, v engine.View) (p page) {
-	for _, c := range Offers(t.run) {
-		p = append(p, Exact(c)+"  "+headline(v, c))
-	}
-	return p
+func choices(t *Table, v engine.View) listing {
+	all, names := t.offers(v), visible(v)
+	return listing{len(all), func(i int) string {
+		return Exact(all[i]) + "  " + names.headline(all[i])
+	}}
 }

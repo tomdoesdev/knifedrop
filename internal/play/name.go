@@ -45,8 +45,11 @@ func (r reference) matches(id engine.ID) bool {
 
 // Find takes one copy when the caller needs a single identity.
 func (l list) find(x any) (engine.ID, error) {
-	ref, err := l.copies(x)
+	ref, err := l.references(x)
 	if err != nil {
+		return 0, err
+	}
+	if err := interchangeable(fmt.Sprint(x), ref); err != nil {
 		return 0, err
 	}
 	return ref[0].id, nil
@@ -54,7 +57,7 @@ func (l list) find(x any) (engine.ID, error) {
 
 // Only a name can refer to more than one copy. A place or an ID
 // always means that particular object, even when it cannot be used.
-func (l list) copies(x any) (reference, error) {
+func (l list) references(x any) (reference, error) {
 	if n, ok := whole(x); ok {
 		id, err := l.place(n)
 		return reference{{id: id}}, err
@@ -67,11 +70,7 @@ func (l list) copies(x any) (reference, error) {
 		id, err := l.exact(s)
 		return reference{{id: id}}, err
 	}
-	ref, err := l.called(s)
-	if err != nil {
-		return nil, err
-	}
-	return ref, interchangeable(s, ref)
+	return l.called(s)
 }
 
 func (l list) place(n int) (engine.ID, error) {
@@ -182,10 +181,12 @@ func foes(b *engine.Combat) list {
 func dice(v engine.View) list {
 	l := list{what: "dice"}
 	for i, d := range v.Dice {
-		l.all = append(l.all, thing{id: d.ID, name: d.Name, die: &dieState{owned: d}, more: fmt.Sprintf(" in place %d", i+1)})
+		l.all = append(l.all, thing{id: d.ID, name: d.Name, die: &dieState{owned: d}, more: diePlace(i)})
 	}
 	return l
 }
+
+func diePlace(i int) string { return fmt.Sprintf(" in place %d", i+1) }
 
 func plain(all []engine.Condition) []engine.Condition {
 	out := slices.Clone(all)

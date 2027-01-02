@@ -72,9 +72,10 @@ func (a *app) handle() {
 		a.hear(pick(a.held.kind == "die" || a.held.kind == "card", "lift", "press"))
 	}
 	if a.in.released {
-		from, to := a.gesture()
+		// Keep the press alive through socket selection. An empty origin
+		// is still an explicit endpoint, even when the cursor is over a card.
+		a.release(a.held, a.under())
 		a.held = zone{}
-		a.release(from, to)
 	}
 }
 

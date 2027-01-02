@@ -8,6 +8,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -175,14 +176,78 @@ func TestMoveCount(t *testing.T) {
 	check.ErrorIf(t, twin.MoveCount() != before+1, "count after restore %d", twin.MoveCount())
 }
 
+// A speculative save must include the move while the live run still
+// excludes it. Refusing a checkpoint must leave the original intact.
+func TestCandidateHistory(t *testing.T) {
+	r := startFight(t)
+	before, move := saved(t, r), attack(t, r)
+	rejected := errors.New("journal refused the move")
+	var candidate []byte
+	_, err := r.PlayRecorded(move, func(data []byte) error {
+		candidate = data
+		check.ErrorIf(t, !bytes.Equal(saved(t, r), before), "candidate leaked into live history")
+		return rejected
+	})
+	check.ErrorIf(t, !errors.Is(err, rejected) || !bytes.Equal(saved(t, r), before), "rejected save changed the run: %v", err)
+	play(t, r, move)
+	check.ErrorIf(t, !bytes.Equal(candidate, saved(t, r)), "the accepted move produced a different checkpoint")
+	replay(t, restore(t, r))
+}
+
+// Branching after a restore must leave both histories independent. A
+// caller can also edit a recording without changing either branch.
+func TestHistoryBranches(t *testing.T) {
+	r := restore(t, startFight(t))
+	fork := *r
+	first := r.Recording()
+	move := attack(t, r)
+	play(t, r, move)
+	end(t, &fork)
+	check.FatalIf(t, len(first.Commands)+1 != r.MoveCount() || r.MoveCount() != fork.MoveCount(), "unexpected branch lengths")
+	copy := r.Recording()
+	check.ErrorIf(t, !slices.Equal(copy.Commands[:len(first.Commands)], first.Commands) || copy.Commands[len(first.Commands)] != move, "branch changed a command")
+	clear(copy.Commands)
+	replay(t, r)
+	replay(t, &fork)
+}
+
 // A long run makes an accidental copy of the command history visible.
 func BenchmarkMoveCount(b *testing.B) {
-	r := Run{history: make([]Command, 500)}
+	var r Run
+	for range 500 {
+		r.remember(Command{})
+	}
 	b.ReportAllocs()
 	for b.Loop() {
 		if r.MoveCount() != 500 {
 			b.Fatal("wrong count")
 		}
+	}
+}
+
+// Hold the decision fixed and vary only the history length. A no-op
+// recorder isolates the cost of accepting a move from checkpoint I/O.
+func BenchmarkLoggedMove(b *testing.B) {
+	content, err := Load(os.DirFS("../../../testdata/core"))
+	check.NoError(b, err)
+	for _, n := range []int{1, 500, 5000} {
+		b.Run(strconv.Itoa(n), func(b *testing.B) {
+			base, err := content.New(content.First(7))
+			check.NoError(b, err)
+			_, err = base.Play(Command{Number: 1, Action: "enter", Source: base.View().Stacks[1].ID})
+			check.NoError(b, err)
+			for base.MoveCount() < n {
+				base.remember(Command{})
+			}
+			base.live.Number = n + 1
+			move := base.Choices()[0]
+			b.ReportAllocs()
+			for b.Loop() {
+				r := *base
+				_, err := r.PlayLogged(move, func(Command, string) error { return nil })
+				check.NoError(b, err)
+			}
+		})
 	}
 }
 

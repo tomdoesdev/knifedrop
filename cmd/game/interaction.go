@@ -22,14 +22,8 @@ type proposal struct {
 	invalid bool
 }
 
-// A press owns both endpoints through release, even if Tab moves
-// keyboard focus. Starting on empty space must stay an empty origin.
-func (a *screens) pointerPress() bool {
-	return a.down || a.held.kind != "" || a.in.released
-}
-
-// Preview and release read the same pair. At rest the proposal is a
-// click on whichever control the player is pointing at or has focused.
+// A drag previews the two endpoints that release will use. At rest,
+// preview a click on the control under the pointer or keyboard focus.
 func (a *screens) gesture() (zone, zone) {
 	if a.pointerPress() {
 		return a.held, a.under()

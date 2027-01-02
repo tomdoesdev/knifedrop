@@ -61,15 +61,20 @@ func (t *Resolver) doubt(at trigger, e *foe, by ID) {
 	}
 }
 
-// Check before filtering targets. An unseen move can refuse a delay or
-// an interrupt, leaving a limited effect available for a later target.
-func (t *Resolver) attempt(at trigger, l listener, req core.Request, id ID) {
-	op := req.Op
-	if !t.Preview.hidden(id) || op != "interrupt" && op != "delay" {
+// A group spends one use, even if several targets accept it. A visible
+// target that accepts guarantees that use. A hidden delay can be in the
+// estimate while a hidden interrupt is absent, so neither is proof.
+func (t *Resolver) previewUse(at trigger, l listener, req core.Request, hidden, who []ID) {
+	if req.Op != "interrupt" && req.Op != "delay" {
 		return
 	}
-	t.maySpend(l, req.Amount)
-	if op == "interrupt" {
-		t.doubt(at, t.Combat.Foe(id), l.by)
+	// A broken move can still release its guard or provoke a reaction.
+	if req.Op == "interrupt" {
+		for _, id := range hidden {
+			t.doubt(at, t.Combat.Foe(id), l.by)
+		}
+	}
+	if !slices.ContainsFunc(who, func(id ID) bool { return !t.Preview.hidden(id) }) {
+		t.maySpend(l, req.Amount)
 	}
 }

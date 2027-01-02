@@ -66,8 +66,14 @@ type pointerState struct {
 	opener pointerGuard
 }
 
+// A release event is still in the input snapshot when the frame is drawn.
+// Only a live press owns the pointer, even when Tab changes focus.
+func (p *pointerState) pointerPress() bool {
+	return p.down || p.held.kind != ""
+}
+
 func (p *pointerState) holding() bool {
-	return p.down || p.held.kind != "" || p.carry.id != 0
+	return p.pointerPress() || p.carry.id != 0
 }
 
 // LetGo also handles focus loss, when the release may happen in another

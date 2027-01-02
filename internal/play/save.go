@@ -62,10 +62,11 @@ var errGone = errors.New("isn’t possible any more")
 // Follow makes moves that were played before.
 func (t *Table) Follow(past []engine.Command, keep Recorder) error {
 	for i, c := range past {
-		if !slices.Contains(Offers(t.run), c) {
+		before := t.run.View()
+		if !slices.Contains(t.offers(before), c) {
 			return fmt.Errorf("move %d of %d %w", i+1, len(past), errGone)
 		}
-		if _, err := t.make(c, keep); err != nil {
+		if _, err := t.make(before, c, keep); err != nil {
 			return err
 		}
 	}

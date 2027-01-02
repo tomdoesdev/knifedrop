@@ -1,6 +1,7 @@
 package play
 
 import (
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -57,7 +58,7 @@ func TestPaymentLeavesTheNamedDie(t *testing.T) {
 	refuses(t, table, `{"play":"jab","on":1,"modify":"1","dice":[]}`, "can’t pay")
 	refuses(t, table, `{"play":"jab","on":1,"modify":"1","dice":["1"]}`, "modify")
 	rolls := table.run.View().Combat.Rolls
-	c, _, err := table.forecast(map[string]any{"play": "jab", "on": float64(1), "modify": "1"})
+	c, _, err := table.forecast(table.run.View(), map[string]any{"play": "jab", "on": float64(1), "modify": "1"})
 	check.NoError(t, err)
 	check.ErrorIf(t, c.Roll != rolls[3].ID || c.Modify != rolls[0].ID, "wanted the plain 1 left and the 1 Ember spent, got %+v", c)
 }
@@ -78,7 +79,7 @@ func TestPaymentAndCoverUseDifferentRolls(t *testing.T) {
 	}{
 		{a, b, a, b}, {b, a, b, a}, {one, one, a, b}, {"1", "1", a, b}, {one, a, b, a}, {b, one, b, a},
 	} {
-		c, _, err := table.forecast(map[string]any{"play": "paint", "dice": []any{tc.pay}, "modify": tc.cover})
+		c, _, err := table.forecast(table.run.View(), map[string]any{"play": "paint", "dice": []any{tc.pay}, "modify": tc.cover})
 		check.NoError(t, err)
 		check.ErrorIf(t, hash(c.Roll) != tc.wantPay || hash(c.Modify) != tc.wantCover, "wanted %+v, got %+v", tc, c)
 	}
@@ -104,7 +105,7 @@ func TestPaymentReservesExactRolls(t *testing.T) {
 	rolls := table.Run().View().Combat.Rolls
 	a, b, c := rolls[0].ID, rolls[1].ID, rolls[2].ID
 	for _, dice := range [][]any{{"1", hash(a)}, {hash(a), "1"}, {"1", "1"}} {
-		cmd, _, err := table.forecast(map[string]any{"play": "paint", "dice": dice, "modify": hash(b)})
+		cmd, _, err := table.forecast(table.run.View(), map[string]any{"play": "paint", "dice": dice, "modify": hash(b)})
 		check.NoError(t, err)
 		check.ErrorIf(t, cmd.Modify != b || !cmd.Pays(a) || !cmd.Pays(c), "%v gave %+v", dice, cmd)
 	}
@@ -112,31 +113,69 @@ func TestPaymentReservesExactRolls(t *testing.T) {
 	refuses(t, table, `{"play":"paint","dice":[1,"1"],"modify":"1"}`, "Say which")
 }
 
-// A loan leaves the same number and enchant on rolls with different
-// options next turn. Only the unborrowed die can still be held.
-func borrowing(t *testing.T) *Table {
+// Use the same scene as the text tests, with small variations for the
+// outcomes a successful KDH script cannot express (such as a bad name).
+func diceScene(t testing.TB, name string, changes ...string) *Table {
 	t.Helper()
-	lua, err := os.ReadFile(project + "/testdata/kdh/borrow-or-hold.lua")
+	lua, err := os.ReadFile(project + "/testdata/kdh/" + name + ".lua")
 	check.NoError(t, err)
 	s := setup
-	s.Lua = string(lua)
+	for i := 0; i < len(changes); i += 2 {
+		check.FatalIf(t, !strings.Contains(string(lua), changes[i]), "no %q in %s", changes[i], name)
+	}
+	s.Lua = strings.NewReplacer(changes...).Replace(string(lua))
 	table, err := s.Open(os.DirFS(project))
 	check.NoError(t, err)
 	return table
 }
 
-// An ambiguous reference must never count as a successful refusal.
+// Play, preview and refusal checks must all ask the player to disambiguate.
+func ambiguous(t *testing.T, table *Table, move, reason string) {
+	t.Helper()
+	refuses(t, table, `{"try":{`+move+`}}`, "Say which")
+	l, err := read([]byte(`{` + move + `,"fails":"` + reason + `"}`))
+	check.NoError(t, err)
+	err = table.refusal(l)
+	check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), "Say which"), "wrong refusal result %v", err)
+	refuses(t, table, `{`+move+`}`, "Say which")
+}
+
+// One loan makes two materially different pairs of 4s possible. Reserving
+// #17 guarantees separate dice whichever of the other two rolls is spent.
+func TestPaymentDistinguishesSharedCounters(t *testing.T) {
+	for _, rule := range []string{"every=2", `limit="turn"`} {
+		table := diceScene(t, "shared-binding", "every=2", rule)
+		do(t, table, `{"borrow":1}`)
+		for _, dice := range []string{`[4,4]`, `["#16",4]`, `[4,"#16"]`} {
+			ambiguous(t, table, `"play":"pair","dice":`+dice, "dice")
+		}
+		do(t, table, `{"try":{"play":"pair","dice":["#17",4]}}`)
+		do(t, table, `{"play":"pair","dice":["#16","#20"]}`)
+		check.ErrorIf(t, table.Run().View().Combat.Block != 4, "wrong shared payment for %s", rule)
+	}
+}
+
+// A shared die alone does not make two payments different. An enchant
+// or an ordinary binding answers each roll without counting uses.
+func TestPaymentWithoutSharedCounters(t *testing.T) {
+	for _, changes := range [][]string{
+		{`carved = { {die=1,binding="ward"}, {die=2,binding="ward"} },`, ""},
+		{",every=2", ""},
+		{",every=2", "", "bindings =", "enchants =", `binding="ward"`, `face=4,enchant="ward"`},
+	} {
+		table := diceScene(t, "shared-binding", changes...)
+		do(t, table, `{"borrow":1}`)
+		do(t, table, `{"play":"pair","dice":[4,4]}`)
+	}
+}
+
+// A loan leaves the same number and enchant on rolls with different
+// options next turn. Only the unborrowed die can still be held.
 func TestPaymentDistinguishesHoldableRolls(t *testing.T) {
-	table := borrowing(t)
+	table := diceScene(t, "borrow-or-hold")
 	do(t, table, `{"borrow":2}`)
 	for _, dice := range []string{`[4]`, `["4 with Grow"]`} {
-		move := `"play":"guard","dice":` + dice
-		refuses(t, table, `{"try":{`+move+`}}`, "Say which")
-		l, err := read([]byte(`{` + move + `,"fails":"dice"}`))
-		check.NoError(t, err)
-		err = table.refusal(l)
-		check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), "Say which"), "wrong refusal result %v", err)
-		refuses(t, table, `{`+move+`}`, "Say which")
+		ambiguous(t, table, `"play":"guard","dice":`+dice, "dice")
 	}
 	rolls := table.Run().View().Combat.Rolls
 	do(t, table, `{"play":"guard","dice":["`+hash(rolls[1].ID)+`"]}`)
@@ -146,7 +185,8 @@ func TestPaymentDistinguishesHoldableRolls(t *testing.T) {
 // A held copy is unavailable by ID. By name the next equivalent copy
 // is still legal, including when testing whether borrowing is impossible.
 func TestBorrowByNameChecksEveryCopy(t *testing.T) {
-	table := borrowing(t)
+	table := diceScene(t, "borrow-or-hold", "4, 4, 3, 6", "4, 3, 3, 6")
+	ambiguous(t, table, `"borrow":"Bone die"`, "now")
 	do(t, table, `{"hold":4}`)
 	dice := table.Run().View().Dice
 	refuses(t, table, `{"borrow":"`+hash(dice[0].ID)+`"}`, "can’t borrow")
@@ -154,7 +194,7 @@ func TestBorrowByNameChecksEveryCopy(t *testing.T) {
 	check.NoError(t, err)
 	err = table.refusal(l)
 	check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), "allows this move"), "wrong refusal result %v", err)
-	c, _, err := table.forecast(map[string]any{"borrow": "Bone die"})
+	c, _, err := table.forecast(table.run.View(), map[string]any{"borrow": "Bone die"})
 	check.NoError(t, err)
 	check.ErrorIf(t, c.Source != dice[1].ID, "expected second die, got %+v", c)
 	reply, err := table.Do([]byte(`{"borrow":"Bone die"}`), nil)
@@ -283,19 +323,82 @@ func TestAsking(t *testing.T) {
 	refuses(t, New(start), `{"try":{"enter":2}}`, "can’t show")
 }
 
-// Every choice is on exactly one page, in the order of the game.
+// Only the requested rows should be formatted, including on the short
+// final page. A page beyond the end must not ask for any rows at all.
+func TestListingFormatsOnlyOnePage(t *testing.T) {
+	var rows []int
+	all := listing{2*perPage + 1, func(i int) string {
+		rows = append(rows, i)
+		return fmt.Sprint(i)
+	}}
+	text, err := all.leaf("choices", 3)
+	check.NoError(t, err)
+	_, err = all.leaf("choices", 4)
+	check.ErrorIf(t, err == nil || !slices.Equal(rows, []int{40}) || text != "40", "formatted %v: %s, %v", rows, text, err)
+}
+
+// Every choice is on exactly one page, in engine order. Include the
+// continuation text on pages that have another page after them.
 func TestChoicesInPages(t *testing.T) {
-	table, n := brawl(t), 0
-	all := Offers(table.run)
-	for page := 1; n < len(all); page++ {
-		for _, l := range strings.Split(do(t, table, `{"look":"choices","page":`+string(rune('0'+page))+`}`), "\n") {
-			if !strings.HasPrefix(l, "{") {
-				continue
-			}
-			check.FatalIf(t, !strings.HasPrefix(l, Exact(all[n])), "choice %d is %s", n, l)
-			n++
+	table := brawl(t)
+	v := table.run.View()
+	all, names := table.offers(v), visible(v)
+	for i, first := 1, 0; first < len(all); i, first = i+1, first+perPage {
+		end := min(first+perPage, len(all))
+		var want []string
+		for _, c := range all[first:end] {
+			want = append(want, Exact(c)+"  "+names.headline(c))
+		}
+		if end < len(all) {
+			want = append(want, fmt.Sprintf(`%d more. Next: {"look":"choices","page":%d}`, len(all)-end, i+1))
+		}
+		got := do(t, table, fmt.Sprintf(`{"look":"choices","page":%d}`, i))
+		check.ErrorIf(t, got != strings.Join(want, "\n"), "wrong choices on page %d: %s", i, got)
+	}
+}
+
+// Keep the number of choices visible in the results. Showing one page
+// should format twenty moves even when there are hundreds to choose from.
+func BenchmarkChoicePage(b *testing.B) {
+	s := setup
+	s.Lua = `{enemies={{id="warrior"},{id="bow"}},hand={"jab","guard","haymaker","jab","guard","jab","haymaker","guard"},faces={6,5,1,2}}`
+	table, err := s.Open(os.DirFS(project))
+	check.NoError(b, err)
+	count := len(table.offers(table.run.View()))
+	line := []byte(`{"look":"choices","page":1}`)
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := table.Do(line, nil); err != nil {
+			b.Fatal(err)
 		}
 	}
+	b.ReportMetric(float64(count), "choices")
+}
+
+// Measure the same move with and without text handling. Both bindings
+// have static effects, so forecasting should need no Lua snapshots.
+func BenchmarkPairForecast(b *testing.B) {
+	table := diceScene(b, "shared-binding", "every=2", `limit="turn"`)
+	_, err := table.Do([]byte(`{"borrow":1}`), nil)
+	check.NoError(b, err)
+	move := `{"play":"pair","dice":["#16","#17"]}`
+	l, err := read([]byte(move))
+	check.NoError(b, err)
+	c, err := table.question(table.run.View(), l).choice()
+	check.NoError(b, err)
+	b.Run("engine", func(b *testing.B) {
+		for b.Loop() {
+			_, err := table.run.Forecast(c)
+			check.NoError(b, err)
+		}
+	})
+	b.Run("text", func(b *testing.B) {
+		line := []byte(`{"try":` + move + `}`)
+		for b.Loop() {
+			_, err := table.Do(line, nil)
+			check.NoError(b, err)
+		}
+	})
 }
 
 // Moves before a mistake stand. The rest aren't played.

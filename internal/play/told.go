@@ -1,6 +1,7 @@
 package play
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -10,15 +11,17 @@ import (
 
 // Told says what a move did, in the order it happened.
 func told(v engine.View, c engine.Command, steps []engine.Step) string {
-	return strings.Join(append([]string{headline(v, c)}, tell(v, steps)...), "\n")
+	before := visible(v)
+	return strings.Join(append([]string{before.headline(c)}, before.tell(steps)...), "\n")
 }
 
-func tell(v engine.View, steps []engine.Step) (out []string) {
+func (before labels) tell(steps []engine.Step) (out []string) {
 	for _, s := range steps {
-		if text := happened(v, s); text != "" {
+		after := visible(s.Then)
+		if text := before.happened(s, after); text != "" {
 			out = append(out, "  "+text)
 		}
-		v = s.Then
+		before = after
 	}
 	return out
 }
@@ -50,28 +53,29 @@ var phrases = map[string]string{
 	"aura": "%[1]s gives %[2]s %[4]s, now %[3]d", "cleanse": "%[4]s ends for %[2]s",
 }
 
-func happened(v engine.View, s engine.Step) string {
+func (before labels) happened(s engine.Step, after labels) string {
 	if slices.Contains(quiet, s.Kind) {
 		return ""
 	}
+	from := before.among(s.Source, after)
 	if s.Kind == "later" { // cards and dice have their own words
-		return among(s.Source, v, s.Then) + ": " + engine.Happened(s.Event)
+		return from + ": " + engine.Happened(s.Event)
 	}
 	say, ok := phrases[s.Kind]
 	if !ok {
 		say = s.Kind + ": %[1]s, %[2]s, %[3]d"
 	}
-	text := fmt.Sprintf(say+"%[5]s", among(s.Source, v, s.Then), reached(v, s), s.Amount, s.Name, sum(v, s.Parts))
+	text := fmt.Sprintf(say+"%[5]s", from, before.reached(s, after), s.Amount, s.Name, sum(before.v, s.Parts))
 	return strings.TrimSpace(text)
 }
 
 // Reached is who or what a step happened to. A die that changed goes by what it
 // became, and not by what it was.
-func reached(v engine.View, s engine.Step) string {
+func (before labels) reached(s engine.Step, after labels) string {
 	if slices.Contains([]string{"cover", "grow"}, s.Kind) {
-		return among(s.Target, s.Then, v)
+		return after.among(s.Target, before)
 	}
-	return among(s.Target, v, s.Then)
+	return before.among(s.Target, after)
 }
 
 // Sum shows where a number comes from, if that's more than one thing.
@@ -98,18 +102,14 @@ func unseen(v engine.View, x engine.Part) bool {
 
 // Among looks for a name before and after the step, because the step can be
 // what brought someone or sent them away.
-func among(id engine.ID, views ...engine.View) string {
-	for _, v := range views {
-		if name := who(v, id); name != "" {
-			return name
-		}
-	}
-	return "something"
+func (l labels) among(id engine.ID, other labels) string {
+	return cmp.Or(l.name[id], other.name[id], "something")
 }
 
 // Foretold is a forecast in the same words as the window.
 func foretold(v engine.View, c engine.Command, f engine.Forecast) string {
-	out := []string{"If you " + strings.ToLower(headline(v, c)[:1]) + headline(v, c)[1:]}
+	title := visible(v).headline(c)
+	out := []string{"If you " + strings.ToLower(title[:1]) + title[1:]}
 	if v.Combat == nil {
 		return out[0] + fmt.Sprintf(": %d/%d health · %s · threat %d", f.HP, f.MaxHP, engine.Count(f.Coins, "coin"), f.Threat)
 	}

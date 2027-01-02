@@ -1,0 +1,6 @@
+{"kdh":1,"kind":"test","pack":"test","seed":7,"class":"pugilist","chapter":"gaol","luafile":"testdata/kdh/shared-binding.lua"}
+{"borrow":1}
+{"try":{"play":"pair","dice":["#16","#17"]},"expect":{"forecast.incoming":6,"forecast.lethal":true}}
+{"try":{"play":"pair","dice":["#16","#20"]},"expect":{"forecast.incoming":3,"forecast.lethal":false}}
+{"play":"pair","dice":["#16","#20"],"expect":{"block":4}}
+{"end":true,"expect":{"health":3}}

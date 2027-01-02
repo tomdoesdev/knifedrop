@@ -224,36 +224,56 @@ func (t *Resolver) latest(at trigger, l listener) (trigger, listener) {
 	return at, l
 }
 
-// Each stack does the amount again. A script has seen the stacks, so its
-// answer is already the final amount. One that fails is left out if the
-// player has no other choice. A fight must never get stuck on it.
+// Leave out a failed operation if the player has no other choice.
+// A fight must never get stuck on it.
 func (t *Resolver) request(at trigger, l listener, amount int) (core.Request, error) {
-	req, err := t.Pack.Operation(l.effect, amount, t.sight(at, l))
+	// Only Lua can inspect the hand, dice and enemies. A shared effect
+	// can select a script even when the listener names none directly.
+	scripted := t.Pack.Meaning(l.effect).Script != ""
+	var see core.Sight
+	if scripted {
+		see = t.sight(at, l)
+	}
+	req, err := t.Pack.Operation(l.effect, amount, see)
 	if err != nil && (t.forced || l.by != you) {
 		t.leaveOut(l, err)
 		return core.Request{}, nil
 	}
+	req.Amount = t.strength(l, req, scripted)
+	return req, err
+}
+
+// Each stack repeats the base amount. A script has already seen the
+// stacks, so scaling its answer again would count them twice.
+func (t *Resolver) strength(l listener, req core.Request, scripted bool) int {
 	if req.Op == "aura" {
 		req.Amount = max(1, req.Amount)
 	}
 	if near := l.effect.Near; near.Add > 0 {
 		req.Amount = l.effect.With(req.Amount, t.Pack.Near(l.effect, t.Hero.Beside(l.ID, t.Pack)))
 	}
-	if !l.effect.Flat && t.Pack.Meaning(l.effect).Script == "" {
+	if !l.effect.Flat && !scripted {
 		req.Amount *= l.stacks
 	}
-	return req, err
+	return req.Amount
 }
 
 // Reached leaves out the dead, and anyone this can't happen to.
 func (t *Resolver) reached(at trigger, l listener, req core.Request) []ID {
-	return slices.DeleteFunc(t.reach(at, l, req), func(id ID) bool {
+	var hidden []ID
+	who := slices.DeleteFunc(t.reach(at, l, req), func(id ID) bool {
 		if !t.alive(id) || req.Op == "drain" && id == l.by {
 			return true
 		}
-		t.attempt(at, l, req, id)
+		if t.Preview.hidden(id) {
+			hidden = append(hidden, id)
+		}
 		return !t.suits(id, req.Op)
 	})
+	if len(hidden) != 0 {
+		t.previewUse(at, l, req, hidden, who)
+	}
+	return who
 }
 
 // Suits says if an operation can happen to someone. Only the player has cards

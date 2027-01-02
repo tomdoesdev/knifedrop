@@ -62,3 +62,34 @@ Each of the six phases below passed `mise run check` before the next began. The 
 | 6. Verify the changes | All 23 KDH scenarios and the uncached Go suite passed. Race checks passed for `internal/link`, `internal/checkpoint`, `session`, `internal/play` and `engine/internal/fight`. |
 
 On an Apple M3, `BenchmarkForecast` went from 184 allocations and 53,768 bytes per call to 137 allocations and 48,680 bytes. Reading the count for 500 commands went from 98,304 bytes per call to zero. These measurements cover the two operations in isolation. To repeat the current benchmarks, run `mise exec -- go test -run '^$' -bench '^(BenchmarkForecast|BenchmarkMoveCount)$' -benchmem -benchtime=400ms -count=3 ./engine/internal/run`.
+
+## Follow-up review of `31458fc`
+
+Each phase passed `mise run check`. Both `mise exec -- go test -count=1 ./...` and `mise exec -- go test -race -count=1 ./...` passed across all 23 packages with tests. The game rules, command format and save format are unchanged.
+
+| Phase | Result |
+| --- | --- |
+| 1. Pin down the behaviour | [Shared binding](../testdata/kdh/shared-binding.jsonl) shows how the same two values can mean defeat or survival. [Group interrupt](../testdata/kdh/group-interrupt.jsonl) checks a guaranteed stop. The [hover test](../cmd/game/hold_test.go) uses the window's tick and draw paths. |
+| 2. Resolve dice | Play, preview and refusal checks distinguish payments that share a binding counter from those that use independent counters. Ordinary bindings and enchants still allow payment by value. Borrowing by name skips held dice and asks when the choice affects what can be held. |
+| 3. Forecast group effects | The [engine tests](../engine/internal/run/plan_test.go) cover limited, fading and unlimited effects. A visible target can guarantee use of a delay or interrupt. A hidden reaction can still make the damage uncertain. |
+| 4. End the drag | Releasing over Guard after pressing empty space commits nothing. The release frame and the next frame preview the same command and zero incoming damage. |
+| 5. Avoid repeated work | KDH reuses one view per decision and formats only the requested page of choices. Static effects skip the hand, dice and enemy snapshots that Lua receives. |
+| 6. Preserve independent histories | A candidate adds one immutable entry. Recordings and saves still contain all commands in order. A rejected write leaves the previous run and log intact. |
+| 7. Verify | All 25 KDH scenarios passed. The 16 review cases produced the expected outcomes or requests for clarification. Output from 34 comparison commands matched the previous build byte for byte, including all 16 pages of a 308-choice fight. |
+
+### Allocation checks
+
+Approximate bytes allocated per operation on an Apple M3, measured with the test pack. The logged move benchmark uses a recorder that does no I/O. Full checkpoints and durable log writes still process the complete history.
+
+| Operation | Before | After |
+| --- | ---: | ---: |
+| First 20 of 308 choices | 84.1 MB | 272 KB |
+| Text preview of a two-die payment | 249 KB | 100 KB |
+| Engine forecast of that payment | 38.4 KB | 37.3 KB |
+| Logged move after 1, 500 or 5,000 commands | 295, 393 or 1,226 KB | 294–295 KB |
+
+Repeat the measurements with the [KDH benchmarks](../internal/play/table_test.go) and the [history benchmark](../engine/internal/run/record_test.go).
+
+```sh
+mise exec -- go test -run '^$' -bench '^(BenchmarkChoicePage|BenchmarkPairForecast|BenchmarkLoggedMove)$' -benchmem -benchtime=250ms -p 1 ./engine/internal/run ./internal/play
+```

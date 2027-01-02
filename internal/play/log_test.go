@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -111,10 +112,13 @@ func TestLogThatCannotBeWritten(t *testing.T) {
 	dir, _ := created(t, setup, opening)
 	l, err := Continue(os.DirFS(project), dir, "try")
 	check.NoError(t, err)
+	// Give a rejected append room to reuse the backing array.
+	l.text = slices.Grow(l.text, 1024)
+	committed := string(l.text)
 	before, broken := save(t, l.Table), errors.New("the disk is gone")
 	l.publish = func(string, *string, []byte) error { return broken }
 	_, err = l.Line([]byte(`{"end":true}`))
-	check.ErrorIf(t, !errors.Is(err, broken) || save(t, l.Table) != before || !l.Current(), "%v", err)
+	check.ErrorIf(t, !errors.Is(err, broken) || save(t, l.Table) != before || string(l.text) != committed || !l.Current(), "%v", err)
 
 	l.publish = func(path string, expected *string, data []byte) error {
 		return errors.Join(checkpoint.Update(path, expected, data), broken)

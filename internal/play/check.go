@@ -1,6 +1,7 @@
 package play
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -45,7 +46,7 @@ func (t *Table) result(l line) (facts, error) {
 		return t.facts(), nil
 	case l.verb == "try":
 		v := t.run.View()
-		c, f, err := t.forecast(l.words["try"])
+		c, f, err := t.forecast(v, l.words["try"])
 		return foreseen(v, c, f), err
 	case !l.moves():
 		if l.has("expect") {
@@ -57,11 +58,11 @@ func (t *Table) result(l line) (facts, error) {
 		}
 		return nil, err
 	}
-	c, err := resolve(t.run, l)
+	before := t.run.View()
+	c, err := t.question(before, l).choice()
 	if err != nil {
 		return nil, err
 	}
-	before := t.run.View()
 	steps, err := t.run.Play(c)
 	if err != nil {
 		return nil, err
@@ -154,7 +155,7 @@ func (t *Table) refusal(l line) error {
 	if l.has("expect") {
 		return errors.New("a move that fails has no result to expect")
 	}
-	a := ask{line: l, v: t.run.View(), all: Offers(t.run)}
+	a := t.question(t.run.View(), l)
 	prove := a.proves
 	switch {
 	case why == "now":
@@ -218,11 +219,17 @@ func (a *ask) proves(why string) error {
 	if err != nil {
 		return err
 	}
-	if slices.ContainsFunc(a.all, said.same) {
-		return errors.New("the game allows this move")
+	if allowed := a.matching(said.same); len(allowed) != 0 {
+		// An ambiguous payment is a mistake in the test itself.
+		return cmp.Or(said.dice.distinguish(a.v.Combat, allowed), errors.New("the game allows this move"))
 	}
-	if !slices.ContainsFunc(a.all, func(c engine.Command) bool { return said.but(why, c) }) {
+	alternatives := a.matching(func(c engine.Command) bool { return said.but(why, c) })
+	if len(alternatives) == 0 {
 		return fmt.Errorf("the game refuses this, but not only because of %q", why)
+	}
+	if why == "on" {
+		// Changing only the target still requires one unambiguous payment.
+		return said.dice.distinguish(a.v.Combat, alternatives)
 	}
 	return nil
 }

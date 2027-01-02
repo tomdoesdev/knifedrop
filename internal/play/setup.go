@@ -41,6 +41,9 @@ func (s *Setup) Open(files fs.FS) (*Table, error) {
 	start := r.Recording().Start
 	s.Class, s.Chapter = start.Class, start.Chapter
 	t := New(r)
-	t.began = append(tell(r.View(), began), faulty(r.Skipped())...)
+	if len(began) > 0 {
+		t.began = visible(r.View()).tell(began)
+	}
+	t.began = append(t.began, faulty(t.missed)...)
 	return t, nil
 }

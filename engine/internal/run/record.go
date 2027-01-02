@@ -23,13 +23,39 @@ type Recording struct {
 	Commands []Command
 }
 
-// MoveCount reports committed moves without cloning the history each
-// time the window updates its status.
-func (r *Run) MoveCount() int { return len(r.history) }
+// History is immutable. A candidate or a copy of a run can share every
+// earlier decision without either branch overwriting the other's next move.
+type history struct {
+	previous *history
+	command  Command
+	count    int
+}
 
-// Recording gives callers their own copy of the history for replay.
+// Remember adds one private entry. Only saves and recordings need the
+// complete sequence in play order.
+func (r *Run) remember(c Command) {
+	r.history = &history{previous: r.history, command: c, count: r.MoveCount() + 1}
+}
+
+// MoveCount reports committed moves without walking the history.
+func (r *Run) MoveCount() int {
+	if r.history == nil {
+		return 0
+	}
+	return r.history.count
+}
+
+// Recording gives callers their own copy, preserving nil for a new run
+// so that the first save still has the same representation.
 func (r *Run) Recording() Recording {
-	return Recording{Format, r.content.p.Revision(), r.start, slices.Clone(r.history)}
+	var commands []Command
+	if r.history != nil {
+		commands = make([]Command, r.MoveCount())
+		for h := r.history; h != nil; h = h.previous {
+			commands[h.count-1] = h.command
+		}
+	}
+	return Recording{Format, r.content.p.Revision(), r.start, commands}
 }
 
 // ErrOther means that nothing is wrong with a run, but it isn't from this
@@ -142,7 +168,10 @@ func (c *Content) Restore(data []byte) (*Run, error) {
 	if err := json.Unmarshal(file.Data, &saved); err != nil {
 		return nil, err
 	}
-	r := &Run{content: c, start: saved.Start, live: saved.State, history: saved.Commands}
+	r := &Run{content: c, start: saved.Start, live: saved.State}
+	for _, cmd := range saved.Commands {
+		r.remember(cmd)
+	}
 	if err := r.validate(); err != nil {
 		return nil, err
 	}
@@ -153,7 +182,7 @@ func (c *Content) Restore(data []byte) (*Run, error) {
 // pending choice must still refer to the paid card and distinct offers.
 func (r *Run) validate() error {
 	p, s := r.content.p, r.live
-	if s.Number != len(r.history)+1 || s.Board.Phase < 0 || s.Board.Phase >= len(p.Chapters[r.start.Chapter].Phases) {
+	if s.Number != r.MoveCount()+1 || s.Board.Phase < 0 || s.Board.Phase >= len(p.Chapters[r.start.Chapter].Phases) {
 		return errors.New("invalid decision or phase")
 	}
 	if _, ok := p.Classes[r.start.Class]; !ok {

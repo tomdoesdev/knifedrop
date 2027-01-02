@@ -1,0 +1,4 @@
+{"kdh":1,"kind":"test","pack":"test","seed":7,"class":"pugilist","chapter":"gaol","luafile":"testdata/kdh/group-interrupt.lua"}
+{"expect":{"foes.3.stopped":true}}
+{"try":{"end":true},"expect":{"forecast.incoming":1,"forecast.open":false}}
+{"end":true,"expect":{"health":49}}

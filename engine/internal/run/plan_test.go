@@ -302,6 +302,46 @@ func TestCrossingSpendsOnlyLimitedEffects(t *testing.T) {
 	}
 }
 
+// One visible target guarantees use of the group effect, regardless of
+// whether the first enemy's next move would accept it too.
+func TestGroupStopSpendsOneUse(t *testing.T) {
+	for _, tc := range []struct{ fade, effect string }{
+		{`fades="effect",`, `op="interrupt"`},
+		{"", `op="interrupt",limit="turn"`},
+		{"", `op="interrupt"`},
+		{`fades="amount",`, `op="delay",amount=1`},
+		{"", `op="delay",amount=1,limit="fight"`},
+	} {
+		snare := `auras={snare={name="Snare",` + tc.fade + `effects={{when="crossed",to="others",` + tc.effect + `}}}},cards = {`
+		for _, next := range []string{"preventable=true,steady=false", "preventable=false,steady=true"} {
+			r := crossing(t, `when="turn_end",to="self",op="aura",aura="snare"`, next, fury, snare)
+			f, err := r.Forecast(choice(t, r, "end"))
+			check.NoError(t, err)
+			check.ErrorIf(t, f.Open || f.Uncertain || f.Incoming != 1 || !r.View().Combat.Foes[2].Stopped,
+				"%+v with %s should guarantee the stop: %+v", tc, next, f)
+			agreed(t, r)
+		}
+	}
+}
+
+// A visible target guarantees that the group spends its use, but the
+// other target's broken hook can still change the player's health.
+func TestGroupStopWithHiddenReaction(t *testing.T) {
+	for next, loss := range map[string]int{"preventable=true": 6, "preventable=false": 1} {
+		r := facing(t, []string{
+			`turns=1,damage=1 enemy moves={"one","later"},effects={{when="broken",op="lose",amount=5,to="player"}}`,
+			`turns=1,parts={{op="pull",amount=1,to="self"}} enemy effects={{when="crossed",to="others",op="interrupt",limit="turn"}}`,
+			`turns=1,preventable=true,damage=12`,
+		}, `brace={name=`, `later={name="Later",turns=2,damage=3,`+next+`},brace={name=`)
+		f, err := r.Forecast(choice(t, r, "end"))
+		check.NoError(t, err)
+		check.ErrorIf(t, !f.Open || f.Incoming != 1, "expected an estimate with a warning: %+v", f)
+		hp := r.View().HP
+		end(t, r)
+		check.ErrorIf(t, hp-r.View().HP != loss, "%s lost %d, want %d", next, hp-r.View().HP, loss)
+	}
+}
+
 // An aura can spend its last stack in its own gained hook. The hidden
 // move determines whether the first snare expires and charges its cost.
 func TestGainedAuraCanFadeOnAHiddenMove(t *testing.T) {

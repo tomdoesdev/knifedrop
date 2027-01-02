@@ -1,4 +1,4 @@
--- The three Bone dice are alike until one is held or borrowed.
+-- The three Bone dice have the same faces. Only two can be held now.
 -- A loan of the second leaves three 4s, only the first of which can be held.
 {
     enemies = { {id="warrior"} },

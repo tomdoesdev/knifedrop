@@ -83,7 +83,7 @@ func wander(t *testing.T, name string, r *engine.Run, luck *rand.Rand, seen map[
 		if r.Finished() {
 			return
 		}
-		a := ask{v: r.View(), all: Offers(r)}
+		a := New(r).question(r.View(), line{})
 		lines := map[string]bool{}
 		for _, c := range a.all {
 			lines[Exact(c)] = true

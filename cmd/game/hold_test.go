@@ -120,6 +120,31 @@ func TestDragAcrossKeyboardFocus(t *testing.T) {
 	check.ErrorIf(t, len(got) != 1 || got[0] != want, "release played %v, want %v", got, want)
 }
 
+// Releasing an empty drag over Guard must leave the card unplayed.
+// The stationary pointer can then preview it as an ordinary hover.
+func TestHoverAfterEmptyDrag(t *testing.T) {
+	h := holdingHands(t)
+	guard := h.view.Combat.Hand[1].ID
+	x, y := h.cardX(guard), 910.
+	step := func(in input) {
+		t.Helper()
+		check.NoError(t, h.tick(in))
+		h.Draw(h.screen)
+	}
+	step(input{x: 4, y: 410, pressed: true})
+	check.FatalIf(t, h.held.kind != "" || !h.down, "expected an empty press")
+	step(input{x: x, y: y})
+	step(input{x: x, y: y, released: true})
+	check.FatalIf(t, h.holding() || h.under().id != guard || h.run.MoveCount() != 0, "unexpected release over %v", h.under())
+	first, valid := h.considered()
+	_, before := h.projection()
+	step(input{x: x, y: y})
+	next, ok := h.considered()
+	_, after := h.projection()
+	check.ErrorIf(t, !valid || !ok || first != next || next.Source != guard, "Guard preview changed from %+v to %+v", first, next)
+	check.ErrorIf(t, before.Incoming != 0 || before.Incoming != after.Incoming, "damage on release %d, next frame %d", before.Incoming, after.Incoming)
+}
+
 // Holding another die leaves a card that you've half paid for. The die you hold
 // leaves your selection, so that the next click can't spend it.
 func TestHoldKeepsYourPlace(t *testing.T) {

@@ -164,6 +164,7 @@ func (s *state) combatView(p *core.Pack, start Start) *Combat {
 		c.Rolls[i] = rollView(r, p)
 		c.Rolls[i].AbilityValue = b.AbilityValue(r, p, ability)
 		c.Rolls[i].CanHold = r.Held || b.Holdable(r, p)
+		c.Rolls[i].BindingCounts = slices.ContainsFunc(p.Bindings[r.Die.Binding].Effects, core.Effect.Counts)
 	}
 	c.NextDice, c.ToRoll, c.Gone = len(b.Returning()), len(b.Rolling()), len(b.Gone)
 	c.Pool, c.LoanOpen = s.dice(b.Pool, p), len(b.Loanable(s.Hero.Dice)) > 0

@@ -98,6 +98,38 @@ func (p payment) count(ref reference) (n int) {
 	return n
 }
 
+// Individual rolls can look identical even when two payments advance
+// different counters. Only compare payments left by the other fields.
+func (p payment) distinguish(b *engine.Combat, choices []engine.Command) error {
+	if len(p) < 2 || len(choices) < 2 {
+		return nil
+	}
+	first := choices[0]
+	shared := sharesCounter(b, first)
+	for _, c := range choices[1:] {
+		if sharesCounter(b, c) != shared {
+			return fmt.Errorf("these dice can pay in different ways. Say which, such as %s or %s", Exact(first), Exact(c))
+		}
+	}
+	return nil
+}
+
+// Only one die can be borrowed. Spending both of its rolls matters
+// when the binding counts uses, even if each roll looks like another die.
+func sharesCounter(b *engine.Combat, c engine.Command) bool {
+	seen := map[engine.ID]bool{}
+	for _, r := range b.Rolls {
+		if !r.BindingCounts || !c.Pays(r.ID) {
+			continue
+		}
+		if seen[r.Die] {
+			return true
+		}
+		seen[r.Die] = true
+	}
+	return false
+}
+
 // Try each assignment of at most three sockets. Passing the array by value
 // keeps attempts independent. The engine already excludes the roll being
 // modified, and the same check serves play, forecasts and refusals.

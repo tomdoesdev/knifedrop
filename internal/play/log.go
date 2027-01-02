@@ -107,7 +107,7 @@ func (l *Log) or(err error) (*Log, error) {
 }
 
 // Make is a move that somebody chose in the window.
-func (l *Log) Make(c engine.Command) (Reply, error) { return l.make(c, l.Keep) }
+func (l *Log) Make(c engine.Command) (Reply, error) { return l.make(l.run.View(), c, l.Keep) }
 
 // Line is one typed line.
 func (l *Log) Line(text []byte) (Reply, error) { return l.Do(text, l.Keep) }
@@ -178,9 +178,10 @@ func (l *Log) Same(text []byte) bool {
 // Current says if the file is still what this program has read and written.
 func (l *Log) Current() bool { return l.Same(l.text) }
 
-// Keep writes the candidate move before the engine publishes it.
+// Keep appends beyond the committed prefix. Only write advances the
+// length on success, so a failed candidate can be overwritten on retry.
 func (l *Log) Keep(c engine.Command, after string) error {
-	return l.write(append(bytes.Clone(l.text), stamped(c, after)+"\n"...))
+	return l.write(append(l.text, stamped(c, after)+"\n"...))
 }
 
 // Stamped records where this exact choice led, for checking every replay.

@@ -44,7 +44,7 @@ func (t *Table) facts() facts {
 		f.each("gear", i+1, x.ID, map[string]any{"name": x.Name, "in": x.Place.Container})
 	}
 	f.owned(v.Dice)
-	offers := Offers(t.run)
+	offers := t.offers(v)
 	if v.Combat != nil {
 		f.fight(v.Combat, offers)
 	}
@@ -134,11 +134,13 @@ func place(v engine.View) string {
 // fight is over and its enemies are gone.
 func did(v engine.View, steps []engine.Step) facts {
 	f := facts{"did.count": len(steps)}
+	before := visible(v)
 	for i, s := range steps {
+		after := visible(s.Then)
 		f.each("did", i+1, 0, map[string]any{
-			"kind": s.Kind, "amount": s.Amount, "name": s.Name, "from": among(s.Source, v, s.Then), "to": reached(v, s),
+			"kind": s.Kind, "amount": s.Amount, "name": s.Name, "from": before.among(s.Source, after), "to": before.reached(s, after),
 		})
-		v = s.Then
+		before = after
 	}
 	return f
 }

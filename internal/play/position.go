@@ -44,7 +44,7 @@ func (t *Table) Position() string {
 		p = append(p, pool(v)...)
 	}
 	p.offers(v)
-	p.say("You can: " + actions(Offers(t.run)))
+	p.say("You can: " + actions(t.offers(v)))
 	return p.String()
 }
 
@@ -111,8 +111,12 @@ func (p *page) services(v engine.View) {
 	if v.Decision == engine.Camp {
 		p.say(fmt.Sprintf("Rest recovers %d health", v.Heal))
 	}
+	if len(v.Merges) == 0 {
+		return
+	}
+	names := visible(v).name
 	for _, m := range v.Merges {
-		p.say(fmt.Sprintf("%s (#%d) and %s (#%d) make %s", who(v, m.Left), m.Left, who(v, m.Right), m.Right, m.Name), m.Text, when(m.NoRoom, engine.NoRoom))
+		p.say(fmt.Sprintf("%s (#%d) and %s (#%d) make %s", names[m.Left], m.Left, names[m.Right], m.Right, m.Name), m.Text, when(m.NoRoom, engine.NoRoom))
 	}
 }
 

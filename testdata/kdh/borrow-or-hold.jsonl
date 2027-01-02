@@ -1,5 +1,5 @@
 {"kdh":1,"kind":"test","pack":"test","seed":7,"class":"pugilist","chapter":"gaol","luafile":"testdata/kdh/borrow-or-hold.lua"}
 {"hold":4}
 {"borrow":1,"fails":"now"}
-{"borrow":"Bone die","expect":{"can.release":true,"dice.count":5}}
+{"borrow":2,"expect":{"can.release":true,"dice.count":5}}
 {"play":"guard","dice":["#24"],"expect":{"block":10,"dice.1.held":true}}

@@ -269,6 +269,7 @@ type Roll struct {
 	MarkID, Mark       string
 	EnchantID, Enchant string // the one on this face, in the same way
 	Binding            string // the name of the one on the whole die
+	BindingCounts      bool   // in the tray, this die shares a counter or use limit across rolls
 	CanHold            bool   // you can keep it for your next turn, or already do
 	Held               bool   // you're keeping it
 	Growth             int    // the part of Value that it gained while you held it

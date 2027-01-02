@@ -86,17 +86,17 @@ var errNoWindow = errors.New("there’s no window, so no picture. To open one, a
 
 // Resolve names against the same decision that will be committed.
 func (t *Table) move(l line, keep Recorder) (Reply, error) {
-	c, err := resolve(t.run, l)
+	before := t.run.View()
+	c, err := t.question(before, l).choice()
 	if err != nil {
 		return Reply{}, err
 	}
-	return t.make(c, keep)
+	return t.make(before, c, keep)
 }
 
 // Make is the only way to make a move, whoever wants it. The move counts once
 // keep has it, and nobody sees or hears anything before that.
-func (t *Table) make(c engine.Command, keep Recorder) (Reply, error) {
-	before := t.run.View()
+func (t *Table) make(before engine.View, c engine.Command, keep Recorder) (Reply, error) {
 	steps, err := t.run.PlayLogged(c, keep)
 	if err != nil {
 		return Reply{}, err
@@ -108,14 +108,15 @@ func (t *Table) make(c engine.Command, keep Recorder) (Reply, error) {
 // Try asks the engine for its forecast. Without one, playing ahead would
 // show what the player can't know yet.
 func (t *Table) try(x any) (string, error) {
-	c, f, err := t.forecast(x)
+	v := t.run.View()
+	c, f, err := t.forecast(v, x)
 	if err != nil {
 		return "", err
 	}
-	return foretold(t.run.View(), c, f), nil
+	return foretold(v, c, f), nil
 }
 
-func (t *Table) forecast(x any) (engine.Command, engine.Forecast, error) {
+func (t *Table) forecast(v engine.View, x any) (engine.Command, engine.Forecast, error) {
 	words, ok := x.(map[string]any)
 	if !ok {
 		return engine.Command{}, engine.Forecast{}, errors.New(`try takes a move, such as {"try":{"end":true}}`)
@@ -130,7 +131,7 @@ func (t *Table) forecast(x any) (engine.Command, engine.Forecast, error) {
 	if l.has("expect") || l.has("fails") {
 		return engine.Command{}, engine.Forecast{}, errors.New("put the check next to try, not inside it")
 	}
-	c, err := resolve(t.run, l)
+	c, err := t.question(v, l).choice()
 	if err != nil {
 		return c, engine.Forecast{}, err
 	}

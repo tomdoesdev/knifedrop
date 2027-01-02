@@ -56,9 +56,45 @@ func (a *ask) subject(x *request) (err error) {
 	case redrawSubject:
 		x.items, err = cards("hand", a.v.Combat.Hand).several(value)
 	default:
-		x.source, err = a.from().copies(value)
+		x.source, err = a.source(value)
 	}
 	return err
+}
+
+// A name can skip a held die, but a place or an ID must always point
+// to the original copy. Let the engine decide which loans are available.
+func (a *ask) source(value any) (reference, error) {
+	ref, err := a.from().references(value)
+	if err != nil || len(ref) < 2 {
+		return ref, err
+	}
+	if a.verb == "borrow" {
+		ref = a.loans(ref)
+	}
+	return ref, interchangeable(fmt.Sprint(value), ref)
+}
+
+// Borrowing takes away the option to hold the current roll. Differences
+// between ordinary rolls don't matter because both stay in the tray.
+func (a *ask) loans(ref reference) reference {
+	var legal reference
+	for _, c := range a.candidates() {
+		i := slices.IndexFunc(ref, func(x thing) bool { return x.id == c.Source })
+		if i < 0 {
+			continue
+		}
+		x := ref[i]
+		tray := a.v.Combat.Rolls
+		j := slices.IndexFunc(tray, func(r engine.Roll) bool { return r.Die == x.id && r.CanHold })
+		if j >= 0 {
+			x.die.roll = tray[j]
+		}
+		legal = append(legal, x)
+	}
+	if len(legal) == 0 {
+		return ref // a refusal can still name a real die
+	}
+	return legal
 }
 
 // From is where the move's first thing is.

@@ -67,7 +67,7 @@ type Run struct {
 	content *Content
 	start   Start
 	live    state
-	history []Command
+	history *history
 	skipped []Skip
 }
 
@@ -261,7 +261,8 @@ func (r *Run) commit(c Command, accept func(*Run) error) ([]Step, error) {
 		return nil, fault(err)
 	}
 	t.Number++
-	next := Run{content: r.content, start: r.start, live: *t.state, history: append(slices.Clone(r.history), c), skipped: t.skipped}
+	next := Run{content: r.content, start: r.start, live: *t.state, history: r.history, skipped: t.skipped}
+	next.remember(c)
 	if accept != nil {
 		if err := accept(&next); err != nil {
 			return nil, err

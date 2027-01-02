@@ -17,18 +17,19 @@ type ask struct {
 	all []engine.Command
 }
 
-// Offers is every legal choice. Equipment moves come last, item by item.
-func Offers(r *engine.Run) []engine.Command {
-	out := r.Choices()
-	for _, x := range r.View().Gear {
-		out = append(out, r.Moves(x.ID)...)
+// Offers enumerates moves against the view already taken for this line.
+// Equipment moves come last, item by item.
+func (t *Table) offers(v engine.View) []engine.Command {
+	out := t.run.Choices()
+	for _, x := range v.Gear {
+		out = append(out, t.run.Moves(x.ID)...)
 	}
 	return out
 }
 
-func resolve(r *engine.Run, l line) (engine.Command, error) {
-	a := ask{line: l, v: r.View(), all: Offers(r)}
-	return a.choice()
+// Use one decision for reading the line and describing its outcome.
+func (t *Table) question(v engine.View, l line) *ask {
+	return &ask{line: l, v: v, all: t.offers(v)}
 }
 
 func (a *ask) choice() (engine.Command, error) {
@@ -85,6 +86,9 @@ func (x request) choose(v engine.View, left candidates) (engine.Command, error) 
 			return engine.Command{}, err
 		}
 	}
+	if err := x.dice.distinguish(v.Combat, left); err != nil {
+		return engine.Command{}, err
+	}
 	return left.only(x)
 }
 
@@ -93,7 +97,13 @@ func (x request) choose(v engine.View, left candidates) (engine.Command, error) 
 type candidates []engine.Command
 
 func (a *ask) candidates() candidates {
-	return slices.DeleteFunc(slices.Clone(a.all), func(c engine.Command) bool { return c.Action != a.verb })
+	return a.matching(func(c engine.Command) bool { return c.Action == a.verb })
+}
+
+// Keep the engine's order in a private slice so later filters can
+// discard choices without changing the original decision.
+func (a *ask) matching(fits func(engine.Command) bool) candidates {
+	return slices.DeleteFunc(slices.Clone(a.all), func(c engine.Command) bool { return !fits(c) })
 }
 
 // Interchangeable sources and rolls can leave several legal commands.

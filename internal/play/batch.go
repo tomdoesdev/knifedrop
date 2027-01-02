@@ -50,7 +50,7 @@ func filled(all [][]byte) (n int) {
 
 // Opening is what happened as a scene began, until the first move.
 func (t *Table) Opening() string {
-	if len(t.began) == 0 || t.run.View().Number != 1 {
+	if len(t.began) == 0 || t.run.MoveCount() != 0 {
 		return ""
 	}
 	return strings.Join(append([]string{"The scene begins"}, t.began...), "\n")
