@@ -31,6 +31,7 @@ func (a *app) clear() {
 	a.arrival = dieApproach{}
 	a.aim = selection{}
 	a.fan = handFan{}
+	a.pages = detailPages{}
 	a.zones = nil
 }
 
@@ -152,7 +153,7 @@ func (a *app) dismiss() {
 }
 
 func (a *app) wake() {
-	if a.slot.saved != nil || a.slot.recoverable() {
+	if a.slot.resumeLabel() != "" {
 		a.resume()
 		return
 	}
@@ -264,22 +265,28 @@ func (a *app) back() {
 	a.clear()
 	a.run = nil
 	a.view = engine.View{}
-	a.choices = nil
-	a.people = nil
+	// Bound methods and cached suggestions belong to the departing run.
+	a.choices, a.moves, a.people = nil, nil, nil
+	a.preview, a.movesOf, a.forecasts = nil, nil, nil
 	a.since = a.now
 }
 
 func (a *app) resume() {
-	if a.slot.recoverable() {
+	if a.slot.Slot == nil {
+		return
+	}
+	if a.slot.CanRecover() {
 		if err := a.slot.Recover(); err != nil {
 			a.failure = err
 			return
 		}
-		a.slot.remember()
-		a.slot.warning = ""
+	}
+	run := a.slot.continuing()
+	if run == nil {
+		return
 	}
 	a.clear()
-	a.run = a.slot.saved
+	a.run = run
 	a.refresh()
 	if a.view.Combat != nil {
 		a.actors()

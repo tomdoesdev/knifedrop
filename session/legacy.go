@@ -1,6 +1,7 @@
 package session
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -160,10 +161,20 @@ func (p profile) earned(content *engine.Content, key string) string {
 // Preserve an explicit empty chapter list. Only the default folder may
 // inherit anything and an earlier database takes precedence over old JSON.
 func chapterKeys(dir string) ([]string, error) {
-	b, err := optional(filepath.Join(dir, "chapters.json"))
-	if err == nil && b == nil && dir == Home() {
-		b, err = priorChapters(filepath.Dir(dir))
+	keys, err := legacyKeys(dir)
+	if err == nil && keys == nil && dir == Home() {
+		keys, err = schema.priorChapters(filepath.Dir(dir))
 	}
+	// Once the source has been selected, match the empty set returned by SQL.
+	if len(keys) == 0 {
+		keys = nil
+	}
+	return keys, err
+}
+
+// A missing profile yields nil. A deliberate empty set stops inheritance.
+func legacyKeys(dir string) ([]string, error) {
+	b, err := optional(filepath.Join(dir, "chapters.json"))
 	if err != nil || b == nil {
 		return nil, err
 	}
@@ -171,29 +182,37 @@ func chapterKeys(dir string) ([]string, error) {
 	if json.Unmarshal(b, &keys) != nil || keys == nil || slices.Contains(keys, "") {
 		return nil, errors.New("invalid chapter profile")
 	}
-	if len(keys) == 0 {
-		return nil, nil
-	}
 	slices.Sort(keys)
 	return slices.Compact(keys), nil
 }
 
-// An existing database is authoritative even when its chapter set is
-// empty. Never initialize or upgrade a profile from an older directory.
-func earlierChapters(dir string) ([]byte, error) {
+// An earlier database is authoritative, even if it has no unlocks. Refuse
+// unknown formats and never migrate another rules directory on read.
+func (steps migrations) earlierChapters(dir string) ([]string, error) {
 	path := filepath.Join(dir, databaseFile)
 	if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
-		return optional(filepath.Join(dir, "chapters.json"))
+		return legacyKeys(dir)
 	}
 	db, err := connect(path, true)
 	if err != nil {
 		return nil, fmt.Errorf("read older profile: %w", err)
 	}
-	p, err := (&store{db: db}).read()
+	var keys []string
+	err = readTx(db, func(tx *sql.Tx) error {
+		source, e := steps.source(tx)
+		if e != nil {
+			return e
+		}
+		keys, e = source.read.keys(tx)
+		return e
+	})
 	if err = errors.Join(err, db.Close()); err != nil {
 		return nil, err
 	}
-	return json.Marshal(append([]string{}, p.chapters...))
+	if keys == nil {
+		keys = []string{}
+	}
+	return keys, nil
 }
 
 // Missing bytes and an empty file are distinct revisions.
@@ -220,11 +239,11 @@ func matches(j journal, current []byte) error {
 
 // A player may have carried an unlock through a version without ever writing
 // a profile there. Take the newest available profile and leave old runs alone.
-func priorChapters(saves string) ([]byte, error) {
+func (steps migrations) priorChapters(saves string) ([]string, error) {
 	for version := engine.Format - 1; version >= oldest; version-- {
-		b, err := earlierChapters(filepath.Join(saves, folder(version)))
-		if b != nil || err != nil {
-			return b, err
+		keys, err := steps.earlierChapters(filepath.Join(saves, folder(version)))
+		if keys != nil || err != nil {
+			return keys, err
 		}
 	}
 	return nil, nil

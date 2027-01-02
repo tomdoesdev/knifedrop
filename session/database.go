@@ -68,11 +68,11 @@ func createDatabase(path string, data image) error {
 	if err = errors.Join(schema.initialize(db, data), db.Close()); err != nil {
 		return err
 	}
-	return verifyImage(path, len(schema), data)
+	return schema.verifyImage(path, len(schema), data)
 }
 
-// Export reads a committed revision without initializing or upgrading a
-// profile. It requires a new destination so a diagnostic can't replace a save.
+// Export writes a legacy-compatible interchange copy to a new directory.
+// It never upgrades a profile or includes the private recovery history.
 func Export(dir, destination string) error {
 	db, err := connect(filepath.Join(dir, databaseFile), true)
 	if err != nil {
@@ -81,7 +81,7 @@ func Export(dir, destination string) error {
 	var data image
 	err = inspect(db, func(tx *sql.Tx) error {
 		var e error
-		data, e = loadImage(tx)
+		data, e = schema.latest().interchange(tx)
 		return e
 	})
 	if err = errors.Join(err, db.Close()); err != nil {

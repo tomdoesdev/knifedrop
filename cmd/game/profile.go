@@ -15,8 +15,6 @@ import (
 type profile struct {
 	dir string
 	*session.Slot
-	saved   *engine.Run
-	warning string
 }
 
 func openProfile(dir string, content *engine.Content) (profile, error) {
@@ -24,14 +22,28 @@ func openProfile(dir string, content *engine.Content) (profile, error) {
 	if err != nil {
 		return profile{}, err
 	}
-	j := profile{dir: dir, Slot: s, warning: s.Warning}
-	j.remember()
-	return j, nil
+	return profile{dir: dir, Slot: s}, nil
 }
 
-// Only a damaged checkpoint can offer a previous decision. Ordinary
-// Continue never promotes an older state.
-func (j *profile) recoverable() bool { return j.Slot != nil && j.CanRecover() }
+// The session already owns the live run. Derive Continue when needed so
+// finishing a run or replacing a slot cannot leave a stale title action.
+func (j profile) continuing() *engine.Run {
+	if j.Slot == nil || j.Run == nil || j.Run.Finished() {
+		return nil
+	}
+	return j.Run
+}
+
+// Recovery is an explicit alternative to continuing a valid checkpoint.
+func (j profile) resumeLabel() string {
+	if j.Slot != nil && j.CanRecover() {
+		return "Recover earlier"
+	}
+	if j.continuing() != nil {
+		return "Continue"
+	}
+	return ""
+}
 
 func (j *profile) close() error {
 	if j.Slot == nil {
@@ -40,12 +52,6 @@ func (j *profile) close() error {
 	return j.Close()
 }
 
-func (j *profile) remember() {
-	j.saved = j.Run
-	if j.saved != nil && j.saved.Finished() {
-		j.saved = nil
-	}
-}
 func (a *app) starts() []engine.Start {
 	if a.slot.Slot == nil {
 		return a.content.Starts(a.seed, nil)

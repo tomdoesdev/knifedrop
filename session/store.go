@@ -28,26 +28,48 @@ type image struct {
 	recent   []archive
 }
 
-// Keep transaction order deterministic for backups and comparisons. Chapter
-// access is a set. Neither the UI nor the engine uses insertion order.
-func loadProfile(tx *sql.Tx) (p profile, err error) {
-	err = tx.QueryRow("SELECT revision, checkpoint, last_run FROM slot WHERE id=1").Scan(&p.revision, &p.current, &p.last)
+// Each released schema supplies queries with the same logical column
+// order. Only migrations and old chapter directories need older readers.
+type readQueries struct {
+	slot, chapters, archives, recent string
+}
+
+var readsV1 = readQueries{
+	slot:     "SELECT revision, checkpoint, last_run FROM slot WHERE id=1",
+	chapters: "SELECT key FROM chapters ORDER BY key",
+	archives: "SELECT id, kind, source, payload FROM archive ORDER BY id",
+	recent:   "SELECT revision, 'recent', '', checkpoint FROM recent ORDER BY revision DESC",
+}
+
+// Stable ordering makes an exact comparison possible across table layouts.
+func (q readQueries) profile(tx *sql.Tx) (p profile, err error) {
+	err = tx.QueryRow(q.slot).Scan(&p.revision, &p.current, &p.last)
 	if err != nil {
 		return p, err
 	}
-	rows, err := tx.Query("SELECT key FROM chapters ORDER BY key")
+	p.chapters, err = q.keys(tx)
+	return p, err
+}
+
+// Chapter inheritance needs no access to the old checkpoint or recording.
+func (q readQueries) keys(tx *sql.Tx) ([]string, error) {
+	rows, err := tx.Query(q.chapters)
 	if err != nil {
-		return p, err
+		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
+	var keys []string
 	for rows.Next() {
 		var key string
 		if err = rows.Scan(&key); err != nil {
-			return p, err
+			return nil, err
 		}
-		p.chapters = append(p.chapters, key)
+		if key == "" {
+			return nil, errors.New("invalid chapter profile")
+		}
+		keys = append(keys, key)
 	}
-	return p, rows.Err()
+	return keys, rows.Err()
 }
 
 func copies(tx *sql.Tx, query string) ([]archive, error) {
@@ -67,17 +89,21 @@ func copies(tx *sql.Tx, query string) ([]archive, error) {
 	return all, rows.Err()
 }
 
-const pastRuns = "SELECT id, kind, source, payload FROM archive ORDER BY id"
-const previousMoves = "SELECT revision, 'recent', '', checkpoint FROM recent ORDER BY revision DESC"
+// JSON interchange contains the profile and archived runs. Reading live
+// recovery history is reserved for a full image or explicit recovery.
+func (q readQueries) interchange(tx *sql.Tx) (data image, err error) {
+	if data.profile, err = q.profile(tx); err != nil {
+		return data, err
+	}
+	data.archives, err = copies(tx, q.archives)
+	return data, err
+}
 
-func loadImage(tx *sql.Tx) (data image, err error) {
-	if data.profile, err = loadProfile(tx); err != nil {
+func (q readQueries) image(tx *sql.Tx) (data image, err error) {
+	if data, err = q.interchange(tx); err != nil {
 		return data, err
 	}
-	if data.archives, err = copies(tx, pastRuns); err != nil {
-		return data, err
-	}
-	data.recent, err = copies(tx, previousMoves)
+	data.recent, err = copies(tx, q.recent)
 	return data, err
 }
 
@@ -117,7 +143,7 @@ func (s *store) Close() error { return s.db.Close() }
 func (s *store) read() (p profile, err error) {
 	err = inspect(s.db, func(tx *sql.Tx) error {
 		var e error
-		p, e = loadProfile(tx)
+		p, e = schema.latest().profile(tx)
 		return e
 	})
 	return p, err

@@ -17,10 +17,30 @@ const applicationID = 0x4b445250 // KDRP
 type migration struct {
 	version int
 	run     func(*sql.Tx) error
+	read    readQueries
 }
 type migrations []migration
 
-var schema = migrations{{1, firstSchema}}
+var schema = migrations{{version: 1, run: firstSchema, read: readsV1}}
+
+func (steps migrations) latest() readQueries { return steps[len(steps)-1].read }
+
+// Select the reader inside the same transaction as the data. Old layouts
+// are only allowed for verification and read-only chapter inheritance.
+func (steps migrations) source(tx *sql.Tx) (migration, error) {
+	v, err := version(tx)
+	if err != nil {
+		return migration{}, err
+	}
+	if v > len(steps) {
+		return migration{}, fmt.Errorf("%w: schema %d needs a newer game", ErrSchema, v)
+	}
+	step := steps[v-1]
+	if step.version != v {
+		return migration{}, fmt.Errorf("%w: missing migration %d", ErrSchema, v)
+	}
+	return step, nil
+}
 
 // Only the engine interprets the payloads. STRICT keeps a malformed
 // checkpoint distinct from a missing one, even for an empty legacy file.
@@ -106,10 +126,15 @@ func (steps migrations) initialize(db *sql.DB, data image) error {
 	if _, err = tx.Exec(fmt.Sprintf("PRAGMA application_id=%d", applicationID)); err != nil {
 		return err
 	}
-	if err = steps.apply(tx, 0); err != nil {
+	// Seed in the original layout so fresh installs and upgraded profiles
+	// pass through exactly the same data transformations.
+	if err = steps[:1].apply(tx, 0); err != nil {
 		return err
 	}
 	if err = data.seed(tx); err != nil {
+		return err
+	}
+	if err = steps.apply(tx, 1); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -117,7 +142,7 @@ func (steps migrations) initialize(db *sql.DB, data image) error {
 
 // Integrity and payload comparisons run only at import or upgrade. An
 // ordinary Continue should never have to read the whole archive.
-func verified(path string) (v int, data image, err error) {
+func (steps migrations) verified(path string) (v int, data image, err error) {
 	db, err := connect(path, true)
 	if err != nil {
 		return 0, data, err
@@ -130,18 +155,19 @@ func verified(path string) (v int, data image, err error) {
 		if result != "ok" {
 			return fmt.Errorf("database integrity check: %s", result)
 		}
-		var e error
-		if v, e = version(tx); e != nil {
+		source, e := steps.source(tx)
+		if e != nil {
 			return e
 		}
-		data, e = loadImage(tx)
+		v = source.version
+		data, e = source.read.image(tx)
 		return e
 	})
 	return v, data, errors.Join(err, db.Close())
 }
 
-func verifyImage(path string, target int, want image) error {
-	v, got, err := verified(path)
+func (steps migrations) verifyImage(path string, target int, want image) error {
+	v, got, err := steps.verified(path)
 	if err != nil {
 		return err
 	}
@@ -154,7 +180,7 @@ func verifyImage(path string, target int, want image) error {
 // VACUUM INTO takes a consistent snapshot even if another window is active.
 // Only verified snapshots get a rollback name. A crash during the copy
 // leaves a staging file rather than a misleading partial backup.
-func backup(db *sql.DB, dir string) (int, image, error) {
+func (steps migrations) backup(db *sql.DB, dir string) (int, image, error) {
 	f, err := os.CreateTemp(dir, ".backup-*")
 	if err != nil {
 		return 0, image{}, err
@@ -166,7 +192,7 @@ func backup(db *sql.DB, dir string) (int, image, error) {
 	if _, err = db.Exec("VACUUM INTO ?", f.Name()); err != nil {
 		return 0, image{}, err
 	}
-	v, data, err := verified(f.Name())
+	v, data, err := steps.verified(f.Name())
 	if err != nil {
 		return 0, image{}, err
 	}
@@ -174,27 +200,24 @@ func backup(db *sql.DB, dir string) (int, image, error) {
 	return v, data, os.Link(f.Name(), filepath.Join(dir, name))
 }
 
-// Check the live tables once on open without reading historical payloads.
-// A damaged installation must fail before the game offers New or Continue.
-func installedVersion(tx *sql.Tx) (int, error) {
-	v, err := version(tx)
-	if err != nil || v != 1 {
-		return v, err
-	}
-	var tables int
-	err = tx.QueryRow(`SELECT count(*) FROM sqlite_schema WHERE type='table'
- AND name IN ('slot','chapters','archive','recent')`).Scan(&tables)
+// Validate the layout without loading the archive on every Continue.
+// The slot must exist. Other tables may be empty, but must be readable.
+func (steps migrations) installedVersion(tx *sql.Tx) (int, error) {
+	source, err := steps.source(tx)
 	if err != nil {
 		return 0, err
 	}
-	if tables != 4 {
-		return 0, fmt.Errorf("%w: missing progress tables", ErrSchema)
+	q := source.read
+	var present int
+	if err = tx.QueryRow("SELECT EXISTS (" + q.slot + ")").Scan(&present); err != nil || present == 0 {
+		return 0, errors.Join(ErrSchema, err)
 	}
-	var id int
-	if err = tx.QueryRow("SELECT id FROM slot WHERE id=1").Scan(&id); errors.Is(err, sql.ErrNoRows) {
-		return 0, fmt.Errorf("%w: missing save slot", ErrSchema)
+	for _, query := range []string{q.chapters, q.archives, q.recent} {
+		if err = tx.QueryRow(query + " LIMIT 0").Scan(); !errors.Is(err, sql.ErrNoRows) {
+			return 0, errors.Join(ErrSchema, err)
+		}
 	}
-	return v, err
+	return source.version, nil
 }
 
 // No migration runs until a verified copy of that exact revision exists.
@@ -202,16 +225,13 @@ func (steps migrations) upgrade(s *store) error {
 	var v int
 	err := readTx(s.db, func(tx *sql.Tx) error {
 		var e error
-		v, e = installedVersion(tx)
+		v, e = steps.installedVersion(tx)
 		return e
 	})
 	if err != nil || v == len(steps) {
 		return err
 	}
-	if v > len(steps) {
-		return fmt.Errorf("%w: schema %d needs a newer game", ErrSchema, v)
-	}
-	from, before, err := backup(s.db, filepath.Dir(s.path))
+	from, before, err := steps.backup(s.db, filepath.Dir(s.path))
 	if err != nil {
 		return err
 	}
@@ -251,22 +271,22 @@ func (steps migrations) install(s *store, from int, before image) error {
 	if err = tx.Commit(); err != nil {
 		return err
 	}
-	return verifyImage(s.path, len(steps), before)
+	return steps.verifyImage(s.path, len(steps), before)
 }
 
 // Migrations may reshape the tables but must preserve the game payloads.
 func (steps migrations) upgradeRows(tx *sql.Tx, from int, before image) error {
-	if err := unchanged(tx, before); err != nil {
+	if err := steps[from-1].read.unchanged(tx, before); err != nil {
 		return err
 	}
 	if err := steps.apply(tx, from); err != nil {
 		return err
 	}
-	return unchanged(tx, before)
+	return steps.latest().unchanged(tx, before)
 }
 
-func unchanged(tx *sql.Tx, before image) error {
-	after, err := loadImage(tx)
+func (q readQueries) unchanged(tx *sql.Tx, before image) error {
+	after, err := q.image(tx)
 	if err != nil {
 		return err
 	}

@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"knifedrop/engine"
+	"knifedrop/session"
 )
 
 // Each drawn control carries an object ID. A command is always taken from
@@ -139,8 +140,6 @@ func (a *app) newRun() {
 	a.clear()
 	a.seed++
 	a.run = a.slot.Run
-	a.slot.warning = ""
-	a.slot.remember()
 	a.refresh()
 }
 
@@ -173,12 +172,14 @@ func (a *app) commit(c engine.Command) {
 	}
 	steps, err := a.slot.Decide(c)
 	a.failure = err
+	a.retryMove = engine.Command{}
 	if err != nil {
-		a.retryMove = c
+		// Only a rolled-back move can ever become a retry action.
+		if session.Busy(err) {
+			a.retryMove = c
+		}
 		return
 	}
-	a.retryMove = engine.Command{}
-	a.slot.remember()
 	a.show(c, steps)
 }
 

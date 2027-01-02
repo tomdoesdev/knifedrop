@@ -14,7 +14,7 @@ func (s *Slot) findRecovery() error {
 	var prior []archive
 	err := inspect(s.store.db, func(tx *sql.Tx) error {
 		var e error
-		prior, e = copies(tx, previousMoves)
+		prior, e = copies(tx, schema.latest().recent)
 		return e
 	})
 	if err != nil {

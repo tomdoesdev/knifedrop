@@ -1,4 +1,4 @@
-// Package checkpoint updates one local recovery file at a time. An atomic
+// Package checkpoint updates local files one revision at a time. An atomic
 // rename protects readers, but only a guarded revision check protects writers.
 package checkpoint
 
@@ -35,28 +35,20 @@ func Exclusive(group string, apply func() error) (err error) {
 	return apply()
 }
 
-// Update compares and publishes under an OS lock shared by all app instances.
-// Lock a stable sibling, since renaming the data changes its file identity.
-// A nil expected revision explicitly starts a new game. Nil data retires a slot.
-func Update(path string, expected *string, data []byte) (err error) {
-	l, err := os.OpenFile(path+".lock", os.O_CREATE|os.O_RDWR, 0600)
-	if err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, l.Close()) }()
-	if err = lock(l); err != nil {
-		return err
-	}
-	if expected != nil {
+// Update accepts a revision exactly once, even if a competing writer
+// published identical bytes. The caller can separately verify a lost
+// acknowledgement after an I/O failure. Missing files have revision "".
+func Update(path, expected string, data []byte) error {
+	return Exclusive(path, func() error {
 		current, err := revisionOf(path)
 		if err != nil {
 			return err
 		}
-		if current != *expected {
-			return reconcile(current, data)
+		if current != expected {
+			return ErrChanged
 		}
-	}
-	return replace(path, data)
+		return replace(path, data)
+	})
 }
 
 func revisionOf(path string) (string, error) {
@@ -65,15 +57,6 @@ func revisionOf(path string) (string, error) {
 		return "", nil
 	}
 	return Revision(data), err
-}
-
-// An acknowledgement may have been lost after a successful rename.
-// Only an identical write can be retried safely against a newer file.
-func reconcile(current string, data []byte) error {
-	if data != nil && current == Revision(data) {
-		return nil
-	}
-	return ErrChanged
 }
 
 func replace(path string, data []byte) error {

@@ -23,7 +23,7 @@ func main() {
 	dir := flag.String("dir", session.Home(), "where to save")
 	audio := flag.Bool("audio", false, "also play audio with scripted controls")
 	check := flag.String("verify", "", "replay a checkpoint and compare the full state without starting a game")
-	export := flag.String("export", "", "copy the committed SQLite profile to a new JSON directory without starting a game")
+	export := flag.String("export", "", "export legacy JSON without recovery history to a new directory")
 	probe := flag.String("probe", "", "record frame and memory samples for a scripted run")
 	preview := flag.Bool("ui-preview", false, "preview sample dialogues without opening a profile")
 	name := flag.String("kdh", "", "kdh uses this to show one of its logs. To open one yourself, use kdh -window")
@@ -34,6 +34,9 @@ func main() {
 		err = follow(*name, *width, *fast)
 	} else if *export != "" {
 		err = session.Export(*dir, *export)
+		if err == nil {
+			log.Print("JSON export complete. Earlier recovery decisions stay in the original database. Keep a verified SQLite backup for full recovery.")
+		}
 	} else {
 		err = open(*check, func(c *engine.Content) error {
 			return launch(c, *seed, *width, *script, *dir, *probe, *audio, *preview)
@@ -134,8 +137,8 @@ func (a *app) loadSession(dir string, preview bool) {
 	}
 	a.slot = slot
 	// Continue can skip the table warm-up, so preload the saved scene.
-	if slot.saved != nil {
-		a.kit.prepareTable(slot.saved.View())
+	if run := slot.continuing(); run != nil {
+		a.kit.prepareTable(run.View())
 	}
 }
 
@@ -202,6 +205,7 @@ type screens struct {
 	moves   []engine.Command // for the item in hand
 	movesOf func(engine.ID) []engine.Command
 	pointerState
+	pages     detailPages
 	fan       handFan
 	aim       selection
 	forecasts map[engine.Command]engine.Forecast
@@ -224,6 +228,7 @@ type stage struct {
 type input struct {
 	x, y              float64
 	pressed, released bool
+	scroll            float64
 	keys              []ebiten.Key // and the other mouse buttons
 }
 

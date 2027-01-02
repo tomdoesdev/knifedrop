@@ -75,11 +75,11 @@ func TestCrowdedMovePanel(t *testing.T) {
 	move := a.view.Combat.Foes[2]
 	for _, height := range []int{720, 800, 960} {
 		a.fitScreen(1280, height)
-		b, _ := a.detailLayout(detailRight, 88, moveDetails(move))
-		check.ErrorIf(t, b.x+b.w != wide-32 || b.y < a.statusY()+23, "guard at %d: %+v", height, b)
+		b, _ := a.detailLayout(textDetail, moveDetails(move))
+		check.ErrorIf(t, b.x+b.w != wide-32 || b.x < spot(3)+100 && b.y < a.statusY()+guardHalf, "guard at %d: %+v", height, b)
 		outcome := playDetails(engine.Outcome{Loss: 17, Break: true}, false)
-		b, _ = a.detailLayout(detailRight, 88, append(outcome, moveDetails(move)...))
-		check.ErrorIf(t, b.y < 548+a.fieldDrop() || b.y+b.h > a.abilityY(), "aim at %d: %+v", height, b)
+		b, _ = a.detailLayout(textDetail, append(outcome, moveDetails(move)...))
+		check.ErrorIf(t, b.x < spot(3)+100 && b.y < 548+a.fieldDrop() || b.y+b.h > a.abilityY(), "aim at %d: %+v", height, b)
 	}
 }
 
@@ -113,9 +113,9 @@ func TestOnlyCancelledMovesFade(t *testing.T) {
 		o    engine.Outcome
 		fade bool
 	}{
-		{engine.Outcome{Kill: true}, true},
-		{engine.Outcome{Break: true}, true},
-		{engine.Outcome{Interrupted: true}, true},
+		{engine.Outcome{Kill: true, Cancelled: true}, true},
+		{engine.Outcome{Break: true, Cancelled: true}, true},
+		{engine.Outcome{Interrupted: true, Cancelled: true}, true},
 		{engine.Outcome{Falls: true}, false},
 		{engine.Outcome{Delay: 2}, false},
 		{engine.Outcome{Releases: true}, false},
@@ -142,4 +142,90 @@ func TestEndWarningUsesOnlyCertainCurrentTurn(t *testing.T) {
 		turn.end = end
 		check.ErrorIf(t, turn.lethalEnd(), "unwarranted warning: %+v", end)
 	}
+}
+
+// Killing the first actor removes its interruption. The second attack should
+// brighten in the same preview that predicts the extra damage.
+func TestPreviewReenabledAttack(t *testing.T) {
+	a := sceneGame(t, 7, `{
+   enemies={{id="jammer",hp=1},{id="hitter"}},hand={"jab"},faces={6,5,4,3},
+   add={
+     moves={jam={name="Jam",turns=1,parts={{op="interrupt",rank=2}}},hitnine={name="Nine",turns=1,preventable=true,damage=9}},
+     enemies={jammer={name="Jammer",art="skeleton_warrior",moves={"jam"},hp=15},hitter={name="Hitter",art="skeleton_warrior",moves={"hitnine"},hp=15}}
+   }
+ }`)
+	b := a.view.Combat
+	a.foeAreas(b.Foes)
+	a.click(zone{kind: "card", id: b.Hand[0].ID})
+	a.in = input{x: spot(0), y: 410}
+	turn := a.projection()
+	if !turn.playing || !turn.after.Foe(b.Foes[0].ID).Kill || turn.end.Incoming != 0 || !b.Foes[1].Stopped || turn.after.Open {
+		t.Fatal("fixture did not enable the attack")
+	}
+	faded := turn.fadedMove(b.Foes[1])
+	c, ok := a.considered()
+	if !ok {
+		t.Fatal("no playable command")
+	}
+	a.moved(t, c)
+	a.still(t)
+	hp := a.view.HP
+	a.moved(t, a.picked(t, "end"))
+	a.still(t)
+	damage := hp - a.view.HP
+	if damage != 9 || turn.after.Incoming != damage || faded {
+		t.Errorf("forecast = %d, actual = %d, incoming attack dimmed = %v", turn.after.Incoming, damage, faded)
+	}
+}
+
+// A temporary expiration during resolution is not a lasting change of
+// protection when the same defender immediately guards the same ally.
+func TestPreviewGuardRenewal(t *testing.T) {
+	a := sceneGame(t, 7, `{
+   enemies={{id="watchman"},{id="warrior"}},hand={"guard"},faces={6,5,4,3},
+   add={moves={protectnow={name="Protect",turns=1,guard=2,protection=50,duration=1}},
+        enemies={watchman={name="Watchman",hp=15,moves={"protectnow"},art="skeleton_warrior"}}}
+ }`)
+	a.moved(t, a.picked(t, "end"))
+	a.still(t)
+	b := a.view.Combat
+	a.in = input{x: 10, y: 400}
+	turn := a.projection()
+	target := b.Foes[1].ID
+	if turn.playing || b.Foes[0].Guarding != target {
+		t.Fatal("expected an active guard without a proposed play")
+	}
+	crossed := guardsFor(b.Foes, target).ends(turn.after)
+	details := a.inspectFoe(b.Foes[0], &turn)
+	a.moved(t, a.picked(t, "end"))
+	a.still(t)
+	source := a.view.Combat.Foes[0]
+	if source.Guarding != target || source.GuardTurns != 1 {
+		t.Fatal("expected guard renewal")
+	}
+	if crossed || turn.after.Foes[0].GuardEnds || details.lines[0].text == "Guard removed" {
+		t.Errorf("renewed guard shown as removed, details = %+v", details.lines)
+	}
+}
+
+// Use a supported multi-part attack to check actual containment of the panel.
+// All measurements are in game coordinates after fitting a 1280 by 720 window.
+func TestLongMovePanel(t *testing.T) {
+	a := sceneGame(t, 7, `{
+  enemies={{id="warrior"},{id="warrior"},{id="warrior"},{id="many"}},
+  add={moves={mix={name="Mix",turns=1,parts={{damage=1},{damage=2},{damage=1},{damage=2},{damage=1},{damage=2},{damage=1},{damage=2}}}},
+       enemies={many={name="Many",hp=15,moves={"mix"},art="skeleton_warrior"}}}
+ }`)
+	a.fitScreen(1280, 720)
+	b, lines := a.detailLayout(textDetail, moveDetails(a.view.Combat.Foes[3]))
+	x, y := spot(3)-68, foeBarY+a.fieldDrop()
+	if b.x < x+136 && b.x+b.w > x && b.y < y+barHeight && b.y+b.h > y {
+		t.Errorf("%d-line panel (%.0f,%.0f)-(%.0f,%.0f) covers health (%.0f,%.0f)-(%.0f,%.0f)", len(lines), b.x, b.y, b.x+b.w, b.y+b.h, x, y, x+136, y+barHeight)
+	}
+	// Once the last columns fill, keep the same move below the actors,
+	// with the first page visible and its remaining lines accessible.
+	foes := a.view.Combat.Foes
+	a.view.Combat.Foes = append(foes, engine.Enemy{ID: 81, HP: 10}, engine.Enemy{ID: 82, HP: 10})
+	b, lines = a.detailLayout(textDetail, moveDetails(foes[3]))
+	check.ErrorIf(t, b.y < 548+a.fieldDrop() || b.rows < 1 || b.rows >= len(lines), "full formation: %+v", b)
 }

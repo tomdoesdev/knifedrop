@@ -33,7 +33,8 @@ func (a *app) gather() ([]input, error) {
 		return a.script.next(a)
 	}
 	x, y := a.stagePoint(ebiten.CursorPosition())
-	in := input{x: x, y: y, pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft),
+	_, scroll := ebiten.Wheel()
+	in := input{x: x, y: y, scroll: scroll, pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft),
 		released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft), keys: binding.Pressed()}
 	if a.remote != nil {
 		in = a.noticed(in, ebiten.IsFocused())
@@ -50,7 +51,9 @@ func (a *app) takeLine() {
 	}
 }
 
-func (in input) quiet() bool { return !in.pressed && !in.released && len(in.keys) == 0 }
+func (in input) quiet() bool {
+	return !in.pressed && !in.released && in.scroll == 0 && len(in.keys) == 0
+}
 
 // Ready means that a typed line wouldn't cut anything off.
 func (a *app) ready() bool {

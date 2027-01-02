@@ -9,9 +9,10 @@ import (
 // Preview tracks information withheld from one simulation. A hidden move
 // differs from the gap after a stop, when even actual play has no move yet.
 type Preview struct {
-	changed bool // a draw or roll has changed what a script could see
-	moves   map[ID]bool
-	report  func()
+	changed   bool // a draw or roll has changed what a script could see
+	moves     map[ID]bool
+	cancelled []ID
+	report    func()
 }
 
 // NewPreview reports the first moment when a result depends on hidden
@@ -29,6 +30,17 @@ func (p *Preview) open() {
 }
 
 func (p *Preview) hidden(id ID) bool { return p != nil && p.moves[id] }
+
+// Only the announced move matters. Once a hidden result could change
+// the turn, further interruptions and deaths are estimates.
+func (p *Preview) cancel(e *foe) {
+	if p != nil && p.report != nil && e.Preparing() {
+		p.cancelled = append(p.cancelled, e.ID)
+	}
+}
+
+// Cancelled excludes a death during or after the actor's own move.
+func (p *Preview) Cancelled(id ID) bool { return slices.Contains(p.cancelled, id) }
 
 // Reading the hand or tray only matters after something was withheld.
 func (p *Preview) peek() {

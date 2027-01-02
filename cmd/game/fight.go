@@ -109,7 +109,7 @@ func (a *screens) projection() turnPreview {
 		return turnPreview{}
 	}
 	if c, ok := a.considered(); ok {
-		return turnPreview{end: base, after: a.forecast(c), playing: c.Action == "play" || c.Action == "charge"}
+		return turnPreview{end: base, after: a.forecast(c), playing: c.Action == "play" || c.Action == "charge" || c.Action == "ability"}
 	}
 	return turnPreview{end: base, after: base}
 }
@@ -120,14 +120,13 @@ func (t *turnPreview) lethalEnd() bool {
 	return t.end.Lethal && !t.end.Uncertain && !t.end.Open
 }
 
-// Only a direct cancellation removes the announced move. A later death
-// may follow the attack, and a delayed move is still coming.
+// A play can remove a threat or remove the actor that would have stopped
+// it. Use the forecast for the proposed play instead of combining timelines.
 func (t *turnPreview) fadedMove(e engine.Enemy) bool {
-	if !t.playing || t.after.UnknownTarget {
+	if !t.playing {
 		return e.Stopped
 	}
-	o := t.after.Foe(e.ID)
-	return e.Stopped || o.Kill || o.Break || o.Interrupted
+	return !t.after.UnknownTarget && t.after.Foe(e.ID).Cancelled
 }
 
 func (a *screens) field(p pen, turn *turnPreview) {
@@ -157,7 +156,7 @@ func (a *screens) foeAreas(foes []engine.Enemy) {
 		if who := a.people[e.ID]; who != nil && e.HP > 0 {
 			a.area("foe", e.ID, who.x-100, 65, 200, 483+a.fieldDrop())
 			if len(guardsFor(foes, e.ID)) > 0 {
-				a.area("guarded", e.ID, who.x-25, a.statusY()-23, 50, 46)
+				a.area("guarded", e.ID, who.x-25, a.statusY()-guardHalf, 50, 2*guardHalf)
 			}
 		}
 	}
@@ -242,7 +241,7 @@ func (a *screens) heroHealth(p pen, f engine.Forecast, b *engine.Combat) {
 // hit itself. Every enemy that the play reaches shows its own loss. What
 // comes after its move is fainter, because it's too late to stop that move.
 func (p pen) foeHealth(x float64, e engine.Enemy, f engine.Forecast) {
-	q := p.to(x-68, 495)
+	q := p.to(x-68, foeBarY)
 	o := f.Foe(e.ID)
 	q.health(136, e.HP, e.MaxHP, o.Loss, healthFoe)
 	q.foeShield(e)
@@ -290,6 +289,7 @@ func (p pen) foeShield(e engine.Enemy) {
 }
 
 const barHeight = 22.
+const foeBarY = 495.
 
 // Paint remaining health, the predicted loss and existing wounds as
 // separate intervals. All three share the same maximum-health scale.

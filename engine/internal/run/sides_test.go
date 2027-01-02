@@ -109,6 +109,7 @@ func TestHittingBack(t *testing.T) {
 	f, err := r.Forecast(c)
 	check.NoError(t, err)
 	check.ErrorIf(t, f.Incoming != 14 || !f.Foes[0].Falls || !f.Foes[1].Falls, "forecast %+v", f)
+	check.ErrorIf(t, f.Foes[0].Cancelled || f.Foes[1].Cancelled, "retaliation hid an attack that landed")
 	play(t, r, c)
 	check.ErrorIf(t, r.View().Decision != Reward || r.View().HP != 36, "both attackers should be dead")
 	replay(t, r)

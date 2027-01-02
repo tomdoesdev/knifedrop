@@ -268,7 +268,7 @@ func TestCrossingKeepsTheNextMoveSecret(t *testing.T) {
 		check.NoError(t, err)
 		forecasts = append(forecasts, f)
 		check.ErrorIf(t, !f.Open || f.Uncertain, "a limited interrupt can change the estimate: %+v", f)
-		check.ErrorIf(t, r.View().Combat.Foes[2].Stopped, "the third move could still land")
+		check.ErrorIf(t, r.View().Combat.Foes[2].Stopped || f.Foes[2].Cancelled, "the third move could still land")
 		hp := r.View().HP
 		end(t, r)
 		check.ErrorIf(t, hp-r.View().HP != loss, "%s lost %d, want %d", next, hp-r.View().HP, loss)
@@ -434,7 +434,7 @@ func TestNumberOfAMoveThatComesAgain(t *testing.T) {
 	check.ErrorIf(t, foe(r).Damage != 4 || !foe(r).Stopped, "%+v", foe(r))
 	f, err := r.Forecast(choice(t, r, "end"))
 	check.NoError(t, err)
-	check.ErrorIf(t, !f.Open || !f.Foes[0].Break, "%+v", f)
+	check.ErrorIf(t, !f.Open || !f.Foes[0].Break || !f.Foes[0].Cancelled, "%+v", f)
 	check.ErrorIf(t, len(only(end(t, r), "strike")) != 1, "the next move is due at once")
 }
 

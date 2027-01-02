@@ -17,20 +17,38 @@ func (a *app) needsReload() bool {
 	return a.slot.Slot == nil || errors.Is(a.failure, session.ErrChanged) || errors.Is(a.failure, session.ErrUncertain)
 }
 
+// A notice has exactly one action. Resolve its caption and behavior together
+// so the control can never retry a move while offering to reload a save.
+type saveAction struct {
+	title, label string
+	apply        func()
+}
+
+func (a *app) recoveryAction() saveAction {
+	if a.needsReload() {
+		return saveAction{"Check saved progress", "Reload save", a.reloadProgress}
+	}
+	if c := a.retryMove; c.Action != "" {
+		return saveAction{"Save in use", "Retry move", func() { a.commit(c) }}
+	}
+	return saveAction{"Action refused", "Return", func() { a.failure = nil }}
+}
+
+// A press from the underlying scene cannot confirm a newly opened notice.
+// The button's drawn zone follows screen scaling and window height.
 func (a *app) recoverInput() {
-	if !a.in.released && !a.asked(binding.Menu, binding.Confirm) {
+	if a.in.pressed {
+		a.held = a.under()
+	}
+	click := a.in.released && a.held.kind == "retry" && a.held.same(a.under())
+	if !click && !a.asked(binding.Menu, binding.Confirm) {
 		return
 	}
-	c := a.retryMove
+	action := a.recoveryAction()
+	a.letGo()
+	a.zones = nil
 	a.retryMove = engine.Command{}
-	switch {
-	case a.needsReload():
-		a.reloadProgress()
-	case session.Busy(a.failure) && c.Action != "":
-		a.commit(c)
-	default:
-		a.failure = nil
-	}
+	action.apply()
 }
 
 // Don't discard local controls until a replacement profile opens. Return
@@ -54,14 +72,9 @@ func (a *app) reloadProgress() {
 func (a *app) saveNotice(p pen) {
 	a.veil(p, faint(ink, .88))
 	p = p.to(0, a.extra/2)
-	title, button := "Action refused", "Return"
-	switch {
-	case a.needsReload():
-		title, button = "Check saved progress", "Reload save"
-	case session.Busy(a.failure) && a.retryMove.Action != "":
-		title, button = "Save in use", "Retry move"
-	}
-	p.fitted(bold, 70, 960, 403, 1490, cream, middle, title)
+	action := a.recoveryAction()
+	a.zones = a.zones[:0]
+	p.fitted(bold, 70, 960, 403, 1490, cream, middle, action.title)
 	p.fitted(label, 32, 960, 520, 1570, bone, middle, session.Explain(a.failure))
-	a.button(p, "retry", 0, 960, 685, 510, button)
+	a.button(p, "retry", 0, 960, 685, 510, action.label)
 }

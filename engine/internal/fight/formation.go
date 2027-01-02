@@ -81,6 +81,7 @@ func witnesses(by, enemy ID) []ID {
 // can stop the next one before then.
 func (t *Resolver) stop(at trigger, e *foe, by, source ID, kind string) error {
 	release := e.Intent(t.Pack).Releases
+	t.Preview.cancel(e)
 	e.Finish()
 	e.Setback = t.Pack.Rules.Broken
 	at.foe = e.ID

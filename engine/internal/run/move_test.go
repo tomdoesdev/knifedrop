@@ -396,6 +396,11 @@ func TestSaveAfterAnEarlyDeath(t *testing.T) {
 		"at the end of your turn": facing(t, []string{`turns=1,damage=1`, `turns=1,damage=1`}, spiked(`{when="turn_end",op="lose",amount=60,rank=1}`)...),
 		"in another's move":       facing(t, []string{`turns=1,parts={{op="lose",amount=99,to="others"},{damage=1}}`, `turns=1,damage=1`, `turns=2,damage=1`}),
 	} {
+		f, err := r.Forecast(choice(t, r, "end"))
+		check.NoError(t, err)
+		for _, o := range f.Foes {
+			check.ErrorIf(t, o.Cancelled != o.Falls, "%s: only enemies killed before acting lose their move: %+v", name, o)
+		}
 		for range 2 {
 			check.ErrorIf(t, len(only(agreed(t, r), "strike")) != 1, "%s: the wrong enemies attacked", name)
 		}

@@ -24,6 +24,13 @@ func (r *Run) Forecast(c Command) (Forecast, error) {
 		return Forecast{Coins: t.Hero.Coins, HP: t.Hero.HP, MaxHP: t.Hero.MaxHP, Threat: t.Board.Threat}, nil
 	}
 	f, err := r.consequences(t, c)
+	// Cancellations can happen in the response too, after the direct
+	// consequences were recorded. A partial forecast still knows earlier stops.
+	preview := t.fighter().Preview
+	for i, o := range f.Foes {
+		f.Foes[i].Cancelled = preview.Cancelled(o.ID)
+		f.Foes[i].GuardEnds = t.guardLost(r.live.Combat, o.ID)
+	}
 	return f, fault(err)
 }
 
@@ -45,14 +52,9 @@ func (t *transaction) watch() {
 	}
 }
 
-// Read the same cues as playback, before simulating a subsequent end turn.
-// A link expiring naturally later must not look like the card dispelled it.
+// Attribute disruption to the target of the same cue that playback uses.
 func (t *transaction) noteImpact(e Event) {
-	who := e.Target
-	if e.Kind == "unguard" {
-		who = e.Source
-	}
-	if i := slices.IndexFunc(t.impact.Foes[:], func(o player.Outcome) bool { return o.ID != 0 && o.ID == who }); i >= 0 {
+	if i := slices.IndexFunc(t.impact.Foes[:], func(o player.Outcome) bool { return o.ID != 0 && o.ID == e.Target }); i >= 0 {
 		disrupted(&t.impact.Foes[i], e)
 	}
 }
@@ -67,8 +69,6 @@ func disrupted(o *player.Outcome, e Event) {
 		o.Interrupted = true
 	case "break":
 		o.Break = true
-	case "unguard":
-		o.Releases = true
 	case "stay":
 		o.Stays = true
 	}
@@ -134,6 +134,7 @@ func (t *transaction) immediately(f *Forecast, before *battle) {
 		o := &f.Foes[i]
 		hp, now := before.Health(o.ID), t.line().Health(o.ID)
 		o.Loss, o.Kill = hp-now, hp > 0 && now == 0
+		o.Releases = t.guardLost(before, o.ID)
 		o.Moves = t.goes(before, o.ID)
 		o.Stays = o.Stays && !o.Kill && o.Moves == 0
 	}
@@ -149,6 +150,17 @@ func (t *transaction) afterwards(f *Forecast, before *battle, all bool) {
 		o.Ends = t.goes(before, o.ID)
 		o.Stays = o.Stays && (!all || !o.Falls && o.Ends == 0)
 	}
+}
+
+// Compare links by actor identity. Ageing can release a link and recast
+// it on the same ally before the player gets another decision.
+func (t *transaction) guardLost(before *battle, id ID) bool {
+	source := before.Foe(id)
+	if source == nil || source.Guard.Target == 0 {
+		return false
+	}
+	next := t.line().Foe(id)
+	return next == nil || next.Guard.Target != source.Guard.Target
 }
 
 // Goes is the new rank of an enemy, or 0 if it's where it was or dead.

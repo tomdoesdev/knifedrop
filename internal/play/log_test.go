@@ -116,11 +116,11 @@ func TestLogThatCannotBeWritten(t *testing.T) {
 	l.text = slices.Grow(l.text, 1024)
 	committed := string(l.text)
 	before, broken := save(t, l.Table), errors.New("the disk is gone")
-	l.publish = func(string, *string, []byte) error { return broken }
+	l.publish = func(string, string, []byte) error { return broken }
 	_, err = l.Line([]byte(`{"end":true}`))
 	check.ErrorIf(t, !errors.Is(err, broken) || save(t, l.Table) != before || string(l.text) != committed || !l.Current(), "%v", err)
 
-	l.publish = func(path string, expected *string, data []byte) error {
+	l.publish = func(path, expected string, data []byte) error {
 		return errors.Join(checkpoint.Update(path, expected, data), broken)
 	}
 	reply, err := l.Line([]byte(`{"end":true}`))
@@ -154,34 +154,49 @@ func TestBothWaysGiveTheSameLog(t *testing.T) {
 	check.ErrorIf(t, string(clicked) != string(typed), "the logs differ:\n%s\n%s", clicked, typed)
 }
 
-// The second of two programs can't add to a log that the first has changed.
-func TestLogHasOneWriter(t *testing.T) {
-	dir, path := created(t, setup, opening)
-	a, err := Continue(os.DirFS(project), dir, "try")
+// Simulate an external replacement while the writer holds its lease.
+// A newer revision wins even when it contains exactly the proposed move.
+func TestLogRejectsStaleWriter(t *testing.T) {
+	_, newer := created(t, setup, opening+"\n"+`{"end":true}`)
+	want, err := os.ReadFile(newer)
 	check.NoError(t, err)
-	b, err := resume(os.DirFS(project), dir, "try")
-	check.NoError(t, err)
-	check.NoError(t, a.Play("a", []byte(`{"end":true}`), io.Discard, a.Keep))
-	want, err := os.ReadFile(path)
-	check.NoError(t, err)
-	before := save(t, b.Table)
-	err = b.Play("b", []byte(`{"play":"guard"}`), io.Discard, b.Keep)
-	check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), "something else has used this log"), "%v", err)
-	got, err := os.ReadFile(path)
-	check.NoError(t, err)
-	check.ErrorIf(t, string(got) != string(want) || save(t, b.Table) != before, "the second program changed something")
+	for _, line := range []string{`{"play":"guard"}`, `{"end":true}`} {
+		dir, path := created(t, setup, opening)
+		l, err := Continue(os.DirFS(project), dir, "try")
+		check.NoError(t, err)
+		before := save(t, l.Table)
+		check.NoError(t, os.WriteFile(path, want, 0600))
+		_, err = l.Line([]byte(line))
+		check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), "something else has used this log"), "%s: %v", line, err)
+		check.ErrorIf(t, !l.Same(want) || save(t, l.Table) != before, "stale writer changed the run")
+		check.NoError(t, l.Close())
+	}
 }
 
-// Even if both make the same move, only one of them has made it.
-func TestLogTakesAMoveOnce(t *testing.T) {
-	dir, _ := created(t, setup, opening)
-	a, err := Continue(os.DirFS(project), dir, "try")
+// The window may inspect a live log while the owner plays. A closed handle
+// must not be able to append even before its successor changes the file.
+func TestLogInspectionDuringPlay(t *testing.T) {
+	files := os.DirFS(project)
+	scene := setup
+	scene.Lua = `{enemies={{id="warrior"}},gear={"ring"},hand={"jab"}}`
+	dir, _ := created(t, scene, "")
+	l, err := Continue(files, dir, "try")
 	check.NoError(t, err)
-	b, err := resume(os.DirFS(project), dir, "try")
+	first, err := LogOpening(files, dir, "try")
 	check.NoError(t, err)
-	check.NoError(t, a.Play("a", []byte(`{"end":true}`), io.Discard, a.Keep))
-	err = b.Play("b", []byte(`{"end":true}`), io.Discard, b.Keep)
-	check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), "something else has used this log"), "%v", err)
+	check.ErrorIf(t, first == "" || first != l.Opening() || !l.Current(), "wrong opening: %q", first)
+	_, err = l.Line([]byte(`{"end":true}`))
+	check.NoError(t, err)
+	later, err := LogOpening(files, dir, "try")
+	check.NoError(t, err)
+	check.ErrorIf(t, later != "" || !l.Current(), "opening repeated: %q", later)
+	check.NoError(t, l.Close())
+	other, err := Continue(files, dir, "try")
+	check.NoError(t, err)
+	_, err = l.Line([]byte(`{"end":true}`))
+	check.ErrorIf(t, !errors.Is(err, os.ErrClosed) || !other.Current(), "closed writer: %v", err)
+	check.NoError(t, other.Close())
+	check.NoError(t, Replay(files, dir, "try", io.Discard))
 }
 
 func TestLogRefusesEdits(t *testing.T) {

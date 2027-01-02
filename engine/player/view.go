@@ -305,7 +305,9 @@ type Outcome struct {
 	Waits              int  // turns that its next move might be delayed by
 	Kill, Falls        bool // dies from the play, or later
 	Break, Interrupted bool
-	Releases           bool // it stops protecting someone
+	Cancelled          bool // this announced move is definitely stopped before it starts
+	Releases           bool // the play itself severs the existing guard
+	GuardEnds          bool // the original link is gone at the next decision
 	Moves, Ends        int  // the rank that it goes to from the play, and by your next turn, or 0 if it stays
 	Stays              bool // something tries to move it, and it ends up where it was
 }

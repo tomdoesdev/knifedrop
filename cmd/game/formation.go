@@ -73,13 +73,33 @@ func (g guards) explain(f engine.Forecast) fieldHover {
 
 // Status badges sit below the rank and movement preview. Keep their
 // hit areas on the same baseline as the artwork when the window grows.
+const (
+	guardHalf  = 23.
+	guardPitch = 39.
+)
+
 func (l screenLayout) statusY() float64 { return 571 + l.fieldDrop() }
+
+// Measure the same rows the badge and conditions occupy, including the
+// overflow count. The last row determines the space left below this actor.
+func (a *screens) statusBottom(e engine.Enemy) float64 {
+	y := a.statusY()
+	bottom := 0.
+	if len(guardsFor(a.view.Combat.Foes, e.ID)) > 0 {
+		bottom = y + guardHalf
+		y += guardPitch
+	}
+	if n := len(e.Auras); n > 0 {
+		bottom = y + conditionPitch*float64(min(visibleConditions, n-1)) + conditionHalf
+	}
+	return bottom
+}
 
 func (a *screens) enemyStatuses(p pen, x float64, e engine.Enemy, f engine.Forecast) {
 	y := a.statusY()
 	if g := guardsFor(a.view.Combat.Foes, e.ID); len(g) > 0 {
 		p.to(x, y).guardBadge(g.ends(f), a.highlighted("guarded", e.ID))
-		y += 39
+		y += guardPitch
 	}
 	p.conditions(x, y, e.Auras)
 }

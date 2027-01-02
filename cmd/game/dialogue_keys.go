@@ -14,6 +14,7 @@ func (a *screens) receive(in input) {
 		a.nav = zone{}
 		a.carry.keys = false
 	}
+	a.pages.scroll(in.scroll)
 	a.in = in
 }
 

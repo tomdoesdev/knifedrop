@@ -133,6 +133,7 @@ func (t *Resolver) cry(at trigger, id ID, loss int) error {
 // either of them has can happen after that.
 func (t *Resolver) fall(at trigger, id ID) error {
 	if id != you {
+		t.Preview.cancel(t.Combat.Foe(id))
 		t.unlink(id, at.parent)
 	}
 	t.settle()

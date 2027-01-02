@@ -189,9 +189,9 @@ func TestEveryOldFolderKeepsItsChapters(t *testing.T) {
 		folder := filepath.Join(saves, fmt.Sprintf("core-v%d", n))
 		check.NoError(t, os.MkdirAll(folder, 0700))
 		check.NoError(t, os.WriteFile(filepath.Join(folder, "chapters.json"), []byte(`["vault"]`), 0600))
-		b, err := priorChapters(saves)
+		b, err := schema.priorChapters(saves)
 		check.NoError(t, err)
-		check.ErrorIf(t, string(b) != `["vault"]`, "forgot %s", folder)
+		check.ErrorIf(t, !reflect.DeepEqual(b, []string{"vault"}), "forgot %s", folder)
 	}
 }
 
@@ -220,9 +220,9 @@ func TestPackagedChapterAccess(t *testing.T) {
 	saves := t.TempDir()
 	check.NoError(t, os.MkdirAll(filepath.Join(saves, "core-v9"), 0700))
 	check.NoError(t, os.WriteFile(filepath.Join(saves, "core-v9", "chapters.json"), []byte(`["vault"]`), 0600))
-	b, err := priorChapters(saves)
+	b, err := schema.priorChapters(saves)
 	check.NoError(t, err)
-	check.ErrorIf(t, string(b) != `["vault"]`, "lost the unlock")
+	check.ErrorIf(t, !reflect.DeepEqual(b, []string{"vault"}), "lost the unlock")
 }
 
 // The game stopped between recording a move and saving it. Changing the rules
@@ -279,7 +279,7 @@ func interrupted(t *testing.T) (*Slot, []byte) {
 
 func onlyBackup(t *testing.T, s *Slot) []byte {
 	t.Helper()
-	_, data, err := verified(filepath.Join(s.dir, databaseFile))
+	_, data, err := schema.verified(filepath.Join(s.dir, databaseFile))
 	check.NoError(t, err)
 	check.FatalIf(t, len(data.archives) != 1, "expected one backup, got %d", len(data.archives))
 	return data.archives[0].data

@@ -24,7 +24,7 @@ type Log struct {
 	path, revision string
 	text           []byte
 	release        func() error
-	publish        func(path string, expected *string, data []byte) error
+	publish        func(path, expected string, data []byte) error
 }
 
 // Logs is where kdh keeps them, from the project's folder. They're disposable,
@@ -96,7 +96,14 @@ func hold(dir, name string) (func() error, error) {
 func (l *Log) Folder() string { return strings.TrimSuffix(l.path, filepath.Ext(l.path)) }
 
 // Close lets another program play this log.
-func (l *Log) Close() error { return l.release() }
+func (l *Log) Close() error {
+	if l.release == nil {
+		return nil
+	}
+	release := l.release
+	l.release = nil
+	return release()
+}
 
 // Or is the log, unless something went wrong with it. Then it's closed.
 func (l *Log) or(err error) (*Log, error) {
@@ -142,7 +149,10 @@ func (t *Table) made(s Setup) (Header, error) {
 // file can. But if something else got there first, the move isn't this one,
 // even if it looks the same.
 func (l *Log) write(text []byte) error {
-	err := l.replace(text)
+	if l.release == nil {
+		return os.ErrClosed
+	}
+	err := l.publish(l.path, l.revision, text)
 	if errors.Is(err, checkpoint.ErrChanged) {
 		return errors.New("something else has used this log since you opened it, so this move wasn’t made. Look at it again")
 	}
@@ -151,22 +161,6 @@ func (l *Log) write(text []byte) error {
 	}
 	l.text, l.revision = text, checkpoint.Revision(text)
 	return nil
-}
-
-// Replace publishes the file, one program at a time. Two programs that make
-// the same move would write the same text, so the save’s own check can't tell
-// them apart. No log can have a name with a dot, or it would wait for itself.
-func (l *Log) replace(text []byte) error {
-	return checkpoint.Exclusive(filepath.Join(filepath.Dir(l.path), ".writing"), func() error {
-		now, err := os.ReadFile(l.path)
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return err
-		}
-		if checkpoint.Revision(now) != l.revision {
-			return checkpoint.ErrChanged
-		}
-		return l.publish(l.path, &l.revision, text)
-	})
 }
 
 // Same says if the file is this text now, and nothing else.
@@ -204,25 +198,42 @@ func Continue(files fs.FS, dir, name string) (*Log, error) {
 	if err != nil {
 		return nil, err
 	}
-	l, err := resume(files, dir, name)
+	snapshot, err := compatible(files, dir, name)
+	if err == nil {
+		err = snapshot.again(name, func(string) {})
+	}
 	if err != nil {
 		return nil, errors.Join(err, release())
 	}
-	l.release = release
-	return l, nil
+	// No publisher exists until replay has reached the locked revision.
+	return &Log{
+		Table: snapshot.Table, path: path, text: snapshot.text,
+		revision: checkpoint.Revision(snapshot.text), release: release, publish: checkpoint.Update,
+	}, nil
 }
 
-func resume(files fs.FS, dir, name string) (*Log, error) {
-	l, err := Fits(files, dir, name)
+// LogOpening gives a joining window only what it needs to print. The
+// header and presence of a first move come from one read of the log.
+func LogOpening(files fs.FS, dir, name string) (string, error) {
+	snapshot, err := compatible(files, dir, name)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	return l, l.again(name, func(string) {})
+	if snapshot.hasMoves {
+		return "", nil
+	}
+	return snapshot.Opening(), nil
 }
 
-// Fits says if a log can go on with the rules and the content as they are now.
-// It has the log as it was at the start.
-func Fits(files fs.FS, dir, name string) (*Log, error) {
+// Inspection and replay can simulate the recorded decisions privately.
+// They have neither a publisher nor a lock to release.
+type logSnapshot struct {
+	*Table
+	text     []byte
+	hasMoves bool
+}
+
+func compatible(files fs.FS, dir, name string) (*logSnapshot, error) {
 	l, changed, err := open(files, dir, name)
 	if err != nil {
 		return nil, err
@@ -280,7 +291,7 @@ func Replay(files fs.FS, dir, name string, out io.Writer) error {
 	return err
 }
 
-func open(files fs.FS, dir, name string) (*Log, string, error) {
+func open(files fs.FS, dir, name string) (*logSnapshot, string, error) {
 	path, err := logPath(dir, name)
 	if err != nil {
 		return nil, "", err
@@ -292,7 +303,7 @@ func open(files fs.FS, dir, name string) (*Log, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	h, _, err := header(text)
+	h, moves, err := header(text)
 	if err != nil {
 		return nil, "", err
 	}
@@ -304,7 +315,7 @@ func open(files fs.FS, dir, name string) (*Log, string, error) {
 		return nil, "", err
 	}
 	now, err := t.made(h.Setup)
-	l := &Log{Table: t, path: path, revision: checkpoint.Revision(text), text: text, publish: checkpoint.Update}
+	l := &logSnapshot{Table: t, text: text, hasMoves: len(moves) > 0}
 	return l, h.changed(now), err
 }
 
@@ -321,7 +332,7 @@ func (h Header) changed(now Header) string {
 }
 
 // Again makes every move of a log. Each has to lead where it did before.
-func (l *Log) again(name string, tell func(string)) error {
+func (l *logSnapshot) again(name string, tell func(string)) error {
 	if l.text[len(l.text)-1] != '\n' {
 		return fmt.Errorf("%s: the last line is cut off", name)
 	}
@@ -336,7 +347,7 @@ func (l *Log) again(name string, tell func(string)) error {
 	return nil
 }
 
-func (l *Log) repeat(text []byte) (Reply, error) {
+func (l *logSnapshot) repeat(text []byte) (Reply, error) {
 	var words map[string]any
 	if err := json.Unmarshal(text, &words); err != nil {
 		return Reply{}, errors.New("this isn’t a move from a log")

@@ -56,7 +56,7 @@ func TestLateFailure(t *testing.T) {
 	old := fixture().profile
 	_, err = s.write(old, change{current: []byte("won"), record: []byte("win"), unlock: "next"})
 	check.ErrorIf(t, err == nil, "trigger ignored")
-	check.NoError(t, verifyImage(s.path, 1, fixture()))
+	check.NoError(t, schema.verifyImage(s.path, 1, fixture()))
 	_, err = s.reconcile(old, profile{}, os.ErrPermission)
 	check.ErrorIf(t, !errors.Is(err, os.ErrPermission), "lost original error: %v", err)
 }
@@ -74,7 +74,7 @@ func TestExportSnapshot(t *testing.T) {
 		check.NoError(t, err)
 		check.ErrorIf(t, string(data) != want, "wrong %s: %s", name, data)
 	}
-	check.NoError(t, verifyImage(s.path, 1, fixture()))
+	check.NoError(t, schema.verifyImage(s.path, 1, fixture()))
 }
 
 // A failed file in the set must leave no importable partial directory.
@@ -95,12 +95,12 @@ func TestStoreHistory(t *testing.T) {
 		p, err = s.write(p, change{current: []byte{byte(i)}})
 		check.NoError(t, err)
 	}
-	_, im, err := verified(s.path)
+	_, im, err := schema.verified(s.path)
 	check.NoError(t, err)
 	check.FatalIf(t, len(im.recent) != 2 || !bytes.Equal(im.recent[0].data, []byte{2}), "wrong history: %v", im.recent)
 	_, err = s.write(p, change{current: []byte("new"), replacement: "restart"})
 	check.NoError(t, err)
-	_, im, err = verified(s.path)
+	_, im, err = schema.verified(s.path)
 	check.NoError(t, err)
 	check.ErrorIf(t, len(im.recent) != 0 || len(im.archives) != 2 || !bytes.Equal(im.archives[1].data, p.current), "incorrect restart")
 }
@@ -111,7 +111,7 @@ func winChange() change {
 
 // Exercise a future index upgrade without inventing a second release.
 func nextSchema() migrations {
-	return migrations{schema[0], {2, func(tx *sql.Tx) error {
+	return migrations{schema[0], {version: 2, read: readsV1, run: func(tx *sql.Tx) error {
 		_, err := tx.Exec("CREATE INDEX by_kind ON archive(kind)")
 		return err
 	}}}
@@ -120,19 +120,19 @@ func nextSchema() migrations {
 func TestUpgradeAndRollback(t *testing.T) {
 	dir := t.TempDir()
 	s := testStore(t, dir)
-	failed := append(nextSchema(), migration{3, func(tx *sql.Tx) error {
+	failed := append(nextSchema(), migration{version: 3, read: readsV1, run: func(tx *sql.Tx) error {
 		_, err := tx.Exec("ALTER TABLE missing ADD COLUMN name TEXT")
 		return err
 	}})
 	check.ErrorIf(t, failed.upgrade(s) == nil, "missing table ignored")
-	check.NoError(t, verifyImage(s.path, 1, fixture()))
+	check.NoError(t, schema.verifyImage(s.path, 1, fixture()))
 	check.NoError(t, nextSchema().upgrade(s))
 	check.NoError(t, nextSchema().upgrade(s))
-	check.NoError(t, verifyImage(s.path, 2, fixture()))
+	check.NoError(t, nextSchema().verifyImage(s.path, 2, fixture()))
 	backups, err := filepath.Glob(filepath.Join(dir, "before-upgrade-*"))
 	check.NoError(t, err)
 	check.FatalIf(t, len(backups) != 2, "unexpected backups: %v", backups)
-	check.NoError(t, verifyImage(backups[0], 1, fixture()))
+	check.NoError(t, schema.verifyImage(backups[0], 1, fixture()))
 	var indexes int
 	check.NoError(t, s.db.QueryRow("SELECT count(*) FROM sqlite_schema WHERE type='index' AND name='by_kind'").Scan(&indexes))
 	check.ErrorIf(t, indexes != 1, "missing migrated index")
@@ -148,7 +148,7 @@ func TestUpgradeConflict(t *testing.T) {
 	check.NoError(t, err)
 	err = nextSchema().install(s, 1, fixture())
 	check.ErrorIf(t, !errors.Is(err, ErrChanged), "used stale backup: %v", err)
-	_, _, err = backup(s.db, s.path)
+	_, _, err = schema.backup(s.db, s.path)
 	check.ErrorIf(t, err == nil, "backed up inside a regular file")
 }
 
@@ -180,7 +180,7 @@ func TestMigrationSequence(t *testing.T) {
 			continue
 		}
 		check.NoError(t, err)
-		check.NoError(t, verifyImage(path, 2, fixture()))
+		check.NoError(t, nextSchema().verifyImage(path, 2, fixture()))
 	}
 }
 
@@ -196,5 +196,5 @@ func TestParallelUpgrade(t *testing.T) {
 	for range 2 {
 		check.NoError(t, <-done)
 	}
-	check.NoError(t, verifyImage(a.path, 2, fixture()))
+	check.NoError(t, nextSchema().verifyImage(a.path, 2, fixture()))
 }

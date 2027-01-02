@@ -26,7 +26,7 @@ func TestFullDatabase(t *testing.T) {
 	c.current = bytes.Repeat([]byte("x"), 256*1024)
 	_, err = s.write(fixture().profile, c)
 	check.FatalIf(t, databaseCode(err) != sqlite3.SQLITE_FULL, "expected SQLITE_FULL: %v", err)
-	check.NoError(t, verifyImage(s.path, 1, fixture()))
+	check.NoError(t, schema.verifyImage(s.path, 1, fixture()))
 	_, err = s.write(fixture().profile, winChange())
 	check.NoError(t, err)
 }
@@ -38,16 +38,16 @@ func TestBusyCommit(t *testing.T) {
 	reader := testConnection(t, s.path, true)
 	old := fixture().profile
 	check.NoError(t, readTx(reader, func(tx *sql.Tx) error {
-		_, err := loadProfile(tx)
+		_, err := schema.latest().profile(tx)
 		check.NoError(t, err)
 		got, err := s.write(old, winChange())
 		check.ErrorIf(t, !Busy(err) || errors.Is(err, ErrUncertain) || !got.same(old), "failed rollback: %v", err)
 		return nil
 	}))
-	check.NoError(t, verifyImage(s.path, 1, fixture()))
+	check.NoError(t, schema.verifyImage(s.path, 1, fixture()))
 	_, err := s.write(old, winChange())
 	check.NoError(t, err)
-	check.NoError(t, verifyImage(s.path, 1, committed("win")))
+	check.NoError(t, schema.verifyImage(s.path, 1, committed("win")))
 }
 
 // A rejected write is safe to repeat. An inaccessible read-back after
@@ -58,7 +58,7 @@ func TestFailedConfirmation(t *testing.T) {
 	old := fixture().profile
 	_, err := ro.write(old, winChange())
 	check.FatalIf(t, databaseCode(err) != sqlite3.SQLITE_READONLY, "expected SQLITE_READONLY: %v", err)
-	check.NoError(t, verifyImage(s.path, 1, fixture()))
+	check.NoError(t, schema.verifyImage(s.path, 1, fixture()))
 	ro.path = filepath.Join(t.TempDir(), databaseFile)
 	_, err = ro.reconcile(old, winChange().result(old), os.ErrPermission)
 	check.ErrorIf(t, !errors.Is(err, ErrUncertain), "unconfirmed move is retryable: %v", err)

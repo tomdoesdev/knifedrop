@@ -6,6 +6,17 @@ import (
 	"testing"
 )
 
+// A temporary guard may expire naturally without a play dispelling it.
+func TestForecastGuardExpiry(t *testing.T) {
+	r := facing(t, []string{`turns=1,guard=2,protection=50,duration=1 enemy moves={"one","two"}`, `turns=1,damage=1`})
+	end(t, r)
+	f, err := r.Forecast(choice(t, r, "end"))
+	check.NoError(t, err)
+	check.ErrorIf(t, f.Foes[0].Releases || !f.Foes[0].GuardEnds, "wrong expiry: %+v", f.Foes[0])
+	end(t, r)
+	check.ErrorIf(t, foe(r).Guarding != 0, "guard did not expire")
+}
+
 // Both defenders can protect allies. Only their own prevention or release
 // policy should change when the same card is aimed at a different rank.
 func formation(t *testing.T) *Run {
@@ -41,7 +52,7 @@ func TestSeparateGuardPermissions(t *testing.T) {
 		move := aimRank(t, r, 2, rank)
 		preview, err := r.Forecast(move)
 		check.NoError(t, err)
-		check.ErrorIf(t, preview.Break || preview.Interrupted != (rank == 1), "interruption %+v", preview)
+		check.ErrorIf(t, preview.Break || preview.Interrupted != (rank == 1) || preview.Foe(move.Target).Cancelled != (rank == 1), "interruption %+v", preview)
 		play(t, r, move)
 		play(t, r, choice(t, r, "end"))
 		line := r.View().Combat.Foes
@@ -76,7 +87,7 @@ func TestDelayAndBreakHeal(t *testing.T) {
 	delay := aimRank(t, r, 3, 1)
 	preview, err := r.Forecast(delay)
 	check.NoError(t, err)
-	check.ErrorIf(t, preview.Delay != 1 || preview.Interrupted || preview.Break, "delay forecast %+v", preview)
+	check.ErrorIf(t, preview.Delay != 1 || preview.Foe(delay.Target).Cancelled || preview.Interrupted || preview.Break, "delay forecast %+v", preview)
 	play(t, r, delay)
 	play(t, r, choice(t, r, "end"))
 	e := r.View().Combat.Foes[0]
@@ -86,6 +97,6 @@ func TestDelayAndBreakHeal(t *testing.T) {
 	check.NoError(t, err)
 	play(t, r, c)
 	e = r.View().Combat.Foes[0]
-	check.ErrorIf(t, !f.Break || e.Parts[0].Sign == "heal" || e.Guarding == 0, "break must cancel only the cast")
+	check.ErrorIf(t, !f.Break || !f.Foe(c.Target).Cancelled || e.Parts[0].Sign == "heal" || e.Guarding == 0, "break must cancel only the cast")
 	replay(t, r)
 }

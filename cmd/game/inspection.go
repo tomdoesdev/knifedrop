@@ -40,12 +40,12 @@ func (a *screens) inspectField(foes []engine.Enemy, turn *turnPreview) fieldHove
 func (a *screens) showInspection(p pen, h fieldHover) {
 	switch {
 	case a.until != 0 || a.panel != "":
+		a.pages = detailPages{}
 		return
 	case h.title != "":
-		a.details(p, detailRight, h.title, 88, h.lines)
+		a.details(p, textDetail, h.title, h.lines)
 	default:
-		a.inspectHero(p, a.view.Combat.Auras)
-		a.explainCard(p)
+		a.inspectControl(p)
 	}
 }
 
@@ -57,6 +57,8 @@ func (a *screens) inspectFoe(e engine.Enemy, turn *turnPreview) fieldHover {
 	if turn.playing && !marker && len(h.lines) > 0 {
 		return h
 	}
+	// Keep the timing text in step with the icon while aiming.
+	e.Stopped = turn.fadedMove(e)
 	h.lines = append(h.lines, moveDetails(e)...)
 	if !marker {
 		h.lines = append(h.lines, traits(e)...)

@@ -34,7 +34,7 @@ func TestInterruptedProcess(t *testing.T) {
 		interruptImport(t, dir, point)
 	case "upgrade":
 		s := testStore(t, dir)
-		steps := append(nextSchema(), migration{3, func(*sql.Tx) error {
+		steps := append(nextSchema(), migration{version: 3, read: readsV1, run: func(*sql.Tx) error {
 			os.Exit(19)
 			return nil
 		}})
@@ -82,7 +82,7 @@ func TestCrashBoundary(t *testing.T) {
 				if point == "after" {
 					want = committed(kind)
 				}
-				check.NoError(t, verifyImage(s.path, 1, want))
+				check.NoError(t, schema.verifyImage(s.path, 1, want))
 			})
 		}
 	}
@@ -129,7 +129,7 @@ func TestInterruptedImport(t *testing.T) {
 		_, err := os.Stat(filepath.Join(dir, databaseFile))
 		check.FatalIf(t, errors.Is(err, os.ErrNotExist) != (point == "staged"), "wrong installation state at %s: %v", point, err)
 		slot := openTest(t, dir, p)
-		check.NoError(t, verifyImage(slot.store.path, 1, image{profile: profile{current: next}}))
+		check.NoError(t, schema.verifyImage(slot.store.path, 1, image{profile: profile{current: next}}))
 		unchangedSources(t, dir, files)
 	}
 }
@@ -141,9 +141,9 @@ func TestInterruptedUpgrade(t *testing.T) {
 	check.NoError(t, testStore(t, dir).Close())
 	interrupt(t, dir, "upgrade", "during")
 	s := testStore(t, dir)
-	check.NoError(t, verifyImage(s.path, 1, fixture()))
+	check.NoError(t, schema.verifyImage(s.path, 1, fixture()))
 	check.NoError(t, nextSchema().upgrade(s))
-	check.NoError(t, verifyImage(s.path, 2, fixture()))
+	check.NoError(t, nextSchema().verifyImage(s.path, 2, fixture()))
 }
 
 // Rehearse rollback into a clean folder. Never replace a live database.
@@ -154,9 +154,9 @@ func restoreBackup(t *testing.T, path string) {
 	dir := t.TempDir()
 	putFiles(t, dir, map[string][]byte{databaseFile: b})
 	s := testStore(t, dir)
-	check.NoError(t, verifyImage(s.path, 1, fixture()))
+	check.NoError(t, schema.verifyImage(s.path, 1, fixture()))
 	_, err = s.write(fixture().profile, winChange())
 	check.NoError(t, err)
-	check.NoError(t, verifyImage(s.path, 1, committed("win")))
-	check.NoError(t, verifyImage(path, 1, fixture()))
+	check.NoError(t, schema.verifyImage(s.path, 1, committed("win")))
+	check.NoError(t, schema.verifyImage(path, 1, fixture()))
 }

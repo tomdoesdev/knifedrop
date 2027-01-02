@@ -18,15 +18,6 @@ func TestConditionPanel(t *testing.T) {
 		size := p.fitWidth(label, 22, 490, line.text)
 		check.ErrorIf(t, size < smallDetail, "%q is drawn at %g", line.text, size)
 	}
-	for _, size := range [][2]int{{1280, 720}, {1280, 800}, {1024, 768}} {
-		var a screens
-		a.fitScreen(size[0], size[1])
-		for _, h := range []float64{200, 800, 1000} {
-			top := a.panelTop(h)
-			check.ErrorIf(t, top < 0 || top+h > high+a.extra, "%v: from %g to %g of %g", size, top, top+h, high+a.extra)
-			check.ErrorIf(t, top > 0 && top+h > a.abilityY(), "%v: the hand covers it from %g to %g", size, top, top+h)
-		}
-	}
 }
 
 // Pointing at a die with effects explains it, until you pick it up. An
@@ -48,4 +39,70 @@ func TestDiePanel(t *testing.T) {
 	check.ErrorIf(t, a.pointedDie().ID != 0, "the panel stays while you drag")
 	lines := conditionDetails(a.view.Combat.Pool[0].Explains)
 	check.ErrorIf(t, len(lines) != 2 || lines[0].text != "It" || lines[1].text != "One", "%+v", lines)
+}
+
+// Exercise the narrowest side column and a full formation. The maximum
+// stack includes a guard, both condition rows and the overflow count.
+func TestCombatDetailBounds(t *testing.T) {
+	a := openingHand(t)
+	for _, height := range []int{720, 800, 960} {
+		a.fitScreen(1280, height)
+		for n := 1; n <= 6; n++ {
+			foes := make([]engine.Enemy, n)
+			for i := range foes {
+				foes[i] = engine.Enemy{ID: engine.ID(i + 1), HP: 10, Auras: make([]engine.Condition, 3)}
+			}
+			foes[0].Guarding = foes[n-1].ID
+			a.view.Combat.Foes = foes
+			a.fan.top = 1
+			verifyPanelBounds(t, a, textDetail)
+			verifyPanelBounds(t, a, dieDetail)
+		}
+	}
+}
+
+func verifyPanelBounds(t *testing.T, a *app, kind detailKind) {
+	t.Helper()
+	text := strings.Repeat("The defender protects its ally until the next turn. ", 20)
+	b, lines := a.detailLayout(kind, []detail{{text, bone}})
+	check.FatalIf(t, b.rows < 1 || len(lines) < 2, "no readable page: %+v", b)
+	check.ErrorIf(t, b.y < 62 || b.y+b.h > raisedY+a.extra-12 || b.x+b.w != panelRight, "control overlap: %+v", b)
+	if kind == dieDetail {
+		check.ErrorIf(t, b.w < panelWidth, "too narrow: %+v", b)
+		check.ErrorIf(t, b.first < 176, "die header: %+v", b)
+	}
+	for i, e := range a.view.Combat.Foes {
+		if b.x > spot(i)+100 {
+			continue
+		}
+		check.ErrorIf(t, b.y < a.countdownRows()[0]+42, "covered timeline: %+v", b)
+		check.ErrorIf(t, b.y < a.statusBottom(e) && b.y+b.h > foeBarY+a.fieldDrop()-42, "covered health or a status: %+v", b)
+	}
+}
+
+// A mouse wheel gesture acts once, even if a frame is painted twice.
+// Changing subjects must bring the immediate outcome back to the top.
+func TestDetailPages(t *testing.T) {
+	var a screens
+	z := zone{kind: "foe", id: 1}
+	lines := []detail{{"hit", bone}, {"move", bone}, {"effect", bone}, {"rule", bone}, {"last", bone}}
+	read := func(want string) {
+		t.Helper()
+		page, hint := a.pages.show(z, "Shield", lines, 2)
+		check.ErrorIf(t, hint == "" || page[0].text != want, "page %v, hint %q", page, hint)
+	}
+	read("hit")
+	a.receive(input{scroll: -1})
+	read("effect")
+	read("effect")
+	a.receive(input{scroll: -1})
+	a.receive(input{scroll: -1})
+	read("last")
+	a.receive(input{scroll: 1})
+	read("effect")
+	z.id++
+	read("hit")
+	a.receive(input{scroll: -1})
+	lines[0].text = "break"
+	read("break")
 }

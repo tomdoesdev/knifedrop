@@ -8,6 +8,8 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/hajimehoshi/ebiten/v2"
+
 	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/engine"
 	"knifedrop/internal/check"
@@ -56,9 +58,9 @@ func TestSkipAndContinue(t *testing.T) {
 		t.Fatal("no queued hit", a.err)
 	}
 	saved := reopenProfile(t, a)
-	check.FatalIf(t, saved.saved == nil, "missing Continue")
+	check.FatalIf(t, saved.continuing() == nil, "missing Continue")
 	a.skip()
-	if !reflect.DeepEqual(a.view, saved.saved.View()) || a.view.Combat.Foes[0].HP != 0 {
+	if !reflect.DeepEqual(a.view, saved.continuing().View()) || a.view.Combat.Foes[0].HP != 0 {
 		t.Fatal("skip and Continue disagree")
 	}
 	if err := verify(a.content, filepath.Join(exported(t, a), "current.json")); err != nil {
@@ -74,7 +76,7 @@ func TestNewRunPreservesDamagedSlot(t *testing.T) {
 		t.Fatal(err)
 	}
 	slot, err := openProfile(a.slot.dir, a.content)
-	if err != nil || slot.warning == "" || slot.saved != nil {
+	if err != nil || slot.Warning == "" || slot.continuing() != nil {
 		t.Fatal("expected warning", err)
 	}
 	a.slot = slot
@@ -165,10 +167,10 @@ func TestReloadCompetingWindow(t *testing.T) {
 	check.NoError(t, other.Start(a.content.First(22)))
 	a.commit(a.run.Choices()[0])
 	check.FatalIf(t, !a.needsReload() || a.run.MoveCount() != 0, "stale move: %v", a.failure)
-	a.in = input{released: true}
+	a.in = input{keys: []ebiten.Key{ebiten.KeyEnter}}
 	a.recoverInput()
 	check.NoError(t, a.failure)
-	check.FatalIf(t, a.run != nil || a.slot.saved == nil, "missing Continue after reload")
+	check.FatalIf(t, a.run != nil || a.slot.continuing() == nil, "missing Continue after reload")
 	a.resume()
 	check.ErrorIf(t, a.run.Recording().Start.Seed != 22 || a.run.MoveCount() != 0, "stale command repeated")
 }
@@ -182,7 +184,7 @@ func TestReloadAfterFailedOpen(t *testing.T) {
 	check.NoError(t, os.WriteFile(path, []byte("broken"), 0600))
 	a.loadSession(dir, false)
 	check.FatalIf(t, a.failure == nil || !a.needsReload(), "missing startup error")
-	a.in = input{released: true}
+	a.in = input{keys: []ebiten.Key{ebiten.KeyEnter}}
 	a.recoverInput()
 	check.FatalIf(t, a.failure == nil || a.slot.Slot != nil, "discarded the unreadable profile")
 	check.NoError(t, os.WriteFile(path, []byte(`["vault"]`), 0600))
@@ -195,4 +197,37 @@ func TestReloadAfterFailedOpen(t *testing.T) {
 func TestRemoteFailureStaysRemote(t *testing.T) {
 	a := app{remote: &remote{}, failure: checkpoint.ErrChanged}
 	check.ErrorIf(t, a.needsReload(), "tried to open a player save from KDH")
+}
+
+// Drive actual pointer frames through the modal. Storage contention itself is
+// covered by the session tests, so this package needs no database driver.
+func TestRetryRequiresConfirmation(t *testing.T) {
+	a := tableGame(t)
+	a.failure = os.ErrDeadlineExceeded
+	a.retryMove = a.run.Choices()[0]
+	a.area("retry", 0, 705, 637, 510, 96)
+	press := input{x: 960, y: 685, pressed: true}
+	release := input{x: 960, y: 685, released: true}
+	for _, in := range []input{release, {pressed: true}, {released: true}, press, {released: true}, {pressed: true}, release} {
+		check.NoError(t, a.tick(in))
+		check.FatalIf(t, a.failure == nil || a.run.MoveCount() != 0, "unconfirmed retry on %+v", in)
+	}
+	check.NoError(t, a.tick(press))
+	release.keys = []ebiten.Key{ebiten.KeyEnter}
+	check.NoError(t, a.tick(release))
+	check.NoError(t, a.failure)
+	disk := reopenProfile(t, a)
+	check.ErrorIf(t, a.run.MoveCount() != 1 || disk.Run.MoveCount() != 1, "retry did not commit exactly once")
+}
+
+// A stale revision takes precedence even when a pending move is present.
+func TestReloadNoticeClick(t *testing.T) {
+	a := tableGame(t)
+	a.failure = session.ErrUncertain
+	a.retryMove = a.run.Choices()[0]
+	a.area("retry", 0, 705, 637, 510, 96)
+	check.NoError(t, a.tick(input{x: 960, y: 685, pressed: true}))
+	check.NoError(t, a.tick(input{x: 960, y: 685, released: true}))
+	check.NoError(t, a.failure)
+	check.ErrorIf(t, a.run != nil || a.slot.Run.MoveCount() != 0 || a.preview != nil || a.movesOf != nil || a.forecasts != nil, "reload retained old decision")
 }

@@ -18,7 +18,7 @@ func TestOneWriterPerRevision(t *testing.T) {
 	var group sync.WaitGroup
 	failures := make(chan error, 2)
 	for _, data := range []string{"first", "second"} {
-		group.Go(func() { failures <- Update(path, &rev, []byte(data)) })
+		group.Go(func() { failures <- Update(path, rev, []byte(data)) })
 	}
 	group.Wait()
 	a, b := <-failures, <-failures
@@ -30,9 +30,9 @@ func TestOneWriterPerRevision(t *testing.T) {
 	saved, err := os.ReadFile(path)
 	check.NoError(t, err)
 	check.FatalIf(t, string(saved) != "first" && string(saved) != "second", "partial write %q", saved)
-	check.FatalIf(t, !errors.Is(Update(path, &rev, nil), ErrChanged), "stale removal")
+	check.FatalIf(t, !errors.Is(Update(path, rev, nil), ErrChanged), "stale removal")
 	current := Revision(saved)
-	check.NoError(t, Update(path, &current, nil))
+	check.NoError(t, Update(path, current, nil))
 }
 
 // Only one has it, the other one hears who, and it's free again afterwards.

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -53,7 +54,7 @@ func imported(t *testing.T, dir string, p *engine.Content) image {
 	s, err := openStore(dir, l.load)
 	check.NoError(t, err)
 	check.NoError(t, s.Close())
-	_, got, err := verified(s.path)
+	_, got, err := schema.verified(s.path)
 	check.NoError(t, err)
 	return got
 }
@@ -96,7 +97,7 @@ func verifyImageAfterOpen(dir string, p *engine.Content, want image) error {
 	if err != nil {
 		return err
 	}
-	return errors.Join(s.Close(), verifyImage(s.path, 1, want))
+	return errors.Join(s.Close(), schema.verifyImage(s.path, 1, want))
 }
 
 func unchangedSources(t *testing.T, dir string, files map[string][]byte) {
@@ -132,9 +133,9 @@ func TestPriorSQLiteProfile(t *testing.T) {
 	earlier := filepath.Join(dir, folder(engine.Format-1))
 	testStore(t, earlier)
 	putFiles(t, earlier, map[string][]byte{"chapters.json": []byte("[]")})
-	b, err := priorChapters(dir)
+	b, err := schema.priorChapters(dir)
 	check.NoError(t, err)
-	check.ErrorIf(t, string(b) != `["vault"]`, "wrong older profile: %s", b)
+	check.ErrorIf(t, !slices.Equal(b, []string{"vault"}), "wrong older profile: %v", b)
 }
 
 // A failed installation must remain invisible. Only one importer may

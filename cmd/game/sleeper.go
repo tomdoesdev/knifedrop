@@ -38,7 +38,7 @@ func (a *app) noticed(in input, focused bool) input {
 		a.letGo()
 	}
 	if s.still(in) {
-		in.x, in.y, in.pressed, in.released = nowhere, nowhere, false, false
+		in.x, in.y, in.pressed, in.released, in.scroll = nowhere, nowhere, false, false, 0
 		in.keys = slices.DeleteFunc(in.keys, func(k ebiten.Key) bool { return k == binding.MouseRight || k == binding.MouseMiddle })
 	}
 	return in

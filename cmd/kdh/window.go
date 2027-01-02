@@ -177,10 +177,7 @@ func last(text string) string {
 // Join uses the window that's open. Everything has to be as it was when the
 // window opened, or you'd change something and still see the old one.
 func (o options) join(files fs.FS, g game, text []byte, out io.Writer) error {
-	l, err := play.Fits(files, play.Logs, o.log)
-	if err != nil {
-		return err
-	}
+	var err error
 	if g.path == "" {
 		if g, err = o.ready(files); err != nil {
 			return err
@@ -190,13 +187,9 @@ func (o options) join(files fs.FS, g game, text []byte, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	moves, err := play.Moves(play.Logs, o.log)
+	begins, err := play.LogOpening(files, play.Logs, o.log)
 	if err != nil {
 		return errors.Join(err, c.Close())
-	}
-	begins := ""
-	if len(moves) == 0 {
-		begins = l.Opening()
 	}
 	return o.talk(c, g, begins, text, out)
 }

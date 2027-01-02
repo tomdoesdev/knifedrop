@@ -37,6 +37,7 @@ Each action has a name and a list of keys in [controls.lua](../assets/look/ui/co
 turn_right = { "ArrowRight", "ArrowDown", "R" },
 ```
 
+- **Long combat tooltips.** When the panel shows a page count, keep pointing at the same move, die or status and scroll to read the remaining details. Changing targets brings the immediate outcome back to the top.
 - **Names.** Use a letter or number, or a name such as `Space`, `Escape`, `ArrowLeft`, `F1`, `MouseRight` or `MouseMiddle`. A key means its place on a US keyboard. The left mouse button always points, clicks and drags.
 - **Words on the screen.** They name the first key in the list that works where the player is.
 - **Sharing a key.** Two actions can share a key if they’re never used in the same place. **E** opens the inventory between fights and ends your turn in a fight. Keys for moving around a window come first. If a shortcut shares one of those, it needs another key too.
@@ -232,7 +233,9 @@ The [session](../session/slot.go) commits the move, the completed recording and 
 
 If opening the profile fails, the window offers **Reload save**. Check disk space, permissions and any other open game windows first. A newer database needs a compatible build. To restore a pre-upgrade backup, close the game and copy the verified `before-upgrade-*.sqlite3` file as `progress.sqlite3` in an empty directory. Launch the matching build with `-dir` pointing there. Keep the original directory intact because it may contain newer moves.
 
-**Export a copy.** Choose a destination that doesn't exist. The export reads the committed profile without upgrading or changing it. To export a custom profile, pass its folder with `-dir`. Use the same Core and rules to verify the snapshot by replay.
+**Export a JSON copy.** The compatibility export omits the two recent decisions used by **Recover earlier**. If the current checkpoint is damaged, importing the JSON elsewhere can leave you without a playable run even when the original still offers recovery. Keep the original database and a verified SQLite backup for full recovery.
+
+Choose a destination that doesn't exist. The export reads the committed profile without upgrading or changing it. To export a custom profile, pass its folder with `-dir`. Use the same Core and rules to verify the snapshot by replay.
 
 ```sh
 mise run game -- -export dist/check-save

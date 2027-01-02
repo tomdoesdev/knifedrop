@@ -20,6 +20,7 @@ func (a *screens) fitScreen(width, height int) {
 	extra := max(0., float64(height)*wide/float64(width)-high)
 	if a.extra != extra {
 		a.fan = handFan{}
+		a.pages = detailPages{}
 		a.extra = extra
 	}
 }

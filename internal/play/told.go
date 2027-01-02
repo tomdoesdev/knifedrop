@@ -129,8 +129,11 @@ func outcomes(v engine.View, f engine.Forecast) (out []string) {
 		if text := engine.DescribeOutcome(f.Foe(e.ID)); text != "" {
 			out = append(out, fmt.Sprintf("  %d %s · %s", i+1, e.Name, text))
 		}
-		if f.Foe(e.ID).Releases {
+		o := f.Foe(e.ID)
+		if o.Releases {
 			out = append(out, fmt.Sprintf("  %d %s · stops protecting", i+1, e.Name))
+		} else if o.GuardEnds && !f.Open && !f.Uncertain {
+			out = append(out, fmt.Sprintf("  %d %s · guard ends by next turn", i+1, e.Name))
 		}
 	}
 	return out
