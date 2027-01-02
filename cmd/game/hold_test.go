@@ -95,6 +95,31 @@ func TestHoldWithTheKeyboard(t *testing.T) {
 	check.ErrorIf(t, h.roll(0).Held || !h.roll(1).Held, "the wrong die: %+v", h.view.Combat.Rolls)
 }
 
+// A drag starts with the pointer. Changing keyboard focus halfway through
+// must leave the same card and roll for the mouse release.
+func TestDragAcrossKeyboardFocus(t *testing.T) {
+	h := holdingHands(t)
+	guard, die := h.view.Combat.Hand[1].ID, h.roll(2).ID
+	h.receive(input{x: h.cardX(guard), y: 910, pressed: true})
+	h.handle()
+	h.Draw(h.screen)
+	x, y := h.find("die", die)
+	h.receive(input{x: x, y: y})
+	h.Draw(h.screen)
+	want, ok := h.considered()
+	check.FatalIf(t, !ok || want.Source != guard || want.Roll != die, "wrong initial preview %+v", want)
+	h.receive(input{x: x, y: y, keys: []ebiten.Key{ebiten.KeyTab}})
+	h.handle()
+	h.Draw(h.screen)
+	h.isOn("hold", h.roll(0).ID)
+	after, ok := h.considered()
+	check.ErrorIf(t, !ok || after != want, "Tab changed the preview to %+v, want %+v", after, want)
+	h.receive(input{x: x, y: y, released: true})
+	h.handle()
+	got := h.run.Recording().Commands
+	check.ErrorIf(t, len(got) != 1 || got[0] != want, "release played %v, want %v", got, want)
+}
+
 // Holding another die leaves a card that you've half paid for. The die you hold
 // leaves your selection, so that the next click can't spend it.
 func TestHoldKeepsYourPlace(t *testing.T) {

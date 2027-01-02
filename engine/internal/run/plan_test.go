@@ -250,20 +250,20 @@ func TestWhatAForecastDoubts(t *testing.T) {
 
 // The second enemy passes the first after it acted, then the third before it
 // acts. Only the hidden next move can change which crossing spends the effect.
-func crossing(t *testing.T, effect, next string) *Run {
+func crossing(t *testing.T, effect, next string, changes ...string) *Run {
 	t.Helper()
 	return facing(t, []string{
 		`turns=1,damage=1 enemy moves={"one","later"}`,
-		`turns=1,parts={{op="pull",amount=1,to="self"},{op="swap",place=3,to="self"}} enemy effects={{when="crossed",to="passed",` + effect + `}}`,
+		`turns=1,parts={{op="pull",amount=1,to="self"},{op="swap",place=3,to="self"}} enemy effects={{` + effect + `}}`,
 		`turns=1,preventable=true,damage=12`,
-	}, `brace={name=`, `later={name="Later",turns=2,damage=3,`+next+`},brace={name=`)
+	}, append(changes, `brace={name=`, `later={name="Later",turns=2,damage=3,`+next+`},brace={name=`)...)
 }
 
 // Both turns must look alike until the first enemy chooses again.
 func TestCrossingKeepsTheNextMoveSecret(t *testing.T) {
 	var forecasts []Forecast
 	for next, loss := range map[string]int{"preventable=true": 13, "preventable=false": 1} {
-		r := crossing(t, `op="interrupt",limit="turn"`, next)
+		r := crossing(t, `when="crossed",to="passed",op="interrupt",limit="turn"`, next)
 		f, err := r.Forecast(choice(t, r, "end"))
 		check.NoError(t, err)
 		forecasts = append(forecasts, f)
@@ -290,7 +290,7 @@ func TestCrossingSpendsOnlyLimitedEffects(t *testing.T) {
 		{`op="delay",amount=1`, "steady=true", 1, false},
 		{`op="interrupt"`, "preventable=true", 1, false},
 	} {
-		r := crossing(t, tc.effect, tc.next)
+		r := crossing(t, `when="crossed",to="passed",`+tc.effect, tc.next)
 		f, err := r.Forecast(choice(t, r, "end"))
 		check.NoError(t, err)
 		before := r.View()
@@ -299,6 +299,65 @@ func TestCrossingSpendsOnlyLimitedEffects(t *testing.T) {
 		check.ErrorIf(t, loss != tc.loss || f.Open != tc.open || f.Uncertain, "%+v: lost %d, open %v", tc, loss, f.Open)
 		check.ErrorIf(t, !f.Open && loss != f.Incoming, "%+v: lost %d, forecast %d", tc, loss, f.Incoming)
 		check.ErrorIf(t, before.Combat.Foes[2].Stopped == tc.open, "%+v: wrong warning", tc)
+	}
+}
+
+// An aura can spend its last stack in its own gained hook. The hidden
+// move determines whether the first snare expires and charges its cost.
+func TestGainedAuraCanFadeOnAHiddenMove(t *testing.T) {
+	const snare = `auras={snare={name="Snare",fades="effect",effects={{when="gained",op="interrupt",to="self"},{when="ended",op="lose",amount=5,to="player"}}}},cards = {`
+	var forecasts []Forecast
+	for next, loss := range map[string]int{"preventable=true": 11, "preventable=false": 6} {
+		r := crossing(t, `when="crossed",to="passed",op="aura",aura="snare"`, next, fury, snare)
+		f, err := r.Forecast(choice(t, r, "end"))
+		check.NoError(t, err)
+		check.ErrorIf(t, !f.Open || f.Uncertain || f.Incoming != 6, "expected an estimate with a warning: %+v", f)
+		forecasts = append(forecasts, f)
+		hp, twin := r.View().HP, restore(t, r)
+		end(t, r)
+		end(t, twin)
+		identical(t, r, twin)
+		check.ErrorIf(t, hp-r.View().HP != loss, "%s lost %d, want %d", next, hp-r.View().HP, loss)
+		replay(t, r)
+	}
+	check.ErrorIf(t, !reflect.DeepEqual(forecasts[0], forecasts[1]), "the forecast gave away the next move")
+}
+
+// A permanent aura can answer both crossings just like the same effect
+// on the enemy itself. The visible attack is guaranteed to be stopped.
+func TestUnlimitedAuraKeepsTheStop(t *testing.T) {
+	const snare = `auras={snare={name="Snare",effects={{when="crossed",to="passed",op="interrupt"}}}},cards = {`
+	for _, next := range []string{"preventable=true", "preventable=false"} {
+		r := crossing(t, `when="turn_end",to="self",op="aura",aura="snare"`, next, fury, snare)
+		f, err := r.Forecast(choice(t, r, "end"))
+		check.NoError(t, err)
+		check.ErrorIf(t, f.Open || f.Uncertain || f.Incoming != 1, "expected a definite forecast: %+v", f)
+		check.ErrorIf(t, !r.View().Combat.Foes[2].Stopped, "the aura always stops the third enemy")
+		agreed(t, r)
+	}
+}
+
+// A delay can use up stacks or a use limit on the unseen move. An
+// aura that only fades with time still has its second delay either way.
+func TestDelaySpendsOnlyStacksOrUses(t *testing.T) {
+	for _, tc := range []struct {
+		fade, limit, next string
+		open              bool
+		loss              int
+	}{
+		{`fades="amount",`, "", "steady=true", true, 1},
+		{`fades="amount",`, "", "steady=false", true, 13},
+		{"", `limit="turn",`, "steady=false", true, 13},
+		{`fades="turn",`, "", "steady=false", false, 1},
+	} {
+		snare := `auras={snare={name="Snare",` + tc.fade + `effects={{` + tc.limit + `when="crossed",to="passed",op="delay",amount=1}}}},cards = {`
+		r := crossing(t, `when="turn_end",to="self",op="aura",aura="snare"`, tc.next, fury, snare)
+		f, err := r.Forecast(choice(t, r, "end"))
+		check.NoError(t, err)
+		before := r.View()
+		check.ErrorIf(t, f.Open != tc.open || before.Combat.Foes[2].Stopped == tc.open, "%+v: wrong warning", tc)
+		end(t, r)
+		check.ErrorIf(t, before.HP-r.View().HP != tc.loss, "%+v: lost %d", tc, before.HP-r.View().HP)
 	}
 }
 

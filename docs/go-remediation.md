@@ -47,3 +47,18 @@ All five phases passed `mise run check` in order. The final audit also checked a
 | Borrowed die | The binding responds to the new face even while the old roll remains in the tray. The preview keeps the new face hidden. | [Borrowed roll](../engine/internal/run/pace_test.go) |
 
 All three original reproductions passed after the fixes. To repeat the repository checks, run `mise run check`, `mise exec -- go run ./cmd/kdh testdata/kdh/*.jsonl` and `mise exec -- go test -count=1 ./...`. The final run passed all 21 KDH scenarios and the uncached Go suite.
+
+## Follow-up review of `322a1bf`
+
+Each of the six phases below passed `mise run check` before the next began. The tests use the test pack and local scenes.
+
+| Phase | What the checks cover |
+| --- | --- |
+| 1. Reproduce the failures | [Fading interrupt](../testdata/kdh/fading-interrupt.jsonl), [borrowing and holding](../testdata/kdh/borrow-or-hold.jsonl) and [dragging Guard](../cmd/game/hold_test.go) establish the underlying game rules. |
+| 2. Predict aura use | [Forecast tests](../engine/internal/run/plan_test.go) compare both hidden moves. Both show 6 incoming with a warning. At 8 HP the player can die or survive with 2 HP. A permanent interrupt still guarantees a stop. |
+| 3. Match dice | [KDH tests](../internal/play/table_test.go) require a choice between identical rolls when only one can be held. Borrowing by name takes the first legal interchangeable copy. Refusal checks and forecasts use the same references. |
+| 4. Resolve a drag | [Focus tests](../cmd/game/hold_test.go) compare the full command before Tab, after Tab and on release. [Socket tests](../cmd/game/payment_test.go) check where the die lands. |
+| 5. Remove redundant work | Forecasts skip the warning snapshot used for playback. [MoveCount](../engine/internal/run/record.go) reads the length of the committed history without copying it. |
+| 6. Verify the changes | All 23 KDH scenarios and the uncached Go suite passed. Race checks passed for `internal/link`, `internal/checkpoint`, `session`, `internal/play` and `engine/internal/fight`. |
+
+On an Apple M3, `BenchmarkForecast` went from 184 allocations and 53,768 bytes per call to 137 allocations and 48,680 bytes. Reading the count for 500 commands went from 98,304 bytes per call to zero. These measurements cover the two operations in isolation. To repeat the current benchmarks, run `mise exec -- go test -run '^$' -bench '^(BenchmarkForecast|BenchmarkMoveCount)$' -benchmem -benchtime=400ms -count=3 ./engine/internal/run`.

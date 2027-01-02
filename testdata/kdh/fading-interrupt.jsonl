@@ -1,0 +1,4 @@
+{"kdh":1,"kind":"test","pack":"test","seed":7,"class":"pugilist","chapter":"gaol","luafile":"testdata/kdh/fading-interrupt.lua"}
+{"expect":{"health":8}}
+{"try":{"end":true},"expect":{"forecast.open":true,"forecast.certain":true,"forecast.incoming":6}}
+{"end":true,"expect":{"health":0,"decision":"defeat"}}

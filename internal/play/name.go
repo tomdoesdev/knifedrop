@@ -9,12 +9,13 @@ import (
 	"knifedrop/engine"
 )
 
-// A thing is something that a player can point at. Two things with the same
-// look are the same to the player, so either will do.
+// A thing pairs a name with a physical identity. Keep the comparison
+// separate from the words a player can use to point at a copy.
 type thing struct {
 	id         engine.ID
 	name, look string
-	more       string // what else tells it apart, if you have to ask
+	die        *dieState // dice have rules that their printed names leave out
+	more       string    // what else tells it apart, if you have to ask
 }
 
 // A list has things in the order they're shown, so a number can mean a place.
@@ -31,19 +32,46 @@ func (x thing) called(s string) bool {
 	return x.id != 0 && (strings.EqualFold(x.name, s) || strings.EqualFold(x.name+x.more, s))
 }
 
-// Find reads a place, a name or a "#12".
+// A reference keeps interchangeable copies until the legal commands
+// decide which can be used. Omitted fields only match an empty place.
+type reference []thing
+
+func (r reference) matches(id engine.ID) bool {
+	if r == nil {
+		return id == 0
+	}
+	return slices.ContainsFunc(r, func(x thing) bool { return x.id == id })
+}
+
+// Find takes one copy when the caller needs a single identity.
 func (l list) find(x any) (engine.ID, error) {
+	ref, err := l.copies(x)
+	if err != nil {
+		return 0, err
+	}
+	return ref[0].id, nil
+}
+
+// Only a name can refer to more than one copy. A place or an ID
+// always means that particular object, even when it cannot be used.
+func (l list) copies(x any) (reference, error) {
 	if n, ok := whole(x); ok {
-		return l.place(n)
+		id, err := l.place(n)
+		return reference{{id: id}}, err
 	}
 	s, ok := x.(string)
 	if !ok {
-		return 0, fmt.Errorf("say which of the %s by its name, its place or its #", l.what)
+		return nil, fmt.Errorf("say which of the %s by its name, its place or its #", l.what)
 	}
 	if strings.HasPrefix(s, "#") {
-		return l.exact(s)
+		id, err := l.exact(s)
+		return reference{{id: id}}, err
 	}
-	return l.named(s)
+	ref, err := l.called(s)
+	if err != nil {
+		return nil, err
+	}
+	return ref, interchangeable(s, ref)
 }
 
 func (l list) place(n int) (engine.ID, error) {
@@ -62,15 +90,7 @@ func (l list) exact(s string) (engine.ID, error) {
 	return id, nil
 }
 
-func (l list) named(s string) (engine.ID, error) {
-	same, err := l.called(s)
-	if err != nil {
-		return 0, err
-	}
-	return choose(s, same)
-}
-
-// Keep all copies for a payment, which may need more than one of them.
+// Called keeps all matches. A payment may need more than one of them.
 func (l list) called(s string) ([]thing, error) {
 	same := slices.DeleteFunc(slices.Clone(l.all), func(x thing) bool { return !x.called(s) })
 	if len(same) == 0 {
@@ -79,14 +99,15 @@ func (l list) called(s string) ([]thing, error) {
 	return same, nil
 }
 
-// Choose takes the first if they all look the same, and asks if they don't.
-func choose(s string, same []thing) (engine.ID, error) {
-	for _, x := range same {
-		if x.look != same[0].look {
-			return 0, fmt.Errorf("%s fits more than one thing: %s. Say which", s, spoken(same))
+// Interchangeable asks for an exact reference if the choice matters.
+func interchangeable(s string, same []thing) error {
+	first := same[0]
+	for _, x := range same[1:] {
+		if x.look != first.look || !x.die.same(first.die) {
+			return fmt.Errorf("%s fits more than one thing: %s. Say which", s, spoken(same))
 		}
 	}
-	return same[0].id, nil
+	return nil
 }
 
 func (l list) names() string {
@@ -161,7 +182,7 @@ func foes(b *engine.Combat) list {
 func dice(v engine.View) list {
 	l := list{what: "dice"}
 	for i, d := range v.Dice {
-		l.all = append(l.all, thing{id: d.ID, name: d.Name, look: alike(d), more: fmt.Sprintf(" in place %d", i+1)})
+		l.all = append(l.all, thing{id: d.ID, name: d.Name, die: &dieState{owned: d}, more: fmt.Sprintf(" in place %d", i+1)})
 	}
 	return l
 }
@@ -174,13 +195,35 @@ func plain(all []engine.Condition) []engine.Condition {
 	return out
 }
 
-// Alike is everything about a die apart from the numbers that only tell two
-// dice apart. Each of its faces has those too.
-func alike(d engine.Die) string {
-	d.ID = 0
-	text := faces(d)
-	d.Faces, d.Explains = [6]engine.Roll{}, plain(d.Explains)
-	return text + fmt.Sprintf("%+v", d)
+// DieState compares the permanent die and, in the tray, the current
+// roll. Two identical faces can have different hold or ability options.
+type dieState struct {
+	owned engine.Die
+	roll  engine.Roll
+}
+
+func (a *dieState) same(b *dieState) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	x, y := &a.owned, &b.owned
+	return sameRoll(a.roll, b.roll) && x.Name == y.Name && x.Binding == y.Binding &&
+		x.Spent == y.Spent && x.Resting == y.Resting &&
+		slices.EqualFunc(x.Faces[:], y.Faces[:], sameRoll) &&
+		slices.EqualFunc(x.Explains, y.Explains, sameCondition)
+}
+
+// Physical IDs distinguish copies. Keep every other field, including
+// the identities of marks and enchants even if their names coincide.
+func sameRoll(a, b engine.Roll) bool {
+	a.ID, a.Die, b.ID, b.Die = 0, 0, 0, 0
+	return a == b
+}
+
+// Binding progress belongs to the die and can affect the next roll.
+func sameCondition(a, b engine.Condition) bool {
+	return a.Name == b.Name && a.Turns == b.Turns && a.Stacks == b.Stacks &&
+		a.Harmful == b.Harmful && slices.Equal(a.Effects, b.Effects)
 }
 
 // Rolls are named by what they show. Two that show the same can still come
@@ -188,9 +231,9 @@ func alike(d engine.Die) string {
 func rolls(b *engine.Combat) list {
 	l := list{what: "rolls"}
 	for _, r := range b.Rolls {
-		x := thing{id: r.ID, name: engine.Shows(r), more: engine.Besides(r)}
+		x := thing{id: r.ID, name: engine.Shows(r), more: engine.Besides(r), die: &dieState{roll: r}}
 		if i := slices.IndexFunc(b.Pool, func(d engine.Die) bool { return d.ID == r.Die }); i >= 0 {
-			x.look = fmt.Sprint(x.name, x.more, r.Face, r.AbilityValue, alike(b.Pool[i]))
+			x.die.owned = b.Pool[i]
 		}
 		l.all = append(l.all, x)
 	}

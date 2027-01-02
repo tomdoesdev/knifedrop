@@ -72,9 +72,9 @@ func (a *app) handle() {
 		a.hear(pick(a.held.kind == "die" || a.held.kind == "card", "lift", "press"))
 	}
 	if a.in.released {
-		down := a.held
+		from, to := a.gesture()
 		a.held = zone{}
-		a.release(down, a.under())
+		a.release(from, to)
 	}
 }
 

@@ -365,7 +365,11 @@ func (t *Resolver) answer(at trigger, when string, self ID) error {
 // advance to a hidden hand when only the current outcome is requested.
 func (t *Resolver) EndTurn() error {
 	t.forced, t.played = true, nil // a forecast plays the card and ends the turn in one go
-	t.tell()
+	// Only playback needs a snapshot of the warnings. A forecast already
+	// simulates these attacks and never draws the intermediate steps.
+	if t.Preview == nil {
+		t.tell()
+	}
 	if err := t.handOver(); err != nil || t.over() {
 		return err
 	}

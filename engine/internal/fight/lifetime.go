@@ -148,17 +148,26 @@ func (t *Resolver) fade(id ID, n, parent int) error {
 	return t.end(id, id, parent, "expire")
 }
 
-// FadeAfterUse is called after an aura's effect has happened.
-func (t *Resolver) fadeAfterUse(l listener, amount, parent int) error {
-	h, now := t.find(l.ID)
+// FadeCost is shared by predictions and actual use. The aura may still
+// be present during a lifecycle hook, or gone by the time an effect lands.
+func (t *Resolver) fadeCost(id ID, amount int) int {
+	h, now := t.find(id)
 	if now == nil {
-		return nil
+		return 0
 	}
 	switch t.Pack.Auras[h.Key].Fades {
 	case "effect":
-		return t.fade(l.ID, 1, parent)
+		return 1
 	case "amount":
-		return t.fade(l.ID, amount, parent)
+		return amount
+	}
+	return 0
+}
+
+// Recheck after the effect because it can remove its own aura.
+func (t *Resolver) fadeAfterUse(l listener, amount, parent int) error {
+	if n := t.fadeCost(l.ID, amount); n > 0 {
+		return t.fade(l.ID, n, parent)
 	}
 	return nil
 }
@@ -268,11 +277,8 @@ func (t *Resolver) lastWords(h held, parent int, why string) error {
 
 // A lifecycle moment belongs to one aura, which may already be gone.
 func (t *Resolver) lifecycle(h held, when string, parent int) error {
-	list := audience{when: when, owner: h.owner}
+	list := audience{when: when, owner: h.owner, lifecycle: true}
 	list.aura(t.Pack, h.Aura)
-	for i := range list.listeners {
-		list.listeners[i].temporary = false
-	}
 	return t.dispatch(trigger{when: when, amount: h.Stacks, parent: parent}, list.listeners)
 }
 

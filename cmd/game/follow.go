@@ -205,7 +205,7 @@ func (a *app) status() link.Status {
 	return s
 }
 
-func (r *remote) moves() int { return len(r.log.Run().Recording().Commands) }
+func (r *remote) moves() int { return r.log.Run().MoveCount() }
 
 // HearLine gets its chance on each tick, and may not be able to take a line.
 // Then it says so and forgets it. Nobody plays a line that's waited here.

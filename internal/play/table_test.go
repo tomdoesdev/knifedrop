@@ -112,6 +112,56 @@ func TestPaymentReservesExactRolls(t *testing.T) {
 	refuses(t, table, `{"play":"paint","dice":[1,"1"],"modify":"1"}`, "Say which")
 }
 
+// A loan leaves the same number and enchant on rolls with different
+// options next turn. Only the unborrowed die can still be held.
+func borrowing(t *testing.T) *Table {
+	t.Helper()
+	lua, err := os.ReadFile(project + "/testdata/kdh/borrow-or-hold.lua")
+	check.NoError(t, err)
+	s := setup
+	s.Lua = string(lua)
+	table, err := s.Open(os.DirFS(project))
+	check.NoError(t, err)
+	return table
+}
+
+// An ambiguous reference must never count as a successful refusal.
+func TestPaymentDistinguishesHoldableRolls(t *testing.T) {
+	table := borrowing(t)
+	do(t, table, `{"borrow":2}`)
+	for _, dice := range []string{`[4]`, `["4 with Grow"]`} {
+		move := `"play":"guard","dice":` + dice
+		refuses(t, table, `{"try":{`+move+`}}`, "Say which")
+		l, err := read([]byte(`{` + move + `,"fails":"dice"}`))
+		check.NoError(t, err)
+		err = table.refusal(l)
+		check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), "Say which"), "wrong refusal result %v", err)
+		refuses(t, table, `{`+move+`}`, "Say which")
+	}
+	rolls := table.Run().View().Combat.Rolls
+	do(t, table, `{"play":"guard","dice":["`+hash(rolls[1].ID)+`"]}`)
+	do(t, table, `{"hold":"`+hash(rolls[0].ID)+`"}`)
+}
+
+// A held copy is unavailable by ID. By name the next equivalent copy
+// is still legal, including when testing whether borrowing is impossible.
+func TestBorrowByNameChecksEveryCopy(t *testing.T) {
+	table := borrowing(t)
+	do(t, table, `{"hold":4}`)
+	dice := table.Run().View().Dice
+	refuses(t, table, `{"borrow":"`+hash(dice[0].ID)+`"}`, "can’t borrow")
+	l, err := read([]byte(`{"borrow":"Bone die","fails":"now"}`))
+	check.NoError(t, err)
+	err = table.refusal(l)
+	check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), "allows this move"), "wrong refusal result %v", err)
+	c, _, err := table.forecast(map[string]any{"borrow": "Bone die"})
+	check.NoError(t, err)
+	check.ErrorIf(t, c.Source != dice[1].ID, "expected second die, got %+v", c)
+	reply, err := table.Do([]byte(`{"borrow":"Bone die"}`), nil)
+	check.NoError(t, err)
+	check.ErrorIf(t, reply.Command != c, "borrow disagreed with forecast %+v", reply.Command)
+}
+
 // Either of two copies will do when nobody could tell them apart.
 func TestTakesEitherCopy(t *testing.T) {
 	table := brawl(t)

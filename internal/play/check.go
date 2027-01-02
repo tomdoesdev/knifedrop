@@ -234,7 +234,7 @@ func (x request) same(c engine.Command) bool {
 }
 
 func (x request) aim(c engine.Command) bool {
-	return x.action == c.Action && x.source == c.Source && x.modify.matches(c.Modify)
+	return x.action == c.Action && x.source.matches(c.Source) && x.modify.matches(c.Modify)
 }
 
 // But says if a choice only differs in the part that should be to blame.

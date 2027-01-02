@@ -10,13 +10,13 @@ import (
 	"knifedrop/engine"
 )
 
-// A request keeps the identities the player named. Dice can have several
+// A request keeps the identities the player named. Names can have several
 // interchangeable matches. A nil payment is omitted, an empty one explicitly
 // spends nothing. Refusal tests read the same fields as moves.
 type request struct {
 	action         string
-	source, target engine.ID
-	modify         rollRef
+	source, modify reference
+	target         engine.ID
 	dice           payment
 	items          []engine.ID // copies to combine or redraw
 	branch         int         // reward, upgrade or die face
@@ -56,7 +56,7 @@ func (a *ask) subject(x *request) (err error) {
 	case redrawSubject:
 		x.items, err = cards("hand", a.v.Combat.Hand).several(value)
 	default:
-		x.source, err = a.from().find(value)
+		x.source, err = a.from().copies(value)
 	}
 	return err
 }

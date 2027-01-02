@@ -22,13 +22,24 @@ type proposal struct {
 	invalid bool
 }
 
-// With no press in progress, preview a click on the focused control.
-func (a *screens) considered() (engine.Command, bool) {
-	from, to := a.held, a.focused()
-	if from.kind == "" && !a.down {
-		from = to
+// A press owns both endpoints through release, even if Tab moves
+// keyboard focus. Starting on empty space must stay an empty origin.
+func (a *screens) pointerPress() bool {
+	return a.down || a.held.kind != "" || a.in.released
+}
+
+// Preview and release read the same pair. At rest the proposal is a
+// click on whichever control the player is pointing at or has focused.
+func (a *screens) gesture() (zone, zone) {
+	if a.pointerPress() {
+		return a.held, a.under()
 	}
-	c := a.interaction(from, to).command
+	z := a.focused()
+	return z, z
+}
+
+func (a *screens) considered() (engine.Command, bool) {
+	c := a.interaction(a.gesture()).command
 	return c, c.Action != ""
 }
 
@@ -36,7 +47,7 @@ func (a *screens) considered() (engine.Command, bool) {
 // decision so keyboard activation and a click on the card body agree.
 func (a *screens) interaction(from, to zone) proposal {
 	slot := -1
-	if to.kind == "card" && a.nav.kind == "" {
+	if to.kind == "card" && (a.nav.kind == "" || a.pointerPress()) {
 		slot = a.socketAt(to.id)
 	}
 	return a.combat().resolve(from, to, slot)

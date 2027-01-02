@@ -96,13 +96,13 @@ func (a *ask) candidates() candidates {
 	return slices.DeleteFunc(slices.Clone(a.all), func(c engine.Command) bool { return c.Action != a.verb })
 }
 
-// Only explicit, interchangeable rolls can leave several matching payments.
+// Interchangeable sources and rolls can leave several legal commands.
 // In that case the engine's tray order breaks the tie. An omitted target or
 // modification still needs an answer if the remaining commands differ.
 func (left candidates) only(x request) (engine.Command, error) {
-	first := x.withoutNamedRolls(left[0])
+	first := x.withoutCopies(left[0])
 	for _, c := range left[1:] {
-		other := x.withoutNamedRolls(c)
+		other := x.withoutCopies(c)
 		switch {
 		case other.Target != first.Target:
 			return engine.Command{}, errors.New("say \"on\" too, because there’s more than one choice")
@@ -115,9 +115,12 @@ func (left candidates) only(x request) (engine.Command, error) {
 	return left[0], nil
 }
 
-// Those rolls already matched the request. Ignore their physical IDs when
-// comparing choices, keeping every other field and the original command intact.
-func (x request) withoutNamedRolls(c engine.Command) engine.Command {
+// Ignore the physical IDs already matched to interchangeable copies.
+// Keep the original command intact for play and recording.
+func (x request) withoutCopies(c engine.Command) engine.Command {
+	if len(x.source) > 1 {
+		c.Source = 0
+	}
 	if x.dice != nil {
 		c.Roll, c.Extra = 0, [2]engine.ID{}
 	}
@@ -152,7 +155,7 @@ func (left *candidates) subject(x request) error {
 	case redrawSubject:
 		return left.keep("you can’t redraw those", func(c engine.Command) bool { return same(c.Redraw[:], x.items) })
 	}
-	return left.keep(fmt.Sprintf("you can’t %s that now", x.action), func(c engine.Command) bool { return c.Source == x.source })
+	return left.keep(fmt.Sprintf("you can’t %s that now", x.action), func(c engine.Command) bool { return x.source.matches(c.Source) })
 }
 
 // Explicit restrictions have no defaults and may only remove choices.

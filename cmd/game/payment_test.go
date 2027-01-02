@@ -249,6 +249,29 @@ func TestTwoSockets(t *testing.T) {
 	assertPayment(t, a, a.choices[2])
 }
 
+// Tabbing during a drop must not turn a specific socket into a click
+// on the card body. Keyboard activation by itself ignores the cursor.
+func TestSocketWithKeyboardFocus(t *testing.T) {
+	a := &app{}
+	a.view.Combat = &engine.Combat{
+		Hand:  []engine.Card{{ID: 10, Cost: "any and any"}},
+		Rolls: []engine.Roll{{ID: 1, Value: 5}, {ID: 2, Value: 3}},
+	}
+	a.choices = []engine.Command{{Action: "play", Source: 10, Roll: 1, Extra: [2]engine.ID{2}, Target: 9}}
+	a.fan.at = map[engine.ID]cardPose{10: a.pose(10)}
+	a.area("card", 10, 0, 0, 0, 0)
+	a.in = input{x: 1016, y: 750}
+	a.nav = zone{kind: "card", id: 10}
+	a.held = zone{kind: "die", id: 1}
+	check.FatalIf(t, a.under().kind != "card" || a.socketAt(10) != 1, "pointer missed the second socket")
+	a.in.released = true
+	a.handle()
+	check.ErrorIf(t, a.aim.seats != [3]engine.ID{0, 1}, "drop missed the second socket: %+v", a.aim)
+	a.in.released = false
+	a.click(a.nav)
+	check.ErrorIf(t, a.aim.seats != [3]engine.ID{2, 1}, "keyboard activation used the pointer: %+v", a.aim)
+}
+
 // Check the exact command that will be committed, including both roll IDs.
 func assertPayment(t *testing.T, a *app, want engine.Command) {
 	t.Helper()

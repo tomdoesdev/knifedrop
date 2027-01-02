@@ -11,20 +11,9 @@ import (
 	"knifedrop/engine"
 )
 
-// A roll reference keeps every copy until the complete command is known.
-// Only an omitted modification matches an empty place.
-type rollRef []thing
-
-func (r rollRef) matches(id engine.ID) bool {
-	if r == nil {
-		return id == 0
-	}
-	return slices.ContainsFunc(r, func(x thing) bool { return x.id == id })
-}
-
 // A number accepts any mark. Text can name the mark and other details.
 // An exact ID always selects just that physical roll.
-func (l list) matchingRolls(x any) (rollRef, error) {
+func (l list) matchingRolls(x any) (reference, error) {
 	if n, ok := whole(x); ok {
 		value := strconv.Itoa(n)
 		fits := slices.DeleteFunc(slices.Clone(l.all), func(t thing) bool {
@@ -47,21 +36,20 @@ func (l list) matchingRolls(x any) (rollRef, error) {
 	if err != nil {
 		return nil, err
 	}
-	return rollRef{{id: id}}, nil
+	return reference{{id: id}}, nil
 }
 
 // Naming one die requires all its matches to be interchangeable.
-func (l list) roll(x any) (rollRef, error) {
+func (l list) roll(x any) (reference, error) {
 	ref, err := l.matchingRolls(x)
 	if err != nil {
 		return nil, err
 	}
-	_, err = choose(fmt.Sprint(x), ref)
-	return ref, err
+	return ref, interchangeable(fmt.Sprint(x), ref)
 }
 
 // Each entry needs a separate roll from the engine's payment.
-type payment []rollRef
+type payment []reference
 
 func (l list) payment(x any) (payment, error) {
 	all, ok := x.([]any)
@@ -76,7 +64,7 @@ func (l list) payment(x any) (payment, error) {
 		}
 		out = append(out, ref)
 	}
-	slices.SortStableFunc(out, func(a, b rollRef) int { return cmp.Compare(len(a), len(b)) })
+	slices.SortStableFunc(out, func(a, b reference) int { return cmp.Compare(len(a), len(b)) })
 	return out, out.check()
 }
 
@@ -94,16 +82,16 @@ func (p payment) check() error {
 		if len(free) == p[i:].count(ref) {
 			continue
 		}
-		if _, err := choose(free[0].name, free); err != nil {
+		if err := interchangeable(free[0].name, free); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (p payment) count(ref rollRef) (n int) {
+func (p payment) count(ref reference) (n int) {
 	for _, other := range p {
-		if slices.Equal(other, ref) {
+		if slices.EqualFunc(other, ref, func(a, b thing) bool { return a.id == b.id }) {
 			n++
 		}
 	}

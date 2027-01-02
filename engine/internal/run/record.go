@@ -23,6 +23,11 @@ type Recording struct {
 	Commands []Command
 }
 
+// MoveCount reports committed moves without cloning the history each
+// time the window updates its status.
+func (r *Run) MoveCount() int { return len(r.history) }
+
+// Recording gives callers their own copy of the history for replay.
 func (r *Run) Recording() Recording {
 	return Recording{Format, r.content.p.Revision(), r.start, slices.Clone(r.history)}
 }

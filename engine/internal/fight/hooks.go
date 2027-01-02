@@ -38,13 +38,13 @@ const (
 // Players see the source, which for a hidden aura is whoever has it.
 type listener struct {
 	effectKey
-	from          origin
-	owner, source ID
-	by            ID // the side behind it, which for an aura is who gave it
-	effect        core.Effect
-	stacks        int
-	temporary     bool
-	roll          *result // read-only snapshot of this listener's roll, if any
+	from               origin
+	owner, source      ID
+	by                 ID // the side behind it, which for an aura is who gave it
+	effect             core.Effect
+	stacks             int
+	requiresActiveAura bool    // lifecycle hooks can still answer after removal
+	roll               *result // read-only snapshot of this listener's roll, if any
 }
 
 // Some moments belong to one side. Everyone hears the others.
@@ -81,6 +81,7 @@ func (t *Resolver) yours(list *audience, at trigger) {
 
 type audience struct {
 	when      string
+	lifecycle bool // the aura hears its own lifecycle even after removal
 	owner     ID
 	listeners []listener
 }
@@ -123,7 +124,8 @@ func (a *audience) aura(p *core.Pack, x state.Aura) {
 	a.collect(origin{"auras", x.Key}, effectKey{ID: x.ID}, def.Effects)
 	for i := range a.listeners[first:] {
 		l := &a.listeners[first+i]
-		l.stacks, l.temporary, l.by = x.Stacks, true, x.From
+		l.stacks, l.by = x.Stacks, x.From
+		l.requiresActiveAura = !a.lifecycle
 		if def.Hidden {
 			l.source = a.owner
 		}
@@ -174,7 +176,7 @@ func (t *Resolver) dispatch(at trigger, list []listener) error {
 // An earlier response can end the fight, remove an aura, change a check or
 // kill the enemy that was about to answer.
 func (t *Resolver) ready(at trigger, l listener) bool {
-	if t.over() || l.temporary && !t.active(l.ID) || l.effect.Often() == 1 && t.limitReached(l) {
+	if t.over() || l.requiresActiveAura && !t.active(l.ID) || l.effect.Often() == 1 && t.limitReached(l) {
 		return false
 	}
 	return (l.owner == you || at.when == "died" || t.alive(l.owner)) && t.allowed(at, l)
@@ -249,7 +251,7 @@ func (t *Resolver) reached(at trigger, l listener, req core.Request) []ID {
 		if !t.alive(id) || req.Op == "drain" && id == l.by {
 			return true
 		}
-		t.attempt(at, l, req.Op, id)
+		t.attempt(at, l, req, id)
 		return !t.suits(id, req.Op)
 	})
 }
@@ -278,7 +280,7 @@ func (t *Resolver) works(l listener, req core.Request, id ID) bool {
 	case "aura":
 		return t.welcome(id, l.by, req.Aura)
 	case "draw":
-		return t.canDraw(l)
+		return t.canDraw(l, req.Amount)
 	case "roll":
 		return t.diceLeft() > 0
 	case "push":
@@ -293,10 +295,10 @@ func (t *Resolver) works(l listener, req core.Request, id ID) bool {
 
 // A forecast doesn't know how many cards a hidden draw has left you. That
 // only matters for something that can be used up.
-func (t *Resolver) canDraw(l listener) bool {
+func (t *Resolver) canDraw(l listener, amount int) bool {
 	b := t.Combat
 	if p := t.Preview; p != nil && p.changed {
-		p.maySpend(l)
+		t.maySpend(l, amount)
 		return true
 	}
 	return b.Ended || len(b.Hand) < t.Pack.Rules.MaxHand && len(b.Draw)+len(b.Discard) > 0

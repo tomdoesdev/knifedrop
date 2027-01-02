@@ -1,6 +1,10 @@
 package fight
 
-import "slices"
+import (
+	"slices"
+
+	core "knifedrop/content"
+)
 
 // Preview tracks information withheld from one simulation. A hidden move
 // differs from the gap after a stop, when even actual play has no move yet.
@@ -35,9 +39,9 @@ func (p *Preview) peek() {
 
 // A hidden outcome can spend a use or fade an aura. Later reactions can
 // depend on this even when the first effect makes no visible change.
-func (p *Preview) maySpend(l listener) {
-	if l.temporary || l.effect.Limit != "" {
-		p.open()
+func (t *Resolver) maySpend(l listener, amount int) {
+	if l.effect.Limit != "" || t.fadeCost(l.ID, amount) > 0 {
+		t.Preview.open()
 	}
 }
 
@@ -59,11 +63,12 @@ func (t *Resolver) doubt(at trigger, e *foe, by ID) {
 
 // Check before filtering targets. An unseen move can refuse a delay or
 // an interrupt, leaving a limited effect available for a later target.
-func (t *Resolver) attempt(at trigger, l listener, op string, id ID) {
+func (t *Resolver) attempt(at trigger, l listener, req core.Request, id ID) {
+	op := req.Op
 	if !t.Preview.hidden(id) || op != "interrupt" && op != "delay" {
 		return
 	}
-	t.Preview.maySpend(l)
+	t.maySpend(l, req.Amount)
 	if op == "interrupt" {
 		t.doubt(at, t.Combat.Foe(id), l.by)
 	}
