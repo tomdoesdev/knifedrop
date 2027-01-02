@@ -36,7 +36,6 @@ These ideas are still good, but they can wait until the engine is finished. The 
 
 - A screen where players [change their own keys](tech.md#change-the-keys).
 - An explanation for any symbol you point at.
-- [Studio](content.md#studio) support for packs split across files, creating content in forms and picking from lists wherever the choices are fixed.
 - Sending clicks and keys to an open [`kdh` window](tech.md#watch-it-in-the-window) and using the same JSON lines for [click scripts](tech.md#scripted-play).
 - Running [tests by text](tech.md#tests-by-text) in a window, comparing screenshots and closing idle windows automatically.
 - The [movements and effects](look/building.md) that are ready but never play.

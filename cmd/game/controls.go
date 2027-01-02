@@ -163,8 +163,8 @@ func (a *app) click(z zone) {
 	if a.browseClick(z) {
 		return
 	}
-	if a.studio != nil {
-		a.studio.describe(z)
+	if a.layoutDemo != nil {
+		a.layoutDemo.describe(z)
 		return
 	}
 	a.gameClick(z)

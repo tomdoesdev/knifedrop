@@ -1,3 +1,4 @@
+// Package design opens isolated engine scenes for KDH and graphical tests.
 package design
 
 import (

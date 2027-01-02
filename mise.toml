@@ -2,11 +2,6 @@
 go = "1.27.4"
 "go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint" = "2.16.0"
 
-[env]
-# Wails is built for macOS 11, and Go for macOS 13. Without these, the linker warns that they differ.
-CGO_CFLAGS = "-O2 -g{% if os() == 'macos' %} -mmacosx-version-min=13.0{% endif %}"
-CGO_LDFLAGS = "-O2 -g{% if os() == 'macos' %} -mmacosx-version-min=13.0{% endif %}"
-
 [tasks.game]
 description = "Play the game"
 run = "go run ./cmd/game"
@@ -30,26 +25,6 @@ run = "go run ./tools/compose"
 [tasks.ui-preview]
 description = "Inspect and reload dialogue layouts with sample data and no profile"
 run = "go run ./cmd/game -ui-preview"
-
-[tasks.cards]
-description = "Open Studio, to edit a pack in one Lua file and try it. It can't open the game's own content for now"
-run = "go run ./cmd/studio"
-
-[tasks.cards-web]
-description = "The same, but in your browser. Tests use this"
-run = "go run -tags server ./cmd/studio"
-
-[tasks.cards-editor]
-description = "Rebuild Studio's bundled Lua editor and license notices with Bun"
-run = "cd tools/lua-editor && bun install --frozen-lockfile --ignore-scripts && bun build.js"
-
-[tasks.cards-ui]
-description = "Test Studio in a temporary project with Bun and Chrome (set CHROME for a custom executable)"
-run = "bun tools/studio-ui.js"
-
-[tasks.cards-app]
-description = "Make Studio into an app for this Mac, in dist/. Run it again after you change any Go code"
-run = "cmd/studio/make-app.sh"
 
 [tasks.playthrough]
 description = "Play whole runs in the game by script, with disposable saves. Needs Bun and a display"

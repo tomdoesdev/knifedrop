@@ -142,8 +142,8 @@ func (a *app) drop() {
 // Tidying goes on afterwards, with the focus still on the same item.
 func (a *app) stow(c engine.Command) {
 	a.carry = bagHand{}
-	if a.studio != nil {
-		a.studio.describe(zone{kind: "move", id: c.Source})
+	if a.layoutDemo != nil {
+		a.layoutDemo.describe(zone{kind: "move", id: c.Source})
 		return
 	}
 	a.commit(c)

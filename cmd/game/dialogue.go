@@ -39,9 +39,9 @@ func (a *screens) dialogue(p pen, name string, count int) {
 	x, y, k := page.Place(s.Anchor, region)
 	q := p.to(x, y).sized(k)
 	theme := s.Theme()
-	if a.studio != nil {
-		a.studio.region = region
-		a.studio.panel = dialog.Rect{X: x, Y: y, W: k * page.Width, H: k * page.Height}
+	if a.layoutDemo != nil {
+		a.layoutDemo.region = region
+		a.layoutDemo.panel = dialog.Rect{X: x, Y: y, W: k * page.Width, H: k * page.Height}
 	}
 	q.dialogueFrame(page.Width, page.Height, accents[theme.Accent])
 	a.focusing(p, func() {
@@ -173,8 +173,8 @@ func (a *screens) element(p pen, c dialog.Cell, theme dialog.Theme) {
 		a.container(q, c)
 	default:
 		size := q.dialogueWords(c, a.dialogueText(c), theme)
-		if a.studio != nil {
-			a.studio.checkSize(q, c, size, a.pixelWidth)
+		if a.layoutDemo != nil {
+			a.layoutDemo.checkSize(q, c, size, a.pixelWidth)
 		}
 	}
 }
@@ -291,8 +291,8 @@ func (a *screens) dialogueButton(p pen, c dialog.Cell) {
 		return
 	}
 	size := a.paintButton(p, c, z, enabled)
-	if a.studio != nil {
-		a.studio.checkSize(p, c, size, a.pixelWidth)
+	if a.layoutDemo != nil {
+		a.layoutDemo.checkSize(p, c, size, a.pixelWidth)
 	}
 }
 

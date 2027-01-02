@@ -163,7 +163,7 @@ func TestItemStaysUnderPointer(t *testing.T) {
 // in sight, and the arrows have to go on working.
 func TestBackpackItemStaysInSight(t *testing.T) {
 	a := sandboxGame(t)
-	a.studio = &layoutPreview{}
+	a.layoutDemo = &layoutPreview{}
 	items := []engine.Item{}
 	for id := engine.ID(1); id <= 6; id++ {
 		items = append(items, engine.Item{ID: id, Turns: []engine.Shape{single}})

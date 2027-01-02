@@ -115,7 +115,7 @@ func window(title string, w int) {
 // Preview mode never opens a journal, including when a player has a save.
 func (a *app) loadSession(dir string, preview bool) error {
 	if preview {
-		a.studio = &layoutPreview{}
+		a.layoutDemo = &layoutPreview{}
 		a.sample(0)
 		return nil
 	}
@@ -143,7 +143,7 @@ func (a *app) configure(path string, audio bool) error {
 		ebiten.SetTPS(ebiten.SyncWithFPS)
 		ebiten.SetVsyncEnabled(false)
 	}
-	if a.studio == nil && (a.script == nil || audio) {
+	if a.layoutDemo == nil && (a.script == nil || audio) {
 		a.connect()
 	}
 	return nil
@@ -168,9 +168,9 @@ type app struct {
 type screens struct {
 	lone bool // one run from a log, so there's no title and no other run
 	screenLayout
-	studio  *layoutPreview
-	flight  trayFlight
-	arrival dieApproach
+	layoutDemo *layoutPreview
+	flight     trayFlight
+	arrival    dieApproach
 	stage
 	controls
 	binds   binding.Set
@@ -265,7 +265,7 @@ func (a *app) tick(in input) error {
 	}
 	a.receive(in)
 	a.kit.hangSome()
-	if a.studio != nil {
+	if a.layoutDemo != nil {
 		return a.previewInput()
 	}
 	if err := a.playInput(); err != nil {
@@ -302,7 +302,7 @@ func (a *app) Draw(screen *ebiten.Image) {
 	a.fitScreen(screen.Bounds().Dx(), screen.Bounds().Dy())
 	a.zones = a.zones[:0]
 	p := pen{kit: a.kit, on: screen, alpha: 1}.sized(float64(a.pixelWidth) / wide)
-	if a.studio != nil {
+	if a.layoutDemo != nil {
 		a.showSample(p)
 	} else {
 		a.scene(p)

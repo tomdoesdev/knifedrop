@@ -49,7 +49,6 @@ type Action struct {
 	Side                    string // player or enemy, if it can only happen to them
 	One                     bool   // it moves somebody, so it happens to one at a time
 	Bare, Counted           bool   // it needs no amount, or always needs one
-	Price                   string // name in the designer's prices, empty for an unpriced effect
 	On                      string // the only moment it can happen in, if there's just one
 	Most                    int    // the largest amount, unless it's the usual one
 	Fixed, Percent          int
@@ -94,7 +93,7 @@ type Receiver interface {
 	Swap(Request) error
 }
 
-// Apply follows the same row used by validation, descriptions and Studio.
+// Apply follows the same row used by validation and descriptions.
 // Invalid or incomplete definitions must never silently skip a reaction.
 func (r Request) Apply(to Receiver) error {
 	a := ActionOf(r.Op)
@@ -176,12 +175,12 @@ var actions = []Action{
 	{Name: "boost", Kind: "modify", Label: "Bigger hit, by a percentage", Sign: "damage", Percent: 1},
 	{Name: "weaken", Kind: "modify", Label: "Smaller hit, by a percentage", Sign: "shield", Percent: -1},
 	{Name: "stop", Kind: "modify", Label: "Stop the hit", Sign: "shield"},
-	{Name: "damage", Kind: "after", Label: "Deal damage", Sign: "damage", Verb: "take", Noun: "damage", Harm: true, Price: "damage", apply: Receiver.Hit},
+	{Name: "damage", Kind: "after", Label: "Deal damage", Sign: "damage", Verb: "take", Noun: "damage", Harm: true, apply: Receiver.Hit},
 	{Name: "lose", Kind: "after", Label: "Lose health, past block and guards", Sign: "hurt", Verb: "lose", Noun: "health", Harm: true, apply: Receiver.Lose},
 	{Name: "drain", Kind: "after", Label: "Take health past block and guards, and recover as much", Sign: "hurt", Verb: "lose", Noun: "health", Harm: true, Counted: true, apply: Receiver.Drain},
-	{Name: "block", Kind: "after", Label: "Gain block", Sign: "block", Verb: "gain", Noun: "block", Price: "block", apply: Receiver.Block},
+	{Name: "block", Kind: "after", Label: "Gain block", Sign: "block", Verb: "gain", Noun: "block", apply: Receiver.Block},
 	{Name: "lasting", Kind: "after", Label: "Gain block that lasts", Sign: "shield", Verb: "gain", Noun: "lasting block", apply: Receiver.Last},
-	{Name: "heal", Kind: "after", Label: "Recover health", Sign: "heal", Verb: "recover", Noun: "health", Price: "heal", apply: Receiver.Heal},
+	{Name: "heal", Kind: "after", Label: "Recover health", Sign: "heal", Verb: "recover", Noun: "health", apply: Receiver.Heal},
 	{Name: "aura", Kind: "after", Label: "Give an aura", Sign: "star", Verb: "gain", Bare: true, apply: Receiver.Grant},
 	{Name: "cleanse", Kind: "after", Label: "Remove an aura", Sign: "clear", Verb: "lose", Bare: true, apply: Receiver.Cleanse},
 	{Name: "draw", Kind: "after", Label: "Draw cards", Sign: "card", Side: "player", Counted: true, apply: Receiver.Draw},
@@ -270,7 +269,7 @@ type Shared struct {
 }
 
 // Meaning fills in what a shared effect does. The pack keeps what the author
-// wrote, so Studio never copies a shared effect into everything that uses it.
+// wrote so references to the shared definition stay intact.
 func (p *Pack) Meaning(e Effect) Effect {
 	s, ok := p.Effects[e.Effect]
 	if !ok {

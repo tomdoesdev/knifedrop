@@ -40,13 +40,13 @@ All four cases used the [test pack](../testdata/core/core.lua) or an isolated co
 
 ### 3. An author can miss a broken effect
 
-**Fixed on 2 January 2027.** Playing by text and tests now [name each effect that was left out](tech.md#effects-that-break), when, and why. A test fails unless it expects that. The `limit` event is gone, so nothing about it reaches players. Studio doesn’t show this yet. What follows describes the problem as it was.
+**Fixed on 2 January 2027.** Playing by text and tests now [name each effect that was left out](tech.md#effects-that-break), when, and why. A test fails unless it expects that. The `limit` event is gone, so nothing about it reaches players. What follows describes the problem as it was.
 
 [Reaction handling](../engine/internal/fight/hooks.go) keeps forced turns playable by skipping certain failures. The same `limit` event can signal a faulty script or an excessive reaction chain. [KDH narration](../internal/play/told.go) suppresses it. [KDH assertions](../internal/play/facts.go) can still see the event if the author knows to look for it.
 
 **[Example]** I gave test gear a `turn_end` script returning `{op="block", amount=0.5}`. The move completed normally. A KDH test confirmed `did.1.kind` was `limit`. No warning appeared in the normal reply.
 
-**Change.** Give tests and Studio an author-only report with the source definition, hook and reason. Fail a strict scenario on an unexpected omission. Preserve the [existing player fallback](../engine/internal/run/trouble_test.go) and keep hidden details out of public steps and logs shown to players.
+**Change.** Give tests an author-only report with the source definition, hook and reason. Fail a strict scenario on an unexpected omission. Preserve the [existing player fallback](../engine/internal/run/trouble_test.go) and keep hidden details out of public steps and logs shown to players.
 
 **Pass when** a bad script and a reaction loop produce distinct author messages, a scenario can explicitly expect either, and play and replay still finish the turn identically.
 
@@ -58,7 +58,7 @@ All four cases used the [test pack](../testdata/core/core.lua) or an isolated co
 
 On this machine, separate invocations of a prebuilt KDH took about 6.3 seconds for page one and 6.2 seconds for page two. Previewing end turn in the same scene took about 0.02 seconds. These are local observations about this constructed KDH case. The graphical game was outside this measurement.
 
-**Change.** Slice the commands before formatting and build visible names once per request. Benchmark enumeration, formatting and previews separately before changing the shared engine. [Forecast](../engine/internal/run/forecast.go) currently enumerates legal choices again for each request, which also matters for [automated trials](../engine/design/study.go).
+**Change.** Slice the commands before formatting and build visible names once per request. Benchmark enumeration, formatting and previews separately before changing the shared engine. [Forecast](../engine/internal/run/forecast.go) currently enumerates legal choices again for each request.
 
 **Pass when** only the requested page is formatted, all pages concatenate to the original ordered commands, and every printed command still selects the same copies. Keep the large scene as a benchmark.
 
@@ -86,7 +86,5 @@ These stages extend working systems. Each row gives one case worth proving acros
 | **When equipment needs to affect exploration** | [Hooks](../content/effects.go) cover combat. There is no general hook for entering a room, making a purchase, claiming a reward or finishing a fight. Add a specific moment and a constrained operation when a rule needs them. Verify it runs exactly once and never during a preview. |
 | **When a loss is difficult to explain** | The run keeps a [defeat portrait](../engine/internal/fight/harm.go) and a recording. [Events and causes](../engine/player/view.go) can support a short account of the decisive turn, including the source of damage and what absorbed it. Check deaths caused by a condition or reaction, with hidden sources redacted. |
 | **Before distributing frequent content updates** | [Compatibility](../engine/internal/run/record.go) requires the same format and exact Core revision. Even a comment edit can strand a save. Choose a support window and provide an actionable compatibility message and backup path before committing to migrations. Profile unlocks already have a separate path. |
-| **When authoring the split Core pack** | Studio cannot open the pack the game ships. Start with read-only validation and trial support for the real file set. Add editing with per-file conflict checks later. |
-| **Before comparing builds automatically** | A [trial](../engine/design/study.go) scores plays and charges by the selected target's loss minus net player health loss, then stops after at most 64 decisions. This can undervalue sweeps. Include all enemies in the comparison, exercise abilities, redraw and borrowing, and keep inconclusive trials separate from losses. |
 
 I would keep broader ideas such as persistent auras, boss pools, variable threat, difficulty history and third-party packs on the [deferred list](later.md). The existing design leaves those choices open. The portal fix, clearer forecasts and author diagnostics have concrete uses today.

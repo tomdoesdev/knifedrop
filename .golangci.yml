@@ -14,15 +14,17 @@ linters:
             - pkg: math/rand$
               desc: "use math/rand/v2, with a seed"
         assets:
-          files: ["$all", "!**/cmd/studio/**"] # its page is code, and has to match its Go half
+          files: ["$all"]
           deny:
             - pkg: embed
               desc: "assets ship next to the program, and are read when it starts"
-        windows:
-          files: ["$all", "!**/cmd/studio/**"]
+        progress:
+          files: ["$all", "!**/session/**"]
           deny:
-            - pkg: github.com/wailsapp/wails
-              desc: "only Studio is a web page in a window"
+            - pkg: database/sql
+              desc: "only session reads or writes the player database"
+            - pkg: modernc.org/sqlite
+              desc: "the SQLite driver belongs to session"
         graphics:
           files: ["$all", "!**/cmd/game/**"]
           deny:

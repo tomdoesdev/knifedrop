@@ -171,7 +171,7 @@ Bindings work from Lua now. They use the same moments, counts and limits as [oth
 
 ## Steps
 
-Each one ends with something to try. Tests use their own Lua. Studio can wait.
+Each one ends with something to try. Tests use their own Lua.
 
 1. **Tidy first.** *Built on 2 January 2027.* Dice have their own type, bindings and the new words. Nothing changed in play.
 2. **Enchants, from Lua.** *Built on 2 January 2027.* First, make tests and `kdh` [report skipped effects](tech.md#effects-that-break), so that a broken enchant doesn’t look like one that does nothing. *Check* a face with a mark and an enchant, a flip, a charge card, a borrowed die that pays twice, the forecast for borrowing an enchanted die, and equipment that breaks a move as a die lands.

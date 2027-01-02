@@ -121,7 +121,7 @@ func TestDialogueButtonsResize(t *testing.T) {
 // nor the dialog underneath a modal should leak into its tab sequence.
 func TestDialogFocusUsesOnlyDrawnControls(t *testing.T) {
 	var a app
-	a.studio = &layoutPreview{}
+	a.layoutDemo = &layoutPreview{}
 	a.area("menu", 0, 0, 0, 50, 50)
 	a.area("newControl", 3, 0, 80, 50, 50)
 	a.area("page", 2, 0, 180, 50, 50)

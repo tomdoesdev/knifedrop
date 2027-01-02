@@ -71,7 +71,7 @@ func TestCompareMatchingIngredients(t *testing.T) {
 
 func TestInvalidCollectionReload(t *testing.T) {
 	a := sandboxGame(t)
-	a.studio = &layoutPreview{}
+	a.layoutDemo = &layoutPreview{}
 	for _, tc := range []struct{ file, from, to, reason string }{
 		{"themes.lua", "heading = 54", "heading = 6", "heading"},
 		{"collections.lua", "columns = 4", "columns = 7", "columns"},
@@ -90,8 +90,8 @@ func TestInvalidCollectionReload(t *testing.T) {
 			file := "ui/" + tc.file
 			files[file].Data = replaceFixture(t, files[file].Data, tc.from, tc.to)
 			a.reloadLayouts(files)
-			if !strings.Contains(a.studio.problem, file) || !strings.Contains(a.studio.problem, tc.reason) {
-				t.Fatal(a.studio.problem)
+			if !strings.Contains(a.layoutDemo.problem, file) || !strings.Contains(a.layoutDemo.problem, tc.reason) {
+				t.Fatal(a.layoutDemo.problem)
 			}
 		})
 	}
@@ -115,7 +115,7 @@ func TestComparisonDoesNotInheritDoubleClick(t *testing.T) {
 func checkDoubleClick(t *testing.T, open, confirm string, id engine.ID) {
 	t.Helper()
 	var a app
-	a.studio = &layoutPreview{}
+	a.layoutDemo = &layoutPreview{}
 	a.view.Merges = []player.Merge{{Left: 1, Right: 2}}
 	a.choices = []engine.Command{{Action: "upgrade", Source: 10, Branch: 1}, {Action: "combine", Source: 1, Target: 2}}
 	a.area(open, id, 0, 0, 100, 100)
@@ -127,12 +127,12 @@ func checkDoubleClick(t *testing.T, open, confirm string, id engine.ID) {
 	a.now += 90
 	a.in.x = 3
 	a.release(a.under(), a.under())
-	if a.studio.notice != "" || a.inspect.kind == "" {
+	if a.layoutDemo.notice != "" || a.inspect.kind == "" {
 		t.Fatal("second click reached confirmation")
 	}
 	a.now += 500
 	a.release(a.under(), a.under())
-	if !strings.Contains(a.studio.notice, confirm) {
+	if !strings.Contains(a.layoutDemo.notice, confirm) {
 		t.Fatal("later confirmation blocked")
 	}
 }
@@ -187,20 +187,20 @@ func chosenName(t *testing.T, a *app, c dialog.Cell, card engine.Card) string {
 // immediately point to another button or choose one from the keyboard.
 func TestComparisonAcceptsDeliberateInput(t *testing.T) {
 	var a app
-	a.studio = &layoutPreview{}
+	a.layoutDemo = &layoutPreview{}
 	a.choices = []engine.Command{{Action: "upgrade", Source: 7, Branch: 1}}
 	a.pointerClick(zone{kind: "improve", id: 7})
 	a.area("branch", 1, 50, 0, 100, 100)
 	a.focusControls(0)
 	a.do(binding.Next)
 	a.do(binding.Confirm)
-	if a.studio.notice == "" {
+	if a.layoutDemo.notice == "" {
 		t.Fatal("keyboard confirmation blocked")
 	}
-	a.studio.notice = ""
+	a.layoutDemo.notice = ""
 	a.receive(input{x: 60, y: 10})
 	a.release(a.under(), a.under())
-	if a.studio.notice == "" {
+	if a.layoutDemo.notice == "" {
 		t.Fatal("moved pointer blocked")
 	}
 }

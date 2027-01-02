@@ -186,7 +186,7 @@ func (a *app) examples() []example {
 // Switching examples resets hover and page state, leaving the skin intact.
 func (a *app) sample(index int) {
 	a.clear()
-	s := a.studio
+	s := a.layoutDemo
 	all := a.examples()
 	s.index = (index + len(all)) % len(all)
 	item := all[s.index]
@@ -228,14 +228,14 @@ func (a *app) reloadLayouts(files fs.FS) {
 	}
 	binds, wrong := binding.Load(files)
 	if err = errors.Join(err, wrong); err != nil {
-		a.studio.problem = err.Error()
+		a.layoutDemo.problem = err.Error()
 		return
 	}
 	a.kit.dialogues, a.binds = sheets, binds
 	a.moveFocus(zone{})
 	a.reflowSample()
-	a.studio.problem = ""
-	a.studio.notice = "Reloaded"
+	a.layoutDemo.problem = ""
+	a.layoutDemo.notice = "Reloaded"
 }
 
 // Keep the inspected copy and rebind its page even when the author
@@ -262,7 +262,7 @@ func (a *app) previewInput() error {
 }
 
 func (a *app) previewDo(act binding.Action) error {
-	s := a.studio
+	s := a.layoutDemo
 	switch act {
 	case binding.Back:
 		return a.leavePreview()
@@ -300,7 +300,7 @@ func (a *app) leavePreview() error {
 // Use the normal renderer and local navigation. Other clicks only identify
 // which action or copy the author selected.
 func (a *app) showSample(p pen) {
-	s := a.studio
+	s := a.layoutDemo
 	s.small = s.small[:0]
 	if a.panel != "" {
 		a.backdrop(p.stretched(1, 1+a.extra/high), "halls/"+a.view.Hall, 8)

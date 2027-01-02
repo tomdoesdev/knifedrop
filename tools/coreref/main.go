@@ -1,5 +1,5 @@
 // Command coreref prints the Lua fields and choices accepted by the Core
-// loader. It intentionally shares the editor's schema and action registry.
+// loader. It uses the same schema and actions as the game.
 package main
 
 import (
@@ -16,7 +16,7 @@ import (
 
 func main() { write(os.Stdout) }
 
-// Generate Markdown for people without Studio, preserving declaration order
+// Generate the Markdown reference, preserving declaration order
 // so a one-line change in the engine produces a small, reviewable diff.
 func write(w io.Writer) {
 	fmt.Fprintln(w, "# Core Lua reference")

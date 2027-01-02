@@ -10,7 +10,7 @@ The [Lua reference](core-reference.md) lists every table, field, hook and operat
 
 A class or a whole chapter needs no Go. The [extension test](../engine/internal/run/extension_test.go) adds a class and a three-phase chapter in Lua, then plays to the boss.
 
-1. Edit the files in your own editor. [Studio](#studio) can’t open them for now.
+1. Edit the files in your own editor.
 2. Start the game. The loader lists the mistakes it finds, and says where each one is, such as `classes/pugilist.lua: cards.jab`.
 3. Play it.
 4. Run `mise run check`.
@@ -566,26 +566,11 @@ If no deal can meet the limits, the loader says so before you play. It looks at 
 
 **Still open.** The number of deals and how they’re scored. A few sampled paths can’t prove that a level will be fun. [Ask players](plan.md#which-opportunities-are-worth-saving) what made them change plans.
 
-## Studio
-
-**Studio can’t open Core for now.** It edits a pack that’s all in `core.lua`, and Core is in several files. We’ll update it once the engine and its Lua have settled. Until then, use your own editor. The rest of this section is about a pack in one file.
-
-Run `mise run cards` to open Studio in a window, or `mise run cards-web` to use your browser. `mise run cards-app` builds an app for Finder. Build the app again after you change any Go code.
-
-- **Forms** change the fields of something that already exists. They write each change at the end of the file, as a line you can read and tidy up later.
-- **Edit Lua** changes the whole file. Use it for scripts and for anything new.
-- **Validate** checks the draft with the game’s own loader.
-- **Run trial** plays a fight and compares the deals for a phase. It never touches a save. It plays simply and gives up after 64 moves, so it can show you a problem but not that a fight is fair.
-- **Save** writes the file. If the file has changed since you opened it, Studio stops and lets you copy your work first.
-
-Trials also show a rough value for each card, from the numbers in [prices.lua](../cmd/studio/prices.lua). It leaves out how hard a card is to pay for, and says so when part of a card has no price. Treat it as a hint. You [play](plan.md) to decide whether a card is right.
-
 ## Add a new operation
 
-1. Add a row to [the list of operations or hooks](../content/effects.go). The loader, the fight, the words, Studio and the [Lua reference](core-reference.md) all read that list. Everything that’s true of a moment is in its row, such as whether it has dice or comes once a turn.
+1. Add a row to [the list of operations or hooks](../content/effects.go). The loader, the fight, the words and the [Lua reference](core-reference.md) all read that list. Everything that’s true of a moment is in its row, such as whether it has dice or comes once a turn.
 2. Write what an operation does in [the fight](../engine/internal/fight/reaction.go).
 3. Give it words. For something a character gets or loses, the `Verb` and `Noun` in its row are enough, such as “gain” and “block”. Otherwise, write them in [the words for effects](../engine/internal/words/effect.go). A test fails if an operation has none.
-4. Give it a price if a trial should count it.
 
 Keep it general. If a rule belongs to a single item, put it in Lua.
 

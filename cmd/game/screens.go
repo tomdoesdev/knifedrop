@@ -54,7 +54,7 @@ func (a *screens) visit(p pen) {
 	a.lamplight(p, 96, 262+a.extra/2, 1)
 	a.posed(p, v.Art, 350, 845*(1+a.extra/high), 420)
 	a.veil(p, faint(ink, .32))
-	if a.studio == nil {
+	if a.layoutDemo == nil {
 		a.hud(p)
 	}
 	switch offers := len(v.Offers); {

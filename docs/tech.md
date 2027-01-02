@@ -159,11 +159,10 @@ Run `mise run check` for vet, lint and tests. Run `mise run fix` for formatting.
 | The [tests by text](#tests-by-text) | `mise run kdh -- testdata/kdh/*.jsonl` |
 | Saving, and what happens when it fails | `go test ./session` |
 | Real clicks and keys | `mise run playthrough` |
-| Studio | `mise run cards-ui` |
 | Dialogue layouts, by eye | `mise run ui-preview` |
 | Races between threads | `go test -race ./content ./engine/... ./session ./internal/... ./cmd/game ./cmd/kdh` |
 
-The playthrough and the Studio check need Bun. The playthrough also needs a display, and Studio’s needs Chrome. Both use new folders and never open your save.
+The playthrough needs Bun and a display. It uses new folders and never opens your save.
 
 ### Testing a rule
 
@@ -255,9 +254,9 @@ A save holds hidden information, such as the order of your draw pile.
 | [content](../content/pack.go) | Reading and checking Core |
 | [engine](../engine/engine.go) | The rules. Everything else goes through this package. |
 | [engine/player](../engine/player/view.go) | What you’re allowed to see |
-| [engine/design](../engine/design/study.go) | Trials and deal comparisons for authors |
+| [engine/design](../engine/design/scene.go) | Isolated scenes for KDH and tests |
 | [session](../session/slot.go) | Saving, continuing and unlocking chapters |
-| [cmd](../cmd) | The programs you use: `game`, `kdh` and `studio` |
+| [cmd](../cmd) | The game and KDH |
 | [look](../look/look.go) | Reading the art, and how everyone moves |
 | [testdata](../testdata/core/core.lua) | The content that tests play |
 | [tools](../tools) | Programs that build or check something, such as sounds and the playthrough |
@@ -304,10 +303,6 @@ mise run perf -- dist/perf-ABC/report.json
 ```
 
 The [gallery](../cmd/game/pictures.go) loads pictures in the background before you need them, and lets go of old ones when it’s using too much memory.
-
-## Update Studio’s editor
-
-CodeMirror and its Lua mode ship as a local module with [licence notices](../cmd/studio/web/codemirror-LICENSE.txt). To update it, edit [the integration](../tools/lua-editor/editor.js) or the pinned versions in `tools/lua-editor`, then run `mise run cards-editor`. If you change the versions, first run `bun install --ignore-scripts` there. Run `mise run cards-ui` afterwards.
 
 ## Shipping the game
 
