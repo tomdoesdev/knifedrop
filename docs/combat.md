@@ -8,9 +8,13 @@ This is how the engine plays a fight. The cards, enemies and numbers in [Core](.
 
 **Look above each enemy.** Its next move comes down the [timeline](look.md#read-a-fight) as it counts down. The red line means it’s due when you end this turn. Higher lines show moves already under way. An empty line doesn’t promise a safe turn, because an enemy can start a new move.
 
-**If you end now**, the number above you shows how much health you’ll lose after block. The stripes on your health bar show the same loss. A skull warns you that you’ll die.
+**Hover over a move.** The panel on the right explains what it does and when it lands. A blue glow shows who it targets in the current formation. A heart shows the amount of healing. A person inside a shield means the enemy plans to guard an ally. A person with a plus sign means reinforcements.
 
-**Aim a card before you play it.** The target’s bar shows what it will lose, with a skull if the card kills it. Your own forecast now assumes you play the card and then end your turn. A question mark means something you can’t see yet could change the answer, such as a choice you haven’t made.
+**If you end now**, the number above you shows how much health you’ll lose after block. When the forecast is certain and you lose no health, the space above you stays clear. The yellow section of your health bar shows how much you stand to lose. A skull beside **End turn** warns that ending right now will kill you. Previewing a card leaves that warning in place until you play it.
+
+**Aim a card before you play it.** The target’s bar shows the predicted loss in yellow, with a skull if the card kills it. Each interval between ticks is 10% of maximum health. The side panel summarizes the play. A move fades if the card would kill its owner, break the move or interrupt it. Point at the timeline marker to read the full move rules while aiming.
+
+The forecast above you now assumes you play the card and then end your turn. A skull here warns that the proposed play would leave you dead. A question mark means something you can’t see yet could change the answer, such as a choice you haven’t made.
 
 The forecast looks as far as the start of your next turn. If something heals you at that moment, the loss you see already allows for it.
 
@@ -78,6 +82,8 @@ Before you play, an arrow and a number by an enemy’s feet show the rank it goe
 ### Who guards whom?
 
 A **guard** takes a share of the damage from each hit on one ally, for a number of turns. You can still aim at that ally, and a hit always does at least 1 damage. If several enemies guard the same ally, only the strongest guard counts.
+
+Once protection begins, a shield appears **below the protected enemy’s health bar**. Hover over it to light up the defenders and see how much protection each gives and for how long. A slash through the shield while aiming means the play would remove the last guard.
 
 You can deal with a guard at two different times.
 

@@ -196,8 +196,15 @@ func effectPart(p *core.Pack, e core.Effect) player.MovePart {
 	if given, ok := p.Auras[does.Aura]; ok && does.Op == "aura" && !given.Hidden {
 		out.Ends = pick(given.Kept, "can’t be removed", "can be removed")
 	}
-	if out.Harm && (does.Op == "lose" || does.Op == "drain") {
+	// Expose the announced amount directly. A heal can be capped when it
+	// lands, so the timeline must not measure it against today's missing HP.
+	switch does.Op {
+	case "heal", "block", "lasting":
 		out.Amount = does.Amount
+	case "lose", "drain":
+		if out.Harm {
+			out.Amount = does.Amount
+		}
 	}
 	return out
 }

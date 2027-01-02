@@ -212,13 +212,17 @@ func TestEverythingMovesAlong(t *testing.T) {
 func TestAGuardForNobody(t *testing.T) {
 	r := lined(t, `{when="played",op="push",amount=1}`, "turns=1,guard=2,protection=50,duration=3,removable=true", "")
 	text := func(rank int) string { return r.View().Combat.Foes[rank-1].Parts[0].Vain }
+	foes := r.View().Combat.Foes
+	equal(t, "queued guard", foes[0].MoveTargets, []ID{foes[1].ID})
 	check.ErrorIf(t, text(1) != "", "%s", text(1))
 	shown(t, r, at(t, r, 1))
 	check.ErrorIf(t, !strings.Contains(text(2), "its own rank"), "%q", text(2))
+	check.ErrorIf(t, len(r.View().Combat.Foes[1].MoveTargets) > 0, "a defender lights itself")
 	end(t, r)
 	check.ErrorIf(t, r.View().Combat.Foes[1].Guarding != 0, "it guards itself")
 	r = lined(t, "", "turns=1,guard=5,protection=50,duration=3", "")
 	check.ErrorIf(t, text(1) != "nobody is there now", "%q", text(1))
+	check.ErrorIf(t, len(r.View().Combat.Foes[0].MoveTargets) > 0, "an empty rank has a target")
 }
 
 // Your card is over before the enemies act, so your equipment counts where they are

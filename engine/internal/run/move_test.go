@@ -56,6 +56,33 @@ const plainJab = `cost="any", damage=12, bonus=5, mark="ember"`
 const fury = `cards = {`
 const furyAura = `auras={fury={name="Fury",turns=3,effects={{when="power",op="add",amount=5}}}},cards = {`
 
+// A move announces recipients, even at full health. A second effect on
+// the same actor must not brighten that actor twice.
+func TestAnnouncedMoveTargets(t *testing.T) {
+	r := facing(t, []string{
+		`turns=2,parts={{op="heal",amount=22}}`,
+		`turns=2,parts={{damage=1},{guard=1,protection=50,duration=2},{op="block",amount=2,to="others"}}`,
+		`turns=2,parts={{op="block",amount=2,to="all"}}`,
+	})
+	foes := r.View().Combat.Foes
+	one, two, three := foes[0].ID, foes[1].ID, foes[2].ID
+	equal(t, "self", foes[0].MoveTargets, []ID{one})
+	equal(t, "attack, guard and other allies", foes[1].MoveTargets, []ID{0, one, three})
+	equal(t, "everyone", foes[2].MoveTargets, []ID{0, one, two, three})
+}
+
+// A summon has no target yet. Never expose the recipient of a hidden
+// condition by lighting it alongside a public effect.
+func TestOnlyVisibleTargets(t *testing.T) {
+	r := facing(t, []string{
+		`turns=2,summon="warrior"`,
+		`turns=2,parts={{op="aura",aura="fury"},{op="lasting",amount=2,rank=1}}`,
+	}, fury, `auras={fury={hidden=true}},cards = {`)
+	foes := r.View().Combat.Foes
+	check.ErrorIf(t, len(foes[0].MoveTargets) != 0, "summon lights %+v", foes[0].MoveTargets)
+	equal(t, "visible rank", foes[1].MoveTargets, []ID{foes[0].ID})
+}
+
 // The example in the plan: three parts, in order, and everyone can see them.
 func TestMoveWithParts(t *testing.T) {
 	cry := `turns=1,preventable=true,parts={{damage=4,hits=3},{guard=2,protection=50,duration=2,removable=true},{op="aura",aura="fury",to="others"}}`

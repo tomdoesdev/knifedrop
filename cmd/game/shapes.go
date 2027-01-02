@@ -15,7 +15,7 @@ import (
 // but it uses another texture first, and going back and forth between the two for every few
 // shapes is far too slow.
 
-// mesh is triangles, all in one colour. Every corner is there twice, half a dot inside the shape
+// A mesh holds triangles. Every corner is there twice, half a dot inside the shape
 // and half a dot outside, and the colour fades between them so that the edge is smooth.
 type mesh struct {
 	corners []ebiten.Vertex
@@ -240,6 +240,27 @@ func (p pen) shape(c color.RGBA, points ...float64) {
 	p.fill(m)
 }
 
+// A rectangle needs only two vertex colours for a smooth vertical fade.
+// Tint the inner vertices at the bottom, leaving the outer edge transparent
+// for the same antialiasing as the other shapes.
+func (p pen) gradientBox(w, h float64, top, bottom color.RGBA) {
+	if w <= 0 || h <= 0 {
+		return
+	}
+	p.kit.outline = p.outlined(p.kit.outline, []float64{0, 0, w, 0, w, h, 0, h})
+	m := p.blank(top)
+	p.kit.outline.into(m)
+	if len(m.corners) != 8 {
+		return // a subpixel rectangle can collapse as it shrinks
+	}
+	c := p.scale(bottom)
+	for _, i := range [...]int{2, 3} {
+		v := &m.corners[2*i]
+		v.ColorR, v.ColorG, v.ColorB, v.ColorA = c.R(), c.G(), c.B(), c.A()
+	}
+	p.fill(m)
+}
+
 // Build a narrow strip outside the shape instead of shading a full
 // card. Each vertex pair fades from the ink rim to the outer edge.
 func (p pen) lightBand(c color.RGBA, o outline, radius float64) *mesh {
@@ -264,34 +285,39 @@ type guides struct {
 	rows         []*ebiten.Image
 }
 
-func (p pen) drawGuides(rungs []float64) {
+// Tint each row at draw time so a moving marker never invalidates the
+// cached dots. During a camera move, use the same tint on the live mesh.
+func (p pen) drawGuides(rungs [4]float64, tints [4]color.RGBA) {
 	if p.alpha <= 0 {
 		return
 	}
-	g := &p.kit.guides
-	if p.alpha < 1 || p.m != g.last {
-		g.last = p.m
-		for _, y := range rungs {
-			p.dotted(y)
+	rows := p.kit.guides.fixedRows(p, rungs[:])
+	for i, y := range rungs {
+		if rows == nil {
+			p.dotted(y, tints[i])
+		} else {
+			p.stamp(rows[i], tints[i])
 		}
-		return
 	}
-	g.draw(p, rungs)
 }
 
-func (g *guides) draw(p pen, rungs []float64) {
+// Wait for the camera to settle before allocating screen-space images.
+func (g *guides) fixedRows(p pen, rungs []float64) []*ebiten.Image {
+	if p.m != g.last {
+		g.last = p.m
+		return nil
+	}
 	if p.m != g.cached || !slices.Equal(g.rungs, rungs) {
 		g.rebuild(p, rungs)
 	}
-	for _, row := range g.rows {
-		p.stamp(row)
-	}
+	return g.rows
 }
 
 // stamp copies a cached layer at its original screen coordinates.
-func (p pen) stamp(img *ebiten.Image) {
+func (p pen) stamp(img *ebiten.Image, tint color.RGBA) {
 	at := img.Bounds().Min
 	var op ebiten.DrawImageOptions
+	op.ColorScale = p.scale(tint)
 	op.GeoM.Translate(float64(at.X), float64(at.Y))
 	p.on.DrawImage(img, &op)
 }
@@ -304,18 +330,19 @@ func (g *guides) rebuild(p pen, rungs []float64) {
 	}
 	g.rungs = append(g.rungs[:0], rungs...)
 	g.cached, g.rows = p.m, g.rows[:0]
+	p.alpha, p.shade = 1, 0 // Cache only the shape, independent of scene fades.
 	for _, y := range rungs {
 		x, top := p.m.Apply(180, y-1.5)
 		end, bottom := p.m.Apply(1883, y+1.5)
 		box := image.Rect(int(math.Floor(x))-1, int(math.Floor(top))-1, int(math.Ceil(end))+1, int(math.Ceil(bottom))+1)
 		p.on = ebiten.NewImageWithOptions(box, &ebiten.NewImageOptions{Unmanaged: true})
-		p.dotted(y)
+		p.dotted(y, white)
 		g.rows = append(g.rows, p.on)
 	}
 }
 
-func (p pen) dotted(y float64) {
-	m := p.blank(faint(bone, .17))
+func (p pen) dotted(y float64, tint color.RGBA) {
+	m := p.blank(tint)
 	for x := 180.; x < 1880; x += 9 {
 		top, bottom, right := y-1.5, y+1.5, x+3
 		p.kit.outline = p.outlined(p.kit.outline, []float64{x, top, right, top, right, bottom, x, bottom})
@@ -342,19 +369,8 @@ func (p pen) dot(x, y, r float64, c color.RGBA) {
 	p.shape(c, points[:]...)
 }
 
-// curve is a thick line between two points that bends on the way. The bend is how far
-// sideways it leaves and arrives.
-func (p pen) curve(x, y, u, v, bend, thick float64, c color.RGBA) {
-	const each = 10 // about how many dots long a step is
-	long := (2*math.Abs(bend) + math.Hypot(u-x-2*bend, v-y)) * p.grain()
-	steps := int(min(100, 2+long/each))
-	l := make(line, 0, 101) // bounded above, so even long curves fit on the stack
-	for i := range steps + 1 {
-		t := float64(i) / float64(steps)
-		s := 1 - t
-		dx, dy := p.m.Apply(s*s*s*x+3*s*s*t*(x+bend)+3*s*t*t*(u-bend)+t*t*t*u, s*s*(s+3*t)*y+t*t*(t+3*s)*v)
-		l = append(l, look.Point{dx, dy})
-	}
+// Stroke reuses the same screen-space path for a line and its edging.
+func (p pen) stroke(l line, thick float64, c color.RGBA) {
 	m := p.blank(c)
 	l.into(m, thick*p.grain())
 	p.fill(m)

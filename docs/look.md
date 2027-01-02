@@ -14,9 +14,9 @@ For [a threat bargain](threat.md#the-sword-in-the-stone), a number alone won’t
 
 **Look across to see where enemies stand. Look up to see when they’ll act.** Keep a [timeline above each enemy](../DESIGN.md#combat-forecasts-decided). A move descends past small turn markers towards the line for this turn. That movement should make the shrinking time to act easy to see, even when the player’s attention is on the hand and dice below.
 
-The [red line and the guides above it](../cmd/game/fight.go) run across the fight. Each enemy’s sign shows its next move. A guide turns solid and white while a move is on it, and the red line fades while it’s empty. A delay sends a hit back up. Breaking the move stops it.
+The [dotted guides](../cmd/game/fight.go) run across the fight. Each enemy’s sign shows its next move. The upper dots brighten to white when a move is on the row. The red dots mark this turn and fade with the exclamation mark when empty. A delay sends a hit back up. Breaking the move stops it.
 
-Keep [the forecast](combat.md#reading-the-forecast) legible while aiming. Cross out a changed total and show the new one beside it. Mark a lethal result on whoever would die. Use a question mark for an unknown result. A known kill can still be clear when the player’s survival is uncertain.
+Keep [the forecast](combat.md#reading-the-forecast) legible while aiming. Show predicted health loss in yellow on each bar. Cross out a changed incoming total and show the new one beside it. Leave the space clear when the player would lose no health. Mark a lethal result on whoever would die. Use a question mark for an unknown result. A known kill can still be clear when the player’s survival is uncertain.
 
 When a play moves an enemy, write [the rank it goes to](../cmd/game/formation.go) by its feet, with the arrow that a push or a pull has on a sign. A move by the next turn comes after the sign for the end of the turn. Nothing is drawn between enemies, so this still fits with six of them. Then each [figure](../cmd/game/actor.go) walks to its place before anything else happens. A sign turns grey if nobody stands at the rank it’s for, or if a guard is for its own rank.
 

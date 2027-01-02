@@ -14,7 +14,7 @@ func TestConditionPanel(t *testing.T) {
 	kit, err := newKit(os.DirFS("../../assets/look"))
 	check.NoError(t, err)
 	p := pen{kit: kit}
-	for _, line := range kit.wrapDetails([]detail{{strings.Repeat("At the start of your turn ", 8), bone}}) {
+	for _, line := range kit.wrapDetails([]detail{{strings.Repeat("At the start of your turn ", 8), bone}}, 490) {
 		size := p.fitWidth(label, 22, 490, line.text)
 		check.ErrorIf(t, size < smallDetail, "%q is drawn at %g", line.text, size)
 	}

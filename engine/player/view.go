@@ -233,6 +233,7 @@ type Enemy struct {
 	ProtectedRank                                 int
 	Guarding                                      ID
 	GuardTurns, Protection                        int
+	MoveTargets                                   []ID        // visible recipients in the current formation, 0 for the player
 	Parts                                         []MovePart  // what its move does, in order
 	Explains                                      []Condition // what its move would give
 	Attack                                        bool        // even one that something has reduced to nothing
@@ -253,7 +254,7 @@ type MovePart struct {
 	Vain       string // why it would do nothing if it landed now
 	Harm       bool   // it's aimed at you
 	Hits       []int  // the size of each hit, before block
-	Amount     int    // health that you'd lose without being attacked
+	Amount     int    // announced healing, block or direct health loss
 	Rank       int    // the one place that it's for
 	Protection int    // the percentage that a guard takes away
 }

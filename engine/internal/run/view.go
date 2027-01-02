@@ -195,7 +195,8 @@ func (s *state) foes(p *core.Pack, start Start) []Enemy {
 		enemy := Enemy{
 			ID: e.ID, Name: d.Name, Art: d.Art, HP: e.HP, MaxHP: d.HP, Block: e.Block, Lasting: e.Lasting,
 			Guarding: e.Guard.Target, ProtectedRank: b.Rank(e.Guard.Target), Protection: e.Guard.Percent, GuardTurns: e.Guard.Turns, Removable: e.Guard.Removable,
-			Intent: m.Name, Due: e.Due, Break: max(0, m.Threshold-e.Taken), Preventable: m.Preventable, Steady: m.Steady, Releases: m.Releases,
+			MoveTargets: rules.MoveTargets(e.ID, m),
+			Intent:      m.Name, Due: e.Due, Break: max(0, m.Threshold-e.Taken), Preventable: m.Preventable, Steady: m.Steady, Releases: m.Releases,
 			Attack: m.Attacks(), Stopped: warnings[e.ID].Stopped, Parts: words.MoveParts(p, m, warnings[e.ID].Hits), Explains: words.ExplainMove(p, m),
 			Effects: words.Foe(p, d, s.progress(p, e.ID, d.Effects)...), Plans: words.Plans(p, d, e.Plan, e.Stays), Auras: s.conditions(p, e.Auras, true),
 		}

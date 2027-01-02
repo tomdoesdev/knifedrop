@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"image/color"
-	"math"
 
 	"knifedrop/engine"
 )
@@ -16,26 +15,39 @@ func (a *screens) fight(p pen) {
 	// For tall windows extend the architecture instead of exposing a seam.
 	top := min(0., ground-176)
 	a.backdrop(p.to(0, top).stretched(1, 1+max(0., ground-176)/665), "halls/"+a.view.Hall, 8)
-	a.lamplight(p, 512, 170+a.clockDrop(), .68)
 	rows := a.countdownRows()
-	p.drawGuides(rows[1:])
+	// Keep the cord left of the countdown diamonds and the lamp below
+	// the active row, even as a taller window spreads the rows apart.
+	a.lamplight(p, 72, rows[0]+78, .68)
+	tints, urgency := a.guideTints(rows)
+	p.drawGuides(rows, tints)
 	for i, y := range rows[1:] {
-		p.box(170, y-1.5, 1710, 3, faint(white, .7*a.waiting(y)))
 		for d := range i + 1 {
 			p.diamond(150-float64(d)*20, y, 7, aqua)
 		}
 	}
-	now := p.faded(.3 + .7*a.waiting(rows[0]))
-	now.box(170, rows[0]-2, 1710, 4, faint(blood, .85))
-	now.write(bold, 42, 146, rows[0], red, middle, "!")
+	p.faded(urgency).write(bold, 42, 146, rows[0], red, middle, "!")
 	a.combatHeader(p)
 	a.paymentAreas()
-	a.field(p)
+	a.foeAreas(a.view.Combat.Foes)
+	turn := a.projection()
+	a.field(p, &turn)
 	a.hand(p)
 	a.aimLine(p)
-	a.tray(p)
+	a.tray(p, turn.lethalEnd())
 	a.hint(p)
 	a.dragged(p)
+}
+
+// All rows share a dotted pattern. The red dots and exclamation mark
+// fade together so the current turn remains distinct even when empty.
+func (a *screens) guideTints(rows [4]float64) (tints [4]color.RGBA, urgency float64) {
+	urgency = .3 + .7*a.waiting(rows[0])
+	tints[0] = faint(blood, .85*urgency)
+	for i, y := range rows[1:] {
+		tints[i+1] = blend(faint(bone, .17), faint(white, .5), a.waiting(y))
+	}
+	return tints, urgency
 }
 
 // Keep run management on the board. The fight needs the chapter and
@@ -71,46 +83,72 @@ func (a *screens) forecast(c engine.Command) engine.Forecast {
 	return f
 }
 
-func (a *screens) projection() (engine.Forecast, engine.Forecast) {
+// Ending now and playing a card first answer different questions. Resolve
+// both after registering targets so every part of the frame agrees.
+type turnPreview struct {
+	end, after engine.Forecast
+	playing    bool
+}
+
+// Held dice and the End turn button both need the actual end of this
+// turn, regardless of which card the pointer is passing over.
+func (a *screens) endForecast() (engine.Forecast, bool) {
 	if a.until != 0 {
-		return engine.Forecast{}, engine.Forecast{}
+		return engine.Forecast{}, false
 	}
 	end, ok := a.action("end", 0)
 	if !ok {
-		return engine.Forecast{}, engine.Forecast{}
+		return engine.Forecast{}, false
 	}
-	base := a.forecast(end)
-	if c, ok := a.considered(); ok {
-		f := a.forecast(c)
-		return base, f
-	}
-	return base, base
+	return a.forecast(end), true
 }
 
-func (a *screens) field(p pen) {
+func (a *screens) projection() turnPreview {
+	base, ok := a.endForecast()
+	if !ok {
+		return turnPreview{}
+	}
+	if c, ok := a.considered(); ok {
+		return turnPreview{end: base, after: a.forecast(c), playing: c.Action == "play" || c.Action == "charge"}
+	}
+	return turnPreview{end: base, after: base}
+}
+
+// The button commits the unmodified turn. A possible death behind an
+// unseen choice deserves a question mark in the forecast, not a skull here.
+func (t *turnPreview) lethalEnd() bool {
+	return t.end.Lethal && !t.end.Uncertain && !t.end.Open
+}
+
+// Only a direct cancellation removes the announced move. A later death
+// may follow the attack, and a delayed move is still coming.
+func (t *turnPreview) fadedMove(e engine.Enemy) bool {
+	if !t.playing || t.after.UnknownTarget {
+		return e.Stopped
+	}
+	o := t.after.Foe(e.ID)
+	return e.Stopped || o.Kill || o.Break || o.Interrupted
+}
+
+func (a *screens) field(p pen, turn *turnPreview) {
 	b := a.view.Combat
-	a.foeAreas(b.Foes)
-	base, then := a.projection()
+	hover := a.inspectField(b.Foes, turn)
+	a.lightActors(p, hover)
 	p.actor(a.people[0], 488+a.fieldDrop(), 207+a.artHeight()*.95, a.now)
-	a.heroHealth(p, then, b)
+	a.heroHealth(p, turn.after, b)
 	if len(b.Auras) > 0 {
 		a.area("hero", 0, 210, 260+a.clockDrop(), 250, 340+a.fieldDrop()-a.clockDrop())
 		p.conditions(330, 546+a.fieldDrop(), b.Auras)
 	}
-	a.incoming(p, base, then)
+	a.incoming(p, turn.end, turn.after)
 	for i, e := range b.Foes {
-		a.enemy(p, e, then)
+		a.enemy(p, e, turn)
 		if e.HP > 0 {
-			p.to(spot(i), 534+a.fieldDrop()).route(i+1, then.Foe(e.ID))
+			p.to(spot(i), 534+a.fieldDrop()).route(i+1, turn.after.Foe(e.ID))
 		}
 	}
-	a.links(p, b.Foes, then)
 	a.feedback(p.to(0, -161+a.fieldDrop()-a.artHeight()*.5))
-	if a.until == 0 && a.panel == "" {
-		a.inspectEnemy(p, b.Foes, then)
-		a.inspectHero(p, b.Auras)
-		a.explainCard(p)
-	}
+	a.showInspection(p, hover)
 }
 
 // FoeAreas are where you point at an enemy, which is wherever it stands.
@@ -118,61 +156,68 @@ func (a *screens) foeAreas(foes []engine.Enemy) {
 	for _, e := range foes {
 		if who := a.people[e.ID]; who != nil && e.HP > 0 {
 			a.area("foe", e.ID, who.x-100, 65, 200, 483+a.fieldDrop())
+			if len(guardsFor(foes, e.ID)) > 0 {
+				a.area("guarded", e.ID, who.x-25, a.statusY()-23, 50, 46)
+			}
 		}
 	}
 }
 
+// A fully blocked hit clears the whole marker, including the old amount
+// while aiming. A hidden outcome still needs a warning, even at zero.
 func (a *screens) incoming(p pen, base, then engine.Forecast) {
-	if a.until != 0 {
+	y := a.countdownRows()[0]
+	switch {
+	case a.until != 0:
+		return
+	case then.Uncertain || then.Open && then.Incoming == 0:
+		p.rimmed(5, func(q pen) { q.write(bold, 54, 330, y, candle, middle, "?") })
+		return
+	case then.Incoming == 0:
 		return
 	}
-	if then.Uncertain {
-		p.write(bold, 54, 330, a.countdownRows()[0], candle, middle, "?")
-		return
+	p.outlook(330, y, then)
+	if base.Incoming != 0 && base.Incoming != then.Incoming {
+		was := fmt.Sprint(base.Incoming)
+		p.rimmed(3.75, func(q pen) {
+			q.write(bold, 32, 233, y+1, fog, middle, was)
+			q.box(206, y-2, 54, 4, fog)
+		})
 	}
-	// Keep a fatal warning on the number it qualifies, including while aiming.
-	p.outlook(330, a.countdownRows()[0], then)
-	if base.Incoming != then.Incoming {
-		p.write(bold, 32, 233, a.countdownRows()[0]+1, fog, middle, fmt.Sprint(base.Incoming))
-		p.box(206, a.countdownRows()[0]-2, 54, 4, fog)
-	}
-	// The number is right so far. Something that nobody has seen could still change it.
 	if then.Open {
-		p.symbol("die", 417, a.countdownRows()[0], 34, candle)
-		p.write(bold, 30, 445, a.countdownRows()[0], candle, middle, "?")
+		p.rimmed(3.75, func(q pen) {
+			q.symbol("die", 417, y, 34, candle)
+			q.write(bold, 30, 445, y, candle, middle, "?")
+		})
 	}
 }
 
 // Outlook is your health after the next turn. It can go up as well as down.
 func (p pen) outlook(x, y float64, f engine.Forecast) {
 	if f.Incoming < 0 {
-		p.intent(x, y, green, fmt.Sprintf("+%d", -f.Incoming), "heal")
+		p.intent(x, y, green, fmt.Sprint(-f.Incoming), "heal")
 		return
 	}
 	p.intent(x, y, harm(f.Incoming), fmt.Sprint(f.Incoming), pick(f.Lethal, "death", "damage"))
 }
 
-func (a *screens) enemy(p pen, e engine.Enemy, f engine.Forecast) {
+func (a *screens) enemy(p pen, e engine.Enemy, turn *turnPreview) {
 	who := a.people[e.ID]
 	if who == nil {
 		return
 	}
 	x := who.x
-	aimed := a.under().id == e.ID
-	if aimed {
-		p.glow(x, 380+a.fieldDrop()-a.artHeight()*.5, 196, 157+a.artHeight()*.5, violet, .35)
-	}
 	p.actor(who, 488+a.fieldDrop(), 216+a.artHeight(), a.now)
 	if e.HP == 0 {
 		return
 	}
 	if e.Intent != "" {
-		p.faded(pick(e.Stopped, .45, 1)).moveMarker(x, a.timeline(e), e)
+		p.faded(pick(turn.fadedMove(e), .45, 1)).moveMarker(x, a.timeline(e), e)
 	}
-	p.to(0, a.fieldDrop()).foeHealth(x, e, f)
+	p.to(0, a.fieldDrop()).foeHealth(x, e, turn.after)
 	p.dot(x, 536+a.fieldDrop(), pick(a.canAim(), 14., 8.), pick(a.canAim(), violet, fog))
 	p.dot(x, 536+a.fieldDrop(), 5, rankFloor)
-	p.conditions(x, 571+a.fieldDrop(), e.Auras)
+	a.enemyStatuses(p, x, e, turn.after)
 }
 
 // The overhead marker already gives the exact incoming total. Leave
@@ -244,21 +289,33 @@ func (p pen) foeShield(e engine.Enemy) {
 	}
 }
 
-// Hatch only the interval between remaining and current health. Existing
-// wounds stay dark and the original current-health number stays readable.
+const barHeight = 22.
+
+// Paint remaining health, the predicted loss and existing wounds as
+// separate intervals. All three share the same maximum-health scale.
 func (p pen) health(w float64, hp, total, loss int, tint color.RGBA) {
-	end := w * float64(hp) / float64(total)
-	start := end - w*float64(min(hp, max(0, loss)))/float64(total)
-	p.box(-3, -3, w+6, 28, ink)
-	p.box(0, 0, w, 22, healthLost)
-	p.box(0, 0, end, 22, tint)
-	if end <= start {
-		return
+	unit := w / float64(total)
+	lost := min(hp, max(0, loss))
+	left := unit * float64(hp-lost)
+	p.box(-3, -3, w+6, barHeight+6, ink)
+	p.box(0, 0, w, barHeight, healthLost)
+	p.gradientBox(left, barHeight, blend(tint, cream, .22), blend(tint, ink, .25))
+	if lost > 0 {
+		p.box(left, 0, unit*float64(lost), barHeight, healthRisk)
 	}
-	p.box(start, 0, end-start, 22, blood)
-	for x := start; x+5 < end; x += 11 {
-		p.shape(losing, x+5, 0, min(x+10, end), 0, x+5, 22, x, 22)
+	p.healthTicks(w)
+}
+
+// Ten equal sections measure a share of maximum health on every actor.
+// Keep the lower half continuous and draw the nine strokes as one mesh.
+func (p pen) healthTicks(w float64) {
+	m := p.blank(faint(ink, .72))
+	for i := 1; i < 10; i++ {
+		x := w * float64(i) / 10
+		p.kit.outline = p.outlined(p.kit.outline, []float64{x - 1, 0, x + 1, 0, x + 1, barHeight / 2, x - 1, barHeight / 2})
+		p.kit.outline.into(m)
 	}
+	p.fill(m)
 }
 
 // Contrast the small numbers against both the lit floor and the bar.
@@ -301,12 +358,5 @@ func (a *screens) aimLine(p pen) {
 	if x == nowhere {
 		return
 	}
-	from := a.fan.at[a.aim.card].x
-	start := raisedY + a.extra - 29
-	bend := math.Min(136, math.Abs(from-x)*.23)
-	p.curve(from, start, x, y, bend, 14, ink)
-	p.curve(from, start, x, y, bend, 7, lamp)
-	q := p.to(x, y).turned(math.Atan2(y-start, x-from) * 180 / math.Pi)
-	q.shape(ink, 0, 0, -54, -33, -54, 33)
-	q.shape(lamp, -7, 0, -49, -24, -49, 24)
+	p.aimArrow(a.fan.at[a.aim.card].x, raisedY+a.extra-29, x, y)
 }

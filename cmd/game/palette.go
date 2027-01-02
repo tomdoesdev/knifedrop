@@ -41,6 +41,7 @@ var (
 	aqua       = hex("#8cc6c6") // a turn that's still to come, and anything imbued
 	rankFloor  = hex("#1b1714") // a rank that nothing's happening to
 	healthLost = hex("#2a1c19")
+	healthRisk = hex("#ffdc40") // The whole interval between current and forecast health.
 	healthFoe  = hex("#d2402c")
 	coinGood   = hex("#dcefff")
 )

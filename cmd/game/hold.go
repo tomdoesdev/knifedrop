@@ -61,7 +61,7 @@ func (p pen) tabFace(width float64, held bool, next string, c color.RGBA) {
 // you knew before that move.
 func (a *screens) ahead() engine.Forecast {
 	if a.until == 0 {
-		a.next, _ = a.projection()
+		a.next, _ = a.endForecast()
 	}
 	return pick(a.next.Uncertain, engine.Forecast{}, a.next)
 }

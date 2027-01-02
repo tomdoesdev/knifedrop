@@ -137,10 +137,10 @@ func TestHoverAfterEmptyDrag(t *testing.T) {
 	step(input{x: x, y: y, released: true})
 	check.FatalIf(t, h.holding() || h.under().id != guard || h.run.MoveCount() != 0, "unexpected release over %v", h.under())
 	first, valid := h.considered()
-	_, before := h.projection()
+	before := h.projection().after
 	step(input{x: x, y: y})
 	next, ok := h.considered()
-	_, after := h.projection()
+	after := h.projection().after
 	check.ErrorIf(t, !valid || !ok || first != next || next.Source != guard, "Guard preview changed from %+v to %+v", first, next)
 	check.ErrorIf(t, before.Incoming != 0 || before.Incoming != after.Incoming, "damage on release %d, next frame %d", before.Incoming, after.Incoming)
 }

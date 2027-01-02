@@ -3,7 +3,6 @@ package main
 import (
 	"cmp"
 	"fmt"
-	"math"
 
 	"knifedrop/engine"
 )
@@ -33,24 +32,71 @@ func (p pen) heads(x float64, from, to int) float64 {
 	return x - 37
 }
 
-// Match an active protector to the actor it really guards. If its target
-// died this round there is no line to draw, even if its rank is reused.
-func (a *screens) links(p pen, foes []engine.Enemy, projected engine.Forecast) {
-	for _, e := range foes {
-		target, source := a.people[e.Guarding], a.people[e.ID]
-		if e.Guarding == 0 || target == nil || source == nil {
-			continue
+// An active guard follows an actor, even when a new enemy takes its
+// old place. Several defenders share one badge on the protected actor.
+type guards []*engine.Enemy
+
+func guardsFor(foes []engine.Enemy, id engine.ID) (sources guards) {
+	for i := range foes {
+		if foes[i].HP > 0 && foes[i].Guarding == id {
+			sources = append(sources, &foes[i])
 		}
-		x, to := source.x, target.x
-		// Offset long links to keep neighbouring captions apart.
-		y := 259 + a.clockDrop() + pick(math.Abs(x-to) > 215, 36., 0.)
-		tone, caption := aqua, fmt.Sprintf("Guard %d%% %s", e.Protection, pick(x < to, "→", "←"))
-		if projected.Foe(e.ID).Releases {
-			tone, caption = candle, "Guard ends"
+	}
+	return sources
+}
+
+// The badge only crosses out when the play removes all protection.
+func (g guards) ends(f engine.Forecast) bool {
+	for _, source := range g {
+		if !f.Foe(source.ID).Releases {
+			return false
 		}
-		p.box(min(x, to), y, max(x, to)-min(x, to), 3, tone)
-		p.diamond(to, y, 8, tone)
-		p.notched((x+to)/2-72, y-17, 144, 34, 8, ink)
-		p.fitted(label, 21, (x+to)/2, y, 134, tone, middle, caption)
+	}
+	return len(g) > 0
+}
+
+func (g guards) explain(f engine.Forecast) fieldHover {
+	h := fieldHover{title: "Guarded"}
+	for _, source := range g {
+		h.related = append(h.related, source.ID)
+		text := fmt.Sprintf("%s · %d%% · %s", source.Name, source.Protection, engine.Count(source.GuardTurns, "turn"))
+		if f.Foe(source.ID).Releases {
+			text += " · ends"
+		}
+		h.lines = append(h.lines, detail{text, aqua})
+	}
+	if len(g) > 1 {
+		h.lines = append(h.lines, detail{"Only the strongest guard applies.", cream})
+	}
+	return h
+}
+
+// Status badges sit below the rank and movement preview. Keep their
+// hit areas on the same baseline as the artwork when the window grows.
+func (l screenLayout) statusY() float64 { return 571 + l.fieldDrop() }
+
+func (a *screens) enemyStatuses(p pen, x float64, e engine.Enemy, f engine.Forecast) {
+	y := a.statusY()
+	if g := guardsFor(a.view.Combat.Foes, e.ID); len(g) > 0 {
+		p.to(x, y).guardBadge(g.ends(f), a.highlighted("guarded", e.ID))
+		y += 39
+	}
+	p.conditions(x, y, e.Auras)
+}
+
+// Reuse the scheduled guard's silhouette. Its position below health
+// distinguishes protection already in force from a move still counting down.
+func (p pen) guardBadge(ends, hovered bool) {
+	if hovered {
+		p.glow(0, 0, 54, 41, prizeGlow, .9)
+	}
+	tint := pick(ends, candle, pick(hovered, white, blue))
+	p.rimmed(3, func(q pen) {
+		q.symbol("guard", 0, 0, 35, tint)
+	})
+	if ends {
+		q := p.turned(-45)
+		q.box(-23, -4, 46, 8, ink)
+		q.box(-22, -2, 44, 4, candle)
 	}
 }

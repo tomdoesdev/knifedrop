@@ -1,6 +1,8 @@
 package fight
 
 import (
+	"slices"
+
 	core "knifedrop/content"
 	"knifedrop/engine/internal/fight/state"
 	"knifedrop/engine/player"
@@ -77,12 +79,65 @@ func (t *Resolver) batter(id ID, x core.Part, parent int) error {
 	})
 }
 
+// A pending guard follows a rank. Both the preview and the cast must
+// ignore an empty place or a defender pushed into its own target rank.
+func (t *Resolver) guardTarget(id ID, rank int) ID {
+	if !t.Combat.Stands(rank) || t.rank(id) == rank {
+		return 0
+	}
+	return t.Combat.Foes[rank-1].ID
+}
+
 // Guard protects whoever stands at a rank now, and follows them from then on.
 func (t *Resolver) guard(id ID, x core.Part, parent int) {
-	if !t.Combat.Stands(x.Guard) || t.rank(id) == x.Guard {
+	target := t.guardTarget(id, x.Guard)
+	if target == 0 {
 		return
 	}
-	other := t.Combat.Foes[x.Guard-1]
-	t.Combat.Foe(id).Guard = state.Link{Target: other.ID, Percent: x.Protection, Turns: x.Duration, Removable: x.Removable}
-	t.Emit(Event{Kind: "guard", Source: id, Target: other.ID, Amount: x.Protection, Parent: parent})
+	t.Combat.Foe(id).Guard = state.Link{Target: target, Percent: x.Protection, Turns: x.Duration, Removable: x.Removable}
+	t.Emit(Event{Kind: "guard", Source: id, Target: target, Amount: x.Protection, Parent: parent})
+}
+
+// MoveTargets describes the announced move against the current line. Don't
+// run it to find out who it reaches: a heal still targets someone at full
+// health, and a later move can land in a different formation.
+func (t *Resolver) MoveTargets(id ID, move core.Move) (targets []ID) {
+	for _, part := range move.All() {
+		for _, target := range t.partTargets(id, part) {
+			if !slices.Contains(targets, target) {
+				targets = append(targets, target)
+			}
+		}
+	}
+	return targets
+}
+
+// Only highlight recipients the player can know. Summons have no actor
+// yet, and a script can choose its operation only when the move lands.
+func (t *Resolver) partTargets(id ID, x core.Part) []ID {
+	switch {
+	case x.Damage > 0:
+		return []ID{you}
+	case x.Guard > 0:
+		if target := t.guardTarget(id, x.Guard); target != 0 {
+			return []ID{target}
+		}
+	case x.IsEffect() && !t.Pack.Silent(x.Does()):
+		return t.effectTargets(id, t.Pack.Meaning(x.Does()))
+	}
+	return nil
+}
+
+// Use the same target selection as a live effect. Drain also heals its
+// owner when it has a victim.
+func (t *Resolver) effectTargets(id ID, e core.Effect) []ID {
+	if e.Script != "" && e.To == "" && e.Rank == 0 {
+		return nil
+	}
+	l := listener{owner: id, by: id, effect: e}
+	who := t.reached(trigger{when: "move", foe: id}, l, core.Request{Op: e.Op})
+	if e.Op == "drain" && len(who) > 0 {
+		who = append(who, id)
+	}
+	return who
 }

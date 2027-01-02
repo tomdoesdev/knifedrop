@@ -38,7 +38,7 @@ func (a *screens) rowPlate(p pen) {
 	a.usedRow(p)
 }
 
-func (a *screens) tray(p pen) {
+func (a *screens) tray(p pen, lethal bool) {
 	a.rowPlate(p)
 	for i, d := range a.view.Combat.Rolls {
 		a.die(p, i, d)
@@ -47,11 +47,23 @@ func (a *screens) tray(p pen) {
 	// The returning die must fly over the tray, including the other rolls.
 	a.abilityPlate(p)
 	a.combatButtons(p)
+	a.endButton(p, lethal)
+}
+
+// Centre the warning and label as one unit. Keep the hit area unchanged
+// so a change in the forecast never moves the button under the pointer.
+func (a *screens) endButton(p pen, lethal bool) {
+	const caption = "End turn"
 	p = p.to(0, a.buttonDrop())
 	a.area("end", 0, 1564, 878+a.buttonDrop(), 322, 116)
 	p.box(1580, 885, 278, 3, red)
 	p.diamond(1720, 887, 7, red)
-	p.write(bold, 47, 1720, 931, pick(a.under().kind == "end", candle, bone), middle, "End turn")
+	x := 1720.
+	if lethal {
+		x += 26
+		p.symbol("death", 1720-p.kit.width(bold, 47, caption)/2, 931, 42, red)
+	}
+	p.write(bold, 47, x, 931, pick(a.under().kind == "end", candle, bone), middle, caption)
 	p.box(1580, 976, 278, 3, red)
 }
 
