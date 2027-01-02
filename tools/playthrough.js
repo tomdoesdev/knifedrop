@@ -1,7 +1,7 @@
 // Run from the project root with a display. Each invocation owns a new
 // directory. The game may not open its normal player folder during this check.
 import { $ } from "bun";
-import { cp, mkdir, mkdtemp, readdir, copyFile, symlink } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, copyFile, rm, symlink } from "node:fs/promises";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 
@@ -44,7 +44,7 @@ async function borrowed() {
   assert.ok(Pool.some((die) => die.ID === Resting));
   assert.ok(Rolled.length === 3 && Rolled.every((roll) => roll.Die.ID !== Resting));
 }
-const others = Promise.all([play("defeat", "loss", "defeat", 5, true).then(borrowed), paidPick()]);
+const others = Promise.all([play("defeat", "loss", "defeat", 5, true).then(borrowed), paidPick().then(carved)]);
 others.catch(() => {}); // it's reported below, once the long run has stopped
 
 await play("start", "win", "fight", 2);
@@ -80,11 +80,52 @@ assert(pair.Roll && pair.Extra[0] && pair.Roll !== pair.Extra[0]);
 assert.equal(pair.Extra[1], 0);
 const before = await Bun.file(next.path).text();
 
-// Load an isolated Lua variation with a copy of this executable. The
-// paid pick and roll references must survive closing the window entirely.
-async function paidPick() {
-  const trial = out + "/pick";
+// A copy of this executable, with a variation of the test pack beside it. It
+// gives back a way to run a script there and read the save.
+async function variation(name, changes) {
+  const trial = out + "/" + name;
   await mkdir(trial + "/assets/core", { recursive: true });
+  let source = await Bun.file("testdata/core/core.lua").text();
+  for (const [from, to] of changes) {
+    assert(source.includes(from), "the test pack has no " + from);
+    source = source.replace(from, to);
+  }
+  await Bun.write(trial + "/assets/core/core.lua", source);
+  await copyFile(game, trial + "/game");
+  const binary = resolve(trial, "game");
+  async function launch(script) {
+    const input = trial + "/" + script + ".input";
+    const text = await Bun.file("cmd/game/testdata/" + script + ".input").text();
+    await Bun.write(input, text.replaceAll("dist/new/", ""));
+    await $`${binary} -seed 7 -dir slot -script ${resolve(input)}`.cwd(trial);
+    await $`${binary} -verify slot/current.json`.cwd(trial);
+    return (await Bun.file(trial + "/slot/current.json").json()).Data;
+  }
+  return { trial, launch };
+}
+
+// Carve a face with the mouse, then hold a die with the mouse and the keyboard.
+async function carved() {
+  const grow = '{"grow","grow","grow","grow","grow","grow"}';
+  const { trial, launch } = await variation("carve", [
+    ['name="Cinder die",', 'name="Cinder die",enchants=' + grow + ","],
+    ["    rewards = {", '    enchants = {grow={name="Grow",holds=true,effects={{when="held",op="grow",amount=1,die="bone"}}}},\n    rewards = {iron={name="A hot iron",enchant="grow"},'],
+    ['name="Iron chest", reward="gloves"', 'name="Iron chest", reward="iron"'],
+  ]);
+  await symlink(resolve("assets/look"), trial + "/assets/look", "dir");
+  const run = await launch("carve");
+  assert.deepEqual(run.Commands.map(c => c.Action), ["enter", "claim", "carve", "enter", "hold", "release", "hold", "end"]);
+  assert.equal(run.Commands[2].Branch, 5);
+  assert.equal(run.Commands[2].Source, run.State.Hero.Dice[0].ID);
+  assert.equal(run.State.Combat.Rolled[0].Die.ID, run.State.Hero.Dice[3].ID); // it came first, without a roll
+}
+
+// The paid pick and roll references must survive closing the window entirely.
+async function paidPick() {
+  const { trial, launch } = await variation("pick", [
+    ["damage=12", 'damage=4, reveal={"guard"}, thenblock=3, extradice=1'],
+    ["faces={1,2,3,4,5,6}", "faces={2,2,2,2,2,2}"],
+  ]);
   // Only the skin is mutable in this trial. Leave the shipped art
   // and layouts untouched while changing a saved choice.
   const looks = trial + "/assets/look";
@@ -99,18 +140,6 @@ async function paidPick() {
   const skin = await Bun.file("assets/look/ui/dialogues.lua").text();
   const draft = looks + "/ui/dialogues.lua";
   await Bun.write(draft, skin);
-  const source = (await Bun.file("testdata/core/core.lua").text())
-    .replace("damage=12", 'damage=4, reveal={"guard"}, thenblock=3, extradice=1')
-    .replace("faces={1,2,3,4,5,6}", "faces={2,2,2,2,2,2}");
-  await Bun.write(trial + "/assets/core/core.lua", source);
-  await copyFile(game, trial + "/game");
-  const binary = resolve(trial, "game");
-  async function launch(name) {
-    const keys = resolve("cmd/game/testdata/" + name + ".input");
-    await $`${binary} -seed 7 -dir slot -script ${keys}`.cwd(trial);
-    await $`${binary} -verify slot/current.json`.cwd(trial);
-    return (await Bun.file(trial + "/slot/current.json").json()).Data;
-  }
   const paid = await launch("pick");
   const offers = paid.State.Combat.Pending.Cards;
   assert.deepEqual(offers.map(x => x.Key), ["guard", "guard", "guard"]);
@@ -126,7 +155,37 @@ async function paidPick() {
   assert.equal(kept.State.Combat.Block, 3);
   assert.deepEqual(kept.State.Combat.Rolled, paid.State.Combat.Rolled);
 }
+// Kdh opens a window, plays a line in it, takes a picture and closes it. The
+// log has a name of its own, and goes away if everything worked. This runs by
+// itself, because Bun stops at the first error and would leave the window open.
+async function typed() {
+  const log = "playthrough-" + out.slice("dist/run-".length);
+  const kdh = out + "/kdh";
+  await $`go build -o ${kdh} ./cmd/kdh`;
+  async function send(lines, ...flags) {
+    // Bun's own pipes are sockets, and kdh doesn't read those.
+    const input = out + "/typed.jsonl";
+    await Bun.write(input, lines.map(line => JSON.stringify(line)).join("\n"));
+    return await $`${kdh} -log ${log} ${flags} < ${Bun.file(input)}`.text();
+  }
+  const scene = '{enemies={{id="warrior"}}, hand={"jab"}, faces={6,5,1,2}}';
+  let closed;
+  try {
+    const shown = await send([{ at: 1, play: "jab", on: 1 }, { shot: "hit" }], "-new", "-pack", "test", "-lua", scene, "-window", "-fast");
+    assert.match(shown, /Picture of decision 2: /);
+    assert.match(shown, /-- Decision 2: fight/);
+    const picture = new Uint8Array(await Bun.file("dist/kdh/" + log + "/hit.png").arrayBuffer());
+    assert.deepEqual([...picture.slice(1, 4)], [..."PNG"].map(c => c.charCodeAt(0)));
+  } finally {
+    closed = await send([{ close: true }]).catch(String); // and keep the first error
+  }
+  assert.match(closed, /The window is closed/);
+  assert.match(await send([]), /-- Decision 2: fight/); // the run goes on by text
+  await rm("dist/kdh/" + log, { recursive: true });
+  for (const end of [".jsonl", ".jsonl.lock", ".lock"]) await rm("dist/kdh/" + log + end, { force: true });
+}
 await others;
+await typed();
 
 // Checking a save may not change it, and a finished run still replays.
 await $`${game} -verify ${next.path}`;

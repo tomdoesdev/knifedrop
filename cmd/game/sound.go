@@ -77,5 +77,5 @@ var commands = map[string]string{
 var cues = map[string]string{
 	"turn": "card", "paid": "swing", "hit": "punch", "hurt": "hurt", "strike": "strike",
 	"block": "block", "lasting": "block", "lose": "hurt", "break": "break", "roll": "move", "borrow": "move", "redraw": "discard",
-	"aura": "cast", "cleanse": "discard", "ability": "cast", "draw": "card", "later": "cast", "reveal": "found", "kept": "card",
+	"aura": "cast", "cleanse": "discard", "grow": "cast", "split": "move", "shift": "move", "hold": "lift", "release": "move", "ability": "cast", "draw": "card", "later": "cast", "reveal": "found", "kept": "card",
 }

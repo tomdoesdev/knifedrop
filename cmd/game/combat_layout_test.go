@@ -48,7 +48,7 @@ func TestLoanSlot(t *testing.T) {
 	if len(a.view.Combat.Rolls) != 4 || !a.view.Combat.LoanOpen {
 		t.Fatal("opening the chooser spent a die")
 	}
-	chosen := a.view.Combat.Owned[3]
+	chosen := a.view.Dice[3]
 	a.click(zone{kind: "loan"})
 	a.click(zone{kind: "borrow", id: chosen.ID})
 	a.skip()
@@ -66,7 +66,12 @@ func TestLoanSlot(t *testing.T) {
 func TestAbilityDrop(t *testing.T) {
 	a := openingHand(t)
 	d := a.view.Combat.Rolls[0]
-	a.release(zone{kind: "die", id: d.ID}, zone{kind: "ability"})
+	a.held = zone{kind: "die", id: d.ID}
+	a.in = input{x: abilityX, y: a.abilityY() + 30, released: true}
+	a.paymentAreas()
+	c, ok := a.considered()
+	check.FatalIf(t, !ok || c.Action != "ability" || c.Roll != d.ID, "wrong preview before drawing the tray %+v", c)
+	a.handle()
 	a.skip()
 	b := a.view.Combat
 	if b.Rolls[0].Value != d.AbilityValue || b.Ability.Remaining != 0 || a.available("ability") {
@@ -75,6 +80,17 @@ func TestAbilityDrop(t *testing.T) {
 	if got := engine.AbilitySocket(b.Ability); got.Label != "1–6" {
 		t.Fatal(got.Label)
 	}
+}
+
+// An ability can require a particular mark. A mistaken click must leave
+// the ability selected so the next eligible die still activates it.
+func TestAbilityWaitsForAnEligibleDie(t *testing.T) {
+	a := combatInput{choices: []engine.Command{{Action: "ability", Roll: 2}}, aim: selection{ability: true}}
+	plain, marked := zone{kind: "die", id: 1}, zone{kind: "die", id: 2}
+	miss := a.resolve(plain, plain, -1)
+	check.ErrorIf(t, miss != (proposal{next: a.aim}), "ineligible die changed selection %+v", miss)
+	a.aim = miss.next
+	check.ErrorIf(t, a.resolve(marked, marked, -1).command != a.choices[0], "lost ability selection")
 }
 
 // A half turn needs a stable axis even for exactly opposite faces.

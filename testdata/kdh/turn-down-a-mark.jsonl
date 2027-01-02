@@ -1,0 +1,4 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"vault","lua":"{room='pact', carved={{die=1,face=1,mark='wolf'}}, add={rewards={brand={name='A brand',mark='ember'}}, rooms={pact={kind='bargain',name='A pact',text='It wants something.',reward='brand',maxcost=5}}}}"}
+{"expect":{"decision":"visit","threat":0,"stacks.1.mark":"Ember"}}
+{"accept":true,"expect":{"decision":"carve","threat":1,"maxhealth":50}}
+{"decline":true,"expect":{"decision":"table","threat":1,"owned.1.faces.1.mark":"Wolf"}}

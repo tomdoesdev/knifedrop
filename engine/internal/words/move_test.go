@@ -39,3 +39,17 @@ func TestBonusesOnEveryHit(t *testing.T) {
 	want := []string{"+2 to each hit at rank 1", "Deal 2 damage", "Hit 3 times", "+5 to each hit with Ember"}
 	check.ErrorIf(t, !slices.Equal(got, want), "%q", got)
 }
+
+// A dead enemy has no move, so nothing of it lands.
+func TestLands(t *testing.T) {
+	for want, e := range map[string]player.Enemy{
+		"now":                  {Intent: "Cry"},
+		"this turn":            {Intent: "Cry", Due: 1},
+		"won’t land this turn": {Intent: "Cry", Due: 1, Stopped: true},
+		"in 2 turns":           {Intent: "Cry", Due: 2},
+	} {
+		if got := Lands(e); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}

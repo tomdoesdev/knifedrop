@@ -11,6 +11,10 @@ CGO_LDFLAGS = "-O2 -g{% if os() == 'macos' %} -mmacosx-version-min=13.0{% endif 
 description = "Play the game"
 run = "go run ./cmd/game"
 
+[tasks.kdh]
+description = "Play by text, without a window. For how, run it with -- -help"
+run = "go run ./cmd/kdh"
+
 [tasks.build]
 description = "Package the game for Windows x64 and macOS (Apple silicon and Intel) in dist/. Run on a Mac"
 run = "sh cmd/game/build.sh"

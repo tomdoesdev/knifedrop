@@ -8,6 +8,8 @@ import (
 	"knifedrop/look"
 )
 
+const fadeTime, walkTime = 260., 2600.
+
 func (a *app) scene(p pen) {
 	a.screen(p)
 	if a.run != nil && !a.run.Finished() {
@@ -16,8 +18,8 @@ func (a *app) scene(p pen) {
 	if a.panel != "" {
 		a.overlay(p)
 	}
-	if t := a.now - a.changed; t < 260 {
-		a.veil(p, faint(ink, 1-t/260))
+	if t := a.now - a.changed; t < fadeTime {
+		a.veil(p, faint(ink, 1-t/fadeTime))
 	}
 }
 
@@ -29,7 +31,7 @@ func (a *app) screen(p pen) {
 		a.table(p)
 	case engine.Fight:
 		a.fight(p)
-	case engine.Camp, engine.Reward, engine.Visit:
+	case engine.Camp, engine.Reward, engine.Carve, engine.Visit:
 		a.visit(p)
 	case engine.Pick:
 		a.backdrop(p.stretched(1, 1+a.extra/high), "halls/"+a.view.Hall, 8)
@@ -55,20 +57,17 @@ func (a *screens) visit(p pen) {
 	if a.studio == nil {
 		a.hud(p)
 	}
-	if v.Decision == engine.Reward && len(v.Offers) > 0 {
-		a.dialogue(p, "take_one", len(v.Offers))
-		return
-	}
-	if v.Decision == engine.Reward {
-		a.dialogue(p, "reward", 0)
-		return
-	}
-	if v.Decision == engine.Camp {
+	switch offers := len(v.Offers); {
+	case v.Decision == engine.Reward:
+		a.dialogue(p, pick(offers > 0, "take_one", "reward"), offers)
+	case v.Decision == engine.Carve:
+		a.dialogue(p, pick(v.Active.Carving.Binding != "", "bind", "carve"), len(v.Dice))
+	case v.Decision == engine.Camp:
 		a.dialogue(p, "camp", 0)
-	} else if v.Active.Kind == "smith" {
+	case v.Active.Kind == "smith":
 		a.blacksmith(p)
-	} else {
-		a.dialogue(p, v.Active.Kind+pick(len(v.Offers) > 0, "_card", ""), len(v.Offers))
+	default:
+		a.dialogue(p, v.Active.Kind+pick(offers > 0, "_card", ""), offers)
 	}
 }
 
@@ -78,7 +77,7 @@ func (a *screens) fire(p pen, x, y, size float64) {
 	q.glow(0, 0, 346*a.flicker(), 261, ember, .47)
 	q.to(-176, -198).portrait(352, 374).picture(a.kit.picture("stops/camp"), 0, -46, 784, 378)
 	for i := range 10 {
-		t := math.Mod(a.now/1375+float64(i)*.138, 1)
+		t := math.Mod(a.idling()/1375+float64(i)*.138, 1)
 		q.diamond(math.Sin(float64(i)*4+t)*97, 57-t*220, 5*(1-t), lamp)
 	}
 }
@@ -110,6 +109,9 @@ func (a *screens) ending(p pen) {
 	p.write(label, 29, x+45, 647, bone, left, fmt.Sprintf("Phase %d    ·    %d fights won", a.view.Phase, a.view.Wins))
 	p.notched(x, 722, 600, 110, 14, faint(ink, .9))
 	p.fitted(bold, 36, x+300, 778, 540, candle, middle, a.view.Name+"   ·   "+a.view.Title)
+	if a.lone {
+		return
+	}
 	a.button(p, "new", 0, x+280, 930, 560, "Wake up again")
 	a.link(p, "title", 0, x+280, 1030, 290, "Title screen")
 }
@@ -118,9 +120,9 @@ func (a *screens) gotOut(p pen) {
 	a.backdrop(p, "halls/won", 8)
 	who := a.kit.puppet(a.view.Art)
 	walk := who.Moves.Clips["walk"]
-	x := 1000 + 240*look.Ease((a.now-a.since)/2600)
+	x := 1000 + 240*look.Ease((a.now-a.since)/walkTime)
 	pose := a.breathing(who.ID, 1)
-	if a.now-a.since < 2600 && len(walk) > 0 {
+	if a.now-a.since < walkTime && len(walk) > 0 {
 		pose = who.At(walk, who.Pose(walk[len(walk)-1].Pose), math.Mod(a.now, walk.Takes()))
 	}
 	p.puppet(who, pose, x, 890, 330)

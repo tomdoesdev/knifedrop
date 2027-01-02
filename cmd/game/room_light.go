@@ -7,7 +7,7 @@ func (a *stage) roomAura(p pen, kind string) {
 	p.kit.outline = p.outlined(p.kit.outline, path[:])
 	o, tint := p.kit.outline, styles[kind].aura
 	if kind == "fight" {
-		p.fireLight(p.lightBand(tint, o, 39), a.now)
+		p.fireLight(p.lightBand(tint, o, 39), a.idling())
 		return
 	}
 	pulse := .5 + a.dawdle(.5, 270)

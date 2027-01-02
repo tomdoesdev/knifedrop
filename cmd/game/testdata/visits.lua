@@ -20,7 +20,20 @@ local function sale(action)
     {kind = "button", action = action, text = "Take"}, leave,
   }}
 end
+local function carving(mark, action)
+  return {style = "gold", width = 1500, anchor = anchor, children = {
+    {kind = "heading", value = "carving.name"},
+    {kind = "text", value = "carving.effect"},
+    {kind = "list", source = "dice", columns = 4, rows = 1, gap = 20, empty = "None", each = {
+      {kind = "die", value = "entry.die", action = mark},
+    }},
+    {kind = "text", value = "carving.help"},
+    {kind = "button", action = action, text = "Take"},
+    {kind = "button", action = "decline", text = "Leave", secondary = true},
+  }}
+end
 return {
+  carve = carving("face.mark", "carve"), bind = carving("die.mark", "bind"),
   shop = offer("buy"), bargain = offer("accept"),
   shop_card = sale("buy"), bargain_card = sale("accept"),
   camp = {style = "gold", width = 900, anchor = anchor, children = {

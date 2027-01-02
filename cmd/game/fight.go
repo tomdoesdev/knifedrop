@@ -20,12 +20,14 @@ func (a *screens) fight(p pen) {
 	rows := a.countdownRows()
 	p.drawGuides(rows[1:])
 	for i, y := range rows[1:] {
+		p.box(170, y-1.5, 1710, 3, faint(white, .7*a.waiting(y)))
 		for d := range i + 1 {
 			p.diamond(150-float64(d)*20, y, 7, aqua)
 		}
 	}
-	p.box(170, rows[0]-2, 1710, 4, faint(blood, .85))
-	p.symbol("end_turn", 146, rows[0], 30, red)
+	now := p.faded(.3 + .7*a.waiting(rows[0]))
+	now.box(170, rows[0]-2, 1710, 4, faint(blood, .85))
+	now.write(bold, 42, 146, rows[0], red, middle, "!")
 	a.combatHeader(p)
 	a.paymentAreas()
 	a.field(p)
@@ -41,16 +43,14 @@ func (a *screens) fight(p pen) {
 func (a *screens) combatHeader(p pen) {
 	p.box(0, 0, wide, 61, faint(ink, .72))
 	p.fitted(bold, 30, 41, 31, 680, bone, left, a.view.Chapter)
-	n := a.view.Combat.NextDice
-	count := fmt.Sprintf("%d %s", n, pick(n == 1, "die", "dice"))
-	midpoint := (wide + a.kit.width(label, 25, "Next turn") - a.kit.width(bold, 28, count)) / 2
-	p.write(label, 25, midpoint-9, 31, bone, right, "Next turn")
-	p.write(bold, 28, midpoint+9, 31, candle, left, count)
-	a.deckCounter(p)
+	a.nextTurn(p)
+	a.belongings(p)
 }
 
-// Exploration and combat share the same deck affordance and hitbox.
-func (a *screens) deckCounter(p pen) {
+// Your dice and your deck are in the same place on the table and in a fight.
+func (a *screens) belongings(p pen) {
+	a.area("dice", 0, 1611, 0, 88, 62)
+	p.symbol("die", 1655, 32, 30, pick(a.under().kind == "dice", lamp, bone))
 	a.area("deck", 0, 1711, 0, 118, 62)
 	shade := pick(a.under().kind == "deck", lamp, bone)
 	p.symbol("card", 1760, 32, 27, shade)
@@ -87,62 +87,9 @@ func (a *screens) projection() (engine.Forecast, engine.Forecast) {
 	return base, base
 }
 
-// Forecast through the same selection path as a click or a drag, without
-// committing a partial payment or silently replacing the player's roll.
-func (a *screens) considered() (engine.Command, bool) {
-	z := a.under()
-	if z.kind == "foe" {
-		s := a.aim
-		if a.held.kind == "card" {
-			s = a.quick(a.held.id)
-		}
-		return a.payment(s, z.id)
-	}
-	s, ok := a.hoverPayment(z)
-	if !ok {
-		return engine.Command{}, false
-	}
-	return a.payment(s, 0)
-}
-
-// The held die or card takes priority over the previous selection when
-// previewing a drag. Releasing will use exactly these two controls.
-func (a *screens) paymentPair(z zone) (engine.ID, engine.ID) {
-	card, roll := a.aim.card, a.aim.loose
-	for _, item := range [2]zone{z, a.held} {
-		switch item.kind {
-		case "card":
-			card = item.id
-		case "die":
-			roll = item.id
-		}
-	}
-	return card, roll
-}
-
-func (a *screens) hoverPayment(z zone) (selection, bool) {
-	card, roll := a.paymentPair(z)
-	if card == 0 || (roll == 0 && z.kind != "card") {
-		return selection{}, false
-	}
-	if roll == 0 {
-		return a.quick(card), true
-	}
-	if a.enchanting() && z.kind == "die" {
-		s := a.aim
-		s.modify = roll
-		return s, true
-	}
-	return a.place(card, roll, a.socketAt(card))
-}
-
 func (a *screens) field(p pen) {
 	b := a.view.Combat
-	for i, e := range b.Foes {
-		if e.HP > 0 {
-			a.area("foe", e.ID, 600+float64(i)*210, 65, 200, 483+a.fieldDrop())
-		}
-	}
+	a.foeAreas(b.Foes)
 	base, then := a.projection()
 	p.actor(a.people[0], 488+a.fieldDrop(), 207+a.artHeight()*.95, a.now)
 	a.heroHealth(p, then, b)
@@ -151,8 +98,11 @@ func (a *screens) field(p pen) {
 		p.conditions(330, 546+a.fieldDrop(), b.Auras)
 	}
 	a.incoming(p, base, then)
-	for _, e := range b.Foes {
+	for i, e := range b.Foes {
 		a.enemy(p, e, then)
+		if e.HP > 0 {
+			p.to(spot(i), 534+a.fieldDrop()).route(i+1, then.Foe(e.ID))
+		}
 	}
 	a.links(p, b.Foes, then)
 	a.feedback(p.to(0, -161+a.fieldDrop()-a.artHeight()*.5))
@@ -160,6 +110,15 @@ func (a *screens) field(p pen) {
 		a.inspectEnemy(p, b.Foes, then)
 		a.inspectHero(p, b.Auras)
 		a.explainCard(p)
+	}
+}
+
+// FoeAreas are where you point at an enemy, which is wherever it stands.
+func (a *screens) foeAreas(foes []engine.Enemy) {
+	for _, e := range foes {
+		if who := a.people[e.ID]; who != nil && e.HP > 0 {
+			a.area("foe", e.ID, who.x-100, 65, 200, 483+a.fieldDrop())
+		}
 	}
 }
 
@@ -177,7 +136,7 @@ func (a *screens) incoming(p pen, base, then engine.Forecast) {
 		p.write(bold, 32, 233, a.countdownRows()[0]+1, fog, middle, fmt.Sprint(base.Incoming))
 		p.box(206, a.countdownRows()[0]-2, 54, 4, fog)
 	}
-	// The number is right so far. Dice that nobody has seen could still change it.
+	// The number is right so far. Something that nobody has seen could still change it.
 	if then.Open {
 		p.symbol("die", 417, a.countdownRows()[0], 34, candle)
 		p.write(bold, 30, 445, a.countdownRows()[0], candle, middle, "?")
@@ -187,10 +146,10 @@ func (a *screens) incoming(p pen, base, then engine.Forecast) {
 // Outlook is your health after the next turn. It can go up as well as down.
 func (p pen) outlook(x, y float64, f engine.Forecast) {
 	if f.Incoming < 0 {
-		p.intent(x, y, slate, fmt.Sprintf("+%d", -f.Incoming), "heal")
+		p.intent(x, y, green, fmt.Sprintf("+%d", -f.Incoming), "heal")
 		return
 	}
-	p.intent(x, y, pick(f.Incoming > 0, blood, slate), fmt.Sprint(f.Incoming), pick(f.Lethal, "death", "damage"))
+	p.intent(x, y, harm(f.Incoming), fmt.Sprint(f.Incoming), pick(f.Lethal, "death", "damage"))
 }
 
 func (a *screens) enemy(p pen, e engine.Enemy, f engine.Forecast) {
@@ -207,20 +166,13 @@ func (a *screens) enemy(p pen, e engine.Enemy, f engine.Forecast) {
 	if e.HP == 0 {
 		return
 	}
-	y := a.timeline(e)
-	p.planMarker(x, y, e)
+	if e.Intent != "" {
+		p.faded(pick(e.Stopped, .45, 1)).moveMarker(x, a.timeline(e), e)
+	}
 	p.to(0, a.fieldDrop()).foeHealth(x, e, f)
 	p.dot(x, 536+a.fieldDrop(), pick(a.canAim(), 14., 8.), pick(a.canAim(), violet, fog))
 	p.dot(x, 536+a.fieldDrop(), 5, rankFloor)
 	p.conditions(x, 571+a.fieldDrop(), e.Auras)
-}
-
-func (p pen) intent(x, y float64, tint color.RGBA, text, symbol string) {
-	q := p.to(x, y)
-	q.shape(ink, -60, -36, 60, -36, 60, 25, 0, 48, -60, 25)
-	q.shape(tint, -54, -30, 54, -30, 54, 20, 0, 41, -54, 20)
-	q.write(bold, 45, -18, 1, cream, middle, text)
-	q.symbol(symbol, 27, 1, 44, cream)
 }
 
 // The overhead marker already gives the exact incoming total. Leave
@@ -323,7 +275,7 @@ func (a *screens) feedback(p pen) {
 		p.write(bold, 50, a.people[e.Target].x, 417, candle, middle, "Break!")
 	}
 	switch e.Kind {
-	case "act":
+	case "act", "plan":
 		p.fitted(bold, 36, a.people[e.Source].x, 417, 330, candle, middle, engine.Happened(e)) // the last rank is near the edge
 	case "aura", "cleanse":
 		p.write(bold, 36, a.people[e.Target].x, 417, candle, middle, engine.Happened(e))
@@ -346,6 +298,9 @@ func (a *screens) aimLine(p pen) {
 		return
 	}
 	x, y := a.in.x, a.in.y
+	if x == nowhere {
+		return
+	}
 	from := a.fan.at[a.aim.card].x
 	start := raisedY + a.extra - 29
 	bend := math.Min(136, math.Abs(from-x)*.23)

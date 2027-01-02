@@ -1,0 +1,6 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","luafile":"testdata/kdh/enchants.lua"}
+{"expect":{"dice.1.mark":"Ember","dice.1.enchant":"Sharp","dice.2.enchant":"Stone","dice.3.enchant":"","health":40}}
+{"try":{"play":"poke","on":1,"dice":["6 Ember"]},"expect":{"forecast.foes.1.loses":7,"forecast.certain":true}}
+{"play":"poke","on":1,"dice":["6 Ember"],"expect":{"foes.1.health":8,"block":0}}
+{"play":"poke","on":2,"dice":["#22"],"expect":{"foes.2.health":0,"block":3,"health":41}}
+{"play":"poke","on":1,"dice":[1],"expect":{"foes.1.health":7,"block":3}}

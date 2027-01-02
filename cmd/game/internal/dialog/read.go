@@ -235,8 +235,11 @@ func (v check) node(n *Node, repeated bool) error {
 	if n.groupFields() {
 		return fmt.Errorf("unexpected group field on %s", n.Kind)
 	}
-	if n.Kind == "button" {
+	switch n.Kind {
+	case "button":
 		return v.button(n, repeated)
+	case "die":
+		return v.die(n, repeated)
 	}
 	if n.buttonOptions() {
 		return fmt.Errorf("action, secondary and hideunavailable require a button")
@@ -322,7 +325,7 @@ func (n Node) isChoice() bool { return n.Source == "offers" || n.Source == "bran
 
 func (v check) button(n *Node, repeated bool) error {
 	binding, ok := v.actions[n.Action]
-	if !ok || repeated != binding.repeated() {
+	if !ok || repeated != binding.repeated() || binding.Target == Die || binding.Target == Face {
 		return fmt.Errorf("action: unavailable %q", n.Action)
 	}
 	if n.Value != "" || strings.TrimSpace(n.Text) == "" || n.Height != 0 {
@@ -334,6 +337,25 @@ func (v check) button(n *Node, repeated bool) error {
 		return v.hide(n)
 	}
 	return nil
+}
+
+// A die is a picture. With an action it's also what you click, as long as that
+// action is about dice.
+func (v check) die(n *Node, repeated bool) error {
+	if n.Action != "" {
+		binding, ok := v.actions[n.Action]
+		if !ok || binding.Target != Die && binding.Target != Face {
+			return fmt.Errorf("action: unavailable %q", n.Action)
+		}
+		n.binding = binding
+		v.seen[n.Action]++
+	}
+	picture := *n
+	picture.Action = ""
+	if picture.buttonOptions() {
+		return fmt.Errorf("secondary and hideunavailable require a button")
+	}
+	return v.display(picture, repeated)
 }
 
 // Only optional navigation may disappear. Prices must remain inspectable,
@@ -371,18 +393,26 @@ func inEntry(key string) bool {
 	return false
 }
 
+// Shows is whether this kind of thing and its data go together. Only a card can
+// show a card, and a card can show nothing else.
+func shows(n Node, kind string) bool { return (n.Kind == kind) == strings.HasSuffix(n.Value, "."+kind) }
+
 func (v check) display(n Node, repeated bool) error {
 	switch n.Kind {
 	case "fire":
 		return v.fire(n)
 	case "icon":
 		return v.symbol(n)
-	case "card", "text", "caption", "heading":
-		if (n.Kind == "card") != strings.HasSuffix(n.Value, ".card") {
-			return fmt.Errorf("value: expected a card binding on a card")
-		}
-	default:
-		return fmt.Errorf("kind: unknown %q", n.Kind)
+	case "card", "die", "text", "caption", "heading":
+		return v.content(n, repeated)
+	}
+	return fmt.Errorf("kind: unknown %q", n.Kind)
+}
+
+// Content is literal words, or data that the panel has in this place.
+func (v check) content(n Node, repeated bool) error {
+	if !shows(n, "card") || !shows(n, "die") {
+		return fmt.Errorf("value: only a card can show a card, and only a die can show a die")
 	}
 	if n.Value == "" && strings.TrimSpace(n.Text) != "" {
 		return nil

@@ -56,7 +56,7 @@ func (t *Resolver) given(g gift, a state.Aura, when string) error {
 }
 
 func (t *Resolver) same(a state.Aura, key string) bool {
-	return a.Key == key && !t.ending[a.ID] && !t.leaving[a.ID]
+	return a.Key == key && !t.ending[a.ID] && !t.currentAttack.leaving[a.ID]
 }
 
 // Room is how many of the new stacks fit beside those that are apart.

@@ -1,12 +1,12 @@
 package fight
 
-// Tell remembers the numbers that the player ended the turn with. Otherwise
-// they would change while enemies act, and change back again.
+import "knifedrop/engine/internal/fight/state"
+
+// Tell remembers what the player ended the turn with. Otherwise it would change
+// while enemies act, and change back again.
 func (t *Resolver) tell() {
-	told := t.Warnings()
-	for i := range t.Combat.Foes {
-		e := &t.Combat.Foes[i]
-		e.Told = told[e.ID]
+	for id, told := range t.Warnings() {
+		t.Combat.Foe(id).Told = &told
 	}
 }
 
@@ -20,24 +20,26 @@ func (t *Resolver) forget() {
 	}
 }
 
-// Warnings are the sizes of the hits in each enemy's next move, before block.
-// For a move that lands this turn, that counts what others do first, such as
-// an enemy in front that makes this one stronger. A later move is as it would
-// be now. They say how hard an attack is, whether or not you'd live to see it
-// all. The forecast says what really happens.
-func (t *Resolver) Warnings() map[ID][]int {
-	sizes := map[ID][]int{}
+// Warnings are about each enemy's next move. The hits of a move that lands this
+// turn count what others do first, such as an enemy in front that makes this
+// one stronger. A later move is as it would be now. They say how hard an attack
+// is, whether or not you'd live to see it all, and even if something stops it
+// first. Then the warning says so. The forecast says what really happens.
+func (t *Resolver) Warnings() map[ID]state.Warning {
+	all := map[ID]state.Warning{}
+	var heard rehearsal
 	if !t.Combat.Ended {
-		sizes = t.rehearse(0, (*Resolver).playOut)
+		heard = t.rehearse(0, (*Resolver).playOut)
 	}
 	for _, e := range t.Combat.Foes {
 		if e.Told != nil {
-			sizes[e.ID] = e.Told
+			all[e.ID] = state.Warning{Hits: e.Told.Hits, Stopped: e.Told.Stopped && e.Due == 1}
 		} else if e.HP > 0 {
-			sizes[e.ID] = t.whole(e, sizes[e.ID])
+			hits, begins := heard.hits[e.ID]
+			all[e.ID] = state.Warning{Hits: t.whole(e, hits), Stopped: e.Due == 1 && !begins && !t.Combat.Ended && !heard.pending[e.ID]}
 		}
 	}
-	return sizes
+	return all
 }
 
 // Whole fills in the hits that an enemy won't get to, because it dies or its
@@ -45,52 +47,67 @@ func (t *Resolver) Warnings() map[ID][]int {
 // its own number still says how hard its attack is. If it dies before its
 // move, that's how hard it would be now.
 func (t *Resolver) whole(e foe, heard []int) []int {
-	if len(heard) >= e.Plan(t.Pack).Strikes() {
+	if len(heard) >= e.Intent(t.Pack).Strikes() {
 		return heard
 	}
 	if e.Due == 1 && !t.Combat.Ended {
-		if heard = t.rehearse(e.ID, (*Resolver).playOut)[e.ID]; len(heard) > 0 {
+		if heard = t.rehearse(e.ID, (*Resolver).playOut).hits[e.ID]; len(heard) > 0 {
 			return heard
 		}
 	}
-	return t.rehearse(e.ID, func(r *Resolver) { _ = r.perform(r.Combat.Foe(e.ID)) })[e.ID]
+	return t.rehearse(e.ID, func(r *Resolver) { _ = r.perform(r.Combat.Foe(e.ID)) }).hits[e.ID]
 }
 
 // PlayOut ends the turn. A rehearsal leaves out what fails, as an enemy's turn
 // does.
-func (t *Resolver) playOut() {
-	t.Combat.Expire()
-	if t.closeTurn() == nil && !t.over() {
-		_ = t.respond()
-	}
+func (t *Resolver) playOut() { _ = t.handOver() }
+
+// A rehearsal measures only the moves the player can see. Like a forecast, it
+// never lets an enemy choose again.
+type rehearsal struct {
+	spare   ID
+	hits    map[ID][]int
+	pending map[ID]bool
 }
 
-// Rehearse plays something on a copy and listens to how hard enemies hit.
-// Nothing hidden is drawn or rolled, and nobody hears about it. It only
-// listens to the move that you can see, and not to one that comes after it.
-func (t *Resolver) rehearse(spare ID, play func(*Resolver)) map[ID][]int {
-	sizes, field := map[ID][]int{}, *t.Field
-	field.Combat = t.Combat.Clone()
-	r := &Resolver{
-		Field: &field, Pack: t.Pack, Class: t.Class, Threat: t.Threat, Step: t.Step,
-		forced: true, limited: true, spare: spare,
-		Disclose: func(func()) {}, Emit: func(Event) int { return 0 }, Open: func() {}, Wait: func(bool) {},
-		Finish: func(bool) { field.Combat = nil },
-	}
-	r.Hear = func(id ID, size int) {
-		if shown, now := t.Combat.Foe(id), r.Combat.Foe(id); shown != nil && shown.Opening == now.Opening && shown.Move == now.Move {
-			sizes[id] = append(sizes[id], size)
+// At the first unknown outcome, remember which visible moves could still
+// land. A later simulated interruption cannot prove one of those is stopped.
+// Keep earlier definite stops, even if the replacement move could land too.
+func (w *rehearsal) uncertain(b *battle) {
+	w.pending = make(map[ID]bool)
+	for _, e := range b.Foes {
+		if e.HP > 0 && e.Due == 1 {
+			w.pending[e.ID] = true
 		}
 	}
-	play(r)
-	return sizes
 }
 
-// Spared keeps you alive in a rehearsal, so that it hears every attack. It can
-// do the same for one enemy during its move.
-func (t *Resolver) spared(id ID) bool {
-	if t.Hear == nil || id == you {
-		return t.Hear != nil
+// Run the same combat rules on a private copy, without drawing, rolling
+// or publishing events. The warning ends when this copy's fight ends.
+func (t *Resolver) rehearse(spare ID, play func(*Resolver)) rehearsal {
+	field := *t.Field
+	field.Combat = t.Combat.Clone()
+	w := rehearsal{spare: spare, hits: map[ID][]int{}}
+	r := &Resolver{
+		Field: &field, Pack: t.Pack, Class: t.Class, Threat: t.Threat, Step: t.Step,
+		forced: true, warning: &w,
+		Preview: NewPreview(func() { w.uncertain(field.Combat) }),
+		Emit:    func(Event) int { return 0 }, Skip: func(Skip) {}, Wait: func(bool) {},
+		Finish: func(bool) { field.Combat = nil },
 	}
-	return id == t.spare && t.Combat.Foe(id).Landing()
+	play(r)
+	return w
+}
+
+// The start of a move creates an entry even when it never hits.
+func (w *rehearsal) hear(id ID, hits ...int) {
+	if w != nil {
+		w.hits[id] = append(w.hits[id], hits...)
+	}
+}
+
+// Keep the player alive long enough to measure all hits, and the chosen
+// enemy only while it is performing its own move.
+func (w *rehearsal) spares(b *battle, id ID) bool {
+	return w != nil && (id == you || id == w.spare && b.Foe(id).Landing())
 }

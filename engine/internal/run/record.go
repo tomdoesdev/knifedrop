@@ -14,7 +14,7 @@ import (
 // A recording describes exact decisions; a checkpoint also contains what
 // is waiting. Loading it never plays or pays for an earlier command. Saves
 // live in a folder with this number, so a new one starts a new folder.
-const Format = 12
+const Format = 16
 
 type Recording struct {
 	Version  int
@@ -37,6 +37,44 @@ func (c *Content) compatible(rec Recording) error {
 	}
 	return nil
 }
+
+// Fingerprint is the same for two runs only if everything about them is, with
+// what's hidden and the luck to come. It gives away none of that, and it says
+// nothing about which content the run is from.
+func (r *Run) Fingerprint() (string, error) {
+	data, err := json.Marshal(r.live)
+	return fingerprint(data), err
+}
+
+func fingerprint(state []byte) string {
+	sum := sha256.Sum256(state)
+	return fmt.Sprintf("%x", sum[:6])
+}
+
+// Recorded reads how a run was played, from a save or from the recording of a
+// finished run. A save also has the fingerprint of where the run was. The
+// rules and the content can be others than today's, so check both.
+func Recorded(data []byte) (rec Recording, print string, err error) {
+	var file envelope
+	if err := json.Unmarshal(data, &file); err != nil {
+		return rec, "", err
+	}
+	if file.Data == nil {
+		err = json.Unmarshal(data, &rec)
+		return rec, "", err
+	}
+	if sha256.Sum256(file.Data) != file.Sum {
+		return rec, "", errDamaged
+	}
+	var saved struct {
+		Recording
+		State json.RawMessage
+	}
+	err = json.Unmarshal(file.Data, &saved)
+	return saved.Recording, fingerprint(saved.State), err
+}
+
+var errDamaged = errors.New("damaged checkpoint")
 
 // Replay deliberately goes through Play to check legality and future draws.
 // It is independent of storage and has no authority to unlock anything.
@@ -82,7 +120,7 @@ func (c *Content) Restore(data []byte) (*Run, error) {
 		return nil, err
 	}
 	if sha256.Sum256(file.Data) != file.Sum {
-		return nil, errors.New("damaged checkpoint")
+		return nil, errDamaged
 	}
 	// Another version can have another layout, so look at the version first.
 	var from struct {
@@ -151,7 +189,7 @@ func (s *state) validateDanger(ch core.Chapter) error {
 
 func (s *state) validateDecision() error {
 	switch s.Decision {
-	case Table, Camp, Visit, Reward, Victory, Defeat:
+	case Table, Camp, Visit, Reward, Carve, Victory, Defeat:
 		if s.Combat != nil {
 			return errors.New("unexpected combat")
 		}
@@ -166,7 +204,7 @@ func (s *state) validateDecision() error {
 }
 
 func valid(h hero, p *core.Pack) bool {
-	return h.Branches != nil && h.Places != nil && len(h.Dice) > 0 && len(h.Deck) > 0 && known(h.Dice, p.Dice) && known(h.Gear, p.Gear)
+	return h.Branches != nil && h.Places != nil && len(h.Dice) > 0 && len(h.Deck) > 0 && !slices.ContainsFunc(h.Dice, func(d die) bool { return !d.Known(p) }) && known(h.Gear, p.Gear)
 }
 
 // Reject dangling references before a restored view can index a face,

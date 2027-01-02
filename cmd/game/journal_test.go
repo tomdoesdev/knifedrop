@@ -47,8 +47,8 @@ func TestSkipAndContinue(t *testing.T) {
 	a.useRoom(a.view.Stacks[1].ID)
 	a.skip()
 	b := a.view.Combat
-	a.pay(b.Hand[0].ID, b.Rolls[3].ID)
-	a.try(b.Foes[0].ID)
+	a.release(zone{kind: "die", id: b.Rolls[3].ID}, zone{kind: "card", id: b.Hand[0].ID})
+	a.click(zone{kind: "foe", id: b.Foes[0].ID})
 	if a.err != nil || len(a.steps) == 0 {
 		t.Fatal("no queued hit", a.err)
 	}
@@ -96,9 +96,9 @@ func TestLoanByOwner(t *testing.T) {
 	a.useRoom(a.view.Stacks[1].ID)
 	a.skip()
 	b := a.view.Combat
-	die := b.Owned[3].ID
-	a.pay(b.Hand[0].ID, b.Rolls[3].ID)
-	a.try(b.Foes[0].ID)
+	die := a.view.Dice[3].ID
+	a.release(zone{kind: "die", id: b.Rolls[3].ID}, zone{kind: "card", id: b.Hand[0].ID})
+	a.click(zone{kind: "foe", id: b.Foes[0].ID})
 	a.skip()
 	a.click(zone{kind: "loan"})
 	if a.panel != "loan" {

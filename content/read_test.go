@@ -181,6 +181,13 @@ func TestAuthorErrors(t *testing.T) {
 		{`rewards = {`, `rewards = { cross={cards={pugilist={"wolf"},shaman={"wolf"}}},`, "foreign class card"},
 		{`gloves={name="Studded glove", gear="glove"}`, `gloves={name="Two",cards={pugilist={"jab","guard"},shaman={"wolf"}}}`, "sells one card"},
 		{`gloves={name="Studded glove", gear="glove"}`, `gloves={name="Two",gear="glove",cards={pugilist={"jab"},shaman={"wolf"}}}`, "can't add anything to a card"},
+		{`rewards = {`, `rewards = { cross={name="X",mark="frost"},`, "rewards.cross mark: unknown reference frost"},
+		{`rewards = {`, `rewards = { cross={name="X",enchant="keen"},`, "rewards.cross enchant: unknown reference keen"},
+		{`rewards = {`, `rewards = { cross={name="X",binding="warm"},`, "rewards.cross binding: unknown reference warm"},
+		{`rewards = {`, `bindings={warm={name="Warm",effects={{when="rolled",op="block",amount=1}}}}, rewards = { cross={name="X",mark="ember",binding="warm"},`, "not more than one"},
+		{`rewards = {`, `rewards = { cross={name="X",carving={mark="ember"}},`, "carving: unknown field"},
+		{`gloves={name="Studded glove", gear="glove"}`, `gloves={name="Studded glove",mark="ember",cards={pugilist={"jab"},shaman={"wolf"}}}`, "can't add anything to a card"},
+		{`throne={name="The Bone King",`, `throne={name="The Bone King",reward="spark",`, "nobody gets the reward of a boss"},
 		{`rewards = {`, `rewards = { cross={cards={pugilist={"jab","jab"},shaman={"wolf"}}},`, "different cards"},
 		{`{"iron_guard","instinct"}`, `{"missing","instinct"}`, "unknown reference missing"},
 		{`{"iron_guard","instinct"}`, `{"quick_jab","instinct"}`, "same class"},
@@ -214,13 +221,39 @@ func TestAuthorErrors(t *testing.T) {
 		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="roll"}}`, "roll needs an amount"},
 		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="draw",amount=1,to="enemies"}}`, "draw always happens to the player"},
 		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="roll",amount=1,die="missing"}}`, "unknown die missing"},
-		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="draw",amount=1,die="bone"}}`, "only roll can name a die"},
-		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="delay",amount=1,to="player"}}`, "choose an enemy"},
+		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="draw",amount=1,die="bone"}}`, "only roll and grow can name a die"},
+		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="delay",amount=1,to="player"}}`, "only works on an enemy"},
 		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="delay",to="enemies"}}`, "delay needs an amount"},
-		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="interrupt",to="self"}}`, "choose an enemy"},
+		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="interrupt",to="self"}}`, "only works on an enemy"},
 		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="dispel",amount=2,to="enemies"}}`, "dispel has no amount"},
 		{`effects={{when="turn",op="block",amount=2}}`, `effects={{when="turn",op="block",amount=2,turns=1}}`, "only an aura or a die can last"},
 		{`name="Bone die"`, ``, "need a name, so that players can tell it"},
+		{`name="Bone die"`, `name="Bone die",marks={"ember"}`, "need six marks, one for each face"},
+		{`name="Bone die"`, `name="Bone die",marks={"missing","","","","",""}`, "unknown reference missing"},
+		{`name="Bone die"`, `name="Bone die",mark="missing"`, "unknown reference missing"},
+		{`name="Bone die"`, `name="Bone die",binding="missing"`, "dice.bone binding: unknown reference missing"},
+		{`marks = {`, `bindings={warm={effects={{when="played",op="block",amount=1}}}},marks = {`, "bindings.warm: need a name, and an effect that players can read"},
+		{`marks = {`, `bindings={warm={name="Warm"}},marks = {`, "bindings.warm: need a name, and an effect that players can read"},
+		{`marks = {`, `bindings={warm={name="Warm",effects={{when="turn",op="block",amount=1}}}},marks = {`, "turn never happens to this kind of thing (binding)"},
+		{`name="Bone die"`, `name="Bone die",enchants={"missing"}`, "need six enchants, one for each face"},
+		{`name="Bone die"`, `name="Bone die",enchants={"missing","","","","",""}`, "dice.bone enchants: unknown reference missing"},
+		{`marks = {`, `enchants={sharp={effects={{when="played",op="block",amount=1}}}},marks = {`, "enchants.sharp: need a name, and holds=true or an effect that players can read"},
+		{`marks = {`, `auras={secret={hidden=true}},enchants={sharp={name="Sharp",effects={{when="played",op="aura",aura="secret"}}}},marks = {`, "enchants.sharp: need a name, and holds=true or an effect that players can read"},
+		{`marks = {`, `enchants={sharp={name="Sharp"}},marks = {`, "enchants.sharp: need a name, and holds=true or an effect that players can read"},
+		{`marks = {`, `enchants={sharp={name="Sharp",effects={{when="rolled",op="block",amount=1}}}},marks = {`, "rolled never happens to this kind of thing (enchant)"},
+		{`marks = {`, `enchants={sharp={name="Sharp",effects={{when="played",op="block",amount=1,every=2}}}},marks = {`, "an enchant can’t use every or limit"},
+		{`marks = {`, `enchants={sharp={name="Sharp",effects={{when="played",op="block",amount=1,limit="turn"}}}},marks = {`, "an enchant can’t use every or limit"},
+		{`marks = {`, `enchants={sharp={name="Sharp",effects={{when="held",op="block",amount=1}}}},marks = {`, "held never happens without holds=true"},
+		{`marks = {`, `enchants={sharp={name="Sharp",holds=true,effects={{when="held",op="grow",amount=1}}}},marks = {`, "name a die for what’s left"},
+		{`marks = {`, `enchants={sharp={name="Sharp",holds=true,effects={{when="held",op="grow",die="cinder",amount=1}}}},marks = {`, "what’s left can’t become cinder"},
+		{`marks = {`, `enchants={sharp={name="Sharp",holds=true,effects={{when="held",op="grow",die="missing",amount=1}}}},marks = {`, "unknown die missing"},
+		{`marks = {`, `enchants={sharp={name="Sharp",holds=true,effects={{when="held",op="grow",die="spirit",amount=7}}}},marks = {`, "amount must be from 0 to 6"},
+		{`dice = {`, `enchants={sharp={name="Sharp",holds=true,effects={{when="held",op="grow",die="chip"}}}},dice = {chip={faces={1,2,3,4,5,6},name="Chip"},`, "grow needs an amount"},
+		{`dice = {`, `enchants={sharp={name="Sharp",holds=true,effects={{when="played",op="grow",die="chip",amount=1}}}},dice = {chip={faces={1,2,3,4,5,6},name="Chip"},`, "grow cannot run on played"},
+		{`marks = {`, `enchants={sharp={name="Sharp",holds=true,effects={{when="held",op="grow",die="spirit",amount=1,turns=2}}}},marks = {`, "only an aura or a die can last"},
+		{`name="Jab"`, `name="Jab",effects={{when="held",op="block",amount=1}}`, "held never happens to this kind of thing (card)"},
+		{`scripts = {`, `enchants={sharp={name="Sharp",holds=true,effects={{when="held",script="bad",to="player",text="x"}}}},scripts = {bad=function() return {op="grow",amount=1} end,`, "name a die for what’s left"},
+		{`cost="any", damage=12`, `cost="any", cover="missing", damage=12`, "unknown reference missing"},
 		{`ring={`, `ring={cards={"jab"},`, "only a card for every class"},
 		{`ring={`, `ring={cards={"missing"},`, "unknown reference missing"},
 		{`classes = {`, `rules={hand=6,maxhand=5},classes = {`, "hand must be from 1 to 5"},
@@ -237,7 +270,7 @@ func TestAuthorErrors(t *testing.T) {
 		{`cost="any", damage=12`, `cost="any", thenblock=4, damage=12`, "thenblock comes after reveal"},
 		{`cost="any", block=10`, `cost="any", ranks={1}, block=10`, "needs no enemy can’t use ranks"},
 		{`name="Cut", damage=7`, `name="Cut", damage=7, protection=50, duration=2`, "moves.cut: only a guard uses protection"},
-		{`name="Cut", damage=7`, `name="Cut", damage=7, releases=true`, "nothing can break this move"},
+		{`name="Cut", damage=7`, `name="Cut", damage=7, releases=true`, "nothing can stop this move"},
 		{`name="Archer"`, `name=""`, "enemies.bow: need a name"},
 		{`name="Shield wall"`, `name=""`, "encounters.line: need a name"},
 		{`name="A spark"`, `name=""`, "rewards.spark: need a name"},
@@ -250,6 +283,7 @@ func TestAuthorErrors(t *testing.T) {
 		{`kind="camp",`, `kind="den",`, "unknown room kind den"},
 		{`outcomes={"wares","line"}`, `outcomes={"wares","fire"}`, "a mystery can’t turn into fire"},
 		{`limits={shop=1}`, `limits={boss=1}`, "invalid opening limit boss"},
+		{`unknown={kind="mystery",outcomes={"wares","line"}}`, `unknown={kind="mystery",outcomes={"wares"}}`, "chapters.vault phase 2: no mystery can become a room that keeps the opening within its limits: shop = 1"},
 		{"ability=\"turn\"", "ability=\"missing\"", "unknown reference"},
 		{"opening={\"fight\",\"chest\",\"event\"}", "opening={\"fight\",\"chest\",\"chest\"}", "impossible opening"},
 		{"opening={\"camp\"", "opening={\"fight\"", "offer Camp"},
@@ -262,6 +296,19 @@ func TestAuthorErrors(t *testing.T) {
 			t.Errorf("expected %s, got %v", tc.want, err)
 		}
 	}
+}
+
+// None of these is a mistake: an enchant that only holds, a shared effect that
+// its enchants complete, and a script that sometimes does nothing.
+func TestGrowWaysThatWork(t *testing.T) {
+	original, err := os.ReadFile("../testdata/core/core.lua")
+	check.NoError(t, err)
+	s := strings.NewReplacer(
+		`dice = {`, `effects={swell={op="grow",die="chip"},swell2={op="grow",amount=2}},dice = {chip={faces={6,5,4,3,2,1},name="Chip"},`,
+		`marks = {`, `enchants={still={name="Still",holds=true},one={name="One",holds=true,effects={{when="held",effect="swell",amount=1},{when="held",effect="swell2",die="chip"},{when="held",script="maybe",to="player",text="x"}}}},marks = {`,
+		`scripts = {`, `scripts = {maybe=function(n,see) return {op="grow",die="chip",amount=#see.dice} end,`).Replace(string(original))
+	_, err = Load(fstest.MapFS{"core.lua": {Data: []byte(s)}})
+	check.NoError(t, err)
 }
 
 // Two tables can use the same name, so each message says which one it's about.
@@ -323,7 +370,7 @@ func TestActionRegistry(t *testing.T) {
 func TestHookRegistry(t *testing.T) {
 	for _, h := range Hooks() {
 		for _, kind := range strings.Fields(h.For) {
-			oneOf(t, h.Name, kind, "card", "die", "gear", "aura", "enemy")
+			oneOf(t, h.Name, kind, "card", "binding", "enchant", "gear", "aura", "enemy")
 			words := map[string]string{"enemy": h.Foe, "aura": h.When + h.Foe}
 			text, ok := words[kind]
 			if !ok {

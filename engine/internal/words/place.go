@@ -11,6 +11,9 @@ import (
 // NoRoom is a promise the rules keep, so its words live with them.
 const NoRoom = "No free place. It would go in your backpack, and do nothing there."
 
+// NoSpot warns about a mark, an enchant or a binding in the same way.
+const NoSpot = "Your dice already have this everywhere, so you could only turn it down."
+
 var turned = []string{"", "turned once", "turned twice", "turned three times"}
 
 // Move names where an item would go, counting columns and rows from one.

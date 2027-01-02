@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"slices"
 
 	"knifedrop/cmd/game/internal/binding"
@@ -16,13 +17,18 @@ func (a *screens) receive(in input) {
 	a.in = in
 }
 
+// Focused is the control that the keyboard is on, or else the one under the
+// pointer.
+func (a *screens) focused() zone {
+	if a.nav.kind != "" {
+		return a.nav
+	}
+	return a.under()
+}
+
 // Follow the action across resizes so focus stays on the same copy.
 func (a *screens) highlighted(kind string, id engine.ID) bool {
-	focus := a.nav
-	if focus.kind == "" {
-		focus = a.under()
-	}
-	return focus.kind == kind && focus.id == id
+	return a.focused().same(zone{kind: kind, id: id})
 }
 
 // Mark keyboard focus with a shape as well as a tint. Read fresh bounds
@@ -87,6 +93,10 @@ func (a *app) dialogueDo(act binding.Action) bool {
 	if len(targets) == 0 {
 		return false
 	}
+	if i := beside(targets, current, act); i >= 0 {
+		a.nav = targets[i]
+		return true
+	}
 	switch act {
 	case binding.Next, binding.Right, binding.Down:
 		a.nav = targets[(current+1)%len(targets)]
@@ -101,4 +111,39 @@ func (a *app) dialogueDo(act binding.Action) bool {
 		return false
 	}
 	return true
+}
+
+var arrows = map[binding.Action][2]int{
+	binding.Left: {-1, 0}, binding.Right: {1, 0}, binding.Up: {0, -1}, binding.Down: {0, 1},
+}
+
+// Beside is the nearest control in the direction of an arrow, or -1. Then the
+// arrows go through all of them in order, as they do in a single column.
+func beside(targets []zone, current int, act binding.Action) int {
+	way, arrow := arrows[act]
+	if !arrow || current < 0 {
+		return -1
+	}
+	return closest(targets, targets[current], way)
+}
+
+// Apart is the gap between two spans, or zero where they overlap.
+func apart(a, w, b, u float64) float64 { return max(0, b-a-w, a-b-u) }
+
+// Closest prefers whatever is straight ahead, even if it's off centre.
+// It returns -1 for nothing.
+func closest(all []zone, from zone, way [2]int) int {
+	best, found := math.Inf(1), -1
+	for i, z := range all {
+		dx, dy := z.x+z.w/2-from.x-from.w/2, z.y+z.h/2-from.y-from.h/2
+		ahead := dx*float64(way[0]) + dy*float64(way[1])
+		aside, off := apart(from.y, from.h, z.y, z.h), math.Abs(dy)
+		if way[0] == 0 {
+			aside, off = apart(from.x, from.w, z.x, z.w), math.Abs(dx)
+		}
+		if score := ahead + 2*aside + off/10; ahead > 1 && score < best {
+			best, found = score, i
+		}
+	}
+	return found
 }

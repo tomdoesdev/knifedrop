@@ -70,7 +70,7 @@ rules = { hand = 5, maxhand = 8, maxdice = 8, reveal = 3, deals = 12, broken = 1
 | `maxdice` | The most dice you can have in a fight | 4 to 10 |
 | `reveal` | Cards you pick from when a card has `reveal` | 2 to 5 |
 | `deals` | Deals to compare for each phase before the best one is used | 1 to 100 |
-| `broken` | Extra turns an enemy loses with a broken or interrupted move | 0 to 9 |
+| `broken` | Extra turns before an enemy’s next move, after one was broken or interrupted | 0 to 9 |
 
 Leave one out for the number shown above.
 
@@ -110,7 +110,7 @@ The copy becomes the card you choose, so write each version out in full. Nothing
 | `delay` | Put off the target’s move by this many turns |
 | `interrupt` | Stop the target’s move, if the move allows it |
 | `dispel` | End the target’s guard, if the guard allows it |
-| `enchant` | Put this mark on another die you’ve rolled |
+| `cover` | [Cover](dice.md#marks-enchants-and-bindings) another die you’ve rolled with this mark |
 | `extradice` | Roll this many extra dice for the fight. The `roll` operation can also choose the die and how long it stays. |
 | `stays` | The card stays in your hand when the turn ends. You still draw the usual number, up to `maxhand`. |
 | `starts` | The card is in your first hand of each fight. If more cards start there than you’d usually draw, you get them all, up to `maxhand`. |
@@ -135,14 +135,58 @@ sweep = { name = "Sweep", art = "jab", cost = "any", damage = 4, to = "enemies" 
 
 - **Each hit is a hit.** Block, guards, counts and effects such as `hit` and `struck` see every one. So do the bonuses from `mark` and `rankbonus`.
 - **The hits stop when the target dies.** They don’t move on to someone else.
-- **The hits of one attack break at most one move of each enemy.** An effect that answers the hit which broke it can still count towards the next move.
+- **One card stops at most one move of each enemy,** with all its hits and everything that answers them. [The enemy chooses its next move](#when-an-enemy-chooses) when the card is over.
 - **An aura with `ends = "hit"` or `ends = "attack"` covers the whole attack,** with all its hits on every enemy. One that a hit gives waits for the next attack. To cover only one hit, use `fades = "effect"`.
 
 A card with `to = "enemies"` hits from the front to the back and doesn’t ask for a target. `ranks` limits who it reaches. It can’t use `delay`, `interrupt`, `dispel` or `aim`, because there’s no one target. Use effects with `to = "enemies"` instead. Its `hit` effects happen for each enemy.
 
+### Dice
+
+```lua
+dice = {
+    bone = { name = "Bone die", faces = { 1, 2, 3, 4, 5, 6 } },
+    cinder = { name = "Cinder die", faces = { 1, 2, 3, 4, 5, 6 }, marks = { "ember", "", "", "", "", "" }, enchants = { "", "", "", "", "", "jagged" }, binding = "warm" },
+},
+marks = { ember = { name = "Ember" } },
+enchants = { jagged = { name = "Jagged", effects = { { when = "power", op = "add", amount = 2 } } } },
+bindings = { warm = { name = "Warm", effects = { { when = "played", op = "block", amount = 1 } } } },
+```
+
+| Field | What it does |
+|---|---|
+| `faces` | The number on each of the six faces, from 1 to 6 |
+| `marks` | A mark for each face, in the same order. Use `""` for a face without one. |
+| `mark` | The mark for every face that `marks` leaves empty |
+| `enchants` | [Effects](#effects-and-hooks) for each face, in the same order, or `""` |
+| `binding` | [Effects](#effects-and-hooks) for the whole die, whichever face is up |
+
+**An enchant works when you spend the die with its face up.** It can wait for `power`, `played`, `hit`, `broken` and `fallen`, or for [`held`](#holding-a-die). It does nothing when the die only lands, even if something else answers that. It can’t use `every` or `limit`. A charge card remembers the face of each die you put in, and its enchants work when you play the card.
+
+When you play a card, its own effects come first. Then comes each die that paid, with its binding before its enchant. Equipment and auras follow.
+
+**This is only what a die starts with.** Each die in a run gets its own copy, so changing one never changes another of the same kind.
+
+### Holding a die
+
+With `holds = true`, an enchant lets the player keep the die for the next turn with that face up, instead of rolling it. Without any effects, that’s all it does.
+
+```lua
+enchants = {
+    grow = { name = "Grow", holds = true, effects = { { when = "held", op = "grow", amount = 1, die = "chip" } } },
+},
+dice = { chip = { name = "Chip", faces = { 1, 2, 3, 4, 5, 6 } } },
+```
+
+- **`held` comes at the start of each turn that begins with a die you held.** It’s after your auras and everything that answers the new dice, and before equipment and enemies. Only an enchant with `holds` can use it, with any [operation](core-reference.md#operations) except the ones that change a hit.
+- **`grow` raises the number on that die** by 1 to 6, until the player spends it, turns it or rolls it again. It only works with `held`.
+- **Past 6, the rest is a new die** of the kind in `die`, for that turn only. That kind needs each number from 1 to 6, and no marks, enchants or binding. Without room for another die, the rest is lost.
+- **A `held` script** gets the number on the die as its first argument. `see.paid[1]` is that die.
+
+[The rules for players](carving.md#holding-a-die) are in the plan.
+
 ### Effects and hooks
 
-An effect says **what** happens. Whatever has it says **when** and **to whom**. Cards, dice, equipment, auras and enemies can all have effects.
+An effect says **what** happens. Whatever has it says **when** and **to whom**. Cards, enchants, bindings, equipment, auras and enemies can all have effects.
 
 ```lua
 effects = { { when = "turn", op = "block", amount = 2 } }
@@ -160,10 +204,11 @@ effects = { bleed = { op = "lose", amount = 1 } },
 | `op`, `amount` | The [operation](core-reference.md#operations) and its number |
 | `effect` | A shared effect, in place of `op` |
 | `turns` | How long an aura lasts, in place of its own time, or how long a die stays. Nothing else can use it. |
-| `die` | The kind of die to `roll`. Without it, the die is like your first one. |
+| `die` | The kind of die to `roll`. Without it, the die is like your first one. For [`grow`](#holding-a-die), it’s what’s left past 6. |
 | `script` | A [function](#rules-for-scripts) that decides the operation, in place of `op` |
 | `to` | [Who it reaches](core-reference.md#who-an-effect-reaches). Without it, harm goes to the target and help to whoever has the effect. |
 | `rank` | One place in the enemy line, in place of `to`. It reaches whoever stands there at that moment, and does nothing if nobody does. |
+| `place` | Only for [`swap`](#moving-an-enemy): the rank that the enemy goes to |
 | `only` | [A check](#only-if) that must be true |
 | `every` | `3` means every third time the moment comes. [More on counting](#how-often) |
 | `limit` | The most it can happen: once a `card`, a `turn` or a `fight` |
@@ -184,14 +229,33 @@ effects = { bleed = { op = "lose", amount = 1 } },
 ```
 
 - **Drawing** stops when your hand is full, or when both piles are empty. The card you’re playing isn’t in a pile until it’s done, so it can’t draw itself.
-- **A die** stays for the whole fight, or for as many of your turns as `turns` says. It can’t take you past `maxdice`. Every kind of die needs a name, because that’s how a card tells players what they’ll roll. If the die has effects, the card explains those too.
+- **A die** stays for the whole fight, or for as many of your turns as `turns` says. It can’t take you past `maxdice`. Every kind of die needs a name, because that’s how a card tells players what they’ll roll. If the die has a binding or enchants, the card explains those too.
 - **After you end your turn**, cards and dice wait for your next turn. They come on top of the usual ones.
 
 **Losing health.** `lose` ignores block and guards, and isn’t a hit. Use it for a bleed or a poison. `damage` can be blocked.
 
 **Taking health.** `drain` is like `lose`, and whoever is behind it recovers what was really lost. If it’s on an aura, that’s whoever gave the aura, so an enemy can leave a leech on you. Nobody can drain themselves, so an enemy uses `others` in place of `enemies`.
 
-**Getting in the way.** `delay`, `interrupt` and `dispel` are operations as well as card fields. On a card, the two fields `interrupt` and `delay` are a choice: it interrupts the move, or delays it if that isn’t possible. Two effects on the same card both happen. They only work on enemies, and only on moves and guards that allow it. Items, dice, conditions and other enemies can use them too. `to = "enemies"` reaches them all.
+**Getting in the way.** `delay`, `interrupt` and `dispel` are operations as well as card fields. On a card, the two fields `interrupt` and `delay` are a choice: it interrupts the move, or delays it if that isn’t possible. Two effects on the same card both happen. They only work on enemies, and only on moves and guards that allow it. Breaking and interrupting both set off `broken`. Delaying an enemy that has no move [waits for its next one](#when-an-enemy-chooses). Items, dice, conditions and other enemies can use them too. `to = "enemies"` reaches them all.
+
+#### Moving an enemy
+
+```lua
+{ when = "hit", op = "push", amount = 2 },
+{ when = "played", op = "swap", place = 1 },
+{ when = "crossed", op = "damage", amount = 6, to = "passed" },
+```
+
+- **`push` goes to the back and `pull` to the front**, one place at a time. At each step the enemy changes places with whoever is next, or takes an empty rank.
+- **`swap` goes straight to a `place`.** Whoever is there comes the other way. Nobody in between moves. An empty rank works if the line reaches that far.
+- **One enemy at a time.** Use `target`, `self`, `passed` or a `rank`.
+- **A push or a pull stops early** at the end of the line or next to a `fixed` enemy. It also stops if the one that moves dies or the fight ends. If nobody moves at all, a `limit` isn’t used.
+- **Everything about an enemy goes with it**, such as its health, conditions, next move and guard.
+- **`crossed` comes after each change of places.** Only enemies, and auras on them, can use it. The one that was passed answers first, and then the one that moved. `to = "passed"` is the other of the two. An empty rank sets nothing off.
+
+A `crossed` effect that moves an enemy can set itself off. Give it a `limit`, or it [loops](#when-effects-loop).
+
+**Which rank counts?** Your card uses the line as it was when you played it. That goes for whom it can hit, its `rankbonus` and every check on `ranks` that isn’t an enemy’s own. So a card can’t push first to earn its own bonus. An effect sent to a `rank`, an enemy’s own checks and a script’s `.rank` use the line as it is now.
 
 #### How often
 
@@ -217,7 +281,8 @@ Use `only` when an effect depends on something else. It needs no script. If you 
 | Field | What must be true |
 |---|---|
 | `aura` or `tag` | Someone [has an aura](#checking-for-an-aura) |
-| `mark` | A die that paid for the card shows this mark. For `rolled`, it’s the die that landed. A die’s own effect only looks at that die, and a die that paid twice answers for each roll. |
+| `health` | Someone [has little health left](#checking-health) |
+| `mark` | A die that paid for the card shows this mark. For `rolled`, it’s the die that landed. A binding or an enchant only looks at its own die, and a die that paid twice answers for each roll. |
 | `ranks` | The enemy in this moment is at one of these ranks. On an enemy, it’s that enemy’s own rank. |
 
 ```lua
@@ -240,7 +305,11 @@ Two items touch if they share an edge in the same grid. Corners don’t count, a
 
 #### When a script fails
 
-If a script fails on your play, the whole play is undone. Players only hear that something went wrong, and a [Studio](#studio) trial of a pack in one file tells you what. If it fails while enemies act or belongs to an enemy, that effect is left out, so that you can always end your turn. It’s also left out if the play has already drawn a card or rolled a die, because undoing the play would give that away.
+If a script fails on your play, the whole play is undone. Players only hear that something went wrong. To find out what, play it [by text](tech.md#effects-that-break). If it fails while enemies act or belongs to an enemy, that effect is left out, so that you can always end your turn. It’s also left out if the play has already drawn a card or rolled a die, because undoing the play would give that away. The game says nothing about it, but playing by text and tests do.
+
+#### When effects loop
+
+Effects can set each other off in a loop, even without a script. The [engine](../engine/internal/fight/hooks.go) limits a chain to 256 reactions. If an enemy has joined the chain or the game has to finish the action, it skips the remaining reactions so [play can continue](../engine/internal/run/trouble_test.go). Otherwise it refuses the play. [By text](tech.md#effects-that-break), you see which effects were part of it.
 
 ### Auras
 
@@ -282,7 +351,7 @@ auras = {
 | `kept` | Nothing can remove it early. |
 | `tags` | Groups that a [check](#checking-for-an-aura) can ask about |
 
-**A three-turn bleed hurts three times, whoever gave it.** At the start of your turn, auras act before anything else. Then the ones you gave lose a turn. The ones an enemy gave lose a turn after the enemies act, but not in the turn you got them. No aura lasts longer than the fight.
+**A three-turn bleed hurts three times, whoever gave it.** At the start of your turn, your auras act first, then each enemy’s from front to back. An aura you gave loses a turn just after it acts. One an enemy gave loses a turn after the enemies act, but keeps its full time on the turn it arrives. No aura lasts longer than the fight.
 
 **Getting an aura again never makes it shorter.** It doesn’t restart the count for `every` either. Otherwise, a slow bleed that you kept renewing would never hurt.
 
@@ -306,6 +375,14 @@ effects = {
 
 `on` is who to check: whoever has the effect (`self`, or leave it out), the `player`, the `target`, `any` enemy or `all` of them. Name an `aura`, or a `tag` to count every aura with that tag. Set `least` or `most` for a number of stacks, or `none = true` if they mustn’t have it.
 
+#### Checking health
+
+```lua
+{ when = "played", op = "interrupt", to = "target", only = { on = "target", health = 30 } },
+```
+
+[Example] `health = 30` means at most 30% of full health. Use a number from 1 to 99. `on` says whose, as for an aura. If you check an aura too, the same character must pass both. Someone who has died never passes.
+
 #### Hidden auras
 
 Set `hidden = true` to remember something for another rule.
@@ -323,7 +400,7 @@ Some effects need their own `text`, because the game can’t explain them withou
 
 ### Enemies and their moves
 
-An enemy goes through its list of `moves` in order and then starts again. A move that’s only an attack, a guard or a summon has a short form:
+An enemy goes through its list of `moves` in order and then starts again. With `fixed = true`, nothing [moves it or pushes past it](#moving-an-enemy). A swap between two others can still jump over it. A move that’s only an attack, a guard or a summon has a short form:
 
 ```lua
 bite = { name = "Bite", damage = 5, turns = 1 }
@@ -336,10 +413,10 @@ bite = { name = "Bite", damage = 5, turns = 1 }
 | `turns` | How many turns before it lands. 1 means the end of this turn. |
 | `threshold` | How much damage breaks it. Leave it out if damage can’t. |
 | `preventable` | An interrupt can stop it. |
-| `steady` | Nothing can delay it. It can still be broken or interrupted. |
+| `steady` | Nothing can delay it. It can still be broken or interrupted, and it still waits the extra `broken` turns. |
 | `guard`, `protection`, `duration` | The rank it guards, the share of damage it takes away as a percentage, and for how many turns. |
 | `removable` | A card that dispels can end the guard. |
-| `releases` | Breaking this move ends a guard this enemy already has up. |
+| `releases` | Stopping this move ends a guard this enemy already has up. |
 
 #### Moves with several parts
 
@@ -356,14 +433,47 @@ war_cry = { name = "War cry", turns = 2, threshold = 20, preventable = true, par
 [Example] A part is an attack, a guard, a summon or an effect. An effect here needs no `when`, because the move says when. It can’t use `every`, `limit`, `only` or `near` either.
 
 - **The whole move shares** `name`, `turns`, `threshold`, `preventable`, `steady` and `releases`. Players stop all of it or none of it.
-- **Nothing stops a move once it has begun,** except the enemy’s death or the end of the fight. A delay then lands on its next move.
+- **Nothing stops a move once it has begun,** except the enemy’s death or the end of the fight. [A delay waits for its next move.](#when-an-enemy-chooses)
 - **A part with nothing to do is left out,** such as healing at full health. The next part still happens.
 - **Use `damage = 4` to attack,** and not `op = "damage"`. Only an attack gets a number that counts everything.
 - **Say who gets an aura.** Without `to`, the enemy gives it to itself. Use `to = "player"` for the player.
-- **A move can have one guard,** because an enemy only holds one at a time.
+- **A move can have one guard,** because an enemy only holds one at a time. It protects whoever is at that rank when it lands, and stays with that enemy from then on. If nobody else is there, it does nothing, and its sign turns grey.
 - **Players see every part,** unless it’s a [hidden aura](#hidden-auras) without words. A part that uses a script needs `text`.
 
-**Place matters.** Enemies act from front to back. An aura for the others helps the enemies behind in the same turn, and the ones in front only from the next turn. It doesn’t lose a turn in the turn it’s given. So if it lasts one turn, the ones in front use it once, and the ones behind use it twice.
+**Place matters.** Enemies act from front to back. An aura for the others helps the enemies behind in the same turn, and the ones in front only from the next turn. It doesn’t lose a turn in the turn it’s given. So if it lasts one turn, the ones in front use it once, and the ones behind use it twice. If enemies change places while they act, each still acts once, in the order they stood in when they began.
+
+#### Plans
+
+A plan gives an enemy other moves while a check is true.
+
+```lua
+wolf = { name = "Wolf", art = "wolf", hp = 30, moves = { "bite" }, plans = {
+    { only = { health = 50 }, moves = { "howl", "bite" } },
+    { only = { health = 20 }, moves = { "frenzy" }, stays = true },
+} }
+```
+
+| Field | What it does |
+|---|---|
+| `only` | [When it fits](#only-if): health, auras, tags or the enemy’s own rank. It can’t ask about a die or a `target`. Use `on = "player"` for you. |
+| `moves` | What the enemy does instead, in order. After the last, it starts this list again. |
+| `stays` | It never goes back to an earlier plan or its own `moves`. Later plans can still win. |
+| `text` | When it changes, in your words. A check for a hidden aura or a tag needs it. |
+
+- **The last plan that fits wins,** so put the lowest health last. If none does, the enemy uses its own `moves`. A plan it was already in goes on to the next move. Any other starts with its first.
+- **Players read when an enemy changes, but not to what.** The game writes “At 20% health or less, it changes its plan”. If you write `text`, don’t give away the moves.
+- **A first move from threat** comes before any plan.
+- **A script can’t choose a plan.** It can give an aura that a plan checks.
+
+#### When an enemy chooses
+
+An enemy chooses at the start of the fight or when it joins. After that, it chooses once its move has landed or was stopped. Nothing else changes the move that players see.
+
+It waits until everything that’s happening is over: your whole card, its own move, or everything that happens together at the start or end of a turn. If your card waits for you to pick another, enemies choose before that.
+
+Until then it has no move. Nothing can stop one, and damage doesn’t count towards breaking the next. A delay waits for the next move, and is lost if that move is `steady`. It uses up its `limit` either way. Players read that it *may* delay the next move.
+
+A forecast never looks at the next move. If that could change a number, it says that hidden moves could change this.
 
 #### What a guard needs
 
@@ -419,6 +529,8 @@ A room’s `kind` is `fight`, `chest`, `event`, `shop`, `smith`, `bargain`, `cam
 - A **bargain** needs a `reward` and a `maxcost`, the maximum health it takes at [maximum threat](threat.md#at-maximum-threat).
 - A **mystery** lists its `outcomes`. It can’t turn into a Camp, a portal or a boss.
 - A reward can offer cards. List one to three different cards for every class, such as `cards = { pugilist = { "lunge", "jab" } }`. The player keeps one or none. The rest of the reward always arrives.
+- A reward can give one `mark`, `enchant` or `binding` for a die, such as `iron = { name = "A hot iron", enchant = "jagged" }`. The player gets the rest first, and then [chooses where it goes](dice.md#marks-enchants-and-bindings).
+- A boss can’t have a reward, because winning ends the run.
 - A shop or a bargain can sell a card instead of equipment, coins or upgrades. List exactly one for every class, and nothing else in that reward.
 
 A chapter has a name, a hall to fight in, a list of phases and the chapter it unlocks in `next`. Chapters form one line, with no branches or loops. `danger` lists the [steps of threat](threat.md#in-the-engine). Each step is a list of changes, so one step can change several enemies.
@@ -448,7 +560,7 @@ Exploration items go in `tools`, with an `action` of `peek` or `swap`. List up t
 4. **Try a swap** on each stack. `swaps` sets how much variety after that matters.
 5. **Deal the best one.** The order never changes after that, unless the player changes it.
 
-If a rule can never be met, the loader says so before you play. If none of them is valid, the dealer goes on until one is, for up to 100 deals. If every deal fails, you see why the first one did.
+If no deal can meet the limits, the loader says so before you play. It looks at what each mystery can become, and not only at the kinds in `opening`. If none of the deals is valid, the dealer goes on until one is, for up to 100 deals. If chance still hasn’t found one, it builds one that fits. So a portal always opens.
 
 **You can always reach the way out and a Camp.** That doesn’t depend on the score. You can clear or pass every card except the exit, and you can’t pass the exit. Camp is in the last opening, so no swap or shortcut gets round it.
 
@@ -499,16 +611,16 @@ end }
 | `.auras.bleeding` | On a character: its `stacks` and `turns` left, or nothing if they don’t have it |
 | `.tags.poison` | On a character: how many stacks of anything with that tag, or nothing |
 | `.health`, `.maxhealth`, `.block`, `.lasting` | On a character: the numbers now |
-| `.enemy`, `.rank`, `.move`, `.turns`, `.damage`, `.hits`, `.threshold` | Only on an enemy: which one it is, its place, its next move, the turns until it lands (0 while it lands), the damage of one hit of its first attack before any effect changes it, how many hits that attack has, and the damage it still takes to break it |
+| `.enemy`, `.rank`, `.move`, `.turns`, `.damage`, `.hits`, `.threshold` | Only on an enemy: which one it is, its place now, its next move, the turns until it lands (0 while it lands), the damage of one hit of its first attack before any effect changes it, how many hits that attack has, and the damage it still takes to break it. [Between two moves](#when-an-enemy-chooses), `.move` is empty and the numbers are 0. |
 | `see.stacks` | How many stacks the script’s own aura has |
 | `see.card` | The card being played, with its `card`, `cost`, `damage`, `hits` and `block`. Nothing if the moment isn’t about a card. |
 | `see.hand`, `see.deck` | Lists of cards like that one |
-| `see.dice`, `see.paid` | Lists of dice, each with its `value` and `mark`: the ones you haven’t spent, and the ones that paid for the card or just landed |
+| `see.dice`, `see.paid` | Lists of dice, each with its `value` and `mark`: the ones you haven’t spent, and the ones that paid for the card, just landed or were held |
 | `see.items` | The equipment that works, each with its `item` and `kind` |
 | `see.draw`, `see.discard`, `see.gone` | How many cards are in each pile |
 | `see.turn`, `see.coins`, `see.threat` | The turn, your coins and how many times threat has gone up |
 
-To do nothing, return an empty table, `{}`. A script that gives an aura can set its `turns` too, and one that rolls a die can set its `turns` and `die`.
+To do nothing, return an empty table, `{}`. A script that gives an aura can set its `turns` too, one that rolls a die can set its `turns` and `die`, and one that swaps sets its `place`.
 
 **It can’t see secrets.** A script never learns which cards are in the draw pile or what order they’re in. If a play draws or rolls and a script then looks at your cards or dice, the forecast says that the result could change.
 

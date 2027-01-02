@@ -62,6 +62,7 @@ type dieBody struct {
 	numbers [6]int
 	tone    color.RGBA // mixed into the bone
 	framed  bool       // it's a special kind, so there's a line round the inside of each side
+	bound   bool       // there's brass along all its edges, whatever it's made of
 }
 
 // Opposite sides add up to 7.
@@ -98,6 +99,7 @@ func atRest(up int) attitude {
 const (
 	dieNear  = .11  // how much bigger the near side looks
 	dieInk   = .05  // the line between its sides, next to how big it is
+	dieBrass = .17  // and the metal there, if it's bound
 	dieRim   = .085 // and the one round the outside
 	pipApart = .46
 	pipWide  = .24
@@ -173,6 +175,9 @@ func (p pen) die(x, y, size float64, b dieBody, turned attitude, edge color.RGBA
 	outside := s.outside()
 	p.shape(edge, swollen(outside, size*dieRim)...)
 	p.shape(ink, swollen(outside, size*dieInk)...)
+	if b.bound {
+		p.shape(lamp, outside...)
+	}
 	for which := range 8 {
 		sign := func(bit int) float64 { return pick(which&bit != 0, -1.0, 1) }
 		at := point3{sign(1), sign(2), sign(4)}
@@ -191,7 +196,7 @@ func (p pen) facet(s solid, out point3, edge []point3) bool {
 	if out[2] < dieNear {
 		return false
 	}
-	points := swollen(s.flats(edge), -s.half*dieInk)
+	points := swollen(s.flats(edge), -s.half*pick(s.body.bound, dieBrass, dieInk))
 	light := out.dot(lampAt)
 	p.shape(s.body.lit(light), points...)
 	// The light stops at a hard edge, like everything else that's drawn here. It's always on the side by the lamp,

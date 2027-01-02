@@ -20,6 +20,24 @@ local function deck(title, action, label, optional)
   }
 end
 
+-- Your four dice, side by side. The text says what the one you point at does.
+local function dice(title, hint, action)
+  return {
+    anchor = center, width = 1560, style = "gold", gap = 18,
+    children = {
+      { kind = "heading", text = title, height = 66 },
+      { kind = "text", text = hint, height = 48 },
+      {
+        kind = "list", source = "dice", columns = 4, rows = 1, gap = 20,
+        empty = "You have no dice.",
+        each = { { kind = "die", value = "entry.die", action = action } },
+      },
+      { kind = "text", value = "die.text", height = 150 },
+      back,
+    },
+  }
+end
+
 -- Both comparisons use the same frame. Keep each action with the
 -- object it changes, even when a designer rearranges the columns.
 local function comparison(title, detail, columns, footer)
@@ -45,6 +63,8 @@ local cancel = { kind = "button", text = "Back", action = "back", secondary = tr
 return {
   deck = deck("Your deck", "entry.upgrade", "Upgrade", true),
   forgetting = deck("Choose a card to forget", "entry.forget", "Forget"),
+  dice = dice("Your dice", "Point at a die to see what it does."),
+  loan = dice("Borrow a die", "Choose a die for an extra roll. It sits out next turn.", "die.borrow"),
   recipes = {
     anchor = { region = "beside_hero", point = "center" },
     width = 1180, style = "ember", gap = 24,

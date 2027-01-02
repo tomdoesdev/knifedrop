@@ -24,6 +24,8 @@ type Pack struct {
 	Cards      map[string]Card
 	Dice       map[string]Die
 	Marks      map[string]Mark
+	Enchants   map[string]Enchant
+	Bindings   map[string]Binding
 	Abilities  map[string]Ability
 	Gear       map[string]Gear
 	Containers map[string]Container
@@ -49,15 +51,51 @@ type Class struct {
 	Inventory                 string   // the window that shows the containers
 }
 
+// Faces is how many every die has.
+const Faces = 6
+
+// Highest is the most that a die can show.
+const Highest = 6
+
+// A Die is one kind of die. Each die in a run copies the marks, the enchants
+// and the binding, and keeps its own from then on. Its name and numbers always come from here.
 type Die struct {
 	Name     string
-	Carvings []string
-	Effects  []Effect
 	Faces    []int
-	Mark     string
+	Marks    []string // one for each face, or empty for none there
+	Mark     string   // for each face that Marks leaves empty
+	Enchants []string // as Marks
+	Binding  string
 }
 
+// Plain is a die with every number, and nothing else on it.
+func (d Die) plain() bool {
+	for n := range Highest {
+		if d.Showing(n+1) == 0 {
+			return false
+		}
+	}
+	return d.Mark+d.Binding+strings.Join(d.Marks, "")+strings.Join(d.Enchants, "") == ""
+}
+
+// Showing is the face with this number, counting from 1, or 0 for none.
+func (d Die) Showing(n int) int { return slices.Index(d.Faces, n) + 1 }
+
 type Mark struct{ Name string }
+
+// An Enchant belongs to one face. It works when you spend the die with that
+// face up, or while you hold it.
+type Enchant struct {
+	Name    string
+	Holds   bool // you can keep the die for your next turn instead of rolling it
+	Effects []Effect
+}
+
+// A Binding is one effect, or a few, for a whole die, whichever face is up.
+type Binding struct {
+	Name    string
+	Effects []Effect
+}
 
 type Recipe struct{ Left, Right, Result string }
 type Card struct {
@@ -65,7 +103,7 @@ type Card struct {
 	Class                 string
 	Delay                 int
 	Interrupt, Dispel     bool
-	Enchant               string
+	Cover                 string
 	Ranks, BonusRanks     []int
 	RankBonus             int
 	Effects               []Effect
@@ -92,8 +130,8 @@ type Gear struct {
 }
 type Script = luafile.Script
 type Request struct {
-	Aura, Die, Op string
-	Amount, Turns int
+	Aura, Die, Op        string
+	Amount, Turns, Place int
 }
 
 // Empty says that nothing would happen. An aura without a number is one
@@ -107,6 +145,8 @@ type Enemy struct {
 	Name, Art string
 	HP        int
 	Moves     []string
+	Plans     []Plan
+	Fixed     bool // nothing moves it or pushes past it
 }
 
 type Encounter struct {
@@ -119,7 +159,15 @@ type Reward struct {
 	Coins      int
 	Name, Gear string
 	Upgrades   int
+	Carving    // for a die that the player chooses
 }
+
+// A Carving goes on one of your dice and stays there. A mark or an enchant
+// goes on one face, and a binding on the whole die.
+type Carving struct{ Mark, Enchant, Binding string }
+
+// OnFace says if you have to choose a face for it.
+func (c Carving) OnFace() bool { return c.Mark != "" || c.Enchant != "" }
 
 type Room struct {
 	Outcomes                            []string
@@ -243,18 +291,28 @@ func (p *Pack) heroes(v *checks) {
 
 func (p *Pack) die(v *checks, id string, d Die) {
 	v.want(d.Name != "", id, "need a name, so that players can tell it from other dice")
-	v.want(len(d.Faces) == 6, id, "need six faces")
+	v.want(len(d.Faces) == Faces, id, "need six faces")
 	for _, f := range d.Faces {
-		v.want(f >= 1 && f <= 6, id, "face must show 1 to 6")
+		v.want(f >= 1 && f <= Highest, id, "face must show 1 to 6")
 	}
-	v.want(len(d.Carvings) == 0 || len(d.Carvings) == 6, id, "need six carving entries")
-	for _, mark := range d.Carvings {
-		if mark != "" {
-			refs(v, id, p.Marks, mark)
-		}
+	onFaces(v, id, "marks", p.Marks, d.Marks)
+	onFaces(v, id, "enchants", p.Enchants, d.Enchants)
+	maybe(v, id+" mark", p.Marks, d.Mark)
+	maybe(v, id+" binding", p.Bindings, d.Binding)
+}
+
+// OnFaces checks a list with a place for each face. Some can be empty.
+func onFaces[T any](v *checks, id, what string, defs map[string]T, list []string) {
+	v.want(len(list) == 0 || len(list) == Faces, id, "need six "+what+", one for each face")
+	for _, key := range list {
+		maybe(v, id+" "+what, defs, key)
 	}
-	if d.Mark != "" {
-		refs(v, id, p.Marks, d.Mark)
+}
+
+// Maybe checks a name that can be left out.
+func maybe[T any](v *checks, where string, defs map[string]T, key string) {
+	if key != "" {
+		refs(v, where, defs, key)
 	}
 }
 
@@ -271,6 +329,11 @@ func (p *Pack) combat(v *checks) {
 	for id, e := range named("enemies", p.Enemies) {
 		v.want(e.Name != "" && e.HP > 0 && len(e.Moves) > 0 && e.Art != "", id, "need a name, health, moves and art")
 		refs(v, id, p.Moves, e.Moves...)
+		for i, x := range e.Plans {
+			at := fmt.Sprintf("%s plan %d", id, i+1)
+			p.plan(v, at, x)
+			x.possible(v, at, e.HP, e.Plans[i+1:])
+		}
 	}
 }
 
@@ -279,9 +342,7 @@ func (p *Pack) card(v *checks, id string, c Card) {
 	v.want(c.Name != "" && c.Art != "", id, "missing name or art")
 	v.want(len(c.Branches) == 0 || len(c.Branches) == 2 && c.Branches[0] != c.Branches[1], id, "expected two different upgrades")
 	refs(v, id, p.Cards, c.Reveal...)
-	if c.Mark != "" {
-		refs(v, id, p.Marks, c.Mark)
-	}
+	maybe(v, id, p.Marks, c.Mark)
 	for _, upgrade := range c.Branches {
 		p.upgrade(v, id, c.Class, upgrade)
 	}
@@ -320,7 +381,7 @@ func (c Card) extras(v *checks, id string) {
 	v.want(c.Mark == "" || c.accepts(c.Mark), id, "no die that pays for this card can show "+c.Mark)
 	v.want((c.RankBonus == 0) == (len(c.BonusRanks) == 0), id, "rankbonus and bonusranks need each other")
 	for _, rank := range c.BonusRanks {
-		v.want(len(c.Ranks) == 0 || slices.Contains(c.Ranks, rank), id, fmt.Sprintf("this card never reaches rank %d for its bonus", rank))
+		v.want(c.Reaches(rank), id, fmt.Sprintf("this card never reaches rank %d for its bonus", rank))
 	}
 	v.want(c.ThenBlock == 0 || len(c.Reveal) > 0, id, "thenblock comes after reveal, so it needs one")
 }
@@ -337,6 +398,12 @@ func (p *Pack) sweep(v *checks, id string, c Card) {
 	for i, e := range c.Effects {
 		v.want(!p.aims(e), fmt.Sprintf("%s effect %d", id, i+1), "this card attacks everyone, so say who this reaches with to, or use hit")
 	}
+}
+
+// Reaches checks the card's rank restriction before targeting or sweeping.
+// A card can reach a rank for its effects even if it deals no damage there.
+func (c Card) Reaches(rank int) bool {
+	return len(c.Ranks) == 0 || slices.Contains(c.Ranks, rank)
 }
 
 // Sweeps says if the card attacks everyone that it can reach.
@@ -357,19 +424,30 @@ func (p *Pack) exploration(v *checks) {
 func (p *Pack) rewards(v *checks) {
 	for id, r := range named("rewards", p.Rewards) {
 		v.want(r.Name != "", id, "need a name, because players read it")
-		if r.Gear != "" {
-			refs(v, id, p.Gear, r.Gear)
-		}
+		maybe(v, id, p.Gear, r.Gear)
 		v.want(r.Upgrades >= 0, id, "negative upgrade reward")
+		p.carving(v, id, r.Carving)
 	}
 	for id, e := range named("encounters", p.Encounters) {
 		v.want(e.Name != "", id, "need a name, because players read it")
-		if e.Reward != "" {
-			refs(v, id, p.Rewards, e.Reward)
-		}
+		maybe(v, id, p.Rewards, e.Reward)
 		v.want(len(e.Team) > 0 && len(e.Team) <= MaxFoes, id, fmt.Sprintf("need 1 to %d enemies", MaxFoes))
 		refs(v, id, p.Enemies, e.Team...)
 	}
+}
+
+// Carving checks what a reward puts on a die. The player places one thing.
+func (p *Pack) carving(v *checks, id string, c Carving) {
+	maybe(v, id+" mark", p.Marks, c.Mark)
+	maybe(v, id+" enchant", p.Enchants, c.Enchant)
+	maybe(v, id+" binding", p.Bindings, c.Binding)
+	n := 0
+	for _, key := range []string{c.Mark, c.Enchant, c.Binding} {
+		if key != "" {
+			n++
+		}
+	}
+	v.want(n <= 1, id, "give a mark, an enchant or a binding, and not more than one of them")
 }
 
 func (p *Pack) roomsAndChapters(v *checks) {
@@ -382,9 +460,7 @@ func (p *Pack) roomsAndChapters(v *checks) {
 }
 
 func (p *Pack) chapter(v *checks, id string, h Chapter) {
-	if h.Next != "" {
-		refs(v, id, p.Chapters, h.Next)
-	}
+	maybe(v, id, p.Chapters, h.Next)
 	v.want(h.Name != "", id, "need a name, because players read it")
 	v.want(len(h.Phases) > 0, id, "no phases")
 	for i, step := range h.Danger {
@@ -415,12 +491,8 @@ func (p *Pack) change(v *checks, at string, c Change) {
 	}
 	refs(v, at, p.Enemies, c.Enemy)
 	v.want(c.Move != "" || c.Aura != "", at, "need a move or an aura")
-	if c.Move != "" {
-		refs(v, at, p.Moves, c.Move)
-	}
-	if c.Aura != "" {
-		refs(v, at, p.Auras, c.Aura)
-	}
+	maybe(v, at, p.Moves, c.Move)
+	maybe(v, at, p.Auras, c.Aura)
 	v.want(!p.Auras[c.Aura].Hidden || c.Text != "", at, "a hidden aura needs text here")
 	v.want(c.Aura != "" || c.Stacks == 0 && c.Text == "", at, "stacks and text need an aura")
 	v.want(c.Stacks >= 0, at, "negative stacks")
@@ -440,6 +512,7 @@ func (p *Pack) phase(v *checks, id string, ph Phase, last bool) {
 	} else {
 		v.want(counts["portal"] == 1 && counts["boss"] == 0, id, "need a single portal")
 	}
+	p.dealt(v, id, ph)
 	for _, kind := range ph.Opening {
 		v.want(!KindOf(kind).Exit, id, "exit must start hidden")
 		counts[kind]--

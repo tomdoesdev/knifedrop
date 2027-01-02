@@ -4,7 +4,6 @@ import (
 	core "knifedrop/content"
 	"knifedrop/engine/internal/fight/state"
 	"knifedrop/engine/player"
-	"slices"
 )
 
 // Several links can coexist. Use the strongest live one for a hit and
@@ -23,27 +22,30 @@ func (t *Resolver) protect(target ID, parts *player.Sum) {
 // A stun cancels a cast, a delay keeps its damage progress, and dispelling
 // an active link does neither. A steady move can be stopped, but not put
 // off. A move can also release its own link on break.
-func (t *Resolver) disrupt(at trigger, c core.Card) {
+func (t *Resolver) disrupt(at trigger, c core.Card) error {
 	e := t.Combat.Foe(at.foe)
 	if c.Dispel {
 		t.dispel(e, at.parent)
 	}
-	if c.Interrupt && t.interrupt(e, at.card.ID, at.parent) {
-		return
+	if c.Interrupt && t.allows(e, "interrupt") {
+		return t.stop(at, e, you, at.card.ID, "interrupt")
 	}
 	t.delay(e, at.card.ID, c.Delay, at.parent)
+	return nil
 }
 
-// Each of these does nothing to an enemy that doesn't allow it. An effect
-// can also reach you, and you have no move to get in the way of.
+// Each of these does nothing to an enemy that doesn't allow it. A delay waits
+// for the next move if there's none to put off now.
 func (t *Resolver) allows(e *foe, op string) bool {
 	switch op {
 	case "dispel":
 		return e.Guard.Removable
 	case "interrupt":
-		return e.Plan(t.Pack).Preventable && !e.Landing()
+		return e.Intent(t.Pack).Preventable && e.Preparing()
+	case "delay":
+		return !e.Preparing() || !e.Intent(t.Pack).Steady
 	}
-	return !e.Ahead(t.Pack).Steady
+	return true
 }
 
 func (t *Resolver) dispel(e *foe, parent int) {
@@ -52,35 +54,48 @@ func (t *Resolver) dispel(e *foe, parent int) {
 	}
 }
 
-func (t *Resolver) interrupt(e *foe, source ID, parent int) bool {
-	if e == nil || !t.allows(e, "interrupt") {
-		return false
-	}
-	t.cancel(e, source, parent, "interrupt")
-	return true
-}
-
 func (t *Resolver) delay(e *foe, source ID, n, parent int) {
 	if e == nil || n <= 0 || !t.allows(e, "delay") {
 		return
 	}
-	if e.Landing() {
-		e.Late += n
-	} else {
+	kind := "delay"
+	if e.Preparing() {
 		e.Due += n
+	} else {
+		kind = "wait" // nobody knows yet if the next move can be delayed
+		e.Late += n
 	}
-	t.Emit(Event{Kind: "delay", Source: source, Target: e.ID, Amount: n, Parent: parent})
+	t.Emit(Event{Kind: kind, Source: source, Target: e.ID, Amount: n, Parent: parent})
 }
 
-func (t *Resolver) cancel(e *foe, id ID, parent int, kind string) int {
-	release := e.Plan(t.Pack).Releases
-	e.Advance(t.Pack)
-	e.Due += t.Pack.Rules.Broken
-	cause := t.Emit(Event{Kind: kind, Parent: parent, Source: id, Target: e.ID})
-	if release {
-		t.release(e, cause)
+// Witnesses are who hears that a move was stopped: the side behind that, and the
+// enemy itself.
+func witnesses(by, enemy ID) []ID {
+	if by == you {
+		return []ID{you, enemy}
 	}
-	return cause
+	return []ID{enemy}
+}
+
+// Stop ends a move before it lands. The enemy has no move until the action is over, so nothing
+// can stop the next one before then.
+func (t *Resolver) stop(at trigger, e *foe, by, source ID, kind string) error {
+	release := e.Intent(t.Pack).Releases
+	e.Finish()
+	e.Setback = t.Pack.Rules.Broken
+	at.foe = e.ID
+	at.parent = t.Emit(Event{Kind: kind, Parent: at.parent, Source: source, Target: e.ID})
+	if release {
+		t.release(e, at.parent)
+	}
+	at.when, at.amount = "broken", 0
+	for _, side := range witnesses(by, at.foe) {
+		at.self = side
+		if err := t.react(at); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (t *Resolver) release(e *foe, parent int) {
@@ -91,6 +106,7 @@ func (t *Resolver) release(e *foe, parent int) {
 	e.Guard = state.Link{}
 	t.Emit(Event{Kind: "unguard", Source: e.ID, Target: target, Parent: parent})
 }
+
 func (t *Resolver) unlink(dead ID, parent int) {
 	for i, e := range t.Combat.Foes {
 		if e.ID == dead || e.Guard.Target == dead {
@@ -108,22 +124,4 @@ func (t *Resolver) ageGuards() {
 			}
 		}
 	}
-}
-
-func (t *Resolver) summon(source ID, key string, parent int) {
-	b := t.Combat
-	i := slices.IndexFunc(b.Foes, func(e foe) bool { return e.HP == 0 })
-	if i < 0 && len(b.Foes) >= core.MaxFoes {
-		return
-	}
-	e := t.newcomer(key)
-	for i := range e.Auras {
-		e.Auras[i].Fresh = true // this turn is nearly over, and isn't one of its own
-	}
-	if i < 0 {
-		b.Foes = append(b.Foes, e)
-	} else {
-		b.Foes[i] = e
-	}
-	t.Emit(Event{Kind: "summon", Source: source, Target: e.ID, Parent: parent})
 }

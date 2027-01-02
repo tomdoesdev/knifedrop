@@ -7,8 +7,8 @@ import (
 	"knifedrop/engine/player"
 )
 
-// A wound is health about to be lost. By is the side behind it. Counts says that it works towards
-// breaking the move of the enemy that loses it.
+// A wound is health about to be lost. By is the side behind it. Counts says that
+// it works towards breaking the move of the enemy that loses it.
 type wound struct {
 	kind       string
 	by         ID
@@ -51,7 +51,7 @@ func (t *Resolver) hit(at trigger, w wound) (int, error) {
 	a, b := state.Absorb(max(0, w.parts.Total()), block, lasting)
 	w.parts.Add(0, "block", -a)
 	w.parts.Add(0, "lasting block", -b)
-	w.kind, w.counts = "hit", !t.spent[w.to]
+	w.kind, w.counts = "hit", true
 	if w.to == you {
 		w.kind = "hurt"
 	}
@@ -65,16 +65,15 @@ func (t *Resolver) wound(at trigger, w wound) (int, error) {
 	w.parts.Limit(*hp, "remaining health")
 	loss := w.parts.Total()
 	*hp -= loss
-	if *hp == 0 && t.spared(w.to) {
+	if *hp == 0 && t.warning.spares(t.Combat, w.to) {
 		*hp = 1
 	}
-	e := t.Combat.Foe(w.to)
 	t.record(w, at.foe, loss)
 	at.parent = t.Emit(Event{Kind: w.kind, Parent: at.parent, Source: w.source, Target: w.to, Amount: loss, Parts: w.parts})
 	if *hp == 0 {
 		return at.parent, t.fall(at, w.to)
 	}
-	if err := t.broke(at, w, e); err != nil {
+	if err := t.broke(at, w); err != nil {
 		return at.parent, err
 	}
 	if w.to == you && w.by != you {
@@ -86,7 +85,7 @@ func (t *Resolver) wound(at trigger, w wound) (int, error) {
 // Record what a wound means besides the health.
 func (t *Resolver) record(w wound, foe ID, loss int) {
 	if e := t.Combat.Foe(w.to); e != nil {
-		if w.counts && !e.Landing() {
+		if w.counts && e.Preparing() {
 			e.Taken += loss
 		}
 		return
@@ -107,36 +106,27 @@ func (t *Resolver) blame(ids ...ID) {
 	}
 }
 
+// Broke stops the move of an enemy that has taken enough.
+func (t *Resolver) broke(at trigger, w wound) error {
+	e := t.Combat.Foe(w.to)
+	if e == nil {
+		return nil
+	}
+	if w.counts && w.parts.Total() > 0 {
+		t.doubt(at, e, w.by)
+	}
+	if !e.Broken(t.Pack) {
+		return nil
+	}
+	return t.stop(at, e, w.by, w.source, "break")
+}
+
 func (t *Resolver) cry(at trigger, id ID, loss int) error {
 	if loss == 0 || t.over() || !t.alive(id) {
 		return nil
 	}
 	at.when, at.self, at.amount = "hurt", id, loss
 	return t.react(at)
-}
-
-// Only the side that broke a move hears about it, and the enemy itself.
-func (t *Resolver) broke(at trigger, w wound, e *foe) error {
-	if e == nil || !e.Broken(t.Pack) {
-		return nil
-	}
-	at.foe = e.ID
-	at.parent = t.cancel(e, w.source, at.parent, "break")
-	if t.stopped != nil {
-		t.stopped[at.foe] = true
-	}
-	at.when, at.amount = "broken", 0
-	hears := []ID{you, at.foe}
-	if w.by != you {
-		hears = hears[1:]
-	}
-	for _, side := range hears {
-		at.self = side
-		if err := t.react(at); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // The fight ends as soon as the player or the last enemy falls. Nothing that

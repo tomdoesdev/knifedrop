@@ -9,6 +9,8 @@ mise run game
 ```
 
 - [Design intent and decisions](DESIGN.md). Start here to see what a run should feel like, what’s settled and what remains open.
+- [Engine features](docs/engine-features.md) and [gaps worth addressing](docs/engine-gaps.md).
+- [Things to revise](docs/revise.md). Add to this when something works but feels wrong.
 - [Run and test the game](docs/tech.md).
 - [Add a card, enemy or chapter](docs/content.md) in Lua.
 - [Change the art](docs/look/building.md) or the [sound](docs/sound.md).

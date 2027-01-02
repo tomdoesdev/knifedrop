@@ -7,13 +7,13 @@ import (
 	"knifedrop/internal/check"
 )
 
-// All four faces match. Pay the third roll to enchant the second, resume,
+// All four faces match. Pay the third roll to cover the second, resume,
 // then compare two otherwise identical pairs against the very same foe.
-func TestExactPairAndEnchantment(t *testing.T) {
+func TestExactPairAndCover(t *testing.T) {
 	p := edited(t, func(s string) string {
 		s = strings.ReplaceAll(s, "{1,2,3,4,5,6}", "{4,4,4,4,4,4}")
 		s = strings.Replace(s, `cost="any", damage=12`, `cost="even and even", damage=12`, 1)
-		s = strings.Replace(s, `name="Guard"`, `name="Guard", enchant="ember"`, 1)
+		s = strings.Replace(s, `name="Guard"`, `name="Guard", cover="ember"`, 1)
 		return strings.Replace(s, `mark="ember"}`, `mark=""}`, 1)
 	})
 	r := begin(t, p)
@@ -23,9 +23,9 @@ func TestExactPairAndEnchantment(t *testing.T) {
 	play(t, r, cmd)
 	r = restore(t, r)
 	// Matching values must not transfer the visible mark to another
-	// roll, even when the target was enchanted just before saving.
+	// roll, even when the target was covered just before saving.
 	for _, d := range r.View().Combat.Rolls {
-		check.ErrorIf(t, (d.MarkID == "ember") != (d.ID == dice[1].ID), "wrong enchantment badge after Continue: %+v", d)
+		check.ErrorIf(t, (d.MarkID == "ember") != (d.ID == dice[1].ID), "wrong badge after Continue: %+v", d)
 	}
 	plain := findCommand(t, r, func(c Command) bool { return c.Roll == dice[0].ID && c.Extra[0] == dice[3].ID })
 	enhanced := plain
@@ -42,6 +42,23 @@ func TestExactPairAndEnchantment(t *testing.T) {
 	play(t, r, enhanced)
 	check.ErrorIf(t, r.View().Combat.Rolls[0].ID != dice[3].ID, "wrong die spent")
 	replay(t, r)
+}
+
+// A card's mark comes first, even after a flip. Then the face's own, and then
+// the one that the kind has for every other face.
+func TestWhichMarkShows(t *testing.T) {
+	r := duel(t, `bone={`, `bone={mark="wolf",marks={"ember","","","","",""},`, `marks = {`, `marks = {frost={name="Frost"},`, `name="Guard"`, `name="Guard", cover="frost"`)
+	d := r.View().Combat.Pool[0]
+	equal(t, "faces", []string{d.Faces[0].MarkID, d.Faces[1].MarkID}, []string{"ember", "wolf"})
+	id := r.View().Combat.Rolls[0].ID
+	told(t, r, findCommand(t, r, func(c Command) bool { return c.Modify == id }))
+	told(t, r, findCommand(t, r, func(c Command) bool { return c.Action == "ability" && c.Roll == id }))
+	mark := r.View().Combat.Rolls[0].MarkID
+	check.ErrorIf(t, mark != "frost", "a covered die that flipped shows %q", mark)
+	told(t, r, choice(t, r, "end"))
+	got := r.View().Combat.Rolls[0]
+	want := d.Faces[got.Face-1].MarkID
+	check.ErrorIf(t, got.MarkID != want, "rolled again, face %d shows %q, want %q", got.Face, got.MarkID, want)
 }
 
 func findCommand(t *testing.T, r *Run, f func(Command) bool) Command {

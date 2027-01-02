@@ -16,6 +16,17 @@ func (a *screens) timeline(e engine.Enemy) float64 {
 	return y
 }
 
+// Waiting is 1 if an enemy's move is on this line, and 0 if none is near it.
+// It fades while a move goes from one line to the next.
+func (a *screens) waiting(line float64) (near float64) {
+	for _, e := range a.view.Combat.Foes {
+		if e.HP > 0 && e.Intent != "" {
+			near = max(near, 1-math.Abs(a.timeline(e)-line)/24)
+		}
+	}
+	return near
+}
+
 // Sparks have a short ballistic arc. Their movement uses presentation
 // time only, so skipping ahead has no bearing on the next roll.
 func (p pen) sparks(x, y, t float64) {

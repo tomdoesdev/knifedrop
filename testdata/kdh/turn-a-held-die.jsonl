@@ -1,0 +1,7 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","luafile":"testdata/kdh/holding.lua"}
+{"hold":"2 with Leap"}
+{"ability":"2 with Leap (held)","expect":{"dice.2.value":5,"dice.2.held":false,"dice.2.enchant":"Leap"}}
+{"try":{"end":true},"expect":{"forecast.next.count":0}}
+{"hold":"5 with Leap"}
+{"end":true,"expect":{"dice.1.value":6,"dice.1.growth":1,"dice.5.value":5}}
+{"ability":"6 with Leap (+1)","expect":{"dice.1.value":2,"dice.1.growth":0}}

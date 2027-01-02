@@ -9,6 +9,9 @@ type answer interface{ apply(*transaction) error }
 
 var commands = map[string]func(Command) answer{
 	"claim":   func(c Command) answer { return claim{c.Branch} },
+	"carve":   func(c Command) answer { return carve{c.Source, c.Branch} },
+	"bind":    func(c Command) answer { return carve{die: c.Source} },
+	"decline": func(Command) answer { return decline{} },
 	"leave":   func(Command) answer { return leave{} },
 	"accept":  func(Command) answer { return accept{} },
 	"buy":     func(Command) answer { return buy{} },
@@ -29,6 +32,8 @@ var commands = map[string]func(Command) answer{
 	"charge":  func(c Command) answer { return combatAnswer{fight.Charge{Source: c.Source, Roll: c.Roll}} },
 	"redraw":  func(c Command) answer { return combatAnswer{fight.Redraw(c.Redraw)} },
 	"ability": func(c Command) answer { return combatAnswer{fight.Ability{Roll: c.Roll}} },
+	"hold":    func(c Command) answer { return combatAnswer{fight.Hold{Roll: c.Roll, On: true}} },
+	"release": func(c Command) answer { return combatAnswer{fight.Hold{Roll: c.Roll}} },
 	"borrow":  func(c Command) answer { return combatAnswer{fight.Borrow{Die: c.Source}} },
 	"keep":    func(c Command) answer { return combatAnswer{fight.Keep{Offer: c.Source}} },
 }
@@ -38,7 +43,7 @@ type combatAnswer struct {
 	move interface{ Apply(*fight.Resolver) error }
 }
 
-func (a combatAnswer) apply(t *transaction) error { return a.move.Apply(t.fighter()) }
+func (a combatAnswer) apply(t *transaction) error { return t.fighter().Resolve(a.move) }
 func (t *transaction) resolve(c Command) error {
 	decode := commands[c.Action]
 	if decode == nil {

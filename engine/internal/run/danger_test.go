@@ -85,7 +85,7 @@ func chestBehindFight(t *testing.T, r *Run) bool {
 func TestFrozenFormation(t *testing.T) {
 	r := vault(t, 7)
 	// Try each legal first swap from the same deal. A fight exposed now
-	// must still have its original plan after the other bargain.
+	// must still have its original moves after the other bargain.
 	for _, room := range r.View().Stacks {
 		play(t, r, findCommand(t, r, func(c Command) bool { return c.Action == "swap" && c.Target == room.ID }))
 		if hasRoom(r.View(), "fight") {

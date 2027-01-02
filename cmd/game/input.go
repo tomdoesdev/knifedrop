@@ -78,55 +78,30 @@ func (a *app) handle() {
 	}
 }
 
-// Only a pointer-opened comparison can inherit the second click of a
-// double-click. A deliberate move, keyboard confirmation or pause is safe.
+// The second click of a double-click must not choose anything on a screen that
+// the first one opened, or went back to. It could turn down a carving that you
+// paid for. A deliberate move, keyboard confirmation or pause is safe.
 type pointerGuard struct{ x, y, until float64 }
 
 func (a *app) pointerClick(z zone) {
-	if a.inspect.kind != "" {
-		if a.now < a.opener.until && math.Hypot(a.in.x-a.opener.x, a.in.y-a.opener.y) <= 12 {
-			return
-		}
-		a.click(z)
+	if a.now < a.opener.until && math.Hypot(a.in.x-a.opener.x, a.in.y-a.opener.y) <= 12 {
 		return
 	}
+	decision, panel := a.view.Decision, a.panel
 	a.click(z)
-	if a.inspect.kind != "" {
+	if a.inspect.kind != "" || a.panel != panel || a.view.Decision != decision {
 		a.opener = pointerGuard{a.in.x, a.in.y, a.now + 450}
 	}
 }
 
-// Both drag directions and two clicks land on the same selection.
+// Clicks still pass through the double-click guard. A drag has two
+// explicit endpoints, so it can only act on that pair of controls.
 func (a *app) release(from, to zone) {
-	if from.kind == to.kind && from.id == to.id {
+	if from.same(to) {
 		a.pointerClick(to)
 		return
 	}
-	switch {
-	case from.kind == "die" && to.kind == "ability":
-		a.aim = selection{loose: from.id}
-		a.useAbility()
-	case from.kind == "card" && to.kind == "foe":
-		a.aim = a.quick(from.id)
-		a.try(to.id)
-	case from.kind == "die" && to.kind == "card":
-		a.pay(to.id, from.id)
-	case from.kind == "card" && to.kind == "die":
-		a.pay(from.id, to.id)
-	}
-}
-
-// A drag is an explicit choice. Leave the partial card intact when the
-// dropped roll cannot be part of any legal payment.
-func (a *app) pay(card, roll engine.ID) {
-	a.aimAbility = false
-	next, ok := a.place(card, roll, a.socketAt(card))
-	if !ok {
-		a.hear("bad_card")
-		return
-	}
-	a.aim = next
-	a.try(0)
+	a.applyCombat(a.interaction(from, to))
 }
 
 func (a *app) act(action string, id engine.ID) {
@@ -145,10 +120,14 @@ func (a *screens) action(action string, id engine.ID) (engine.Command, bool) {
 	return engine.Command{}, false
 }
 
-func (a *app) try(target engine.ID) {
-	if c, ok := a.proposed(target); ok {
-		a.commit(c)
+// About looks up a move about one roll. No other kind of move has just that.
+func (a combatInput) about(roll engine.ID, actions ...string) (engine.Command, bool) {
+	for _, c := range a.choices {
+		if c.Roll == roll && slices.Contains(actions, c.Action) {
+			return c, true
+		}
 	}
+	return engine.Command{}, false
 }
 
 func (a *app) newRun() {
@@ -187,19 +166,53 @@ func (a *app) refresh() {
 
 // Commit and checkpoint the complete decision first. Playback is disposable.
 func (a *app) commit(c engine.Command) {
+	if a.remote != nil {
+		a.clicked(c)
+		return
+	}
+	steps, err := a.slot.Decide(c)
+	a.failure = err
+	if err != nil && !a.slot.Dirty() {
+		return
+	}
+	a.slot.remember()
+	a.show(c, steps)
+}
+
+// Show plays back a move that has been made, whoever made it.
+func (a *app) show(c engine.Command, steps []engine.Step) {
 	if c.Action == "ability" {
 		a.beginFlight(c.Roll)
 	}
-	a.steps, a.failure = a.slot.Decide(c)
-	if a.failure != nil && !a.slot.Dirty() {
-		return
-	}
+	a.settled = false // also if nothing in it moves
+	a.steps = steps
 	a.hear(commands[c.Action])
-	a.slot.remember()
 	a.choices = nil
-	a.clear()
-	a.advance()
-	if c.Action == "peek" {
-		a.showBelow(c.Target)
+	if a.keepsPlace(c) {
+		a.held, a.carry = zone{}, bagHand{}
+		if c.Action == "hold" {
+			a.aim = a.aim.without(c.Roll)
+		}
+	} else {
+		a.clear()
 	}
+	a.advance()
+	switch {
+	case c.Action == "peek":
+		a.showBelow(c.Target)
+	case a.panel == "gear":
+		a.showBackpack(c.Source)
+	}
+}
+
+// KeepsPlace says if you carry on from where you were. Any other move closes
+// the panel, and drops the card and dice you picked.
+func (a *screens) keepsPlace(c engine.Command) bool {
+	switch c.Action {
+	case "stow", "unequip":
+		return a.panel == "gear"
+	case "hold", "release":
+		return a.panel == ""
+	}
+	return false
 }

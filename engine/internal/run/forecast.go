@@ -6,13 +6,13 @@ import (
 	"knifedrop/engine/player"
 )
 
-// Resolve the real command on a redacted copy. Service previews stop at
-// the purchase or rest. Combat also forecasts the following enemy turn.
+// Resolve the real command on a redacted copy. Service previews stop
+// once the move is done. Combat also forecasts the following enemy turn.
 func (r *Run) Forecast(c Command) (Forecast, error) {
-	combat := r.live.Decision == Fight || r.live.Decision == Pick
-	if (!combat && !service(c)) || !slices.Contains(r.Choices(), c) {
+	if !r.Foresees(c) || !slices.Contains(r.Choices(), c) {
 		return Forecast{}, ErrInvalid
 	}
+	combat := r.inFight()
 	t := r.begin(true)
 	if combat {
 		t.watch()
@@ -27,8 +27,14 @@ func (r *Run) Forecast(c Command) (Forecast, error) {
 	return f, fault(err)
 }
 
+func (r *Run) inFight() bool { return r.live.Decision == Fight || r.live.Decision == Pick }
+
+// Foresees says if a move has a forecast. Anything else, such as entering a
+// room, would show the player something new.
+func (r *Run) Foresees(c Command) bool { return r.inFight() || service(c) }
+
 func service(c Command) bool {
-	return c.Action == "buy" || c.Action == "accept" || c.Action == "rest"
+	return slices.Contains([]string{"buy", "accept", "rest", "carve", "bind", "decline"}, c.Action)
 }
 
 // Watch names the enemies who are there when the player decides. Anyone
@@ -42,14 +48,11 @@ func (t *transaction) watch() {
 // Read the same cues as playback, before simulating a subsequent end turn.
 // A link expiring naturally later must not look like the card dispelled it.
 func (t *transaction) noteImpact(e Event) {
+	who := e.Target
 	if e.Kind == "unguard" {
-		i := slices.IndexFunc(t.impact.Foes[:], func(o player.Outcome) bool { return o.ID == e.Source })
-		if i >= 0 {
-			t.impact.Released[i] = e.Source
-		}
-		return
+		who = e.Source
 	}
-	if i := slices.IndexFunc(t.impact.Foes[:], func(o player.Outcome) bool { return o.ID != 0 && o.ID == e.Target }); i >= 0 {
+	if i := slices.IndexFunc(t.impact.Foes[:], func(o player.Outcome) bool { return o.ID != 0 && o.ID == who }); i >= 0 {
 		disrupted(&t.impact.Foes[i], e)
 	}
 }
@@ -58,10 +61,16 @@ func disrupted(o *player.Outcome, e Event) {
 	switch e.Kind {
 	case "delay":
 		o.Delay += e.Amount
+	case "wait":
+		o.Waits += e.Amount
 	case "interrupt":
 		o.Interrupted = true
 	case "break":
 		o.Break = true
+	case "unguard":
+		o.Releases = true
+	case "stay":
+		o.Stays = true
 	}
 }
 
@@ -90,11 +99,27 @@ func (r *Run) consequences(t *transaction, c Command) (Forecast, error) {
 		f.Uncertain = true
 		return f, err
 	}
-	t.afterwards(&f, before)
+	t.afterwards(&f, before, c.Action == "end")
 	f.Incoming = r.live.Hero.HP - t.Hero.HP
 	f.Lethal = t.Hero.HP == 0
 	f.Open = t.impact.Open
+	r.keeps(t, &f)
 	return f, nil
+}
+
+// Keeps shows the tray as your next turn starts, if there is one. Only dice that
+// you held, and what split off from them, are in it, because nothing was really
+// rolled.
+func (r *Run) keeps(t *transaction, f *Forecast) {
+	if t.Combat == nil {
+		return
+	}
+	for i, x := range t.Combat.Rolled {
+		f.Next[i] = rollView(x, r.content.p)
+		if x.ID > r.live.Next {
+			f.Next[i].ID, f.Next[i].Die = 0, 0
+		}
+	}
 }
 
 func (t *transaction) restOfTurn(c Command) error {
@@ -105,15 +130,31 @@ func (t *transaction) restOfTurn(c Command) error {
 }
 
 func (t *transaction) immediately(f *Forecast, before *battle) {
-	for i, e := range before.Foes {
-		now := t.line().Health(e.ID)
-		f.Foes[i].Loss, f.Foes[i].Kill = e.HP-now, e.HP > 0 && now == 0
+	for i := range f.Foes {
+		o := &f.Foes[i]
+		hp, now := before.Health(o.ID), t.line().Health(o.ID)
+		o.Loss, o.Kill = hp-now, hp > 0 && now == 0
+		o.Moves = t.goes(before, o.ID)
+		o.Stays = o.Stays && !o.Kill && o.Moves == 0
 	}
 }
 
-func (t *transaction) afterwards(f *Forecast, before *battle) {
+// Afterwards is the rest of the turn. When that's all there is, whoever stays does so
+// in it. Otherwise that was about the play.
+func (t *transaction) afterwards(f *Forecast, before *battle, all bool) {
 	for i := range f.Foes {
-		hp, now := before.Health(f.Foes[i].ID), t.line().Health(f.Foes[i].ID)
-		f.Foes[i].Later, f.Foes[i].Falls = hp-now, hp > 0 && now == 0
+		o := &f.Foes[i]
+		hp, now := before.Health(o.ID), t.line().Health(o.ID)
+		o.Later, o.Falls = hp-now, hp > 0 && now == 0
+		o.Ends = t.goes(before, o.ID)
+		o.Stays = o.Stays && (!all || !o.Falls && o.Ends == 0)
 	}
+}
+
+// Goes is the new rank of an enemy, or 0 if it's where it was or dead.
+func (t *transaction) goes(before *battle, id ID) int {
+	if now := t.line(); now.Health(id) > 0 && now.Rank(id) != before.Rank(id) {
+		return now.Rank(id)
+	}
+	return 0
 }

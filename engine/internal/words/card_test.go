@@ -37,6 +37,7 @@ func TestPlainWords(t *testing.T) {
 		{player.Card{Starts: true}, "Starts in hand"},
 		{player.Card{Stays: true}, "Stays in hand"},
 		{player.Card{Once: true}, "Use once a fight"},
+		{player.Card{Cover: "Ember"}, "Cover a die · Ember"},
 	} {
 		if got := DescribeCard(tc.card).Lines; !slices.Equal(got, []string{tc.want}) {
 			t.Errorf("got %q, want %q", got, tc.want)

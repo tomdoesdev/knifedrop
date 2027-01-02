@@ -56,7 +56,7 @@ func TestSeparateGuardPermissions(t *testing.T) {
 	dispel := aimRank(t, r, 2, 2)
 	preview, err := r.Forecast(dispel)
 	check.NoError(t, err)
-	check.ErrorIf(t, preview.Released[0] != 0 || preview.Released[1] != dispel.Target, "wrong guard forecast: %+v", preview)
+	check.ErrorIf(t, preview.Foes[0].Releases || !preview.Foe(dispel.Target).Releases, "wrong guard forecast: %+v", preview)
 	play(t, r, dispel)
 	line := r.View().Combat.Foes
 	check.ErrorIf(t, line[0].Guarding != line[1].ID || line[1].Guarding != 0, "wrong link ended")

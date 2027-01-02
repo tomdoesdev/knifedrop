@@ -12,7 +12,7 @@ func TestPointAtUsedDie(t *testing.T) {
 	a := openingHand(t)
 	b := a.view.Combat
 	b.Pool[0].Spent, b.Pool[2].Resting = true, true
-	b.Pool[2].Effects = []string{"One"}
+	b.Pool[2].Explains = []engine.Condition{{Name: "One"}}
 	for i, want := range map[int]string{0: " · Spent this turn", 2: " · Sits out this turn"} {
 		a.aim = selection{loose: b.Rolls[1].ID}
 		z := zone{kind: "used", id: b.Pool[i].ID}
@@ -61,14 +61,14 @@ func (a *screens) checkRow(t *testing.T, n int) {
 
 // A die with different marks has no single one to show.
 func TestBlankDie(t *testing.T) {
-	d := engine.Die{}
+	d := engine.Die{Binding: "Warm"}
 	for i := range d.Faces {
 		d.Faces[i] = engine.Roll{Value: i + 1, Faces: [6]int{1, 2, 3, 4, 5, 6}, MarkID: "ember", Mark: "Ember"}
 	}
 	got := blankDie(d)
-	check.ErrorIf(t, got.Value != 0 || got.Faces != [6]int{} || got.MarkID != "ember", "%+v", got)
+	check.ErrorIf(t, got.Value != 0 || got.Faces != [6]int{} || got.MarkID != "ember" || got.Binding != "Warm", "%+v", got)
 	d.Faces[2].MarkID = ""
-	check.ErrorIf(t, blankDie(d) != engine.Roll{Face: 1}, "%+v", blankDie(d))
+	check.ErrorIf(t, blankDie(d) != engine.Roll{Face: 1, Binding: "Warm"}, "%+v", blankDie(d))
 }
 
 // A raised card reaches up to the row. Its socket still takes the die.
@@ -86,6 +86,6 @@ func TestUsedDiceUnderARaisedCard(t *testing.T) {
 		a.paymentAreas()
 	}
 	check.ErrorIf(t, a.fan.top != c.ID, "card %d isn't raised: %d", c.ID, a.fan.top)
-	a.in.x, a.in.y = a.fan.at[c.ID].x, a.diceY()+30
+	a.in.x, a.in.y = a.fan.at[c.ID].x, a.abilityY()-77
 	check.ErrorIf(t, a.under().id != c.ID, "the row covers the socket: %+v", a.under())
 }

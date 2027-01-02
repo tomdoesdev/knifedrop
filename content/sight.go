@@ -17,6 +17,7 @@ type Sight struct {
 	Hand, Deck          []string // the keys of cards, as they are after an upgrade
 	Items               []string // gear that works
 	Dice, Paid          []Shown  // not spent yet, and the ones that this moment is about
+	Unseen              bool     // one of those hasn't landed yet, so nobody knows what it shows
 	Peek                func()   // hears that a script looks at cards or dice
 }
 
@@ -27,7 +28,8 @@ type Person struct {
 	Auras                        Auras
 	Key, Move                    string
 	Rank, Due, Break             int
-	Damage, Hits                 int // of its first attack
+	Damage, Hits                 int    // of its first attack
+	Peek                         func() // hears that a script looks at a move that nobody has seen
 }
 
 // Auras are one character's, with the stacks and turns left of each.
@@ -37,14 +39,10 @@ type Held struct{ Stacks, Turns int }
 // Each name is worked out when a script first asks for it. That's how Peek
 // knows what a script looked at, and it saves making what nobody reads.
 func (s Sight) lua(p *Pack) luafile.Lazy {
-	plain := func(v any) func() any { return func() any { return v } }
-	secret := func(v func() any) func() any {
-		return func() any {
-			if s.Peek != nil {
-				s.Peek()
-			}
-			return v()
-		}
+	secret := func(v func() any) func() any { return watched(s.Peek, v) }
+	paid := func() any { return each(s.Paid, Shown.lua) }
+	if s.Unseen {
+		paid = secret(paid)
 	}
 	return luafile.Lazy{
 		"stacks": plain(s.Stacks), "turn": plain(s.Turn), "coins": plain(s.Coins), "threat": plain(s.Threat),
@@ -57,10 +55,21 @@ func (s Sight) lua(p *Pack) luafile.Lazy {
 		"items":   func() any { return each(s.Items, p.itemSight) },
 		"hand":    secret(func() any { return each(s.Hand, p.cardSight) }),
 		"dice":    secret(func() any { return each(s.Dice, Shown.lua) }),
-		"paid":    secret(func() any { return each(s.Paid, Shown.lua) }),
+		"paid":    paid,
 		"draw":    secret(plain(s.Draw)),
 		"discard": secret(plain(s.Discard)),
 		"gone":    plain(s.Gone),
+	}
+}
+
+func plain(v any) func() any { return func() any { return v } }
+
+func watched(peek func(), v func() any) func() any {
+	return func() any {
+		if peek != nil {
+			peek()
+		}
+		return v()
 	}
 }
 
@@ -88,16 +97,20 @@ func (p *Pack) itemSight(key string) any {
 
 func (c Person) lua(p *Pack) any {
 	out := c.Auras.lua(p)
-	out["health"], out["maxhealth"], out["block"], out["lasting"] = c.Health, c.Full, c.Block, c.Lasting
-	if c.Key != "" {
-		out["enemy"], out["rank"], out["move"], out["turns"], out["damage"], out["hits"], out["threshold"] = c.Key, c.Rank, c.Move, c.Due, c.Damage, c.Hits, c.Break
+	out["health"], out["maxhealth"], out["block"], out["lasting"] = plain(c.Health), plain(c.Full), plain(c.Block), plain(c.Lasting)
+	if c.Key == "" {
+		return out
+	}
+	out["enemy"], out["rank"] = plain(c.Key), plain(c.Rank)
+	for name, v := range map[string]any{"move": c.Move, "turns": c.Due, "damage": c.Damage, "hits": c.Hits, "threshold": c.Break} {
+		out[name] = watched(c.Peek, plain(v))
 	}
 	return out
 }
 
 // A script reads see.target.auras.marked, which is nil when there isn't one,
 // and see.target.tags.poison, which counts the stacks of every aura with it.
-func (a Auras) lua(p *Pack) map[string]any {
+func (a Auras) lua(p *Pack) luafile.Lazy {
 	held, tags := map[string]any{}, map[string]any{}
 	for key, h := range a {
 		held[key] = map[string]any{"stacks": h.Stacks, "turns": h.Turns}
@@ -106,5 +119,5 @@ func (a Auras) lua(p *Pack) map[string]any {
 			tags[tag] = n + h.Stacks
 		}
 	}
-	return map[string]any{"auras": held, "tags": tags}
+	return luafile.Lazy{"auras": plain(held), "tags": plain(tags)}
 }

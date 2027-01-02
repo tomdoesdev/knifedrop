@@ -39,7 +39,7 @@ func TestStageResolution(t *testing.T) {
 // fight. A transition must never reinsert bars above or below the stacks.
 func TestExplorationHeight(t *testing.T) {
 	var a app
-	for _, scene := range []engine.Decision{engine.Table, engine.Visit, engine.Reward, engine.Camp, engine.Fight, engine.Pick} {
+	for _, scene := range []engine.Decision{engine.Table, engine.Visit, engine.Reward, engine.Carve, engine.Camp, engine.Fight, engine.Pick} {
 		a.view.Decision = scene
 		w, h := a.resolution(1280, 800, 2)
 		if w != 2560 || h != 1600 {

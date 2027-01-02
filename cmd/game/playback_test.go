@@ -53,8 +53,29 @@ func TestPunchWaitsForTheHit(t *testing.T) {
 			check.ErrorIf(t, next == "hit" && a.current.Kind == "hit" && !ready, "hit without a punch")
 		}
 		a.skip()
-		check.ErrorIf(t, a.blow.ready, "still about to punch")
+		check.ErrorIf(t, a.blow != (blow{}), "still about to punch")
 	}
+}
+
+// Block, a shield and healing only change a number. However many of them gear
+// adds, the punch starts as soon as you play the card, and you aren't kept
+// waiting after the last hit either.
+func TestNumbersHoldNothingUp(t *testing.T) {
+	wraps := `gear = {wraps={name="Wraps",art="guard",effects={{when="played",op="block",amount=1},{when="played",op="heal",amount=1},{when="hit",op="block",amount=1}}},`
+	takes := map[bool]float64{}
+	for _, geared := range []bool{false, true} {
+		a := busy(t, `damage=12, bonus=5`, `damage=1,bonus=5`, `gear = {`, pick(geared, wraps, `gear = {`), `ability="turn"}`, `ability="turn",gear={`+pick(geared, `"wraps"`, ``)+`}}`)
+		start, block := a.now, a.view.Combat.Block
+		a.jab(t)
+		check.ErrorIf(t, a.people[0].jump == 0, "geared %t: no punch yet", geared)
+		for a.until != 0 {
+			a.now = a.until
+			a.advance()
+		}
+		takes[geared] = a.now - start
+		check.ErrorIf(t, a.view.Combat.Block != block+pick(geared, 2, 0), "geared %t: %d block", geared, a.view.Combat.Block)
+	}
+	check.ErrorIf(t, takes[true] != takes[false], "%g ms with gear and %g without", takes[true], takes[false])
 }
 
 // Only the new cards fly in, and only the new die tumbles.
@@ -145,6 +166,7 @@ func TestEveryHitHasAPunch(t *testing.T) {
 		punches    []bool
 	}{
 		{`damage=1,hits=3`, `gear = {`, []bool{true, true, true}},
+		{`damage=1,effects={{when="played",op="damage",amount=2}}`, `gear = {`, []bool{false, true}},
 		{`damage=1`, thorn, []bool{true, false}},
 		{`damage=1,hits=2`, thorn, []bool{true, false, true, false}},
 		{`damage=1,effects={{when="hit",op="damage",amount=1}}`, `gear = {`, []bool{true, false}},
@@ -162,6 +184,17 @@ func TestEveryHitHasAPunch(t *testing.T) {
 			}
 		}
 		check.ErrorIf(t, !slices.Equal(got, c.punches), "%s: %v", c.card, got)
+	}
+}
+
+// Damage from an effect alone has no attack animation to wait for.
+func TestEffectWithoutAttack(t *testing.T) {
+	a := busy(t, `damage=12, bonus=5, mark="ember"`, `effects={{when="played",op="damage",amount=2}}`)
+	a.jab(t)
+	for a.until != 0 {
+		check.ErrorIf(t, a.people[0].jump != 0, "punched for an effect")
+		a.now = a.until
+		a.advance()
 	}
 }
 

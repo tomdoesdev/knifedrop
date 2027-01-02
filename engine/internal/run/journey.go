@@ -1,6 +1,7 @@
 package run
 
 import (
+	"cmp"
 	"slices"
 
 	core "knifedrop/content"
@@ -86,30 +87,41 @@ func (c forget) apply(t *transaction) error {
 }
 func (c claim) apply(t *transaction) error { t.claim(c.card); return nil }
 
-func reward(p *core.Pack, room core.Room) core.Reward {
-	if room.Encounter != "" {
-		return p.Rewards[p.Encounters[room.Encounter].Reward]
+// Taken says if you've paid for a room and have all it gives, apart from what
+// you're about to carve.
+func (s *state) taken(room copyID) bool { return s.Decision == Carve && room == s.Board.Top() }
+
+// Prize is what a room still has to give.
+func (s *state) prize(p *core.Pack, room copyID) core.Reward {
+	def := p.Rooms[room.Key]
+	all := p.Rewards[cmp.Or(p.Encounters[def.Encounter].Reward, def.Reward)]
+	if s.taken(room) {
+		return core.Reward{Name: all.Name, Carving: all.Carving}
 	}
-	return p.Rewards[room.Reward]
+	return all
 }
 
 // The cards on offer in the active room, for this class.
 func (s *state) offers(p *core.Pack, class string) []string {
-	return reward(p, p.Rooms[s.Board.Top().Key]).Cards[class]
+	return s.prize(p, s.Board.Top()).Cards[class]
 }
 
 // A shop or a bargain has at most one card. Paying takes it.
 func (t *transaction) sold() { t.claim(len(t.offers(t.pack, t.start.Class))) }
 
 func (t *transaction) claim(card int) {
-	prize := reward(t.pack, t.pack.Rooms[t.Board.Top().Key])
-	t.Hero.Upgrades += prize.Upgrades
-	t.Hero.Coins += prize.Coins
+	all := t.prize(t.pack, t.Board.Top())
+	t.Hero.Upgrades += all.Upgrades
+	t.Hero.Coins += all.Coins
 	if card > 0 {
-		t.Hero.Deck = append(t.Hero.Deck, t.Copy(prize.Cards[t.start.Class][card-1]))
+		t.Hero.Deck = append(t.Hero.Deck, t.Copy(all.Cards[t.start.Class][card-1]))
 	}
-	if prize.Gear != "" {
-		t.state.gain(t.pack, t.start.Class, prize.Gear)
+	if all.Gear != "" {
+		t.state.gain(t.pack, t.start.Class, all.Gear)
+	}
+	if all.Carving != (core.Carving{}) {
+		t.Decision = Carve // the room stays until you've chosen where
+		return
 	}
 	t.clearRoom()
 }

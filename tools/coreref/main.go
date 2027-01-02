@@ -28,10 +28,10 @@ func write(w io.Writer) {
 	for _, h := range content.Hooks() {
 		fmt.Fprintf(w, "| %s | %s | %s | %s |\n", code(h.Name), h.Kind, cmp.Or(h.When, h.Foe), strings.ReplaceAll(h.For, " ", ", "))
 	}
-	fmt.Fprintln(w, "\n## Operations\n\nChoose an operation of the same kind as the hook, or name a script that returns one. The result has an operation name in "+code("op")+", an integer "+code("amount")+" where needed and the key of an "+code("aura")+" to give or remove. One that gives an aura can also set its "+code("turns")+". One that rolls a die can set its "+code("die")+" and how many "+code("turns")+" it stays.")
+	fmt.Fprintln(w, "\n## Operations\n\nChoose an operation of the same kind as the hook, or name a script that returns one. The result has an operation name in "+code("op")+", an integer "+code("amount")+" where needed and the key of an "+code("aura")+" to give or remove. One that gives an aura can also set its "+code("turns")+". One that rolls a die can set its "+code("die")+" and how many "+code("turns")+" it stays. One that raises a number has to name the "+code("die")+" for what’s left.")
 	fmt.Fprintln(w, "\n| Op | Kind | Meaning | Reaches | Symbol |\n|---|---|---|---|---|")
 	for _, a := range content.Actions() {
-		fmt.Fprintf(w, "| %s | %s | %s | %s | %s |\n", code(a.Name), a.Kind, a.Label, reaches(a), a.Sign)
+		fmt.Fprintf(w, "| %s | %s | %s | %s | %s |\n", code(a.Name), a.Kind, a.Label+alone(a), reaches(a), a.Sign)
 	}
 	fmt.Fprintln(w, "\n## Who an effect reaches\n\nSet "+code("to")+" to change who an operation reaches.\n\n| To | Who |\n|---|---|")
 	for _, r := range content.Reaches() {
@@ -72,6 +72,14 @@ func reaches(a content.Action) string {
 		return "the hit"
 	}
 	return code(a.Usual())
+}
+
+// Alone names the only hook for an operation that has just one.
+func alone(a content.Action) string {
+	if a.On == "" {
+		return ""
+	}
+	return ", only with " + code(a.On)
 }
 
 func code(s string) string { return "\x60" + s + "\x60" }

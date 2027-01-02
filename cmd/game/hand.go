@@ -25,6 +25,7 @@ func (a *screens) paymentAreas() {
 	b := a.view.Combat
 	a.usedAreas() // a raised card wins where they meet
 	a.handAreas()
+	a.abilityAreas()
 	for i, d := range b.Rolls {
 		if a.aim.holds(d.ID) {
 			continue
@@ -70,7 +71,7 @@ func (a *screens) dealt(id engine.ID) bool {
 	case "redraw":
 		return true
 	case "turn":
-		return !a.stayed[id]
+		return !a.cardStayed(id)
 	case "draw":
 		cards := a.view.Combat.Hand
 		return handIndex(cards, id) >= len(cards)-a.current.Amount
@@ -86,7 +87,7 @@ func (a *screens) reservedRolls(card engine.ID) (paid [3]engine.Roll) {
 	}
 	for i, id := range a.aim.seats {
 		if id != 0 {
-			paid[i] = a.rollByID(id)
+			paid[i] = a.combat().rollByID(id)
 		}
 	}
 	return paid

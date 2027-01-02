@@ -123,7 +123,7 @@ func TestReactionLimit(t *testing.T) {
 	if err == nil || !f.Uncertain || !f.UnknownTarget {
 		t.Fatalf("unexpected prediction %+v: %v", f, err)
 	}
-	for _, detail := range []string{"played from #", "ended from #", "(cleanse)", "too many reactions"} {
+	for _, detail := range []string{"cards.jab effect 2 on played", "auras.loop effect 2 on ended", "too many reactions"} {
 		if !strings.Contains(errors.Unwrap(err).Error(), detail) {
 			t.Fatalf("missing reaction context %s", detail)
 		}

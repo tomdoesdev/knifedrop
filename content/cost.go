@@ -139,13 +139,9 @@ func (p *Pack) checkCost(v *checks, id string, card Card) {
 	c, ok := ParseCost(card.Cost)
 	v.want(ok, id, "unknown cost "+card.Cost)
 	for _, s := range c.Sockets {
-		if s.Mark != "" {
-			refs(v, id, p.Marks, s.Mark)
-		}
+		maybe(v, id, p.Marks, s.Mark)
 	}
-	if card.Enchant != "" {
-		refs(v, id, p.Marks, card.Enchant)
-	}
+	maybe(v, id, p.Marks, card.Cover)
 }
 
 // DamageAt keeps the extra reward independent of the legal target list.

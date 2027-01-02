@@ -39,15 +39,15 @@ func choose(all []result, n int, paid []result, offer func([]result)) {
 
 func shown(paid []result, p *core.Pack) (all [3]core.Shown) {
 	for i, d := range paid {
-		all[i] = core.Shown{Value: d.Value(p), Mark: d.Mark(p)}
+		all[i] = core.Shown{Value: d.Value(p), Mark: d.Mark()}
 	}
 	return all
 }
 
-// A targeted enchantment must select an unspent roll distinct from every
-// payment. A matching value alone never chooses which die receives it.
+// A card that covers a die needs an unspent roll that isn't part of the
+// payment. A matching value alone never chooses which one.
 func (o *options) modifiers(c Command, def core.Card, b *battle) {
-	if def.Enchant == "" {
+	if def.Cover == "" {
 		o.targets(c, def, b.Foes)
 		return
 	}
@@ -64,6 +64,7 @@ func (t *Resolver) take(id ID) result {
 	i := slices.IndexFunc(b.Rolled, func(d result) bool { return d.ID == id })
 	d := b.Rolled[i]
 	b.Rolled = slices.Delete(b.Rolled, i, i+1)
+	d.Held = false
 	return d
 }
 
@@ -79,12 +80,12 @@ func (c Charge) Apply(t *Resolver) error {
 	return nil
 }
 
-func (t *Resolver) enchant(source, roll ID, mark string, parent int) {
+// Cover hides the mark on a roll with another one, until the die is spent or
+// rolled again. What's on the die itself stays as it is.
+func (t *Resolver) cover(source, roll ID, mark string, parent int) {
 	if roll == 0 {
 		return
 	}
-	dice := t.Combat.Rolled
-	index := slices.IndexFunc(dice, func(r result) bool { return r.ID == roll })
-	dice[index].Enchantment = mark
-	t.Emit(Event{Kind: "enchant", Source: source, Target: roll, Parent: parent})
+	t.inTray(roll).Cover = mark
+	t.Emit(Event{Kind: "cover", Source: source, Target: roll, Parent: parent})
 }

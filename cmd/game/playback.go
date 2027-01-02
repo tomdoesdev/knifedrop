@@ -10,6 +10,7 @@ import (
 // Playback only consumes engine steps. A hit lands on the frame carrying
 // its new health. Clearing this queue simply reveals the committed view.
 func (a *app) advance() {
+	a.tally()
 	if len(a.steps) == 0 {
 		a.current = engine.Event{}
 		a.until = 0
@@ -17,7 +18,7 @@ func (a *app) advance() {
 		a.refresh()
 		return
 	}
-	if a.blow.ready && a.steps[0].Kind == "hit" {
+	if a.punchDue() {
 		a.current, a.since = engine.Event{}, a.now
 		a.swing()
 		return
@@ -25,25 +26,38 @@ func (a *app) advance() {
 	a.present()
 }
 
+// Only a number or a sign changes in these, so there's nothing to wait for.
+var instant = map[string]bool{"block": true, "lasting": true, "heal": true, "hold": true, "release": true, "stay": true}
+
+// Tally shows those at once. Otherwise every piece of gear that
+// gives a little block would hold up the punch, and then your next card.
+func (a *stage) tally() {
+	for len(a.steps) > 0 && instant[a.steps[0].Kind] {
+		step := a.steps[0]
+		a.steps, a.view = a.steps[1:], step.Then
+		a.hear(cues[step.Kind])
+	}
+}
+
 // A card can do other things before it hits, such as drawing. The punch
 // waits for them, so that it always comes right before the hit. Every hit has
 // its own, and what answers a hit has none.
 type blow struct {
-	card  engine.ID
-	ready bool
-	art   string
+	swinging bool
+	art      string
 }
 
 // A card from an item or a reveal isn't in the deck, so look at the hand that
 // it was played from.
 func (a *stage) raise(hand []engine.Card) {
-	a.blow = blow{card: a.current.Source, ready: true}
+	a.blow = blow{}
 	for _, card := range hand {
 		if card.ID == a.current.Source {
 			a.blow.art = card.Art
 		}
 	}
-	if len(a.steps) > 0 && a.steps[0].Kind == "hit" {
+	a.tally()
+	if a.punchDue() {
 		a.swing()
 	}
 }
@@ -57,16 +71,21 @@ func (a *stage) present() {
 	a.since = a.now
 	a.until = a.now + 220
 	switch step.Kind {
-	case "borrow", "roll":
+	case "borrow", "roll", "split":
 		a.until = a.now + 540
+	case "grow":
+		a.until = a.now + growTime
 	case "ability":
 		a.until = a.now + flightTime
 	case "summon":
 		a.join()
+	case "shift":
+		a.until = a.now + paceTime
+		a.fallIn()
 	case "turn":
-		a.stay(was.Combat)
+		a.before = was.Combat
 		a.deal()
-	case "act", "aura", "cleanse", "later":
+	case "act", "plan", "aura", "cleanse", "later":
 		a.until = a.now + 480 // long enough to read the name
 	case "redraw", "draw":
 		a.until = a.now + 510
@@ -74,22 +93,16 @@ func (a *stage) present() {
 		a.strike()
 	case "paid":
 		a.raise(was.Combat.Hand)
-	case "hit":
-		a.impact(step.Target)
-		a.blow.ready = a.another()
-	case "hurt", "lose":
+	case "hit", "hurt", "lose":
+		a.blow.swinging = false
 		a.impact(step.Target)
 	}
 }
 
-// Another says if the next hit is one by the card itself. An item, an aura or
-// an effect of the card can answer the last one first.
-func (a *stage) another() bool {
-	i := slices.IndexFunc(a.steps, func(s engine.Step) bool { return s.Kind == "hit" })
-	if i < 0 || a.blow.card == 0 || a.steps[i].Source != a.blow.card {
-		return false
-	}
-	return !slices.ContainsFunc(a.steps[i].Parts, func(p engine.Part) bool { return p.Reason == "reaction" })
+// A direct strike stays at the head of the queue during its windup.
+// Its next advance presents the impact with the new health.
+func (a *stage) punchDue() bool {
+	return !a.blow.swinging && len(a.steps) > 0 && a.steps[0].CardStrike()
 }
 
 // A hit that block takes all of hurts nobody, so it shouldn’t sound as if it did.
@@ -112,14 +125,16 @@ func (a *app) animate() {
 }
 
 // A card that you discarded can come straight back, and that one is new.
-func (a *stage) stay(b *engine.Combat) {
-	a.stayed = map[engine.ID]bool{}
-	if b == nil {
-		return
+func (a *stage) cardStayed(id engine.ID) bool {
+	return a.before != nil && slices.ContainsFunc(a.before.Hand, func(c engine.Card) bool { return c.ID == id && c.Stays })
+}
+
+// Kept is where a die that you held was in the tray, or less than 0.
+func (a *stage) kept(id engine.ID) int {
+	if a.before == nil {
+		return -1
 	}
-	for _, c := range b.Hand {
-		a.stayed[c.ID] = c.Stays
-	}
+	return slices.IndexFunc(a.before.Rolls, func(r engine.Roll) bool { return r.ID == id && r.Held })
 }
 
 func (a *stage) deal() {
@@ -159,18 +174,28 @@ func (a *stage) actors() {
 func (a *stage) join() {
 	for i, e := range a.view.Combat.Foes {
 		if a.people[e.ID] == nil && e.HP > 0 {
-			a.people[e.ID] = a.person(e.Art, 700+float64(i)*210)
+			a.people[e.ID] = a.person(e.Art, spot(i))
+		}
+	}
+}
+
+// FallIn sends everyone to their place in the line. Whoever died stays where they
+// fell.
+func (a *stage) fallIn() {
+	for i, e := range a.view.Combat.Foes {
+		if who := a.people[e.ID]; who != nil && e.HP > 0 {
+			who.walk(spot(i), a.now)
 		}
 	}
 }
 
 func (a *stage) person(art string, x float64) *actor {
-	return &actor{puppet: a.kit.puppet(art), x: x, came: a.now, pose: a.breathing(art, int(x))}
+	return &actor{puppet: a.kit.puppet(art), x: x, trip: trip{from: x, to: x}, came: a.now, pose: a.breathing(art, int(x)), calm: a.calm}
 }
 
 func (a *stage) swing() {
 	hero, art := a.people[0], a.blow.art
-	a.blow.ready = false
+	a.blow.swinging = true
 	l := a.kit.look
 	clip := l.Clip(hero.puppet, l.Acting(look.Cards, art, l.Usual().Attack).Move(0))
 	hero.play(clip, a.now)

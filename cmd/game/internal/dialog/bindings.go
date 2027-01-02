@@ -17,6 +17,8 @@ const (
 	Card
 	Recipe
 	Branch
+	Die  // a click anywhere on the die
+	Face // or on one of its six faces
 )
 
 // Requirement names the legal command behind optional navigation. Both
@@ -39,6 +41,7 @@ type buttons map[string]Binding
 
 // The same contract checks the template and binds its buttons. Repeated
 // choices always use their entry index for both illustration and action.
+// An action on a die is its own button, so the picture of it is the control.
 type contract struct {
 	actions buttons
 	source  string
@@ -57,12 +60,16 @@ var visits = map[string]contract{
 	"shop":         {buttons{"buy": {"buy", Room}, "leave": {"leave", Local}}, "", []string{"room.name", "reward.name", "reward.benefit", "price", "choice.help"}},
 	"shop_card":    {buttons{"buy": {"buy", Room}, "leave": {"leave", Local}}, "offers", []string{"room.name", "offer.card", "price", "choice.help"}},
 	"bargain_card": {buttons{"accept": {"accept", Room}, "leave": {"leave", Local}}, "offers", []string{"room.name", "offer.card", "price", "choice.help"}},
+	"carve":        {buttons{"face.mark": {"spot", Face}, "carve": {"carve", Local}, "decline": {"decline", Local}}, "dice", []string{"entry.die", "carving.name", "carving.effect", "carving.help"}},
+	"bind":         {buttons{"die.mark": {"spot", Die}, "bind": {"bind", Local}, "decline": {"decline", Local}}, "dice", []string{"entry.die", "carving.name", "carving.effect", "carving.help"}},
 	"bargain":      {buttons{"accept": {"accept", Room}, "leave": {"leave", Local}}, "", []string{"room.name", "reward.name", "reward.benefit", "price", "choice.help"}},
 }
 
 var collections = map[string]contract{
 	"deck":       {buttons{"entry.upgrade": {"improve", Card}, "close": {"close", Local}}, "cards", []string{"entry.card"}},
 	"forgetting": {buttons{"entry.forget": {"forget", Card}, "close": {"close", Local}}, "cards", []string{"entry.card"}},
+	"dice":       {buttons{"close": {"close", Local}}, "dice", []string{"entry.die", "die.text"}},
+	"loan":       {buttons{"die.borrow": {"borrow", Die}, "close": {"close", Local}}, "dice", []string{"entry.die", "die.text"}},
 	"recipes":    {buttons{"recipe.review": {"forge", Recipe}, "leave": {"leave", Local}}, "recipes", []string{"room.name", "recipe.pair", "recipe.result"}},
 	"upgrade":    {buttons{"branch.choose": {"branch", Branch}, "back": {"back", Local}}, "branches", []string{"current.card", "branch.card"}},
 	"merge":      {buttons{"combine": {"combine", Local}, "back": {"back", Local}}, "", []string{"left.name", "left.effect", "right.name", "right.effect", "result.name", "result.effect"}},

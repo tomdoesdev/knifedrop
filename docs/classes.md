@@ -15,9 +15,9 @@ The loader refuses content that breaks this. A class can’t start with, find or
 
 An author chooses which one a class has, which dice it works on, how many charges it has and whether they come back each turn or each fight. Check the die’s [mark](dice.md#payment-and-bonuses) as well as its number, because a face can carry its own.
 
-A simple flip can leave the choice of die obvious. Look for ways a player could use the same ability to pursue different plans. [Adding one to a die](dice.md#adding-one-to-a-die) is one possibility. More ways to change a die, and more than one ability for each class, are [planned](engine-plan.md).
+A simple flip can leave the choice of die obvious. Look for ways a player could use the same ability to pursue different plans. [Adding one to a die](dice.md#adding-one-to-a-die) is one possibility. [Stage 8](engine-plan.md#8-abilities-and-dice) covers new ways to change a die and several abilities per class.
 
-A separate [exploration action for each class](board.md#other-ways-to-explore) is [planned](engine-plan.md) too. It could change what you do between fights.
+A separate [exploration action for each class](board.md#other-ways-to-explore) is planned for [stage 11](engine-plan.md#11-more-to-find-and-own).
 
 ## Upgrading a card
 

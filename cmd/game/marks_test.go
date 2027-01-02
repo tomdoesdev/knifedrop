@@ -12,27 +12,31 @@ import (
 	"knifedrop/internal/check"
 )
 
-// A look for a mark is checked when the game starts. A mark without one still
+// The looks are checked when the game starts. A mark without one still
 // has something to show.
 func TestMarkLooks(t *testing.T) {
 	files := func(text string) fs.FS {
-		return fstest.MapFS{"marks.lua": {Data: []byte(text)}, "coins/moon.png": {}, "coins/star.rgba": {}}
+		return fstest.MapFS{looksFile: {Data: []byte(text)}, "coins/moon.png": {}, "coins/star.rgba": {}}
 	}
-	_, err := loadBadges(files(`return { night = { picture = "star", colour = "gold" } }`))
+	_, err := loadLooks(files(`return { enchants = { night = { picture = "star", colour = "gold" } } }`))
 	check.NoError(t, err) // the packaged game has no PNGs
-	all, err := loadBadges(files(`return { night = { picture = "moon", colour = "violet" } }`))
+	all, err := loadLooks(files(`return { marks = { night = { picture = "moon", colour = "violet" } }, enchants = { night = { picture = "star", colour = "gold" } } }`))
 	check.NoError(t, err)
-	k := &kit{badges: all}
 	for key, want := range map[string]string{"night": "coins/moon", "moon": "coins/moon", "": "", "../moon": ""} {
-		art, tone := k.badge(key)
+		art, tone := all.mark(key)
 		check.ErrorIf(t, art != want || (tone == accents["violet"]) != (key == "night"), "%q looks like %q in %v", key, art, tone)
 	}
+	art, tone := all.enchant("night")
+	check.ErrorIf(t, art != "coins/star" || tone != accents["gold"], "a mark and an enchant can share a key, but not a look: %q", art)
+	art, tone = all.enchant("moon")
+	check.ErrorIf(t, art != "coins/moon" || tone != aqua, "%q", art)
 	for text, want := range map[string]string{
-		`return { night = { picture = "moon", colour = "mauve" } }`: "unknown colour",
-		`return { night = { picture = "sun", colour = "gold" } }`:   "coins/sun.png",
-		`return { night = { shape = "moon" } }`:                     "unknown field",
+		`return { marks = { night = { picture = "moon", colour = "mauve" } } }`:  "unknown colour",
+		`return { enchants = { night = { picture = "sun", colour = "gold" } } }`: "coins/sun.png",
+		`return { marks = { night = { shape = "moon" } } }`:                      "unknown field",
+		`return { night = { picture = "moon", colour = "gold" } }`:               "unknown field",
 	} {
-		_, err := loadBadges(files(text))
+		_, err := loadLooks(files(text))
 		check.ErrorIf(t, err == nil || !strings.Contains(err.Error(), want), "%s: got %v", text, err)
 	}
 }
@@ -52,7 +56,7 @@ func TestEveryKindHasALook(t *testing.T) {
 
 // A badge is part of the die's hit area. Check the key supplied by the
 // engine before and after selecting the roll and using the class ability.
-func TestEnchantmentBadgesFollowTheRoll(t *testing.T) {
+func TestMarkBadgesFollowTheRoll(t *testing.T) {
 	for _, tc := range []struct {
 		start     int
 		key, icon string
@@ -69,8 +73,8 @@ func TestEnchantmentBadgesFollowTheRoll(t *testing.T) {
 			t.Fatalf("%s badges: %d", tc.key, len(marked))
 		}
 		chosen := marked[0]
-		a.selectRoll(chosen.ID)
-		a.useAbility()
+		a.click(zone{kind: "die", id: chosen.ID})
+		a.click(zone{kind: "ability"})
 		a.skip()
 		assertMarkedDie(t, a, chosen)
 	}
@@ -85,7 +89,7 @@ func checkedBadges(t *testing.T, a *app, key, icon string) []engine.Roll {
 		if d.MarkID == "" {
 			continue
 		}
-		got, _ := a.kit.badge(d.MarkID)
+		got, _ := a.kit.looks.mark(d.MarkID)
 		if d.MarkID != key || got != icon {
 			t.Fatal("wrong badge", d)
 		}

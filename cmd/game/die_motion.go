@@ -10,6 +10,7 @@ import (
 // Playback follows the roll chosen by the engine. The roll ID is
 // authoritative, even when several dice have the same face and mark.
 const flightTime = 795.
+const growTime = 340. // for a die that you held to swell
 
 type trayFlight struct {
 	before       engine.Roll
@@ -20,7 +21,7 @@ type trayFlight struct {
 // Reserve the old pose before playback replaces it with the resulting
 // roll. A drop is already in the socket. Click-to-use starts in the tray.
 func (a *app) beginFlight(id engine.ID) {
-	a.flight = trayFlight{before: a.rollByID(id), fromX: abilityX, fromY: a.abilityY(), size: 53}
+	a.flight = trayFlight{before: a.combat().rollByID(id), fromX: abilityX, fromY: a.abilityY(), size: 53}
 	if a.arrival.at != 0 {
 		a.flight.fromX, a.flight.fromY, a.flight.size = a.arrival.position(a.now, a.abilityY())
 	} else {
@@ -96,7 +97,7 @@ func rotationAxis(r attitude, angle float64) point3 {
 // roll to its own space on a short arc. Commit and replay remain instant.
 func (a *screens) animateFlight(p pen, tone color.RGBA) {
 	f := a.flight
-	end := a.rollByID(f.before.ID)
+	end := a.combat().rollByID(f.before.ID)
 	target, size := a.slotFor(end.ID)
 	time := a.now - a.since
 	land := smoothFlight(time / 140)

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	core "knifedrop/content"
+	combat "knifedrop/engine/internal/fight/state"
 	"knifedrop/engine/internal/words"
 )
 
@@ -19,7 +20,7 @@ func (s *state) progress(p *core.Pack, id ID, effects []core.Effect) []words.Now
 			out[i].Amount = most(p, p.Meaning(e), n)
 		}
 		if s.Combat != nil {
-			now := s.Combat.Tally(id, i)
+			now := s.Combat.Tally(combat.EffectKey{ID: id, Index: i})
 			out[i].Seen, out[i].Used = now.Seen, now.Spent(e.Limit, s.Combat.Turn)
 		}
 	}

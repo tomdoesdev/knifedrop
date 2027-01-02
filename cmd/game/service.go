@@ -6,11 +6,8 @@ import (
 )
 
 func roomDetail(c engine.Room) string {
-	switch c.Kind {
-	case "shop":
-		return fmt.Sprintf("%s · %s", c.Prize, engine.Count(c.Price, "coin"))
-	case "bargain":
-		return fmt.Sprintf("%s · +1 threat or −%d max HP at cap", c.Prize, c.MaxCost)
+	if price := engine.RoomPrice(c); price != "" {
+		return c.Prize + " · " + price
 	}
 	if c.Danger != "" {
 		return c.Danger

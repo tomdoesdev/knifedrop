@@ -23,7 +23,7 @@ func (b *Battle) Validate(c *core.Pack, decision model.Decision, ability core.Ab
 	}
 	for _, e := range b.Foes {
 		if !b.validFoe(c, e) {
-			return errors.New("invalid enemy plan")
+			return errors.New("invalid enemy")
 		}
 	}
 	return b.validatePending(c, decision)
@@ -43,17 +43,21 @@ func (b *Battle) validSize(c *core.Pack, ability core.Ability) bool {
 }
 
 func (b *Battle) validFoe(c *core.Pack, e Foe) bool {
-	def := c.Enemies[e.Key]
-	if e.Due < 1 || e.Late != 0 || e.Told != nil || e.Move < 0 || e.Move >= len(def.Moves) || e.HP < 0 || e.HP > def.HP {
+	if e.HP < 0 || e.HP > c.Enemies[e.Key].HP || min(e.Block, e.Lasting) < 0 || !validAuras(c, e.Auras) {
 		return false
 	}
-	if min(e.Block, e.Lasting) < 0 || !validAuras(c, e.Auras) {
+	return e.validMove(c) && (e.Guard.Target == 0 || b.Health(e.Guard.Target) > 0)
+}
+
+// Between your decisions, every enemy has chosen a move that's still to come.
+func (e Foe) validMove(c *core.Pack) bool {
+	if e.Undecided || e.Due < 1 || e.Late+e.Setback != 0 || e.Told != nil {
 		return false
 	}
 	if _, ok := c.Moves[e.Opening]; e.Opening != "" && !ok {
 		return false
 	}
-	return e.Guard.Target == 0 || b.Health(e.Guard.Target) > 0
+	return e.Stays >= 0 && e.Plan >= e.Stays && e.Plan <= len(c.Enemies[e.Key].Plans) && e.Move >= 0 && e.Move < len(e.Moves(c))
 }
 
 func validAuras(c *core.Pack, list []Aura) bool {
@@ -71,10 +75,8 @@ func (a Aura) valid(c *core.Pack) bool {
 // A charge keeps the physical payment after the die leaves the tray. Check
 // spent faces before a view or a later payment can index them.
 func (b *Battle) validateDice(p *core.Pack) error {
-	for _, d := range b.Pool {
-		if _, ok := p.Dice[d.Key]; !ok {
-			return errors.New("missing die")
-		}
+	if slices.ContainsFunc(b.Pool, func(d die) bool { return !d.Known(p) }) {
+		return errors.New("missing die")
 	}
 	if b.Ended || len(b.Waiting) > 0 || !b.validLoans() {
 		return errors.New("invalid extra die")
@@ -87,7 +89,7 @@ func (b *Battle) validateDice(p *core.Pack) error {
 
 func (b *Battle) validLoans() bool {
 	for id, turns := range b.Lent {
-		if turns < 1 || !slices.ContainsFunc(b.Pool, func(d copyID) bool { return d.ID == id }) {
+		if turns < 1 || !slices.ContainsFunc(b.Pool, func(d die) bool { return d.ID == id }) {
 			return false
 		}
 	}
@@ -96,8 +98,9 @@ func (b *Battle) validLoans() bool {
 
 // A die can leave while a card still holds its result.
 func (b *Battle) validateCharges(p *core.Pack) error {
+	held := func(r Result) bool { return r.Held }
 	for _, paid := range b.Charges {
-		if len(paid) == 0 || !validFaces(p, paid) {
+		if len(paid) == 0 || !validFaces(p, paid) || slices.ContainsFunc(paid, held) {
 			return errors.New("invalid stored payment")
 		}
 	}
@@ -105,19 +108,29 @@ func (b *Battle) validateCharges(p *core.Pack) error {
 }
 
 func (b *Battle) validResults(p *core.Pack, rolls []Result) bool {
-	return validFaces(p, rolls) && !slices.ContainsFunc(rolls, func(r Result) bool { return !slices.Contains(b.Pool, r.Die) })
+	return validFaces(p, rolls) && !slices.ContainsFunc(rolls, func(r Result) bool {
+		return !slices.Contains(b.Pool, r.Die) || r.Held && !b.validHold(r, p)
+	})
+}
+
+// Only a loan rolls a die twice, and you can't hold that one.
+func (b *Battle) validHold(r Result, p *core.Pack) bool {
+	again := slices.ContainsFunc(b.Rolled, func(x Result) bool { return x.Die == r.Die && x.ID != r.ID })
+	return b.Holdable(r, p) && !again
 }
 
 func validFaces(p *core.Pack, rolls []Result) bool {
-	for _, r := range rolls {
-		if r.Face < 1 || r.Face > len(p.Dice[r.Die.Key].Faces) {
-			return false
-		}
-		if _, ok := p.Marks[r.Enchantment]; r.Enchantment != "" && !ok {
-			return false
-		}
+	return !slices.ContainsFunc(rolls, func(r Result) bool { return !r.valid(p) })
+}
+
+func (r Result) valid(p *core.Pack) bool {
+	if !r.Die.Known(p) || r.Face < 1 || r.Face > core.Faces {
+		return false
 	}
-	return true
+	if _, ok := p.Marks[r.Cover]; r.Cover != "" && !ok {
+		return false
+	}
+	return r.Growth == 0 || r.Growth > 0 && r.Value(p) <= core.Highest && p.Enchants[r.Enchant()].Holds
 }
 
 // Played finds a card that has been played, even one that's gone.

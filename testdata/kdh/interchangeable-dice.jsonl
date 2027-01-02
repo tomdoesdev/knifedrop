@@ -1,0 +1,3 @@
+{"kdh":1,"kind":"test","pack":"test","seed":7,"class":"pugilist","chapter":"gaol","lua":"{enemies={{id='warrior'}},deck={'paint'},hand={'paint'},faces={1,1,3,6},add={cards={paint={name='Paint',art='jab',cost='any',cover='wolf',block=1}}}}"}
+{"try":{"play":"paint","modify":1,"dice":[1]},"expect":{"forecast.incoming":6}}
+{"play":"paint","modify":1,"dice":[1],"expect":{"dice.1.value":1,"dice.1.mark":"Wolf","dice.2.value":3,"block":1}}

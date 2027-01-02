@@ -1,0 +1,6 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","lua":"{enemies={{id='warrior',hp=12},{id='warrior'}}, deck={'snare','jab'}, hand={'snare','jab'}, faces={6,5,1,2}, add={auras={snare={name='Snare',turns=3,effects={{when='hurt',op='delay',amount=2,to='enemies',limit='turn'}}}}, cards={snare={name='Snare',art='guard',cost='any',effects={{when='played',op='aura',aura='snare',to='self'}}}}}}"}
+{"expect":{"foes.1.stopped":false,"foes.2.stopped":false,"foes.2.damage":7}}
+{"play":"snare","dice":[1],"expect":{"foes.1.stopped":false,"foes.2.stopped":true,"foes.2.damage":7}}
+{"try":{"end":true},"expect":{"forecast.incoming":7}}
+{"play":"jab","on":1,"dice":[5],"expect":{"foes.1.health":0,"foes.2.stopped":false}}
+{"end":true,"expect":{"health":43,"did.1.from":"2 Skeleton Warrior"}}

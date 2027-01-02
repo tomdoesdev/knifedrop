@@ -8,27 +8,30 @@ Use lower-case fields. Choose your own case-sensitive names in keyed tables. Use
 
 | Table | Fields and types |
 |---|---|
-| Pack | `files` list of string, `rules` Rules, `tools` map of Tool, `belt` list of string, `recipes` list of Recipe, `effects` map of Shared, `auras` map of Aura, `classes` map of Class, `cards` map of Card, `dice` map of Die, `marks` map of Mark, `abilities` map of Ability, `gear` map of Gear, `containers` map of Container, `scripts` map of script, `moves` map of Move, `enemies` map of Enemy, `encounters` map of Encounter, `rewards` map of Reward, `rooms` map of Room, `chapters` map of Chapter |
+| Pack | `files` list of string, `rules` Rules, `tools` map of Tool, `belt` list of string, `recipes` list of Recipe, `effects` map of Shared, `auras` map of Aura, `classes` map of Class, `cards` map of Card, `dice` map of Die, `marks` map of Mark, `enchants` map of Enchant, `bindings` map of Binding, `abilities` map of Ability, `gear` map of Gear, `containers` map of Container, `scripts` map of script, `moves` map of Move, `enemies` map of Enemy, `encounters` map of Encounter, `rewards` map of Reward, `rooms` map of Room, `chapters` map of Chapter |
 | Rules | `hand` int, `maxhand` int, `maxdice` int, `reveal` int, `deals` int, `broken` int |
 | Tool | `name` string, `art` string, `text` string, `action` string, `charges` int |
 | Recipe | `left` string, `right` string, `result` string |
-| Shared | `script` string, `op` string, `aura` string, `die` string, `text` string, `amount` int, `turns` int |
+| Shared | `script` string, `op` string, `aura` string, `die` string, `text` string, `amount` int, `turns` int, `place` int |
 | Aura | `name` string, `text` string, `turns` int, `ends` string, `fades` string, `again` string, `most` int, `hidden` bool, `harmful` bool, `kept` bool, `tags` list of string, `effects` list of Effect |
-| Effect | `effect` string, `when` string, `to` string, `every` int, `limit` string, `only` Only, `near` Near, `rank` int, `script` string, `op` string, `aura` string, `text` string, `die` string, `amount` int, `turns` int, `flat` bool |
-| Only | `on` string, `aura` string, `tag` string, `least` int, `most` int, `none` bool, `mark` string, `ranks` list of int |
+| Effect | `effect` string, `when` string, `to` string, `every` int, `limit` string, `only` Only, `near` Near, `rank` int, `place` int, `script` string, `op` string, `aura` string, `text` string, `die` string, `amount` int, `turns` int, `flat` bool |
+| Only | `on` string, `aura` string, `tag` string, `least` int, `most` int, `none` bool, `health` int, `mark` string, `ranks` list of int |
 | Near | `kind` string, `add` int |
 | Class | `name` string, `title` string, `art` string, `ability` string, `health` int, `deck` list of string, `dice` list of string, `gear` list of string, `containers` list of string, `inventory` string |
-| Card | `aim` bool, `class` string, `delay` int, `interrupt` bool, `dispel` bool, `enchant` string, `ranks` list of int, `bonusranks` list of int, `rankbonus` int, `effects` list of Effect, `name` string, `art` string, `cost` string, `mark` string, `damage` int, `block` int, `bonus` int, `hits` int, `to` string, `branches` list of string, `reveal` list of string, `thenblock` int, `extradice` int, `stays` bool, `starts` bool, `once` bool |
-| Die | `name` string, `carvings` list of string, `effects` list of Effect, `faces` list of int, `mark` string |
+| Card | `aim` bool, `class` string, `delay` int, `interrupt` bool, `dispel` bool, `cover` string, `ranks` list of int, `bonusranks` list of int, `rankbonus` int, `effects` list of Effect, `name` string, `art` string, `cost` string, `mark` string, `damage` int, `block` int, `bonus` int, `hits` int, `to` string, `branches` list of string, `reveal` list of string, `thenblock` int, `extradice` int, `stays` bool, `starts` bool, `once` bool |
+| Die | `name` string, `faces` list of int, `marks` list of string, `mark` string, `enchants` list of string, `binding` string |
 | Mark | `name` string |
+| Enchant | `name` string, `holds` bool, `effects` list of Effect |
+| Binding | `name` string, `effects` list of Effect |
 | Ability | `name` string, `text` string, `hint` string, `action` string, `class` string, `cost` string, `refresh` string, `charges` int |
 | Gear | `name` string, `art` string, `kind` string, `shape` list of string, `effects` list of Effect, `cards` list of string |
 | Container | `name` string, `slot` bool, `accepts` list of string, `rows` list of string |
 | Move | `damage` int, `hits` int, `guard` int, `protection` int, `duration` int, `removable` bool, `summon` string, `name` string, `turns` int, `threshold` int, `preventable` bool, `steady` bool, `releases` bool, `parts` list of Part |
-| Part | `damage` int, `hits` int, `guard` int, `protection` int, `duration` int, `removable` bool, `summon` string, `effect` string, `to` string, `script` string, `op` string, `aura` string, `die` string, `text` string, `rank` int, `amount` int, `turns` int |
-| Enemy | `effects` list of Effect, `name` string, `art` string, `hp` int, `moves` list of string |
+| Part | `damage` int, `hits` int, `guard` int, `protection` int, `duration` int, `removable` bool, `summon` string, `effect` string, `to` string, `script` string, `op` string, `aura` string, `die` string, `text` string, `rank` int, `amount` int, `turns` int, `place` int |
+| Enemy | `effects` list of Effect, `name` string, `art` string, `hp` int, `moves` list of string, `plans` list of Plan, `fixed` bool |
+| Plan | `only` Only, `moves` list of string, `stays` bool, `text` string |
 | Encounter | `name` string, `reward` string, `team` list of string |
-| Reward | `cards` map of list of string, `coins` int, `name` string, `gear` string, `upgrades` int |
+| Reward | `cards` map of list of string, `coins` int, `name` string, `gear` string, `upgrades` int, `mark` string, `enchant` string, `binding` string |
 | Room | `outcomes` list of string, `maxcost` int, `name` string, `kind` string, `text` string, `encounter` string, `reward` string, `price` int |
 | Chapter | `danger` list of list of Change, `name` string, `hall` string, `next` string, `phases` list of Phase |
 | Change | `enemy` string, `move` string, `aura` string, `stacks` int, `text` string |
@@ -40,16 +43,18 @@ A hook is a moment that an effect can wait for. The timing is as it reads on som
 
 | When | Kind | Timing | Works on |
 |---|---|---|---|
-| `power` | modify | When you hit | card, die, gear, aura, enemy |
+| `power` | modify | When you hit | card, binding, enchant, gear, aura, enemy |
 | `incoming` | modify | When you’re hit | gear, aura, enemy |
-| `played` | after | When you play a card | card, die, gear, aura, enemy |
-| `hit` | after | After a direct hit | card, die, gear, aura, enemy |
+| `played` | after | When you play a card | card, binding, enchant, gear, aura, enemy |
+| `hit` | after | After a direct hit | card, binding, enchant, gear, aura, enemy |
 | `struck` | after | After an attack hits you | gear, aura, enemy |
 | `hurt` | after | After you lose health | gear, aura, enemy |
-| `broken` | after | After you break a move | card, die, gear, aura, enemy |
-| `fallen` | after | After an enemy dies | card, die, gear, aura, enemy |
+| `broken` | after | After you stop a move | card, binding, enchant, gear, aura, enemy |
+| `fallen` | after | After an enemy dies | card, binding, enchant, gear, aura, enemy |
+| `crossed` | after | After it changes places with another enemy | aura, enemy |
 | `died` | after | When it dies | aura, enemy |
-| `rolled` | after | When you roll a die | die, gear, aura |
+| `rolled` | after | When you roll a die | binding, gear, aura |
+| `held` | after | When a turn starts with a die you held | enchant |
 | `turn` | after | At the start of your turn | gear, aura, enemy |
 | `turn_end` | after | At the end of your turn | gear, aura, enemy |
 | `gained` | after | When you get this | aura |
@@ -62,7 +67,7 @@ A hook is a moment that an effect can wait for. The timing is as it reads on som
 
 ## Operations
 
-Choose an operation of the same kind as the hook, or name a script that returns one. The result has an operation name in `op`, an integer `amount` where needed and the key of an `aura` to give or remove. One that gives an aura can also set its `turns`. One that rolls a die can set its `die` and how many `turns` it stays.
+Choose an operation of the same kind as the hook, or name a script that returns one. The result has an operation name in `op`, an integer `amount` where needed and the key of an `aura` to give or remove. One that gives an aura can also set its `turns`. One that rolls a die can set its `die` and how many `turns` it stays. One that raises a number has to name the `die` for what’s left.
 
 | Op | Kind | Meaning | Reaches | Symbol |
 |---|---|---|---|---|
@@ -81,9 +86,13 @@ Choose an operation of the same kind as the hook, or name a script that returns 
 | `cleanse` | after | Remove an aura | `self` | clear |
 | `draw` | after | Draw cards | `player` | card |
 | `roll` | after | Roll extra dice | `player` | die |
+| `grow` | after | Raise the number on a die you held, only with `held` | `player` | die |
 | `delay` | after | Delay a move | `target` | delay |
 | `interrupt` | after | Interrupt a move that allows it | `target` | break |
 | `dispel` | after | End a guard that allows it | `target` | clear |
+| `push` | after | Move an enemy toward the back, one place at a time | `target` | push |
+| `pull` | after | Move an enemy toward the front, one place at a time | `target` | drag |
+| `swap` | after | Move an enemy to a place, and whoever is there to where it was | `target` | swap |
 
 ## Who an effect reaches
 
@@ -97,6 +106,7 @@ Set `to` to change who an operation reaches.
 | `others` | Every enemy except this one and the target |
 | `enemies` | Every enemy |
 | `all` | The player and every enemy |
+| `passed` | Only for crossed: the enemy that this one changed places with |
 
 ## Settings with a choice
 

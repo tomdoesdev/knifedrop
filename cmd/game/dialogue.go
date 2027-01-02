@@ -123,7 +123,16 @@ func (a *screens) dialogueText(c dialog.Cell) string {
 	case "reward.name":
 		return a.view.Active.Prize
 	case "reward.benefit":
-		return strings.TrimSpace(a.view.Active.Benefit+"\n"+a.view.Active.Details) + noRoomNote(a.view.Active.NoRoom)
+		r := a.view.Active
+		return strings.TrimSpace(r.Benefit+"\n"+r.Details) + note(r.NoRoom, engine.NoRoom) + note(r.NoSpot, engine.NoSpot)
+	case "die.text":
+		return a.dieText()
+	case "carving.name":
+		return a.carvingName()
+	case "carving.effect":
+		return a.view.Active.Details
+	case "carving.help":
+		return a.carvingHelp()
 	case "detail.name", "detail.text":
 		return a.pieceDetail(c.Node.Value)
 	case "item.name":
@@ -156,6 +165,8 @@ func (a *screens) element(p pen, c dialog.Cell, theme dialog.Theme) {
 		q.emblem(c.Node.Value, size, accents[theme.Accent])
 	case "card":
 		a.portraitCell(q, c)
+	case "die":
+		a.dieCell(q, c)
 	case "button":
 		a.dialogueButton(q, c)
 	case "slot", "grid", "backpack":
@@ -340,6 +351,10 @@ func (a *screens) commandFor(z zone) (engine.Command, bool) {
 		return a.branchCommand(int(z.id))
 	case "combine":
 		return a.currentPair()
+	case "spot":
+		return a.spot(z)
+	case "carve", "bind":
+		return a.spot(a.inspect)
 	case "take", "none":
 		return a.claimCommand(int(-z.id))
 	}

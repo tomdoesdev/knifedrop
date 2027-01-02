@@ -60,7 +60,7 @@ func TestChestLiftsAndPassCanSkip(t *testing.T) {
 	a.act("claim", chest.ID)
 	assertMotion(t, a, liftAway, chest)
 	a.now = a.motion.start + a.motion.duration + frame
-	a.handle()
+	a.finish()
 	if a.motion != nil || len(a.view.Gear) != 1 {
 		t.Fatal("chest did not finish once")
 	}
@@ -82,15 +82,15 @@ func TestVictoryBurnAfterContinue(t *testing.T) {
 	a.useRoom(old.ID)
 	a.skip()
 	b := a.view.Combat
-	a.pay(b.Hand[0].ID, b.Rolls[3].ID)
-	a.try(b.Foes[0].ID)
+	a.release(zone{kind: "die", id: b.Rolls[3].ID}, zone{kind: "card", id: b.Hand[0].ID})
+	a.click(zone{kind: "foe", id: b.Foes[0].ID})
 	a.skip()
-	a.selectRoll(a.view.Combat.Rolls[0].ID)
-	a.useAbility()
+	a.click(zone{kind: "die", id: a.view.Combat.Rolls[0].ID})
+	a.click(zone{kind: "ability"})
 	a.skip()
 	b = a.view.Combat
-	a.pay(b.Hand[1].ID, b.Rolls[0].ID)
-	a.try(b.Foes[1].ID)
+	a.release(zone{kind: "die", id: b.Rolls[0].ID}, zone{kind: "card", id: b.Hand[1].ID})
+	a.click(zone{kind: "foe", id: b.Foes[1].ID})
 	a.skip()
 	if a.view.Decision != engine.Reward {
 		t.Fatal("expected fight reward")

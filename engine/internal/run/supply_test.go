@@ -47,11 +47,12 @@ func told(t *testing.T, r *Run, c Command) []Step {
 
 // Anything that can have an effect can draw a card.
 func TestAnythingDraws(t *testing.T) {
-	draws := func(when string) string { return `effects={{when="` + when + `",op="draw",amount=1}}` }
+	const draws = `{when="played",op="draw",amount=1}`
+	const effects = `effects={` + draws + `}`
 	for name, changes := range map[string][]string{
-		"card": {`name="Jab"`, `name="Jab",` + draws("played")},
-		"item": carrying(draws("played")),
-		"die":  {`name="Bone die"`, `name="Bone die",` + draws("played"), `name="Cinder die"`, `name="Cinder die",` + draws("played")},
+		"card": {`name="Jab"`, `name="Jab",` + effects},
+		"item": carrying(effects),
+		"die":  bound(draws, "Bone", "Cinder"),
 		"aura": {`name="Jab"`, `name="Jab",effects={{when="played",op="aura",aura="it"}}`, `classes = {`, `auras={it={name="It",effects={{when="gained",op="draw",amount=1}}}},classes = {`},
 		"foe":  {`hp=15, moves={"cut","cleave"}`, `hp=99, moves={"cut"},effects={{when="struck",op="draw",amount=1}}`},
 	} {
@@ -157,10 +158,10 @@ func TestNextDiceWhileTheyAct(t *testing.T) {
 // Refusing a play after a roll would tell you the number. What fails is left
 // out instead, whatever the number was.
 func TestNoPlayIsRefusedForARoll(t *testing.T) {
-	r := supplied(t, eightJabs, `name="Jab"`, `name="Jab",effects={{when="played",op="roll",die="cinder",amount=1},{when="played",script="picky",text="x"}}`,
-		`name="Cinder die"`, `name="Cinder die",effects={{when="rolled",script="lucky",to="player",text="x"}}`, `classes = {`, `auras={red={name="Red",text="x"}},classes = {`,
+	r := supplied(t, eightJabs, append(bound(`{when="rolled",script="lucky",to="player",text="x"}`, "Cinder"),
+		`name="Jab"`, `name="Jab",effects={{when="played",op="roll",die="cinder",amount=1},{when="played",script="picky",text="x"}}`, `classes = {`, `auras={red={name="Red",text="x"}},classes = {`,
 		`scripts = {`, `scripts = {lucky=function(n) if n>3 then return {op="aura",aura="red"} end return {} end,
-			picky=function(n,see) if see.player.auras.red then return {op="block",amount=-1} end return {op="block",amount=1} end,`)
+			picky=function(n,see) if see.player.auras.red then return {op="block",amount=-1} end return {op="block",amount=1} end,`)...)
 	red := 0
 	for i := range uint64(20) {
 		again := restore(t, r)
@@ -248,8 +249,7 @@ func TestExtraDieKindAndTurns(t *testing.T) {
 
 // A die from their turn is there for all of yours, and rolls only once.
 func TestExtraDieDuringTheirTurn(t *testing.T) {
-	r := supplied(t, eightJabs, append(carrying(`effects={{when="struck",op="roll",amount=1,turns=1}}`),
-		`name="Bone die"`, `name="Bone die",effects={{when="rolled",op="lasting",amount=1}}`)...)
+	r := supplied(t, eightJabs, append(carrying(`effects={{when="struck",op="roll",amount=1,turns=1}}`), bound(`{when="rolled",op="lasting",amount=1}`, "Bone")...)...)
 	for range 3 {
 		was := r.View().Combat.Lasting
 		steps := told(t, r, choice(t, r, "end"))
@@ -282,8 +282,8 @@ func TestWaitingDiceArentSpent(t *testing.T) {
 // rolled. Whatever uses the effect can choose another die.
 func TestSharedRoll(t *testing.T) {
 	for die, mark := range map[string]string{``: "ember", `,die="bone"`: ""} {
-		r := supplied(t, eightJabs, `sting={`, `spare={op="roll",die="cinder",amount=1,turns=1},sting={`, `name="Jab"`, `name="Jab",effects={{when="played",effect="spare"`+die+`}}`,
-			`name="Cinder die"`, `name="Cinder die",effects={{when="rolled",op="lasting",amount=1}}`, `name="Bone die"`, `name="Bone die",effects={{when="rolled",op="lasting",amount=1}}`)
+		r := supplied(t, eightJabs, append(bound(`{when="rolled",op="lasting",amount=1}`, "Cinder", "Bone"),
+			`sting={`, `spare={op="roll",die="cinder",amount=1,turns=1},sting={`, `name="Jab"`, `name="Jab",effects={{when="played",effect="spare"`+die+`}}`)...)
 		told(t, r, attack(t, r))
 		b := r.View().Combat
 		check.ErrorIf(t, b.Rolls[len(b.Rolls)-1].MarkID != mark || b.Lasting != 5 || b.NextDice != 4, "%q: %+v", die, b)

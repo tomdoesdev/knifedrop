@@ -18,6 +18,9 @@ const (
 	liftAway
 )
 
+// Departures name these for whoever follows what's moving.
+var departures = []string{"card pulled forward", "card burned", "card lifted away"}
+
 // The new table has already been saved. Keep just the departing public
 // face so skipping, quitting or loading cannot reapply a room or a reward.
 type stackMotion struct {
@@ -53,7 +56,7 @@ func moveStack(i int, before, after engine.View, now float64) *stackMotion {
 	switch {
 	case after.Below[i].ID == old.ID:
 		m.kind, m.duration = pullForward, 610
-	case before.Decision == engine.Reward && old.Kind == "fight":
+	case (before.Decision == engine.Reward || before.Decision == engine.Carve) && old.Kind == "fight":
 		m.kind, m.duration = burnAway, 930
 		m.start += 250
 	default:
@@ -70,8 +73,7 @@ func (a *screens) moving(i int) bool { return a.motion != nil && a.motion.stack 
 // A click can hurry the animation along but cannot also open the next
 // room. Clear the old hit areas before the settled board accepts input.
 func (a *app) motionInput() {
-	done := a.now >= a.motion.start+a.motion.duration
-	if done || a.in.released || a.asked(binding.Playback, binding.Skip, binding.Cancel) {
+	if a.in.released || a.asked(binding.Playback, binding.Skip, binding.Cancel) {
 		a.clear()
 	}
 }

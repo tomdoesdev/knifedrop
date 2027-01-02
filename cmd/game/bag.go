@@ -237,6 +237,15 @@ func middleOf(cells engine.Shape) (x, y float64) {
 	return x / float64(len(cells)), y / float64(len(cells))
 }
 
+// CarriedAt is the pointer. While that's asleep, the item stays where it was
+// picked up.
+func (a *screens) carriedAt() (x, y float64) {
+	if a.in.x == nowhere {
+		return a.carry.x, a.carry.y
+	}
+	return a.in.x, a.in.y
+}
+
 // The held item snaps to the cells it would take. A cross as well as the
 // colour says that it can't go there.
 func (a *screens) carried(p pen) {
@@ -249,7 +258,8 @@ func (a *screens) carried(p pen) {
 	if !ok {
 		columns, rows := shape.Span()
 		u := a.largestCell()
-		p.to(a.in.x+(a.carry.dx-float64(columns)/2)*u, a.in.y+(a.carry.dy-float64(rows)/2)*u).piece(item, shape, u, cream)
+		x, y := a.carriedAt()
+		p.to(x+(a.carry.dx-float64(columns)/2)*u, y+(a.carry.dy-float64(rows)/2)*u).piece(item, shape, u, cream)
 		return
 	}
 	legal := at == item.Place || a.moveTo(at) != engine.Command{}
@@ -324,14 +334,11 @@ func (a *screens) swapNote(item engine.Item) string {
 	return ""
 }
 
-// Warn before the player pays for something that won't work yet.
-func noRoomNote(noRoom bool) string { return pick(noRoom, "\n"+engine.NoRoom, "") }
+// Note adds a warning to what something does.
+func note(shown bool, text string) string { return pick(shown, "\n"+text, "") }
 
 func (a *screens) focusedPiece() engine.ID {
-	focus := a.nav
-	if focus.kind == "" {
-		focus = a.under()
-	}
+	focus := a.focused()
 	return pick(focus.kind == "piece", focus.id, 0)
 }
 

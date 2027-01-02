@@ -30,13 +30,17 @@ type cardEstimate struct {
 // a check, a scripted request, how many enemies an effect reaches or a price the designer has not supplied.
 func estimate(p *content.Pack, c content.Card, prices priceList) cardEstimate {
 	result := cardEstimate{Name: c.Name, Partial: unpriced(c)}
-	result.add(prices, content.ActionOf("damage").Price, c.Damage)
+	if c.Sweeps() {
+		result.Partial = true
+	} else {
+		result.add(prices, content.ActionOf("damage").Price, c.Damage*c.Strikes())
+	}
 	result.add(prices, content.ActionOf("block").Price, c.Block)
 	result.add(prices, "delay", c.Delay)
 	for _, e := range c.Effects {
 		e = p.Meaning(e)
 		price := content.ActionOf(e.Op).Price
-		if e.When != "played" || e.To != "" || !e.Only.Empty() || price == "" {
+		if e.When != "played" || e.To != "" || e.Rank != 0 || e.Counts() || !e.Only.Empty() || price == "" {
 			result.Partial = true
 			continue
 		}
@@ -59,5 +63,5 @@ func (c *cardEstimate) add(prices priceList, key string, n int) {
 }
 
 func unpriced(c content.Card) bool {
-	return c.Mark != "" || c.RankBonus != 0 || c.Dispel || c.Interrupt || len(c.Reveal) > 0 || c.ExtraDice > 0 || c.Enchant != ""
+	return c.Mark != "" || c.RankBonus != 0 || c.Dispel || c.Interrupt || len(c.Reveal) > 0 || c.ExtraDice > 0 || c.Cover != ""
 }

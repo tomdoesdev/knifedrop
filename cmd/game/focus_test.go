@@ -20,6 +20,7 @@ func TestKeyboardReachesEveryButton(t *testing.T) {
 		"redraw":      func(a *app) { a.openPanel("redraw") },
 		"borrow":      func(a *app) { a.openPanel("loan") },
 		"deck":        func(a *app) { a.openPanel("deck") },
+		"dice":        func(a *app) { a.openPanel("dice") },
 		"defeat":      func(a *app) { a.view.Decision, a.view.LastEnemy = engine.Defeat, "archer"; a.run = nil },
 		"the way out": func(a *app) { a.view.Decision = engine.Victory; a.run = nil },
 	} {

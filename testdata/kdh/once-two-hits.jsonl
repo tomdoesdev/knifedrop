@@ -1,0 +1,2 @@
+{"kdh":1,"kind":"test","pack":"test","seed":7,"class":"pugilist","chapter":"gaol","lua":"{enemies={{id=\"warrior\"}},deck={\"twice\"},hand={\"twice\"},add={cards={twice={name=\"Twice\",art=\"jab\",cost=\"free\",damage=1,hits=2,once=true,effects={{when=\"hit\",every=2,op=\"block\",amount=4}}}}}}"}
+{"play":"twice","expect":{"block":4}}

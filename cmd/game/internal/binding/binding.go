@@ -35,6 +35,7 @@ const (
 	Room3     Action = "room_3"
 	Inventory Action = "inventory"
 	Deck      Action = "deck"
+	Dice      Action = "dice"
 	Peek      Action = "peek"
 	Swap      Action = "swap"
 	EndTurn   Action = "end_turn"
@@ -69,8 +70,8 @@ var menu = []Action{Confirm, Back, Cancel, Next, Left, Right, Up, Down}
 var places = map[Place][][]Action{
 	Menu:     {menu},
 	Playback: {{Skip, Confirm, Back, Cancel}},
-	Table:    {menu, {Room1, Room2, Room3, Inventory, Deck, Peek, Swap}},
-	Fight:    {menu, {EndTurn, Deck}},
+	Table:    {menu, {Room1, Room2, Room3, Inventory, Deck, Dice, Peek, Swap}},
+	Fight:    {menu, {EndTurn, Deck, Dice}},
 	Dragging: {{Confirm, Back, Cancel, TurnLeft, TurnRight}},
 	Moving:   {{Confirm, Back, Cancel, Left, Right, Up, Down}, {TurnLeft, TurnRight}},
 	Preview:  {menu, {NextSample, PreviousSample, Reload, Guides}},

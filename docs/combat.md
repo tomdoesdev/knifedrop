@@ -41,7 +41,7 @@ The fight ends as soon as the last enemy falls or you do. Everything that belong
 | If you can… | Try… | Watch for… |
 |---|---|---|
 | Take the hit safely | Gain block. | Unused block expires when your next turn starts. |
-| Deal enough damage in time | **Break** the move. Hits from earlier turns count towards it. | Only some moves can be broken. The enemy starts its next move, which takes longer than usual. [One more turn](content.md#numbers-for-the-whole-game), for now. |
+| Deal enough damage in time | **Break** the move. Hits from earlier turns count towards it. | Only some moves can be broken. The enemy chooses its next move when your card is over, and that one takes longer than usual. [One more turn](content.md#numbers-for-the-whole-game), for now. |
 | Win with more time | **Delay** the move. | It still lands, as hard as before. You keep your progress towards breaking it. Some moves can’t be delayed. |
 | Stop a move without the damage | **Interrupt** it. | Only some moves can be interrupted. It works like a break. |
 | Win now | Defeat the enemy. | Check the forecast. Someone could be guarding it. |
@@ -50,9 +50,13 @@ The fight ends as soon as the last enemy falls or you do. Everything that belong
 
 **The number already counts what happens first.** If an enemy in front will make the Archer stronger this turn, the Archer’s number includes it. It doesn’t count your block.
 
-**A move that has begun always finishes,** unless the enemy dies. If something you have answers one hit, that answer can’t stop the rest, or the move the enemy will make next. It can’t interrupt either, and the damage it does doesn’t count towards breaking them. It can still hurt the enemy, or delay its next move.
+**A number that fades won’t land this turn.** Something gets in its way first, such as an item that delays everyone after the first hit. The number stays, because what you do next can bring the attack back.
 
-**The hits of one attack break at most one move of each enemy.** If you hit three times and the first hit breaks the move, the other two still hurt. They don’t count towards breaking the next one.
+**A move that has begun always finishes,** unless the enemy dies. If something you have answers one hit, that answer can’t stop the rest. It can’t stop the next move either, because the enemy hasn’t chosen one yet. It can still hurt the enemy, or delay its next move.
+
+**One card stops at most one move of each enemy.** If you hit three times and the first hit breaks the move, the other two still hurt. They don’t count towards breaking the next one.
+
+**An enemy can change its plan.** Its details say when, such as “At 30% health or less, it changes its plan”. They don’t say what it will do then. The move you see stays as it is. The enemy only changes when it chooses its next move.
 
 Each move says for itself whether damage can break it and whether you can interrupt it. That’s the [design’s rule for breaking a move](../DESIGN.md#breaking-a-move-decided).
 
@@ -61,6 +65,15 @@ Each move says for itself whether damage can break it and whether you can interr
 A rank is a place in the enemy line. Rank 1 is closest to you, and there are up to 6. A defeated enemy leaves its rank empty. An enemy that summons fills the first empty rank, or adds one at the back. The new enemy waits until the next round to act.
 
 A card can reach every rank or only some, and it says so.
+
+**Enemies can change places.** A **push** sends one towards the back and a **pull** brings it towards the front, one place at a time. A **swap** makes two change places at once. An enemy takes its health, conditions, next move and guard along. Some enemies hold their place, and nothing moves them or pushes past them.
+
+- **Passing an enemy can set something off.** Its details say so, such as “After it changes places with another enemy”.
+- **Your card uses the line as it was when you played it.** It can’t push an enemy to a better rank for its own bonus. Your next card can.
+- **A guard that’s still to come protects a rank**, and not an enemy. Push the defender into that rank, or leave the rank empty, and the guard does nothing. Its sign turns grey.
+- **Each enemy still acts once a turn**, wherever it ends up.
+
+Before you play, an arrow and a number by an enemy’s feet show the rank it goes to. After the sign for the end of your turn, they show where it will be by your next one.
 
 ### Who guards whom?
 

@@ -1,0 +1,6 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","luafile":"testdata/kdh/new-rules.lua"}
+{"expect":{"foes.2.health":0,"hand.3.name":"Blast","hand.3.playable":false,"can.charge":true}}
+{"play":"cut","on":1,"dice":[1],"expect":{"foes.1.auras.Bleed":2}}
+{"play":"cut","on":1,"dice":[3],"expect":{"foes.1.auras.Bleed":4,"foes.1.auras.count":2}}
+{"charge":"blast","dice":[6],"expect":{"hand.1.charged":6,"hand.1.playable":true,"can.charge":false}}
+{"play":"blast","on":1,"dice":[6],"expect":{"foes.1.health":38,"dice.count":0}}

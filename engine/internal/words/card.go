@@ -101,8 +101,8 @@ func timing(c player.Card) []string {
 
 func requirements(c player.Card) []string {
 	var out []string
-	if c.Enchant != "" {
-		out = append(out, "Enchant · "+c.Enchant)
+	if c.Cover != "" {
+		out = append(out, "Cover a die · "+c.Cover)
 	}
 	if len(c.Ranks) > 0 {
 		out = append(out, "Only "+ranks(c.Ranks))

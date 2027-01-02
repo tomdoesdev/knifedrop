@@ -167,7 +167,7 @@ func share(width, gap float64, n int) float64 {
 	return (width - gap*float64(n-1)) / float64(n)
 }
 
-var heights = map[string]int{"heading": 80, "text": 84, "caption": 44, "icon": 100, "button": 96, "card": 444, "fire": 286}
+var heights = map[string]int{"heading": 80, "text": 84, "caption": 44, "icon": 100, "button": 96, "card": 444, "die": 460, "fire": 286}
 
 func (l *Layout) add(n *Node, r Rect, index, count int) float64 {
 	switch n.Kind {

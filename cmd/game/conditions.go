@@ -57,13 +57,8 @@ func conditionDetails(list []engine.Condition) (out []detail) {
 // it. Move a tall panel up so that all of it stays on the screen.
 func (a *screens) details(p pen, x float64, title string, top float64, lines []detail) pen {
 	lines = p.kit.wrapDetails(lines)
-	h := detailsTall(top, lines)
-	return p.to(x, a.panelTop(h)).detailPanel(title, top, h, lines)
-}
-
-func detailsTall(top float64, lines []detail) float64 { return top + 33*float64(len(lines)) + 1 }
-
-func (p pen) detailPanel(title string, top, h float64, lines []detail) pen {
+	h := top + 33*float64(len(lines)) + 1
+	p = p.to(x, a.panelTop(h))
 	p.notched(0, 0, 544, h, 16, ridge)
 	p.notched(4, 4, 536, h-8, 12, faint(ink, .96))
 	p.fitted(bold, 32, 28, 43, 490, bone, left, title)
@@ -90,7 +85,7 @@ func (k *kit) wrapDetails(lines []detail) (out []detail) {
 }
 
 // The player’s own conditions open beside the hero, clear of the enemies’
-// plans as long as the pointer is there.
+// moves as long as the pointer is there.
 func (a *screens) inspectHero(p pen, list []engine.Condition) {
 	if a.under().kind == "hero" && len(list) > 0 {
 		a.details(p, 560, a.view.Name, 92, conditionDetails(list))
@@ -100,7 +95,7 @@ func (a *screens) inspectHero(p pen, list []engine.Condition) {
 // A card names the conditions it gives. Say what they do before it's played.
 func (a *screens) explainCard(p pen) {
 	if d := a.pointedDie(); d.ID != 0 {
-		a.details(p, 1344, d.Name, 92, dieDetails(d))
+		a.explainDie(p, d)
 		return
 	}
 	id := a.aim.card
@@ -115,31 +110,36 @@ func (a *screens) explainCard(p pen) {
 	}
 }
 
+func (a *screens) explainDie(p pen, d engine.Die) {
+	q := a.details(p, 1344, dieTitle(d), 176, conditionDetails(d.Explains))
+	for i, face := range d.Faces {
+		q.to(67+82*float64(i), 112).faceTile(face, ridge)
+	}
+}
+
 // PointedDie is the die to explain, in the same panel as a card. An ordinary
-// one stays quiet, and so does any die while you drag something.
+// one stays quiet. So does any die while you drag something or pay for a card,
+// because then you need to see the enemies.
 func (a *screens) pointedDie() engine.Die {
-	z := a.under()
-	if a.held.kind != "" {
+	if a.held.kind != "" || a.aim.card != 0 {
 		return engine.Die{}
 	}
-	var die engine.ID
-	switch z.kind {
-	case "die":
-		die = a.rollByID(z.id).Die
-	case "used":
-		die = z.id
-	}
+	die := a.dieAt(a.focused())
 	for _, d := range a.view.Combat.Pool {
-		if d.ID == die && len(d.Effects) > 0 {
+		if d.ID == die && (len(d.Explains) > 0 || mixedMarks(d)) {
 			return d
 		}
 	}
 	return engine.Die{}
 }
 
-func dieDetails(d engine.Die) (out []detail) {
-	for _, line := range d.Effects {
-		out = append(out, detail{line, bone})
+// DieAt is the die that a control in the tray is about, or 0.
+func (a *screens) dieAt(z zone) engine.ID {
+	switch z.kind {
+	case "die", "hold":
+		return a.combat().rollByID(z.id).Die
+	case "used":
+		return z.id
 	}
-	return append(out, conditionDetails(d.Explains)...)
+	return 0
 }

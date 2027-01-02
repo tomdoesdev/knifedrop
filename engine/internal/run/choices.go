@@ -13,6 +13,8 @@ func (r *Run) Choices() []Command {
 	switch r.live.Decision {
 	case Reward:
 		out.claims(r.live.Board.Top().ID, len(r.live.offers(r.content.p, r.start.Class)))
+	case Carve:
+		out.carvings(&r.live, r.content.p)
 	case Visit:
 		out.service(&r.live, r.content.p, r.start)
 	case Camp:

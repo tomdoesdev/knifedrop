@@ -100,7 +100,7 @@ func (a *screens) hud(p pen) {
 	if a.available("upgrade") {
 		a.link(p, "deck", 0, 1334, 31, 277, fmt.Sprintf("Upgrade   ·   %d", v.Upgrades))
 	}
-	a.deckCounter(p)
+	a.belongings(p)
 }
 
 type roomStyle struct {
@@ -141,9 +141,7 @@ func (a *screens) room(p pen, c engine.Room, preview bool) {
 	p.diamond(464, 410, 7, tone.edge)
 	p.fittedParagraph(27, 250, 466, 442, 65, cream, c.Text)
 	p.fittedParagraph(25, 250, 526, 448, 50, candle, roomDetail(c))
-	if c.NoRoom {
-		p.noRoom()
-	}
+	p.warnings(warnings(c))
 	if preview {
 		p.notched(21, 582, 458, 64, 13, trayFloor)
 		p.fitted(label, 29, 250, 612, 410, candle, middle, "Click to put back")
@@ -152,11 +150,28 @@ func (a *screens) room(p pen, c engine.Room, preview bool) {
 	a.stackAction(p, tone, c.ID)
 }
 
-// The warning is under the kind of room, clear of the controls on the right.
-func (p pen) noRoom() {
-	p.notched(23, 82, 174, 51, 8, faint(ink, .92))
-	p.symbol("bag", 52, 108, 30, candle)
-	p.fitted(label, 23, 80, 108, 107, candle, left, "Won’t fit")
+type warning struct{ sign, text string }
+
+// Warnings say that you couldn't use what's in a room.
+func warnings(c engine.Room) (all []warning) {
+	if c.NoRoom {
+		all = append(all, warning{"bag", "Won’t fit"})
+	}
+	if c.NoSpot {
+		all = append(all, warning{"die", "No spot"})
+	}
+	return all
+}
+
+// They're under the kind of room, clear of the controls on the right.
+func (p pen) warnings(all []warning) {
+	y := 82.
+	for _, w := range all {
+		p.notched(23, y, 174, 51, 8, faint(ink, .92))
+		p.symbol(w.sign, 52, y+26, 30, candle)
+		p.fitted(label, 23, 80, y+26, 107, candle, left, w.text)
+		y += 58
+	}
 }
 
 // Keep the illustration six units inside the coloured rim, including

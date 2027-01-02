@@ -1,0 +1,6 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","lua":"{enemies={{id='bow'},{id='warrior',hp=3}}, hand={'jab','haymaker'}, faces={5,6,2,1}}"}
+{"expect":{"foes.1.move":"Volley","foes.1.turns":2,"foes.1.break":12}}
+{"play":"haymaker","on":1,"dice":[2],"fails":"dice"}
+{"try":{"play":"jab","on":1,"dice":[2]},"expect":{"forecast.foes.1.loses":12,"forecast.foes.1.breaks":true}}
+{"play":"jab","on":1,"dice":[2],"expect":{"foes.1.health":6,"foes.1.move":"Cut","hand.count":1}}
+{"play":"haymaker","on":2,"dice":[5],"expect":{"foes.2.health":0,"foes.1.health":6}}

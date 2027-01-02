@@ -34,7 +34,7 @@ Only the pile you use advances. The other two cards stay where they are. You can
 
 Before a fight, check the team, what [threat](threat.md) has added and the reward. The risk to your health depends on how you fight. Once you’ve taken the reward, you return to the stacks.
 
-A reward can hold coins, [card upgrades](classes.md#upgrading-a-card), a piece of [equipment](items.md) and up to three cards from your class. You keep one card or none. You see what it holds before you commit.
+A reward can hold coins, [card upgrades](classes.md#upgrading-a-card), a piece of [equipment](items.md) and up to three cards from your class. You keep one card or none. It can also hold one [mark, enchant or binding](dice.md#marks-enchants-and-bindings). You get the rest first, and then choose where it goes or turn it down. The stack waits until you do. You see what a reward holds before you commit.
 
 ## Look or swap
 
@@ -68,13 +68,13 @@ No particular mix or blanket ban on repeats is settled. Would a card shop and a 
 
 **Compare complete deals.** Before showing the stacks for a phase, generate several complete deals and try different sequences of choices through each. Pick the best valid deal under the designer’s rules. Once play starts, the order stays put unless you change it. The game doesn’t pick your path for you.
 
-**Later cards never react to what you keep.** If you hold a shop open, the next cards stay as they were dealt. An author’s limits only cover the three opening cards for now. Limits for a whole phase are [planned](engine-plan.md).
+**Later cards never react to what you keep.** If you hold a shop open, the next cards stay as they were dealt. An author’s limits cover the three opening cards today. [Stage 9](engine-plan.md#9-elites-and-deals) extends them to the whole phase.
 
 [How the engine compares deals](content.md#checking-a-whole-level)
 
 ## Other ways to explore
 
-These [exploration ideas](../DESIGN.md#ideas-for-exploration) could change the choice between holding a useful card and reaching the one below. The engine [will support them](engine-plan.md). It can’t yet.
+These [exploration ideas](../DESIGN.md#ideas-for-exploration) could change the choice between holding a useful card and reaching the one below. They depend on [rooms with choices](engine-plan.md#10-rooms-with-choices) and [new items and abilities](engine-plan.md#11-more-to-find-and-own).
 
 **Spend an item.** A wider pool of single-use items could let you learn something or manipulate the stacks outside combat. The Lantern’s peek and the Hook’s pull are examples. What else would be worth spending an item on? They’ll share one system with [potions](items.md#single-use-items). How you get them, how many you can carry and whether they replace the [items you carry now](#look-or-swap) are open.
 

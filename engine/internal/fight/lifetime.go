@@ -150,15 +150,15 @@ func (t *Resolver) fade(id ID, n, parent int) error {
 
 // FadeAfterUse is called after an aura's effect has happened.
 func (t *Resolver) fadeAfterUse(l listener, amount, parent int) error {
-	h, now := t.find(l.id)
+	h, now := t.find(l.ID)
 	if now == nil {
 		return nil
 	}
 	switch t.Pack.Auras[h.Key].Fades {
 	case "effect":
-		return t.fade(l.id, 1, parent)
+		return t.fade(l.ID, 1, parent)
 	case "amount":
-		return t.fade(l.id, amount, parent)
+		return t.fade(l.ID, amount, parent)
 	}
 	return nil
 }

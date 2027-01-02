@@ -46,6 +46,26 @@ func choice(t *testing.T, r *Run, action string) Command {
 
 func play(t *testing.T, r *Run, c Command) []Step {
 	t.Helper()
+	steps := attempt(t, r, c)
+	check.ErrorIf(t, len(r.Skipped()) > 0, "left out by mistake: %v", r.Skipped())
+	return steps
+}
+
+// Skips plays a move with effects that go wrong. They have to be these, and
+// each one only once.
+func skips(t *testing.T, r *Run, c Command, want ...string) []Step {
+	t.Helper()
+	steps := attempt(t, r, c)
+	var got []string
+	for _, s := range r.Skipped() {
+		got = append(got, s.Effect+" on "+s.When)
+	}
+	equal(t, "left out", got, want)
+	return steps
+}
+
+func attempt(t *testing.T, r *Run, c Command) []Step {
+	t.Helper()
 	steps, err := r.Play(c)
 	if err != nil {
 		t.Fatal(err)

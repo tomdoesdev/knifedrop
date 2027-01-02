@@ -26,7 +26,7 @@ func (a *screens) fitScreen(width, height int) {
 
 func (l screenLayout) bottom() float64     { return high + l.extra - bottomMargin }
 func (l screenLayout) abilityY() float64   { return l.bottom() - abilityHeight }
-func (l screenLayout) diceY() float64      { return l.abilityY() - 107 }
+func (l screenLayout) diceY() float64      { return l.abilityY() - 121 }
 func (l screenLayout) buttonDrop() float64 { return l.bottom() - 979 }
 func (l screenLayout) fieldDrop() float64  { return l.extra + 32 }
 func (l screenLayout) artHeight() float64  { return min(l.fieldDrop()*.53, 101.) }

@@ -1,0 +1,42 @@
+wait 450
+click 820 856
+wait 620
+do room_3
+wait 460
+do next
+do confirm
+wait 400
+point 406 746
+wait 120
+shot dist/new/carve-point.png
+click 406 746
+wait 600
+shot dist/new/carve-marked.png
+click 1332 961
+wait 1200
+do room_2
+wait 1900
+point 306 681
+wait 120
+shot dist/new/hold-die.png
+click 306 745
+wait 600
+do dice
+wait 120
+shot dist/new/dice.png
+do back
+wait 120
+do next
+wait 60
+shot dist/new/hold-keyboard.png
+do confirm
+wait 120
+do confirm
+wait 120
+shot dist/new/held.png
+do end_turn
+wait 240
+do skip
+wait 460
+shot dist/new/grown.png
+wait 200

@@ -1,11 +1,26 @@
 package state
 
-import "slices"
+import (
+	"slices"
+
+	core "knifedrop/content"
+)
+
+// An EffectKey is one effect of one thing. Two copies never share it, and
+// neither do two things on one die.
+type EffectKey struct {
+	ID    ID
+	Face  int // the one it's on, if it only belongs to one face of a die
+	Index int
+}
 
 // A Tally is what one effect remembers. Seen counts the moments towards an
 // effect that only happens every few times. Used is the turn it last happened
 // in, and a fight starts at turn 1, so 0 is never.
-type Tally struct{ Seen, Used int }
+type Tally struct {
+	EffectKey
+	Seen, Used int
+}
 
 // Spent says if the limit for a turn or a fight is used up.
 func (n Tally) Spent(limit string, turn int) bool {
@@ -13,35 +28,31 @@ func (n Tally) Spent(limit string, turn int) bool {
 }
 
 // Tally is empty for an effect that has nothing to remember yet.
-func (b *Battle) Tally(id ID, effect int) Tally {
-	if list := b.Tallies[id]; effect < len(list) {
-		return list[effect]
+func (b *Battle) Tally(e EffectKey) Tally {
+	if i := b.tallied(e); i >= 0 {
+		return b.Tallies[i]
 	}
 	return Tally{}
 }
 
 // Note gives the tally to change, and makes room for it.
-func (b *Battle) Note(id ID, effect int) *Tally {
-	if b.Tallies == nil {
-		b.Tallies = map[ID][]Tally{}
+func (b *Battle) Note(e EffectKey) *Tally {
+	i := b.tallied(e)
+	if i < 0 {
+		i = len(b.Tallies)
+		b.Tallies = append(b.Tallies, Tally{EffectKey: e})
 	}
-	list := b.Tallies[id]
-	for len(list) <= effect {
-		list = append(list, Tally{})
-	}
-	b.Tallies[id] = list
-	return &list[effect]
+	return &b.Tallies[i]
+}
+
+func (b *Battle) tallied(e EffectKey) int {
+	return slices.IndexFunc(b.Tallies, func(n Tally) bool { return n.EffectKey == e })
 }
 
 // A tally outlives what it's about, such as an aura that ended or a die that
 // left. IDs are never used again, so that does no harm.
 func (b *Battle) validTallies() bool {
-	for id, list := range b.Tallies {
-		if id <= 0 || slices.ContainsFunc(list, b.wrong) {
-			return false
-		}
-	}
-	return true
+	return !slices.ContainsFunc(b.Tallies, func(n Tally) bool {
+		return n.ID <= 0 || min(n.Face, n.Index, n.Seen, n.Used) < 0 || n.Face > core.Faces || n.Used > b.Turn
+	})
 }
-
-func (b *Battle) wrong(n Tally) bool { return min(n.Seen, n.Used) < 0 || n.Used > b.Turn }

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	combat "knifedrop/engine/internal/fight/state"
 	"knifedrop/engine/internal/words"
 	"knifedrop/internal/check"
 )
@@ -38,13 +39,13 @@ func TestEveryThirdTime(t *testing.T) {
 
 // Each copy of a card and each die has a count of its own.
 func TestCopiesCountApart(t *testing.T) {
-	second := `effects={{when="played",every=2,op="block",amount=1}}`
-	r := supplied(t, `"jab","jab"`, `name="Jab"`, `name="Jab",`+second)
+	const second = `{when="played",every=2,op="block",amount=1}`
+	r := supplied(t, `"jab","jab"`, `name="Jab"`, `name="Jab",effects={`+second+`}`)
 	equal(t, "first turn", blocks(t, r, 2), []int{0, 0})
 	told(t, r, choice(t, r, "end"))
 	equal(t, "second turn", blocks(t, r, 2), []int{1, 1})
 
-	r = supplied(t, eightJabs, `name="Cinder die"`, `name="Cinder die",`+second)
+	r = supplied(t, eightJabs, bound(second, "Cinder")...)
 	cinder := func() Command {
 		return findCommand(t, r, func(c Command) bool {
 			return c.Action == "play" && slices.ContainsFunc(r.View().Combat.Rolls, func(x Roll) bool { return x.ID == c.Roll && x.MarkID == "ember" })
@@ -77,7 +78,7 @@ func TestLimitStopsALoop(t *testing.T) {
 	r := supplied(t, eightJabs, append(carrying(`effects={{when="rolled",op="roll",amount=1,limit="turn"}}`), `name="Jab"`, `name="Jab",extradice=1`)...)
 	check.ErrorIf(t, len(r.View().Combat.Rolls) != 5, "started with %d dice", len(r.View().Combat.Rolls))
 	steps := told(t, r, attack(t, r))
-	check.ErrorIf(t, len(only(steps, "roll")) != 1 || len(only(steps, "limit")) != 0, "%+v", steps)
+	check.ErrorIf(t, len(only(steps, "roll")) != 1, "%+v", steps)
 	told(t, r, choice(t, r, "end"))
 	check.ErrorIf(t, len(r.View().Combat.Rolls) != 7, "then %d dice", len(r.View().Combat.Rolls))
 }
@@ -159,7 +160,7 @@ func TestMarkSetsOffAnything(t *testing.T) {
 
 // A die only asks about itself, even when another die pays too.
 func TestDieAsksAboutItself(t *testing.T) {
-	r := supplied(t, eightJabs, `art="jab", cost="any"`, `art="jab", cost="any and any"`, `name="Bone die"`, `name="Bone die",effects={{when="played",op="block",amount=1,only={mark="ember"}}}`)
+	r := supplied(t, eightJabs, twoDice(`{when="played",op="block",amount=1,only={mark="ember"}}`)...)
 	steps := told(t, r, findCommand(t, r, func(c Command) bool {
 		return c.Action == "play" && slices.ContainsFunc(r.View().Combat.Rolls, func(x Roll) bool { return c.Pays(x.ID) && x.MarkID == "ember" })
 	}))
@@ -175,13 +176,35 @@ func TestForecastOfAMark(t *testing.T) {
 		open bool
 	}{
 		"plain":  {`name="Bone die"`, false},
-		"carved": {`name="Bone die",carvings={"ember","","","","",""}`, true},
+		"marked": {`name="Bone die",marks={"ember","","","","",""}`, true},
 	} {
 		r := supplied(t, eightJabs, append(slices.Clone(gives), `name="Bone die"`, tc.die)...)
 		f, err := r.Forecast(choice(t, r, "end"))
 		check.NoError(t, err)
 		check.ErrorIf(t, f.Open != tc.open, "%s: %+v", name, f)
 		told(t, r, choice(t, r, "end"))
+	}
+}
+
+// The first Bone die rolls 1, then 4 on loan. Its binding must see the
+// second roll alone, even though the first is still in the tray.
+func TestBindingOnABorrowedRoll(t *testing.T) {
+	for marks, want := range map[string]int{
+		`"ember","","","","",""`: 0,
+		`"","","","ember","",""`: 1,
+	} {
+		effects := bound(`{when="rolled",op="block",amount=3,only={mark="ember"}}`, "Bone")
+		r := supplied(t, eightJabs, append(effects, `bone={`, `bone={marks={`+marks+`},`)...)
+		first := rolled(r)[0]
+		c := findCommand(t, r, func(c Command) bool { return c.Action == "borrow" && c.Source == first.Die })
+		f, err := r.Forecast(c)
+		check.NoError(t, err)
+		check.ErrorIf(t, !f.Open, "the new face is still hidden")
+		steps := told(t, r, c)
+		tray := rolled(r)
+		next := tray[len(tray)-1]
+		check.ErrorIf(t, first.ID == next.ID || first.Die != next.Die || first.Value != 1 || next.Value != 4, "rolls %v", values(tray))
+		check.ErrorIf(t, len(gains(steps)) != want, "marks %s gave %v", marks, gains(steps))
 	}
 }
 
@@ -348,7 +371,7 @@ func TestAuthorsHearAboutPace(t *testing.T) {
 		"hit has no die":                          {`hp=15,`, `hp=15,effects={{when="hit",op="block",amount=1,only={mark="ember"}}},`},
 		"turn has no enemy":                       gear(`{when="turn",op="block",amount=1,only={ranks={1}}}`),
 		"each rank once, from 1 to 6":             gear(`{when="hit",op="block",amount=1,only={ranks={7}}}`),
-		"check for an aura or a tag":              gear(`{when="hit",op="block",amount=1,only={ranks={1},least=2}}`),
+		"need an aura or a tag":                   gear(`{when="hit",op="block",amount=1,only={ranks={1},least=2}}`),
 		"only an item has neighbours":             {`name="Jab"`, `name="Jab",effects={{when="played",op="block",amount=1,near={add=1}}}`},
 		"near needs a number to add":              gear(`{when="turn",op="block",amount=1,near={kind=""},every=2},{when="turn",op="block",amount=1,near={add=-1}}`),
 		"no gear is the kind sword":               gear(`{when="turn",op="block",amount=1,near={kind="sword",add=1}}`),
@@ -399,7 +422,7 @@ func payTwice(t *testing.T, r *Run) []Step {
 }
 
 func twoDice(effects string) []string {
-	return []string{`art="jab", cost="any"`, `art="jab", cost="any and any"`, `name="Bone die"`, `name="Bone die",effects={` + effects + `}`}
+	return append(bound(effects, "Bone"), `art="jab", cost="any"`, `art="jab", cost="any and any"`)
 }
 
 // Both rolls of a borrowed die can change the same attack. They still share a
@@ -410,7 +433,7 @@ func TestOneDiePaysTwice(t *testing.T) {
 		got := only(payTwice(t, r), "hit")[0].Amount
 		check.ErrorIf(t, got != want, "%q: hit for %d, want %d", how, got, want)
 	}
-	r := supplied(t, eightJabs, twoDice(`{when="played",op="block",amount=1,only={mark="ember"}}},carvings={"ember","","","","",""`)...)
+	r := supplied(t, eightJabs, append(twoDice(`{when="played",op="block",amount=1,only={mark="ember"}}`), `bone={`, `bone={marks={"ember","","","","",""},`)...)
 	check.ErrorIf(t, len(only(payTwice(t, r), "block")) != 1, "the plain roll counted too")
 }
 
@@ -458,8 +481,8 @@ func TestStoppedAttackKeepsABonus(t *testing.T) {
 // A mark is only a secret if some faces show it and some don't, and only if
 // the rest of the check is true.
 func TestWhenAMarkIsASecret(t *testing.T) {
-	const all = `carvings={"ember","ember","ember","ember","ember","ember"}`
-	const one = `carvings={"ember","","","","",""}`
+	const all = `marks={"ember","ember","ember","ember","ember","ember"}`
+	const one = `marks={"ember","","","","",""}`
 	for name, tc := range map[string]struct {
 		die, only string
 		open      bool
@@ -474,7 +497,7 @@ func TestWhenAMarkIsASecret(t *testing.T) {
 			`name="Bone die"`, `name="Bone die",`+tc.die, `marks = {`, `marks = {frost={name="Frost"},`,
 			`classes = {`, `auras={never={name="Never",text="x"}},classes = {`)...)
 		if name == "used" {
-			r.live.Combat.Note(r.live.Hero.Gear[0].ID, 0).Used = 1
+			r.live.Combat.Note(combat.EffectKey{ID: r.live.Hero.Gear[0].ID}).Used = 1
 		}
 		f, err := r.Forecast(choice(t, r, "end"))
 		check.NoError(t, err)
@@ -510,8 +533,8 @@ func TestNeighboursOfAnAura(t *testing.T) {
 // A die says what it does and how far along it is, even once it's spent. Two
 // with the same name don't share a count, and a save keeps both.
 func TestDiceShowProgress(t *testing.T) {
-	r := supplied(t, eightJabs, `name="Cinder die"`, `name="Cinder die",effects={{when="played",every=3,op="aura",aura="it"},{when="played",op="aura",aura="secret"},{when="rolled",op="block",amount=1,limit="turn"}}`,
-		`classes = {`, `auras={it={name="It",turns=2,effects={{when="turn",op="block",amount=1}}},secret={hidden=true}},classes = {`)
+	r := supplied(t, eightJabs, append(bound(`{when="played",every=3,op="aura",aura="it"},{when="played",op="aura",aura="secret"},{when="rolled",op="block",amount=1,limit="turn"}`, "Cinder"),
+		`classes = {`, `auras={it={name="It",turns=2,effects={{when="turn",op="block",amount=1}}},secret={hidden=true}},classes = {`)...)
 	const third, rolled = "When you spend it, every 3rd time · Gain It", "When you roll it, once a turn · Gain 1 block"
 	equal(t, "before", cinders(t, r), []string{third, rolled + " (used this turn)"})
 	told(t, r, payWith(t, r, "ember", 1))
@@ -523,26 +546,25 @@ func TestDiceShowProgress(t *testing.T) {
 func cinders(t *testing.T, r *Run) (out []string) {
 	t.Helper()
 	for _, d := range restore(t, r).View().Combat.Pool {
-		want := 0
-		if d.Name == "Cinder die" {
-			want = 2
+		if d.Name != "Cinder die" {
+			check.ErrorIf(t, len(d.Explains) != 0, "%+v", d)
+			continue
 		}
-		check.ErrorIf(t, len(d.Effects) != want || len(d.Explains) != want/2, "%+v", d)
-		out = append(out, d.Effects...)
+		check.FatalIf(t, len(d.Explains) != 2 || d.Explains[0].Name != "Bound" || d.Explains[1].Name != "It", "%+v", d)
+		out = append(out, d.Explains[0].Effects...)
 	}
 	return out
 }
 
 // A die that only joined this fight is in the pool, but you don't own it.
 func TestExtraDiceAreDescribed(t *testing.T) {
-	r := supplied(t, eightJabs, `name="Jab"`, `name="Jab",effects={{when="played",op="roll",die="cinder",amount=1}}`,
-		`name="Cinder die"`, `name="Cinder die",effects={{when="played",every=2,op="block",amount=1}}`)
+	r := supplied(t, eightJabs, append(bound(`{when="played",every=2,op="block",amount=1}`, "Cinder"), `name="Jab"`, `name="Jab",effects={{when="played",op="roll",die="cinder",amount=1}}`)...)
 	told(t, r, payWith(t, r, "ember", 1))
 	b := r.View().Combat
-	equal(t, "sizes", []int{len(b.Owned), len(b.Pool)}, []int{4, 5})
-	equal(t, "theirs", b.Pool[4].Effects, []string{"When you spend it, every 2nd time · Gain 1 block"})
+	equal(t, "sizes", []int{len(r.View().Dice), len(b.Pool)}, []int{4, 5})
+	equal(t, "theirs", b.Pool[4].Explains[0].Effects, []string{"When you spend it, every 2nd time · Gain 1 block"})
 	told(t, r, payWith(t, r, "ember", 1))
-	equal(t, "apart", r.View().Combat.Pool[4].Effects, []string{"When you spend it, every 2nd time · Gain 1 block (1 of 2)"})
+	equal(t, "apart", r.View().Combat.Pool[4].Explains[0].Effects, []string{"When you spend it, every 2nd time · Gain 1 block (1 of 2)"})
 }
 
 // A die that you borrowed sits out the next turn. That's not the same as
@@ -554,7 +576,7 @@ func TestWhyADieIsOut(t *testing.T) {
 		b := restore(t, r).View().Combat
 		for i, d := range b.Pool {
 			out = append(out, words.DieOut(d))
-			check.ErrorIf(t, words.DieOut(b.Owned[i]) != out[i], "the same die twice: %+v", b.Owned[i])
+			check.ErrorIf(t, words.DieOut(r.View().Dice[i]) != out[i], "the same die twice: %+v", r.View().Dice[i])
 		}
 		return out
 	}

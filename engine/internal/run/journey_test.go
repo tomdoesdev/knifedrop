@@ -4,7 +4,10 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 func ready(t *testing.T) *Run {
@@ -112,6 +115,39 @@ func TestReachable(t *testing.T) {
 			t.Fatal(err)
 		}
 		complete(t, r)
+	}
+}
+
+// A portal always opens, however rare a deal within the limits is. A save and
+// a replay then lead to the same rooms.
+func TestPortalAlwaysOpens(t *testing.T) {
+	c := edited(t, func(s string) string {
+		s = strings.Replace(s, `{cards={"fire","sentries",`, `{limits={shop=0},cards={"fire","unknown",`, 1)
+		s = strings.Replace(s, `opening={"camp","fight","event"}`, `opening={"camp","mystery","event"}`, 1)
+		return strings.Replace(s, `outcomes={"wares","line"}`, `outcomes={`+strings.Repeat(`"wares",`, 50)+`"line"}`, 1)
+	})
+	for seed := range uint64(12) {
+		r, err := c.New(c.First(seed))
+		check.NoError(t, err)
+		for r.live.Board.Phase == 0 {
+			forward(t, r)
+		}
+		for _, room := range r.View().Stacks {
+			check.ErrorIf(t, room.Kind == "shop", "seed %d: a shop in the opening", seed)
+		}
+		replay(t, restore(t, r))
+	}
+}
+
+func forward(t *testing.T, r *Run) {
+	t.Helper()
+	switch v := r.View(); v.Decision {
+	case Reward:
+		play(t, r, choice(t, r, "claim"))
+	case Fight:
+		win(t, r)
+	default:
+		explore(t, r, v)
 	}
 }
 

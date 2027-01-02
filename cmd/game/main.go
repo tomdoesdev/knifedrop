@@ -10,7 +10,6 @@ import (
 	"os"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
 	"knifedrop/cmd/game/internal/binding"
 	"knifedrop/engine"
@@ -26,20 +25,32 @@ func main() {
 	check := flag.String("verify", "", "replay a checkpoint and compare the full state without starting a game")
 	probe := flag.String("probe", "", "record frame and memory samples for a scripted run")
 	preview := flag.Bool("ui-preview", false, "preview sample dialogues without opening a profile")
+	name := flag.String("kdh", "", "kdh uses this to show one of its logs. To open one yourself, use kdh -window")
+	fast := flag.Bool("fast", false, "with -kdh, go straight to the end of each animation")
 	flag.Parse()
-	content, err := loadContent()
+	var err error
+	if *name != "" { // before anything opens the real content or a save
+		err = follow(*name, *width, *fast)
+	} else {
+		err = open(*check, func(c *engine.Content) error {
+			return launch(c, *seed, *width, *script, *dir, *probe, *audio, *preview)
+		})
+	}
 	if err != nil {
 		log.Fatal(err)
 	}
-	if *check != "" {
-		if err := verify(content, *check); err != nil {
-			log.Fatal(err)
-		}
-		return
+}
+
+// Open loads the real content, to play it or to check a save with it.
+func open(check string, play func(*engine.Content) error) error {
+	content, err := loadContent()
+	if err != nil {
+		return err
 	}
-	if err := launch(content, *seed, *width, *script, *dir, *probe, *audio, *preview); err != nil {
-		log.Fatal(err)
+	if check != "" {
+		return verify(content, check)
 	}
+	return play(content)
 }
 
 func loadContent() (*engine.Content, error) {
@@ -51,42 +62,54 @@ func loadContent() (*engine.Content, error) {
 }
 
 func launch(content *engine.Content, seed uint64, w int, path, dir, probe string, audio, preview bool) error {
-	files, err := session.Assets("look")
+	a, err := furnished(w)
 	if err != nil {
 		return err
 	}
-	k, err := newKit(files)
-	if err != nil {
+	if err := checkInventories(content.Inventories(), a.kit.dialogues); err != nil {
 		return err
 	}
-	k.prepare("halls/title", "stops/lamp", "symbols/damage", "stacks/table", "stacks/chest",
-		"stacks/back/event", "stacks/back/treasure", "stacks/back/fight", "stacks/back/elite", "stops/echo", "stops/camp", "halls/won")
-	if err := checkInventories(content.Inventories(), k.dialogues); err != nil {
-		return err
-	}
-	binds, err := binding.Load(files)
-	if err != nil {
-		return err
-	}
-	a := &app{content: content, seed: seed}
-	a.binds = binds
-	a.pixelWidth = w
-	a.kit = k
+	a.content, a.seed = content, seed
 	if err := a.loadSession(dir, preview); err != nil {
 		return err
 	}
 	if err := a.configure(path, audio); err != nil {
 		return err
 	}
-	ebiten.SetWindowTitle(pick(preview, "Knifedrop · Dialogue preview", "Knifedrop"))
-	ebiten.SetWindowSize(w, w*9/16)
-	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
-	ebiten.SetWindowSizeLimits(960, 540, -1, -1)
+	window(pick(preview, "Knifedrop · Dialogue preview", "Knifedrop"), w)
 	opts := &ebiten.RunGameOptions{InitUnfocused: a.script != nil}
 	if probe != "" {
 		return a.measure(probe, opts)
 	}
 	return ebiten.RunGameWithOptions(a, opts)
+}
+
+// Furnished has everything that the game draws with, and no run yet.
+func furnished(w int) (*app, error) {
+	files, err := session.Assets("look")
+	if err != nil {
+		return nil, err
+	}
+	k, err := newKit(files)
+	if err != nil {
+		return nil, err
+	}
+	k.prepare("halls/title", "stops/lamp", "symbols/damage", "stacks/table", "stacks/chest",
+		"stacks/back/event", "stacks/back/treasure", "stacks/back/fight", "stacks/back/elite", "stops/echo", "stops/camp", "halls/won")
+	binds, err := binding.Load(files)
+	if err != nil {
+		return nil, err
+	}
+	a := &app{}
+	a.binds, a.kit, a.pixelWidth = binds, k, w
+	return a, nil
+}
+
+func window(title string, w int) {
+	ebiten.SetWindowTitle(title)
+	ebiten.SetWindowSize(w, w*9/16)
+	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
+	ebiten.SetWindowSizeLimits(960, 540, -1, -1)
 }
 
 // Preview mode never opens a journal, including when a player has a save.
@@ -137,35 +160,41 @@ type app struct {
 	seed    uint64
 	run     *engine.Run
 	script  *script
-	err     error
+	queue   queue
+	remote  *remote // only in a window that kdh opened
+	movement
+	err error
 }
 type screens struct {
+	lone bool // one run from a log, so there's no title and no other run
 	screenLayout
 	studio  *layoutPreview
 	flight  trayFlight
 	arrival dieApproach
 	stage
 	controls
-	binds     binding.Set
-	choices   []engine.Command
-	in        input
-	zones     []zone
-	boxes     []bagBox
-	moves     []engine.Command // for the item in hand
-	movesOf   func(engine.ID) []engine.Command
-	held      zone
+	binds   binding.Set
+	choices []engine.Command
+	in      input
+	zones   []zone
+	boxes   []bagBox
+	moves   []engine.Command // for the item in hand
+	movesOf func(engine.ID) []engine.Command
+	pointerState
 	fan       handFan
 	aim       selection
 	forecasts map[engine.Command]engine.Forecast
 	preview   func(engine.Command) (engine.Forecast, error)
 }
 type stage struct {
+	calm   bool // breathing and lamps stand still
 	blow   blow
-	stayed map[engine.ID]bool // cards still in your hand from the last turn
+	before *engine.Combat // as it was when this turn began, to see what stayed
 	sound
 	kit                        *kit
 	view                       engine.View
 	now, since, changed, until float64
+	next                       engine.Forecast // for the end of your turn, see ahead
 	people                     map[engine.ID]*actor
 	steps                      []engine.Step
 	current                    engine.Event
@@ -190,7 +219,7 @@ func (a *app) resolution(w, h int, density float64) (int, int) {
 	a.pixelWidth = max(1, int(math.Round(wide*scale)))
 	height := float64(high)
 	switch a.view.Decision {
-	case engine.Table, engine.Reward, engine.Visit, engine.Camp, engine.Fight, engine.Pick:
+	case engine.Table, engine.Reward, engine.Carve, engine.Visit, engine.Camp, engine.Fight, engine.Pick:
 		if scale <= 0 {
 			return a.pixelWidth, 1
 		}
@@ -203,15 +232,6 @@ func (a *app) resolution(w, h int, density float64) (int, int) {
 func (a *app) stagePoint(x, y int) (float64, float64) {
 	scale := wide / float64(a.pixelWidth)
 	return float64(x) * scale, float64(y) * scale
-}
-
-func (a *app) read() (input, error) {
-	if a.script != nil {
-		return a.script.next(a)
-	}
-	x, y := a.stagePoint(ebiten.CursorPosition())
-	return input{x: x, y: y, pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft),
-		released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft), keys: binding.Pressed()}, nil
 }
 
 const frame = 1000. / 60
@@ -228,12 +248,32 @@ func (a *app) Update() error {
 	if err != nil {
 		return err
 	}
+	if a.remote != nil {
+		return a.accompany(in)
+	}
+	return a.tick(in)
+}
+
+func (a *app) tick(in input) error {
+	// A shortcut, a notice or playback can take the frame before the drop.
+	// Always end the press, after giving its normal handler a chance to act.
+	if in.pressed {
+		a.down = true
+	}
+	if in.released {
+		defer a.letGo()
+	}
 	a.receive(in)
 	a.kit.hangSome()
 	if a.studio != nil {
 		return a.previewInput()
 	}
-	return a.playInput()
+	if err := a.playInput(); err != nil {
+		return err
+	}
+	a.takeLine()
+	a.finish()
+	return a.err
 }
 
 // Playback gates game commands only. The layout preview has no timeline.
@@ -271,6 +311,10 @@ func (a *app) Draw(screen *ebiten.Image) {
 		a.saveNotice(p)
 	}
 	a.kit.tidy(textureBudget)
+	a.drawn()
+	if a.remote != nil {
+		a.shown(screen)
+	}
 	if a.script.capturing() {
 		a.err = savePicture(a.script.shot, screen)
 		a.script.shot = ""

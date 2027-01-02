@@ -107,7 +107,7 @@ Give enemies new ways to challenge a plan. More enemies or bigger numbers alone 
 
 ## Starting class [Decided]
 
-Your class sets your initial play style, starting deck, abilities (including how you manipulate dice) and **exactly four starting dice**. Some classes start with themed dice, such as [spirit enchantments](docs/shaman.md#spirit-dice) on some of them. Card costs are choices for the author. The widespread any-die cost was a temporary shortcut when moving cards to dice. It says nothing about class identity. A class can have several abilities, and you might gain another during a run.
+Your class sets your initial play style, starting deck, abilities (including how you manipulate dice) and **exactly four starting dice**. Some classes start with themed dice, such as [spirit marks](docs/shaman.md#spirit-dice) on some of them. Card costs are choices for the author. The widespread any-die cost was a temporary shortcut when moving cards to dice. It says nothing about class identity. A class can have several abilities, and you might gain another during a run.
 
 Your class also sets your **class-card pool for the entire run**. Every class card you gain must belong to that class. No enemy, reward or merchant can grant another class’s strengths or abilities.
 
@@ -115,11 +115,11 @@ Variety comes from choices **within** that class. Two players who start alike ca
 
 ## Dice pools [Decided]
 
-- **Dice pool** means all the dice you own for the run. Each has its own faces, carvings and lasting enchantments.
+- **Dice pool** means all the dice you own for the run. Each has its own faces. A face can have a mark and an enchant, and the whole die can have a binding. [What these are](docs/dice.md#marks-enchants-and-bindings).
 - **Combat dice pool** means the dice available for this encounter. It draws on your dice pool and includes any dice introduced during the fight.
 - **This turn’s roll** gives you results to spend on cards. Draw a new hand and reroll the dice available to roll. Spending a result, keeping it or borrowing from next turn leaves your dice pool unchanged. An unspent result is lost at the end of the turn unless an effect lets you keep it.
 
-**Every die introduced in combat belongs only to that combat.** It can expire sooner. When the encounter ends, however it ends, remove all such dice. None can enter your dice pool, even as a copy. You keep your own dice and their lasting markings. Between fights, a reward can change or replace a die you own. [An example across two fights](docs/dice.md#your-dice-and-this-turns-roll).
+**Every die introduced in combat belongs only to that combat.** It can expire sooner. When the encounter ends, however it ends, remove all such dice. None can enter your dice pool, even as a copy. You keep your own dice and everything carved or bound to them. Between fights, a reward can change or replace a die you own. [An example across two fights](docs/dice.md#your-dice-and-this-turns-roll).
 
 ## Managing bad luck [Decided]
 

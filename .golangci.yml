@@ -52,6 +52,13 @@ linters:
           deny:
             - pkg: knifedrop/engine/internal/dungeon
               desc: "only the run coordinates combat and exploration"
+        play:
+          files: ["**/internal/play/*.go"]
+          deny:
+            - pkg: knifedrop/session
+              desc: "playing by text never touches a player's saves"
+            - pkg: knifedrop/look
+              desc: "a move never says where something is on the screen"
         dungeon:
           files: ["**/engine/internal/dungeon/*.go"]
           deny:

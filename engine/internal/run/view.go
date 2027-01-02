@@ -25,7 +25,7 @@ func (s *state) view(p *core.Pack, start Start) View {
 			v.Stacks[i] = s.roomView(p, pile, start)
 		}
 	}
-	v.Deck = s.cards(s.Hero.Deck, p)
+	v.Deck, v.Dice = s.cards(s.Hero.Deck, p), s.dice(s.Hero.Dice, p)
 	journey(&v, s, p, start)
 	v.Offers = s.offered(p, start.Class)
 	v.Threat, v.MaxThreat = s.Board.Threat, len(ch.Danger)
@@ -54,7 +54,7 @@ func (s *state) offered(p *core.Pack, class string) []Card {
 	return out
 }
 
-func visibleRoom(p *core.Pack, pile []copyID, class string) Room {
+func (s *state) visibleRoom(p *core.Pack, pile []copyID, class string) Room {
 	r := p.Rooms[pile[0].Key]
 	room := Room{ID: pile[0].ID, Kind: r.Kind, Name: r.Name, Count: len(pile)}
 	if e, ok := p.Encounters[r.Encounter]; ok {
@@ -63,10 +63,14 @@ func visibleRoom(p *core.Pack, pile []copyID, class string) Room {
 			room.Team = append(room.Team, p.Enemies[key].Art)
 		}
 	}
-	describe(&room, p, r)
-	room.Price, room.MaxCost = price(pile[0], p), r.MaxCost
+	room.Text = r.Text
+	all := s.prize(p, pile[0])
+	benefit(&room, p, all)
+	if !s.taken(pile[0]) {
+		room.Price, room.MaxCost = r.Price, r.MaxCost
+	}
 	var names []string
-	for _, key := range reward(p, r).Cards[class] {
+	for _, key := range all.Cards[class] {
 		names = append(names, p.Cards[key].Name)
 	}
 	room.Benefit = strings.TrimSpace(strings.Join(names, " or ") + " " + strings.TrimSpace(room.Benefit))
@@ -103,7 +107,7 @@ func face(id ID, c core.Card, p *core.Pack, now ...words.Now) Card {
 	return Card{
 		Explains: words.Explain(p, c.Effects),
 		Effects:  words.Effects(p, c.Effects, now...), EffectSigns: words.Signs(p, c.Effects), Delay: c.Delay, Interrupt: c.Interrupt, Dispel: c.Dispel,
-		Enchant: p.Marks[c.Enchant].Name, Ranks: slices.Clone(c.Ranks), BonusRanks: slices.Clone(c.BonusRanks), RankBonus: c.RankBonus,
+		Cover: p.Marks[c.Cover].Name, Ranks: slices.Clone(c.Ranks), BonusRanks: slices.Clone(c.BonusRanks), RankBonus: c.RankBonus,
 		ID: id, Name: c.Name, Art: c.Art, Cost: c.Cost, Mark: p.Marks[c.Mark].Name, MarkID: c.Mark,
 		Damage: c.Damage, Hits: c.Strikes(), Everyone: c.Sweeps(), Block: c.Block, Bonus: c.Bonus, ExtraDice: c.ExtraDice,
 		ThenBlock: c.ThenBlock, Reveals: reveals(c, p), Stays: c.Stays, Starts: c.Starts, Once: c.Once,
@@ -118,19 +122,25 @@ func reveals(c core.Card, p *core.Pack) int {
 }
 
 // A borrow shows permanent markings even on spent dice. Both that view
-// and the actual roll use the simulation's face and enchantment rules.
+// and the actual roll ask the simulation which mark shows.
 func rollView(r combat.Result, p *core.Pack) Roll {
 	die := p.Dice[r.Die.Key]
-	mark := r.Mark(p)
-	return Roll{ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.Value(p), Faces: [6]int(die.Faces), MarkID: mark, Mark: p.Marks[mark].Name}
+	mark := r.Mark()
+	return Roll{
+		ID: r.ID, Die: r.Die.ID, Face: r.Face, Value: r.Value(p), Faces: [6]int(die.Faces),
+		MarkID: mark, Mark: p.Marks[mark].Name, EnchantID: r.Enchant(), Enchant: p.Enchants[r.Enchant()].Name,
+		Binding: p.Bindings[r.Die.Binding].Name, Held: r.Held, Growth: r.Growth,
+	}
 }
 
-func (s *state) dice(pool []copyID, p *core.Pack) []player.Die {
+func (s *state) dice(pool []die, p *core.Pack) []player.Die {
 	dice := make([]player.Die, len(pool))
 	for i, d := range pool {
-		def := p.Dice[d.Key]
-		dice[i] = player.Die{ID: d.ID, Name: def.Name, Effects: words.Die(p, def.Effects, s.progress(p, d.ID, def.Effects)...), Explains: words.Explain(p, def.Effects)}
-		dice[i].Resting, dice[i].Spent = d.ID == s.Combat.Resting, s.Combat.Spent(d)
+		now := s.progress(p, d.ID, p.Bindings[d.Binding].Effects)
+		dice[i] = player.Die{ID: d.ID, Name: p.Dice[d.Key].Name, Binding: p.Bindings[d.Binding].Name, Explains: words.ExplainDie(p, d, now...)}
+		if s.Combat != nil {
+			dice[i].Resting, dice[i].Spent = d.ID == s.Combat.Resting, s.Combat.Spent(d)
+		}
 		for j := range dice[i].Faces {
 			dice[i].Faces[j] = rollView(combat.Result{Die: d, Face: j + 1}, p)
 		}
@@ -153,10 +163,10 @@ func (s *state) combatView(p *core.Pack, start Start) *Combat {
 	for i, r := range b.Rolled {
 		c.Rolls[i] = rollView(r, p)
 		c.Rolls[i].AbilityValue = b.AbilityValue(r, p, ability)
+		c.Rolls[i].CanHold = r.Held || b.Holdable(r, p)
 	}
-	c.NextDice, c.Gone = b.Next(), len(b.Gone)
-	c.Owned, c.Pool = s.dice(s.Hero.Dice, p), s.dice(b.Pool, p)
-	c.LoanOpen = b.LoanOpen() && len(c.Owned) > 0
+	c.NextDice, c.ToRoll, c.Gone = len(b.Returning()), len(b.Rolling()), len(b.Gone)
+	c.Pool, c.LoanOpen = s.dice(b.Pool, p), len(b.Loanable(s.Hero.Dice)) > 0
 	c.Foes = s.foes(p, start)
 	return c
 }
@@ -180,15 +190,16 @@ func (s *state) foes(p *core.Pack, start Start) []Enemy {
 	b := s.Combat
 	var out []Enemy
 	for _, e := range b.Foes {
-		d, m := p.Enemies[e.Key], e.Plan(p)
+		d, m := p.Enemies[e.Key], e.Intent(p)
 		enemy := Enemy{
 			ID: e.ID, Name: d.Name, Art: d.Art, HP: e.HP, MaxHP: d.HP, Block: e.Block, Lasting: e.Lasting,
-			Guarding: e.Guard.Target, ProtectedRank: protectedRank(b, e.Guard.Target), Protection: e.Guard.Percent, GuardTurns: e.Guard.Turns, Removable: e.Guard.Removable,
+			Guarding: e.Guard.Target, ProtectedRank: b.Rank(e.Guard.Target), Protection: e.Guard.Percent, GuardTurns: e.Guard.Turns, Removable: e.Guard.Removable,
 			Intent: m.Name, Due: e.Due, Break: max(0, m.Threshold-e.Taken), Preventable: m.Preventable, Steady: m.Steady, Releases: m.Releases,
-			Attack: m.Attacks(), Parts: words.Plans(p, m, warnings[e.ID]), Explains: words.ExplainMove(p, m),
-			Effects: words.Traits(p, d.Effects, s.progress(p, e.ID, d.Effects)...), Auras: s.conditions(p, e.Auras, true),
+			Attack: m.Attacks(), Stopped: warnings[e.ID].Stopped, Parts: words.MoveParts(p, m, warnings[e.ID].Hits), Explains: words.ExplainMove(p, m),
+			Effects: words.Foe(p, d, s.progress(p, e.ID, d.Effects)...), Plans: words.Plans(p, d, e.Plan, e.Stays), Auras: s.conditions(p, e.Auras, true),
 		}
-		for _, x := range enemy.Parts {
+		for i, x := range enemy.Parts {
+			enemy.Parts[i].Vain = words.Vain(x, b.Rank(e.ID), b.Stands(x.Rank))
 			for _, n := range x.Hits {
 				enemy.Damage += n
 			}
@@ -196,17 +207,6 @@ func (s *state) foes(p *core.Pack, start Start) []Enemy {
 		out = append(out, enemy)
 	}
 	return out
-}
-
-// Keep the actual ID for rendering links, but name the current rank when
-// explaining a guard. A later summon may occupy a previously vacated rank.
-func protectedRank(b *battle, id ID) int {
-	for i, e := range b.Foes {
-		if e.ID == id {
-			return i + 1
-		}
-	}
-	return 0
 }
 
 // Keep empty and spent slots in place. Only public labels and counts leave the run.
@@ -264,17 +264,19 @@ func containers(p *core.Pack, class string) []player.Container {
 	return out
 }
 
-func describe(r *Room, p *core.Pack, def core.Room) {
-	r.Text = def.Text
-	prize := reward(p, def)
-	r.Prize = prize.Name
-	if prize.Gear != "" {
-		r.Benefit, r.Details = about(p, p.Gear[prize.Gear])
+// Benefit says what you would get, and then what that does.
+func benefit(r *Room, p *core.Pack, all core.Reward) {
+	r.Prize = all.Name
+	if all.Gear != "" {
+		r.Benefit, r.Details = about(p, p.Gear[all.Gear])
 	}
-	if prize.Coins > 0 {
-		r.Benefit += " +" + words.Count(prize.Coins, "coin")
+	if all.Coins > 0 {
+		r.Benefit += " +" + words.Count(all.Coins, "coin")
 	}
-	if prize.Upgrades > 0 {
-		r.Benefit += " +" + words.Count(prize.Upgrades, "card upgrade")
+	if all.Upgrades > 0 {
+		r.Benefit += " +" + words.Count(all.Upgrades, "card upgrade")
 	}
+	r.Carving = player.Carving{Mark: p.Marks[all.Mark].Name, MarkID: all.Mark, EnchantID: all.Enchant, Enchant: p.Enchants[all.Enchant].Name, Binding: p.Bindings[all.Binding].Name}
+	r.Benefit += " " + words.Carves(r.Carving)
+	r.Details = strings.TrimSpace(r.Details + " " + words.ExplainCarving(p, all.Carving))
 }

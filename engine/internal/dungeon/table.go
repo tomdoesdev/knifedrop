@@ -61,16 +61,40 @@ func candidate(p *core.Pack, ph core.Phase, rng *luck.Stream, attempt int) [3][]
 	luck.Shuffle(rng, deck)
 	first := slices.Clone(ph.Opening)
 	luck.Shuffle(rng, first)
-	var piles [3][]string
+	return resolveMysteries(p, lay(p, deck, first, nil), rng, attempt)
+}
+
+// Lay deals a shuffled deck, with the opening on top. Reveals say which
+// mysteries go there and what they become. Without any, it takes the first
+// ones, and they're still to become something.
+func lay(p *core.Pack, deck, first []string, reveals []core.Reveal) (piles [3][]string) {
 	for i, kind := range first {
 		at := slices.IndexFunc(deck, func(key string) bool { return p.Rooms[key].Kind == kind })
-		piles[i] = []string{deck[at]}
+		room := deck[at]
+		if kind == "mystery" && len(reveals) > 0 {
+			at, room = slices.Index(deck, reveals[0].Card), reveals[0].Room
+			reveals = reveals[1:]
+		}
+		piles[i] = []string{room}
 		deck = slices.Delete(deck, at, at+1)
 	}
 	for i, key := range deck {
 		piles[i%3] = append(piles[i%3], key)
 	}
-	return resolveMysteries(p, piles, rng, attempt)
+	return piles
+}
+
+// Build makes a deal that's within the limits, for when chance hasn't found
+// one. It's as random as it can be, but it isn't scored against others.
+func build(p *core.Pack, ph core.Phase, rng *luck.Stream) ([3][]string, bool) {
+	deck, first := slices.Clone(ph.Cards), slices.Clone(ph.Opening)
+	luck.Shuffle(rng, deck)
+	luck.Shuffle(rng, first)
+	reveals, ok := p.Reveals(ph, deck, func(outcomes []string) { luck.Shuffle(rng, outcomes) })
+	if !ok {
+		return [3][]string{}, false
+	}
+	return resolveMysteries(p, lay(p, deck, first, reveals), rng, 0), true
 }
 func resolveMysteries(p *core.Pack, piles [3][]string, rng *luck.Stream, attempt int) [3][]string {
 	for _, pile := range piles {

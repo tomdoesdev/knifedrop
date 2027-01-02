@@ -118,6 +118,25 @@ func TestMoveCutShort(t *testing.T) {
 	check.ErrorIf(t, len(only(end(t, r), "hurt")) != 2 || r.View().Decision != Defeat, "the fight went on")
 }
 
+// What you have can answer the first enemy by getting in the way of the second,
+// whose attack then never comes. Its number stays, and says so.
+func TestStoppedBeforeItLands(t *testing.T) {
+	for answer, stopped := range map[string]bool{
+		`op="delay",amount=2,to="enemies"`: true, `op="interrupt",rank=2`: true, `op="damage",amount=3,rank=2`: true,
+		`op="lose",amount=500,rank=2`: true, `op="delay",amount=2,rank=1`: false, `op="block",amount=1`: false,
+	} {
+		r := facing(t, []string{`turns=1,damage=1`, `turns=1,threshold=3,preventable=true,damage=4,hits=2`}, `ability="turn"}`, `ability="turn",gear={"spikes"}}`,
+			`gear = {`, `gear = { spikes={name="Spikes",art="guard",effects={{when="struck",limit="turn",`+answer+`}}},`)
+		first, second := r.View().Combat.Foes[0], r.View().Combat.Foes[1]
+		check.ErrorIf(t, first.Stopped || second.Stopped != stopped || second.Damage != 8, "%s: %t, %t with %d damage", answer, first.Stopped, second.Stopped, second.Damage)
+		steps := agreed(t, r)
+		check.ErrorIf(t, (len(only(steps, "strike")) == 1) != stopped, "%s: %v", answer, kinds(steps))
+		for _, s := range steps[:2] { // until the answer comes
+			check.ErrorIf(t, s.Then.Combat.Foes[1].Stopped != stopped, "%s: the warning changed at %s", answer, s.Kind)
+		}
+	}
+}
+
 // A part can find nothing to do. Players still see that the move landed.
 func TestPartsWithNothingToDo(t *testing.T) {
 	r := facing(t, []string{`turns=1,parts={{op="heal",amount=9},{op="lasting",amount=4,rank=5},{guard=1,protection=50,duration=2},{op="block",amount=3,rank=1}}`})
@@ -165,17 +184,6 @@ func TestCardWithHits(t *testing.T) {
 	steps := play(t, r, c)
 	check.ErrorIf(t, f.Loss != 9 || len(only(steps, "hit")) != 3 || r.View().Combat.Foes[0].HP != 51, "%+v %v", f, kinds(steps))
 	check.ErrorIf(t, len(r.View().Combat.Auras) != 0, "the aura stayed")
-	replay(t, r)
-}
-
-// An attack with many hits breaks one move. The next starts from nothing.
-func TestOneBreakForEachAttack(t *testing.T) {
-	r := facing(t, []string{`turns=1,threshold=4,damage=1`}, plainJab, `cost="any",damage=4,hits=3`, `cost="any", block=10`, `cost="any",damage=4,hits=2`)
-	steps := play(t, r, attack(t, r))
-	foe := r.View().Combat.Foes[0]
-	check.ErrorIf(t, len(only(steps, "break")) != 1 || foe.Due != 2 || foe.Break != 4 || foe.HP != 48, "%v %+v", kinds(steps), foe)
-	play(t, r, attack(t, r))
-	check.ErrorIf(t, r.View().Combat.Foes[0].Due != 2, "a second card can break the next one")
 	replay(t, r)
 }
 
@@ -406,7 +414,7 @@ func TestOneAttackAtATime(t *testing.T) {
 	equal(t, "hits", sizes, []int{2, 2, 2, 7, 7, 7})
 	r = facing(t, []string{`turns=1,threshold=4,damage=1`}, plainJab, `cost="any",damage=4,hits=3,effects={{when="hit",op="damage",amount=4}}`)
 	steps := play(t, r, attack(t, r))
-	check.ErrorIf(t, len(only(steps, "break")) != 2, "one from the hit, and one from its answer: %v", kinds(steps))
+	check.ErrorIf(t, len(only(steps, "break")) != 1, "neither a later hit nor an answer stops another: %v", kinds(steps))
 }
 
 // Each step says which one it follows from, also when an aura ends.

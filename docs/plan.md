@@ -24,7 +24,13 @@ Time decisions separately from waits and repeated moves. Compare time between me
 
 ### Did the player learn the fight?
 
-Try [two Warriors and an Archer](enemy-plan.md#two-warriors-and-an-archer) on paper. The game has one Warrior and an Archer for now, so there you can only ask about one guard. Before the taunts land, ask who will protect whom. Once both guards are up, ask **“If you stop just that Warrior, who will take full damage, and what will still hit you?”**
+Try the [two guards and an Archer](enemy-plan.md#two-warriors-and-an-archer) problem in the test pack’s Shield wall fight. This [scene](tech.md#start-from-a-scene) puts Hawk’s Cry and Wild Hunt in the second hand. Add `-new -log guards -window` to [play it with the mouse](tech.md#watch-it-in-the-window).
+
+```sh
+mise run kdh -- -pack test -class shaman -lua '{room="line",hand={"hide"},draw={"cry","hunt"}}'
+```
+
+Before the guards go up, ask who will protect whom. End the turn without playing a card. Once both guards are up, ask **“If you defeat just the Shield bearer, who will take full damage, and what will still hit you?”**
 
 Come back to the team after other encounters. Keep damage output comparable and change the hand or the Archer’s timing. Can the player explain when a different first target makes sense? A quicker win alone could come from hitting harder or remembering a single order.
 
@@ -40,7 +46,7 @@ Vary only a [hidden draw](../engine/internal/run/invariants_test.go). If it can 
 
 ### What does stopping a move change?
 
-Compare [two versions of a taunt](enemy-plan.md#stopping-a-taunt-or-ending-a-guard) on paper. In one you can only prevent the guard. In the other you can only end it once active. Can players tell when to act? Before breaking a later swing, ask which protection will remain. Would delaying a summon give them the same safety as breaking it?
+In [Shield wall](#did-the-player-learn-the-fight), Hawk’s Cry can dispel the Defender’s guard once it’s up. Repeat with `hand={"cry","hide"},draw={"hunt"}` to interrupt the Shield bearer before its guard goes up. Can players tell [when to act](enemy-plan.md#stopping-a-taunt-or-ending-a-guard)? Before breaking a later swing, ask which protection will remain. Would delaying a summon give them the same safety as breaking it?
 
 ### What did the win unlock?
 
@@ -121,7 +127,7 @@ Repeat with an immediate victory, defeat and any other way combat can end. Even 
 
 [Keep all three choices](../DESIGN.md#managing-bad-luck-decided). Give a player an unhelpful hand, a useful card with the wrong roll, then enough cards and the right numbers but one die too few. Ask what they want to change each time. When they redraw, what do they keep?
 
-Ask the player to track a [carved die](dice.md#when-two-dice-show-the-same-number) across turns. What did they spend, what will they roll again and where did the carving go? Compare paying for a card with borrowing that die.
+Ask the player to track a [carved die](dice.md#when-two-dice-show-the-same-number) across turns. What did they spend, what will they roll again and where did the mark go? Compare paying for a card with borrowing that die.
 
 Pay particular attention to borrowing. It’s the least convincing of the three so far. When does the player choose a harder next turn to prevent harm now? If they only borrow to end fights, do they ever experience the cost?
 

@@ -17,7 +17,7 @@ func TestIncomingWords(t *testing.T) {
 		{player.Forecast{Incoming: 7}, "7 incoming"},
 		{player.Forecast{Incoming: -3}, "Recover 3 health"},
 		{player.Forecast{Incoming: 50, Lethal: true}, "50 incoming · Lethal"},
-		{player.Forecast{Incoming: 7, Open: true}, "7 incoming · Hidden cards or dice could change this"},
+		{player.Forecast{Incoming: 7, Open: true}, "7 incoming · Hidden cards, dice or moves could change this"},
 		{player.Forecast{Incoming: 7, Lethal: true, Uncertain: true}, "Incoming unknown"},
 	} {
 		got := Incoming(tc.f)

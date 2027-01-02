@@ -121,6 +121,11 @@ func (p *Pack) Silent(e Effect) bool {
 	return e.Text == "" && p.Auras[e.Aura].Hidden
 }
 
+// Says is false if players would see nothing about any of these.
+func (p *Pack) says(effects []Effect) bool {
+	return slices.ContainsFunc(effects, func(e Effect) bool { return !p.Silent(e) })
+}
+
 // Never finds a setting that waits for something this aura rules out, or
 // that says something twice.
 func (a Aura) never(v *checks, id string) {

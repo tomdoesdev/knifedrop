@@ -26,18 +26,18 @@ func (ids identities) add(id ID) bool {
 }
 
 func (ids identities) copies(xs []copyID) bool {
-	for _, x := range xs {
-		if !ids.add(x.ID) {
-			return false
-		}
-	}
-	return true
+	return !slices.ContainsFunc(xs, func(x copyID) bool { return !ids.add(x.ID) })
 }
+
+func (ids identities) dice(xs []die) bool {
+	return !slices.ContainsFunc(xs, func(x die) bool { return !ids.add(x.ID) })
+}
+
 func (r *Run) validateIdentities() error {
 	s := &r.live
 	ids := identities{s.Next, map[ID]bool{}}
 	h := s.Hero
-	if !ids.copies(h.Deck) || !ids.copies(h.Gear) || !ids.copies(h.Dice) {
+	if !ids.copies(h.Deck) || !ids.copies(h.Gear) || !ids.dice(h.Dice) {
 		return errors.New("invalid build identity")
 	}
 	if err := ids.table(&s.Board, r.content.p); err != nil {
@@ -92,19 +92,19 @@ func (ids identities) battle(b *battle, h hero) error {
 }
 
 func (ids identities) validPool(b *battle, h hero) bool {
-	yours := slices.ContainsFunc(h.Dice, func(d copyID) bool { return b.Lent[d.ID] != 0 })
-	return !yours && len(b.Pool) >= len(h.Dice) && slices.Equal(b.Pool[:len(h.Dice)], h.Dice) && ids.copies(b.Pool[len(h.Dice):])
+	yours := slices.ContainsFunc(h.Dice, func(d die) bool { return b.Lent[d.ID] != 0 })
+	return !yours && len(b.Pool) >= len(h.Dice) && slices.Equal(b.Pool[:len(h.Dice)], h.Dice) && ids.dice(b.Pool[len(h.Dice):])
 }
 
 // Only your own dice can be borrowed. One that sits out has no result.
 func validLoan(b *battle, h hero) bool {
-	if b.LoanOpen() {
+	if b.Borrowed == 0 && b.Resting == 0 {
 		return true
 	}
 	if b.Borrowed != 0 && b.Resting != 0 || slices.ContainsFunc(b.Rolled, func(r combat.Result) bool { return r.Die.ID == b.Resting }) {
 		return false
 	}
-	return slices.ContainsFunc(h.Dice, func(d copyID) bool { return d.ID == b.Borrowed+b.Resting })
+	return slices.ContainsFunc(h.Dice, func(d die) bool { return d.ID == b.Borrowed+b.Resting })
 }
 
 func (ids identities) pile(xs, deck []copyID) bool {

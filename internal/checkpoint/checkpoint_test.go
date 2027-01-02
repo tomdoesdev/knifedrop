@@ -34,3 +34,17 @@ func TestOneWriterPerRevision(t *testing.T) {
 	current := Revision(saved)
 	check.NoError(t, Update(path, &current, nil))
 }
+
+// Only one has it, the other one hears who, and it's free again afterwards.
+func TestHoldNeverWaits(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "run.lock")
+	release, err := Hold(path)
+	check.NoError(t, err)
+	_, err = Hold(path)
+	held, ok := errors.AsType[*Holder](err)
+	check.FatalIf(t, !ok || held.Program != os.Getpid(), "%v", err)
+	check.NoError(t, release())
+	release, err = Hold(path)
+	check.NoError(t, err)
+	check.NoError(t, release())
+}

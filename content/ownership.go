@@ -6,9 +6,7 @@ import "slices"
 // Scripts request only registered operations and never receive a mutable deck.
 func (p *Pack) ownership(v *checks) {
 	for key, c := range named("cards", p.Cards) {
-		if c.Class != "" {
-			refs(v, key, p.Classes, c.Class)
-		}
+		maybe(v, key, p.Classes, c.Class)
 		for _, grant := range c.Reveal {
 			p.allow(v, key, c.Class, grant)
 		}
@@ -55,7 +53,18 @@ func (p *Pack) offers(v *checks, id string, r Reward) {
 			p.allow(v, id, class, card)
 		}
 	}
-	v.want(len(r.Cards) == 0 || len(r.Cards) == len(p.Classes), id, "supply a card for every class")
+	v.want(len(r.Cards) == 0 || p.supplied(r), id, "supply a card for every class")
+}
+
+// Supplied lets a scene add a class of its own. The pack's rewards can't know
+// about that class, so it gets no cards from them.
+func (p *Pack) supplied(r Reward) bool {
+	for class := range p.Classes {
+		if _, ok := r.Cards[class]; !ok && p.from["classes."+class] != scene {
+			return false
+		}
+	}
+	return true
 }
 
 // Paying is the choice, so there is nothing left to pick from afterwards.
@@ -65,7 +74,7 @@ func (p *Pack) stock(v *checks, id string, r Room) {
 	for _, cards := range reward.Cards {
 		v.want(len(cards) == 1, id, "a "+r.Kind+" sells one card")
 	}
-	extras := reward.Gear != "" || reward.Coins > 0 || reward.Upgrades > 0
+	extras := reward.Gear != "" || reward.Coins > 0 || reward.Upgrades > 0 || reward.Carving != Carving{}
 	v.want(len(reward.Cards) == 0 || !extras, id, "a "+r.Kind+" can't add anything to a card")
 }
 

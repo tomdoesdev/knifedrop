@@ -1,6 +1,10 @@
 package main
 
-import "knifedrop/engine"
+import (
+	"slices"
+
+	"knifedrop/engine"
+)
 
 // The row fits between the enemies' conditions and the top of a raised card.
 // Names go beside the dice, because there's no room above or below them.
@@ -66,12 +70,17 @@ func (a *screens) usedRow(p pen) {
 }
 
 // A blank die can't be mistaken for a number that you could still spend. Show
-// its mark only if that's the same on every face.
+// its mark only if that's the same on every face. Its binding always is.
 func blankDie(d engine.Die) engine.Roll {
-	if mixedMarks(d) {
-		return engine.Roll{Face: 1}
+	blank := engine.Roll{Face: 1, Binding: d.Binding}
+	if !mixedMarks(d) {
+		blank.MarkID, blank.Mark = d.Faces[0].MarkID, d.Faces[0].Mark
 	}
-	return engine.Roll{Face: 1, MarkID: d.Faces[0].MarkID, Mark: d.Faces[0].Mark}
+	return blank
+}
+
+func mixedMarks(d engine.Die) bool {
+	return slices.ContainsFunc(d.Faces[:], func(s engine.Roll) bool { return s.MarkID != d.Faces[0].MarkID })
 }
 
 func (a *screens) usedHint(id engine.ID) string {

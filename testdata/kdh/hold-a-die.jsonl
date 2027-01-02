@@ -1,0 +1,9 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","luafile":"testdata/kdh/holding.lua"}
+{"hold":3,"fails":"dice"}
+{"expect":{"can.hold":true,"can.release":false,"dice.1.held":false}}
+{"hold":"5 with Grow","expect":{"dice.1.held":true,"can.release":true}}
+{"hold":"5 with Grow (held)","fails":"dice"}
+{"release":"5 with Grow (held)","expect":{"dice.1.held":false}}
+{"hold":"5 with Grow"}
+{"try":{"end":true},"expect":{"forecast.next.count":1,"forecast.next.1.value":6,"forecast.next.1.growth":1}}
+{"end":true,"expect":{"dice.count":4,"dice.1.value":6,"dice.1.growth":1,"dice.1.held":false,"dice.1.enchant":"Grow"}}

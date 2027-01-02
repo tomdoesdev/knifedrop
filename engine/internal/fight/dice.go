@@ -46,58 +46,131 @@ func (t *Resolver) replaceCards(c Redraw) {
 func (t *Resolver) borrow(id ID) error {
 	b := t.Combat
 	b.Borrowed = id
-	d := t.Hero.Dice[slices.IndexFunc(t.Hero.Dice, func(d copyID) bool { return d.ID == id })]
-	parent := 0
-	t.hide(func() {
-		t.roll(d)
-		parent = t.Emit(Event{Kind: "borrow", Source: id, Target: b.Rolled[len(b.Rolled)-1].ID})
-	})
-	return t.rolled(d, parent)
+	d := t.Hero.Dice[slices.IndexFunc(t.Hero.Dice, func(d die) bool { return d.ID == id })]
+	return t.rollOne(d, Event{Kind: "borrow", Source: id})
 }
 
-// Rolled lets things answer a die that was just rolled. The number is secret
-// until then. So a forecast includes what happens for any number, and only
-// says that the scripts are still open. A play can't be refused after this
-// either, because that would give the number away.
-func (t *Resolver) rolled(d copyID, parent int) error {
-	at := trigger{when: "rolled", parent: parent, dice: []result{{Die: d}}, landed: true}
+// RollOne announces an extra or borrowed roll immediately. Turn-start rolls
+// wait for auras to wake before their bindings can answer.
+func (t *Resolver) rollOne(d die, event Event) error {
+	r := t.roll(d)
+	parent := event.Parent
+	if r.Face != 0 {
+		event.Target = r.ID
+		parent = t.Emit(event)
+	}
+	return t.rolled(r, parent)
+}
+
+// Roll returns the exact result that landed. A forecast knows which die
+// rolled but leaves its face and ID undisclosed and the tray untouched.
+func (t *Resolver) roll(d die) result {
+	r := result{Die: d}
+	t.hide(func() { r = t.put(d, t.side()) })
+	return r
+}
+
+// Put also handles dice that enter the tray without being rolled.
+func (t *Resolver) put(d die, face int) result {
+	t.Next++
+	r := result{ID: t.Next, Die: d, Face: face}
+	t.Combat.Rolled = append(t.Combat.Rolled, r)
+	return r
+}
+
+// Give listeners a complete snapshot. A borrowed die can have two results
+// in the tray, each with its own mark. Only a real roll can run scripts.
+func (t *Resolver) rolled(r result, parent int) error {
 	if t.over() {
 		return nil
 	}
-	list, seen := t.listeners(at), false
-	t.Disclose(func() {
-		seen = true
-		for _, r := range t.Combat.Rolled {
-			if r.Die == d { // the last one is the newest
-				at.dice[0], at.amount = r, r.Value(t.Pack)
-			}
-		}
-	})
-	if !seen {
-		list = t.certain(list)
+	at := trigger{when: "rolled", parent: parent, dice: []result{r}, as: haveLanded}
+	if r.Face == 0 {
+		return t.dispatch(at, t.certain(t.listeners(at)))
 	}
-	return t.dispatch(at, list)
+	at.amount = r.Value(t.Pack)
+	return t.react(at)
 }
 
 func (t *Resolver) certain(list []listener) []listener {
 	n := len(list)
 	list = slices.DeleteFunc(list, func(l listener) bool { return t.Pack.Meaning(l.effect).Script != "" })
 	if len(list) < n {
-		t.Open()
+		t.Preview.open()
 	}
 	return list
 }
 
-func (t *Resolver) rollTurn() {
+// Hold keeps a die for your next turn with the same face up, or changes your
+// mind about that.
+type Hold struct {
+	Roll ID
+	On   bool
+}
+
+func (c Hold) Apply(t *Resolver) error {
+	t.inTray(c.Roll).Held = c.On
+	kind := "release"
+	if c.On {
+		kind = "hold"
+	}
+	t.Emit(Event{Kind: kind, Target: c.Roll})
+	return nil
+}
+
+// InTray is a result that you can still spend.
+func (t *Resolver) inTray(id ID) *result {
+	rolled := t.Combat.Rolled
+	return &rolled[slices.IndexFunc(rolled, func(r result) bool { return r.ID == id })]
+}
+
+// Grow raises the number on a die that you held. Past the highest, the rest
+// becomes another die for this turn, if there's room. Nobody rolled that one,
+// so nothing answers it.
+func (t *Resolver) grow(l listener, req core.Request, parent int) {
+	r := t.inTray(l.roll.ID)
+	more := min(req.Amount, core.Highest-r.Value(t.Pack))
+	if more > 0 {
+		r.Growth += more
+		t.Emit(Event{Kind: "grow", Source: l.source, Target: r.ID, Amount: more, Parent: parent})
+	}
+	rest := req.Amount - more
+	if rest == 0 || t.diceLeft() <= 0 {
+		return
+	}
+	d := t.Die(t.Pack, req.Die)
+	t.Combat.Lend(d, 1)
+	split := t.put(d, t.Pack.Dice[req.Die].Showing(rest))
+	t.Emit(Event{Kind: "split", Source: l.roll.ID, Target: split.ID, Amount: rest, Parent: parent})
+}
+
+// DiceLeft is how many more dice there's room for.
+func (t *Resolver) diceLeft() int { return t.Pack.Rules.MaxDice - len(t.Combat.Pool) }
+
+// Held lets a die that you held answer the start of your turn.
+func (t *Resolver) held(roll ID, parent int) error {
+	if t.over() {
+		return nil
+	}
+	return t.react(t.stillHeld(roll, parent))
+}
+
+// StillHeld is that moment, with the number that the die shows by now.
+func (t *Resolver) stillHeld(roll ID, parent int) trigger {
+	r := *t.inTray(roll)
+	return trigger{when: "held", parent: parent, amount: r.Value(t.Pack), dice: []result{r}, as: wereHeld}
+}
+
+// ClearTray gets everything about your dice ready for a new turn. Nothing here
+// is secret, so a forecast does it too.
+func (t *Resolver) clearTray() {
 	b := t.Combat
 	if t.Pack.AbilityFor(t.Class).Refresh == "turn" {
 		b.AbilityUses = 0
 	}
-	b.Rolled, b.Waiting = nil, nil
-	for _, d := range b.Pool {
-		if d.ID != b.Borrowed {
-			t.roll(d)
-		}
+	b.Rolled, b.Waiting = slices.DeleteFunc(b.Rolled, func(r result) bool { return !r.Held }), nil
+	for i := range b.Rolled {
+		b.Rolled[i].Held = false // you choose again each turn
 	}
 	b.Resting, b.Borrowed = b.Borrowed, 0
 }
@@ -107,8 +180,7 @@ func (t *Resolver) rollTurn() {
 func (t *Resolver) ability(id ID) {
 	b := t.Combat
 	b.AbilityUses++
-	at := slices.IndexFunc(b.Rolled, func(r result) bool { return r.ID == id })
-	r := &b.Rolled[at]
-	r.Face = t.Pack.AbilityFor(t.Class).NextFace(r.Face)
+	r := t.inTray(id)
+	*r = r.Turned(t.Pack.AbilityFor(t.Class))
 	t.Emit(Event{Kind: "ability", Source: id, Amount: r.Value(t.Pack)})
 }

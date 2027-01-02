@@ -1,0 +1,4 @@
+{"kdh":1,"kind":"test","pack":"test","seed":7,"class":"pugilist","chapter":"gaol","lua":"{enemies={{id=\"shield\"},{id=\"warrior\"}},hand={\"jab\"},carved={{die=4,binding=\"breaker\"}},add={bindings={breaker={name=\"Breaker\",effects={{when=\"rolled\",op=\"damage\",amount=5,rank=1},{when=\"broken\",op=\"block\",amount=6,only={mark=\"ember\"}}}}}}}"}
+{"try":{"borrow":4},"expect":{"forecast.certain":true,"forecast.open":false,"forecast.incoming":1}}
+{"borrow":4,"expect":{"block":6}}
+{"end":true,"expect":{"health":49}}

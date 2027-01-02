@@ -54,6 +54,7 @@ func closePreview(t *testing.T, a *app) {
 	a.now += returnTime
 	a.in = input{}
 	a.handle()
+	a.finish()
 	if a.panel != "" || len(a.zones) != 0 {
 		t.Fatal("stale controls after putting the card back")
 	}

@@ -23,13 +23,13 @@ type kit struct {
 	dot           *ebiten.Image
 
 	gallery
-	badges  map[string]badge // by mark
+	looks   looks
 	puppets map[string]*look.Puppet
 	bones   map[string]look.Place
 	images  map[*look.Puppet][]string
 	spare   mesh    // for whichever shape's being drawn
 	outline outline // reused until the next shape
-	guides  guides  // the dotted lines behind enemy plans
+	guides  guides  // the dotted lines behind enemy moves
 
 	title, small, words *text.GoTextFaceSource
 	prints              recent[lettering, *printing]
@@ -63,7 +63,7 @@ func (k *kit) readLua(files fs.FS) (err error) {
 	if k.dialogues, err = dialog.Load(files); err != nil {
 		return err
 	}
-	k.badges, err = loadBadges(files)
+	k.looks, err = loadLooks(files)
 	return err
 }
 

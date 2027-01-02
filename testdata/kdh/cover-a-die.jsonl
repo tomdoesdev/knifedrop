@@ -1,0 +1,4 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","lua":"{enemies={{id='bow'}}, deck={'veil','jab'}, hand={'veil','jab'}, faces={5,6,2,1}, add={cards={veil={name='Veil',art='guard',cost='any',block=1,cover='ember'}}}}"}
+{"expect":{"dice.1.mark":"","dice.3.value":2}}
+{"play":"veil","dice":[6],"modify":5,"expect":{"did.2.kind":"cover","did.2.to":"5 Ember","dice.1.mark":"Ember"}}
+{"play":"jab","on":1,"dice":["5 Ember"],"expect":{"foes.1.health":1}}

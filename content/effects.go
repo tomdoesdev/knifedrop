@@ -13,8 +13,8 @@ import (
 type Hook struct {
 	Name, Kind, Label string
 	When, Foe         string // the words for your effects, and for an enemy's
-	Die               string // the words for a die's own effects, if they're different
-	For               string // what can wait for it: card, die, gear, aura or enemy
+	Die               string // the words for the effects on a die, if they're different
+	For               string // what can wait for it: card, binding, enchant, gear, aura or enemy
 	Aimed             bool   // the moment is between you and one enemy
 	Enemy             string // for one that isn't aimed: "maybe" there's an enemy, or a "dead" one
 	Paid              string // whose effects can ask about the dice behind it: "yours", "its" or "both"
@@ -47,11 +47,16 @@ type Action struct {
 	Verb, Noun              string // "gain" and "block", for what someone gets or loses
 	Harm                    bool   // it reaches the other side unless the effect says who
 	Side                    string // player or enemy, if it can only happen to them
+	One                     bool   // it moves somebody, so it happens to one at a time
 	Bare, Counted           bool   // it needs no amount, or always needs one
 	Price                   string // name in the designer's prices, empty for an unpriced effect
+	On                      string // the only moment it can happen in, if there's just one
+	Most                    int    // the largest amount, unless it's the usual one
 	Fixed, Percent          int
 	apply                   func(Receiver, Request) error
 }
+
+func (a Action) most() int { return cmp.Or(a.Most, 999) }
 
 // Usual is who an effect reaches when it doesn't say.
 func (a Action) Usual() string {
@@ -80,9 +85,13 @@ type Receiver interface {
 	Cleanse(Request) error
 	Draw(Request) error
 	Roll(Request) error
+	Grow(Request) error
 	Delay(Request) error
 	Interrupt(Request) error
 	Dispel(Request) error
+	Push(Request) error
+	Pull(Request) error
+	Swap(Request) error
 }
 
 // Apply follows the same row used by validation, descriptions and Studio.
@@ -98,34 +107,40 @@ func (r Request) Apply(to Receiver) error {
 var hooks = []Hook{
 	{Name: "power", Kind: "modify", Label: "Hits you deal",
 		When: "When you hit", Foe: "When it hits",
-		For: "card die gear aura enemy", Aimed: true, Paid: "yours"},
+		For: "card binding enchant gear aura enemy", Aimed: true, Paid: "yours"},
 	{Name: "incoming", Kind: "modify", Label: "Hits you take",
 		When: "When you’re hit", Foe: "When it’s hit",
 		For: "gear aura enemy", Aimed: true, Paid: "its"},
 	{Name: "played", Kind: "after", Label: "Card played",
 		When: "When you play a card", Foe: "When you play a card", Die: "When you spend it",
-		For: "card die gear aura enemy", Aimed: true, Paid: "both", Everyone: true, YourTurn: true},
+		For: "card binding enchant gear aura enemy", Aimed: true, Paid: "both", Everyone: true, YourTurn: true},
 	{Name: "hit", Kind: "after", Label: "Attack lands",
 		When: "After a direct hit", Foe: "After its attack lands",
-		For: "card die gear aura enemy", Aimed: true, Paid: "yours", YourTurn: true},
+		For: "card binding enchant gear aura enemy", Aimed: true, Paid: "yours", YourTurn: true},
 	{Name: "struck", Kind: "after", Label: "Attacked",
 		When: "After an attack hits you", Foe: "After an attack hits it",
 		For: "gear aura enemy", Aimed: true, Paid: "its"},
 	{Name: "hurt", Kind: "after", Label: "Health lost",
 		When: "After you lose health", Foe: "After it loses health",
 		For: "gear aura enemy", Enemy: "maybe", Paid: "both"},
-	{Name: "broken", Kind: "after", Label: "Move breaks",
-		When: "After you break a move", Foe: "After its move breaks",
-		For: "card die gear aura enemy", Aimed: true, Paid: "both"},
+	{Name: "broken", Kind: "after", Label: "Move stopped",
+		When: "After you stop a move", Foe: "After its move is stopped",
+		For: "card binding enchant gear aura enemy", Aimed: true, Paid: "both"},
 	{Name: "fallen", Kind: "after", Label: "Enemy dies",
 		When: "After an enemy dies", Foe: "After another enemy dies",
-		For: "card die gear aura enemy", Enemy: "dead", Paid: "both", Everyone: true},
+		For: "card binding enchant gear aura enemy", Enemy: "dead", Paid: "both", Everyone: true},
+	{Name: "crossed", Kind: "after", Label: "Changes places",
+		Foe: "After it changes places with another enemy",
+		For: "aura enemy", Paid: "its"},
 	{Name: "died", Kind: "after", Label: "Dies",
 		Foe: "When it dies",
 		For: "aura enemy", Paid: "its", Once: true},
 	{Name: "rolled", Kind: "after", Label: "Die rolled",
 		When: "When you roll a die", Die: "When you roll it",
-		For: "die gear aura", Paid: "yours", YourTurn: true},
+		For: "binding gear aura", Paid: "yours", YourTurn: true},
+	{Name: "held", Kind: "after", Label: "Die held",
+		When: "When a turn starts with a die you held", Die: "Each turn you hold it",
+		For: "enchant", Paid: "yours", YourTurn: true},
 	{Name: "turn", Kind: "after", Label: "Turn starts",
 		When: "At the start of your turn", Foe: "At the start of your turn",
 		For: "gear aura enemy", Everyone: true, YourTurn: true, Daily: true},
@@ -171,9 +186,13 @@ var actions = []Action{
 	{Name: "cleanse", Kind: "after", Label: "Remove an aura", Sign: "clear", Verb: "lose", Bare: true, apply: Receiver.Cleanse},
 	{Name: "draw", Kind: "after", Label: "Draw cards", Sign: "card", Side: "player", Counted: true, apply: Receiver.Draw},
 	{Name: "roll", Kind: "after", Label: "Roll extra dice", Sign: "die", Side: "player", Counted: true, apply: Receiver.Roll},
+	{Name: "grow", Kind: "after", Label: "Raise the number on a die you held", Sign: "die", Side: "player", Counted: true, On: "held", Most: Highest, apply: Receiver.Grow},
 	{Name: "delay", Kind: "after", Label: "Delay a move", Sign: "delay", Side: "enemy", Harm: true, Counted: true, apply: Receiver.Delay},
 	{Name: "interrupt", Kind: "after", Label: "Interrupt a move that allows it", Sign: "break", Side: "enemy", Harm: true, Bare: true, apply: Receiver.Interrupt},
 	{Name: "dispel", Kind: "after", Label: "End a guard that allows it", Sign: "clear", Side: "enemy", Harm: true, Bare: true, apply: Receiver.Dispel},
+	{Name: "push", Kind: "after", Label: "Move an enemy toward the back, one place at a time", Sign: "push", Side: "enemy", One: true, Harm: true, Counted: true, apply: Receiver.Push},
+	{Name: "pull", Kind: "after", Label: "Move an enemy toward the front, one place at a time", Sign: "drag", Side: "enemy", One: true, Harm: true, Counted: true, apply: Receiver.Pull},
+	{Name: "swap", Kind: "after", Label: "Move an enemy to a place, and whoever is there to where it was", Sign: "swap", Side: "enemy", One: true, Harm: true, Bare: true, apply: Receiver.Swap},
 }
 
 var reaches = []Reach{
@@ -183,6 +202,7 @@ var reaches = []Reach{
 	{"others", "Every enemy except this one and the target"},
 	{"enemies", "Every enemy"},
 	{"all", "The player and every enemy"},
+	{"passed", "Only for crossed: the enemy that this one changed places with"},
 }
 
 // Return detached lists so a designer's draft cannot change the registry.
@@ -226,6 +246,7 @@ type Effect struct {
 	Only                   Check
 	Near                   Near
 	Rank                   int // whoever stands there, in place of to
+	Place                  int // where a swap goes
 	Script, Op, Aura, Text string
 	Die                    string // the kind to roll, or else the same as your first
 	Amount                 int
@@ -245,7 +266,7 @@ func (e Effect) Reaches() string {
 // A Shared effect only says what happens, so anything can use it at any time.
 type Shared struct {
 	Script, Op, Aura, Die, Text string
-	Amount, Turns               int
+	Amount, Turns, Place        int
 }
 
 // Meaning fills in what a shared effect does. The pack keeps what the author
@@ -256,8 +277,8 @@ func (p *Pack) Meaning(e Effect) Effect {
 		return e
 	}
 	e.Script, e.Op, e.Aura, e.Die = s.Script, s.Op, s.Aura, cmp.Or(e.Die, s.Die)
-	e.Amount, e.Turns = cmp.Or(e.Amount, s.Amount), cmp.Or(e.Turns, s.Turns)
-	if e.Amount == s.Amount && e.Turns == s.Turns && e.Die == s.Die {
+	e.Amount, e.Turns, e.Place = cmp.Or(e.Amount, s.Amount), cmp.Or(e.Turns, s.Turns), cmp.Or(e.Place, s.Place)
+	if e.Amount == s.Amount && e.Turns == s.Turns && e.Place == s.Place && e.Die == s.Die {
 		e.Text = cmp.Or(e.Text, s.Text) // another number or die needs other words
 	}
 	return e
@@ -270,8 +291,8 @@ func (p *Pack) checkRequest(req Request) error {
 		return errors.New("say what this does with op")
 	case ActionOf(req.Op).Name == "":
 		return fmt.Errorf("unknown operation %s", req.Op)
-	case req.Amount != min(max(0, req.Amount), 999):
-		return errors.New("amount must be from 0 to 999")
+	case req.Amount != min(max(0, req.Amount), ActionOf(req.Op).most()):
+		return fmt.Errorf("amount must be from 0 to %d", ActionOf(req.Op).most())
 	case req.Turns != min(max(0, req.Turns), MaxTurns):
 		return fmt.Errorf("turns must be from 0 to %d", MaxTurns)
 	case ActionOf(req.Op).Side == "enemy" && ActionOf(req.Op).Bare && req.Amount > 0:
@@ -279,21 +300,32 @@ func (p *Pack) checkRequest(req Request) error {
 	case req.Turns > 0 && req.Op != "aura" && req.Op != "roll":
 		return errors.New("only an aura or a die can last for some turns")
 	}
-	if err := p.checkDie(req); err != nil {
-		return err
-	}
-	return p.checkAura(req)
+	return cmp.Or(req.checkPlace(), p.checkDie(req), p.checkAura(req))
 }
 
+func (r Request) checkPlace() error {
+	switch {
+	case r.Op != "swap" && r.Place != 0:
+		return errors.New("only swap has a place")
+	case r.Op == "swap" && (r.Place < 1 || r.Place > MaxFoes):
+		return fmt.Errorf("swap needs a place from 1 to %d", MaxFoes)
+	}
+	return nil
+}
+
+// A number that grows past the highest leaves a rest, which becomes a die of
+// its own. So that kind of die needs a face for any rest.
 func (p *Pack) checkDie(req Request) error {
-	if req.Die == "" {
+	d, ok := p.Dice[req.Die]
+	switch {
+	case req.Die == "":
 		return nil
-	}
-	if req.Op != "roll" {
-		return errors.New("only roll can name a die")
-	}
-	if _, ok := p.Dice[req.Die]; !ok {
+	case req.Op != "roll" && req.Op != "grow":
+		return errors.New("only roll and grow can name a die")
+	case !ok:
 		return fmt.Errorf("unknown die %s", req.Die)
+	case req.Op == "grow" && !d.plain():
+		return fmt.Errorf("what’s left can’t become %s, because that die needs each number from 1 to 6, and no marks, enchants or binding", req.Die)
 	}
 	return nil
 }
@@ -350,6 +382,7 @@ func (p *Pack) validateEffect(v *checks, at string, h holder, e Effect) {
 	v.want(slices.Contains(strings.Fields(hook.For), h.kind), at, fmt.Sprintf("%s never happens to this kind of thing (%s)", e.When, h.kind))
 	v.want(e.To == "" || slices.ContainsFunc(reaches, func(r Reach) bool { return r.Name == e.To }), at, "unknown value for to: "+e.To)
 	v.want(e.Rank >= 0 && e.Rank <= MaxFoes && (e.Rank == 0 || e.To == ""), at, fmt.Sprintf("rank is from 1 to %d, and takes the place of to", MaxFoes))
+	v.want(e.To != "passed" || e.When == "crossed", at, "only crossed has someone who was passed")
 	e.pace(v, at, h)
 	p.checkMeaning(v, at, h, e)
 	p.checkWords(v, at, h, e)
@@ -368,7 +401,7 @@ func (p *Pack) checkMeaning(v *checks, at string, h holder, e Effect) {
 	}
 	e = p.Meaning(e)
 	if e.Script != "" {
-		v.want(e.Op == "" && e.Amount == 0 && e.Aura == "" && e.Die == "" && e.Turns == 0, at, "choose script or operation")
+		v.want(e.Op == "" && e.Amount == 0 && e.Aura == "" && e.Die == "" && e.Turns == 0 && e.Place == 0, at, "choose script or operation")
 		p.checkScript(v, at, h, e)
 		return
 	}
@@ -386,31 +419,40 @@ func (p *Pack) checkOperation(v *checks, at string, h holder, e Effect) {
 	v.want(a.suits(h, e), at, a.sides())
 	e.checkReach(v, at, h.foe() || HookOf(e.When).Aimed)
 	e.checkDrain(v, at, h)
+	v.want(!e.stuck(), at, e.Op+" can never move whoever is at this rank")
+}
+
+// Stuck is a move that the line never has room for.
+func (e Effect) stuck() bool {
+	return e.Op == "swap" && e.Rank == e.Place || e.Op == "pull" && e.Rank == 1 || e.Op == "push" && e.Rank == MaxFoes
 }
 
 // Some auras can't be removed, and some only make sense from an enemy.
 func (p *Pack) checkGift(v *checks, at string, h holder, e Effect) {
 	given := p.Auras[e.Aura]
-	v.want(e.Op != "aura" || !p.idle(given, h, e), at, e.Aura+" would do nothing to whoever gets it here, because nobody can delay, interrupt or dispel the player")
+	v.want(e.Op != "aura" || !p.idle(given, h, e), at, e.Aura+" would do nothing to whoever gets it here, because it only works on enemies. If something else looks for it, say so in its text")
 	v.want(e.Op != "cleanse" || !given.Kept, at, "nothing can remove "+e.Aura+", because it’s kept")
 	v.want(e.Op != "aura" || given.Ends != "giver" || h.foe() || h.kind == "aura", at, "only an enemy can give an aura that ends with its giver")
 }
 
-// Idle is an aura that only gets in the way of moves, on someone for whom that
-// would always mean the player. Its own words can say what else it's for.
+// Idle is an aura that does nothing for whoever gets it. It only gets in the way of
+// moves, and there that would always mean the player, or it waits for a moment that
+// the player never has. Its own words can say what else it's for.
 func (p *Pack) idle(a Aura, h holder, gives Effect) bool {
 	to := gives.Reaches()
 	if h.kind == "aura" || to == "all" || a.Text != "" || len(a.Effects) == 0 {
 		return false
 	}
-	wrong := "self"
-	if to == "enemies" || to == "others" || to == "rank" || to != "player" && (to == "self") == h.foe() {
-		wrong = "target"
+	enemy := slices.Contains([]string{"enemies", "others", "rank", "passed"}, to) || to != "player" && (to == "self") == h.foe()
+	return !slices.ContainsFunc(a.Effects, func(e Effect) bool { return p.Meaning(e).works(enemy) })
+}
+
+// Works says if an effect of an aura can do anything when an enemy has it, or you do.
+func (e Effect) works(enemy bool) bool {
+	if enemy {
+		return ActionOf(e.Op).Side != "enemy" || e.Reaches() != "target"
 	}
-	return !slices.ContainsFunc(a.Effects, func(e Effect) bool {
-		e = p.Meaning(e)
-		return ActionOf(e.Op).Side != "enemy" || e.Reaches() != wrong
-	})
+	return HookOf(e.When).When != "" && (ActionOf(e.Op).Side != "enemy" || e.Reaches() != "self")
 }
 
 // Nobody knows what a script does before it runs. Try it once for the wrong
@@ -432,13 +474,14 @@ func (p *Pack) tryScript(v *checks, at string, h holder, e Effect, script Script
 	if err := script.Call(&req, 1, Sight{}.lua(p)); err != nil || req == (Request{}) {
 		return
 	}
-	req.Amount = min(max(0, req.Amount), 999)
+	a := ActionOf(req.Op)
+	req.Amount = min(max(0, req.Amount), a.most())
 	if err := p.checkRequest(req); err != nil {
 		v.want(false, at, err.Error())
 		return
 	}
-	a, hook := ActionOf(req.Op), HookOf(e.When)
-	v.want(hook.Kind == a.Kind, at, req.Op+" cannot run on "+hook.Name)
+	err := req.fits(e)
+	v.want(err == nil, at, fmt.Sprint(err))
 	e.Op = req.Op
 	v.want(a.suits(h, e), at, a.sides())
 	e.checkDrain(v, at, h)
@@ -457,10 +500,15 @@ func (p *Pack) checkWords(v *checks, at string, h holder, e Effect) {
 		return
 	}
 	v.want(e.Script == "" || e.Text != "", at, "a script needs text, so that players know what it does")
-	v.want(!p.Auras[e.Only.Aura].Hidden || own != "", at, "a check for a hidden aura needs its own text")
-	v.want(e.Only.Tag == "" || own != "", at, "a check for a tag needs its own text")
+	p.checkSecrets(v, at, e.Only, own)
 	given := p.Auras[e.Aura]
 	v.want(e.Op != "aura" || !given.Hidden || len(given.Effects) == 0 || e.Text != "", at, "giving a hidden aura that has effects needs text")
+}
+
+// CheckSecrets finds a check that only its author can put into words.
+func (p *Pack) checkSecrets(v *checks, at string, c Check, text string) {
+	v.want(!p.Auras[c.Aura].Hidden || text != "", at, "a check for a hidden aura needs its own text")
+	v.want(c.Tag == "" || text != "", at, "a check for a tag needs its own text")
 }
 
 // Suits says if an operation can happen to whoever the effect names. An aura
@@ -485,7 +533,7 @@ func (a Action) sides() string {
 	if a.Side == "player" {
 		return a.Name + " always happens to the player, so leave out to or use player"
 	}
-	return a.Name + " needs an enemy’s move, so choose an enemy with to"
+	return a.Name + " only works on an enemy, so choose one with to"
 }
 
 // Everything an enemy has can aim at the player. Yours needs a moment that
@@ -517,10 +565,10 @@ func (p *Pack) shared(v *checks) {
 	for id, s := range named("effects", p.Effects) {
 		if s.Script != "" {
 			refs(v, id, p.Scripts, s.Script)
-			v.want(s.Op == "" && s.Amount == 0 && s.Aura == "" && s.Die == "" && s.Turns == 0, id, "choose script or operation")
+			v.want(s.Op == "" && s.Amount == 0 && s.Aura == "" && s.Die == "" && s.Turns == 0 && s.Place == 0, id, "choose script or operation")
 			continue
 		}
-		err := p.checkRequest(Request{Op: s.Op, Amount: s.Amount, Aura: s.Aura, Die: s.Die, Turns: s.Turns})
+		err := p.checkRequest(Request{Op: s.Op, Amount: s.Amount, Aura: s.Aura, Die: s.Die, Turns: s.Turns, Place: s.Place})
 		v.want(err == nil, id, fmt.Sprint(err))
 	}
 }
@@ -529,7 +577,7 @@ func (p *Pack) shared(v *checks) {
 // number and a copy of what it can see, and never the live state.
 func (p *Pack) Operation(e Effect, amount int, see Sight) (Request, error) {
 	e = p.Meaning(e)
-	req := Request{Op: e.Op, Amount: e.Amount, Aura: e.Aura, Die: e.Die, Turns: e.Turns}
+	req := Request{Op: e.Op, Amount: e.Amount, Aura: e.Aura, Die: e.Die, Turns: e.Turns, Place: e.Place}
 	var err error
 	if e.Script != "" {
 		req, err = p.Call(e.Script, amount, see)
@@ -539,10 +587,27 @@ func (p *Pack) Operation(e Effect, amount int, see Sight) (Request, error) {
 	if err != nil {
 		return Request{}, err
 	}
-	if req != (Request{}) && HookOf(e.When).Kind != ActionOf(req.Op).Kind {
-		return Request{}, fmt.Errorf("%s cannot run on %s", req.Op, e.When)
+	if req == (Request{}) {
+		return req, nil
 	}
-	return req, nil
+	return req, req.fits(e)
+}
+
+// Fits refuses a moment that an operation can't happen in, several enemies when it
+// moves them, and an operation that still leaves something open. Several would undo
+// what the one before did.
+func (r Request) fits(e Effect) error {
+	a := ActionOf(r.Op)
+	if HookOf(e.When).Kind != a.Kind || a.On != "" && a.On != e.When {
+		return fmt.Errorf("%s cannot run on %s", r.Op, e.When)
+	}
+	if a.One && slices.Contains([]string{"enemies", "others", "all"}, e.To) {
+		return fmt.Errorf("%s moves one enemy at a time, so use target, self, passed or rank", r.Op)
+	}
+	if r.Op == "grow" && r.Die == "" {
+		return errors.New("name a die for what’s left when the number would go past 6")
+	}
+	return nil
 }
 
 // Targeted says if the player has to choose an enemy for this card.
@@ -565,8 +630,7 @@ func (p *Pack) aims(e Effect) bool {
 // An item has to say what it does, with an effect or the cards that it adds.
 // Any class can find any item, so those cards can't belong to just one.
 func (p *Pack) equipment(v *checks, id string, g Gear) {
-	said := slices.ContainsFunc(g.Effects, func(e Effect) bool { return !p.Silent(e) })
-	v.want(g.Name != "" && (said || len(g.Cards) > 0), id, "need a name, and cards or an effect that players can read")
+	v.want(g.Name != "" && (p.says(g.Effects) || len(g.Cards) > 0), id, "need a name, and cards or an effect that players can read")
 	refs(v, id, p.Cards, g.Cards...)
 	for _, key := range g.Cards {
 		v.want(p.Cards[key].Class == "", id, "only a card for every class can come with an item, not "+key)
@@ -586,10 +650,40 @@ func (p *Pack) listeners(v *checks) {
 		waits := slices.ContainsFunc(c.Effects, func(e Effect) bool { return e.When == "hit" || e.When == "power" })
 		v.want(c.Attacks() || !waits, id, "a card without damage never attacks, so use played")
 	}
-	for id, d := range named("dice", p.Dice) {
-		p.validateEffects(v, id, holder{kind: "die"}, d.Effects)
-	}
+	p.onDice(v)
 	for id, e := range named("enemies", p.Enemies) {
 		p.validateEffects(v, id, holder{kind: "enemy"}, e.Effects)
+		p.holdsPlace(v, id, e)
+	}
+}
+
+// HoldsPlace refuses what a fixed enemy could never do.
+func (p *Pack) holdsPlace(v *checks, id string, e Enemy) {
+	if !e.Fixed {
+		return
+	}
+	does := slices.Clone(e.Effects)
+	for _, key := range e.Every() {
+		for _, x := range p.Moves[key].All() {
+			does = append(does, x.Does())
+		}
+	}
+	for _, x := range does {
+		v.want(x.When != "crossed", id, "nobody changes places with a fixed enemy, so crossed never happens to it")
+		x = p.Meaning(x)
+		v.want(!ActionOf(x.Op).One || x.Reaches() != "self", id, "it’s fixed, so it can’t "+x.Op+" itself")
+	}
+}
+
+// OnDice checks what can go on a die and has effects.
+func (p *Pack) onDice(v *checks) {
+	for id, b := range named("bindings", p.Bindings) {
+		v.want(b.Name != "" && p.says(b.Effects), id, "need a name, and an effect that players can read")
+		p.validateEffects(v, id, holder{kind: "binding"}, b.Effects)
+	}
+	for id, x := range named("enchants", p.Enchants) {
+		v.want(x.Name != "" && (x.Holds || p.says(x.Effects)), id, "need a name, and holds=true or an effect that players can read")
+		p.validateEffects(v, id, holder{kind: "enchant"}, x.Effects)
+		v.want(x.Holds || !slices.ContainsFunc(x.Effects, func(e Effect) bool { return e.When == "held" }), id, "held never happens without holds=true, because nobody can hold this die")
 	}
 }

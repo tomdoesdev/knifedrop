@@ -56,7 +56,7 @@ func affects(p *core.Pack, team []string, step []core.Change) []core.Change {
 // Summons are the enemies that one could call, also with a first move that
 // threat gives it.
 func summons(p *core.Pack, key string, step []core.Change) (who []string) {
-	moves := slices.Clone(p.Enemies[key].Moves)
+	moves := p.Enemies[key].Every()
 	for _, c := range step {
 		if c.Enemy == key {
 			moves = append(moves, c.Move)
@@ -69,12 +69,14 @@ func summons(p *core.Pack, key string, step []core.Change) (who []string) {
 }
 
 func (s *state) roomView(p *core.Pack, pile []copyID, start Start) Room {
-	r := visibleRoom(p, pile, start.Class)
+	r := s.visibleRoom(p, pile, start.Class)
 	r.Danger = consequence(p, affects(p, p.Encounters[p.Rooms[pile[0].Key].Encounter].Team, s.danger(p, start, r.ID)))
 	if _, frozen := s.Board.Exposed[r.ID]; !frozen && r.Danger != "" {
 		r.Danger = fmt.Sprintf("At threat %d, %s", s.Board.Threat, r.Danger)
 	}
-	r.NoRoom = s.bag(p, start.Class).noRoom(reward(p, p.Rooms[pile[0].Key]).Gear)
+	all := s.prize(p, pile[0])
+	r.NoRoom = s.bag(p, start.Class).noRoom(all.Gear)
+	r.NoSpot = all.Carving != core.Carving{} && len(s.spots(all.Carving)) == 0
 	return r
 }
 

@@ -2,6 +2,8 @@
 package player
 
 import (
+	"slices"
+
 	"knifedrop/engine/internal/model"
 	"knifedrop/internal/fit"
 )
@@ -75,6 +77,7 @@ type View struct {
 	HP, MaxHP, Wins, Phase, Phases, Upgrades int
 	Stacks                                   [3]Room
 	Deck                                     []Card
+	Dice                                     []Die // yours to keep, in a fight and outside one
 	Combat                                   *Combat
 }
 
@@ -131,7 +134,9 @@ type Room struct {
 	Kind, Name           string
 	Team                 []string
 	Count                int
-	NoRoom               bool // its gear would go in the backpack
+	NoRoom               bool    // its gear would go in the backpack
+	Carving              Carving // what it has for a die
+	NoSpot               bool    // your dice already have that everywhere
 }
 
 // A Condition is an aura that players can see. No turns means that it has no
@@ -144,17 +149,43 @@ type Condition struct {
 	Effects       []string
 }
 
-// A die in the borrow chooser keeps its own identity and inherent faces
-// after its result is spent. Temporary marks only appear on active rolls.
+// A Die keeps its own identity and inherent faces after its result is spent. Temporary marks only appear on active rolls.
 type Die struct {
 	ID       ID
 	Name     string
+	Binding  string // its name
 	Faces    [6]Roll
-	Effects  []string    // what it does, and how far along that is
-	Explains []Condition // what each condition it gives does
+	Explains []Condition // the binding, and how far along that is, then its enchants and each condition that they give
 	// Why you have no roll of it to spend. It's neither if you still have one,
 	// or if the die joined after your turn and is waiting for the next.
 	Spent, Resting bool
+}
+
+// A Carving is what a reward has for a die, by name. It’s one of the three.
+type Carving struct {
+	Mark, MarkID       string // as on a roll
+	Enchant, EnchantID string
+	Binding            string
+}
+
+// Put is a die after you carve this into one of its faces, or bind it. A
+// binding needs no face.
+func (c Carving) Put(d Die, face int) Die {
+	if c.Binding != "" {
+		d.Binding = c.Binding
+		for i := range d.Faces {
+			d.Faces[i].Binding = c.Binding
+		}
+		return d
+	}
+	at := &d.Faces[face-1]
+	if c.Mark != "" {
+		at.Mark, at.MarkID = c.Mark, c.MarkID
+	}
+	if c.Enchant != "" {
+		at.Enchant, at.EnchantID = c.Enchant, c.EnchantID
+	}
+	return d
 }
 
 type Ability struct {
@@ -165,10 +196,10 @@ type Ability struct {
 type Combat struct {
 	Ability                    Ability
 	LoanOpen                   bool
-	Owned                      []Die // yours after the fight too, so you can borrow them
 	Pool                       []Die // every die in this fight, even if you've spent it
 	Auras                      []Condition
-	NextDice                   int
+	NextDice                   int // how many you have next turn, with the ones you hold
+	ToRoll                     int // how many of those you roll
 	Hand                       []Card
 	Foes                       []Enemy
 	Rolls                      []Roll
@@ -184,7 +215,7 @@ type Card struct {
 	Delay                         int
 	Interrupt, Dispel             bool
 	Charged, RankBonus            int
-	Enchant                       string
+	Cover                         string
 	Ranks, BonusRanks             []int
 	Upgrades                      []Card
 	ID                            ID
@@ -197,25 +228,29 @@ type Card struct {
 	Everyone                      bool // it attacks every enemy that it can reach
 }
 
+// An Enemy has no Intent between two moves. Then nothing about a move is set.
 type Enemy struct {
 	ProtectedRank                                 int
 	Guarding                                      ID
 	GuardTurns, Protection                        int
-	Parts                                         []Plan      // what its move does, in order
+	Parts                                         []MovePart  // what its move does, in order
 	Explains                                      []Condition // what its move would give
 	Attack                                        bool        // even one that something has reduced to nothing
+	Stopped                                       bool        // it’s due, but something gets in its way before it can land
 	Preventable, Removable, Releases, Steady      bool
 	ID                                            ID
 	Name, Art, Intent                             string
 	HP, MaxHP, Due, Damage, Break, Block, Lasting int // Damage is every hit together
 	Effects                                       []string
+	Plans                                         []string // when it changes what it does, but not to what
 	Auras                                         []Condition
 }
 
-// A Plan is one part of a move that an enemy prepares.
-type Plan struct {
+// A MovePart is one part of a move that an enemy prepares.
+type MovePart struct {
 	Sign, Text string
 	Ends       string // how to be rid of what it leaves behind, if it does
+	Vain       string // why it would do nothing if it landed now
 	Harm       bool   // it's aimed at you
 	Hits       []int  // the size of each hit, before block
 	Amount     int    // health that you'd lose without being attacked
@@ -229,9 +264,14 @@ type Roll struct {
 	ID, Die      ID
 	Face, Value  int
 	Faces        [6]int
-	// MarkID identifies the current enchantment for artwork. Mark is
+	// MarkID identifies the mark that shows, for artwork. Mark is
 	// its player-facing name, which can change independently.
-	MarkID, Mark string
+	MarkID, Mark       string
+	EnchantID, Enchant string // the one on this face, in the same way
+	Binding            string // the name of the one on the whole die
+	CanHold            bool   // you can keep it for your next turn, or already do
+	Held               bool   // you're keeping it
+	Growth             int    // the part of Value that it gained while you held it
 }
 
 type Event struct {
@@ -241,6 +281,12 @@ type Event struct {
 	Source, Target ID
 	Amount         int
 	Name           string // the aura that someone got or lost, or the move that begins
+}
+
+// CardStrike distinguishes the card's own hit from an effect with the same
+// source. Base keeps the origin even when block absorbs the entire hit.
+func (e Event) CardStrike() bool {
+	return e.Kind == "hit" && len(e.Parts) > 0 && e.Parts[0].Reason == "card"
 }
 
 type Step struct {
@@ -254,24 +300,36 @@ type Step struct {
 type Outcome struct {
 	ID                 ID
 	Loss, Later, Delay int
+	Waits              int  // turns that its next move might be delayed by
 	Kill, Falls        bool // dies from the play, or later
 	Break, Interrupted bool
+	Releases           bool // it stops protecting someone
+	Moves, Ends        int  // the rank that it goes to from the play, and by your next turn, or 0 if it stays
+	Stays              bool // something tries to move it, and it ends up where it was
 }
 
 // Loss, Kill and the rest are about the target. Foes has everyone, in order.
 // Incoming is the health the player would lose by ending the turn afterward.
-// Uncertain leaves Incoming open. Open means that a roll could change it.
+// Uncertain leaves Incoming open. Open means that a card, a roll or a move
+// that nobody has seen could change it.
 type Forecast struct {
 	// Service forecasts disclose only the outcome of the current offer.
 	// No newly exposed room or hidden order crosses this boundary.
 	Coins, HP, MaxHP, Threat       int
-	Released                       [model.MaxFoes]ID // one slot per defending rank, zero if its link stays
 	Delay                          int
 	Interrupted, UnknownTarget     bool
 	Loss, Incoming                 int
 	Kill, Lethal, Uncertain, Break bool
 	Open                           bool
 	Foes                           [model.MaxFoes]Outcome
+	Next                           [model.MaxDice]Roll // read it with Kept
+}
+
+// Kept is the dice you already know you'll have when your next turn starts: the
+// ones you hold, as they'll be then, and any that split off. Those have no ID
+// yet. An empty place shows nothing.
+func (f Forecast) Kept() []Roll {
+	return slices.DeleteFunc(slices.Clone(f.Next[:]), func(r Roll) bool { return r.Value == 0 })
 }
 
 // Foe gives the outcome for one enemy, and an empty one for anyone else.

@@ -73,12 +73,9 @@ func (r Room) fields(v *checks, id string, uses []string) {
 }
 
 func (p *Pack) leads(v *checks, id string, r Room) {
-	if r.Encounter != "" {
-		refs(v, id, p.Encounters, r.Encounter)
-	}
-	if r.Reward != "" {
-		refs(v, id, p.Rewards, r.Reward)
-	}
+	maybe(v, id, p.Encounters, r.Encounter)
+	maybe(v, id, p.Rewards, r.Reward)
+	v.want(!KindOf(r.Kind).Exit || p.Encounters[r.Encounter].Reward == "", id, "nobody gets the reward of a "+r.Kind)
 	refs(v, id, p.Rooms, r.Outcomes...)
 	for _, key := range r.Outcomes {
 		v.want(KindOf(p.Rooms[key].Kind).Hides, id, "a mystery can’t turn into "+key)

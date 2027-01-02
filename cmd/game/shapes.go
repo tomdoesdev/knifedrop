@@ -254,8 +254,8 @@ func (p pen) lightBand(c color.RGBA, o outline, radius float64) *mesh {
 	return m
 }
 
-// Cache only the thin strips of dots behind enemy plans. Uploading
-// hundreds of little meshes every frame costs more than drawing the plans.
+// Cache only the thin strips of dots behind enemy moves. Uploading
+// hundreds of little meshes every frame costs more than drawing the moves.
 // While the camera is moving, draw directly so the edges stay sharp.
 type guides struct {
 	// A taller window can move the rows without changing pixel density.

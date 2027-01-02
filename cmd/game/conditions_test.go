@@ -41,25 +41,11 @@ func TestDiePanel(t *testing.T) {
 	check.ErrorIf(t, die.ID != 0, "an ordinary die has a panel: %+v", die)
 	b := a.view.Combat
 	for i := range b.Pool {
-		b.Pool[i].Effects = []string{"One"}
+		b.Pool[i].Explains = []engine.Condition{{Name: "It", Effects: []string{"One"}}}
 	}
 	check.ErrorIf(t, a.pointedDie().ID != b.Rolls[0].Die, "the wrong die: %+v", a.pointedDie())
 	a.held = zone{kind: "die", id: b.Rolls[0].ID}
 	check.ErrorIf(t, a.pointedDie().ID != 0, "the panel stays while you drag")
-	lines := dieDetails(engine.Die{Effects: []string{"One"}, Explains: []engine.Condition{{Name: "It", Effects: []string{"Two"}}}})
-	check.ErrorIf(t, len(lines) != 3 || lines[0].text != "One" || lines[2].text != "Two", "%+v", lines)
-}
-
-// However many dice you own, the panel stays on the screen and off its die.
-func TestLoanPanelSide(t *testing.T) {
-	a := openingHand(t)
-	for count := 1; count <= 12; count++ {
-		a.view.Combat.Owned = make([]engine.Die, count)
-		for i := range count {
-			x, scale := a.loanSlot(i)
-			left := loanPanelX(x, scale)
-			check.ErrorIf(t, left < 0 || left+544 > wide, "die %d of %d: panel from %g", i+1, count, left)
-			check.ErrorIf(t, left < x+145*scale && left+544 > x-145*scale, "die %d of %d is covered", i+1, count)
-		}
-	}
+	lines := conditionDetails(a.view.Combat.Pool[0].Explains)
+	check.ErrorIf(t, len(lines) != 2 || lines[0].text != "It" || lines[1].text != "One", "%+v", lines)
 }

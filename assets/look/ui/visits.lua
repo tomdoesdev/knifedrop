@@ -33,7 +33,32 @@ local function sale(style, text, action)
   }
 end
 
+-- You have the reward already, so there's no way back to the stacks. Mark a
+-- place on your dice first. The button then commits.
+local function carving(title, mark, text, action)
+  return {
+    anchor = { region = "play_area", point = "center" }, style = "teal", width = 1560, gap = 14,
+    children = {
+      { kind = "caption", text = title },
+      { kind = "heading", value = "carving.name", height = 66 },
+      { kind = "text", value = "carving.effect", height = 72 },
+      {
+        kind = "list", source = "dice", columns = 4, rows = 1, gap = 20,
+        empty = "You have no dice.",
+        each = { { kind = "die", value = "entry.die", action = mark } },
+      },
+      { kind = "text", value = "carving.help", height = 72 },
+      { kind = "row", gap = 32, children = {
+        { kind = "button", text = "Turn it down", action = "decline", secondary = true },
+        { kind = "button", text = text, action = action },
+      } },
+    },
+  }
+end
+
 return {
+  carve = carving("Carve a face", "face.mark", "Carve", "carve"),
+  bind = carving("Bind a die", "die.mark", "Bind", "bind"),
   shop = offer("gold", "Buy", "buy"),
   shop_card = sale("gold", "Buy", "buy"),
   bargain = offer("violet", "Accept", "accept"),

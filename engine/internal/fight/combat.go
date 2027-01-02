@@ -2,7 +2,6 @@ package fight
 
 import (
 	"cmp"
-	"maps"
 	"slices"
 
 	core "knifedrop/content"
@@ -18,59 +17,70 @@ type Command = model.Command
 type Event = player.Event
 type battle = state.Battle
 type result = state.Result
+type die = model.Die
 type foe = state.Foe
 type pending = state.Pending
+type effectKey = state.EffectKey
 
 // Resolver is scoped to a single command. Run owns transitions between
 // encounters and receives ordered public cues at the moment they happen.
 type Resolver struct {
 	*state.Field
-	depth, reactions int
-	forced, limited  bool               // the player has no other choice, and something was left out
-	provoked         bool               // an enemy took part in this chain
-	ending, leaving  map[ID]bool        // auras being removed, and those that this attack will end
-	waiting          map[ID]bool        // auras that an earlier hit of this attack gave, for the next attack
-	spent            map[ID]bool        // whose move an earlier hit of this attack has broken
-	spare            ID                 // the enemy that a rehearsal keeps alive during its move
-	waking           bool               // your auras are counting down
-	played           map[effectKey]bool // what has had its one time for this card
-	dark             bool               // a forecast left out a draw or a roll
-	stopped          map[ID]bool        // whose move this attack has broken
-	Threat           int
-	Step             []core.Change // what threat changes about the enemies in this fight
-	owed             int           // cards to draw when your next turn begins
-	Pack             *core.Pack
-	Class            string
-	Disclose         func(func())
-	Emit             func(Event) int
-	Finish           func(won bool)
-	Wait             func(picking bool)
-	Hear             func(attacker ID, size int) // each hit, before block. Only a rehearsal listens
-	Open             func()                      // something depends on a roll that nobody has seen
+	// The command owns any number of separate attacks and reaction chains.
+	currentAttack attackState
+	chain         *reactionChain
+	forced        bool               // the player has no other choice
+	ending        map[ID]bool        // auras being removed
+	waking        bool               // your auras are counting down
+	played        map[effectKey]bool // what has had its one time for this card
+	lined         []ID               // the line as it was when you played this card
+	owed          int                // cards to draw when your next turn begins
+
+	// Actual play has no preview. A rehearsal also measures individual attacks.
+	Preview *Preview
+	warning *rehearsal
+
+	Pack    *core.Pack
+	Class   string
+	Threat  int
+	Step    []core.Change // what threat changes about the enemies in this fight
+	Opening Opening       // only a scene has one
+
+	Emit   func(Event) int
+	Skip   func(Skip)
+	Finish func(won bool)
+	Wait   func(picking bool)
 }
 
 // engage leaves the exploration card in place through reward settlement.
 // Combat piles hold references to deck copies. They never own the deck.
 func (t *Resolver) Engage(e core.Encounter) error {
 	b := &battle{Pool: slices.Clone(t.Hero.Dice), Draw: append(slices.Clone(t.Hero.Deck), t.brought()...)}
-	t.Disclose(func() {
+	if t.Preview == nil {
 		luck.Shuffle(&t.Draws, b.Draw)
 		t.first(b.Draw)
-	})
+		if err := t.stack(b.Draw); err != nil {
+			return err
+		}
+	}
 	for _, key := range e.Team {
 		b.Foes = append(b.Foes, t.newcomer(key))
 	}
+	t.wounded(b.Foes)
 	t.Combat = b
+	for i := range b.Foes {
+		t.choose(&b.Foes[i])
+	}
 	t.forced = true
 	t.Wait(false)
-	return t.openTurn()
+	return t.action(t.openTurn)
 }
 
 // Newcomer is an enemy that joins the fight, with what threat does to its kind.
+// It chooses a move once it has its place.
 func (t *Resolver) newcomer(key string) foe {
-	f := foe{Copy: t.Copy(key), HP: t.Pack.Enemies[key].HP}
+	f := foe{Copy: t.Copy(key), HP: t.Pack.Enemies[key].HP, Undecided: true}
 	t.threaten(&f)
-	f.Due = f.Plan(t.Pack).Turns
 	return f
 }
 
@@ -119,6 +129,9 @@ func (t *Resolver) late(x copyID) int {
 // a full hand. Every card that starts in your hand comes first, however many.
 func (t *Resolver) deal() int {
 	b, starting := t.Combat, 0
+	if b.Turn == 1 && len(t.Opening.Hand) > 0 {
+		return len(t.Opening.Hand) + t.owed
+	}
 	if b.Turn == 1 {
 		for _, x := range b.Draw {
 			starting += 1 - t.late(x)
@@ -147,23 +160,39 @@ func (t *Resolver) openTurn() error {
 	b.Turn++
 	b.Block = 0
 	t.leave()
-	dice := slices.DeleteFunc(slices.Clone(b.Pool), func(d copyID) bool { return d.ID == b.Borrowed })
+	dice := b.Rolling()
 	t.played = nil
-	t.hide(func() {
-		t.drawUpTo(t.deal())
-		t.rollTurn()
-	})
+	t.clearTray()
+	kept := slices.Clone(b.Rolled)
+	t.hide(func() { t.drawUpTo(t.deal()) })
+	fresh := make([]result, len(dice))
+	for i, d := range dice {
+		fresh[i] = t.roll(d)
+	}
 	b.Ended, t.owed = false, 0
 	turn := t.Emit(Event{Kind: "turn"})
 	if err := t.wake(); err != nil || t.over() {
 		return err
 	}
-	for _, d := range dice {
-		if err := t.rolled(d, turn); err != nil {
+	if err := t.diceReady(fresh, kept, turn); err != nil {
+		return err
+	}
+	return t.react(trigger{when: "turn"})
+}
+
+// DiceReady lets things answer the dice you rolled, and then the ones you held.
+func (t *Resolver) diceReady(fresh, kept []result, turn int) error {
+	for _, r := range fresh {
+		if err := t.rolled(r, turn); err != nil {
 			return err
 		}
 	}
-	return t.react(trigger{when: "turn"})
+	for _, r := range kept {
+		if err := t.held(r.ID, turn); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Draw takes one card, and says if there was one to take and room for it.
@@ -188,13 +217,6 @@ func (t *Resolver) drawUpTo(n int) (drew int) {
 	return drew
 }
 
-func (t *Resolver) roll(d copyID) {
-	def := t.Pack.Dice[d.Key]
-	face := t.Rolls.Index(len(def.Faces))
-	t.Next++
-	t.Combat.Rolled = append(t.Combat.Rolled, result{ID: t.Next, Die: d, Face: face + 1})
-}
-
 // PlayCard carries just the payment and targets chosen before the play.
 type PlayCard struct {
 	Source, Target, Modify ID
@@ -202,12 +224,15 @@ type PlayCard struct {
 }
 
 func (c PlayCard) Apply(t *Resolver) error {
+	t.lined = t.line()
+	defer func() { t.lined = nil }()
 	def, at := t.pay(c)
-	t.enchant(c.Source, c.Modify, def.Enchant, at.parent)
+	t.cover(c.Source, c.Modify, def.Cover, at.parent)
 	if c.Target != 0 {
 		at.foe = c.Target
-		at.rank = slices.IndexFunc(t.Combat.Foes, func(f foe) bool { return f.ID == c.Target }) + 1
-		t.disrupt(at, def)
+		if err := t.disrupt(at, def); err != nil || t.over() {
+			return err
+		}
 	}
 	if def.Block > 0 {
 		t.block(c.Source, you, def.Block, at.parent)
@@ -268,8 +293,8 @@ func (t *Resolver) struck(at trigger, def core.Card) []ID {
 		return nil
 	}
 	return slices.DeleteFunc(t.living(), func(id ID) bool {
-		rank := t.rank(id)
-		chosen := id == at.foe || def.Sweeps() && (len(def.Ranks) == 0 || slices.Contains(def.Ranks, rank))
+		rank := t.stood(id)
+		chosen := id == at.foe || def.Sweeps() && def.Reaches(rank)
 		return !chosen || def.DamageAt(rank) == 0
 	})
 }
@@ -279,46 +304,16 @@ func (t *Resolver) strike(at trigger, def core.Card, foe ID) error {
 	if !t.alive(foe) || t.over() {
 		return nil
 	}
-	at.foe, at.rank = foe, t.rank(foe)
+	at.foe = foe
 	parts := player.Base(at.card.ID, "card", def.Damage)
-	parts.Add(at.card.ID, "rank", def.DamageAt(at.rank)-def.Damage)
+	parts.Add(at.card.ID, "rank", def.DamageAt(t.stood(foe))-def.Damage)
 	for _, d := range at.dice {
-		if def.Mark != "" && d.Mark(t.Pack) == def.Mark {
+		if def.Mark != "" && d.Mark() == def.Mark {
 			parts.Add(d.Die.ID, def.Mark, def.Bonus)
 			break
 		}
 	}
 	return t.swing(at, you, foe, blow{at.card.ID, parts})
-}
-
-// An assault is a whole attack by either side, with all of its hits. An aura
-// that lasts until the next attack is over once everyone has answered the
-// last of them. Its hits break no more than one move of each enemy. What ends
-// then follows from the parent, which a strike can change.
-func (t *Resolver) assault(attacker ID, victims []ID, hits int, parent *int, strike func(victim ID) error) error {
-	ids := t.upTo(attacker, victims)
-	t.leaving, t.stopped = map[ID]bool{}, map[ID]bool{}
-	defer func() { t.leaving, t.stopped, t.waiting, t.spent = nil, nil, nil, nil }()
-	for _, id := range ids {
-		t.leaving[id] = true
-	}
-	for _, id := range slices.Repeat(victims, hits) {
-		t.nextHit(attacker, victims)
-		if err := strike(id); err != nil {
-			return err
-		}
-	}
-	return t.endEach(ids, *parent)
-}
-
-// NextHit looks at what the earlier hits did. A move that they broke is the
-// only one this attack breaks, and an aura that they gave is for the next
-// attack. The first hit has none of these.
-func (t *Resolver) nextHit(attacker ID, victims []ID) {
-	t.spent, t.waiting = maps.Clone(t.stopped), map[ID]bool{}
-	for _, id := range t.upTo(attacker, victims) {
-		t.waiting[id] = !t.leaving[id]
-	}
 }
 
 // A blow is one hit before anything changes its size.
@@ -343,9 +338,7 @@ func (t *Resolver) land(at trigger, attacker ID, s blow, uses []use) error {
 		victim = you
 	}
 	at.amount = s.parts.Total()
-	if t.Hear != nil {
-		t.Hear(attacker, at.amount)
-	}
+	t.warning.hear(attacker, at.amount)
 	var err error
 	if at.parent, err = t.hit(at, wound{by: attacker, source: s.source, to: victim, parts: s.parts}); err != nil {
 		return err
@@ -373,9 +366,22 @@ func (t *Resolver) answer(at trigger, when string, self ID) error {
 func (t *Resolver) EndTurn() error {
 	t.forced, t.played = true, nil // a forecast plays the card and ends the turn in one go
 	t.tell()
+	if err := t.handOver(); err != nil || t.over() {
+		return err
+	}
+	return t.inTurn(t.tick, t.openTurn)
+}
+
+// HandOver is the end of your turn and then the enemies' turn.
+func (t *Resolver) handOver() error {
 	t.Combat.Expire()
-	for _, part := range []func() error{t.closeTurn, t.respond, t.tick, t.openTurn} {
-		if err := part(); err != nil || t.over() {
+	return t.inTurn(t.closeTurn, t.respond)
+}
+
+// InTurn does one action after another, for as long as the fight goes on.
+func (t *Resolver) inTurn(parts ...func() error) error {
+	for _, part := range parts {
+		if err := t.action(part); err != nil || t.over() {
 			return err
 		}
 	}
@@ -392,11 +398,11 @@ func (t *Resolver) closeTurn() error {
 func (t *Resolver) respond() error {
 	t.ageGuards()
 	// Snapshot the line so a newly summoned ally waits until the next round.
-	for _, e := range slices.Clone(t.Combat.Foes) {
-		if t.over() || !t.alive(e.ID) {
+	for _, id := range t.living() {
+		if t.over() || !t.alive(id) {
 			continue
 		}
-		if err := t.act(t.Combat.Foe(e.ID)); err != nil {
+		if err := t.action(func() error { return t.act(t.Combat.Foe(id)) }); err != nil {
 			return err
 		}
 	}

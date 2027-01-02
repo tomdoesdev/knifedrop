@@ -1,0 +1,7 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","lua":"{room='forge', dice={'bone','bone','cinder','bone'}, carved={{die=2,face=5,enchant='sharp'}}, add={enchants={keen={name='Keen',effects={{when='played',op='block',amount=1}}}, sharp={name='Sharp',effects={{when='power',op='add',amount=2}}}}, rewards={iron={name='A hot iron',coins=1,enchant='keen'}}, rooms={forge={kind='chest',name='A warm chest',text='Something glows.',reward='iron'}}}}"}
+{"expect":{"decision":"reward","stacks.1.enchant":"Keen","coins":0,"owned.count":4,"owned.3.faces.2.mark":"Ember"}}
+{"look":"dice"}
+{"claim":0,"expect":{"decision":"carve","coins":1,"stacks.1.name":"A warm chest","stacks.1.enchant":"Keen","can.carve":true,"can.bind":false,"can.decline":true,"owned.1.faces.5.enchant":""}}
+{"carve":1,"face":7,"fails":"face"}
+{"try":{"carve":2,"face":5},"expect":{"forecast.coins":1}}
+{"carve":2,"face":5,"expect":{"decision":"table","owned.2.faces.5.enchant":"Keen","owned.2.faces.4.enchant":"","owned.1.faces.5.enchant":"","owned.4.faces.5.enchant":""}}

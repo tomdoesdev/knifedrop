@@ -7,21 +7,26 @@ import (
 )
 
 // A Check decides if an effect can happen. All of its parts have to be true.
-// On, Least, Most and None are about the aura or the tag.
+// On says whose aura or health it's about. Least, Most and None are about the
+// aura or the tag.
 type Check struct {
 	On, Aura, Tag string
 	Least, Most   int
 	None          bool
+	Health        int    // at most this percentage of full health
 	Mark          string // on a die that paid, or on the die that was rolled
 	Ranks         []int  // where the enemy stands
 }
 
-// Held says if the check asks who has an aura.
+// Personal says if it asks about somebody, and not only a die or a place.
+func (c Check) Personal() bool { return c.On != "" || c.Held() || c.Health != 0 }
+
+// Held says if the check asks about an aura.
 func (c Check) Held() bool {
-	return c.On != "" || c.Aura != "" || c.Tag != "" || c.Least != 0 || c.Most != 0 || c.None
+	return c.Aura != "" || c.Tag != "" || c.Least != 0 || c.Most != 0 || c.None
 }
 
-func (c Check) Empty() bool { return !c.Held() && c.Mark == "" && len(c.Ranks) == 0 }
+func (c Check) Empty() bool { return !c.Personal() && c.Mark == "" && len(c.Ranks) == 0 }
 
 // Holds compares a number of stacks. "At most" includes none at all.
 func (c Check) Holds(stacks int) bool {
@@ -41,23 +46,22 @@ func (c Check) Matches(p *Pack, key string) bool {
 }
 
 func (c Check) validate(v *checks, at string, p *Pack) {
-	if c.Mark != "" {
-		refs(v, at, p.Marks, c.Mark)
-	}
+	maybe(v, at, p.Marks, c.Mark)
 	for i, rank := range c.Ranks {
 		v.want(rank >= 1 && rank <= MaxFoes && slices.Index(c.Ranks, rank) == i, at, fmt.Sprintf("write each rank once, from 1 to %d", MaxFoes))
 	}
+	v.choice(at, "on", c.On)
+	v.want(c.Health >= 0 && c.Health < 100, at, "health is a percentage from 1 to 99")
+	v.want(c.On == "" || c.Held() || c.Health != 0, at, "check for an aura, a tag or health")
 	if c.Held() {
 		c.stacks(v, at, p)
 	}
 }
 
 func (c Check) stacks(v *checks, at string, p *Pack) {
-	v.choice(at, "on", c.On)
-	v.want((c.Aura == "") != (c.Tag == ""), at, "check for an aura or a tag")
-	if c.Aura != "" {
-		refs(v, at, p.Auras, c.Aura)
-	}
+	v.want(c.Aura != "" || c.Tag != "", at, "least, most and none need an aura or a tag")
+	v.want(c.Aura == "" || c.Tag == "", at, "check for an aura or a tag, not both")
+	maybe(v, at, p.Auras, c.Aura)
 	v.want(c.Tag == "" || p.tagged(c.Tag), at, "no aura has the tag "+c.Tag)
 	v.want(min(c.Least, c.Most) >= 0 && (c.Most == 0 || c.Least <= c.Most), at, "need a possible number of stacks")
 	most := p.Auras[c.Aura].Most
@@ -71,17 +75,22 @@ func (c Check) reachable(v *checks, at string, h holder, hook Hook) {
 	aimed := h.foe() || hook.Aimed
 	v.want(c.On != "target" || aimed, at, hook.Name+" has no target to check")
 	v.want(c.Mark == "" || hook.Dice(h.kind), at, hook.Name+" has no die to check for a mark")
+	v.want(c.Health == 0 || hook.Name != "died" || c.On != "" && c.On != "self", at, "the dead have no health to check, so say whose with on")
 	// You can also lose health to an enemy, or to your own card aimed at one.
 	v.want(len(c.Ranks) == 0 || aimed || h.kind == "aura" || hook.Enemy != "", at, hook.Name+" has no enemy to check for a rank")
 }
+
+// Counts says if it has to remember how often it came.
+func (e Effect) Counts() bool { return e.Every != 0 || e.Limit != "" }
 
 // Pace checks how often an effect can happen.
 func (e Effect) pace(v *checks, at string, h holder) {
 	v.choice(at, "limit", e.Limit)
 	v.want(e.Every == 0 || e.Every > 1, at, "every must be 2 or more")
+	v.want(h.kind != "enchant" || !e.Counts(), at, "an enchant can’t use every or limit")
 	hook := HookOf(e.When)
 	if hook.Once {
-		v.want(e.Every == 0 && e.Limit == "", at, e.When+" only comes once, so it can’t use every or limit")
+		v.want(!e.Counts(), at, e.When+" only comes once, so it can’t use every or limit")
 		return
 	}
 	v.want(!hook.Daily || e.Limit == "" || e.Limit == "fight", at, e.When+" only comes once a turn, so the only limit it can use is fight")
@@ -97,11 +106,31 @@ func (c Card) possible(v *checks, id string) {
 }
 
 func (c Card) allows(v *checks, at string, e Effect) {
-	own := slices.Contains([]string{"played", "hit", "power"}, e.When) // at most once each time you play it
-	v.want(!c.Once || e.Every == 0 || !own, at, "a card with once is only played once a fight, so it can’t use every")
+	if c.Once && e.Every > 1 {
+		switch e.When {
+		case "played":
+			v.want(false, at, "a card with once is only played once a fight, so it can’t use every")
+		case "hit", "power":
+			v.want(e.Every <= c.maxHits(e.Only.Ranks), at, "this card can’t hit that often in one play")
+		}
+	}
 	v.want(e.Only.Mark == "" || c.accepts(e.Only.Mark), at, "no die that pays for this card can show "+e.Only.Mark)
-	apart := !slices.ContainsFunc(e.Only.Ranks, func(r int) bool { return slices.Contains(c.Ranks, r) })
-	v.want(len(e.Only.Ranks) == 0 || len(c.Ranks) == 0 || e.When == "fallen" || !apart, at, "this card never reaches those ranks")
+	v.want(len(e.Only.Ranks) == 0 || e.When == "fallen" || slices.ContainsFunc(e.Only.Ranks, c.Reaches), at, "this card never reaches those ranks")
+}
+
+// MaxHits assumes every reachable enemy survives the whole attack. A
+// single-target card gets just one of those enemies, even if several fit.
+func (c Card) maxHits(ranks []int) int {
+	targets := 0
+	for rank := 1; rank <= MaxFoes; rank++ {
+		if c.Reaches(rank) && c.DamageAt(rank) > 0 && (len(ranks) == 0 || slices.Contains(ranks, rank)) {
+			targets++
+		}
+	}
+	if !c.Sweeps() {
+		targets = min(1, targets)
+	}
+	return targets * c.Strikes()
 }
 
 // Accepts says if a die with a mark could pay. The loader checks the cost

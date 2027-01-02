@@ -1,6 +1,6 @@
 # Ideas for later
 
-These ideas are still good, but they can wait until the engine is finished. The [engine plan](engine-plan.md) lists what we’re building first.
+These ideas are still good, but they can wait until the engine is finished. The [engine plan](engine-plan.md) lists what we’re building first. If something already works but needs another look, add it to the [things to revise](revise.md).
 
 ## Rules and systems
 
@@ -36,7 +36,9 @@ These ideas are still good, but they can wait until the engine is finished. The 
 
 - A screen where players [change their own keys](tech.md#change-the-keys).
 - An explanation for any symbol you point at.
-- New content made with Studio’s forms. For now, you write it in Lua.
+- [Studio](content.md#studio) support for packs split across files, creating content in forms and picking from lists wherever the choices are fixed.
+- Sending clicks and keys to an open [`kdh` window](tech.md#watch-it-in-the-window) and using the same JSON lines for [click scripts](tech.md#scripted-play).
+- Running [tests by text](tech.md#tests-by-text) in a window, comparing screenshots and closing idle windows automatically.
 - The [movements and effects](look/building.md) that are ready but never play.
 - [Sounds for rising threat](sound.md), and music that carries on through rewards.
 - Endings that show what killed you and what to try next.
@@ -48,3 +50,5 @@ Classes, [the Shaman](shaman.md), [enemy teams and abilities](enemy-plan.md), th
 ## What the first version had
 
 The first version of the game was removed on 31 December 2026, when the new engine took over. Its last commit is `5b4f94f`. To read one of its files, use `git show 5b4f94f:sim/doc.go`. Its rules were in `sim`, its content in `assets/content` and its examples in `scenarios`.
+
+[`kdh`](tech.md#play-by-text) replaced the terminal client. Its old entry point is in `git show 76553cb:cmd/terminal/main.go`.

@@ -18,7 +18,16 @@ local function cards(action, optional)
     button("close"),
   })
 end
+local function dice(action)
+  return sheet({
+    {kind = "list", source = "dice", columns = 4, rows = 1, gap = 20, empty = "None", each = {
+      {kind = "die", value = "entry.die", action = action},
+    }},
+    text("die.text"), button("close"),
+  })
+end
 return {
+  dice = dice(), loan = dice("die.borrow"),
   deck = cards("entry.upgrade", true),
   forgetting = cards("entry.forget"),
   recipes = sheet({

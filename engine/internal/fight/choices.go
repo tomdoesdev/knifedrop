@@ -1,8 +1,6 @@
 package fight
 
 import (
-	"slices"
-
 	core "knifedrop/content"
 	"knifedrop/engine/internal/model"
 )
@@ -29,7 +27,7 @@ func (o *options) targets(cmd Command, c core.Card, foes []foe) {
 		return
 	}
 	for i, e := range foes {
-		if e.HP > 0 && (len(c.Ranks) == 0 || slices.Contains(c.Ranks, i+1)) {
+		if e.HP > 0 && c.Reaches(i+1) {
 			cmd.Target = e.ID
 			o.add(cmd)
 		}
@@ -44,17 +42,28 @@ func (o *options) luck(b *battle, h model.Hero, p *core.Pack, ability core.Abili
 			o.add(Command{Action: "ability", Roll: r.ID})
 		}
 	}
+	o.holds(b)
 	o.loans(b, h)
 	if !b.Redrawn {
 		o.redraws(b.Hand)
 	}
 }
 
-func (o *options) loans(b *battle, h model.Hero) {
-	if b.LoanOpen() {
-		for _, d := range h.Dice {
-			o.add(Command{Action: "borrow", Source: d.ID})
+// Holding and letting go are separate moves, so that the same move twice never
+// undoes itself.
+func (o *options) holds(b *battle) {
+	for _, r := range b.Rolled {
+		if r.Held {
+			o.add(Command{Action: "release", Roll: r.ID})
+		} else if b.Holdable(r, o.pack) {
+			o.add(Command{Action: "hold", Roll: r.ID})
 		}
+	}
+}
+
+func (o *options) loans(b *battle, h model.Hero) {
+	for _, d := range b.Loanable(h.Dice) {
+		o.add(Command{Action: "borrow", Source: d.ID})
 	}
 }
 

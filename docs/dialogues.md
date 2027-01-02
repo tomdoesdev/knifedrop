@@ -6,10 +6,10 @@ Run `mise run ui-preview` from the project root. The preview draws sample data w
 
 | Key | In the preview |
 |---|---|
-| **N** or **P** | Move between 19 examples, including each inventory window, a long reward, three matching offers, an empty bag, missing and disabled actions, both threat prices and collections with a short last page. |
+| **N** or **P** | Move between 23 examples, including each inventory window, carving and binding a die, a long reward, three matching offers, an empty bag, missing and disabled actions, both threat prices and collections with a short last page. |
 | **R** | Validate all layouts and themes, then refresh the current example. While you hold an item, **R** turns it instead. This also reloads [the keys](tech.md#change-the-keys). An open comparison keeps its selected copy. A broken edit leaves the previous layout on screen with the error above it. Fix the file and press **R** again. |
 | **G** | Toggle guides. Teal marks the anchor region, gold the panel, green the pointer areas and red any small dialogue text or button labels below 22 logical units after fitting. |
-| **Tab** or **arrows** | Move focus in layout order. In an inventory window, arrows go to whatever is in that direction. Diamonds mark the focused button. While the mouse holds an item, the arrows turn it. Move the mouse to point instead. |
+| **Tab** or **arrows** | Tab moves focus in layout order. Arrows go to whatever is in that direction. Diamonds mark the focused button. While the mouse holds an item, the arrows turn it. Move the mouse to point instead. |
 | **Enter** or **click** | Follow page links or open comparisons. Gameplay actions report what was selected without changing a run. |
 | **Escape** | Put back a held item or return from a comparison. Otherwise exit the preview. |
 
@@ -36,7 +36,7 @@ A row puts the card, forecast and action in a column for each offer. A column pl
 - **Placement**. Anchor the whole panel to `play_area` under the HUD, or `beside_hero` to leave space for the character. Points are `center`, `top`, `bottom`, `left`, `right` and corners such as `top_left`. Optional `x` and `y` offsets go right and down. Negative values go left and up. The panel stays inside its region.
 - **Size**. Use logical units on the game's 1920-wide stage. Set `width` from 500 to 1800 and `gap` from 0 to 80. Height follows the contents. The client checks space for a full set of choices and scales the whole panel to fit. Buttons and pointer targets move together.
 - **Appearance**. Choose a named style from [themes.lua](../assets/look/ui/themes.lua). Each theme combines a palette accent (`gold`, `teal`, `ember` or `violet`) with initial `heading` (28–80), `caption` and `text` (22–42) sizes. A panel stacks `children` vertically. Nest a `row` of equal-width children or a `column` with its own gap. A `heading`, `caption` or `text` uses literal `text` or a named `value`. Words wrap, then shrink if needed. A short label still reads best. An `icon` uses the name of a [symbol](../assets/look/symbols) without its extension. Text, cards and icons can specify `height` from 40 to 540.
-- **Interaction**. A `button` needs a label in `text` and an allowed `action`. Set `secondary = true` for a quieter link such as Back. Tab and arrows follow the order of buttons in the table, except that arrows go by direction in an inventory window. Enter activates the focused button. Escape can close Equipment or open the menu while a paid decision remains pending.
+- **Interaction**. A `button` needs a label in `text` and an allowed `action`. Set `secondary = true` for a quieter link such as Back. Tab follows the order of buttons in the table. Arrows go to the nearest control in that direction. Enter activates the focused button. Escape can close Equipment or open the menu while a paid decision remains pending.
 
 | Panel | Data to show once | Action |
 |---|---|---|
@@ -66,6 +66,19 @@ The game compares windows with classes when it starts. It stops if a class has a
 A shop or bargain that sells a card uses `shop_card` or `bargain_card` instead. Replace the two `reward` lines with `choices` from `offers`, each showing its `offer.card`, so the player can read the card before paying.
 
 Camp uses `room.name`, `camp.heal` and `choice.help`, with `rest`, `forgetting` and `leave`. The `fire` element places the animated campfire. If the engine offers no cards to forget, the row closes up around Rest. Full health still allows Rest.
+
+## Dice
+
+A `die` shows one of the player’s dice with its six faces. Use it inside a `list` with `source = "dice"`, and bind it to `entry.die`. It’s drawn to fit its `height`, which is 460 unless you set it. Its `action` says what the player can choose: the whole die, each face or, without one, nothing.
+
+| Panel | File | Data | Actions |
+|---|---|---|---|
+| `carve` | [visits.lua](../assets/look/ui/visits.lua) | `entry.die`, `carving.name`, `carving.effect` and `carving.help` | `face.mark` on the die, with `carve` and `decline` outside the list |
+| `bind` | The same | The same | `die.mark` on the die, with `bind` and `decline` outside |
+| `loan` | [collections.lua](../assets/look/ui/collections.lua) | `entry.die` and `die.text` | `die.borrow` on the die and `close` outside |
+| `dice` | The same | The same | `close` |
+
+Marking only shows how the die would be. `carve` or `bind` makes the change.
 
 ## Lists and comparisons
 

@@ -26,6 +26,9 @@ func Index(v player.View) Names {
 			n[tool.ID] = tool.Name
 		}
 	}
+	for i, d := range v.Dice {
+		n[d.ID] = dieLabel(i, d)
+	}
 	n.cards(v.Deck)
 	n.cards(v.Offers)
 	if v.Combat != nil {
@@ -34,9 +37,6 @@ func Index(v player.View) Names {
 	return n
 }
 func (n Names) combat(b *player.Combat) {
-	for i, d := range b.Owned {
-		n[d.ID] = dieLabel(i, d)
-	}
 	n.cards(b.Hand)
 	for i, d := range b.Rolls {
 		n[d.ID] = fmt.Sprintf("die %d (%s%d)", i+1, d.Mark, d.Value)
@@ -50,7 +50,7 @@ func (n Names) combat(b *player.Combat) {
 func dieLabel(i int, d player.Die) string {
 	var faces []string
 	for _, side := range d.Faces {
-		faces = append(faces, strings.TrimSpace(fmt.Sprintf("%s %d", side.Mark, side.Value)))
+		faces = append(faces, Face(side))
 	}
 	return fmt.Sprintf("Die %d %s %s", i+1, d.Name, strings.Join(faces, " · "))
 }
@@ -75,7 +75,7 @@ func (n Names) Describe(c model.Command) string {
 		}
 	}
 	if c.Modify != 0 {
-		parts = append(parts, "enchant", n.label(c.Modify))
+		parts = append(parts, "cover", n.label(c.Modify))
 	}
 	if c.Target != 0 {
 		parts = append(parts, "→", n.label(c.Target))

@@ -8,6 +8,7 @@ return {
   cancel = { "MouseRight" }, -- like back, but never opens the menu
   skip = { "Space" },
   deck = { "D" },
+  dice = { "F" },
 
   -- Moving around a window, or moving an item you picked up with confirm
   next = { "Tab" },

@@ -1,0 +1,6 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","luafile":"testdata/kdh/change-of-plan.lua"}
+{"expect":{"foes.1.move":"Bite","foes.1.plans":"At 70% health or less, it changes its plan · At 20% health or less, it changes its plan"}}
+{"try":{"play":"flurry","on":1,"dice":[1]},"expect":{"forecast.foes.1.breaks":true,"forecast.foes.1.loses":18}}
+{"play":"flurry","on":1,"dice":[1],"expect":{"did.3.kind":"break","did.6.kind":"plan","did.count":6,"foes.1.move":"Frenzy","foes.1.turns":2,"foes.1.break":5,"foes.1.plans":"At 70% health or less, it changes its plan (changed) · At 20% health or less, it changes its plan"}}
+{"play":"snap","on":1,"dice":[2],"expect":{"did.2.kind":"interrupt","did.6.kind":"plan","foes.1.move":"Last stand","foes.1.turns":2,"foes.1.plans":""}}
+{"end":true,"expect":{"foes.1.move":"Last stand","foes.1.turns":1}}

@@ -15,13 +15,11 @@ type controls struct {
 	browse
 	parent     browse // preserve underlying focus when a modal opens
 	panel      string
-	aimAbility bool
 	tools      toolSelection
 	marked     [engine.MaxHand]engine.ID
 	peek       peekPanel
 	motion     *stackMotion
 	movingFace *ebiten.Image
-	carry      bagHand
 }
 
 func (a *app) clear() {
@@ -29,7 +27,7 @@ func (a *app) clear() {
 		a.movingFace.Deallocate()
 	}
 	a.controls = controls{}
-	a.held = zone{}
+	a.held, a.carry = zone{}, bagHand{}
 	a.arrival = dieApproach{}
 	a.aim = selection{}
 	a.fan = handFan{}
@@ -118,9 +116,9 @@ func (a *app) shortcut(act binding.Action) {
 		a.enterStack(slices.Index(rooms, act))
 	case binding.Inventory:
 		a.openPanel("gear")
-	case binding.Deck:
+	case binding.Deck, binding.Dice:
 		if a.run != nil {
-			a.openPanel("deck")
+			a.openPanel(string(act))
 		}
 	case binding.EndTurn:
 		a.act("end", 0)
@@ -175,8 +173,8 @@ func (a *app) click(z zone) {
 // Only a live game dispatches engine commands.
 func (a *app) gameClick(z zone) {
 	switch z.kind {
-	case "inspectOffer", "disabled":
-		return // the portrait is read-only
+	case "inspectOffer", "inspectDie", "disabled":
+		return // these are only to look at
 	case "audio":
 		a.muted = !a.muted
 	case "origin":
@@ -191,7 +189,7 @@ func (a *app) gameClick(z zone) {
 		a.turnHeld(1)
 	case "close":
 		a.dismiss()
-	case "menu", "deck", "forgetting", "redraw", "gear", "loan":
+	case "menu", "deck", "forgetting", "redraw", "gear", "dice", "loan":
 		a.openPanel(z.kind)
 	case "item", "useItem":
 		a.chooseItem(z)
@@ -199,80 +197,20 @@ func (a *app) gameClick(z zone) {
 		a.showBelow(z.id)
 	case "enter":
 		a.useRoom(z.id)
-	case "card", "die", "foe", "ability", "mark", "mulligan":
-		a.selectCombat(z)
+	case "hold":
+		a.hold(z.id)
+	case "card", "die", "foe", "ability":
+		a.applyCombat(a.interaction(z, z))
+	case "mark":
+		a.mark(z.id)
+	case "mulligan":
+		a.mulligan()
 	case "", "hero", "used":
 		a.dismiss()
 	default:
 		if cmd, ok := a.commandFor(z); ok {
 			a.commit(cmd)
 		}
-	}
-}
-
-func (a *app) selectCombat(z zone) {
-	switch z.kind {
-	case "die":
-		a.selectRoll(z.id)
-	case "ability":
-		a.useAbility()
-	case "card":
-		a.selectCard(z.id)
-	case "foe":
-		a.try(z.id)
-	case "mark":
-		a.mark(z.id)
-	case "mulligan":
-		a.mulligan()
-	}
-}
-
-func (a *app) useAbility() {
-	id := a.aim.loose
-	if id == 0 {
-		a.aim = selection{}
-		a.aimAbility = !a.aimAbility
-		return
-	}
-	for _, c := range a.choices {
-		if c.Action == "ability" && c.Roll == id {
-			a.commit(c)
-			return
-		}
-	}
-}
-
-// Dice selected first remain manual, even on a card that normally picks
-// for itself. A paid enchantment waits for its separate recipient.
-func (a *app) selectRoll(id engine.ID) {
-	switch {
-	case a.aimAbility:
-		a.aim = selection{loose: id}
-		a.useAbility()
-	case a.aim.card == 0:
-		a.aim = selection{loose: pick(a.aim.loose == id, engine.ID(0), id)}
-	case a.enchanting():
-		a.aim.modify = id
-		a.try(0)
-	default:
-		a.pay(a.aim.card, id)
-	}
-}
-
-// A click on a seated die takes it back. Clicking the body instead fills
-// the remaining ordinary sockets without changing a manual payment.
-func (a *app) selectCard(id engine.ID) {
-	a.aimAbility = false
-	slot := a.socketAt(id)
-	switch {
-	case a.aim.card == id && slot >= 0 && a.aim.seats[slot] != 0:
-		a.aim.seats[slot] = 0
-		a.aim.modify = 0
-	case a.aim.loose != 0:
-		a.pay(id, a.aim.loose)
-	default:
-		a.aim = a.quick(id)
-		a.try(0)
 	}
 }
 
@@ -312,6 +250,8 @@ func (a *app) browseClick(z zone) bool {
 		a.moveFocus(zone{})
 	case "improve", "forge":
 		a.compare(z)
+	case "spot":
+		a.markSpot(z)
 	case "back":
 		a.backToList()
 	default:

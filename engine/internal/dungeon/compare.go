@@ -19,9 +19,9 @@ type Assessment struct {
 }
 
 // Compare always evaluates a bounded set. Ties keep the first valid deal.
-// A small set may have none, so look further before giving up. Otherwise the
-// player could never leave the phase before.
-// Failure is distinct from the impossible recipes rejected during validation.
+// A small set may have none, so look further, and then build one. Otherwise the
+// player could never leave the phase before. The loader refuses a phase that
+// has no valid deal at all.
 func Compare(p *core.Pack, ph core.Phase, rng *luck.Stream) ([3][]string, []Assessment, error) {
 	var best [3][]string
 	winner := -1
@@ -35,10 +35,20 @@ func Compare(p *core.Pack, ph core.Phase, rng *luck.Stream) ([3][]string, []Asse
 		}
 	}
 	if winner < 0 {
-		return best, rows, fmt.Errorf("no valid deal in %d attempts: %s", len(rows), rows[0].Rejection)
+		return construct(p, ph, rng, rows)
 	}
 	rows[winner].Selected = true
 	return best, rows, nil
+}
+
+func construct(p *core.Pack, ph core.Phase, rng *luck.Stream, rows []Assessment) ([3][]string, []Assessment, error) {
+	piles, ok := build(p, ph, rng)
+	if !ok {
+		return piles, rows, fmt.Errorf("no valid deal in %d attempts: %s", len(rows), rows[0].Rejection)
+	}
+	row := assess(p, ph, piles)
+	row.Selected = true
+	return piles, append(rows, row), nil
 }
 
 func (a Assessment) beats(rows []Assessment, winner int) bool {

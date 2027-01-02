@@ -25,7 +25,7 @@ Some items [add cards](content.md#equipment-and-recipes) to each fight while the
 
 An item can also get stronger for [each item that touches it](content.md#items-that-touch). Then where you put it matters, and not only whether it fits.
 
-[Planned](engine-plan.md): leaving an item for a later run.
+[Stage 12](engine-plan.md#12-between-runs-and-comfort) covers leaving an item for a later run.
 
 ## Improving gear at the blacksmith
 
@@ -37,7 +37,7 @@ A blacksmith might also [sell equipment](dungeon.md#shops-worth-saving). Combini
 
 ## Spending a spare die
 
-Some equipment will let you spend dice in combat for a special effect or to build up a charge. The engine [can’t do this yet](engine-plan.md). Is the effect worth a roll you could spend on a card? Spending a result leaves your [dice pool](dice.md#your-dice-and-this-turns-roll) unchanged.
+[Stage 8](engine-plan.md#8-abilities-and-dice) will let you spend dice on equipment in combat for a special effect or to build up a charge. Is the effect worth a roll you could spend on a card? Spending a result leaves your [dice pool](dice.md#your-dice-and-this-turns-roll) unchanged.
 
 [Example] **Gambler’s Flask** could take **one spare die per turn** and give you a random die based on what you’ve put in. Unlike [borrowing](combat.md#when-a-turn-looks-bad), this idea starts with a die you have now. The Flask is an example of equipment, separate from the potion idea below.
 
@@ -45,7 +45,7 @@ How and when you get a die back, how often, what the Flask keeps between uses an
 
 ## Single-use items
 
-A potion could be worth saving for a dangerous fight. Potions and [single-use exploration items](board.md#other-ways-to-explore) will share [one system](engine-plan.md). You find them and use them up. How many you can carry, and whether they have their own slots, are open. Equipment benefits never depend on having a consumable slot.
+A potion could be worth saving for a dangerous fight. Potions and [single-use exploration items](board.md#other-ways-to-explore) will share [one system](engine-plan.md#11-more-to-find-and-own). You find them and use them up. How many you can carry, and whether they have their own slots, are open. Equipment benefits never depend on having a consumable slot.
 
 ## In the engine
 

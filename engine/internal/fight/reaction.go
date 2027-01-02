@@ -75,19 +75,18 @@ func (r reaction) Cleanse(req core.Request) error {
 	return r.t.cure(r.to, req, r.from.source, r.at.parent)
 }
 
-// Only the player draws and rolls, whoever a script names.
 func (r reaction) Draw(req core.Request) error {
-	if r.to == you {
-		r.t.drawCards(r.from.source, req.Amount, r.at.parent)
-	}
+	r.t.drawCards(r.from.source, req.Amount, r.at.parent)
 	return nil
 }
 
 func (r reaction) Roll(req core.Request) error {
-	if r.to != you {
-		return nil
-	}
 	return r.t.addDice(extra{source: r.from.source, n: req.Amount, turns: req.Turns, kind: req.Die, parent: r.at.parent})
+}
+
+func (r reaction) Grow(req core.Request) error {
+	r.t.grow(r.from, req, r.at.parent)
+	return nil
 }
 
 func (r reaction) Delay(req core.Request) error {
@@ -96,8 +95,26 @@ func (r reaction) Delay(req core.Request) error {
 }
 
 func (r reaction) Interrupt(core.Request) error {
-	r.t.interrupt(r.t.Combat.Foe(r.to), r.from.source, r.at.parent)
-	return nil
+	e := r.t.Combat.Foe(r.to)
+	if !r.t.allows(e, "interrupt") {
+		return nil // an earlier answer got there first
+	}
+	return r.t.stop(r.at, e, r.from.by, r.from.source, "interrupt")
+}
+
+func (r reaction) Push(req core.Request) error {
+	return r.t.shove(r.at, r.to, r.from.source, 1, req.Amount)
+}
+
+func (r reaction) Pull(req core.Request) error {
+	return r.t.shove(r.at, r.to, r.from.source, -1, req.Amount)
+}
+
+func (r reaction) Swap(req core.Request) error {
+	if !r.t.free(r.to, req.Place) {
+		return nil
+	}
+	return r.t.trade(r.at, r.to, r.from.source, req.Place)
 }
 
 func (r reaction) Dispel(core.Request) error {

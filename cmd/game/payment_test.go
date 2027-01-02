@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"knifedrop/engine"
+	"knifedrop/internal/check"
 )
 
 // Seed seven offers two ones. Only the marked one kills the warrior,
@@ -14,16 +15,16 @@ func TestQuickPlayAndManualOverride(t *testing.T) {
 	b := a.view.Combat
 	card, target := b.Hand[0].ID, b.Foes[0].ID
 	plain, ember := b.Rolls[0].ID, b.Rolls[3].ID
-	a.selectCard(card)
+	a.click(zone{kind: "card", id: card})
 	assertJab(t, a, target, plain, false, 14)
-	a.pay(card, ember)
+	a.release(zone{kind: "die", id: ember}, zone{kind: "card", id: card})
 	assertJab(t, a, target, ember, true, 7)
 	a.in = input{x: 564, y: 750}
-	a.selectCard(card)
+	a.click(zone{kind: "card", id: card})
 	if a.canAim() || a.aim.holds(ember) {
 		t.Fatal("taking the die back left the attack ready")
 	}
-	a.selectRoll(plain)
+	a.click(zone{kind: "die", id: plain})
 	assertJab(t, a, target, plain, false, 14)
 	a.cancel()
 	if a.aim != (selection{}) || a.run.View().Combat.Foes[0].HP != b.Foes[0].HP {
@@ -42,7 +43,7 @@ func openingHand(t *testing.T) *app {
 
 func assertJab(t *testing.T, a *app, target, roll engine.ID, kill bool, incoming int) {
 	t.Helper()
-	cmd, ok := a.proposed(target)
+	cmd, ok := a.combat().payment(a.aim, target)
 	if !ok || cmd.Roll != roll {
 		t.Fatal("wrong suggested payment", cmd)
 	}
@@ -57,7 +58,7 @@ func assertJab(t *testing.T, a *app, target, roll engine.ID, kill bool, incoming
 func TestDragCardRespectsTrayChoice(t *testing.T) {
 	a := openingHand(t)
 	b := a.view.Combat
-	a.selectRoll(b.Rolls[3].ID)
+	a.click(zone{kind: "die", id: b.Rolls[3].ID})
 	a.held = zone{kind: "card", id: b.Hand[0].ID}
 	a.area("foe", b.Foes[0].ID, 600, 96, 200, 631)
 	a.in = input{x: 700, y: 500, released: true}
@@ -90,24 +91,125 @@ func TestQuickBlock(t *testing.T) {
 	}
 }
 
-// Even a free enchantment still needs a separate decision about which
-// roll to change. A target cannot stand in for the recipient.
-func TestFreeEnchantmentWaitsForRecipient(t *testing.T) {
+// Exercise the real hit areas and compare the exact choice offered on hover
+// with the one recorded after releasing the mouse.
+func TestDragGuardOntoDie(t *testing.T) {
+	t.Run("ordinary", func(t *testing.T) { dragGuard(t, false) })
+	t.Run("during a cover", func(t *testing.T) { dragGuard(t, true) })
+}
+
+// A second card can be picked up while the first still awaits a die to cover.
+func dragGuard(t *testing.T, covering bool) {
+	t.Helper()
+	h := handsOn(t, `{enemies={{id="warrior"}},deck={"paint","guard"},hand={"paint","guard"},faces={1,2,3,6},
+		add={cards={paint={name="Paint",art="jab",cost="any",cover="wolf",block=1}}}}`)
+	b := h.view.Combat
+	guard, die := b.Hand[1].ID, b.Rolls[1].ID
+	if covering {
+		h.clickAt(h.cardX(b.Hand[0].ID), 910)
+		check.FatalIf(t, !h.covering(), "expected a prompt to cover a die, got %+v", h.aim)
+	}
+	before := h.aim
+	h.receive(input{x: h.cardX(guard), y: 910, pressed: true})
+	h.handle()
+	h.Draw(h.screen)
+	if h.held.kind != "card" || h.held.id != guard {
+		t.Fatal("did not pick up Guard", h.held)
+	}
+	x, y := h.find("die", die)
+	h.receive(input{x: x, y: y})
+	h.Draw(h.screen)
+	c, ok := h.considered()
+	check.FatalIf(t, !ok || c.Source != guard || c.Roll != die, "wrong drag preview %+v", c)
+	check.ErrorIf(t, h.aim != before, "preview changed selection to %+v", h.aim)
+	check.ErrorIf(t, h.forecast(c).Incoming != 0, "Guard should stop the whole hit")
+	h.receive(input{x: x, y: y, released: true})
+	h.handle()
+	if got := h.run.Recording().Commands; len(got) != 1 || got[0] != c {
+		t.Fatal("release disagrees with preview", got, c)
+	}
+}
+
+// Both drag directions supply an explicit pair. A click on the same die
+// instead finishes the existing cover. No rendering is needed to decide.
+func TestCombatInputResolvesTheGesture(t *testing.T) {
+	card, die := zone{kind: "card", id: 11}, zone{kind: "die", id: 2}
+	a := combatInput{
+		fight: &engine.Combat{
+			Hand:  []engine.Card{{ID: 10, Cost: "any", Cover: "Wolf"}, {ID: 11, Cost: "any"}},
+			Rolls: []engine.Roll{{ID: 1, Value: 1}, {ID: 2, Value: 2}},
+		},
+		choices: []engine.Command{
+			{Action: "play", Source: 10, Roll: 1, Modify: 2},
+			{Action: "play", Source: 11, Roll: 2},
+		},
+		aim: selection{card: 10, seats: [3]engine.ID{1}},
+	}
+	for _, pair := range [][2]zone{{card, die}, {die, card}} {
+		if got := a.resolve(pair[0], pair[1], -1); got.command != a.choices[1] {
+			t.Fatalf("drag %v gave %+v", pair, got)
+		}
+	}
+	if got := a.resolve(die, die, -1); got.command != a.choices[0] {
+		t.Fatal("click lost its cover", got)
+	}
+	if got := a.resolve(die, zone{kind: "foe", id: 5}, -1); got != (proposal{next: a.aim}) {
+		t.Fatal("unsupported drag changed selection", got)
+	}
+	if got := a.resolve(zone{kind: "die", id: 1}, card, -1); !got.invalid || got.next != a.aim {
+		t.Fatal("invalid payment changed selection", got)
+	}
+}
+
+// A click that takes a die back must not advertise an automatic payment.
+func TestRemoveSeatedDieHasNoPreview(t *testing.T) {
+	a := combatInput{
+		fight:   &engine.Combat{Hand: []engine.Card{{ID: 3, Cost: "any and any"}}, Rolls: []engine.Roll{{ID: 1, Value: 3}, {ID: 2, Value: 4}}},
+		choices: []engine.Command{{Action: "play", Source: 3, Roll: 1, Extra: [2]engine.ID{2}}},
+		aim:     selection{card: 3, seats: [3]engine.ID{1}},
+	}
+	card := zone{kind: "card", id: 3}
+	remove, fill := a.resolve(card, card, 0), a.resolve(card, card, -1)
+	check.ErrorIf(t, remove != (proposal{next: selection{card: 3}}), "removing a die proposed %+v", remove)
+	check.ErrorIf(t, fill.command != a.choices[0], "card body proposed %+v", fill)
+}
+
+// Even a free card that covers a die still needs a separate decision about
+// which one. A target cannot stand in for it.
+func TestFreeCoverWaitsForADie(t *testing.T) {
 	a := &app{}
 	a.view.Combat = &engine.Combat{
-		Hand:  []engine.Card{{ID: 10, Cost: "free", Enchant: "Ember"}},
+		Hand:  []engine.Card{{ID: 10, Cost: "free", Cover: "Ember"}},
 		Rolls: []engine.Roll{{ID: 1, Value: 3}, {ID: 2, Value: 3}},
 	}
 	a.choices = []engine.Command{
 		{Action: "play", Source: 10, Modify: 1, Target: 9},
 		{Action: "play", Source: 10, Modify: 2, Target: 9},
 	}
-	a.selectCard(10)
-	if !a.enchanting() || a.canAim() || a.panel != "" {
-		t.Fatal("enchantment skipped the recipient or opened a menu")
+	a.click(zone{kind: "card", id: 10})
+	if !a.covering() || a.canAim() || a.panel != "" {
+		t.Fatal("the card skipped the choice of die or opened a menu")
 	}
-	a.selectRoll(2)
+	a.click(zone{kind: "die", id: 2})
 	assertPayment(t, a, a.choices[1])
+}
+
+// Nobody should lose an enchant to a payment that they didn't choose.
+func TestKeepsAnEnchantedDie(t *testing.T) {
+	rolls := []engine.Roll{{ID: 1, Value: 3, Enchant: "Keen"}, {ID: 2, Value: 3}}
+	c := engine.Cheapest(rolls, []engine.Command{{Roll: 1}, {Roll: 2}})
+	if c.Roll != 2 {
+		t.Fatalf("paid with die %d", c.Roll)
+	}
+}
+
+// A die that you're holding pays last, whatever else it would save.
+func TestKeepsAHeldDie(t *testing.T) {
+	rolls := []engine.Roll{{ID: 1, Value: 1, Held: true}, {ID: 2, Value: 3, Enchant: "Keen"}, {ID: 3, Value: 3}}
+	c := engine.Cheapest(rolls, []engine.Command{{Roll: 1}, {Roll: 2, Extra: [2]engine.ID{3}}})
+	if c.Roll != 2 {
+		t.Fatalf("paid with die %d", c.Roll)
+	}
 }
 
 // Offer the more expensive pair first. The engine lists a payment in
@@ -123,34 +225,34 @@ func TestTwoSockets(t *testing.T) {
 		{Action: "play", Source: 10, Roll: 2, Extra: [2]engine.ID{4}, Target: 9},
 		{Action: "play", Source: 10, Roll: 3, Extra: [2]engine.ID{4}, Target: 9},
 	}
-	a.selectCard(10)
+	a.click(zone{kind: "card", id: 10})
 	if a.aim.seats != [3]engine.ID{3, 4} {
 		t.Fatal("expected cheapest legal unmarked pair", a.aim)
 	}
 	a.cancel()
 	a.in = input{x: 1016, y: 750}
-	a.pay(10, 1)
+	a.release(zone{kind: "die", id: 1}, zone{kind: "card", id: 10})
 	if a.aim.seats != [3]engine.ID{0, 1} || a.canAim() || a.panel != "" {
 		t.Fatal("first die skipped the second socket or opened a menu", a.aim)
 	}
-	if _, ok := a.place(10, 1, 0); ok {
+	if _, ok := a.combat().place(10, 1, 0); ok {
 		t.Fatal("one physical die paid twice")
 	}
 	a.in = input{x: 987, y: 900}
-	a.selectCard(10)
+	a.click(zone{kind: "card", id: 10})
 	if a.aim.seats != [3]engine.ID{3, 1} || !a.canAim() {
 		t.Fatal("quick fill displaced manual payment", a.aim)
 	}
 	assertPayment(t, a, a.choices[0])
 	a.in = input{x: 1016, y: 750}
-	a.pay(10, 4)
+	a.release(zone{kind: "die", id: 4}, zone{kind: "card", id: 10})
 	assertPayment(t, a, a.choices[2])
 }
 
 // Check the exact command that will be committed, including both roll IDs.
 func assertPayment(t *testing.T, a *app, want engine.Command) {
 	t.Helper()
-	if cmd, ok := a.proposed(want.Target); !ok || cmd != want {
+	if cmd, ok := a.combat().payment(a.aim, want.Target); !ok || cmd != want {
 		t.Fatalf("got payment %+v, want %+v", cmd, want)
 	}
 }
@@ -164,12 +266,12 @@ func TestMixedSockets(t *testing.T) {
 		Rolls: []engine.Roll{{ID: 1, Value: 5}, {ID: 2, Value: 2}, {ID: 3, Value: 3, MarkID: "ember"}},
 	}
 	a.choices = []engine.Command{{Action: "play", Source: 10, Roll: 1, Extra: [2]engine.ID{2, 3}, Target: 9}}
-	if _, ok := a.place(10, 1, 1); ok {
+	if _, ok := a.combat().place(10, 1, 1); ok {
 		t.Fatal("unmarked five accepted by the marked socket")
 	}
-	a.pay(10, 1)
-	a.pay(10, 2)
-	a.pay(10, 3)
+	a.release(zone{kind: "die", id: 1}, zone{kind: "card", id: 10})
+	a.release(zone{kind: "die", id: 2}, zone{kind: "card", id: 10})
+	a.release(zone{kind: "die", id: 3}, zone{kind: "card", id: 10})
 	if a.aim.seats != [3]engine.ID{2, 3, 1} || !a.canAim() {
 		t.Fatal("could not arrange legal rolls", a.aim)
 	}
@@ -185,11 +287,11 @@ func TestChargeAlwaysRequiresManualPayment(t *testing.T) {
 		{Action: "charge", Source: 10, Roll: 1},
 		{Action: "play", Source: 10, Roll: 2, Target: 9},
 	}
-	a.selectCard(10)
+	a.click(zone{kind: "card", id: 10})
 	if a.aim != (selection{card: 10}) || a.canAim() {
 		t.Fatal("charge selected a contribution", a.aim)
 	}
-	a.selectRoll(2)
+	a.click(zone{kind: "die", id: 2})
 	if !a.canAim() || !a.aim.holds(2) {
 		t.Fatal("manual final contribution was ignored")
 	}
@@ -230,14 +332,14 @@ func TestPair(t *testing.T) {
 	for _, order := range [][3]engine.ID{{1, 2, 3}, {2, 1, 3}, {3, 1, 2}} {
 		a.aim = selection{}
 		for _, id := range order {
-			a.pay(10, id)
+			a.release(zone{kind: "die", id: id}, zone{kind: "card", id: 10})
 		}
 		paired(t, a)
 	}
-	a.aim = a.quick(10)
+	a.aim = a.combat().quick(10)
 	paired(t, a)
 	slots := engine.Sockets(a.view.Combat.Hand[0])
-	if a.fits(slots, [3]engine.ID{1, 2, 0}) || !a.fits(slots, [3]engine.ID{1, 0, 2}) {
+	if a.combat().fits(slots, [3]engine.ID{1, 2, 0}) || !a.combat().fits(slots, [3]engine.ID{1, 0, 2}) {
 		t.Fatal("a four and a two are not a pair")
 	}
 }
@@ -265,7 +367,7 @@ func TestChangePair(t *testing.T) {
 		{12, 3, 0, [3]engine.ID{3}, true}, {12, 3, -1, [3]engine.ID{1, 2}, false},
 	} {
 		a.aim = selection{card: tc.card, seats: [3]engine.ID{1, 2}}
-		got, ok := a.place(tc.card, tc.roll, tc.slot)
+		got, ok := a.combat().place(tc.card, tc.roll, tc.slot)
 		if ok != tc.ok || got.seats != tc.seats {
 			t.Errorf("%+v: got %v %t", tc, got.seats, ok)
 		}

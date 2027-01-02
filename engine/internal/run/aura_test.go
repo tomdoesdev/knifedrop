@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	combat "knifedrop/engine/internal/fight/state"
 	"knifedrop/internal/check"
 )
 
@@ -354,9 +355,9 @@ func TestInvalidAuras(t *testing.T) {
 		"no stacks":   func(b *battle) { b.Foes[0].Auras[0].Stacks = 0 },
 		"no time":     func(b *battle) { b.Foes[0].Auras[0].Turns = 0 },
 		"copied":      func(b *battle) { b.Auras = slices.Clone(b.Foes[0].Auras) },
-		"wrong count": func(b *battle) { b.Note(b.Foes[0].Auras[0].ID, 0).Seen = -1 },
-		"early use":   func(b *battle) { b.Note(b.Foes[0].Auras[0].ID, 0).Used = b.Turn + 1 },
-		"nobody’s":    func(b *battle) { b.Note(0, 0).Seen = 1 },
+		"wrong count": func(b *battle) { b.Note(combat.EffectKey{ID: b.Foes[0].Auras[0].ID}).Seen = -1 },
+		"early use":   func(b *battle) { b.Note(combat.EffectKey{ID: b.Foes[0].Auras[0].ID}).Used = b.Turn + 1 },
+		"nobody’s":    func(b *battle) { b.Note(combat.EffectKey{}).Seen = 1 },
 	} {
 		r := cursed(t, give, `it={name="Slow",turns=3,effects={{op="lose",amount=3,when="turn",every=3,to="self"}}}`)
 		jab(t, r, 0)

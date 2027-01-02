@@ -14,9 +14,11 @@ For [a threat bargain](threat.md#the-sword-in-the-stone), a number alone won’t
 
 **Look across to see where enemies stand. Look up to see when they’ll act.** Keep a [timeline above each enemy](../DESIGN.md#combat-forecasts-decided). A move descends past small turn markers towards the line for this turn. That movement should make the shrinking time to act easy to see, even when the player’s attention is on the hand and dice below.
 
-The [red line and the guides above it](../cmd/game/fight.go) run across the fight. Each enemy’s sign shows its current plan. A delay sends a hit back up. Breaking the move stops it.
+The [red line and the guides above it](../cmd/game/fight.go) run across the fight. Each enemy’s sign shows its next move. A guide turns solid and white while a move is on it, and the red line fades while it’s empty. A delay sends a hit back up. Breaking the move stops it.
 
 Keep [the forecast](combat.md#reading-the-forecast) legible while aiming. Cross out a changed total and show the new one beside it. Mark a lethal result on whoever would die. Use a question mark for an unknown result. A known kill can still be clear when the player’s survival is uncertain.
+
+When a play moves an enemy, write [the rank it goes to](../cmd/game/formation.go) by its feet, with the arrow that a push or a pull has on a sign. A move by the next turn comes after the sign for the end of the turn. Nothing is drawn between enemies, so this still fits with six of them. Then each [figure](../cmd/game/actor.go) walks to its place before anything else happens. A sign turns grey if nobody stands at the rank it’s for, or if a guard is for its own rank.
 
 Show [who protects whom](combat.md#who-guards-whom). Can the player distinguish a planned taunt from a guard already reducing damage? Before the player breaks a swing, show [whether the guard would end too](enemy-plan.md#stopping-a-taunt-or-ending-a-guard) and who would still have protection.
 
@@ -49,6 +51,8 @@ Use red for harm, blue for defense, green for health and amber for dice. Purple 
 ## Movement
 
 Follow the order of hits so players can tell which one broke a move or ended a fight. Keep the outcome clear when players skip an animation or reduce motion.
+
+**Start moving as soon as the player acts.** If only a number changes, such as block or healing, show it [without a pause](../cmd/game/playback.go). Gear that adds a little block shouldn’t hold up the punch.
 
 [Movements](look/building.md#how-everyone-moves) control how a hit looks. The [combat rules](combat.md) decide what it does. There’s no setting for less motion yet.
 

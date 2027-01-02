@@ -1,10 +1,13 @@
 package dungeon
 
 import (
+	"fmt"
 	core "knifedrop/content"
 	"knifedrop/engine/internal/luck"
 	"knifedrop/internal/check"
 	"os"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -73,4 +76,31 @@ func TestHowManyDeals(t *testing.T) {
 		further += len(rows) - 1
 	}
 	check.ErrorIf(t, further == 0, "no seed needed another deal")
+}
+
+// Only one outcome in 51 fits, so most seeds never meet it by chance. Each one
+// still gets a table, with every card, and the Unknown isn't a shop.
+func TestRareDeals(t *testing.T) {
+	p, err := core.Load(os.DirFS("../../../testdata/core"))
+	check.NoError(t, err)
+	p.Rooms["unknown"] = core.Room{Kind: "mystery", Outcomes: append(slices.Repeat([]string{"wares"}, 50), "line")}
+	ph := p.Chapters["vault"].Phases[1]
+	built, orders := 0, map[string]bool{}
+	for seed := range uint64(200) {
+		s, again := luck.Stream(seed), luck.Stream(seed)
+		piles, rows, err := Compare(p, ph, &s)
+		check.FatalIf(t, err != nil, "seed %d: %v", seed, err)
+		twin, _, err := Compare(p, ph, &again)
+		check.NoError(t, err)
+		check.ErrorIf(t, !reflect.DeepEqual(piles, twin) || s != again, "seed %d: not the same twice", seed)
+		check.ErrorIf(t, assess(p, ph, piles).Rejection != "", "seed %d: %v", seed, piles)
+		check.ErrorIf(t, len(slices.Concat(piles[:]...)) != len(ph.Cards), "seed %d: lost a card in %v", seed, piles)
+		if len(rows) > core.MaxDeals {
+			check.ErrorIf(t, !rows[len(rows)-1].Selected, "seed %d: built a deal and left it", seed)
+			built++
+			orders[fmt.Sprint(piles)] = true
+		}
+	}
+	// Three cards on top and three below can only go 36 ways.
+	check.ErrorIf(t, built < 20 || len(orders) < 20, "built %d deals, %d of them different", built, len(orders))
 }

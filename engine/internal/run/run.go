@@ -27,6 +27,7 @@ const (
 	Table   = model.Table
 	Fight   = model.Fight
 	Reward  = model.Reward
+	Carve   = model.Carve
 	Camp    = model.Camp
 	Pick    = model.Pick
 	Victory = model.Victory
@@ -34,6 +35,7 @@ const (
 )
 
 type copyID = model.Copy
+type die = model.Die
 type Item = player.Item
 type View = player.View
 type Room = player.Room
@@ -66,7 +68,15 @@ type Run struct {
 	start   Start
 	live    state
 	history []Command
+	skipped []Skip
 }
+
+// Skip is an effect that went wrong and was left out.
+type Skip = fight.Skip
+
+// Skipped is what the last move left out, for authors. It can name something
+// that players shouldn’t know about, so never show it in the game.
+func (r *Run) Skipped() []Skip { return slices.Clone(r.skipped) }
 
 // Finished distinguishes summary checkpoints from resumable runs.
 func (r *Run) Finished() bool { return r.live.Decision == Defeat || r.live.Decision == Victory }
@@ -140,7 +150,7 @@ func (c *Content) New(start Start) (*Run, error) {
 		s.Hero.Deck = append(s.Hero.Deck, s.Copy(id))
 	}
 	for _, id := range class.Dice {
-		s.Hero.Dice = append(s.Hero.Dice, s.Copy(id))
+		s.Hero.Dice = append(s.Hero.Dice, s.Die(c.p, id))
 	}
 	for _, id := range class.Gear {
 		s.gain(c.p, start.Class, id)
@@ -158,6 +168,7 @@ type transaction struct {
 	pack         *core.Pack
 	start        Start
 	steps        []Step
+	skipped      []Skip
 	preview      bool
 	impact       Forecast
 	ended        *battle         // the last look at a fight that a forecast finished
@@ -207,13 +218,41 @@ func fault(err error) error {
 // Play validates against the same exact choices the client was given. A
 // rejected move, including a late script failure, cannot advance live luck.
 func (r *Run) Play(c Command) ([]Step, error) {
-	return r.PlayRecorded(c, nil)
+	return r.commit(c, nil)
 }
 
-// PlayRecorded validates and prepares an entire decision off to the side.
-// The recorder can refuse publication without exposing cues or advancing
-// live luck. A client with no durable progress (a trial) can omit it.
+// PlayRecorded offers the complete candidate save to a session's journal.
 func (r *Run) PlayRecorded(c Command, record func([]byte) error) ([]Step, error) {
+	if record == nil {
+		return r.Play(c)
+	}
+	return r.commit(c, func(next *Run) error {
+		data, err := next.Save()
+		if err != nil {
+			return err
+		}
+		return record(data)
+	})
+}
+
+// PlayLogged offers a command and its resulting fingerprint. Logs need no
+// hidden state or copy of the full command history on every line.
+func (r *Run) PlayLogged(c Command, record func(Command, string) error) ([]Step, error) {
+	if record == nil {
+		return r.Play(c)
+	}
+	return r.commit(c, func(next *Run) error {
+		after, err := next.Fingerprint()
+		if err != nil {
+			return err
+		}
+		return record(c, after)
+	})
+}
+
+// Commit prepares the entire decision privately. Only this package sees the
+// candidate run. A refusal leaves live luck, history and skipped effects intact.
+func (r *Run) commit(c Command, accept func(*Run) error) ([]Step, error) {
 	if !r.legal(c) {
 		return nil, ErrInvalid
 	}
@@ -222,24 +261,14 @@ func (r *Run) PlayRecorded(c Command, record func([]byte) error) ([]Step, error)
 		return nil, fault(err)
 	}
 	t.Number++
-	next := Run{content: r.content, start: r.start, live: *t.state, history: append(slices.Clone(r.history), c)}
-	if err := next.stage(record); err != nil {
-		return nil, err
+	next := Run{content: r.content, start: r.start, live: *t.state, history: append(slices.Clone(r.history), c), skipped: t.skipped}
+	if accept != nil {
+		if err := accept(&next); err != nil {
+			return nil, err
+		}
 	}
 	*r = next
 	return t.steps, nil
-}
-
-// Stage offers a run to the recorder before anyone else can see it.
-func (r *Run) stage(record func([]byte) error) error {
-	if record == nil {
-		return nil
-	}
-	data, err := r.Save()
-	if err != nil {
-		return err
-	}
-	return record(data)
 }
 
 // Emit shows the player what just happened, and how everything looks now.
@@ -255,11 +284,10 @@ func (t *transaction) emit(e Event) int {
 	return len(t.steps)
 }
 
-// Hidden work runs only while committing. Public consequences on either
-// side of a draw still use the same rules for forecasts and real decisions.
-func (t *transaction) disclose(work func()) {
-	if !t.preview {
-		work()
+// Skip keeps each mistake once, however often it happens in one move.
+func (t *transaction) skip(s Skip) {
+	if !slices.Contains(t.skipped, s) {
+		t.skipped = append(t.skipped, s)
 	}
 }
 
@@ -273,7 +301,10 @@ func (s *state) rules(p *core.Pack, start Start) fight.Resolver {
 func (t *transaction) fighter() *fight.Resolver {
 	if t.fighterState == nil {
 		f := t.rules(t.pack, t.start)
-		f.Disclose, f.Emit, f.Finish, f.Wait, f.Open = t.disclose, t.emit, t.finish, t.wait, t.open
+		if t.preview {
+			f.Preview = fight.NewPreview(t.open)
+		}
+		f.Emit, f.Skip, f.Finish, f.Wait = t.emit, t.skip, t.finish, t.wait
 		t.fighterState = &f
 	}
 	return t.fighterState

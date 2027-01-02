@@ -56,7 +56,7 @@ If you supply your own PNG, remove the drawing that generates the same file. Oth
 
 The engine says what an effect means, such as “block”. The [game](../../cmd/game/pen.go) draws the symbol with that name. To add a symbol for a new operation, name it in the [list of operations](../content.md#add-a-new-operation).
 
-A [mark on a die](../dice.md#marks-and-carvings) has its picture and colour in [marks.lua](../../assets/look/marks.lua). A mark that isn’t there uses the picture with its own name in `coins`.
+A [mark or an enchant on a die](../dice.md#marks-enchants-and-bindings) has its picture and colour in [badges.lua](../../assets/look/badges.lua). One that isn’t there uses the picture with its own name in `coins`. Without a picture, players see its first letter. A binding has no picture. It gives the whole die brass edges.
 
 ## How everyone moves
 

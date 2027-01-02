@@ -6,13 +6,13 @@
 
 | What are you counting? | What changes? |
 |---|---|
-| **Dice pool** | All dice you own for the run. Each keeps its own faces, carvings and lasting enchantments. Between fights, a find might change a die or replace it. |
+| **Dice pool** | All dice you own for the run. Each keeps its own faces, marks, enchants and binding. Between fights, a find might change a die or replace it. |
 | **Combat dice pool** | The dice available in this encounter, drawn from your dice pool plus temporary additions. Every die introduced during combat belongs only here. |
-| **Results you can spend now** | At turn start, reroll the dice available to roll. Pay with a result once. An unspent result is lost at the end of the turn. Effects that let you keep one are [planned](engine-plan.md). Borrowing gives you one more roll now and one fewer next turn. |
+| **Results you can spend now** | At turn start, reroll the dice available to roll. Pay with a result once. An unspent result is lost at the end of the turn, unless you [hold the die](#marks-enchants-and-bindings). Borrowing gives you one more roll now and one fewer next turn. |
 
 **[Every combat ends with the same rule](../DESIGN.md#dice-pools-decided).** Remove every die introduced in that fight, even on an immediate win or a loss. None is added or copied to your dice pool. A temporary die can expire earlier. Its effect determines whether you can use it again within the fight.
 
-[Example] You own four dice, one with a carving. An effect gives you a fifth die in combat. Save while it’s available and resume. You still have five in the fight and own four. End the encounter. With no other changes, you start the next fight with your original four, carving intact.
+[Example] You own four dice, one with a carved mark. An effect gives you a fifth die in combat. Save while it’s available and resume. You still have five in the fight and own four. End the encounter. With no other changes, you start the next fight with your original four, with the mark still there.
 
 ## What a card can ask for
 
@@ -58,11 +58,11 @@ A card can take more than one die. Use the actual payment to judge a [conditiona
 
 ### When two dice show the same number
 
-[Example] The 3 on one of your dice is carved. You roll two 3s. Either can pay for the same attack, but only the carved 3 helps it. Roll a 2 on that die next turn and the carving on the 3 is still there. Here the die itself helps the attack. A card can also offer a bonus of its own.
+[Example] The 3 on one of your dice is carved. You roll two 3s. Either can pay for the same attack, but only the carved 3 helps it. Roll a 2 on that die next turn and the mark on the 3 is still there. Here the die itself helps the attack. A card can also offer a bonus of its own.
 
 ## Adding one to a die
 
-[Example for discussion] A [class ability](../DESIGN.md#managing-bad-luck-decided) might let you drag a die onto it to add 1. Suppose you have **2, 3, 5, 6** available.
+[Example for discussion] A [class ability](../DESIGN.md#managing-bad-luck-decided) might let you drag a die onto it to add 1. [Stage 8](engine-plan.md#8-abilities-and-dice) starts by excluding sixes. To test that choice, compare two plays with **2, 3, 5, 6** available.
 
 - Choose the 5 to make a second 6. That could pay for a card requiring two sixes.
 - Choose the 6 and keep it playable. The extra point could become a **new die showing 1**. You now have **2, 3, 5, 6, 1**. What could you do with the extra die?
@@ -71,18 +71,30 @@ In that example four playable dice become five. The fifth belongs only to the co
 
 The gesture and effect are suggestions. Which class could use this, how often, what happens to effects tied to a face and whether the bonus die could be targeted or rolled again within this fight are open.
 
-## Marks and carvings
+## Marks, enchants and bindings
 
-A **mark** is what makes one die different from another with the same number. A whole die can carry a mark, or each face can have its own, which we call a carving. A die can also have [effects](combat.md#effects-that-react) of its own, such as extra damage when you pay with it. Point at the die to see what they do and how far along they are. You can also see this when you choose a die to borrow.
+| What | Where it is | What it does |
+|---|---|---|
+| **Mark** | One on each face | Nothing by itself. Cards and effects can ask for it, so it tells two dice with the same number apart. |
+| **Enchant** | One on each face | [Effects](combat.md#effects-that-react) for when you spend the die with that face up, such as extra damage |
+| **Binding** | One on each die | [Effects](combat.md#effects-that-react) for the whole die, such as extra damage when you pay with it |
+
+To **carve** a die is to put a mark or an enchant on one of its faces. To **bind** a die is to give the whole die a binding. [Some rewards](content.md#rooms-and-chapters) let you do one of these. You choose the die, and the face if you carve. It replaces what was there, even what [the die came with](content.md#dice), and lasts for the rest of the run. You can also turn it down.
+
+Turning a die over gives you the enchant of its new face. A die you borrowed can pay twice, and each roll brings the enchant on its own face.
+
+Point at a die to see what its binding does and how far along it is, and what each of its enchants does. You also see its six faces, with what’s on each. An ordinary die shows nothing more. The dice button beside your deck, or **F**, shows all your dice at any time.
 
 Once you’ve spent a die, it stays beside the tray without a number until your next turn. So does a die that sits out because you borrowed it. You can’t use either, but you can still point at it.
 
-A card can change the mark on one die you’ve rolled. That lasts until you spend it or roll again. The carving underneath stays.
+Some enchants let you **hold** the die while their face is up. It stays for your next turn with the same face, and you don’t roll it. You choose again each turn, and you can change your mind. Turning the die or spending it ends the hold. You can’t hold a die you borrowed, or one that’s about to leave. An enchant can also make the number on a held die grow. Past 6, the rest becomes another die for that turn. [All the rules](carving.md#holding-a-die)
+
+A card can **cover** one die you’ve rolled with a mark. It hides the mark on the face until you spend the die or roll it again, even if you flip or hold it. Then the face has its own mark again. It never hides an enchant.
 
 | Question | What the engine does |
 |---|---|
 | Can I fill two sockets over two turns? | No. You pay for all the sockets at once. Only charge cards keep part of a payment. |
-| Which dice pay if I don’t choose? | The lowest total that fits, then fewer dice, then fewer marks. You can always choose by hand. |
+| Which dice pay if I don’t choose? | A die you’re holding pays last. Otherwise it’s the lowest total that fits, then fewer dice, then fewer marks, then fewer enchants. You can always choose by hand. |
 | What if I borrow? | You roll [one of your own dice](combat.md#when-a-turn-looks-bad) again. It sits out next turn. |
-| What if a card gives me extra dice? | You roll them now. They stay for the fight, or for as many turns as the card says. One you get after ending your turn rolls at the start of the next. |
-| What changes my dice between fights? | Nothing yet. Rewards that change or replace a die are [planned](engine-plan.md). |
+| What if a card gives me extra dice? | You roll them now. They have what their kind comes with, and nothing that you carved or bound. They stay for the fight, or for as many turns as the card says. One you get after ending your turn rolls at the start of the next. |
+| What changes my dice between fights? | [Carving and binding](#marks-enchants-and-bindings). [Stage 11](engine-plan.md#11-more-to-find-and-own) covers rewards that replace a die. |

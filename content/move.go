@@ -21,7 +21,7 @@ type Move struct {
 	deed
 	Name                          string
 	Turns, Threshold              int
-	Preventable, Steady, Releases bool // an interrupt stops it, nothing delays it, breaking it ends a guard
+	Preventable, Steady, Releases bool // an interrupt stops it, nothing delays it, stopping it ends a guard
 	Parts                         []Part
 }
 
@@ -30,7 +30,7 @@ type Move struct {
 type Part struct {
 	deed
 	Effect, To, Script, Op, Aura, Die, Text string
-	Rank, Amount, Turns                     int
+	Rank, Amount, Turns, Place              int
 }
 
 // MaxHits keeps one attack to something that a player can follow.
@@ -38,7 +38,7 @@ const MaxHits = 10
 
 // All gives the parts in order, also for a move that is just one.
 func (m Move) All() []Part {
-	if len(m.Parts) > 0 {
+	if m.deed == (deed{}) {
 		return m.Parts
 	}
 	return []Part{{deed: m.deed}}
@@ -80,12 +80,12 @@ func (x Part) IsEffect() bool { return x.deed == deed{} }
 
 // Does is the effect of a part that is one.
 func (x Part) Does() Effect {
-	return Effect{When: "move", Effect: x.Effect, To: x.To, Rank: x.Rank, Script: x.Script, Op: x.Op, Aura: x.Aura, Die: x.Die, Text: x.Text, Amount: x.Amount, Turns: x.Turns}
+	return Effect{When: "move", Effect: x.Effect, To: x.To, Rank: x.Rank, Script: x.Script, Op: x.Op, Aura: x.Aura, Die: x.Die, Text: x.Text, Amount: x.Amount, Turns: x.Turns, Place: x.Place}
 }
 
 func (p *Pack) move(v *checks, id string, m Move) {
 	v.want(m.Name != "" && m.Turns > 0 && m.Threshold >= 0, id, "need a name, turns, and a threshold that isn’t negative")
-	v.want(!m.Releases || m.Threshold > 0 || m.Preventable, id, "nothing can break this move, so it never releases a guard")
+	v.want(!m.Releases || m.Threshold > 0 || m.Preventable, id, "nothing can stop this move, so it never releases a guard")
 	v.want(m.deed == deed{} || len(m.Parts) == 0, id, "put the attack, guard or summon in parts too, so that they have an order")
 	if len(m.Parts) == 0 {
 		p.deed(v, id, m.deed)
@@ -129,9 +129,7 @@ func (p *Pack) deed(v *checks, at string, d deed) {
 	v.want(does == 1, at, "choose an attack, a guard, a summon or parts")
 	v.want(min(d.Damage, d.Guard) >= 0, at, "negative move amount")
 	v.want(d.Hits == 0 || d.Damage > 0 && d.Hits > 1 && d.Hits <= MaxHits, at, fmt.Sprintf("hits needs damage, and a number from 2 to %d", MaxHits))
-	if d.Summon != "" {
-		refs(v, at, p.Enemies, d.Summon)
-	}
+	maybe(v, at, p.Enemies, d.Summon)
 	d.guards(v, at)
 }
 

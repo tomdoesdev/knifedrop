@@ -12,6 +12,8 @@ type handFan struct {
 	at   map[engine.ID]cardPose
 	top  engine.ID
 	last float64
+	// Moving is true while any card is on its way.
+	moving bool
 }
 
 // Rotate about the midpoint of the top edge. Width stays at 220 local
@@ -148,28 +150,52 @@ func (a *screens) handFocus(cards []engine.Card) engine.ID {
 			return cards[i].ID
 		}
 	}
+	if a.underRaised(cards) {
+		return a.fan.top
+	}
 	return a.aim.card
+}
+
+// At its outer corners, a raised card moves away from the pointer. It stays up
+// while the pointer is where it rests, or it would drop and rise forever.
+func (a *screens) underRaised(cards []engine.Card) bool {
+	i := handIndex(cards, a.fan.top)
+	return i >= 0 && restingCard(i, len(cards)).lowered(a.extra).contains(a.in.x, a.in.y)
 }
 
 // Reuse the same draw order for pointer hits and painting. Key poses by
 // physical copy so duplicate cards never inherit each other's payments.
 func (a *screens) handAreas() {
-	cards := a.view.Combat.Hand
-	f := &a.fan
-	f.prepare(cards, a.extra)
-	f.top = a.handFocus(cards)
-	focus := handIndex(cards, f.top)
-	fraction := 1 - math.Exp(-max(0., a.now-f.last)/43)
-	f.last = a.now
-	for i, c := range cards {
-		f.at[c.ID] = f.at[c.ID].toward(fanCard(i, len(cards), focus).lowered(a.extra), fraction)
+	focus := a.easeHand()
+	for i, c := range a.view.Combat.Hand {
 		if i != focus {
 			a.zones = append(a.zones, zone{kind: "card", id: c.ID})
 		}
 	}
 	if focus >= 0 {
-		a.zones = append(a.zones, zone{kind: "card", id: f.top})
+		a.zones = append(a.zones, zone{kind: "card", id: a.fan.top})
 	}
+}
+
+// EaseHand brings each card to where it is now. Doing it twice in a tick
+// changes nothing, so the update can do it, and so can any drawing after it.
+func (a *screens) easeHand() (focus int) {
+	cards := a.view.Combat.Hand
+	f := &a.fan
+	f.prepare(cards, a.extra)
+	f.top = a.handFocus(cards)
+	focus = handIndex(cards, f.top)
+	fraction := 1 - math.Exp(-max(0., a.now-f.last)/43)
+	f.last, f.moving = a.now, false
+	for i, c := range cards {
+		to := fanCard(i, len(cards), focus).lowered(a.extra)
+		at := f.at[c.ID].toward(to, fraction)
+		if at.near(to) {
+			at = to
+		}
+		f.at[c.ID], f.moving = at, f.moving || at != to
+	}
+	return focus
 }
 
 // A newly dealt card needs a starting pose before its first hit test.

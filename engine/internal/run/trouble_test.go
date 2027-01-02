@@ -12,13 +12,17 @@ import (
 // A script that fails can't trap the player. The end of a turn leaves it out,
 // and so does the number shown on a move.
 func TestFailingScriptsNeverTrap(t *testing.T) {
-	for _, effect := range []string{
-		`{when="struck",script="half",text="x"}`, `{when="power",script="odd",text="x"}`,
-		`{when="incoming",script="odd",text="x"}`, `{when="turn",script="half",text="x"}`,
-	} {
-		r := duel(t, append(foesEffects(effect), `scripts = {`, `scripts = {half=function(n) return {op="block",amount=0.5} end,odd=function(n) return {op="add",amount=-n} end,`)...)
-		play(t, r, attack(t, r))
-		check.ErrorIf(t, len(only(end(t, r), "limit")) > 1, "%s: too many notes", effect)
+	for when, script := range map[string]string{"struck": "half", "power": "odd", "incoming": "odd", "turn": "late"} {
+		effect := fmt.Sprintf(`{when=%q,script=%q,text="x"}`, when, script)
+		name := "enemies.warrior effect 1 on " + when
+		r := duel(t, append(foesEffects(effect), `scripts = {`, `scripts = {half=function(n) return {op="block",amount=0.5} end,late=function(n,see) return see.turn>1 and {op="block",amount=0.5} or {} end,odd=function(n) return {op="add",amount=-n} end,`)...)
+		attempt(t, r, attack(t, r))
+		found := r.Skipped()
+		attempt(t, r, choice(t, r, "end"))
+		if len(found) == 0 {
+			found = r.Skipped() // from both enemies, but it's one mistake
+		}
+		check.ErrorIf(t, len(found) != 1 || found[0].Effect+" on "+found[0].When != name || !strings.Contains(found[0].Why, "amount"), "%s: reported %v", effect, found)
 		check.ErrorIf(t, r.View().Combat.Foes[0].Damage != 7, "%s: shown %d", effect, r.View().Combat.Foes[0].Damage)
 		replay(t, r)
 	}
@@ -27,8 +31,7 @@ func TestFailingScriptsNeverTrap(t *testing.T) {
 // Enemies that set each other off can't make every attack illegal either.
 func TestEndlessEnemiesCanBeAttacked(t *testing.T) {
 	r := duel(t, append(foesEffects(`{when="hurt",op="heal",amount=1},{when="hurt",op="lose",amount=1,to="others"}`), `damage=12`, `damage=1`)...)
-	steps := play(t, r, attack(t, r))
-	check.ErrorIf(t, len(only(steps, "limit")) != 1, "expected one note for the author")
+	skips(t, r, attack(t, r), "enemies.warrior effect 1 on hurt", "enemies.warrior effect 2 on hurt")
 	replay(t, r)
 }
 
@@ -199,8 +202,7 @@ func TestTheDeadAreGone(t *testing.T) {
 
 // An extra die joins next turn's roll, and a forecast knows that it's there.
 func TestForecastCountsExtraDice(t *testing.T) {
-	r := duel(t, `name="Jab"`, `name="Jab",extradice=1`, `damage=12`, `damage=1`, `faces={1,2,3,4,5,6},name="Bone die"`, `faces={1,2,3,4,5,6},name="Bone die",effects={{when="rolled",op="lose",amount=5,to="player"}}`,
-		`health=50`, `health=99`)
+	r := duel(t, append(bound(`{when="rolled",op="lose",amount=5,to="player"}`, "Bone"), `name="Jab"`, `name="Jab",extradice=1`, `damage=12`, `damage=1`, `health=50`, `health=99`)...)
 	c, hp := attack(t, r), r.View().HP
 	f, err := r.Forecast(c)
 	check.NoError(t, err)
@@ -220,7 +222,7 @@ func TestFaultsKeepSecrets(t *testing.T) {
 		_, played := r.Play(c)
 		for _, err := range []error{forecast, played} {
 			check.ErrorIf(t, err == nil || strings.Contains(err.Error(), "secret"), "told the player: %v", err)
-			check.ErrorIf(t, errors.Unwrap(err) == nil || !strings.Contains(errors.Unwrap(err).Error(), "odd"), "no help for the author: %v", errors.Unwrap(err))
+			check.ErrorIf(t, errors.Unwrap(err) == nil || !strings.Contains(errors.Unwrap(err).Error(), "cards.jab effect 1 on hit"), "no help for the author: %v", errors.Unwrap(err))
 		}
 	}
 }
@@ -260,7 +262,7 @@ func TestAuthorsHearAboutAuras(t *testing.T) {
 		"unknown operation damge":    {`{when="played",script="typo",text="x"}`, ``},
 		"this does with op":          {`{when="played",script="nothing",text="x"}`, ``},
 		"would do nothing to":        {`{when="played",op="aura",aura="it",to="target"}`, `it={name="It",effects={{when="struck",op="delay",amount=1}}}`},
-		"delay, interrupt or":        {`{when="played",op="aura",aura="it"}`, `it={name="It",effects={{when="turn",op="interrupt",to="self"}}}`},
+		"only works on enemies":      {`{when="played",op="aura",aura="it"}`, `it={name="It",effects={{when="turn",op="interrupt",to="self"}}}`},
 		"so use effect for fades":    {``, `it={name="It",fades="amount",effects={{when="turn",op="interrupt",to="enemies"}}}`},
 	} {
 		_, err := loaded(func(s string) string {

@@ -8,6 +8,7 @@ import (
 
 func TestSocketAssignments(t *testing.T) {
 	p := &core.Pack{Dice: map[string]core.Die{"d": {Faces: []int{1, 2, 3, 4, 5, 6}}}}
+	kind := die{Copy: copyID{Key: "d"}}
 	for _, tc := range []struct {
 		cost string
 		a, b int
@@ -19,7 +20,7 @@ func TestSocketAssignments(t *testing.T) {
 		{"match:2", 4, 4, true}, {"match:2", 4, 5, false},
 	} {
 		cost, ok := core.ParseCost(tc.cost)
-		paid := []result{{ID: 1, Die: copyID{Key: "d"}, Face: tc.a}, {ID: 2, Die: copyID{Key: "d"}, Face: tc.b, Enchantment: "ember"}}
+		paid := []result{{ID: 1, Die: kind, Face: tc.a}, {ID: 2, Die: kind, Face: tc.b, Cover: "ember"}}
 		if !ok || cost.Pays(shown(paid, p)) != tc.ok {
 			t.Errorf("wrong payment for %+v", tc)
 		}

@@ -29,7 +29,7 @@ func (t *Resolver) count(l listener) {
 func (t *Resolver) limitReached(l listener) bool {
 	switch l.effect.Limit {
 	case "card":
-		return t.played[effectKey{l.id, l.index}]
+		return t.played[l.effectKey]
 	case "":
 		return false
 	}
@@ -44,22 +44,16 @@ func (t *Resolver) markUsed(l listener) {
 		if t.played == nil {
 			t.played = map[effectKey]bool{}
 		}
-		t.played[effectKey{l.id, l.index}] = true
+		t.played[l.effectKey] = true
 	case "turn", "fight":
 		t.note(l, func(n *state.Tally) { n.Used = t.Combat.Turn })
 	}
 }
 
-// An effectKey is one effect of one thing. Two copies never share it.
-type effectKey struct {
-	id    ID
-	index int
-}
-
 func (t *Resolver) tally(l listener) state.Tally {
-	return t.Combat.Tally(l.id, l.index)
+	return t.Combat.Tally(l.effectKey)
 }
 
 func (t *Resolver) note(l listener, change func(*state.Tally)) {
-	change(t.Combat.Note(l.id, l.index))
+	change(t.Combat.Note(l.effectKey))
 }

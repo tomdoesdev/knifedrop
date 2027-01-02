@@ -14,7 +14,6 @@ type browse struct {
 	page         int
 	nav, inspect zone
 	pair         engine.Command
-	opener       pointerGuard
 }
 
 // Invalidate pointer capture with each layout transition. The next input
@@ -99,7 +98,7 @@ func (a *screens) mergeText(field string) string {
 	case "result.name":
 		return m.Name
 	}
-	return m.Text + noRoomNote(m.NoRoom)
+	return m.Text + note(m.NoRoom, engine.NoRoom)
 }
 
 // A branch is meaningful only for its original copy. The engine supplies

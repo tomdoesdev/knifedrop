@@ -205,7 +205,7 @@ func TestFlipAndLoan(t *testing.T) {
 }
 func checkLoan(t *testing.T, r *Run) {
 	t.Helper()
-	die := r.View().Combat.Owned[3].ID
+	die := r.View().Dice[3].ID
 	play(t, r, Command{Number: r.View().Number, Action: "borrow", Source: die})
 	r = restore(t, r)
 	if r.View().Combat.Rolls[4].Die != die {

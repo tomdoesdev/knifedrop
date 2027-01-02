@@ -61,7 +61,66 @@ func examples() []example {
 		{"Full bag", "gear", engine.View{Decision: engine.Table, Gear: bag}, nil},
 	}
 	base = append(base, visitSamples(glove, cards)...)
+	base = append(base, diceSamples()...)
 	return append(base, collectionSamples(bag)...)
+}
+
+var (
+	sampleGrow = player.Carving{Enchant: "Grow", EnchantID: "grow"}
+	sampleWarm = player.Carving{Binding: "Warm"}
+)
+
+// Your dice, with every part that a die can have. One face and one die already
+// have what you're placing, so there are places that you can't choose.
+func sampleDice() []engine.Die {
+	dice := make([]engine.Die, 4)
+	for i := range dice {
+		dice[i] = engine.Die{ID: engine.ID(i + 1), Name: "Bone die"}
+		for f := range dice[i].Faces {
+			dice[i].Faces[f] = engine.Roll{Die: dice[i].ID, Face: f + 1, Value: f + 1, Faces: [6]int{1, 2, 3, 4, 5, 6}}
+		}
+	}
+	dice[1] = sampleWarm.Put(sampleGrow.Put(dice[1], 2), 0)
+	dice[1].Explains = []engine.Condition{{Name: "Warm", Effects: []string{"When you roll it · Gain 1 block"}}, {Name: "Grow", Effects: []string{"Each turn you hold it · Add 1 to its number"}}}
+	dice[2] = player.Carving{Mark: "Ember", MarkID: "ember"}.Put(sampleGrow.Put(dice[2], 6), 6)
+	return dice
+}
+
+// SampleSpots is where a die can take Grow or Warm.
+func sampleSpots(d engine.Die) (carve, bind []engine.Command) {
+	for i, face := range d.Faces {
+		if face.Enchant != sampleGrow.Enchant {
+			carve = append(carve, engine.Command{Action: "carve", Source: d.ID, Branch: i + 1})
+		}
+	}
+	if d.Binding != sampleWarm.Binding {
+		bind = append(bind, engine.Command{Action: "bind", Source: d.ID})
+	}
+	return carve, bind
+}
+
+func diceSamples() []example {
+	dice := sampleDice()
+	carve := []engine.Command{{Action: "decline"}}
+	bind, borrow := slices.Clone(carve), []engine.Command{}
+	combat := engine.Combat{LoanOpen: true}
+	for i, d := range dice {
+		faces, whole := sampleSpots(d)
+		carve, bind = append(carve, faces...), append(bind, whole...)
+		borrow = append(borrow, engine.Command{Action: "borrow", Source: d.ID})
+		up := d.Faces[i]
+		up.ID = 10 + d.ID
+		combat.Rolls = append(combat.Rolls, up)
+	}
+	placing := func(c player.Carving, text string) engine.View {
+		return engine.View{Decision: engine.Carve, Dice: dice, Active: engine.Room{ID: 7, Name: "A warm chest", Kind: "chest", Carving: c, Details: text}}
+	}
+	return []example{
+		{"Carve a face", "", placing(sampleGrow, "Grow: Each turn you hold it · Add 1 to its number."), carve},
+		{"Bind a die", "", placing(sampleWarm, "Warm: When you roll it · Gain 1 block."), bind},
+		{"Your dice", "dice", engine.View{Decision: engine.Table, Dice: dice}, nil},
+		{"Borrow a die", "loan", engine.View{Decision: engine.Fight, Dice: dice, Combat: &combat}, borrow},
+	}
 }
 
 // Exercise both sides of the price boundary without needing a save.

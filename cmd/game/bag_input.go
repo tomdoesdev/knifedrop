@@ -139,20 +139,14 @@ func (a *app) drop() {
 	}
 }
 
-// Every other command closes the panel. Tidying continues, with the focus
-// still on the same item.
+// Tidying goes on afterwards, with the focus still on the same item.
 func (a *app) stow(c engine.Command) {
 	a.carry = bagHand{}
 	if a.studio != nil {
 		a.studio.describe(zone{kind: "move", id: c.Source})
 		return
 	}
-	open := a.controls
 	a.commit(c)
-	if a.failure == nil {
-		a.controls = open
-		a.showBackpack(c.Source)
-	}
 }
 
 // Turn the tray to the item's page, or it would seem to vanish.
@@ -163,21 +157,15 @@ func (a *screens) showBackpack(id engine.ID) {
 	}
 }
 
-var arrows = map[binding.Action][2]int{
-	binding.Left: {-1, 0}, binding.Right: {1, 0}, binding.Up: {0, -1}, binding.Down: {0, 1},
-}
-
-// Next still visits every control. Arrows go to whatever is in that direction.
+// BagDo is what the keys do with an item. Moving around the window works as it
+// does in every other one.
 func (a *app) bagDo(act binding.Action) bool {
 	if a.panel != "gear" || len(a.view.Containers) == 0 {
 		return false
 	}
-	way, arrow := arrows[act]
 	switch {
 	case a.carry.id != 0:
 		a.heldDo(act)
-	case arrow && a.nav.kind != "":
-		a.nav = a.toward(way)
 	case act == binding.Confirm && a.nav.kind == "piece":
 		a.lift(a.nav.id, true)
 		a.hear("lift")
@@ -224,39 +212,4 @@ func (a *screens) slide(way [2]int) {
 	if i := closest(all, zone{x: x, y: y}, way); i >= 0 {
 		a.carry.cursor = a.snap(others[i], x, y)
 	}
-}
-
-func (a *screens) toward(way [2]int) zone {
-	all, current := a.targets()
-	if current < 0 && len(all) > 0 {
-		return all[0]
-	}
-	if current < 0 {
-		return a.nav
-	}
-	if i := closest(all, all[current], way); i >= 0 {
-		return all[i]
-	}
-	return a.nav
-}
-
-// Apart is the gap between two spans, or zero where they overlap.
-func apart(a, w, b, u float64) float64 { return max(0, b-a-w, a-b-u) }
-
-// Closest prefers whatever is straight ahead, even if it's off centre.
-// It returns -1 for nothing.
-func closest(all []zone, from zone, way [2]int) int {
-	best, found := math.Inf(1), -1
-	for i, z := range all {
-		dx, dy := z.x+z.w/2-from.x-from.w/2, z.y+z.h/2-from.y-from.h/2
-		ahead := dx*float64(way[0]) + dy*float64(way[1])
-		aside, off := apart(from.y, from.h, z.y, z.h), math.Abs(dy)
-		if way[0] == 0 {
-			aside, off = apart(from.x, from.w, z.x, z.w), math.Abs(dx)
-		}
-		if score := ahead + 2*aside + off/10; ahead > 1 && score < best {
-			best, found = score, i
-		}
-	}
-	return found
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"knifedrop/engine"
 )
@@ -35,7 +36,7 @@ func (a *screens) hitsCard(id engine.ID, x, y float64) bool {
 	if w >= 0 || w < -29 {
 		return false
 	}
-	return v.hitsTab(u, w, len(engine.Sockets(a.cardInHand(id))))
+	return v.hitsTab(u, w, len(engine.Sockets(a.combat().cardInHand(id))))
 }
 
 // Inspect the actual socket rectangles after the inverse fan transform.
@@ -71,7 +72,7 @@ func (a *screens) cardPoint(id engine.ID) (float64, float64) {
 func (a *screens) socketAt(id engine.ID) int {
 	v := a.pose(id)
 	x, y := v.local(a.in.x, a.in.y)
-	slots := engine.Sockets(a.cardInHand(id))
+	slots := engine.Sockets(a.combat().cardInHand(id))
 	for i := range slots {
 		dx, dy := v.socket(i, len(slots)).local(x, y)
 		if math.Abs(dx) <= 26 && dy >= -9 && dy <= 60 {
@@ -106,39 +107,40 @@ func (p pen) socket(caption string) {
 	p.fitted(label, 24, 0, 17, 43, bone, middle, caption)
 }
 
-// A reserved roll shows both pips and the same badge as the dice tray.
+// A reserved roll shows both pips and the same badges as the dice tray.
 // Low-chroma metal and dark pips distinguish a paid die from the warm,
-// still-empty socket. Keep the actual roll's enchantment intact.
+// still-empty socket. Show the mark of the actual roll.
 func (q pen) seated(die engine.Roll) {
 	q.notched(-26, -8, 52, 50, 9, hex("#68777e"))
 	q.notched(-23, -5, 46, 44, 7, hex("#abbac0"))
 	q.notched(-20, -2, 40, 38, 5, hex("#96a8b0"))
 	q.box(-16, -2, 32, 2, hex("#c5ced1"))
 	q.pips(0, 17, 32, die.Value, hex("#25343e"))
-	q.shaded(.16).dieBadge(die, 0, 44, 25)
+	q.shaded(.16).markBadge(die, 0, 44, 25)
+	q.shaded(.16).enchantBadge(die, 23, -5, 25)
 }
 func markHint(name string) string {
 	return name + " · Triggers matching bonuses when spent."
 }
 
-// Limit help to the icon. Ordinary dice and the surrounding die body
-// stay quiet, even if a different die has just been picked up.
+// Limit help about a mark to its icon. The rest of a die says what's on it if
+// there's an enchant or it grew, and ordinary dice stay quiet.
 func (a *screens) dieHint(id engine.ID) string {
-	for i, d := range a.view.Combat.Rolls {
-		if d.ID != id || d.MarkID == "" {
-			continue
-		}
-		x, size := a.dieSlot(i)
-		if onBadge(a.in.x-x, a.in.y-a.diceY()-.515*size, .47*size) {
-			return markHint(d.Mark)
-		}
+	i := slices.IndexFunc(a.view.Combat.Rolls, func(d engine.Roll) bool { return d.ID == id })
+	d := a.view.Combat.Rolls[i]
+	x, size := a.dieSlot(i)
+	switch {
+	case d.MarkID != "" && onBadge(a.in.x-x, a.in.y-a.diceY()-.515*size, .47*size):
+		return markHint(d.Mark)
+	case engine.Besides(d) != "":
+		return engine.Face(d)
 	}
 	return ""
 }
 func onBadge(x, y, size float64) bool { return math.Abs(x) <= size/2 && math.Abs(y) <= size/2 }
 
 func (a *screens) cardHint(id engine.ID) string {
-	c := a.cardInHand(id)
+	c := a.combat().cardInHand(id)
 	x, y := a.cardPoint(id)
 	slot := a.socketAt(id)
 	if slot < 0 {
@@ -157,7 +159,7 @@ func (a *screens) socketHint(c engine.Card, slot int, x, y float64) string {
 	slots := engine.Sockets(c)
 	x, y = a.pose(c.ID).socket(slot, len(slots)).local(x, y)
 	if a.aim.card == c.ID {
-		d := a.rollByID(a.aim.seats[slot])
+		d := a.combat().rollByID(a.aim.seats[slot])
 		if d.Mark != "" && onBadge(x, y-44, 25) {
 			return markHint(d.Mark)
 		}

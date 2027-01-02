@@ -1,0 +1,4 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","lua":"{enemies={{id='brute'}}, hand={'jab'}, faces={6,6,6,6}, add={scripts={half=function(n) return {op='block',amount=0.5} end}, enemies={brute={name='Brute',art='archer',hp=30,moves={'cut'},effects={{when='turn',script='half',text='x'},{when='struck',op='block',amount=1}}}}}}"}
+{"expect":{"skipped.count":1,"skipped.1.effect":"enemies.brute effect 1","skipped.1.when":"turn"}}
+{"play":"jab","on":1,"expect":{"foes.1.block":1,"skipped.count":0}}
+{"end":true,"expect":{"turn":2,"skipped.1.why":"request.amount: expected int, got number"}}

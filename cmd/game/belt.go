@@ -58,7 +58,7 @@ func (a *screens) hint(p pen) {
 		y = (raisedY + a.extra) + 82
 	}
 	switch target.kind {
-	case "die", "loan", "used":
+	case "die", "hold", "loan", "used":
 		x, y = a.trayHintX(), a.diceY()-26
 	case "ability":
 		x, y = 412, a.abilityY()-70
@@ -72,6 +72,8 @@ func (a *screens) detail(z zone) string {
 	switch z.kind {
 	case "die":
 		return a.dieHint(z.id)
+	case "hold":
+		return a.holdHint(z.id)
 	case "used":
 		return a.usedHint(z.id)
 	case "card":

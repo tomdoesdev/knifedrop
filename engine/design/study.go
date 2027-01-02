@@ -105,10 +105,24 @@ func best(r *engine.Run) (engine.Command, error) {
 		if err != nil {
 			return best, err
 		}
-		n := f.Loss - f.Incoming
+		n := scorePlay(f)
 		if n > score {
 			best, score = c, n
 		}
 	}
 	return best, nil
+}
+
+// ScorePlay counts immediate health loss across the whole line, including
+// a sweep with no chosen target. A pending pick leaves the enemy turn
+// unknown, so only the immediate effects can contribute in that case.
+func scorePlay(f engine.Forecast) int {
+	score := 0
+	for _, foe := range f.Foes {
+		score += foe.Loss
+	}
+	if !f.Uncertain {
+		score -= f.Incoming
+	}
+	return score
 }

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"slices"
 
 	"knifedrop/engine"
@@ -10,12 +9,23 @@ import (
 // A loose roll is selected in the tray. Seated rolls are reservations on
 // one card. Neither spends anything until a complete command is committed.
 type selection struct {
+	ability             bool // selecting a roll for the class ability
 	card, loose, modify engine.ID
 	seats               [3]engine.ID
 }
 
 func (s selection) holds(id engine.ID) bool {
 	return id != 0 && slices.Contains(s.seats[:], id)
+}
+
+// Without takes one die out of it, and leaves the rest.
+func (s selection) without(roll engine.ID) selection {
+	for _, at := range []*engine.ID{&s.loose, &s.modify, &s.seats[0], &s.seats[1], &s.seats[2]} {
+		if *at == roll {
+			*at = 0
+		}
+	}
+	return s
 }
 
 // Engine commands list dice in tray order. Compare identities as a set so
@@ -44,8 +54,8 @@ func (s selection) paid(c engine.Command) bool {
 	return true
 }
 
-func (a *screens) cardInHand(id engine.ID) engine.Card {
-	for _, c := range a.view.Combat.Hand {
+func (a combatInput) cardInHand(id engine.ID) engine.Card {
+	for _, c := range a.fight.Hand {
 		if c.ID == id {
 			return c
 		}
@@ -53,8 +63,8 @@ func (a *screens) cardInHand(id engine.ID) engine.Card {
 	return engine.Card{}
 }
 
-func (a *screens) rollByID(id engine.ID) engine.Roll {
-	for _, d := range a.view.Combat.Rolls {
+func (a combatInput) rollByID(id engine.ID) engine.Roll {
+	for _, d := range a.fight.Rolls {
 		if d.ID == id {
 			return d
 		}
@@ -62,31 +72,9 @@ func (a *screens) rollByID(id engine.ID) engine.Roll {
 	return engine.Roll{}
 }
 
-// Rank only payments already offered by the engine. Spend the lowest
-// total first, then the fewest dice, then the fewest enchantments.
-// Keep tray order as the final tie-break.
-type price struct{ sum, count, marked int }
-
-func (a *screens) price(c engine.Command) price {
-	var p price
-	for _, d := range a.view.Combat.Rolls {
-		if c.Pays(d.ID) {
-			p.sum += d.Value
-			p.count++
-			if d.MarkID != "" {
-				p.marked++
-			}
-		}
-	}
-	return p
-}
-func (p price) less(q price) bool {
-	return cmp.Or(cmp.Compare(p.sum, q.sum), cmp.Compare(p.count, q.count), cmp.Compare(p.marked, q.marked)) < 0
-}
-
-// Preserve every manual pick, including an expensive or enchanted one.
+// Preserve every manual pick, including an expensive or marked one.
 // Even the last contribution to a charge card must be chosen by hand.
-func (a *screens) quick(id engine.ID) selection {
+func (a combatInput) quick(id engine.ID) selection {
 	s := a.aim
 	if s.loose != 0 {
 		// Dragging a card straight to a target must respect a tray pick.
@@ -109,24 +97,15 @@ func (a *screens) quick(id engine.ID) selection {
 	return a.fill(s, slots, best)
 }
 
-func (a *screens) cheapest(s selection) engine.Command {
-	var best engine.Command
-	var cost price
-	for _, c := range a.choices {
-		if !s.partOf(c) {
-			continue
-		}
-		p := a.price(c)
-		if best.Source == 0 || p.less(cost) {
-			best, cost = c, p
-		}
-	}
-	return best
+// Cheapest only looks at payments that keep the dice already chosen.
+func (a combatInput) cheapest(s selection) engine.Command {
+	left := slices.DeleteFunc(slices.Clone(a.choices), func(c engine.Command) bool { return !s.partOf(c) })
+	return engine.Cheapest(a.fight.Rolls, left)
 }
 
 // The order in which a player drops dice is independent of their order
 // in a recorded command. Preserve positions that already make sense.
-func (a *screens) fill(s selection, slots []engine.Socket, c engine.Command) selection {
+func (a combatInput) fill(s selection, slots []engine.Socket, c engine.Command) selection {
 	next := s
 	for _, id := range c.Payment() {
 		if id != 0 && !next.holds(id) {
@@ -144,7 +123,7 @@ func (a *screens) fill(s selection, slots []engine.Socket, c engine.Command) sel
 // A five placed first on "any and 5" can shift right to allow a two.
 var layouts = [...][3]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {2, 1, 0}, {1, 2, 0}, {2, 0, 1}}
 
-func (a *screens) arrange(s selection, slots []engine.Socket, locked int) (selection, bool) {
+func (a combatInput) arrange(s selection, slots []engine.Socket, locked int) (selection, bool) {
 	for _, order := range layouts {
 		if locked >= 0 && order[locked] != locked {
 			continue
@@ -158,7 +137,7 @@ func (a *screens) arrange(s selection, slots []engine.Socket, locked int) (selec
 	return s, false
 }
 
-func (a *screens) fits(slots []engine.Socket, ids [3]engine.ID) bool {
+func (a combatInput) fits(slots []engine.Socket, ids [3]engine.ID) bool {
 	var dice [3]engine.Roll
 	for i, id := range ids {
 		if id != 0 {
@@ -170,7 +149,7 @@ func (a *screens) fits(slots []engine.Socket, ids [3]engine.ID) bool {
 
 // Dropping onto a filled socket replaces only that roll. A drop on
 // the illustration adds a roll to the next available socket.
-func (a *screens) place(card, roll engine.ID, slot int) (selection, bool) {
+func (a combatInput) place(card, roll engine.ID, slot int) (selection, bool) {
 	s := a.aim
 	if s.card != card {
 		s = selection{card: card}
@@ -195,7 +174,7 @@ func repairs(slots []engine.Socket, slot int) bool {
 	return slot >= 0 && slot < len(slots) && slots[slot].Same || !slices.ContainsFunc(slots, other)
 }
 
-func (a *screens) seat(s selection, slots []engine.Socket, roll engine.ID, slot int) (selection, bool) {
+func (a combatInput) seat(s selection, slots []engine.Socket, roll engine.ID, slot int) (selection, bool) {
 	at := slot
 	if at < 0 {
 		at = slices.Index(s.seats[:], 0)
@@ -219,21 +198,20 @@ func (a *screens) canAim() bool {
 	})
 }
 
-// An enchantment's recipient is a separate unspent roll. Never infer it
+// The tray shows the same prompt that a click will act on.
+func (a *screens) covering() bool { return a.combat().covering() }
+
+// The die that a card covers is a separate unspent roll. Never infer it
 // from a payment, or ask the player to choose from a list of combinations.
-func (a *screens) enchanting() bool {
+func (a combatInput) covering() bool {
 	return a.aim.modify == 0 && slices.ContainsFunc(a.choices, func(c engine.Command) bool {
 		return c.Modify != 0 && a.aim.paid(c)
 	})
 }
 
-func (a *screens) proposed(target engine.ID) (engine.Command, bool) {
-	return a.payment(a.aim, target)
-}
-
 // Payment finds the command for these dice and this enemy. A card that attacks
 // everyone asks for nobody, but you can still drop it on any of them.
-func (a *screens) payment(s selection, target engine.ID) (engine.Command, bool) {
+func (a combatInput) payment(s selection, target engine.ID) (engine.Command, bool) {
 	if a.cardInHand(s.card).Everyone {
 		target = 0
 	}

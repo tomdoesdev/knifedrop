@@ -108,7 +108,7 @@ func (v cardPose) summary(p pen, c engine.Card, b cardBand, desc engine.CardDesc
 	b.stat(p, 4+v.inset+.20*width, 185, .15*width)
 	p.box(divider, 163, 1.5, 44, faint(cream, .55))
 	if desc.BonusLine == 0 && len(lines) == 1 {
-		art, _ := p.kit.badge(c.MarkID)
+		art, _ := p.kit.looks.mark(c.MarkID)
 		if img := p.kit.picture(art); img != nil {
 			p.fitted(label, 24, divider+width*.18, 185, width*.31, cream, middle, fmt.Sprintf("+%d", c.Bonus))
 			p.tinted(img, divider+width*.42-18, 167, 36, 36, cream)

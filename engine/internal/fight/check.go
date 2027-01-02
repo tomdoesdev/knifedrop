@@ -6,39 +6,44 @@ import (
 	core "knifedrop/content"
 )
 
-// Allowed says if a check passes right now. The mark comes last, because a
-// forecast might not know it, and that only matters if the rest is true.
+// Allowed says if an effect's check passes right now. The mark comes last,
+// because a forecast might not know it, and that only matters if the rest is true.
 func (t *Resolver) allowed(at trigger, l listener) bool {
 	c := l.effect.Only
-	return t.stands(at, l, c.Ranks) && t.holds(at, l, c) && t.marked(at, l, c.Mark)
+	return t.meets(at, l.owner, c) && t.marked(at, l, c.Mark)
 }
 
-// Stands is about the enemy in this moment, or about whichever has the effect.
-func (t *Resolver) stands(at trigger, l listener, ranks []int) bool {
-	id := l.owner
-	if id == you {
-		id = at.foe
+// Meets is the part of a check that's about characters. It only needs to know who
+// is asking, and not what for.
+func (t *Resolver) meets(at trigger, owner ID, c core.Check) bool {
+	return t.stands(at, owner, c.Ranks) && t.holds(at, owner, c)
+}
+
+// Stands is about the enemy in this moment, or about whichever is asking.
+func (t *Resolver) stands(at trigger, owner ID, ranks []int) bool {
+	if len(ranks) == 0 {
+		return true
 	}
-	return len(ranks) == 0 || slices.Contains(ranks, t.rank(id))
-}
-
-// Rank counts places from the front. A dead enemy still has one, and nobody
-// has rank 0.
-func (t *Resolver) rank(id ID) int {
-	return slices.IndexFunc(t.Combat.Foes, func(e foe) bool { return e.ID == id }) + 1
+	if owner == you {
+		return slices.Contains(ranks, t.stood(at.foe))
+	}
+	return slices.Contains(ranks, t.rank(owner))
 }
 
 // Marked looks at the dice that paid, or the one that was rolled. A die only
-// asks about itself. One that only landed hasn't paid for what follows.
+// asks about itself. One that you haven't spent didn't pay for what follows.
 func (t *Resolver) marked(at trigger, l listener, mark string) bool {
 	if mark == "" {
 		return true
 	}
-	if at.landed && at.when != "rolled" && l.roll == 0 {
+	if l.roll != nil {
+		return t.shows(*l.roll, mark)
+	}
+	if at.as != havePaid && at.when != "rolled" {
 		return false
 	}
 	return slices.ContainsFunc(at.dice, func(r result) bool {
-		return (l.roll == 0 || r.ID == l.roll) && t.shows(r, mark)
+		return t.shows(r, mark)
 	})
 }
 
@@ -46,47 +51,53 @@ func (t *Resolver) marked(at trigger, l listener, mark string) bool {
 // some of them show the mark and some don't.
 func (t *Resolver) shows(r result, mark string) bool {
 	if r.Face > 0 {
-		return r.Mark(t.Pack) == mark
+		return r.Mark() == mark
 	}
-	n := 0
-	for r.Face = 1; r.Face <= 6; r.Face++ {
-		if r.Mark(t.Pack) == mark {
-			n++
-		}
+	all := r.Die.Marks
+	some := slices.Contains(all[:], mark)
+	every := !slices.ContainsFunc(all[:], func(m string) bool { return m != mark })
+	if some && !every {
+		t.Preview.open()
 	}
-	if n%6 != 0 {
-		t.Open()
-	}
-	return n == 6
+	return every
 }
 
-// Holds asks who has an aura.
-func (t *Resolver) holds(at trigger, l listener, c core.Check) bool {
-	if !c.Held() {
+// Holds asks somebody about their auras and their health.
+func (t *Resolver) holds(at trigger, owner ID, c core.Check) bool {
+	if !c.Personal() {
 		return true
 	}
-	has := func(id ID) bool { return c.Holds(t.stacks(id, c)) }
-	who := t.asked(at, l, c.On)
+	has := func(id ID) bool { return (!c.Held() || c.Holds(t.stacks(id, c))) && t.weak(id, c.Health) }
+	who := t.asked(at, owner, c.On)
 	if c.On == "any" {
 		return slices.ContainsFunc(who, has)
 	}
 	return len(who) > 0 && !slices.ContainsFunc(who, func(id ID) bool { return !has(id) })
 }
 
-func (t *Resolver) asked(at trigger, l listener, on string) []ID {
+func (t *Resolver) asked(at trigger, owner ID, on string) []ID {
 	switch on {
 	case "player":
 		return []ID{you}
 	case "target":
-		return t.opposite(at, l)
+		return t.opposite(at, owner)
 	case "any", "all":
 		return t.living()
 	}
-	return []ID{l.owner}
+	return []ID{owner}
 }
 
-func (t *Resolver) living() []ID {
-	return slices.DeleteFunc(t.line(), func(id ID) bool { return !t.alive(id) })
+// Weak says if someone has no more than this share of their full health. Without
+// one, anybody passes. Otherwise nobody does who has died or left.
+func (t *Resolver) weak(id ID, percent int) bool {
+	if percent == 0 {
+		return true
+	}
+	if !t.alive(id) {
+		return false
+	}
+	hp, full := t.health(id)
+	return *hp*100 <= full*percent
 }
 
 func (t *Resolver) stacks(id ID, c core.Check) (n int) {

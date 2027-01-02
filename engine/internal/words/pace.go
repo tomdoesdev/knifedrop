@@ -2,6 +2,7 @@ package words
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	core "knifedrop/content"
@@ -82,35 +83,64 @@ func neighbours(p *core.Pack, e core.Effect, enemy bool) string {
 
 func percent(e core.Effect) string { return pick(core.ActionOf(e.Op).Percent != 0, "%", "") }
 
-// Lead says when an effect counts, and when it happens. Only the times that
-// pass the check count, so the check has to come before "every 3rd time".
+// CheckFirst says if the check has to come before the rest. Only the times that pass
+// it count, so it's before "every 3rd time". It's also before the name of another
+// enemy, or "it" would seem to be that one.
+func checkFirst(e core.Effect, enemy bool) bool {
+	another := []string{"rank", "enemies", "others", "all", "passed"}
+	return e.Every > 1 || enemy && slices.Contains(another, e.Reaches())
+}
+
+// Lead says when an effect counts, and when it happens.
 func lead(p *core.Pack, e core.Effect, enemy bool) string {
-	often := pace(e)
-	if check := strings.TrimSpace(proviso(p, e, enemy)); check != "" && e.Every > 1 {
-		return check + ", " + often
+	if !checkFirst(p.Meaning(e), enemy) {
+		return pace(e)
 	}
-	return often
+	return strings.Trim(strings.TrimSpace(proviso(p, e, enemy))+", "+pace(e), ", ")
 }
 
 // Proviso is the check, after what it's about. One with its own text has
 // already said it.
 func proviso(p *core.Pack, e core.Effect, enemy bool) string {
-	c := e.Only
-	if c.Empty() || e.Text != "" {
+	if e.Only.Empty() || e.Text != "" {
 		return ""
 	}
+	return " if " + condition(p, e.Only, e.When, enemy)
+}
+
+// Condition is a check by itself. When is the moment that it's asked in.
+func condition(p *core.Pack, c core.Check, when string, enemy bool) string {
 	var parts []string
 	if c.Mark != "" {
-		parts = append(parts, pick(e.When == "rolled", "it shows ", "you paid with ")+p.Marks[c.Mark].Name)
+		parts = append(parts, pick(when == "rolled", "it shows ", "you paid with ")+p.Marks[c.Mark].Name)
 	}
 	if len(c.Ranks) > 0 {
 		parts = append(parts, pick(enemy, "it’s at ", "the enemy is at ")+oneOf(c.Ranks))
 	}
-	if c.Held() {
-		parts = append(parts, holder(c.On, enemy)+" "+number(c)+p.Auras[c.Aura].Name)
+	if c.Personal() {
+		parts = append(parts, state(p, c, enemy))
 	}
-	return " if " + strings.Join(parts, " and ")
+	return strings.Join(parts, " and ")
 }
+
+// State is what has to be true of somebody: what they have, and how hurt they are.
+func state(p *core.Pack, c core.Check, enemy bool) string {
+	who := holder(c.On, enemy)
+	yours := who == "you"
+	if short := map[string]string{"it": "it’s ", "you": "you’re "}[who]; short != "" && !c.Held() {
+		return short + atHealth(c.Health)
+	}
+	var parts []string
+	if c.Held() {
+		parts = append(parts, pick(yours, "have ", "has ")+number(c)+p.Auras[c.Aura].Name)
+	}
+	if c.Health > 0 {
+		parts = append(parts, pick(yours, "are ", "is ")+atHealth(c.Health))
+	}
+	return who + " " + strings.Join(parts, " and ")
+}
+
+func atHealth(percent int) string { return fmt.Sprintf("at %d%% health or less", percent) }
 
 // OneOf is about one enemy, which can only be at one of them.
 func oneOf(list []int) string {

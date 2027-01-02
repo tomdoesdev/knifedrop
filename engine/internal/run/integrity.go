@@ -45,20 +45,23 @@ func (r *Run) checkRoom() error {
 	if s.Decision == Table {
 		return nil
 	}
-	kind := core.KindOf(r.content.p.Rooms[s.Board.Top().Key].Kind)
-	if !allows(s.Decision, kind) {
+	if !s.allowed(r.content.p) {
 		return errors.New("wrong active room")
 	}
 	return nil
 }
 
-// Anything else is part of a fight.
-func allows(d Decision, kind core.RoomKind) bool {
-	switch d {
+// Allowed says if the active room can lead to this decision.
+func (s *state) allowed(p *core.Pack) bool {
+	top := s.Board.Top()
+	kind := core.KindOf(p.Rooms[top.Key].Kind)
+	switch s.Decision {
 	case Visit, Camp, Reward, Victory:
-		return kind.Opens == string(d)
+		return kind.Opens == string(s.Decision)
+	case Carve:
+		return s.prize(p, top).Carving != core.Carving{} // only a room that gives its reward has one
 	}
-	return kind.Fights
+	return kind.Fights // anything else is part of one
 }
 
 func (r *Run) checkCards() error {

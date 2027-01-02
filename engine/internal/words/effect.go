@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	core "knifedrop/content"
+	"knifedrop/engine/internal/model"
 	"knifedrop/engine/player"
 )
 
@@ -39,6 +40,15 @@ func Effects(p *core.Pack, effects []core.Effect, now ...Now) []string {
 		}
 	}
 	return out
+}
+
+// Foe is what an enemy does by itself, and if it stands its ground.
+func Foe(p *core.Pack, e core.Enemy, now ...Now) []string {
+	lines := Traits(p, e.Effects, now...)
+	if e.Fixed {
+		return append([]string{"Nothing moves it or pushes past it"}, lines...)
+	}
+	return lines
 }
 
 // Traits are the lines on an enemy, where "it" is the enemy.
@@ -122,11 +132,53 @@ func explain(p *core.Pack, effects []core.Effect, foe bool) []player.Condition {
 	var out []player.Condition
 	for _, e := range said(p, effects) {
 		e = p.Meaning(e)
-		if die := p.Dice[e.Die]; len(die.Effects) > 0 {
-			out = append(out, player.Condition{Name: die.Name, Effects: Die(p, die.Effects)})
+		kind := p.Dice[e.Die]
+		for _, c := range carried(p, kind.Binding, kind.Enchants) {
+			c.Name = kind.Name + " with " + c.Name
+			out = append(out, c)
 		}
 		if a, ok := p.Auras[e.Aura]; ok && !a.Hidden && e.Op == "aura" {
 			out = append(out, promised(p, a, e, foe))
+		}
+	}
+	return out
+}
+
+// ExplainDie says what the binding on a die does, and how far along that is,
+// then each enchant, and then each condition that any of them gives.
+func ExplainDie(p *core.Pack, d model.Die, now ...Now) []player.Condition {
+	effects := slices.Clone(p.Bindings[d.Binding].Effects)
+	for _, key := range different(d.Enchants[:]) {
+		effects = append(effects, p.Enchants[key].Effects...)
+	}
+	return append(carried(p, d.Binding, d.Enchants[:], now...), Explain(p, effects)...)
+}
+
+// Carried is what's on a die, by name. It stops at what that does. An enchant
+// can roll a die that has it too, so going on from there would never end.
+func carried(p *core.Pack, binding string, enchants []string, now ...Now) (out []player.Condition) {
+	if x, ok := p.Bindings[binding]; ok {
+		out = append(out, player.Condition{Name: x.Name, Effects: Die(p, x.Effects, now...)})
+	}
+	for _, key := range different(enchants) {
+		x := p.Enchants[key]
+		out = append(out, player.Condition{Name: x.Name, Effects: append(holding(x), Die(p, x.Effects)...)})
+	}
+	return out
+}
+
+func holding(x core.Enchant) []string {
+	if !x.Holds {
+		return nil
+	}
+	return []string{"With this face up, you can hold the die for your next turn instead of rolling it"}
+}
+
+// Different has each key once, in the order of the faces.
+func different(faces []string) (out []string) {
+	for _, key := range faces {
+		if key != "" && !slices.Contains(out, key) {
+			out = append(out, key)
 		}
 	}
 	return out
@@ -182,9 +234,12 @@ func Does(p *core.Pack, g core.Gear, now ...Now) string {
 }
 
 // Gives is what the conditions from some effects would do.
-func Gives(p *core.Pack, effects []core.Effect) string {
+func Gives(p *core.Pack, effects []core.Effect) string { return prose(Explain(p, effects)) }
+
+// Prose is what some conditions do, in one paragraph.
+func prose(conditions []player.Condition) string {
 	var all []string
-	for _, c := range Explain(p, effects) {
+	for _, c := range conditions {
 		text := Stacks(c.Name, c.Stacks) + ": " + Sentences(c.Effects)
 		if len(c.Effects) > 0 && !slices.Contains(all, text) {
 			all = append(all, text)
@@ -220,6 +275,8 @@ func Happened(e player.Event) string {
 		return Stacks(e.Name, e.Amount)
 	case "cleanse":
 		return e.Name + " ends"
+	case "plan":
+		return "Changes its plan"
 	case "draw":
 		return "Draw " + Count(e.Amount, "card")
 	case "later":
@@ -260,8 +317,8 @@ func line(p *core.Pack, e core.Effect, enemy bool, now Now) string {
 // Happens is the outcome, with what makes it stronger and what it needs.
 func happens(p *core.Pack, e core.Effect, enemy bool) string {
 	text := neighbours(p, p.Meaning(e), enemy)
-	if e.Every > 1 {
-		return text // the check has already said what counts
+	if checkFirst(p.Meaning(e), enemy) {
+		return text // and the line starts with the check
 	}
 	return text + proviso(p, e, enemy)
 }
@@ -280,15 +337,15 @@ func ordinal(n int) string {
 func holder(on string, enemy bool) string {
 	switch on {
 	case "any":
-		return "any enemy has"
+		return "any enemy"
 	case "all":
-		return "every enemy has"
+		return "every enemy"
 	case "target":
-		return pick(enemy, "you have", "the enemy has")
+		return pick(enemy, "you", "the enemy")
 	case "player":
-		return "you have"
+		return "you"
 	}
-	return pick(enemy, "it has", "you have")
+	return pick(enemy, "it", "you")
 }
 
 func number(c core.Check) string {
@@ -356,18 +413,23 @@ func supply(p *core.Pack, e core.Effect, enemy bool) string {
 		if e.Turns == 1 && (enemy || !core.HookOf(e.When).YourTurn) {
 			text = strings.Replace(text, "this turn", "1 turn", 1) // it might have to wait for the next
 		}
+	case "grow":
+		text = fmt.Sprintf("Add %d to its number (past %d, the rest is a new %s for this turn)", e.Amount, core.Highest, p.Dice[e.Die].Name)
 	default:
 		return ""
 	}
 	return pick(enemy, "You "+lower(text), text)
 }
 
-// Disruption gets in the way of an enemy's move. On the enemy that you aimed
-// at, it reads the same as on any card.
+// Disruption gets in the way of an enemy's move, or moves the enemy itself. On the
+// one that you aimed at, it reads the same as on any card.
 func disruption(e core.Effect, enemy bool) string {
 	who := recipient(e, enemy)
 	if e.Reaches() == "target" {
-		return map[string]string{"delay": fmt.Sprintf("Delay %d", e.Amount), "interrupt": "Interrupt cast", "dispel": "Dispel guard"}[e.Op]
+		return map[string]string{
+			"delay": fmt.Sprintf("Delay %d", e.Amount), "interrupt": "Interrupt cast", "dispel": "Dispel guard",
+			"push": fmt.Sprintf("Push back %d", e.Amount), "pull": fmt.Sprintf("Pull forward %d", e.Amount), "swap": fmt.Sprintf("Swap with rank %d", e.Place),
+		}[e.Op]
 	}
 	switch e.Op {
 	case "delay":
@@ -376,6 +438,12 @@ func disruption(e core.Effect, enemy bool) string {
 		return who + " is interrupted"
 	case "dispel":
 		return pick(who == "It", "Its", who+"’s") + " guard ends"
+	case "push":
+		return who + " moves back " + Count(e.Amount, "place")
+	case "pull":
+		return who + " moves forward " + Count(e.Amount, "place")
+	case "swap":
+		return fmt.Sprintf("%s swaps with rank %d", who, e.Place)
 	}
 	return ""
 }
@@ -435,6 +503,8 @@ func recipient(e core.Effect, enemy bool) string {
 		return pick(enemy, "You", "")
 	case "target":
 		return pick(enemy, "You", pick(e.Op == "damage", "", "The enemy"))
+	case "passed":
+		return "The other one"
 	}
 	return pick(enemy, "It", "")
 }
@@ -459,14 +529,3 @@ func pick(first bool, a, b string) string {
 
 func upper(s string) string { return strings.ToUpper(s[:1]) + s[1:] }
 func lower(s string) string { return strings.ToLower(s[:1]) + s[1:] }
-
-// DieOut says why you can't spend a die, if you can't.
-func DieOut(d player.Die) string {
-	switch {
-	case d.Resting:
-		return "Sits out this turn"
-	case d.Spent:
-		return "Spent this turn"
-	}
-	return ""
-}

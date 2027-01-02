@@ -21,8 +21,12 @@ func (a *screens) overlay(p pen) {
 		return
 	}
 	a.veil(p, faint(ink, .88))
-	if a.panel == "deck" || a.panel == "forgetting" {
+	switch a.panel {
+	case "deck", "forgetting":
 		a.deck(p)
+		return
+	case "dice", "loan":
+		a.dialogue(p, a.panel, len(a.view.Dice))
 		return
 	}
 	a.focusing(p, func() { a.simplePanel(p) })
@@ -30,10 +34,6 @@ func (a *screens) overlay(p pen) {
 
 // These have no layout in Lua.
 func (a *screens) simplePanel(p pen) {
-	if a.panel == "loan" {
-		a.loan(p)
-		return
-	}
 	p = p.to(0, a.extra/2)
 	switch a.panel {
 	case "menu":
@@ -76,7 +76,7 @@ func (a *screens) menu(p pen) {
 	p.write(label, 30, 960, 321, candle, middle, "Click a card for quick play or drag dice into its sockets.")
 	p.write(plain, 28, 960, 381, bone, middle, a.menuKeys())
 	a.link(p, "audio", 0, 960, 506, 352, pick(a.muted, "Sound off", "Sound on"))
-	if a.view.Decision != "" {
+	if a.view.Decision != "" && !a.lone {
 		a.button(p, "title", 0, 960, 695, 545, "Save & title")
 		p.write(label, 26, 960, 803, bone, middle, "Saved after every decision")
 	}

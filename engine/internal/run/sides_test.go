@@ -28,6 +28,16 @@ func foesEffects(effects string) []string {
 	return []string{`hp=15, moves={"cut","cleave"}`, `hp=15, moves={"cut"}, effects={` + effects + `}`}
 }
 
+// Bound gives these kinds of dice a binding with the effects.
+func bound(effects string, dice ...string) []string {
+	changes := []string{`dice = {`, `bindings={bound={name="Bound",effects={` + effects + `}}},dice = {`}
+	for _, name := range dice {
+		name = `name="` + name + ` die"`
+		changes = append(changes, name, name+`,binding="bound"`)
+	}
+	return changes
+}
+
 func only(steps []Step, kind string) (out []Step) {
 	for _, s := range steps {
 		if s.Kind == kind {
@@ -45,8 +55,7 @@ func end(t *testing.T, r *Run) []Step {
 // Two things share one effect and use it at different times. One of them
 // also changes how much, and the shared effect stays as it was.
 func TestSharedEffect(t *testing.T) {
-	r := duel(t, `name="Jab"`, `name="Jab",effects={{when="played",effect="ward"}}`,
-		`name="Cinder die"`, `name="Cinder die",effects={{when="played",effect="ward",amount=5}}`)
+	r := duel(t, append(bound(`{when="played",effect="ward",amount=5}`, "Cinder"), `name="Jab"`, `name="Jab",effects={{when="played",effect="ward"}}`)...)
 	for die, want := range map[int]int{0: 3, 3: 8} {
 		again := restore(t, r)
 		c := attack(t, again)
@@ -213,8 +222,8 @@ func slay(t *testing.T, r *Run, id ID) (before, after int) {
 // What a die will show is secret. The forecast says that it could matter,
 // and gives nothing away.
 func TestRolledIsSecret(t *testing.T) {
-	r := duel(t, `name="Cinder die"`, `name="Cinder die",effects={{when="rolled",script="high",to="self",text="Above 3, gain that much block that lasts"}}`,
-		`scripts = {`, `scripts = {high=function(n) if n>3 then return {op="lasting",amount=n} end return {op="lasting",amount=0} end,`)
+	r := duel(t, append(bound(`{when="rolled",script="high",to="self",text="Above 3, gain that much block that lasts"}`, "Cinder"),
+		`scripts = {`, `scripts = {high=function(n) if n>3 then return {op="lasting",amount=n} end return {op="lasting",amount=0} end,`)...)
 	c := choice(t, r, "end")
 	f, err := r.Forecast(c)
 	check.NoError(t, err)
@@ -242,8 +251,7 @@ func TestEndlessReactionsStop(t *testing.T) {
 	r := duel(t, foesEffects(`{when="turn_end",op="lose",amount=1,to="self"},{when="hurt",op="heal",amount=1},{when="hurt",op="lose",amount=1,to="others"}`)...)
 	_, err := r.Forecast(choice(t, r, "end"))
 	check.NoError(t, err)
-	steps := end(t, r)
-	check.ErrorIf(t, len(only(steps, "limit")) != 1, "expected one note for the author")
+	skips(t, r, choice(t, r, "end"), "enemies.warrior effect 3 on hurt", "enemies.warrior effect 1 on turn_end")
 	replay(t, r)
 }
 

@@ -1,0 +1,5 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","lua":"{room='stall', coins=4, dice={'bone','bone','bone','bone'}, carved={{die=1,binding='cold'},{die=2,binding='warm'}}, add={bindings={warm={name='Warm',effects={{when='rolled',op='block',amount=1}}}, cold={name='Cold',effects={{when='played',op='draw',amount=1}}}}, rewards={wax={name='Sealing wax',binding='warm'}}, rooms={stall={kind='shop',name='A stall',text='Wax for sale.',reward='wax',price=3}}}}"}
+{"expect":{"decision":"visit","stacks.1.price":3,"stacks.1.binding":"Warm","owned.1.binding":"Cold"}}
+{"buy":true,"expect":{"decision":"carve","coins":1,"stacks.1.price":0,"can.carve":false}}
+{"bind":2,"fails":"now"}
+{"bind":1,"expect":{"decision":"table","owned.1.binding":"Warm","owned.3.binding":"","coins":1}}

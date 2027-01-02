@@ -40,8 +40,6 @@ func (a *Ability) validate(v *checks, id string, p *Pack) {
 	v.want(ok && cost.Charge == 0 && len(cost.Sockets) == 1, id, "ability needs one die socket")
 	for _, slot := range cost.Sockets {
 		a.socket = slot
-		if slot.Mark != "" {
-			refs(v, id, p.Marks, slot.Mark)
-		}
+		maybe(v, id, p.Marks, slot.Mark)
 	}
 }

@@ -1,5 +1,10 @@
 package fight
 
+// Resolve does one thing that the player chose, with all that follows from it.
+func (t *Resolver) Resolve(move interface{ Apply(*Resolver) error }) error {
+	return t.action(func() error { return move.Apply(t) })
+}
+
 // Commands with no payment cannot accidentally trigger a card bonus or
 // inspect unrelated client fields.
 type EndTurn struct{}

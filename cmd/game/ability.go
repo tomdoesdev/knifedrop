@@ -7,15 +7,20 @@ import (
 	"knifedrop/engine"
 )
 
-// The same panel handles every class. Offer a drop only if this exact
-// roll can activate the ability, including any mark or face requirement.
+// The drop target and the highlight use the same choices as activation.
+// A particular roll can be ineligible even with charges left.
+func (a *screens) abilityLive() bool {
+	if id := a.pickedRoll(); id != 0 {
+		_, ok := a.combat().about(id, "ability")
+		return ok
+	}
+	return a.available("ability")
+}
+
 func (a *screens) abilityPlate(p pen) {
-	selected := a.pickedRoll()
-	d := a.rollByID(selected)
-	live := a.available("ability") && (selected == 0 || d.AbilityValue != 0)
-	a.abilityAreas(live)
-	hot := live && a.under().kind == "ability"
-	lit := live && (a.aimAbility || hot || selected != 0)
+	d := a.combat().rollByID(a.pickedRoll())
+	hot := a.under().kind == "ability"
+	lit := a.abilityLive() && (a.aim.ability || hot || d.ID != 0)
 	a.abilityFace(p.to(abilityX, a.abilityY()), lit, d)
 	a.dropPreview(p, hot && a.held.kind == "die", d)
 	if a.flying() {
@@ -24,8 +29,8 @@ func (a *screens) abilityPlate(p pen) {
 }
 
 // The tab above the frame is also a valid drop, just like a card socket.
-func (a *screens) abilityAreas(live bool) {
-	if !live {
+func (a *screens) abilityAreas() {
+	if !a.abilityLive() {
 		return
 	}
 	a.area("ability", 0, abilityX-161, a.abilityY(), 322, abilityHeight)
@@ -52,7 +57,7 @@ func (a *screens) abilityFace(p pen, lit bool, d engine.Roll) {
 	detail := q.to(0, 224)
 	switch {
 	case a.flying():
-		detail.faceChange(a.flight.before.Value, a.rollByID(a.current.Source).Value)
+		detail.faceChange(a.flight.before.Value, a.combat().rollByID(a.current.Source).Value)
 	case d.AbilityValue != 0:
 		detail.faceChange(d.Value, d.AbilityValue)
 	default:
@@ -138,7 +143,7 @@ func (a *screens) wheel(c pen, lit bool) {
 	if a.flying() {
 		spin = 300 * smoothFlight((a.now-a.since)/490)
 	} else if lit {
-		spin = math.Mod(a.now/25, 360)
+		spin = math.Mod(a.idling()/25, 360)
 	}
 	// Six spokes advance one face. A fixed pointer and turning disc
 	// distinguish the wheel artwork from the actual drop target above it.

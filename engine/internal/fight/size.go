@@ -72,7 +72,7 @@ func (s *size) hear(t *Resolver, at trigger, l listener) error {
 func (s *size) due(t *Resolver, l listener) bool {
 	earlier, acted := 0, false
 	for _, u := range s.uses {
-		if u.id == l.id && u.index == l.index {
+		if u.effectKey == l.effectKey {
 			earlier, acted = earlier+1, acted || u.acted
 		}
 	}

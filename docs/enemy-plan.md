@@ -40,7 +40,7 @@ A few spaced encounters on [Three Stacks](dungeon.md#who-youll-fight) let the pl
 | **Mark** | It marks you now, and everyone who hits you later does more. | Do I clear the mark, or break the hits? |
 | **Last stand** | It changes its plan when it’s nearly dead. | Can I finish it this turn? If not, should I leave it alone? |
 
-These names describe possibilities. The engine can already guard, heal, summon, give auras and drain. Enemies that move, change their plan or leave things behind are [planned](engine-plan.md#7-enemies-that-move-and-change). These examples don’t define a set of [threat effects](threat.md#one-possible-model) or a build order.
+These names describe possibilities. The engine can already guard, heal, summon, give auras, drain and [change an enemy’s plan](content.md#plans). Enemies can also [change places](content.md#moving-an-enemy). Enemies that leave things behind are [planned](engine-plan.md#7-enemies-that-move-and-change). These examples don’t define a set of [threat effects](threat.md#one-possible-model) or a build order.
 
 ## Questions for play
 

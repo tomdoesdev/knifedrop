@@ -15,6 +15,11 @@ type peekPanel struct {
 
 const liftTime, returnTime = 560., 380.
 
+// Turning is true on the way up and back, but not while you hold the card up.
+func (w peekPanel) turning(now float64) bool {
+	return now-w.start < pick(w.returning, returnTime, liftTime)
+}
+
 // Hide the Below reminder while the Lantern reveals the card itself.
 func (a *screens) lifting(i int) bool {
 	return a.panel == "below" && a.peek.stack == i
@@ -38,9 +43,6 @@ func (a *app) showBelow(top engine.ID) {
 func (a *app) peekInput() {
 	elapsed := a.now - a.peek.start
 	if a.peek.returning {
-		if elapsed >= returnTime {
-			a.clear()
-		}
 		return
 	}
 	if a.asked(binding.Playback, binding.Skip) {

@@ -35,7 +35,7 @@ func (a *stage) breathing(id string, n int) look.Turns {
 		return look.Turns{}
 	}
 	end := who.Pose(clip[len(clip)-1].Pose)
-	return who.At(clip, end, math.Mod(a.now+float64(n)*433, clip.Takes()))
+	return who.At(clip, end, math.Mod(a.idling()+float64(n)*433, clip.Takes()))
 }
 
 func (a *stage) lamplight(p pen, x, y, size float64) { a.lantern(p, x, y, size, 1) }
@@ -57,8 +57,12 @@ func (a *stage) flicker() float64 {
 }
 
 func (a *stage) dawdle(by, pace float64) float64 {
-	return by * math.Sin(a.now/pace)
+	return by * math.Sin(a.idling()/pace)
 }
+
+// Idling is the clock for whatever never ends, such as breathing and lamps. It
+// can stand still, so that the same moves give the same picture.
+func (a *stage) idling() float64 { return pick(a.calm, 0, a.now) }
 
 func (a *stage) backdrop(p pen, key string, past float64) {
 	p.picture(a.kit.picture(key), -past, -past, wide+2*past, high+2*past)
@@ -80,7 +84,7 @@ func (a *app) title(p pen) {
 	a.cell(p, .15)
 	for i, k := range hanging {
 		x, y, s := k[0], k[1], k[2]
-		q := p.to(x, 0).turned(1.4 * math.Sin(a.now/1100+float64(i)*1.7))
+		q := p.to(x, 0).turned(1.4 * math.Sin(a.idling()/1100+float64(i)*1.7))
 		q.box(-2, -10, 4, y-26*s+10, faint(bone, .45))
 		q.symbol("damage", 0, y+22*s, 104*s, pick(s > 1.4, red, steel))
 	}

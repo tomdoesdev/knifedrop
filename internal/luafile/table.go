@@ -165,6 +165,10 @@ func (d *decoder) value(path string, v lua.LValue, to reflect.Value) error {
 	if d.left < 0 || d.depth > 48 {
 		return fmt.Errorf("%s: definition size limit exceeded", path)
 	}
+	if to.Kind() == reflect.Pointer { // it tells a zero from nothing at all
+		to.Set(reflect.New(to.Type().Elem()))
+		to = to.Elem()
+	}
 	if to.Kind() == reflect.Bool {
 		a, ok := v.(lua.LBool)
 		if !ok {
@@ -273,9 +277,14 @@ func (d *decoder) field(path string, key, v lua.LValue, to reflect.Value) error 
 	return d.value(path, v, f)
 }
 
-// Member is the field that a name in Lua is about.
+// Member is the field that a name in Lua is about. Lua sees the fields of an
+// embedded struct as if they were here, so its own name means nothing.
 func member(to reflect.Value, key string) reflect.Value {
-	return to.FieldByNameFunc(func(s string) bool { return strings.ToLower(s) == key })
+	f, ok := to.Type().FieldByNameFunc(func(s string) bool { return strings.ToLower(s) == key })
+	if !ok || f.Anonymous {
+		return reflect.Value{}
+	}
+	return to.FieldByIndex(f.Index)
 }
 
 func (d *decoder) index(path string, key, v lua.LValue, to reflect.Value) error {

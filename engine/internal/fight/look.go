@@ -1,17 +1,20 @@
 package fight
 
-import core "knifedrop/content"
+import (
+	"slices"
+
+	core "knifedrop/content"
+)
 
 // Hide does work that a forecast must leave out, such as a draw or a roll.
 // What a script does after that can depend on it. So nothing is refused from
 // here on, because that would say what was drawn or rolled.
 func (t *Resolver) hide(work func()) {
-	seen := false
-	t.Disclose(func() {
-		seen = true
+	if t.Preview != nil {
+		t.Preview.changed = true
+	} else {
 		work()
-	})
-	t.dark = t.dark || !seen
+	}
 	t.forced = true
 }
 
@@ -23,7 +26,8 @@ func (t *Resolver) sight(at trigger, l listener) core.Sight {
 		Draw: len(b.Draw), Discard: len(b.Discard), Gone: len(b.Gone),
 		Self: t.person(l.owner), Player: t.person(you),
 		Hand: t.faces(b.Hand), Deck: t.faces(t.Hero.Deck), Dice: results(b.Rolled, t.Pack), Paid: results(at.dice, t.Pack),
-		Peek: t.peek,
+		Unseen: slices.ContainsFunc(at.dice, func(r result) bool { return r.Face == 0 }),
+		Peek:   t.Preview.peek,
 	}
 	if at.card.ID != 0 {
 		see.Card = t.faces([]copyID{at.card})[0]
@@ -31,21 +35,13 @@ func (t *Resolver) sight(at trigger, l listener) core.Sight {
 	for _, g := range t.Hero.Working(t.Pack.Classes[t.Class]) {
 		see.Items = append(see.Items, g.Key)
 	}
-	for _, id := range t.opposite(at, l) {
+	for _, id := range t.opposite(at, l.owner) {
 		see.Target = t.person(id)
 	}
 	for _, id := range t.living() {
 		see.Enemies = append(see.Enemies, t.person(id))
 	}
 	return see
-}
-
-// Peek is a script looking at cards or dice. A forecast can't see the ones
-// that a draw or a roll has just changed, so it says that it isn't sure.
-func (t *Resolver) peek() {
-	if t.dark {
-		t.Open()
-	}
 }
 
 func (t *Resolver) faces(cards []copyID) []string {
@@ -60,7 +56,7 @@ func (t *Resolver) faces(cards []copyID) []string {
 func results(rolled []result, p *core.Pack) (out []core.Shown) {
 	for _, r := range rolled {
 		if r.Face > 0 {
-			out = append(out, core.Shown{Value: r.Value(p), Mark: r.Mark(p)})
+			out = append(out, core.Shown{Value: r.Value(p), Mark: r.Mark()})
 		}
 	}
 	return out
@@ -76,14 +72,17 @@ func (t *Resolver) person(id ID) core.Person {
 	who := core.Person{Health: *hp, Full: full, Block: *block, Lasting: *lasting, Auras: t.seen(id)}
 	if e != nil {
 		who.Key, who.Rank = e.Key, t.rank(id)
-		t.plan(&who, *e)
+		t.intent(&who, *e)
+		if t.Preview.hidden(id) {
+			who.Peek = t.Preview.open
+		}
 	}
 	return who
 }
 
-// Plan is the move that the player can see, before anything changes its size.
-func (t *Resolver) plan(who *core.Person, e foe) {
-	m := e.Plan(t.Pack)
+// Intent is the move that the player can see, before anything changes its size.
+func (t *Resolver) intent(who *core.Person, e foe) {
+	m := e.Intent(t.Pack)
 	who.Due, who.Move, who.Break = e.Due, e.Moving(t.Pack), max(0, m.Threshold-e.Taken)
 	for _, x := range m.All() {
 		if x.Damage > 0 {

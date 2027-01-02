@@ -1,0 +1,7 @@
+{"kdh":1,"kind":"test","pack":"test","seed":1,"class":"pugilist","chapter":"gaol","luafile":"testdata/kdh/shoving.lua"}
+{"expect":{"foes.1.name":"Brute","foes.2.name":"Thorns","foes.3.name":"Rat"}}
+{"try":{"play":"shove","on":1,"dice":[4]},"expect":{"forecast.foes.1.loses":10,"forecast.foes.1.breaks":true,"forecast.foes.1.moves":3,"forecast.foes.2.moves":1,"forecast.foes.2.ends":2,"forecast.foes.3.moves":2,"forecast.foes.3.ends":1,"forecast.incoming":3}}
+{"play":"shove","on":1,"dice":[4],"expect":{"did.2.kind":"hit","did.3.kind":"shift","did.3.amount":2,"did.4.from":"1 Thorns","did.5.kind":"break","did.6.kind":"shift","did.6.amount":3,"did.count":6,"foes.1.name":"Thorns","foes.2.name":"Rat","foes.3.name":"Brute","foes.3.health":20}}
+{"play":"hook","on":1,"dice":[5],"expect":{"did.2.kind":"stay","did.count":2,"foes.1.name":"Thorns"}}
+{"play":"trade","on":3,"dice":[6],"expect":{"did.2.kind":"shift","did.count":3,"foes.1.name":"Brute","foes.1.health":14,"foes.2.name":"Rat","foes.2.health":12,"foes.3.name":"Thorns"}}
+{"end":true,"expect":{"foes.1.name":"Rat","foes.2.name":"Brute","foes.3.name":"Thorns","health":47}}
