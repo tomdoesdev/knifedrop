@@ -152,7 +152,7 @@ func (a *app) dismiss() {
 }
 
 func (a *app) wake() {
-	if a.slot.saved != nil {
+	if a.slot.saved != nil || a.slot.recoverable() {
 		a.resume()
 		return
 	}
@@ -270,6 +270,14 @@ func (a *app) back() {
 }
 
 func (a *app) resume() {
+	if a.slot.recoverable() {
+		if err := a.slot.Recover(); err != nil {
+			a.failure = err
+			return
+		}
+		a.slot.remember()
+		a.slot.warning = ""
+	}
 	a.clear()
 	a.run = a.slot.saved
 	a.refresh()

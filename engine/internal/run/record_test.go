@@ -181,10 +181,10 @@ func TestMoveCount(t *testing.T) {
 func TestCandidateHistory(t *testing.T) {
 	r := startFight(t)
 	before, move := saved(t, r), attack(t, r)
-	rejected := errors.New("journal refused the move")
+	rejected := errors.New("save refused the move")
 	var candidate []byte
-	_, err := r.PlayRecorded(move, func(data []byte) error {
-		candidate = data
+	_, err := r.PlayRecorded(move, func(data Snapshot) error {
+		candidate = data.Data
 		check.ErrorIf(t, !bytes.Equal(saved(t, r), before), "candidate leaked into live history")
 		return rejected
 	})

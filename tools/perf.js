@@ -50,7 +50,9 @@ async function capture() {
     } else if (key === "vault") {
       folder = out + "/second";
       await mkdir(folder);
-      await cp(dir + "/chapters.json", folder + "/chapters.json");
+      const snapshot = out + "/export";
+      await $`${out}/game -dir ${dir} -export ${snapshot}`;
+      await cp(snapshot + "/chapters.json", folder + "/chapters.json");
     }
     await Bun.write(prefix + ".input", inputs);
     await $`${out}/game -seed 7 -script ${prefix}.input -dir ${folder} -probe ${prefix}`;

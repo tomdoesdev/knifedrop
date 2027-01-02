@@ -17,7 +17,7 @@ import (
 )
 
 // A preview holds only public example data and local navigation. It has
-// no journal, run, or command dispatcher, even when launched with -dir.
+// no profile, run, or command dispatcher, even when launched with -dir.
 type layoutPreview struct {
 	index           int
 	guides          bool

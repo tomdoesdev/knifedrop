@@ -22,10 +22,7 @@ func TestHookSettlesWithoutEntering(t *testing.T) {
 	if landed.Belt[1].Remaining != 0 || landed.Below[1].ID != old.ID || landed.Stacks[1].ID == old.ID {
 		t.Fatal("Hook did not put the old face under the new one")
 	}
-	saved, err := openJournal(a.slot.dir, a.content)
-	if err != nil {
-		t.Fatal(err)
-	}
+	saved := reopenProfile(t, a)
 	a.area("enter", landed.Stacks[1].ID, 0, 0, wide, high)
 	a.in = input{keys: []ebiten.Key{ebiten.Key2}}
 	a.handle()
@@ -37,6 +34,9 @@ func TestHookSettlesWithoutEntering(t *testing.T) {
 		t.Fatal("a shortcut or click on the moving face reached the room")
 	}
 	a.back()
+	if err := a.slot.close(); err != nil {
+		t.Fatal(err)
+	}
 	a.slot = saved
 	a.resume()
 	if a.motion != nil || !reflect.DeepEqual(a.view, landed) {
@@ -95,11 +95,11 @@ func TestVictoryBurnAfterContinue(t *testing.T) {
 	if a.view.Decision != engine.Reward {
 		t.Fatal("expected fight reward")
 	}
-	saved, err := openJournal(a.slot.dir, a.content)
-	if err != nil {
+	saved := reopenProfile(t, a)
+	a.back()
+	if err := a.slot.close(); err != nil {
 		t.Fatal(err)
 	}
-	a.back()
 	a.slot = saved
 	a.resume()
 	a.act("claim", old.ID)

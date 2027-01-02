@@ -10,7 +10,7 @@ import (
 	"testing/fstest"
 )
 
-// A simulated crash between recording and checkpoint publication must
+// Closing the game after paying for a pick must
 // restore exactly the displayed choices, not generate replacement copies.
 func TestResumeRecordedPick(t *testing.T) {
 	src, err := os.ReadFile("../testdata/core/core.lua")
@@ -18,16 +18,11 @@ func TestResumeRecordedPick(t *testing.T) {
 	data := strings.Replace(string(src), "damage=12", "damage=1,reveal={'guard'},thenblock=3", 1)
 	p, err := engine.Load(fstest.MapFS{"core.lua": {Data: []byte(data)}})
 	check.NoError(t, err)
-	s, err := Open(t.TempDir(), p)
-	check.NoError(t, err)
+	s := openTest(t, t.TempDir(), p)
 	check.NoError(t, s.Start(p.First(7)))
 	step(t, s, s.Run.Choices()[4])
-	unblock := block(t, s, "current.json")
-	_, err = s.Decide(next(t, s.Run))
-	if err == nil || s.Run.View().Decision != engine.Pick {
-		t.Fatal("expected unsaved reveal", err)
-	}
-	unblock()
+	step(t, s, next(t, s.Run))
+	check.FatalIf(t, s.Run.View().Decision != engine.Pick, "expected paid pick")
 	v := s.Run.View()
 	saved := reopen(t, s)
 	check.ErrorIf(t, !reflect.DeepEqual(v, saved.Run.View()), "rerolled pick")

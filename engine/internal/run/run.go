@@ -221,13 +221,13 @@ func (r *Run) Play(c Command) ([]Step, error) {
 	return r.commit(c, nil)
 }
 
-// PlayRecorded offers the complete candidate save to a session's journal.
-func (r *Run) PlayRecorded(c Command, record func([]byte) error) ([]Step, error) {
+// PlayRecorded offers all durable results together before publishing a move.
+func (r *Run) PlayRecorded(c Command, record func(Snapshot) error) ([]Step, error) {
 	if record == nil {
 		return r.Play(c)
 	}
 	return r.commit(c, func(next *Run) error {
-		data, err := next.Save()
+		data, err := next.snapshot()
 		if err != nil {
 			return err
 		}

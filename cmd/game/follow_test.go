@@ -37,7 +37,7 @@ func followGame(t *testing.T, lua string, fast bool) *followed {
 	check.NoError(t, err)
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	a := sandboxGame(t)
-	a.pixelWidth, a.slot, a.content = wide, journal{}, nil // it has neither
+	a.pixelWidth, a.slot, a.content = wide, profile{}, nil // it has neither
 	l, err := play.Create(os.DirFS("../.."), dir, "try", play.Setup{Pack: "test", Seed: 7, Lua: lua})
 	check.NoError(t, err)
 	s, err := link.Listen(filepath.Join(dir, "try"), link.Hello{})

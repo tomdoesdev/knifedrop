@@ -21,7 +21,8 @@ const usage = `kdh plays the game without a window. Run it from the project's fo
   echo '{"end":true}' | kdh -log try            go on with it
   kdh -log try -window                          watch it in the real game, and play on there
   kdh -replay try                               see it again
-  kdh -save runs/core-v16/current.json          go on with a copy of a real run
+  game -export dist/saved                       export a player profile to a new folder
+  kdh -save dist/saved/current.json             go on with the exported copy
   kdh testdata/kdh/*.jsonl                      run tests. Use - for one from stdin
 
 To see what you can do, send {"look":"choices"}.
@@ -72,7 +73,7 @@ func parse(args []string) (options, error) {
 	flags.StringVar(&o.Chapter, "chapter", "", "where to start, by its key in Lua")
 	flags.StringVar(&o.Lua, "lua", "", "a scene to start from, as a Lua table")
 	flags.StringVar(&o.luaFile, "lua-file", "", "the same, from a file")
-	flags.StringVar(&o.save, "save", "", "a save or last-run.json from the real game, to copy and never change")
+	flags.StringVar(&o.save, "save", "", "an exported current.json or last-run.json, read without changing it")
 	flags.BoolVar(&o.fresh, "new", false, "start the log")
 	flags.StringVar(&o.log, "log", "", "a name for a run to keep")
 	flags.StringVar(&o.replay, "replay", "", "a log to see again")

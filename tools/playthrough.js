@@ -22,19 +22,21 @@ async function play(name, folder, decision, count, archived = false) {
   const script = await Bun.file("cmd/game/testdata/" + name + ".input").text();
   await Bun.write(input, script.replaceAll("dist/new/", out + "/"));
   await $`${game} -seed 7 -dir ${dir} -script ${input}`;
-  const files = (await readdir(dir)).filter(file => file.startsWith("previous-"));
+  const snapshot = out + "/" + name + "-export";
+  await $`${game} -dir ${dir} -export ${snapshot}`;
+  const files = (await readdir(snapshot)).filter(file => file.startsWith("previous-"));
   if (archived) assert.equal(files.length, 1, "expected restart");
-  const path = dir + "/" + (archived ? files[0] : "current.json");
+  const path = snapshot + "/" + (archived ? files[0] : "current.json");
   await $`${game} -verify ${path}`;
   const run = (await Bun.file(path).json()).Data;
   assert.equal(run.State.Decision, decision, name);
   assert.equal(run.Commands.length, count, name);
   if (archived) {
-    const record = await Bun.file(dir + "/last-run.json").json();
+    const record = await Bun.file(snapshot + "/last-run.json").json();
     assert.deepEqual(record.Commands, run.Commands);
     assert.deepEqual(record.Start, run.Start);
   }
-  return { path, run };
+  return { path, run, snapshot };
 }
 
 // These don't share a profile with the long run, so play them next to it.
@@ -53,7 +55,7 @@ const won = await play("escape", "win", "victory", 15, true);
 // Only copy the earned profile, and start a new run in the chapter it unlocked.
 const dir = out + "/fresh";
 await mkdir(dir);
-await copyFile(out + "/win/chapters.json", dir + "/chapters.json");
+await copyFile(won.snapshot + "/chapters.json", dir + "/chapters.json");
 const next = await play("vault", "fresh", "fight", 14);
 assert.equal(next.run.Start.Chapter, "vault");
 assert.equal(next.run.Start.Class, "shaman");
@@ -98,8 +100,11 @@ async function variation(name, changes) {
     const text = await Bun.file("cmd/game/testdata/" + script + ".input").text();
     await Bun.write(input, text.replaceAll("dist/new/", ""));
     await $`${binary} -seed 7 -dir slot -script ${resolve(input)}`.cwd(trial);
-    await $`${binary} -verify slot/current.json`.cwd(trial);
-    return (await Bun.file(trial + "/slot/current.json").json()).Data;
+    const snapshot = script + "-export";
+    await $`${binary} -dir slot -export ${snapshot}`.cwd(trial);
+    const path = snapshot + "/current.json";
+    await $`${binary} -verify ${path}`.cwd(trial);
+    return (await Bun.file(trial + "/" + path).json()).Data;
   }
   return { trial, launch };
 }

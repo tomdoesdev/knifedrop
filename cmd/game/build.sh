@@ -14,9 +14,21 @@ mkdir -p "$app/Contents/MacOS" "$resources"
 rsync -a --exclude='.*' --exclude='/assets/look/' assets "$resources/"
 go run ./tools/prepare "$resources/assets/look"
 
+# Bundle the driver notices from exactly the versions in this build.
+# The cross-compiled Windows driver has some platform-specific dependencies.
+for target in darwin windows; do
+    GOOS="$target" GOARCH=amd64 CGO_ENABLED=0 go list -deps -f '{{with .Module}}{{.Dir}}{{end}}' modernc.org/sqlite
+done > "$work/sqlite-modules"
+notices="$resources/SQLite-notices.txt"
+sort -u "$work/sqlite-modules" | while IFS= read -r module; do
+    [ -n "$module" ] || continue
+    printf '\n%s\n' "${module##*/}"
+    cat "$module"/LICENSE*
+done > "$notices"
+
 echo "Building Windows x64"
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -H=windowsgui" -o "$work/Knifedrop.exe" ./cmd/game
-zip -qj "$work/windows.zip" "$work/Knifedrop.exe"
+zip -qj "$work/windows.zip" "$work/Knifedrop.exe" "$notices"
 (cd "$resources" && zip -qr "$work/windows.zip" assets)
 
 for arch in arm64 amd64; do

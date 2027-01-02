@@ -12,23 +12,35 @@ import (
 
 // The window holds presentation state only. The session does the locking,
 // recovery, chapter profile and saving.
-type journal struct {
+type profile struct {
 	dir string
 	*session.Slot
 	saved   *engine.Run
 	warning string
 }
 
-func openJournal(dir string, content *engine.Content) (journal, error) {
+func openProfile(dir string, content *engine.Content) (profile, error) {
 	s, err := session.Open(dir, content)
 	if err != nil {
-		return journal{}, err
+		return profile{}, err
 	}
-	j := journal{dir: dir, Slot: s, warning: s.Warning}
+	j := profile{dir: dir, Slot: s, warning: s.Warning}
 	j.remember()
 	return j, nil
 }
-func (j *journal) remember() {
+
+// Only a damaged checkpoint can offer a previous decision. Ordinary
+// Continue never promotes an older state.
+func (j *profile) recoverable() bool { return j.Slot != nil && j.CanRecover() }
+
+func (j *profile) close() error {
+	if j.Slot == nil {
+		return nil
+	}
+	return j.Close()
+}
+
+func (j *profile) remember() {
 	j.saved = j.Run
 	if j.saved != nil && j.saved.Finished() {
 		j.saved = nil
@@ -46,7 +58,7 @@ func (a *app) start() engine.Start {
 }
 func (a *app) fresh() error {
 	if a.slot.Slot == nil {
-		j, err := openJournal(a.slot.dir, a.content)
+		j, err := openProfile(a.slot.dir, a.content)
 		if err != nil {
 			return err
 		}
@@ -56,7 +68,7 @@ func (a *app) fresh() error {
 }
 
 // verify compares a direct restore with replay from the initial seed. It
-// never opens the player's journal or writes a save.
+// never opens the player's profile or writes a save.
 func verify(content *engine.Content, path string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {

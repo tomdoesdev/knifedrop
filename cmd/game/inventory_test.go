@@ -9,7 +9,7 @@ import (
 	"knifedrop/internal/check"
 )
 
-// Reading a description, arming and cancelling never reach the journal.
+// Reading a description, arming and cancelling never reach the profile.
 // The charge is spent on the exposed target, not on the Use click.
 func TestInspectAndUseItem(t *testing.T) {
 	a := sandboxGame(t)

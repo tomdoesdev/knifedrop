@@ -57,6 +57,7 @@ type Condition = player.Condition
 type Content = run.Content
 type Run = run.Run
 type Recording = run.Recording
+type Snapshot = run.Snapshot
 
 var ErrInvalid = run.ErrInvalid
 var ErrOther = run.ErrOther

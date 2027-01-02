@@ -121,7 +121,8 @@ This works on a Mac. It’s built for Linux too, but nobody has tried it there. 
 Give `kdh` a save, or the recording of a run you finished. It copies the run and goes on from there. It only reads the file, so your game stays as it was.
 
 ```sh
-mise run kdh -- -save runs/core-v16/current.json -new -log bug
+mise run game -- -export dist/saved
+mise run kdh -- -save dist/saved/current.json -new -log bug
 ```
 
 Use this to look into a bug you met while playing. If the rules or the content have changed since, it warns you that the run can turn out differently. If a move isn’t possible any more, it opens the run just before that move and tells you. [Where saves are](#saves-and-recordings).
@@ -221,31 +222,33 @@ mise run game -- -seed 7 -dir dist/table -script dist/table.input
 
 ## Saves and recordings
 
-A run saves after every choice, in `runs/core-v16`. The packaged Mac app saves in `~/Library/Application Support/Knifedrop/core-v16`. Use `-dir` for somewhere else.
+The game saves after each decision in `runs/core-v16/progress.sqlite3`. The packaged Mac app uses `~/Library/Application Support/Knifedrop/core-v16/`. Use `-dir` for a different local folder. Each folder holds one independent profile. Use a local filesystem that supports file locks and hard links, such as APFS or NTFS. Initial installation and pre-upgrade backups use a hard link to publish the verified file without replacing another launcher's work.
 
-| File | What’s in it |
-|---|---|
-| `current.json` | The run you can continue |
-| `pending.json` | A move that’s been recorded but not saved yet. It’s only there if something went wrong. |
-| `chapters.json` | The [chapters you’ve unlocked](../DESIGN.md#chapters-and-bosses-decided). Losing a run never changes it. |
-| `last-run.json` | Every choice in the last run you finished |
-| `previous-*.json` | Runs you left behind by starting a new one, and damaged files |
+The [session](../session/slot.go) commits the move, the completed recording and any chapter unlock together before showing the result. A refused move leaves the game where it was. If another window saved first, choose **Reload save** to return to the title with the latest progress. **Retry move** is for a temporary lock.
 
-The [session](../session/slot.go) records a move before you see its result. If that fails, the move doesn’t happen. If only the save fails, the move is kept and you can try again. Two windows on the same save can’t overwrite each other.
+**Moving from JSON.** Close earlier copies of the game. On the first launch without a database the game imports the existing checkpoint, any recoverable pending move, chapter access, last recording and old archives. The original files stay untouched. They stop receiving updates. An existing database always takes precedence.
 
-If the recorded move is damaged, the game goes on from your last good save and tells you. If the save is damaged but the recorded move is fine, the game goes on from that move. If the move is from older rules, it’s put away with that run when you start a new one. Each time, there’s a copy next to your save.
+**Recovery.** A damaged checkpoint can offer **Recover earlier** at the title. The game checks the last two decisions from the current run. Recovering or starting over archives the damaged bytes. A completed run has no earlier decisions to recover. If the database itself is unreadable, keep it and any side files together and restore a verified backup into a separate folder. Never delete a database to force a fresh import.
 
-When the rules change what a save holds, the folder gets a new number. That number is `Format` in the [recording](../engine/internal/run/record.go). The first time you play after that, the game copies your unlocked chapters from the newest older folder. It never changes the old one.
+If opening the profile fails, the window offers **Reload save**. Check disk space, permissions and any other open game windows first. A newer database needs a compatible build. To restore a pre-upgrade backup, close the game and copy the verified `before-upgrade-*.sqlite3` file as `progress.sqlite3` in an empty directory. Launch the matching build with `-dir` pointing there. Keep the original directory intact because it may contain newer moves.
 
-**A save needs the same rules and the same Core files.** Any edit to Core changes its fingerprint, even to a comment or to the order of its files. The game then offers a new run and keeps the old save as a backup. Work on content in a separate `-dir` to keep a run you care about.
-
-To check a save, replay it from the start and compare every detail. This doesn’t change anything.
+**Export a copy.** Choose a destination that doesn't exist. The export reads the committed profile without upgrading or changing it. To export a custom profile, pass its folder with `-dir`. Use the same Core and rules to verify the snapshot by replay.
 
 ```sh
-go run ./cmd/game -verify runs/core-v16/current.json
+mise run game -- -export dist/check-save
+mise run game -- -verify dist/check-save/current.json
 ```
 
-A save holds hidden information, such as the order of your draw pile.
+| Exported file | Contents |
+|---|---|
+| `current.json` | The latest checkpoint, if a run has started |
+| `chapters.json` | Earned [chapter access](../DESIGN.md#chapters-and-bosses-decided), including after a loss |
+| `last-run.json` | The most recent completed recording, when available |
+| `previous-*.json` | Runs left behind on restart and archived input, which may be damaged |
+
+Exports contain hidden information such as the draw pile order. To transfer only chapter access, copy `chapters.json` into a new folder before its first launch. To try a full export, point `-dir` at a separate copy of the exported folder.
+
+**Versions.** [SQLite schema upgrades](sqlite-migration.md#how-future-database-migrations-work) make a verified backup before changing tables. An older build refuses a newer schema. Changes to [engine.Format](../engine/internal/run/record.go) start a separate default directory and inherit only the latest earlier chapter access. A different Core revision, even a comment change, can make a checkpoint incompatible. Use a separate `-dir` when editing content.
 
 ## Where the code is
 

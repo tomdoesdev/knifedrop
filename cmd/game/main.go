@@ -23,6 +23,7 @@ func main() {
 	dir := flag.String("dir", session.Home(), "where to save")
 	audio := flag.Bool("audio", false, "also play audio with scripted controls")
 	check := flag.String("verify", "", "replay a checkpoint and compare the full state without starting a game")
+	export := flag.String("export", "", "copy the committed SQLite profile to a new JSON directory without starting a game")
 	probe := flag.String("probe", "", "record frame and memory samples for a scripted run")
 	preview := flag.Bool("ui-preview", false, "preview sample dialogues without opening a profile")
 	name := flag.String("kdh", "", "kdh uses this to show one of its logs. To open one yourself, use kdh -window")
@@ -31,6 +32,8 @@ func main() {
 	var err error
 	if *name != "" { // before anything opens the real content or a save
 		err = follow(*name, *width, *fast)
+	} else if *export != "" {
+		err = session.Export(*dir, *export)
 	} else {
 		err = open(*check, func(c *engine.Content) error {
 			return launch(c, *seed, *width, *script, *dir, *probe, *audio, *preview)
@@ -70,9 +73,12 @@ func launch(content *engine.Content, seed uint64, w int, path, dir, probe string
 		return err
 	}
 	a.content, a.seed = content, seed
-	if err := a.loadSession(dir, preview); err != nil {
-		return err
-	}
+	a.loadSession(dir, preview)
+	defer func() {
+		if err := a.slot.close(); err != nil {
+			log.Print(err)
+		}
+	}()
 	if err := a.configure(path, audio); err != nil {
 		return err
 	}
@@ -112,36 +118,34 @@ func window(title string, w int) {
 	ebiten.SetWindowSizeLimits(960, 540, -1, -1)
 }
 
-// Preview mode never opens a journal, including when a player has a save.
-func (a *app) loadSession(dir string, preview bool) error {
+// Preview mode never opens a profile, including when a player has a save.
+// An interactive launch can show a failed open and offer Reload even
+// when the packaged game has no console. Scripts return the error directly.
+func (a *app) loadSession(dir string, preview bool) {
 	if preview {
 		a.layoutDemo = &layoutPreview{}
 		a.sample(0)
-		return nil
+		return
 	}
-	slot, err := openJournal(dir, a.content)
+	slot, err := openProfile(dir, a.content)
 	if err != nil {
-		return err
+		a.slot.dir, a.failure = dir, err
+		return
 	}
 	a.slot = slot
 	// Continue can skip the table warm-up, so preload the saved scene.
 	if slot.saved != nil {
 		a.kit.prepareTable(slot.saved.View())
 	}
-	return nil
 }
 
 // Scripts can exercise the same sound path as interactive play. Most
 // verification runs keep the mixer off and advance at display speed.
 func (a *app) configure(path string, audio bool) error {
 	if path != "" {
-		b, err := os.ReadFile(path)
-		if err != nil {
+		if err := a.loadScript(path); err != nil {
 			return err
 		}
-		a.script = newScript(string(b))
-		ebiten.SetTPS(ebiten.SyncWithFPS)
-		ebiten.SetVsyncEnabled(false)
 	}
 	if a.layoutDemo == nil && (a.script == nil || audio) {
 		a.connect()
@@ -149,19 +153,36 @@ func (a *app) configure(path string, audio bool) error {
 	return nil
 }
 
+// Stop scripted runs on startup failures. Automated input must never
+// click through an unexpected recovery prompt.
+func (a *app) loadScript(path string) error {
+	if a.failure != nil {
+		return a.failure
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	a.script = newScript(string(b))
+	ebiten.SetTPS(ebiten.SyncWithFPS)
+	ebiten.SetVsyncEnabled(false)
+	return nil
+}
+
 // Only the app has a session. A screen can propose a choice and ask
 // what it would do. The stage underneath can only play published steps.
 type app struct {
 	screens
-	failure error
-	origin  int
-	slot    journal
-	content *engine.Content
-	seed    uint64
-	run     *engine.Run
-	script  *script
-	queue   queue
-	remote  *remote // only in a window that kdh opened
+	failure   error
+	retryMove engine.Command
+	origin    int
+	slot      profile
+	content   *engine.Content
+	seed      uint64
+	run       *engine.Run
+	script    *script
+	queue     queue
+	remote    *remote // only in a window that kdh opened
 	movement
 	err error
 }

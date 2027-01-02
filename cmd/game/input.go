@@ -132,11 +132,11 @@ func (a combatInput) about(roll engine.ID, actions ...string) (engine.Command, b
 }
 
 func (a *app) newRun() {
-	a.clear()
 	if err := a.fresh(); err != nil {
 		a.failure = err
 		return
 	}
+	a.clear()
 	a.seed++
 	a.run = a.slot.Run
 	a.slot.warning = ""
@@ -173,9 +173,11 @@ func (a *app) commit(c engine.Command) {
 	}
 	steps, err := a.slot.Decide(c)
 	a.failure = err
-	if err != nil && !a.slot.Dirty() {
+	if err != nil {
+		a.retryMove = c
 		return
 	}
+	a.retryMove = engine.Command{}
 	a.slot.remember()
 	a.show(c, steps)
 }

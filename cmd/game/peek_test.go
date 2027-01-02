@@ -69,11 +69,11 @@ func TestLanternReminderAfterContinue(t *testing.T) {
 	a.selectTool("peek")
 	a.useRoom(top)
 	below := a.view.Below[0].ID
-	j, err := openJournal(a.slot.dir, a.content)
-	if err != nil {
+	j := reopenProfile(t, a)
+	a.back()
+	if err := a.slot.close(); err != nil {
 		t.Fatal(err)
 	}
-	a.back()
 	a.slot = j
 	a.resume()
 	if a.panel != "" || below == 0 || a.view.Below[0].ID != below {

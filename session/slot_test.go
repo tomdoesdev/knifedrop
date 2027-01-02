@@ -8,37 +8,36 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	"knifedrop/engine"
 	"knifedrop/internal/check"
-	"knifedrop/internal/checkpoint"
 )
+
+func openTest(t testing.TB, dir string, p *engine.Content) *Slot {
+	t.Helper()
+	s, err := Open(dir, p)
+	check.NoError(t, err)
+	t.Cleanup(func() { check.NoError(t, s.Close()) })
+	return s
+}
 
 func fresh(t *testing.T) *Slot {
 	t.Helper()
 	p, err := engine.Load(os.DirFS("../testdata/core"))
 	check.NoError(t, err)
-	s, err := Open(t.TempDir(), p)
-	check.NoError(t, err)
+	s := openTest(t, t.TempDir(), p)
 	check.NoError(t, s.Start(p.First(7)))
 	return s
 }
+
 func reopen(t *testing.T, s *Slot) *Slot {
 	t.Helper()
-	other, err := Open(s.dir, s.content)
-	check.NoError(t, err)
-	return other
+	return openTest(t, s.dir, s.content)
 }
-func block(t *testing.T, s *Slot, file string) func() {
-	t.Helper()
-	path := s.path(file + ".new")
-	check.NoError(t, os.Mkdir(path, 0700))
-	return func() { check.NoError(t, os.Remove(path)) }
-}
+
 func step(t *testing.T, s *Slot, c engine.Command) {
 	t.Helper()
 	_, err := s.Decide(c)
@@ -50,81 +49,57 @@ func step(t *testing.T, s *Slot, c engine.Command) {
 	check.ErrorIf(t, !bytes.Equal(before, after), "resume changed state")
 }
 
+// A busy database refuses the entire move. Retrying the same command
+// after rollback must produce exactly one decision, even on another connection.
 func TestWriteFailures(t *testing.T) {
 	s := fresh(t)
+	other := reopen(t, s)
+	tx, err := other.store.db.Begin()
+	check.NoError(t, err)
+	defer func() { _ = tx.Rollback() }()
 	cmd := s.Run.Choices()[0]
 	old := s.Run.View()
-	unblock := block(t, s, "pending.json")
 	steps, err := s.Decide(cmd)
-	check.ErrorIf(t, err == nil || len(steps) != 0 || !reflect.DeepEqual(old, s.Run.View()), "recording refusal advanced state")
-	unblock()
-	unblock = block(t, s, "current.json")
-	_, err = s.Decide(cmd)
-	check.ErrorIf(t, err == nil || !s.Dirty() || s.Run.View().Number != old.Number+1, "save failure lost move")
-	unblock()
-	check.NoError(t, s.Retry())
-	check.NoError(t, s.Retry())
-	check.ErrorIf(t, !reflect.DeepEqual(reopen(t, s).Run.View(), s.Run.View()), "retry repeated the command")
+	check.ErrorIf(t, !Busy(err) || len(steps) != 0 || !reflect.DeepEqual(old, s.Run.View()), "refusal advanced state: %v", err)
+	check.NoError(t, tx.Rollback())
+	step(t, s, cmd)
+	check.ErrorIf(t, s.Run.View().Number != old.Number+1, "duplicate payment")
+	_, err = other.Decide(cmd)
+	check.ErrorIf(t, !errors.Is(err, ErrChanged), "stale move accepted: %v", err)
 }
+
 func TestOtherWindowAndReadError(t *testing.T) {
 	s := fresh(t)
 	other := reopen(t, s)
 	step(t, s, s.Run.Choices()[0])
 	err := other.Start(other.content.First(8))
-	check.ErrorIf(t, !errors.Is(err, checkpoint.ErrChanged), "second window replaced a newer run")
+	check.ErrorIf(t, !errors.Is(err, ErrChanged), "second window replaced a newer run")
 	dir := t.TempDir()
 	check.NoError(t, os.Mkdir(filepath.Join(dir, "current.json"), 0700))
 	_, err = Open(dir, s.content)
 	check.ErrorIf(t, err == nil, "read error ignored")
 }
 
-// Reach a real win quickly using a tiny authored variant. A failed profile
-// publication after the winning save must recover the unlock just once.
+// The old game could stop between publishing the win and the unlock.
+// Import reconciles that case once. Reopening must not touch the revision.
 func TestRecoverWinAndStartFresh(t *testing.T) {
-	s, _ := interruptedWin(t, "chapters.json")
-	s = reopen(t, s)
+	dir, p, _ := legacyVictory(t)
+	s := openTest(t, dir, p)
 	check.ErrorIf(t, s.Unlocked == "" || len(s.Starts(9)) != 4, "lost unlock")
-	verifyFresh(t, reopen(t, s))
+	again := reopen(t, s)
+	check.ErrorIf(t, again.revision != s.revision, "rewrote a finished run")
+	verifyFresh(t, again)
 }
 
-// The winning move can be waiting when Core changes. Going back to the same
-// Core has to give the player what they won.
 func TestWinWaitsForItsOwnCore(t *testing.T) {
-	s, src := interruptedWin(t, "current.json")
-	newer, err := engine.Load(fstest.MapFS{"core.lua": {Data: append(slices.Clone(src), "\n-- updated"...)}})
+	dir, p, src := legacyVictory(t)
+	newer, err := engine.Load(fstest.MapFS{"core.lua": {Data: append(src, ' ')}})
 	check.NoError(t, err)
-	after, err := Open(s.dir, newer)
-	check.NoError(t, err)
+	after := openTest(t, dir, newer)
 	check.ErrorIf(t, after.Unlocked != "" || after.Warning == "", "expected only a warning")
-	back := reopen(t, s)
+	back := openTest(t, dir, p)
 	check.ErrorIf(t, back.Unlocked == "" || len(back.Starts(9)) != 4, "lost unlock")
-	check.ErrorIf(t, reopen(t, s).Unlocked != "", "duplicate announcement")
-}
-
-// InterruptedWin beats the boss while one file can't be written.
-func interruptedWin(t *testing.T, file string) (*Slot, []byte) {
-	t.Helper()
-	src, err := os.ReadFile("../testdata/core/core.lua")
-	check.NoError(t, err)
-	data := []byte(strings.NewReplacer("hp=60", "hp=1", "hp=15", "hp=1", `cost="high"`, `cost="any"`, `name="Guard",`, `name="Guard",damage=10,`).Replace(string(src)))
-	p, err := engine.Load(fstest.MapFS{"core.lua": {Data: data}})
-	check.NoError(t, err)
-	s, err := Open(t.TempDir(), p)
-	check.NoError(t, err)
-	check.NoError(t, s.Start(p.First(7)))
-	for range 48 {
-		v := s.Run.View()
-		if v.Decision == engine.Fight && v.Active.Kind == "boss" {
-			break
-		}
-		step(t, s, next(t, s.Run))
-	}
-	check.FatalIf(t, s.Run.View().Active.Kind != "boss", "failed to reach boss")
-	unblock := block(t, s, file)
-	_, err = s.Decide(next(t, s.Run))
-	check.ErrorIf(t, err == nil || !s.Dirty() || s.Run.View().Decision != engine.Victory, "missing interrupted win: decision %s, error %v", s.Run.View().Decision, err)
-	unblock()
-	return s, data
+	check.ErrorIf(t, reopen(t, back).Unlocked != "", "duplicate announcement")
 }
 
 func verifyFresh(t *testing.T, s *Slot) {
@@ -165,26 +140,34 @@ func room(t *testing.T, r *engine.Run) engine.Command {
 
 // A failed Continue is tied to the bytes actually inspected. If another
 // window has already recovered, an old warning cannot rename its new run.
+func damage(t *testing.T, s *Slot, b []byte) {
+	t.Helper()
+	_, err := s.store.db.Exec("UPDATE slot SET checkpoint=?", b)
+	check.NoError(t, err)
+}
+
 func TestDamagedSlotBetweenWindows(t *testing.T) {
-	slot := fresh(t)
-	damaged := []byte("broken")
-	check.NoError(t, os.WriteFile(slot.path("current.json"), damaged, 0600))
-	stale, freshWindow := reopen(t, slot), reopen(t, slot)
+	s := fresh(t)
+	bad := []byte("damaged")
+	damage(t, s, bad)
+	stale, other := reopen(t, s), reopen(t, s)
 	check.ErrorIf(t, stale.Warning == "" || stale.Run != nil, "corruption not signaled")
-	check.NoError(t, freshWindow.Start(slot.content.First(11)))
-	if err := stale.Start(slot.content.First(12)); !errors.Is(err, checkpoint.ErrChanged) {
-		t.Fatal(err)
-	}
-	paths, err := filepath.Glob(slot.path("previous-*.json"))
-	check.NoError(t, err)
-	if len(paths) != 1 {
-		t.Fatal(paths)
-	}
-	b, err := os.ReadFile(paths[0])
-	check.NoError(t, err)
-	if !bytes.Equal(b, damaged) || reopen(t, slot).Run.Recording().Start.Seed != 11 {
-		t.Fatal("wrong backup or overwritten run")
-	}
+	check.NoError(t, other.Start(s.content.First(11)))
+	err := stale.Start(s.content.First(12))
+	check.ErrorIf(t, !errors.Is(err, ErrChanged), "stale restart: %v", err)
+	check.ErrorIf(t, !bytes.Equal(onlyBackup(t, s), bad) || reopen(t, s).Run.Recording().Start.Seed != 11, "wrong backup or overwritten run")
+}
+
+func TestExplicitRecovery(t *testing.T) {
+	s := fresh(t)
+	before := s.Run.View()
+	step(t, s, s.Run.Choices()[0])
+	damage(t, s, []byte("bad"))
+	broken := reopen(t, s)
+	check.FatalIf(t, !broken.CanRecover() || broken.Run != nil, "expected explicit recovery")
+	check.NoError(t, broken.Recover())
+	check.ErrorIf(t, broken.CanRecover() || !reflect.DeepEqual(before, reopen(t, s).Run.View()), "incorrect recovery")
+	check.ErrorIf(t, string(onlyBackup(t, s)) != "bad", "lost damaged state")
 }
 
 // The latest chapter profile takes precedence over earlier unlocks.
@@ -196,8 +179,7 @@ func TestNewestChapterAccess(t *testing.T) {
 		check.NoError(t, os.MkdirAll(dir, 0700))
 		check.NoError(t, os.WriteFile(dir+"/chapters.json", []byte(profile), 0600))
 	}
-	s, err := Open(DefaultDir, p)
-	check.NoError(t, err)
+	s := openTest(t, DefaultDir, p)
 	check.ErrorIf(t, !reflect.DeepEqual(s.chapters, []string{"vault"}), "lost latest unlock")
 }
 
@@ -221,8 +203,7 @@ func TestDefaultProfileKeepsEarlierChapters(t *testing.T) {
 	check.NoError(t, os.MkdirAll("runs/core-v4", 0700))
 	check.NoError(t, os.WriteFile("runs/core-v4/chapters.json", []byte(`["vault"]`), 0600))
 	check.NoError(t, os.WriteFile("runs/core-v4/current.json", []byte("old run"), 0600))
-	s, err := Open(DefaultDir, p)
-	check.NoError(t, err)
+	s := openTest(t, DefaultDir, p)
 	if s.Run != nil || s.Warning != "" || !reflect.DeepEqual(s.chapters, []string{"vault"}) {
 		t.Fatal("expected only the unlock", s)
 	}
@@ -230,8 +211,7 @@ func TestDefaultProfileKeepsEarlierChapters(t *testing.T) {
 	data, err := os.ReadFile("runs/core-v4/current.json")
 	check.NoError(t, err)
 	check.ErrorIf(t, string(data) != "old run", "touched the old checkpoint")
-	trial, err := Open("test", p)
-	check.NoError(t, err)
+	trial := openTest(t, "test", p)
 	check.ErrorIf(t, len(trial.chapters) != 0, "trial inherited private progress")
 }
 
@@ -253,9 +233,8 @@ func TestInterruptedMoveAfterAnUpdate(t *testing.T) {
 	check.NoError(t, err)
 	newer, err := engine.Load(fstest.MapFS{"core.lua": {Data: append(src, "\n-- updated"...)}})
 	check.NoError(t, err)
-	after, err := Open(s.dir, newer)
-	check.NoError(t, err)
-	check.ErrorIf(t, after.Run != nil || after.Warning == "" || after.Dirty(), "expected only a warning: %+v", after)
+	after := openTest(t, s.dir, newer)
+	check.ErrorIf(t, after.Run != nil || after.Warning == "", "expected only a warning: %+v", after)
 	check.NoError(t, after.Start(newer.First(9)))
 	var j journal
 	check.NoError(t, json.Unmarshal(pending, &j))
@@ -272,14 +251,14 @@ func TestDamagedMoveIsUndone(t *testing.T) {
 		"no state":   func([]byte) []byte { return []byte(`{}`) },
 	} {
 		s, pending := interrupted(t)
-		good, err := os.ReadFile(s.path("current.json"))
+		good, err := os.ReadFile(filepath.Join(s.dir, "current.json"))
 		check.NoError(t, err)
 		damaged := damage(pending)
 		check.FatalIf(t, bytes.Equal(damaged, pending), "%s: nothing was damaged", name)
-		check.NoError(t, os.WriteFile(s.path("pending.json"), damaged, 0600))
+		check.NoError(t, os.WriteFile(filepath.Join(s.dir, "pending.json"), damaged, 0600))
 		after := reopen(t, s)
 		check.FatalIf(t, after.Run == nil || after.Warning == "" || after.Run.View().Number != 1, "%s: expected the last save and a warning", name)
-		now, err := os.ReadFile(s.path("current.json"))
+		now, err := os.ReadFile(filepath.Join(s.dir, "current.json"))
 		check.NoError(t, err)
 		check.ErrorIf(t, !bytes.Equal(now, good), "%s: the good save changed", name)
 		check.ErrorIf(t, !bytes.Equal(onlyBackup(t, s), damaged), "%s: lost the damaged move", name)
@@ -288,54 +267,73 @@ func TestDamagedMoveIsUndone(t *testing.T) {
 	}
 }
 
-// A move holds the whole run, so it can stand in for a save that's damaged.
-func TestMoveReplacesDamagedSave(t *testing.T) {
-	for name, damage := range map[string]func(string) error{
-		"unreadable": func(path string) error { return os.WriteFile(path, []byte("broken"), 0600) },
-		"empty":      func(path string) error { return os.WriteFile(path, nil, 0600) },
-		"missing":    os.Remove,
-	} {
-		s, _ := interrupted(t)
-		check.NoError(t, damage(s.path("current.json")))
-		after := reopen(t, s)
-		check.FatalIf(t, after.Run == nil || after.Run.View().Number != 2 || after.Dirty(), "%s: lost the move", name)
-		if name == "unreadable" {
-			check.ErrorIf(t, string(onlyBackup(t, s)) != "broken", "no copy of the damaged save")
-		}
-		step(t, after, after.Run.Choices()[0])
-	}
-}
-
-// Opening a finished run has nothing new to write.
-func TestFinishedRunOpensWithoutWriting(t *testing.T) {
-	s, _ := interruptedWin(t, "chapters.json")
-	s = reopen(t, s)
-	before, err := os.Stat(s.path("last-run.json"))
-	check.NoError(t, err)
-	reopen(t, s)
-	after, err := os.Stat(s.path("last-run.json"))
-	check.NoError(t, err)
-	check.ErrorIf(t, !os.SameFile(before, after), "wrote the same record again")
-}
-
+// The legacy fixture is created before the first database open.
 func interrupted(t *testing.T) (*Slot, []byte) {
 	t.Helper()
-	s := fresh(t)
-	unblock := block(t, s, "current.json")
-	_, err := s.Decide(s.Run.Choices()[0])
-	check.ErrorIf(t, err == nil || !s.Dirty(), "the save should have failed")
-	unblock()
-	pending, err := os.ReadFile(s.path("pending.json"))
-	check.NoError(t, err)
-	return s, pending
+	p, b, next := oldMove(t)
+	dir := t.TempDir()
+	pending := pendingBytes(t, b, next)
+	putFiles(t, dir, map[string][]byte{"current.json": b, "pending.json": pending})
+	return &Slot{dir: dir, content: p}, pending
 }
 
 func onlyBackup(t *testing.T, s *Slot) []byte {
 	t.Helper()
-	paths, err := filepath.Glob(s.path("previous-*.json"))
+	_, data, err := verified(filepath.Join(s.dir, databaseFile))
 	check.NoError(t, err)
-	check.FatalIf(t, len(paths) != 1, "backups: %v", paths)
-	b, err := os.ReadFile(paths[0])
+	check.FatalIf(t, len(data.archives) != 1, "expected one backup, got %d", len(data.archives))
+	return data.archives[0].data
+}
+
+// A one-hit boss makes recovery fixtures independent of game balance.
+func winContent(t *testing.T) (*engine.Content, []byte) {
+	t.Helper()
+	src, err := os.ReadFile("../testdata/core/core.lua")
 	check.NoError(t, err)
-	return b
+	data := []byte(strings.NewReplacer("hp=60", "hp=1", "hp=15", "hp=1", `cost="high"`, `cost="any"`, `name="Guard",`, `name="Guard",damage=10,`).Replace(string(src)))
+	p, err := engine.Load(fstest.MapFS{"core.lua": {Data: data}})
+	check.NoError(t, err)
+	return p, data
+}
+
+// Restarting with the same seed recreates the same bytes. A command from
+// the previous game must still fail, even when it would be legal again.
+func TestSameSeedRestart(t *testing.T) {
+	s := fresh(t)
+	other := reopen(t, s)
+	check.NoError(t, s.Start(s.content.First(7)))
+	check.FatalIf(t, !bytes.Equal(s.current, other.current) || s.revision == other.revision, "restart did not advance the revision")
+	_, err := other.Decide(other.Run.Choices()[0])
+	check.ErrorIf(t, !errors.Is(err, ErrChanged) || other.Run.MoveCount() != 0, "stale selection accepted: %v", err)
+	check.ErrorIf(t, !reopen(t, s).profile.same(s.profile) || !bytes.Equal(onlyBackup(t, s), other.current), "changed the new run or its archive")
+}
+
+// Distinct decisions from the same turn cannot both win. This exercises
+// the live engine callback, including its unpublished command history.
+func TestCompetingDecisions(t *testing.T) {
+	s := fresh(t)
+	other := reopen(t, s)
+	step(t, s, s.Run.Choices()[0])
+	_, err := other.Decide(other.Run.Choices()[1])
+	check.ErrorIf(t, !errors.Is(err, ErrChanged) || other.Run.MoveCount() != 0, "advanced a stale game: %v", err)
+	check.ErrorIf(t, !reopen(t, s).profile.same(s.profile), "overwrote the first decision")
+}
+
+// Import is one way. Continued play and restarts leave every legacy byte
+// in place. A profile without JSON never starts publishing JSON either.
+func TestNoLegacyWrites(t *testing.T) {
+	p, old, next := oldMove(t)
+	original := map[string][]byte{"current.json": old, "pending.json": pendingBytes(t, old, next), "chapters.json": []byte("[]")}
+	for _, files := range []map[string][]byte{original, {}} {
+		dir := t.TempDir()
+		putFiles(t, dir, files)
+		s := openTest(t, dir, p)
+		check.NoError(t, s.Start(p.First(7)))
+		step(t, s, s.Run.Choices()[0])
+		check.NoError(t, s.Start(p.First(8)))
+		unchangedSources(t, dir, files)
+		names, err := filepath.Glob(filepath.Join(dir, "*.json"))
+		check.NoError(t, err)
+		check.ErrorIf(t, len(names) != len(files), "wrote extra JSON: %v", names)
+	}
 }

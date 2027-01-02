@@ -93,15 +93,15 @@ func (a *app) title(p pen) {
 	p.write(bold, 225, 560, 548, bone, left, "Knifedrop")
 	a.link(p, "origin", 0, 1060, 726, 790, "New run   ·   "+a.content.Title(a.start())+"    ›")
 	x := 820.
-	if a.slot.saved != nil {
-		a.button(p, "continue", 0, 800, 856, 390, "Continue")
+	if a.slot.saved != nil || a.slot.recoverable() {
+		a.button(p, "continue", 0, 800, 856, 390, pick(a.slot.recoverable(), "Recover earlier", "Continue"))
 		x = 1230
 	}
 	a.button(p, "new", 0, x, 856, 405, "Wake up")
 	p.arrowed(x+230, 808, 130, 96, 21, ink)
 	a.menuButton(p, x+295, 856)
 	p.write(label, 26, 960, 990, rose, middle, a.slot.warning)
-	a.unlocked(p, 1035) // a win that was saved late
+	a.unlocked(p, 1035) // an imported win may have just unlocked a chapter
 }
 
 func (a *app) unlocked(p pen, y float64) {

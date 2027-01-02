@@ -36,7 +36,7 @@ echo '{"look":"choices"}' | mise run kdh -- -log try
 - **To see it in the real game,** add `-window` to a `-log`. Use `-fast` too if you only want the result. `{"shot":"name"}` takes a picture and gives you its path. The first move of each command needs `"at"`. Close the window when you’re done, with `{"close":true}`. [More](docs/tech.md#watch-it-in-the-window).
 - **If you’re not sure what to send,** use `{"look":"choices"}`. It lists every legal move as a line you can copy.
 - **To see a result without making the move,** use `{"try":{"end":true}}`.
-- **To look into a bug from a real run,** copy it with `-save runs/core-v16/current.json -new -log bug`. This never changes the save.
+- **To look into a bug from a real run,** export to a new folder with `mise run game -- -export dist/saved` and use `-save dist/saved/current.json -new -log bug`. Both operations leave the save alone.
 - **To try new cards, enemies or auras,** put them in the scene’s `add`. Don’t edit Core or the test content.
 - **When you fix a bug,** keep the scene as a [test by text](docs/tech.md#tests-by-text) in `testdata/kdh`. `mise run check` plays all of them. Order of effects, saves and hidden luck still need a Go test.
 - **When you add a kind of move or something the player can see,** add it to [the package that reads moves](internal/play/table.go) too.

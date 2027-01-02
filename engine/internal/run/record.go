@@ -135,10 +135,37 @@ type envelope struct {
 	Sum  [32]byte
 }
 
+// Snapshot contains the exact state to publish for one decision. Only a
+// finished run also supplies a recording and possible chapter unlock.
+type Snapshot struct {
+	Data, Recording []byte
+	Unlock          string
+}
+
+// Prepare both documents from the same immutable command sequence.
+// A rejected write never needs to roll back an already visible decision.
+func (r *Run) snapshot() (Snapshot, error) {
+	rec := r.Recording()
+	data, err := r.encode(rec)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	s := Snapshot{Data: data}
+	if r.Finished() {
+		s.Recording, err = json.Marshal(rec)
+		s.Unlock = r.Unlock()
+	}
+	return s, err
+}
+
 // Save returns independent bytes suitable for atomic replacement. The checksum
 // detects accidental corruption of local files. It is not authentication.
 func (r *Run) Save() ([]byte, error) {
-	payload, err := json.Marshal(checkpoint{r.Recording(), r.live})
+	return r.encode(r.Recording())
+}
+
+func (r *Run) encode(rec Recording) ([]byte, error) {
+	payload, err := json.Marshal(checkpoint{rec, r.live})
 	if err != nil {
 		return nil, err
 	}

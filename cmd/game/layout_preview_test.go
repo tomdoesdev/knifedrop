@@ -12,23 +12,21 @@ import (
 )
 
 // No save folder should be needed to inspect an interface or reload a theme.
-func TestPreviewNeverOpensJournal(t *testing.T) {
+func TestPreviewNeverOpensProfile(t *testing.T) {
 	a := sandboxGame(t)
 	dir := filepath.Join(t.TempDir(), "unopened")
-	if err := a.loadSession(dir, true); err != nil {
-		t.Fatal(err)
-	}
+	a.loadSession(dir, true)
 	for i := range samples {
 		a.sample(i)
 		a.click(zone{kind: "leave"})
 	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) || a.slot.Slot != nil || a.run != nil {
-		t.Fatal("preview opened journal")
+		t.Fatal("preview opened profile")
 	}
 }
 
 // A preview can recover from an invalid edit with one more reload.
-// It must never reach journal.Decide, even via a focused button.
+// It must never reach profile.Decide, even via a focused button.
 func TestPreviewReload(t *testing.T) {
 	a := sandboxGame(t)
 	a.layoutDemo = &layoutPreview{}
